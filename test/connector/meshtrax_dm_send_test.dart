@@ -221,9 +221,16 @@ void main() {
   });
 
   // Owner, 2026-11-27: the message box counts against "the flood figure,
-  // 126 packed bytes".
-  test('the room the message box counts against is 126 packed bytes', () {
-    expect(c.meshTraxDmTextRoomFor(a), 126);
+  // 126 packed bytes"; 2026-11-28: "let's start with the one we know will
+  // go MeshTrax DM", so against what a routed try holds too.
+  test('the room the message box counts against is what every try holds',
+      () {
+    expect(c.meshTraxDmTextRoomFor(a), 114,
+        reason: 'three repeaters away: a route of up to five, its ends '
+            'inside, holds less than a flood');
+    c.graphDistanceTo = (_) => 1;
+    expect(c.meshTraxDmTextRoomFor(a), 126,
+        reason: 'one repeater between: the flood figure');
   });
 
   // Owner, 2026-11-28: "We need to be able to dm people in San Francisco
@@ -245,13 +252,15 @@ void main() {
 
     test('the room is what is still heard at their distance', () {
       far(14);
-      expect(c.meshTraxDmTextRoomFor(a), 110,
-          reason: '16 repeaters allowed for: one block of 16 bytes less');
+      expect(c.meshTraxDmTextRoomFor(a), 98,
+          reason: '16 repeaters allowed for: a flood holds 110, a route of '
+              '16 with its ends inside 98');
       far(30);
-      expect(c.meshTraxDmTextRoomFor(a), 78,
-          reason: 'no more than a path can hold, 32 repeaters');
+      expect(c.meshTraxDmTextRoomFor(a), 66,
+          reason: 'no more than a path can hold, 32 repeaters: a flood '
+              'holds 78');
       far(3);
-      expect(c.meshTraxDmTextRoomFor(a), 126, reason: 'never sized under 8');
+      expect(c.meshTraxDmTextRoomFor(a), 114);
     });
 
     test('a flood of a text of that room is still heard after 16 repeaters',

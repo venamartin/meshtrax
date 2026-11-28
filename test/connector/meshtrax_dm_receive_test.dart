@@ -538,7 +538,7 @@ void main() {
         () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
-      expect(c.meshTraxDmTextRoomFor(a), 126);
+      expect(c.meshTraxDmTextRoomFor(a), 114);
       final path = List.generate(14, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
@@ -546,13 +546,13 @@ void main() {
         (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...path, ..._dm(),
       ])));
       await rows();
-      expect(c.meshTraxDmTextRoomFor(a), 110,
+      expect(c.meshTraxDmTextRoomFor(a), 98,
           reason: '14 repeaters and a margin of 2');
       // A later flood of theirs by a shorter way does not shrink it.
       c.handleFrameForTest(
           _rxLog(_flooded(_dm(number: 8), 'A277BEEF')));
       await rows(atLeast: 2);
-      expect(c.meshTraxDmTextRoomFor(a), 110);
+      expect(c.meshTraxDmTextRoomFor(a), 98);
       expect(
           PrefsManager.instance.getStringList('meshtrax_flood_hops')!.single,
           startsWith('${a.publicKeyHex}:14:'));
