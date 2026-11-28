@@ -2120,10 +2120,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// After an incoming DM or channel message, wait before TX so we do not
-  /// collide with mesh propagation. With companion stats, scale wait by RF
-  /// conditions (up to [_contactMsgBackoffMaxMs]); otherwise use
-  /// [_contactMsgBackoffFallbackMs].
+  /// After an incoming flood (a channel message, or a DM that came as one),
+  /// wait before TX so we do not collide with repeaters still passing it
+  /// on. With companion stats, scale wait by RF conditions (up to
+  /// [_contactMsgBackoffMaxMs]); otherwise use [_contactMsgBackoffFallbackMs].
+  ///
+  /// Field, 2026-11-28: the wait ran to 13 s before most DMs. It was up to
+  /// 15 s, it followed a routed DM too, which no repeater passes on after
+  /// it has arrived, and its clock started again whenever the radio's
+  /// airtime counter moved, which on a busy mesh is always. The radio
+  /// itself never sends over a packet it is receiving (Dispatcher.cpp
+  /// checkSend: it rechecks every 200 ms), and [_waitForRadioQuiet] then
+  /// waits for the air it can hear to go quiet.
   int _contactMessageBackoffTargetMs() {
     if (!supportsCompanionRadioStats || _latestRadioStats == null) {
       return _contactMsgBackoffFallbackMs;
@@ -2162,25 +2170,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return 1.0 - (ms / windowMs);
   }
 
-  /// Start of the post-inbound cool-down: the later of BLE message RX time and
-  /// companion airtime bump ([_airtimeBumpStopwatch]).
-  DateTime _postTxBackoffAnchor(DateTime lastInboundRxTime) {
-    if (!supportsCompanionRadioStats) return lastInboundRxTime;
-    final sw = _airtimeBumpStopwatch;
-    if (sw == null || !sw.isRunning) return lastInboundRxTime;
-    final bumpAt = DateTime.now().subtract(sw.elapsed);
-    return bumpAt.isAfter(lastInboundRxTime) ? bumpAt : lastInboundRxTime;
-  }
-
   Future<void> _waitForRadioQuiet({
     required DateTime lastInboundRxTime,
     int maxQuietWaitMs = _radioQuietMaxWaitMs,
   }) async {
-    // Wait for backoff after inbound traffic / RF airtime (avoid collision with
-    // mesh propagation). Elapsed time uses the dot's airtime bump when newer.
+    // Wait for backoff after an inbound flood (avoid collision with mesh
+    // propagation).
     final backoffTargetMs = _contactMessageBackoffTargetMs();
-    final anchor = _postTxBackoffAnchor(lastInboundRxTime);
-    final msSinceAnchor = DateTime.now().difference(anchor).inMilliseconds;
+    final msSinceAnchor =
+        DateTime.now().difference(lastInboundRxTime).inMilliseconds;
     if (msSinceAnchor < backoffTargetMs) {
       final waitMs = backoffTargetMs - msSinceAnchor;
       debugPrint(
@@ -9189,7 +9187,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     if (message != null) {
-      if (!message.isOutgoing) {
+      // A flood is still being passed on; a routed message has arrived.
+      if (!message.isOutgoing && (message.pathLength ?? -1) >= 0) {
         _lastContactMsgRxTime = DateTime.now();
       }
       // Ignore messages from self (device hearing its own broadcast)
