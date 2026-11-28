@@ -532,6 +532,32 @@ void main() {
       expect(ack.route, back, reason: 'its own route still whole');
     });
 
+    // Owner's review, 2026-11-28: the distance their own floods showed is
+    // remembered, so a later flood to them is still sized for it.
+    test('how far their flood came is remembered for the room of mine',
+        () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      expect(c.meshTraxDmTextRoomFor(a), 126);
+      final path = List.generate(14, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...path, ..._dm(),
+      ])));
+      await rows();
+      expect(c.meshTraxDmTextRoomFor(a), 110,
+          reason: '14 repeaters and a margin of 2');
+      // A later flood of theirs by a shorter way does not shrink it.
+      c.handleFrameForTest(
+          _rxLog(_flooded(_dm(number: 8), 'A277BEEF')));
+      await rows(atLeast: 2);
+      expect(c.meshTraxDmTextRoomFor(a), 110);
+      expect(
+          PrefsManager.instance.getStringList('meshtrax_flood_hops')!.single,
+          startsWith('${a.publicKeyHex}:14:'));
+    });
+
     test('a route the user pinned is used as the radio holds it', () async {
       await connect();
       c.graphRouteCandidates = (_) => [way('10007777', 0.6)];

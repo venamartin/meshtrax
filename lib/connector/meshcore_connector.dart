@@ -9190,6 +9190,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // A flood is still being passed on; a routed message has arrived.
       if (!message.isOutgoing && (message.pathLength ?? -1) >= 0) {
         _lastContactMsgRxTime = DateTime.now();
+        _noteFloodHopsFrom(message.senderKeyHex, message.pathLength!);
       }
       // Ignore messages from self (device hearing its own broadcast)
       // BUT allow repeated messages (pathLength indicates it went through repeater)
@@ -10293,9 +10294,55 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         maxPathSize ~/ _pathHashByteWidth,
         math.max(
           _meshTraxFloodHops,
-          (estimatedHopsTo(contact) ?? 0) + _meshTraxFloodMargin,
+          math.max(
+                estimatedHopsTo(contact) ?? 0,
+                _farthestFloodHops[contact.publicKeyHex]?.hops ?? 0,
+              ) +
+              _meshTraxFloodMargin,
         ),
       );
+
+  // By contact: the most repeaters a flood of theirs has arrived by, and
+  // the day (since 1970) it did. Kept across restarts.
+  late final Map<String, ({int hops, int day})> _farthestFloodHops = {
+    for (final row
+        in PrefsManager.instance.getStringList(_floodHopsPref) ?? const [])
+      if (row.split(':') case [final key, final hops, final day])
+        if (int.tryParse(hops) != null && int.tryParse(day) != null)
+          key: (hops: int.parse(hops), day: int.parse(day)),
+  };
+  static const _floodHopsPref = 'meshtrax_flood_hops';
+
+  /// A longer distance replaces a shorter at once; a shorter replaces a
+  /// longer only when that one is this many days old: they may have moved
+  /// nearer, and one flood by a short way is not that.
+  static const int _floodHopsKeepDays = 30;
+
+  /// A flood from the contact [keyHex] arrived by [hops] repeaters (owner's
+  /// review, 2026-11-28). Their best known distance is otherwise trusted
+  /// for an hour, an advert stops after 8 repeaters by default
+  /// (simple_repeater MyMesh.cpp, flood_max_advert), and a flood sized for
+  /// 8 is not seen by a phone farther away: what their own floods showed is
+  /// remembered.
+  void _noteFloodHopsFrom(String keyHex, int hops) {
+    if (hops <= 0) return;
+    final today = DateTime.now().millisecondsSinceEpoch ~/ 86400000;
+    final known = _farthestFloodHops[keyHex];
+    if (known != null &&
+        hops <= known.hops &&
+        today - known.day <= _floodHopsKeepDays) {
+      return;
+    }
+    _farthestFloodHops.remove(keyHex);
+    _farthestFloodHops[keyHex] = (hops: hops, day: today);
+    while (_farthestFloodHops.length > 500) {
+      _farthestFloodHops.remove(_farthestFloodHops.keys.first);
+    }
+    unawaited(PrefsManager.instance.setStringList(_floodHopsPref, [
+      for (final e in _farthestFloodHops.entries)
+        '${e.key}:${e.value.hops}:${e.value.day}',
+    ]));
+  }
 
   /// The most packed bytes of text ([MeshTraxDmText.pack]) a MeshTrax DM to
   /// [contact] carries on a flood's first try, with nothing else beside the
@@ -10800,6 +10847,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           ack.codeBytes == 0 ? 2 : ack.codeBytes);
     }
     onMeshTraxAckHeard?.call(contact, ack);
+    if (packet.isFlood) _noteFloodHopsFrom(key, packet.hopCount);
     // The other tries of this message that reached them, whose own ACKs
     // never came: said before this delivery is, so a route given up as
     // failed is not held against their doorstep by it.
