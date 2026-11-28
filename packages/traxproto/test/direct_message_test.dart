@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
@@ -126,6 +127,35 @@ void main() {
   test('cut short or not protobuf reads as nothing', () {
     expect(DirectMessage.decode(dmBytes.sublist(0, dmBytes.length - 1)), isNull);
     expect(DirectAck.decode(_hex('2210A2')), isNull);
+  });
+
+  // MESHTRAX PI, 2026-11-28: a 6-byte packet from any contact froze the app.
+  // In an isolate with a time limit, so a decoder that never ends fails the
+  // test and does not hang the suite.
+  test('a negative length reads as nothing, and ends', () async {
+    for (final bad in [
+      _hex('7AFAFFFFFF0F'), // a field not known, length -6
+      _hex('22FAFFFFFF0F'), // field 4 (the route, came_by), length -6
+      _hex('4AFEFFFFFF0F'), // field 9, length -2
+    ]) {
+      final none = await Isolate.run(
+        () => DirectMessage.decode(bad) == null && DirectAck.decode(bad) == null,
+      ).timeout(const Duration(seconds: 20));
+      expect(none, isTrue, reason: '$bad');
+    }
+  });
+
+  test('a field this code does not know is stepped over, of any kind', () {
+    final later = _hex('0805' // number 5
+        '7801' // field 15, a varint
+        '7A02AABB' // field 15, bytes
+        '7D01020304' // field 15, 32 bits
+        '790102030405060708' // field 15, 64 bits
+        '1001'); // try 1
+    expect(DirectMessage.decode(later)!.tryNumber, 1);
+    expect(DirectAck.decode(later)!.tryNumber, 1);
+    // A wire type that does not exist: not a message.
+    expect(DirectMessage.decode(_hex('08057B')), isNull);
   });
 
   group('the fixed byte', () {
