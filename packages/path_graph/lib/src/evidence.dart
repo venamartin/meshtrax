@@ -181,9 +181,16 @@ class EvidenceStore {
   final Map<String, int> _lastSelfSupersedeMillis = {};
 
   /// When a key-confirmed packet of a contact last reached me through a
-  /// repeater. Memory only: after a restart, direct waits for the next
-  /// such packet to end it.
+  /// repeater. Memory only.
   final Map<String, int> _lastRelayed = {};
+
+  /// Contacts heard with no repeater between us since the graph was opened,
+  /// and not since shown out of range ([endDirect]). The time of a direct
+  /// reception is saved and [_lastRelayed] is not, so after a restart the
+  /// saved time alone said "still beside me" for half an hour (field,
+  /// 2026-11-28: three first tries sent with no repeater to a radio 9 km
+  /// away, two messages lost). Direct now waits to be heard again.
+  final Set<String> _directThisRun = {};
 
   /// Arrival millis of the last packets that showed my own end is alive
   /// (a repeater heard as my last hop, or a proof). The silence gate asks
@@ -385,6 +392,7 @@ class EvidenceStore {
   /// they reach me; [proven] is a delivered empty-path send, which
   /// proves I reach them.
   void recordDirect(String contactPubkey, int arrival, {bool proven = false}) {
+    _directThisRun.add(contactPubkey);
     final e =
         _upsert(contactPubkey, directHash, EvidenceTier.direct, 3.0, arrival);
     if (proven) {
@@ -599,7 +607,7 @@ class EvidenceStore {
   bool hasFreshDirect(String contactPubkey, int now,
       {bool provenOnly = false}) {
     final e = entries[(contactPubkey, directHash)];
-    if (e == null) return false;
+    if (e == null || !_directThisRun.contains(contactPubkey)) return false;
     if (provenOnly && !e.proven) return false;
     if (now - e.lastSeen > config.directFreshMinutes * 60 * 1000) return false;
     final relayed = _lastRelayed[contactPubkey];
@@ -609,6 +617,10 @@ class EvidenceStore {
 
   void recordRelayedSighting(String contactPubkey, int arrival) =>
       _lastRelayed[contactPubkey] = arrival;
+
+  /// A send to them with no repeater got no answer: they are not in range
+  /// until heard directly again.
+  void endDirect(String contactPubkey) => _directThisRun.remove(contactPubkey);
 
   /// Retention removal. The row leaves memory now and the database on
   /// the next flush.
@@ -652,6 +664,7 @@ class EvidenceStore {
     _lastSlashMillis.clear();
     _lastSelfSupersedeMillis.clear();
     _slashedThisEpoch.clear();
+    _directThisRun.clear();
     _selfProofTimes.clear();
     lastNewSelfRowAt = null;
     await _db.delete(_db.contactIngress).go();
