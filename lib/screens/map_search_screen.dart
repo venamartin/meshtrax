@@ -32,6 +32,9 @@ class MapSearchScreen extends StatefulWidget {
   final GeoPoint? near;
   final UnitSystem units;
 
+  /// The state a region's file covers ([PoiService.areaOf]).
+  final String? Function(PoiRegion region)? areaOf;
+
   /// Text to search for straight away.
   final String? initialQuery;
 
@@ -40,6 +43,7 @@ class MapSearchScreen extends StatefulWidget {
     required this.regions,
     required this.near,
     required this.units,
+    this.areaOf,
     this.initialQuery,
   });
 
@@ -163,20 +167,30 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
           for (final (r, region) in _results)
             ListTile(
               leading: Icon(poiKindIcon(r.kind)),
-              title: Text(_title(l10n, r)),
+              title: Text(
+                _title(l10n, r),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               subtitle: Text.rich(
                 TextSpan(
-                  text: [
-                    if (r.name.isNotEmpty) poiKindLabel(l10n, r.kind),
-                    if (r.near case final nextTo?) l10n.search_near(nextTo),
-                    if (widget.near case final near?)
-                      GeoFormat.offset(
-                        LatLng(near.lat, near.lon),
-                        LatLng(r.point.lat, r.point.lon),
-                        widget.units,
-                      ).text,
-                  ].join(' · '),
                   children: [
+                    if (_where(r, region) case final where?)
+                      TextSpan(
+                        text: '$where\n',
+                        style: TextStyle(color: theme.colorScheme.onSurface),
+                      ),
+                    TextSpan(
+                      text: [
+                        if (r.name.isNotEmpty) poiKindLabel(l10n, r.kind),
+                        if (r.near case final nextTo?) l10n.search_near(nextTo),
+                        if (widget.near case final near?)
+                          GeoFormat.offset(
+                            LatLng(near.lat, near.lon),
+                            LatLng(r.point.lat, r.point.lon),
+                            widget.units,
+                          ).text,
+                      ].join(' · '),
+                    ),
                     if (poiKindCaveat(l10n, r.kind) case final caveat?)
                       TextSpan(
                         text: '\n$caveat',
@@ -188,7 +202,9 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
               onTap: () => Navigator.pop(
                 context,
                 MapSearchPick(
-                  _title(l10n, r),
+                  r.type == ResultType.address
+                      ? [r.name, ?r.town, ?r.postcode].join(', ')
+                      : _title(l10n, r),
                   r.point,
                   placeId: r.type == ResultType.place ? r.id : null,
                   region: region,
@@ -203,6 +219,14 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
         ],
       ),
     );
+  }
+
+  /// Where [r] is: its town and state ("Ouray, Colorado"), with an
+  /// address's ZIP or postcode after them.
+  String? _where(SearchResult r, PoiRegion region) {
+    final place = [?r.town, ?widget.areaOf?.call(region)].join(', ');
+    final where = [if (place.isNotEmpty) place, ?r.postcode].join(' ');
+    return where.isEmpty ? null : where;
   }
 
   /// A place without a name goes by its kind ("Toilets").
