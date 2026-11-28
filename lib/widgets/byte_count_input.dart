@@ -59,6 +59,13 @@ class ByteCountedTextField extends StatelessWidget {
   final Widget Function(BuildContext context, String text, Widget counter)?
       counterBuilder;
 
+  /// When given, the limit on what may be typed in place of [maxBytes]:
+  /// an edit that makes the text longer is taken only while the new text
+  /// fits. For a text whose room is not a count of its typed bytes (a
+  /// MeshTrax DM's is of its packed bytes; field, 2026-11-28: "said 39
+  /// left but would not let me type anymore").
+  final bool Function(String text)? fits;
+
   const ByteCountedTextField({
     super.key,
     required this.maxBytes,
@@ -75,6 +82,7 @@ class ByteCountedTextField extends StatelessWidget {
     this.hideCounterWhenEmpty = true,
     this.encoder,
     this.counterBuilder,
+    this.fits,
   });
 
   @override
@@ -105,10 +113,13 @@ class ByteCountedTextField extends StatelessWidget {
               focusNode: focusNode,
               inputFormatters: [
                 ...extraFormatters,
-                Utf8LengthLimitingTextInputFormatter(
-                  maxBytes,
-                  encoder: encoder,
-                ),
+                if (fits != null)
+                  _FitLimitingFormatter(fits!)
+                else
+                  Utf8LengthLimitingTextInputFormatter(
+                    maxBytes,
+                    encoder: encoder,
+                  ),
               ],
               textCapitalization: textCapitalization,
               decoration:
@@ -144,4 +155,20 @@ class ByteCountedTextField extends StatelessWidget {
       },
     );
   }
+}
+
+/// Takes an edit that shortens the text, or one whose result still fits.
+class _FitLimitingFormatter extends TextInputFormatter {
+  _FitLimitingFormatter(this.fits);
+
+  final bool Function(String text) fits;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) =>
+      newValue.text.length <= oldValue.text.length || fits(newValue.text)
+          ? newValue
+          : oldValue;
 }

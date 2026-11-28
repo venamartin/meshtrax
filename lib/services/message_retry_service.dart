@@ -725,6 +725,16 @@ class MessageRetryService extends ChangeNotifier {
           _wireAttempts[e.key] == attempt &&
           _wireRungs[e.key] == e.value.retryCount);
 
+  /// Whether the try of the DM [text] to [contactKey] stamped
+  /// [timestampSeconds] that is going out now is the last its ladder has.
+  bool isLastTry(String contactKey, int timestampSeconds, String text) {
+    final id = _messageIdOf(contactKey, timestampSeconds, text);
+    final message = id == null ? null : _pendingMessages[id];
+    return id != null &&
+        message != null &&
+        message.retryCount >= _attemptBudget(id) - 1;
+  }
+
   /// The try of the DM [text] to [contactKey] stamped [timestampSeconds]
   /// that is going out now goes as MeshTrax's own packet ([meshTrax]) or as
   /// a standard, firmware message: kept on the message, for the chat.

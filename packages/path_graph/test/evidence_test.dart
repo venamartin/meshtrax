@@ -324,6 +324,36 @@ void main() {
     expect(graph.findPath(bobPk), isA<DirectResult>());
   });
 
+  // Field 2026-11-28: the app was restarted 9 km from a radio it had been
+  // beside 25 minutes before. The time of that direct reception is saved,
+  // the news that they have since come through repeaters is not: three
+  // first tries went out with no repeater, and two messages were lost.
+  group('direct is for a radio heard directly since the graph was opened',
+      () {
+    test('after a restart it waits to be heard again', () async {
+      graph.reportSendResult(Uint8List(0), true, contactPubkey: bobPk);
+      expect(graph.findPath(bobPk), isA<DirectResult>());
+      final saved = graph.saveSession();
+
+      nowMillis += 10 * 60 * 1000;
+      await graph.loadSession(saved); // as a restart: memory gone
+      expect(graph.findPath(bobPk), isNot(isA<DirectResult>()),
+          reason: 'a time on file is not being beside them now');
+      graph.observePath(
+          Uint8List(0), 2, const ObservationOrigin.pubkeyConfirmed(bobPk));
+      expect(graph.findPath(bobPk), isA<DirectResult>());
+    });
+
+    test('a direct send that got no answer ends it at once', () {
+      graph.reportSendResult(Uint8List(0), true, contactPubkey: bobPk);
+      graph.reportSendResult(Uint8List(0), false, contactPubkey: bobPk);
+      expect(graph.findPath(bobPk), isNot(isA<DirectResult>()),
+          reason: 'not tried twice in one message');
+      graph.reportSendResult(Uint8List(0), true, contactPubkey: bobPk);
+      expect(graph.findPath(bobPk), isA<DirectResult>());
+    });
+  });
+
   // Field 2026-10-16: delivered direct at home, then walking away; their
   // DMs came over 2-5 hops while "direct" won for half an hour.
   group('direct ends when they come only through a repeater', () {

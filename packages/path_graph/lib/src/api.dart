@@ -1186,9 +1186,14 @@ class PathGraph {
     contactPubkey = contactPubkey?.toLowerCase();
     final arrival = _arrivalMillis;
     if (pathBytes.isEmpty) {
-      if (success && contactPubkey != null) {
+      if (contactPubkey == null) return;
+      if (success) {
         _evidence.recordDirect(contactPubkey, arrival, proven: true);
         _scheduleFlush();
+      } else {
+        // No answer with no repeater between us: not tried again until
+        // they are heard directly.
+        _evidence.endDirect(contactPubkey);
       }
       return;
     }

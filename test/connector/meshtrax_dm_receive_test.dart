@@ -377,7 +377,7 @@ void main() {
         () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       final frame = (await rawPackets(1)).single;
       expect(wayOf(frame), 'flood',
           reason: 'the stored route BEEF,AD77,A277 leads to where they were');
@@ -391,22 +391,22 @@ void main() {
         () async {
       await connect();
       c.graphRouteCandidates =
-          (_) => [way('10007777', 0.6), way('1000C419', 0.5)];
+          (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
       for (var t = 0; t < 4; t++) {
-        c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: t), '1000')));
+        c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: t), '77771000')));
         await rawPackets(t + 1);
       }
       expect([for (final f in c.rawPackets) wayOf(f)],
-          ['10007777', '1000C419', 'flood', 'flood']);
+          ['10007777', '1000C4197777', 'flood', 'flood']);
     });
 
     test('the next message starts from the best way again', () async {
       await connect();
       c.graphRouteCandidates =
-          (_) => [way('10007777', 0.6), way('1000C419', 0.5)];
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 7), '1000')));
+          (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 7), '77771000')));
       await rawPackets(1);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), '77771000')));
       await rawPackets(2);
       expect([for (final f in c.rawPackets) wayOf(f)], ['10007777', '10007777']);
     });
@@ -417,48 +417,48 @@ void main() {
         () async {
       await connect();
       c.graphRouteCandidates =
-          (_) => [way('10007777', 0.6), way('1000C419', 0.5)];
+          (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
       final lost = <String>[];
       c.onMeshTraxAckLost = (contact, route) => lost.add(
           '${contact.name}:${PathHelper.formatPathHex(route.pathBytes, stride: 2)}');
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       await rawPackets(1);
       // Another copy of the same try says nothing.
       c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000BEEF')));
       expect(lost, isEmpty);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
       expect(lost, ['A:1000,7777']);
-      // The third try's ACK went by 1000,C419; the fourth's is a flood, and
+      // The third try's ACK went by 1000,C419,7777; the fourth's is a flood, and
       // a flood has no route to hold anything against.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 2), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 2), '77771000')));
       await rawPackets(3);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 3), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 3), '77771000')));
       await rawPackets(4);
-      expect(lost, ['A:1000,7777', 'A:1000,C419']);
+      expect(lost, ['A:1000,7777', 'A:1000,C419,7777']);
     });
 
     test('their next DM says my ACK reached them: Pathfinder is told the '
         'way it went', () async {
       await connect();
       c.graphRouteCandidates =
-          (_) => [way('10007777', 0.6), way('1000C419', 0.5)];
+          (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
       final arrived = <String>[], lost = <String>[];
       String hops(PathSelection r) =>
           PathHelper.formatPathHex(r.pathBytes, stride: 2);
       c.onMeshTraxAckArrived = (_, route) => arrived.add(hops(route));
       c.onMeshTraxAckLost = (_, route) => lost.add(hops(route));
       // Message 7: try 0 answered by 1000,7777, try 1 by 1000,C419.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       await rawPackets(1);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
       expect(lost, ['1000,7777']);
       // Message 8 says the ACK of message 7, try 1, was heard.
       c.handleFrameForTest(_rxLog(_flooded(
           _dm(number: 8, ackHeard: DirectMessage.ackHeardFor(8, 7, 1)),
           '1000')));
-      expect(arrived, ['1000,C419']);
+      expect(arrived, ['1000,C419,7777']);
       // Said again on its next try: told once.
       c.handleFrameForTest(_rxLog(_flooded(
           _dm(
@@ -471,7 +471,7 @@ void main() {
       c.handleFrameForTest(_rxLog(_flooded(
           _dm(number: 9, ackHeard: DirectMessage.ackHeardFor(9, 7, 0)),
           '1000')));
-      expect(arrived, ['1000,C419', '1000,7777']);
+      expect(arrived, ['1000,C419,7777', '1000,7777']);
     });
 
     // Owner, 2026-11-28: "I don't care about the ack. It can contain as
@@ -502,9 +502,11 @@ void main() {
         () async {
       await connect();
       // The ACK goes on a route of 20 repeaters, written out in full.
-      final back = List.generate(20, (i) => [0x60 + i, 0x01])
-          .expand((b) => b)
-          .toList();
+      // It ends at the repeater that heard their flood first.
+      final back = [
+        ...List.generate(19, (i) => [0x60 + i, 0x01]).expand((b) => b),
+        0x10, 0x00,
+      ];
       c.graphRouteCandidates = (_) => [
             PathSelection(
               pathBytes: back,
@@ -558,12 +560,27 @@ void main() {
           startsWith('${a.publicKeyHex}:14:'));
     });
 
+    // Owner's review, 2026-11-28. Field, the same day: he had driven away,
+    // his flooded DM came through AA77, and the ACK went on A277 alone, the
+    // route with the best record, to where he no longer was.
+    test('a flooded DM is answered by the repeater that just heard them, '
+        'whatever the records say', () async {
+      await connect();
+      c.graphRouteCandidates =
+          (_) => [way('A277', 0.95), way('A277AA77', 0.4)];
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'AA77A277')));
+      expect(wayOf((await rawPackets(1)).single), 'A277AA77');
+      // No route ends where they are now: a flood, not the old favourite.
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), 'BEEFA277')));
+      expect(wayOf((await rawPackets(2))[1]), 'flood');
+    });
+
     test('a route the user pinned is used as the radio holds it', () async {
       await connect();
       c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
       await c.setPathOverride(a, pathLen: 3, pathBytes: routeBack);
       a = c.contacts.single;
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000')));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       expect(wayOf((await rawPackets(1)).single), 'BEEFAD77A277');
     });
   });

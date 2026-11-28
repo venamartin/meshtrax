@@ -516,6 +516,57 @@ void main() {
     expect(c.ours, isEmpty, reason: 'it does not say it runs MeshTrax');
   });
 
+  // Owner, 2026-11-28: "Once we have someone on MeshTrax they stay there
+  // until the user presses a button ... it sticks in MeshTrax mode and only
+  // leaves when the user says so." Field, the same day: two tries with no
+  // MeshTrax ACK took two phones off MeshTrax for an hour.
+  group('MeshTrax mode stays until the user leaves it', () {
+    final key = pubKeyToHex(aPub);
+
+    test('nothing answered: still on MeshTrax, and only the last try of the '
+        'message went as a standard DM', () async {
+      retry.setMaxRetries(2);
+      c.handleFrameForTest(_ackFromA());
+      await c.sendMessage(a, 'nobody home');
+      await until(() => c.ours.isNotEmpty);
+      expect(c.firmwareDms, isEmpty, reason: 'the first try is MeshTrax');
+      // The try times out; the second, the last, goes the standard way.
+      for (var i = 0; i < 600 && c.firmwareDms.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(c.firmwareDms, hasLength(1));
+      expect(c.ours, hasLength(1));
+      expect(c.runsMeshTrax(key), isTrue);
+      expect(c.sendsMeshTrax(key), isTrue, reason: 'the mode did not leave');
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    test('the button: standard DMs to them, until a MeshTrax packet of '
+        'theirs arrives', () async {
+      c.handleFrameForTest(_ackFromA());
+      c.setMeshTraxStandard(key, true);
+      expect(c.runsMeshTrax(key), isTrue, reason: 'still known to run it');
+      expect(c.sendsMeshTrax(key), isFalse);
+      expect(PrefsManager.instance.getStringList('meshtrax_standard_by_user'),
+          [key]);
+
+      await c.sendMessage(a, 'the standard way please');
+      await until(() => c.firmwareDms.isNotEmpty);
+      expect(c.ours, isEmpty);
+
+      c.handleFrameForTest(_ackFromA(number: 0));
+      expect(c.sendsMeshTrax(key), isTrue, reason: 'their ACK brings it back');
+      expect(PrefsManager.instance.getStringList('meshtrax_standard_by_user'),
+          isEmpty);
+    });
+
+    test('the button again brings it back too', () {
+      c.handleFrameForTest(_ackFromA());
+      c.setMeshTraxStandard(key, true);
+      c.setMeshTraxStandard(key, false);
+      expect(c.sendsMeshTrax(key), isTrue);
+    });
+  });
+
   test("a text too long to be heard goes the firmware's way", () async {
     c.handleFrameForTest(_ackFromA());
     // Nothing Smaz can shrink.
