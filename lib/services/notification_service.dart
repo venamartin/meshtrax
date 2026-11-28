@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -793,6 +794,47 @@ class NotificationService {
       );
     } catch (e) {
       debugPrint('Failed to show the TRAX reminder: $e');
+    }
+  }
+
+  /// A repeater back from TRAX mode but not heard at home, on TRAX
+  /// mode's category; its tap opens the TRAX sheet.
+  static const traxRepeaterId = 0x5452; // 'TR'
+  static const traxRepeatersPayload = 'traxrepeaters';
+
+  Future<void> showTraxRepeaterNotHeard(String name, DateTime? loanEnd) async {
+    final l10n = _l10n;
+    final title = l10n.traxRepeaters_notHeardTitle(name);
+    final body = loanEnd == null
+        ? l10n.traxRepeaters_notHeardTextNoTime
+        : l10n.traxRepeaters_notHeardText(
+            DateFormat.jm(l10n.localeName).format(loanEnd),
+          );
+    debugOnShow?.call(
+      ShownNotification(
+        channelId: traxChannelId,
+        id: traxRepeaterId,
+        title: title,
+        body: body,
+        payload: traxRepeatersPayload,
+      ),
+    );
+    try {
+      if (!await _canShow()) return;
+      await _notifications.show(
+        id: traxRepeaterId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: traxAndroidDetails(l10n),
+          iOS: const DarwinNotificationDetails(),
+          macOS: const DarwinNotificationDetails(),
+          linux: linuxDetails(l10n),
+        ),
+        payload: traxRepeatersPayload,
+      );
+    } catch (e) {
+      debugPrint('Failed to show the repeater notification: $e');
     }
   }
 

@@ -559,6 +559,168 @@
   "trax_notificationText": "The regular mesh can't hear you. Open MeshTrax to leave.",
   "trax_endedTitle": "Your trip has ended",
   "trax_endedText": "Still in TRAX mode: the regular mesh can't hear you.",
+  "trax_stepPulling": "Moving repeaters to TRAX…",
+  "trax_stepSendingHome": "Sending repeaters home…",
+  "trax_stepHopping": "Pull now: back on TRAX within a minute",
+  "trax_errorSos": "Not while your SOS is on.",
+  "traxRepeaters_title": "Repeaters",
+  "traxRepeaters_takes": "Takes along {names}",
+  "@traxRepeaters_takes": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_workReading": "Reading {name} · try {attempt}",
+  "@traxRepeaters_workReading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_workPulling": "Moving {name} to TRAX · try {attempt}",
+  "@traxRepeaters_workPulling": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_workChecking": "Listening for {name} · try {attempt}",
+  "@traxRepeaters_workChecking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_workRenewing": "Updating {name}'s time · try {attempt}",
+  "@traxRepeaters_workRenewing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_workSendingHome": "Sending {name} home · try {attempt}",
+  "@traxRepeaters_workSendingHome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "attempt": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_skip": "Go without it",
+  "traxRepeaters_moving": "Moving to TRAX",
+  "traxRepeaters_withGroup": "With the group",
+  "traxRepeaters_withGroupUntil": "With the group · until {time}",
+  "@traxRepeaters_withGroupUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_notHeard": "Not heard on TRAX",
+  "traxRepeaters_stayedNoAnswer": "Stayed home · not reached",
+  "traxRepeaters_stayedRefused": "Stayed home · login refused",
+  "traxRepeaters_stayedNoPassword": "Stayed home · no saved password",
+  "traxRepeaters_stayedNotInContacts": "Stayed home · not in this radio's contacts",
+  "traxRepeaters_stayedSkipped": "Stayed home",
+  "traxRepeaters_goingHome": "Going home…",
+  "traxRepeaters_returnsBy": "Returns by itself by {time}",
+  "@traxRepeaters_returnsBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_returns": "Returns by itself",
+  "traxRepeaters_home": "Home {time}",
+  "@traxRepeaters_home": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_notHeardHome": "Not heard at home · loan ended {time}",
+  "@traxRepeaters_notHeardHome": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_pullNow": "Pull now",
+  "traxRepeaters_done": "Done",
+  "traxRepeaters_banner": "Repeaters on their way home: {names}",
+  "@traxRepeaters_banner": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_bannerNotHeard": "Not heard at home: {names}",
+  "@traxRepeaters_bannerNotHeard": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_notHeardTitle": "Not heard at home: {name}",
+  "@traxRepeaters_notHeardTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_notHeardText": "Its TRAX loan ended at {time}. It returns to its own settings by itself.",
+  "@traxRepeaters_notHeardText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_notHeardTextNoTime": "Its TRAX loan has ended. It returns to its own settings by itself.",
+  "traxRepeaters_take": "Take on TRAX",
+  "traxRepeaters_takeSubtitle": "Moves to the TRAX frequency with you. Its own firmware brings it back.",
+  "traxRepeaters_taken": "Home {settings} · {firmware}",
+  "@traxRepeaters_taken": {
+    "placeholders": {
+      "settings": {
+        "type": "String"
+      },
+      "firmware": {
+        "type": "String"
+      }
+    }
+  },
+  "traxRepeaters_takeNoAnswer": "No answer. Try again.",
+  "traxRepeaters_takeOldFirmware": "Needs repeater firmware 1.7.4 or later.",
+  "traxRepeaters_takeUnreadable": "Couldn't read its radio settings.",
   "trip_members": "Trip members",
   "trip_pickChannel": "Pick a trip channel: everyone who posts there is a member.",
   "trip_noPosts": "Nobody has posted on the trip channel yet.",

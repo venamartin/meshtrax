@@ -13,11 +13,23 @@ import '../models/radio_settings.dart';
 import '../models/trax.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
+import '../models/trax_repeater.dart';
 import 'background_service.dart';
 import 'notification_service.dart';
+import 'trax_repeaters.dart';
 
 /// What a switch or a leave is doing, for the sheet.
-enum TraxStep { telling, switching, checking, leaving }
+enum TraxStep {
+  telling,
+  pulling,
+  switching,
+  checking,
+  sendingHome,
+  leaving,
+
+  /// Pull now: this radio is off the TRAX frequency for a moment.
+  hopping,
+}
 
 enum TraxOutcome {
   ok,
@@ -47,6 +59,9 @@ enum TraxOutcome {
 
   /// Leave: this phone saved nothing for this radio.
   needPreset,
+
+  /// Pull now: never with an SOS on.
+  sos,
 }
 
 /// Something TRAX mode asks the user, once, when it happens.
@@ -111,14 +126,22 @@ class TraxService extends ChangeNotifier {
     this.sendTimeout = const Duration(seconds: 20),
     this.sendMargin = const Duration(milliseconds: 300),
     this.syncTimeout = const Duration(seconds: 30),
+    this.repeaters,
   }) : _clock = clock ?? DateTime.now {
     _setup = _loadSetup();
+    repeaters?.tripEnd = () => isOn ? until : null;
     _connector.addListener(_onConnector);
     _messages = _connector.channelMessagesIn.listen(_onChannelMessage);
     _onConnector();
   }
 
   final MeshCoreConnector _connector;
+
+  /// The repeaters this phone takes along ("Take on TRAX").
+  final TraxRepeaters? repeaters;
+
+  /// The user's own SOS is on: no Pull now (set by the app).
+  bool Function()? sosActive;
 
   /// Android's foreground service, whose notification says when TRAX mode
   /// is on.
@@ -277,6 +300,7 @@ class TraxService extends ChangeNotifier {
         _connector.selfPublicKeyHex,
         session.copyWith(until: () => setup.until),
       );
+      unawaited(repeaters?.followEnd());
     }
     _syncEndTimer();
     notifyListeners();
@@ -367,6 +391,12 @@ class TraxService extends ChangeNotifier {
           TraxMessage.switching(until: end, preset: target).toWire(),
         );
       }
+      // After the group is told: the message may need these repeaters.
+      final pulling = repeaters != null && repeaters!.taken.isNotEmpty;
+      if (pulling) {
+        _setStep(TraxStep.pulling);
+        await repeaters!.pull(trax: target, until: end);
+      }
       _setStep(TraxStep.switching);
       final cr = r <= 4 ? target.cr - 4 : target.cr;
       if (!await c.setRadioParams(
@@ -378,6 +408,7 @@ class TraxService extends ChangeNotifier {
       )) {
         appLogger.warn('Radio did not take the TRAX settings', tag: 'Trax');
         unawaited(c.refreshRadioSettings());
+        if (pulling) await repeaters!.abandon(key);
         return TraxOutcome.refused;
       }
       c.noteRadioSettingsSaved(
@@ -412,11 +443,113 @@ class TraxService extends ChangeNotifier {
       await c.waitForRadio();
       await c.sendSelfAdvert(flood: true);
       _checkedAt = _clock();
+      if (pulling) await repeaters!.checkOnTrax();
       unawaited(c.refreshRadioSettings());
       return confirmed ? TraxOutcome.ok : TraxOutcome.sentUnconfirmed;
     } finally {
       _setStep(null);
     }
+  }
+
+  static String hopKeyFor(String radioKey) => 'trax_hop_$radioKey';
+
+  /// The longest a Pull now keeps this radio off the TRAX frequency, and
+  /// the part of it kept for the way back.
+  static const hopLimit = Duration(minutes: 1);
+  static const hopReturn = Duration(seconds: 8);
+
+  DateTime? _hopUntil;
+
+  /// While a Pull now has this radio off the TRAX frequency: when it is
+  /// back at the latest.
+  DateTime? get hopUntil => _hopUntil;
+
+  /// Pull now: [repeaterKey], left at home or not heard on TRAX, asked
+  /// again from its own frequency. This radio goes there for a minute at
+  /// most, never with an SOS on, then back to TRAX, and checks for it.
+  /// Saved first, so a restart mid-way comes back to TRAX.
+  Future<TraxOutcome> pullNow(String repeaterKey) async {
+    final c = _connector;
+    final keeper = repeaters;
+    if (busy) return TraxOutcome.busy;
+    if (!c.isConnected) return TraxOutcome.notConnected;
+    if (sosActive?.call() ?? false) return TraxOutcome.sos;
+    final trax = current, end = until, r = c.currentCr;
+    final home = keeper?.homeOf(repeaterKey);
+    if (keeper == null || !isOn || home == null) return TraxOutcome.notAllowed;
+    if (trax == null || end == null || r == null) return TraxOutcome.busy;
+    final key = c.selfPublicKeyHex;
+    final back = _clock().add(hopLimit);
+    _hopUntil = back;
+    _setStep(TraxStep.hopping);
+    await PrefsManager.instance.setString(
+      hopKeyFor(key),
+      jsonEncode(loRaToJson(trax)),
+    );
+    var hopped = false;
+    try {
+      if (!await _write(home, r, repeat: false)) return TraxOutcome.refused;
+      hopped = true;
+      appLogger.info('Pull now: on ${home.wireText} for a minute', tag: 'Trax');
+      await keeper.pullNow(
+        repeaterKey,
+        trax: trax,
+        until: end,
+        deadline: back.subtract(hopReturn),
+      );
+    } finally {
+      if (!hopped || await _returnFromHop(key, trax, r)) {
+        await PrefsManager.instance.remove(hopKeyFor(key));
+      }
+      _hopUntil = null;
+      _setStep(null);
+    }
+    if (!isOn) return TraxOutcome.refused;
+    _setStep(TraxStep.checking);
+    try {
+      await keeper.checkOnTrax(only: repeaterKey);
+    } finally {
+      _setStep(null);
+    }
+    return TraxOutcome.ok;
+  }
+
+  /// Back to TRAX after a Pull now, tried until the radio takes it; a
+  /// marker left behind brings it back at the next connect.
+  Future<bool> _returnFromHop(String key, LoRaParams trax, int r) async {
+    for (var i = 0; i < 3 && _connector.isConnected; i++) {
+      if (await _write(trax, r, repeat: true)) {
+        appLogger.info('Pull now: back on ${trax.wireText}', tag: 'Trax');
+        return true;
+      }
+      await _connector.waitForRadio();
+    }
+    appLogger.warn('Pull now: not back on TRAX yet', tag: 'Trax');
+    return false;
+  }
+
+  /// One settings write, [p] in the radio's own coding-rate count ([r]).
+  Future<bool> _write(LoRaParams p, int r, {required bool repeat}) async {
+    final c = _connector;
+    final cr = r <= 4 ? p.cr - 4 : p.cr;
+    if (!await c.setRadioParams(
+      p.freqKhz,
+      p.bwHz,
+      p.sf,
+      cr,
+      clientRepeat: repeat,
+    )) {
+      return false;
+    }
+    c.noteRadioSettingsSaved(
+      freqKhz: p.freqKhz,
+      bwHz: p.bwHz,
+      sf: p.sf,
+      cr: cr,
+      txPower: c.currentTxPower ?? 20,
+      clientRepeat: repeat,
+    );
+    return true;
   }
 
   /// "Switch too": a member's TRAX message, followed with one tap. The
@@ -495,6 +628,12 @@ class TraxService extends ChangeNotifier {
           trip,
           const TraxMessage.leaving().toWire(),
         );
+        _setStep(TraxStep.leaving);
+      }
+      // While this radio can still reach them on TRAX.
+      if (repeaters?.loans.any((l) => l.radioKey == key && l.away) ?? false) {
+        _setStep(TraxStep.sendingHome);
+        await repeaters!.sendHome();
         _setStep(TraxStep.leaving);
       }
       if (!await c.setRadioParams(
@@ -713,6 +852,11 @@ class TraxService extends ChangeNotifier {
   /// Once per connection, when the radio has said what it is on.
   void _onConnected(String key) {
     final saved = sessionFor(key);
+    final hop = PrefsManager.instance.getString(hopKeyFor(key));
+    if (hop != null) {
+      unawaited(_resumeHop(key, hop, saved));
+      return;
+    }
     if (!isOn) {
       if (saved != null && supported) {
         // Left TRAX mode elsewhere: another phone, or the radio settings.
@@ -721,6 +865,7 @@ class TraxService extends ChangeNotifier {
           tag: 'Trax',
         );
         unawaited(PrefsManager.instance.remove(sessionKeyFor(key)));
+        unawaited(repeaters?.leftElsewhere(key));
       }
       return;
     }
@@ -732,6 +877,28 @@ class TraxService extends ChangeNotifier {
     if (end != null && !end.isAfter(_clock())) {
       _ask(const TraxStillOnPrompt(), 'still $key');
     }
+  }
+
+  /// A Pull now cut short (the app closed, the radio dropped): back to
+  /// TRAX first, while this phone still holds TRAX mode for the radio,
+  /// then on as at any connect.
+  Future<void> _resumeHop(String key, String raw, TraxSession? saved) async {
+    LoRaParams? trax;
+    try {
+      trax = loRaFromJson(jsonDecode(raw));
+    } catch (_) {}
+    final r = _connector.currentCr;
+    if (trax != null && saved != null && r != null && !isOn) {
+      appLogger.info('Pull now was cut short; back to TRAX', tag: 'Trax');
+      _setStep(TraxStep.hopping);
+      try {
+        if (!await _returnFromHop(key, trax, r)) return;
+      } finally {
+        _setStep(null);
+      }
+    }
+    await PrefsManager.instance.remove(hopKeyFor(key));
+    _onConnected(key);
   }
 
   /// The reminder's question while it still fits: the trip has ended and
@@ -777,7 +944,7 @@ class TraxService extends ChangeNotifier {
   void _syncNotification({bool force = false}) {
     final background = this.background;
     if (background == null) return;
-    final on = isOn;
+    final on = isOn || _hopUntil != null;
     if (!force && on == _noteShown) return;
     _noteShown = on;
     unawaited(

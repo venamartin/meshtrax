@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../services/app_settings_service.dart';
+import '../services/trax_service.dart';
+import '../widgets/trax_take_tile.dart';
 import 'repeater_status_screen.dart';
 import 'repeater_cli_screen.dart';
 import 'repeater_regions_screen.dart';
@@ -32,6 +34,7 @@ class RepeaterHubScreen extends StatelessWidget {
     final chemistry = settingsService.batteryChemistryForRepeater(
       repeater.publicKeyHex,
     );
+    final trax = context.read<TraxService?>()?.repeaters;
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -185,6 +188,16 @@ class RepeaterHubScreen extends StatelessWidget {
                   ),
                 ),
               ),
+            if (isAdmin &&
+                repeater.type == advTypeRepeater &&
+                trax != null) ...[
+              const SizedBox(height: 12),
+              TraxTakeTile(
+                repeaters: trax,
+                repeater: repeater,
+                password: password,
+              ),
+            ],
             const SizedBox(height: 24),
             Text(
               isAdmin

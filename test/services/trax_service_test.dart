@@ -12,11 +12,15 @@ import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/radio_settings.dart';
 import 'package:meshtrax/models/trax.dart';
+import 'package:meshtrax/models/trax_repeater.dart';
 import 'package:meshtrax/services/notification_service.dart';
+import 'package:meshtrax/services/trax_repeaters.dart';
 import 'package:meshtrax/services/trax_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'trax_repeater_fakes.dart';
 
 // TRAX mode's radio part: one tap saves the radio's settings on the phone,
 // tells the group, moves the radio with repeat on, and Leave puts it back.
@@ -872,4 +876,274 @@ void main() {
       });
     });
   });
+
+  // Repeaters go along with TRAX mode (each phone pulls the ones it took):
+  // after the group is told and before this radio moves; home before it
+  // moves back. A Pull now takes this radio off TRAX for a minute at most.
+  group('repeaters along', () {
+    final near = repeaterContact(0x31, 'Near', pathLength: 1);
+    final far = repeaterContact(0x32, 'Far', pathLength: 2);
+    late FakeRepeaterLink link;
+    late TraxRepeaters keeper;
+
+    TraxRepeaters keeperFor(_Radio r, DateTime Function() clock) {
+      link =
+          FakeRepeaterLink(clock, () {
+              final f = r.currentFreqHz, b = r.currentBwHz;
+              final s = r.currentSf, c = r.currentCr;
+              if (f == null || b == null || s == null || c == null) return null;
+              return LoRaParams(freqKhz: f, bwHz: b, sf: s, cr: c);
+            }, log: (r as _Events).events)
+            ..perTry = const Duration(milliseconds: 5)
+            ..add(FakeRepeater(near))
+            ..add(FakeRepeater(far));
+      return TraxRepeaters(r, link: link, clock: clock);
+    }
+
+    test('told, pulled, switched, checked; Leave sends them home before '
+        'the radio goes back', () async {
+      trax.dispose();
+      final r = _RepeaterRadio()
+        ..channelList = [_public, _trip, _hashtag]
+        ..contactList = [near, far];
+      radio = r;
+      keeper = keeperFor(r, DateTime.now);
+      trax = TraxService(
+        radio,
+        sendPoll: const Duration(milliseconds: 1),
+        sendMargin: Duration.zero,
+        repeaters: keeper,
+      );
+      await trax.updateSetup(
+        TraxSetup(channelKey: _trip.idKey, until: end, tellGroup: true),
+      );
+      await connect(keyA);
+      await keeper.take(near, 'pw');
+      await keeper.take(far, 'pw');
+      r.events.clear();
+
+      expect(await trax.start(), TraxOutcome.ok);
+      final minutes = RegExp(r',\d+$');
+      expect(
+        [for (final e in r.events) e.replaceFirst(minutes, '')],
+        [
+          'post',
+          'login Far',
+          'Far: tempradio 918.000,62.5,7,5',
+          'login Near',
+          'Near: tempradio 918.000,62.5,7,5',
+          'radio 918000 repeat',
+          'login Far flood',
+          'login Near flood',
+        ],
+      );
+      expect(
+        keeper.loans.map((l) => l.state),
+        everyElement(TraxLoanState.withGroup),
+      );
+
+      r.events.clear();
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(r.events, [
+        'post',
+        'Far: tempradio 918.000,62.5,7,5,1 flood',
+        'Near: tempradio 918.000,62.5,7,5,1 flood',
+        'radio 910525',
+      ]);
+      expect(
+        keeper.loans.map((l) => l.state),
+        everyElement(TraxLoanState.goingHome),
+      );
+      keeper.dispose();
+    });
+
+    group('Pull now', () {
+      final t0 = DateTime(2026, 11, 28, 10);
+      late _InstantRepeaterRadio r;
+
+      /// On TRAX with Near left at home, on fake time from [t0].
+      void onTrax(FakeAsync async) {
+        trax.dispose();
+        r = _InstantRepeaterRadio()
+          ..channelList = [_public, _trip]
+          ..contactList = [near, far];
+        radio = r;
+        DateTime clock() => t0.add(async.elapsed);
+        keeper = keeperFor(r, clock);
+        trax = TraxService(
+          radio,
+          clock: clock,
+          sendPoll: const Duration(milliseconds: 1),
+          sendMargin: Duration.zero,
+          repeaters: keeper,
+        );
+        unawaited(
+          trax.updateSetup(
+            TraxSetup(
+              until: t0.add(const Duration(hours: 6)),
+              tellGroup: false,
+            ),
+          ),
+        );
+        r.handleFrameForTest(_deviceInfo());
+        r.handleFrameForTest(_selfInfo(key: keyA));
+        async.flushMicrotasks();
+        keeper.take(near, 'pw');
+        keeper.take(far, 'pw');
+        async.elapse(const Duration(seconds: 5));
+        link.repeaters[near.publicKeyHex]!.off = true;
+        unawaited(trax.start());
+        async.elapse(const Duration(minutes: 1));
+        expect(trax.isOn, isTrue);
+        expect(
+          keeper.loanFor(near.publicKeyHex)?.state,
+          TraxLoanState.stayedHome,
+        );
+        r.events.clear();
+      }
+
+      test('to its home and back to TRAX, then checked; never with an SOS '
+          'on', () {
+        fakeAsync((async) {
+          onTrax(async);
+          trax.sosActive = () => true;
+          TraxOutcome? out;
+          trax.pullNow(near.publicKeyHex).then((o) => out = o);
+          async.flushMicrotasks();
+          expect(out, TraxOutcome.sos);
+          expect(r.events, isEmpty);
+
+          trax.sosActive = () => false;
+          link.repeaters[near.publicKeyHex]!.off = false;
+          final asked = t0.add(async.elapsed);
+          trax.pullNow(near.publicKeyHex).then((o) => out = o);
+          async.elapse(const Duration(milliseconds: 1));
+          expect(trax.step, TraxStep.hopping);
+          expect(trax.hopUntil, asked.add(TraxService.hopLimit));
+          async.elapse(const Duration(seconds: 5));
+          expect(out, TraxOutcome.ok);
+          expect(
+            [for (final e in r.events) e.replaceFirst(RegExp(r',\d+$'), '')],
+            [
+              'radio 910525',
+              'login Near',
+              'Near: tempradio 918.000,62.5,7,5',
+              'radio 918000 repeat',
+              'login Near flood',
+            ],
+          );
+          expect(trax.isOn, isTrue);
+          expect(
+            keeper.loanFor(near.publicKeyHex)?.state,
+            TraxLoanState.withGroup,
+          );
+          expect(
+            PrefsManager.instance.getString(
+              TraxService.hopKeyFor(radio.selfPublicKeyHex),
+            ),
+            isNull,
+          );
+        });
+      });
+
+      test('with nothing answering, back on TRAX inside the minute', () {
+        fakeAsync((async) {
+          onTrax(async);
+          link.perTry = const Duration(seconds: 30);
+          trax.pullNow(near.publicKeyHex);
+          async.elapse(const Duration(seconds: 1));
+          expect(r.events.first, 'radio 910525');
+          async.elapse(const Duration(seconds: 51));
+          expect(r.events.last, 'radio 918000 repeat');
+          expect(trax.isOn, isTrue);
+          expect(
+            keeper.loanFor(near.publicKeyHex)?.state,
+            TraxLoanState.stayedHome,
+          );
+        });
+      });
+    });
+
+    test('a Pull now cut short: the next connect goes back to TRAX first', () {
+      fakeAsync((async) {
+        trax.dispose();
+        final r = _InstantRepeaterRadio()..channelList = [_public, _trip];
+        radio = r;
+        final key = '11' * 32;
+        PrefsManager.instance.setString(
+          TraxService.sessionKeyFor(key),
+          jsonEncode(
+            TraxSession(
+              saved: const TraxSavedRadio(
+                freqKhz: 910525,
+                bwHz: 62500,
+                sf: 7,
+                cr: 5,
+                txPowerDbm: 20,
+                repeat: false,
+              ),
+              switchedAt: DateTime(2026, 11, 28, 9),
+              until: DateTime.now().add(const Duration(hours: 5)),
+            ).toJson(),
+          ),
+        );
+        PrefsManager.instance.setString(
+          TraxService.hopKeyFor(key),
+          jsonEncode(loRaToJson(trax918)),
+        );
+        trax = TraxService(radio, sendPoll: const Duration(milliseconds: 1));
+        r.handleFrameForTest(_deviceInfo());
+        r.handleFrameForTest(_selfInfo(key: keyA));
+        async.elapse(const Duration(seconds: 1));
+        expect(r.events, ['radio 918000 repeat']);
+        expect(trax.isOn, isTrue);
+        expect(trax.session, isNotNull, reason: 'kept, not forgotten');
+        expect(
+          PrefsManager.instance.getString(TraxService.hopKeyFor(key)),
+          isNull,
+        );
+      });
+    });
+  });
 }
+
+/// Radio writes and posts in one list with the repeaters' traffic, to
+/// check what goes first.
+mixin _Events on _Radio {
+  final events = <String>[];
+
+  @override
+  List<Contact> get contacts => contactList;
+
+  @override
+  Future<String?> sendChannelMessage(
+    Channel channel,
+    String text, {
+    ChannelMessage? replyTarget,
+  }) {
+    events.add('post');
+    return super.sendChannelMessage(channel, text, replyTarget: replyTarget);
+  }
+
+  @override
+  Future<bool> setRadioParams(
+    int freqKhz,
+    int bwHz,
+    int sf,
+    int cr, {
+    bool? clientRepeat,
+  }) {
+    events.add('radio $freqKhz${clientRepeat == true ? ' repeat' : ''}');
+    return super.setRadioParams(
+      freqKhz,
+      bwHz,
+      sf,
+      cr,
+      clientRepeat: clientRepeat,
+    );
+  }
+}
+
+class _RepeaterRadio extends _Radio with _Events {}
+
+class _InstantRepeaterRadio extends _InstantRadio with _Events {}

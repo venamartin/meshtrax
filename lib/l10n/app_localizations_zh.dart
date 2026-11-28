@@ -1252,6 +1252,159 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trax_endedText => '仍处于 TRAX 模式：常规网状网络听不到你。';
 
   @override
+  String get trax_stepPulling => 'Moving repeaters to TRAX…';
+
+  @override
+  String get trax_stepSendingHome => 'Sending repeaters home…';
+
+  @override
+  String get trax_stepHopping => 'Pull now: back on TRAX within a minute';
+
+  @override
+  String get trax_errorSos => 'Not while your SOS is on.';
+
+  @override
+  String get traxRepeaters_title => 'Repeaters';
+
+  @override
+  String traxRepeaters_takes(String names) {
+    return 'Takes along $names';
+  }
+
+  @override
+  String traxRepeaters_workReading(String name, String attempt) {
+    return 'Reading $name · try $attempt';
+  }
+
+  @override
+  String traxRepeaters_workPulling(String name, String attempt) {
+    return 'Moving $name to TRAX · try $attempt';
+  }
+
+  @override
+  String traxRepeaters_workChecking(String name, String attempt) {
+    return 'Listening for $name · try $attempt';
+  }
+
+  @override
+  String traxRepeaters_workRenewing(String name, String attempt) {
+    return 'Updating $name\'s time · try $attempt';
+  }
+
+  @override
+  String traxRepeaters_workSendingHome(String name, String attempt) {
+    return 'Sending $name home · try $attempt';
+  }
+
+  @override
+  String get traxRepeaters_skip => 'Go without it';
+
+  @override
+  String get traxRepeaters_moving => 'Moving to TRAX';
+
+  @override
+  String get traxRepeaters_withGroup => 'With the group';
+
+  @override
+  String traxRepeaters_withGroupUntil(String time) {
+    return 'With the group · until $time';
+  }
+
+  @override
+  String get traxRepeaters_notHeard => 'Not heard on TRAX';
+
+  @override
+  String get traxRepeaters_stayedNoAnswer => 'Stayed home · not reached';
+
+  @override
+  String get traxRepeaters_stayedRefused => 'Stayed home · login refused';
+
+  @override
+  String get traxRepeaters_stayedNoPassword =>
+      'Stayed home · no saved password';
+
+  @override
+  String get traxRepeaters_stayedNotInContacts =>
+      'Stayed home · not in this radio\'s contacts';
+
+  @override
+  String get traxRepeaters_stayedSkipped => 'Stayed home';
+
+  @override
+  String get traxRepeaters_goingHome => 'Going home…';
+
+  @override
+  String traxRepeaters_returnsBy(String time) {
+    return 'Returns by itself by $time';
+  }
+
+  @override
+  String get traxRepeaters_returns => 'Returns by itself';
+
+  @override
+  String traxRepeaters_home(String time) {
+    return 'Home $time';
+  }
+
+  @override
+  String traxRepeaters_notHeardHome(String time) {
+    return 'Not heard at home · loan ended $time';
+  }
+
+  @override
+  String get traxRepeaters_pullNow => 'Pull now';
+
+  @override
+  String get traxRepeaters_done => 'Done';
+
+  @override
+  String traxRepeaters_banner(String names) {
+    return 'Repeaters on their way home: $names';
+  }
+
+  @override
+  String traxRepeaters_bannerNotHeard(String names) {
+    return 'Not heard at home: $names';
+  }
+
+  @override
+  String traxRepeaters_notHeardTitle(String name) {
+    return 'Not heard at home: $name';
+  }
+
+  @override
+  String traxRepeaters_notHeardText(String time) {
+    return 'Its TRAX loan ended at $time. It returns to its own settings by itself.';
+  }
+
+  @override
+  String get traxRepeaters_notHeardTextNoTime =>
+      'Its TRAX loan has ended. It returns to its own settings by itself.';
+
+  @override
+  String get traxRepeaters_take => 'Take on TRAX';
+
+  @override
+  String get traxRepeaters_takeSubtitle =>
+      'Moves to the TRAX frequency with you. Its own firmware brings it back.';
+
+  @override
+  String traxRepeaters_taken(String settings, String firmware) {
+    return 'Home $settings · $firmware';
+  }
+
+  @override
+  String get traxRepeaters_takeNoAnswer => 'No answer. Try again.';
+
+  @override
+  String get traxRepeaters_takeOldFirmware =>
+      'Needs repeater firmware 1.7.4 or later.';
+
+  @override
+  String get traxRepeaters_takeUnreadable =>
+      'Couldn\'t read its radio settings.';
+
+  @override
   String get trip_members => '行程成员';
 
   @override

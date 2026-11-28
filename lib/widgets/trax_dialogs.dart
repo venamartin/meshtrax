@@ -15,6 +15,7 @@ import '../services/trax_service.dart';
 import '../storage/prefs_manager.dart';
 import 'sos_dnd_dialog.dart';
 import 'trax_guide.dart';
+import 'trax_sheet.dart';
 
 /// "Sunday 18:00": a trip's end in this phone's time zone.
 String traxTimeText(BuildContext context, DateTime t) =>
@@ -35,13 +36,17 @@ String? traxOutcomeText(
   TraxOutcome.noChannel => l10n.trax_noChannel,
   TraxOutcome.notAllowed => l10n.trax_errorNotAllowed(preset?.mhzText ?? '?'),
   TraxOutcome.refused => l10n.trax_errorRefused,
+  TraxOutcome.sos => l10n.trax_errorSos,
 };
 
 String traxStepText(AppLocalizations l10n, TraxStep step) => switch (step) {
   TraxStep.telling => l10n.trax_stepTelling,
+  TraxStep.pulling => l10n.trax_stepPulling,
   TraxStep.switching => l10n.trax_stepSwitching,
   TraxStep.checking => l10n.trax_stepChecking,
+  TraxStep.sendingHome => l10n.trax_stepSendingHome,
   TraxStep.leaving => l10n.trax_stepLeaving,
+  TraxStep.hopping => l10n.trax_stepHopping,
 };
 
 const _sosOfferedKey = 'trip_sos_dnd_offered';
@@ -241,6 +246,11 @@ class TraxQuestions {
   String? onTap(String tapped) {
     if (tapped == NotificationService.traxEndedPayload) {
       if (trax.tripEndedPrompt case final prompt?) ask(prompt);
+      return null;
+    }
+    if (tapped == NotificationService.traxRepeatersPayload) {
+      final context = navigatorKey.currentContext;
+      if (context != null && context.mounted) unawaited(showTraxSheet(context));
       return null;
     }
     final follow = tapped.startsWith('traxfollow:');
