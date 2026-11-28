@@ -4,6 +4,28 @@ import 'package:protobuf/protobuf.dart';
 
 int _tag(int number, int wireType) => (number << 3) | wireType;
 
+/// Steps over a field this code does not know, as DirectMessage does. False
+/// when its wire type is none of the four a message is made of.
+///
+/// Not CodedBufferReader.skipField: it takes a negative length (a 5-byte
+/// varint such as FA FF FF FF 0F) as a step back, reads the same tag again
+/// and never ends. readBytesAsView throws a RangeError on one instead.
+bool _skip(CodedBufferReader r, int tag) {
+  switch (tag & 7) {
+    case WIRETYPE_VARINT:
+      r.readUint64();
+    case WIRETYPE_FIXED64:
+      r.readFixed64();
+    case WIRETYPE_LENGTH_DELIMITED:
+      r.readBytesAsView();
+    case WIRETYPE_FIXED32:
+      r.readFixed32();
+    default:
+      return false;
+  }
+  return true;
+}
+
 /// meshtrax.proto, PhotoExtras: what a photo carries besides its picture.
 /// A field left empty or false is not sent. traxpix frames it in a photo's
 /// first packet and gives the app its own PhotoExtras.
@@ -26,8 +48,8 @@ class PhotoExtrasMessage {
     return w.toBuffer();
   }
 
-  /// Null when [bytes] are not a protobuf message. Fields this code does
-  /// not know are skipped.
+  /// Null when [bytes] are not a protobuf message, whatever they hold: they
+  /// come off the air. Fields this code does not know are skipped.
   static PhotoExtrasMessage? decode(List<int> bytes) {
     final m = PhotoExtrasMessage();
     try {
@@ -41,11 +63,14 @@ class PhotoExtrasMessage {
           m.position = r.readBytes();
         } else if (tag == _tag(3, WIRETYPE_VARINT)) {
           m.subjectOnly = r.readBool();
-        } else if (!r.skipField(tag)) {
-          return m;
+        } else if (!_skip(r, tag)) {
+          return null;
         }
       }
     } on InvalidProtocolBufferException {
+      return null;
+    } on RangeError {
+      // A length that runs past the end, or a negative one.
       return null;
     }
   }

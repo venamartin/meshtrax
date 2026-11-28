@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
@@ -98,5 +99,26 @@ void main() {
       isNull,
     );
     expect(PhotoExtrasMessage.decode(_hex('0A10537072')), isNull);
+  });
+
+  // MESHTRAX PI found it in the DM decoder on 2026-11-28: a negative length
+  // inside froze the app. A photo's extras come off the air too. In an
+  // isolate with a time limit, so a decoder that never ends fails the test
+  // and doesn't hang the suite.
+  test('a negative length reads as nothing, and ends', () async {
+    for (final bad in [
+      _hex('7AFAFFFFFF0F'), // a field not known, length -6
+      _hex('0AFAFFFFFF0F'), // the tag, length -6
+      _hex('12FEFFFFFF0F'), // the position, length -2
+    ]) {
+      final none = await Isolate.run(
+        () => PhotoExtrasMessage.decode(bad) == null,
+      ).timeout(const Duration(seconds: 20));
+      expect(none, isTrue, reason: '$bad');
+    }
+  });
+
+  test('a wire type that does not exist is not a message', () {
+    expect(PhotoExtrasMessage.decode(_hex('18017B')), isNull);
   });
 }
