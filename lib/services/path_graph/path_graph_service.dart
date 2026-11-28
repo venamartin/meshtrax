@@ -1242,7 +1242,9 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// [contact], and again when that changes: `rule[name]`, the names the
   /// RULE REVIEW lines in PathGraphConfig give. A field log is read for
   /// these to judge each rule (owner, 2026-11-28). Routes are asked for
-  /// once a minute; the same answer is said once.
+  /// once a minute; the same answer is said once, and an answer no rule
+  /// had a hand in (a route by the weights, or nothing known of them) is
+  /// said only when it follows a rule's.
   void _sayRule(Contact contact, PathResult best) {
     final said = switch (best) {
       DirectResult() => 'rule[direct] no repeater: they were heard with none '
@@ -1268,7 +1270,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           FloodReason.theirDoorstepsFailing =>
             'rule[contact-fail-gate] flood: their doorsteps failed my last '
                 'sends to them',
-          _ => 'flood: ${reason.name}',
+          _ => 'weights',
         },
     };
     final key = contact.publicKeyHex;
@@ -1279,7 +1281,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     if (said == 'weights' && before == null) return;
     appLogger.info(
         'way to ${contact.name}: '
-        '${said == 'weights' ? 'the weights decide again' : said}',
+        '${said == 'weights' ? 'no rule decides it now' : said}',
         tag: 'PathGraph');
   }
 

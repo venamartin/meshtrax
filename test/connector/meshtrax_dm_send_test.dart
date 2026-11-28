@@ -260,6 +260,27 @@ void main() {
     expect(c.ours, hasLength(1));
   });
 
+  // Field, 2026-11-28: every DM from a contact beside this radio came on a
+  // route, heard first as its sender put it on the air (a hop still to go)
+  // and again as the repeater passed it on.
+  test('a routed firmware DM, heard on its way and then at its end, is '
+      'answered with one hello', () async {
+    final payload = firmwareDmFlooded.sublist(4);
+    c.handleFrameForTest(_rxLog([0x0A, 0x41, 0xA2, 0x77, ...payload]));
+    c.handleFrameForTest(_rxLog([0x0A, 0x40, ...payload]));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(c.ours, hasLength(1));
+    final hello = DirectAck.decode(opened(c.ours.single).message)!;
+    expect(hello.number, 0);
+  });
+
+  test('a routed firmware DM heard only at its end is answered too',
+      () async {
+    c.handleFrameForTest(_rxLog([0x0A, 0x40, ...firmwareDmFlooded.sublist(4)]));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(c.ours, hasLength(1));
+  });
+
   test("after their MeshTrax ACK, a DM goes as MeshTrax's packet and their "
       'ACK delivers it', () async {
     c.handleFrameForTest(_ackFromA());
