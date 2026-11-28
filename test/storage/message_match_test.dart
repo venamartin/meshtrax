@@ -138,6 +138,12 @@ void main() {
     expect(match.kind, MessageKind.photo);
     // A receiver writes the prefix without leading zeros.
     expect(messageMatch(own, home).photoKey, 'b99:7');
+    // Part of a photo, filed before the rest came, pairs with the whole.
+    expect(
+      messageMatch(heard('📷', hash: 'photo-incomplete:ab12:7:1'), home)
+          .photoKey,
+      'ab12:7',
+    );
   });
 
   test('the backfill fills old rows, marks unreadable ones and ends',
@@ -156,12 +162,21 @@ void main() {
       [mobile, idKey],
     );
 
-    expect(await store.backfillMatchColumns(batch: 1), 3);
+    expect(
+      await store.backfillMatchColumns(batch: 1, pause: Duration.zero),
+      3,
+    );
     final filled = await rows();
     expect(filled[0]['text_key'], textKeyOf('one'));
     expect(filled[1]['wire_secs'], 1753000100);
     expect(filled[2]['text_key'], '');
+
+    // Once a pass has finished, later launches skip the scan.
+    await db.customStatement(
+      'UPDATE channel_message_rows SET text_key = NULL WHERE id = 1',
+    );
     expect(await store.backfillMatchColumns(), 0);
+    expect((await rows())[0]['text_key'], isNull);
   });
 
   group('HistoryRecordStore', () {
@@ -213,7 +228,12 @@ void main() {
       final deleted = await AppDatabase.instance
           .customSelect('SELECT * FROM message_delete_rows')
           .getSingle();
-      expect(deleted.read<String>('text_key'), textKeyOf('oops'));
+      expect(
+        deleted.read<String>('text_key'),
+        HistoryRecordStore.deletedTextKey(textKeyOf('oops')),
+      );
+      // Not the plain fingerprint the message's own row carries.
+      expect(deleted.read<String>('text_key'), isNot(textKeyOf('oops')));
       expect(deleted.read<int>('wire_secs'), 1753000000);
     });
 
@@ -258,7 +278,9 @@ void main() {
         final left = await AppDatabase.instance
             .customSelect('SELECT text_key FROM message_delete_rows')
             .get();
-        expect(left.map((r) => r.read<String>('text_key')), [textKeyOf('new')]);
+        expect(left.map((r) => r.read<String>('text_key')), [
+          HistoryRecordStore.deletedTextKey(textKeyOf('new')),
+        ]);
       } finally {
         await AppDatabase.instance.close();
         AppDatabase.useInMemoryForTesting();

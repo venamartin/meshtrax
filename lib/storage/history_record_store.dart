@@ -1,9 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:drift/drift.dart';
 
 import '../models/channel_message.dart';
+import '../utils/app_logger.dart';
 import 'app_database.dart';
 import 'arrival_clock.dart';
 import 'message_match.dart';
+import 'prefs_manager.dart';
 
 /// Records that only the moment can give: the companions this phone has
 /// used, and what users cleared and deleted (v12). Nothing reads them yet;
@@ -15,6 +22,37 @@ class HistoryRecordStore {
   static final HistoryRecordStore instance = HistoryRecordStore._();
 
   AppDatabase get _db => AppDatabase.instance;
+
+  static const _secretKey = 'history_record_secret';
+
+  /// A deleted message's text fingerprint, keyed with a secret kept only
+  /// in this install's preferences: a plain hash of a short text ("ok")
+  /// could be guessed from a copy of the database. Matching only ever
+  /// happens on this phone, against [textKeyOf] of the rows it holds.
+  static String deletedTextKey(String textKey) {
+    final prefs = PrefsManager.instance;
+    var secret = prefs.getString(_secretKey);
+    if (secret == null) {
+      final random = Random.secure();
+      secret = base64Encode([for (var i = 0; i < 32; i++) random.nextInt(256)]);
+      unawaited(prefs.setString(_secretKey, secret));
+    }
+    return crypto.Hmac(crypto.sha256, base64Decode(secret))
+        .convert(utf8.encode(textKey))
+        .toString()
+        .substring(0, 16);
+  }
+
+  /// [write] without its failure escaping: every record is fired and
+  /// forgotten, and a write that fails (the app closing, a restore) only
+  /// costs that record.
+  Future<void> _quietly(String what, Future<void> Function() write) async {
+    try {
+      await write();
+    } catch (e) {
+      appLogger.warn('Could not record $what: $e');
+    }
+  }
 
   static String scopeOf(String publicKeyHex) => publicKeyHex.length > 10
       ? publicKeyHex.substring(0, 10)
@@ -30,7 +68,7 @@ class HistoryRecordStore {
   }) async {
     if (publicKeyHex.length < 10) return;
     final now = ArrivalClock.next();
-    await _db
+    await _quietly('the companion', () => _db
         .into(_db.companionRows)
         .insert(
           CompanionRowsCompanion.insert(
@@ -51,7 +89,7 @@ class HistoryRecordStore {
               lastConnectedUs: Value(now),
             ),
           ),
-        );
+        ));
   }
 
   /// A user cleared [convKey]'s history on [scope]: everything that arrived
@@ -65,7 +103,7 @@ class HistoryRecordStore {
   }) async {
     if (scope.isEmpty) return;
     final now = ArrivalClock.next();
-    await _db
+    await _quietly('a clear', () => _db
         .into(_db.conversationClearRows)
         .insert(
           ConversationClearRowsCompanion.insert(
@@ -76,7 +114,7 @@ class HistoryRecordStore {
             beforeUs: beforeUs ?? now,
             atUs: now,
           ),
-        );
+        ));
   }
 
   /// A user deleted channel message [message] of [idKey] on [scope].
@@ -123,7 +161,7 @@ class HistoryRecordStore {
     String? photoKey,
   }) async {
     if (scope.isEmpty) return;
-    await _db
+    await _quietly('a delete', () => _db
         .into(_db.messageDeleteRows)
         .insert(
           MessageDeleteRowsCompanion.insert(
@@ -133,10 +171,10 @@ class HistoryRecordStore {
             messageId: messageId,
             wireSecs: Value(wireSecs),
             senderName: Value(senderName),
-            textKey: Value(textKey),
+            textKey: Value(textKey == null ? null : deletedTextKey(textKey)),
             photoKey: Value(photoKey),
             atUs: ArrivalClock.next(),
           ),
-        );
+        ));
   }
 }

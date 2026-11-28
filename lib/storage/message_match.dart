@@ -64,7 +64,10 @@ String? photoKeyOf(String? packetHash, String scope) {
   if (packetHash == null) return null;
   final parts = packetHash.split(':');
   if (parts.length < 3) return null;
-  if (parts[0] != 'photo' && parts[0] != 'photo-unreadable') return null;
+  if (!const {'photo', 'photo-unreadable', 'photo-incomplete'}
+      .contains(parts[0])) {
+    return null;
+  }
   var prefix = parts[1];
   if (prefix == 'own') {
     if (scope.length < 4) return null;

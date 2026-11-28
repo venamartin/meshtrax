@@ -493,11 +493,19 @@ class ChannelMessageStore {
     );
   }
 
+  static const _backfillDoneKey = 'match_columns_backfilled_v12';
+
   /// Fills the match columns of rows written before v12, every companion's,
   /// a batch at a time with a pause between so the app stays smooth. Rows
   /// still to do have no text_key; a row that can't be read gets '' and is
-  /// not tried again. Safe to stop at any point: the next launch goes on.
-  Future<int> backfillMatchColumns({int batch = 200}) async {
+  /// not tried again. Safe to stop at any point: the next launch goes on,
+  /// and once a pass finds nothing left, launches skip it.
+  Future<int> backfillMatchColumns({
+    int batch = 200,
+    Duration pause = const Duration(milliseconds: 50),
+  }) async {
+    final prefs = PrefsManager.instance;
+    if (prefs.getBool(_backfillDoneKey) ?? false) return 0;
     var done = 0;
     var after = 0;
     while (true) {
@@ -507,7 +515,11 @@ class ChannelMessageStore {
                 ..orderBy([(r) => OrderingTerm.asc(r.id)])
                 ..limit(batch))
               .get();
-      if (rows.isEmpty) return done;
+      if (rows.isEmpty) {
+        // Every write since v12 sets text_key, so one finished pass is all.
+        await prefs.setBool(_backfillDoneKey, true);
+        return done;
+      }
       await _db.batch((b) {
         for (final row in rows) {
           ChannelMessageRowsCompanion values;
@@ -528,7 +540,9 @@ class ChannelMessageStore {
       });
       done += rows.length;
       after = rows.last.id;
-      await Future<void>.delayed(Duration.zero);
+      // The decoding and hashing run on the UI isolate: a real pause lets
+      // frames through on a long history.
+      await Future<void>.delayed(pause);
     }
   }
 
