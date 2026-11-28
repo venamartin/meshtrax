@@ -14,6 +14,7 @@ import '../utils/platform_info.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
+import '../helpers/meshtrax_dm.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/link_handler.dart';
 import '../helpers/mention_helper.dart';
@@ -1697,6 +1698,17 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     );
   }
 
+  /// For a contact DMs go to as MeshTrax's own packets: whether a text,
+  /// packed as one, fits in one. Null for anyone else: the standard limit
+  /// on the typed bytes.
+  bool Function(String text)? _fitsMeshTrax(MeshCoreConnector connector) {
+    if (_isRoom || !connector.sendsMeshTrax(widget.contact.publicKeyHex)) {
+      return null;
+    }
+    final room = connector.meshTraxDmTextRoomFor(widget.contact);
+    return (text) => MeshTraxDmText.pack(text).bytes.length <= room;
+  }
+
   Widget _buildInputBar(MeshCoreConnector connector) {
     // Reserve room for the reply prefix ("@[Name]\n><snippet>..\n") while a
     // reply is active, so the byte counter and typing limit account for it.
@@ -1821,6 +1833,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                   },
                   child: ByteCountedTextField(
                     maxBytes: maxBytes,
+                    // To a contact on MeshTrax what may be typed is what a
+                    // MeshTrax DM holds, packed: the same number the
+                    // counter shows.
+                    fits: _fitsMeshTrax(connector),
                     controller: _textController,
                     focusNode: _textFieldFocusNode,
                     textInputAction: TextInputAction.newline,
@@ -2237,7 +2253,9 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     }
     final maxBytes = _isRoom ? maxRoomMessageBytes() : maxContactMessageBytes();
 
+    final fitsMeshTrax = _fitsMeshTrax(connector);
     bool fits(String candidate) {
+      if (fitsMeshTrax?.call(candidate) ?? false) return true;
       final outbound = connector.prepareContactOutboundText(contact, candidate);
       return utf8.encode(outbound).length <= maxBytes;
     }

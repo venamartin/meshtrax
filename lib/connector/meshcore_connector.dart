@@ -2248,6 +2248,17 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             meshTrax: ours);
       }
       if (ours) return;
+      if (!_fitsStandardDm(contact, text)) {
+        // Too long for a standard DM, and this try could not go as
+        // MeshTrax's (a route longer than the text leaves room for): it is
+        // not sent, and the next try takes another way.
+        appLogger.info(
+          'Attempt $attempt to ${contact.name} not sent: the text fits a '
+          'MeshTrax DM only, and this try could not go as one',
+          tag: 'AckHash',
+        );
+        return;
+      }
       await sendFrame(
         buildSendTextMsgFrame(
           contact.publicKey,
@@ -10322,6 +10333,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// copies do not all take the shortest way.
   static const int _meshTraxFloodMargin = 2;
 
+  /// Whether [text] to [contact] can go as a standard DM at all. Packed, a
+  /// MeshTrax DM holds more typed text than the firmware's own message.
+  bool _fitsStandardDm(Contact contact, String text) =>
+      utf8.encode(prepareContactOutboundText(contact, text)).length <=
+      maxContactMessageBytes();
+
   /// How many repeaters a flood to [contact] must still be heard after
   /// (owner, 2026-11-28: "people in San Francisco ... are many times more
   /// than 8 hops away"). MeshTrax's packets are read by the app from the
@@ -11041,6 +11058,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // DM: their phone may be away from its radio, and the radio keeps one.
     if (!tried.contains(attempt) &&
         tried.isNotEmpty &&
+        _fitsStandardDm(contact, text) &&
         (_retryService?.isLastTry(key, timestampSeconds, text) ?? false)) {
       appLogger.info(
         'No MeshTrax ACK from ${contact.name} for ${tried.length} '

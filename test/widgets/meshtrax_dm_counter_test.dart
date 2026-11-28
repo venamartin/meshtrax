@@ -129,6 +129,45 @@ void main() {
     expect(find.text('MeshTrax'), findsOneWidget);
   });
 
+  // Field, 2026-11-28: "The last message said 39 left but would not let
+  // me type anymore." The box stopped at the standard limit on typed bytes
+  // while the packed text still had room.
+  testWidgets('what may be typed is what fits packed, not the typed bytes',
+      (tester) async {
+    box = TextEditingController();
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 40,
+          controller: box,
+          fits: (text) => packed(text) <= room,
+          counterBuilder: (context, text, counter) =>
+              MeshTraxDmCounter(text: text, room: room, standard: counter),
+        ),
+      ),
+    ));
+    // English packs well: far past 40 typed bytes and still room.
+    const long = 'This is a long message that I am typing to see if the '
+        'compressor is working correctly. It sure seems to be keeping up.';
+    await tester.enterText(find.byType(TextField), long);
+    await tester.pump();
+    expect(box.text, long);
+    expect(utf8.encode(long).length, greaterThan(40));
+    expect(find.text('${room - packed(long)} left'), findsOneWidget);
+
+    // Nothing Smaz can shrink, longer than the room: not taken.
+    final tooLong = long + List.generate(120, (i) => 'Q7#Z'[i % 4]).join();
+    await tester.enterText(find.byType(TextField), tooLong);
+    await tester.pump();
+    expect(box.text, long, reason: 'the text stays as it was');
+    // Shortening is always taken.
+    await tester.enterText(find.byType(TextField), 'short');
+    expect(box.text, 'short');
+  });
+
   testWidgets('without the builder the field is as it was', (tester) async {
     final plain = TextEditingController(text: 'hello');
     addTearDown(plain.dispose);
