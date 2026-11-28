@@ -629,6 +629,7 @@
   },
   "traxRepeaters_skip": "Go without it",
   "traxRepeaters_moving": "Moving to TRAX",
+  "traxRepeaters_waiting": "Waits its turn",
   "traxRepeaters_withGroup": "With the group",
   "traxRepeaters_withGroupUntil": "With the group · until {time}",
   "@traxRepeaters_withGroupUntil": {
@@ -705,8 +706,10 @@
     }
   },
   "traxRepeaters_notHeardTextNoTime": "Its TRAX loan has ended. It returns to its own settings by itself.",
-  "traxRepeaters_take": "Take on TRAX",
-  "traxRepeaters_takeSubtitle": "Moves to the TRAX frequency with you. Its own firmware brings it back.",
+  "traxRepeaters_add": "Add repeaters",
+  "traxRepeaters_addHint": "Advanced. A repeater you are admin of moves to the TRAX frequency with you, and its own firmware brings it back.",
+  "traxRepeaters_noneInContacts": "No repeaters in your contacts.",
+  "traxRepeaters_takeNotAdmin": "Needs the admin password.",
   "traxRepeaters_taken": "Home {settings} · {firmware}",
   "@traxRepeaters_taken": {
     "placeholders": {

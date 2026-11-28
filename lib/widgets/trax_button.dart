@@ -23,17 +23,28 @@ class TraxButton extends StatelessWidget {
     );
     if (trax == null || !connected) return const SizedBox.shrink();
     final l10n = context.l10n;
-    final on = trax.isOn;
+    final on = trax.isOn || trax.hopUntil != null;
+    final icon = TraxIcon(
+      size: topBarIconSize,
+      color: on
+          ? const Color(Trax.orange)
+          : Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final repeaters = trax.repeaters;
     return IconButton(
       style: topBarIconStyle,
       tooltip: on ? l10n.trax_isOn : l10n.trax_isOff,
       onPressed: () => showTraxSheet(context),
-      icon: TraxIcon(
-        size: topBarIconSize,
-        color: on
-            ? const Color(Trax.orange)
-            : Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      // A dot while repeaters are on their way home and not heard there.
+      icon: repeaters == null
+          ? icon
+          : ListenableBuilder(
+              listenable: repeaters,
+              builder: (context, _) => Badge(
+                isLabelVisible: !on && repeaters.homeward.isNotEmpty,
+                child: icon,
+              ),
+            ),
     );
   }
 }

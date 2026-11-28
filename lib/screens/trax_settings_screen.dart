@@ -19,6 +19,7 @@ import '../utils/platform_info.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/trax_dialogs.dart';
 import '../widgets/trax_guide.dart';
+import '../widgets/trax_repeaters_settings.dart';
 import 'app_settings_screen.dart';
 
 /// TRAX settings: the preset, the trip channel, the trip's end, how long
@@ -146,6 +147,10 @@ class TraxSettingsScreen extends StatelessWidget {
             ),
             const Divider(),
             ..._tripSetup(context, trax),
+            if (trax.repeaters case final repeaters?) ...[
+              const Divider(),
+              TraxRepeatersSettings(repeaters: repeaters),
+            ],
           ],
         ),
       ),

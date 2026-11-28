@@ -2339,6 +2339,12 @@ abstract class AppLocalizations {
   /// **'Moving to TRAX'**
   String get traxRepeaters_moving;
 
+  /// No description provided for @traxRepeaters_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits its turn'**
+  String get traxRepeaters_waiting;
+
   /// No description provided for @traxRepeaters_withGroup.
   ///
   /// In en, this message translates to:
@@ -2459,17 +2465,29 @@ abstract class AppLocalizations {
   /// **'Its TRAX loan has ended. It returns to its own settings by itself.'**
   String get traxRepeaters_notHeardTextNoTime;
 
-  /// No description provided for @traxRepeaters_take.
+  /// No description provided for @traxRepeaters_add.
   ///
   /// In en, this message translates to:
-  /// **'Take on TRAX'**
-  String get traxRepeaters_take;
+  /// **'Add repeaters'**
+  String get traxRepeaters_add;
 
-  /// No description provided for @traxRepeaters_takeSubtitle.
+  /// No description provided for @traxRepeaters_addHint.
   ///
   /// In en, this message translates to:
-  /// **'Moves to the TRAX frequency with you. Its own firmware brings it back.'**
-  String get traxRepeaters_takeSubtitle;
+  /// **'Advanced. A repeater you are admin of moves to the TRAX frequency with you, and its own firmware brings it back.'**
+  String get traxRepeaters_addHint;
+
+  /// No description provided for @traxRepeaters_noneInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeaters in your contacts.'**
+  String get traxRepeaters_noneInContacts;
+
+  /// No description provided for @traxRepeaters_takeNotAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the admin password.'**
+  String get traxRepeaters_takeNotAdmin;
 
   /// No description provided for @traxRepeaters_taken.
   ///

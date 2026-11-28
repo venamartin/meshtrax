@@ -1323,6 +1323,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get traxRepeaters_moving => 'Moving to TRAX';
 
   @override
+  String get traxRepeaters_waiting => 'Waits its turn';
+
+  @override
   String get traxRepeaters_withGroup => 'With the group';
 
   @override
@@ -1402,11 +1405,17 @@ class AppLocalizationsKo extends AppLocalizations {
       'Its TRAX loan has ended. It returns to its own settings by itself.';
 
   @override
-  String get traxRepeaters_take => 'Take on TRAX';
+  String get traxRepeaters_add => 'Add repeaters';
 
   @override
-  String get traxRepeaters_takeSubtitle =>
-      'Moves to the TRAX frequency with you. Its own firmware brings it back.';
+  String get traxRepeaters_addHint =>
+      'Advanced. A repeater you are admin of moves to the TRAX frequency with you, and its own firmware brings it back.';
+
+  @override
+  String get traxRepeaters_noneInContacts => 'No repeaters in your contacts.';
+
+  @override
+  String get traxRepeaters_takeNotAdmin => 'Needs the admin password.';
 
   @override
   String traxRepeaters_taken(String settings, String firmware) {
