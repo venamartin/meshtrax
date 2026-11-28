@@ -71,17 +71,19 @@ class EdgeState {
   /// One more failure at [arrival]. The weight held so far is faded to
   /// now first; adding to it as stored would re-date every old failure
   /// to now (review 2026-10-31: a link failing once a week never faded).
-  void addFailure(int arrival, double halfLifeHours) {
-    failWeight = failuresAt(arrival, halfLifeHours) + 1;
+  /// [share]: this link's part of a failure that may have happened
+  /// elsewhere.
+  void addFailure(int arrival, double halfLifeHours, {double share = 1}) {
+    failWeight = failuresAt(arrival, halfLifeHours) + share;
     lastFailed = arrival;
   }
 
   /// One failure counted at some time before [arrival] was no failure: it
   /// is taken off what is still held.
-  void takeBackFailure(int arrival, double halfLifeHours) {
+  void takeBackFailure(int arrival, double halfLifeHours, {double share = 1}) {
     final held = failuresAt(arrival, halfLifeHours);
     if (held == 0) return;
-    failWeight = math.max(0, held - 1);
+    failWeight = math.max(0, held - share);
     lastFailed = arrival;
   }
 

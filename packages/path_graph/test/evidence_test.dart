@@ -413,6 +413,44 @@ void main() {
           reason: 'the tally share never fades here');
     });
 
+    // Owner's review, 2026-11-28. A proof is old by the newest proof among
+    // my doorsteps, not by the clock. Field graph: +10.4 dB, 2,251
+    // deliveries, no failure, last proven two hours before, rated 34%.
+    test('a quiet mesh ages nothing: the only doorstep, proven hours ago',
+        () {
+      graph.observeDiscoverResults(
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)],
+          failureEpisode: false);
+      final fresh = graph.doorstepConfidence(graph.egressCandidates().single);
+      nowMillis += 2 * 60 * 60 * 1000;
+      final later = graph.egressCandidates().single;
+      expect(graph.doorstepConfidence(later),
+          greaterThan(tallyOnly(later.weight)),
+          reason: 'its level still counts: nothing has proven it stale');
+      expect(graph.doorstepConfidence(later), lessThanOrEqualTo(fresh),
+          reason: 'only its tally has faded');
+    });
+
+    // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
+    // first 40 km away.
+    test('proven somewhere this doorstep did not answer, its level is old',
+        () {
+      graph.observeDiscoverResults(
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 11.6)],
+          failureEpisode: false);
+      nowMillis += 40 * 60 * 1000;
+      // An echo of a flood of mine, 40 km on: 1000 heard it, A277 did not.
+      graph.observeOwnEcho(path([0x10, 0x00]), 2);
+      final rows = {
+        for (final c in graph.egressCandidates()) c.repeaterHash: c
+      };
+      final home = graph.doorstepConfidence(rows['A277']!);
+      expect(home, lessThan(tallyOnly(rows['A277']!.weight)),
+          reason: 'the level measured at home counts for little here');
+      expect(graph.doorstepConfidence(rows['1000']!), greaterThan(home),
+          reason: 'the doorstep proven here, once, starts the route');
+    });
+
     test('my doorstep ranks on how it hears me, never on how I hear it', () {
       expect(graph.doorstepConfidence(mine(3, down: 10.0)),
           closeTo(tallyOnly(3), 1e-9),

@@ -42,13 +42,29 @@ class PathFinder {
   /// kept a doorstep 20 miles away at 99%; 2026-10-17: +11.6 dB measured
   /// at home kept it first 40 km away through two halvings). At full
   /// weight and a fresh proof it is the plain blend.
+  ///
+  ///
+  /// The age of a proof is how much older it is than the newest proof
+  /// among the same owner's doorsteps ([Candidate.newestProofAt]), not how
+  /// long ago it was (owner's review, 2026-11-28). A level is a fact about
+  /// a place; what makes it stale is that the radio has since been proven
+  /// somewhere this doorstep did not answer, and a quiet mesh proves
+  /// nothing of the kind. By the clock, a home doorstep with 2,251
+  /// deliveries, no failure and +10.4 dB, last proven two hours before,
+  /// was rated 34%, and of 877 routes in a field graph none reached 50%.
+  /// The same idea as a destination sequence number (DSDV: the newer
+  /// information wins, whatever the clock says) and as the discounted
+  /// bandit (Garivier and Moulines, 2008: evidence ages with each new
+  /// observation, not with the time between them); a fixed timeout on what
+  /// was learned is the heuristic the route-cache literature warns of.
   double candidateConfidence(Candidate c, int nowMillis) {
     final tally = (c.weight / (c.weight + 2)).clamp(0.05, 1.0);
     final snr = c.sendingSnr;
     if (snr == null) return tally;
     final fullTally = config.selfWeightCap / (config.selfWeightCap + 2);
     final freshness = (tally / fullTally).clamp(0.0, 1.0);
-    final proofAge = nowMillis - (c.provenAt ?? c.lastSeen);
+    final proofAge =
+        (c.newestProofAt ?? nowMillis) - (c.provenAt ?? c.lastSeen);
     final proofFade = proofAge <= 0
         ? 1.0
         : math.pow(0.5, proofAge / (config.measuredSnrHalfLifeMinutes * 60000))

@@ -68,7 +68,9 @@ void main() {
     graph.reportSendResult(route, false, contactPubkey: bobPk);
     graph.reportSendResult(route, false, contactPubkey: bobPk);
     graph.reportArrivedAfterAll(route, contactPubkey: bobPk);
-    expect(link('A277', 'AD77').failuresAt(nowMillis, 24), 1);
+    // Each failed send left a third on each of the two links (and a third
+    // at their end): one third is taken back.
+    expect(link('A277', 'AD77').failuresAt(nowMillis, 24), closeTo(1 / 3, 1e-9));
     expect(link('A277', 'AD77').s, 1);
   });
 
