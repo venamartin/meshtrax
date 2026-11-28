@@ -14,9 +14,9 @@ import 'package:traxpoi/traxpoi.dart';
 
 const _here = GeoPoint(38.0228, -107.6714);
 
-/// A places file the way the build makes one: an unnamed toilet about
-/// 0.1 mi north-east of [_here] by a picnic area, and a named one 7 mi
-/// west.
+/// A places file the way the build makes one, around Ouray: an unnamed
+/// toilet about 0.1 mi north-east of [_here] by a picnic area, and a named
+/// one 7 mi west.
 Future<PoiRegion> _region(Directory dir) async {
   final file = File('${dir.path}/points-of-interest.sqlite');
   final build = PointsDatabase(
@@ -47,6 +47,10 @@ Future<PoiRegion> _region(Directory dir) async {
           ]);
         }
         db.execute(
+          'INSERT INTO feature (id, kind, name, lat, lon) '
+          "VALUES (1, 'place=town', 'Ouray', 38.0228, -107.6714)",
+        );
+        db.execute(
           "INSERT INTO name (place_id, name, norm, role) "
           "VALUES (2, 'Pit Toilet', 'pit toilet', 'main')",
         );
@@ -66,9 +70,8 @@ Future<PoiRegion> _region(Directory dir) async {
 
 void main() {
   testWidgets('"toilet" lists the nearest toilets, named or not, with the '
-      'distance and direction from you, and what an unnamed one is near', (
-    tester,
-  ) async {
+      'town and state, the distance and direction from you, and what an '
+      'unnamed one is near', (tester) async {
     final dir = Directory.systemTemp.createTempSync('map_search');
     final region = (await tester.runAsync(() => _region(dir)))!;
     addTearDown(() async {
@@ -83,6 +86,7 @@ void main() {
           regions: [region],
           near: _here,
           units: UnitSystem.imperial,
+          areaOf: (_) => 'Colorado',
         ),
       ),
     );
@@ -104,11 +108,12 @@ void main() {
       final t = w! as Text;
       return t.data ?? t.textSpan!.toPlainText();
     }
+
     expect(
       [for (final r in rows) (text(r.title), text(r.subtitle))],
       [
-        ('Toilets', 'near Cascade Picnic Area · 0.1 mi NE'),
-        ('Pit Toilet', 'Toilets · 7.2 mi W'),
+        ('Toilets', 'Ouray, Colorado\nnear Cascade Picnic Area · 0.1 mi NE'),
+        ('Pit Toilet', 'Ouray, Colorado\nToilets · 7.2 mi W'),
       ],
     );
   });
@@ -144,7 +149,7 @@ void main() {
     final row = tester.widget<ListTile>(find.byType(ListTile).first);
     expect(
       (row.subtitle! as Text).textSpan!.toPlainText(),
-      'Spring · 0.5 mi N\n$caveat',
+      'Ouray\nSpring · 0.5 mi N\n$caveat',
     );
 
     final detail = (await tester.runAsync(() => region.detail(4)))!;

@@ -29,6 +29,18 @@
     ["CR 361", "county road 361"],
     ["Mt View Dr", "mount view drive"],
     ["O'Brien Ct", "obrien court"],
-    ["Avenida Señora", "avenida senora"]
+    ["Avenida Señora", "avenida senora"],
+    ["Elm Cl", "elm close"],
+    ["Abbey Cres", "abbey crescent"],
+    ["Victoria Gdns", "victoria gardens"],
+    ["Oak Gr", "oak grove"],
+    ["Village Grn", "village green"],
+    ["Gt Western Pde", "great western parade"],
+    ["Upr Park Terr", "upper park terrace"],
+    ["Lwr Church Wlk", "lower church walk"],
+    ["Stable Mws", "stable mews"],
+    ["Highfield Hts", "highfield heights"],
+    ["SW1A 2AA", "sw1a 2aa"],
+    ["D02 X285", "d02 x285"]
   ]
 }

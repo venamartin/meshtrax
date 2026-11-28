@@ -4310,6 +4310,7 @@ class _MapScreenState extends State<MapScreen> {
           regions: context.read<PoiService?>()?.regions ?? const [],
           near: near,
           units: units,
+          areaOf: context.read<PoiService?>()?.areaOf,
         ),
       ),
     );

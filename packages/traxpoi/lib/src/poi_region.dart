@@ -38,6 +38,13 @@ class SearchResult {
   /// place or a park or village, to tell it apart ([PoiRegion.searchKinds]).
   final String? near;
 
+  /// The city or town it is in or next to ([searchRegions]); an address's
+  /// own city.
+  final String? town;
+
+  /// An address's ZIP or postcode.
+  final String? postcode;
+
   const SearchResult({
     required this.type,
     required this.id,
@@ -49,9 +56,15 @@ class SearchResult {
     required this.score,
     required this.key,
     this.near,
+    this.town,
+    this.postcode,
   });
 
-  SearchResult withScore(double score) => SearchResult(
+  SearchResult withScore(double score) => _copy(score: score);
+
+  SearchResult withTown(String? town) => _copy(town: town);
+
+  SearchResult _copy({double? score, String? town}) => SearchResult(
     type: type,
     id: id,
     name: name,
@@ -59,9 +72,11 @@ class SearchResult {
     point: point,
     match: match,
     km: km,
-    score: score,
+    score: score ?? this.score,
     key: key,
     near: near,
+    town: town ?? this.town,
+    postcode: postcode,
   );
 }
 
@@ -81,6 +96,34 @@ class PoiRegion {
   final AddressesDatabase? addresses;
 
   PoiRegion._(this.points, this.addresses);
+
+  /// How far a result may be from a town to be shown with it.
+  static const townKm = 20.0;
+
+  Future<List<FeatureData>>? _townList;
+
+  /// The town [p] is in or next to: the nearest city or town within
+  /// [townKm], else the nearest village or hamlet; one people know beats a
+  /// closer hamlet.
+  Future<String?> townNear(GeoPoint p) async {
+    final db = points;
+    if (db == null) return null;
+    final towns = await (_townList ??= db
+        .featuresOfKindsIn(90, -90, 180, -180, _townKinds.toList())
+        .get());
+    String? nearest(bool big) {
+      String? best;
+      var bestKm = townKm;
+      for (final t in towns) {
+        if (_bigTowns.contains(t.kind) != big) continue;
+        final km = p.kmTo(GeoPoint(t.lat, t.lon));
+        if (km < bestKm) (best, bestKm) = (t.name, km);
+      }
+      return best;
+    }
+
+    return nearest(true) ?? nearest(false);
+  }
 
   /// Opens the files on a background isolate, without writing to them.
   static PoiRegion open({File? points, File? addresses}) {
@@ -339,7 +382,12 @@ class PoiRegion {
       final place = [
         if (s.city != null)
           ...normalizeName(s.city!, NameRules.addresses).split(' '),
-        if (s.zip != null) s.zip!.split('-').first,
+        // ZIP+4 "81427-1234" by its ZIP; a postcode "SW1A 2AA" by its words.
+        if (s.zip != null)
+          ...normalizeName(
+            s.zip!.split('-').first,
+            NameRules.addresses,
+          ).split(' '),
       ];
       final match = addressMatch(rest, s.norm, place);
       if (match == 0) continue;
@@ -350,7 +398,7 @@ class PoiRegion {
           SearchResult(
             type: ResultType.address,
             id: a.id,
-            name: ['${a.number} ${s.name}', ?s.city, ?s.zip].join(', '),
+            name: '${a.number} ${s.name}',
             kind: 'address',
             point: point,
             match: match,
@@ -362,6 +410,8 @@ class PoiRegion {
               km: km,
             ),
             key: 'address:${a.id}',
+            town: s.city,
+            postcode: s.zip,
           ),
         );
       }
@@ -446,7 +496,8 @@ class PoiRegion {
 /// two regions' files (near a border) appears once. Addresses, and the
 /// street in case the house isn't mapped, are searched when [query] starts
 /// with a house number. With [near], the places of the [kinds] the query
-/// names ([kindsNamed]) are searched too.
+/// names ([kindsNamed]) are searched too. Each comes with its town
+/// ([PoiRegion.townNear]).
 Future<List<SearchResult>> searchRegions(
   Iterable<PoiRegion> regions,
   String query, {
@@ -454,7 +505,7 @@ Future<List<SearchResult>> searchRegions(
   int limit = 20,
   Map<String, double> kinds = const {},
 }) async {
-  final all = <String, SearchResult>{};
+  final all = <String, (SearchResult, PoiRegion)>{};
   for (final region in regions) {
     for (final r in [
       ...await region.searchNames(
@@ -469,13 +520,30 @@ Future<List<SearchResult>> searchRegions(
       ...await region.searchStreets(query, near: near, limit: limit),
     ]) {
       final seen = all[r.key];
-      if (seen == null || r.score > seen.score) all[r.key] = r;
+      if (seen == null || r.score > seen.$1.score) all[r.key] = (r, region);
     }
   }
   final merged = all.values.toList()
-    ..sort((a, b) => b.score.compareTo(a.score));
-  return merged.take(limit).toList();
+    ..sort((a, b) => b.$1.score.compareTo(a.$1.score));
+  return [
+    for (final (r, region) in merged.take(limit))
+      // A town is shown with its own name only.
+      r.town != null || _townKinds.contains(r.kind)
+          ? r
+          : r.withTown(await region.townNear(r.point)),
+  ];
 }
+
+/// Towns most people know, first for [PoiRegion.townNear].
+const _bigTowns = {'place=city', 'place=town'};
+
+/// The places a result is said to be in or next to.
+const _townKinds = {
+  'place=city',
+  'place=town',
+  'place=village',
+  'place=hamlet',
+};
 
 /// Search-only names that count as notable, like a place with an article.
 const _towns = {'place=city', 'place=town', 'place=village'};

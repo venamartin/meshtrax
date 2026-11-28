@@ -45,6 +45,10 @@ File buildPoints(Directory dir, String name) {
     (5, 'highway=road', 'Main Street', 38.0227, -107.6712),
     // Matches "cedar lane ouray" loosely, word by word; far from Ouray.
     (6, 'highway=road', 'Murray Cider Lane', 38.8339, -104.8214),
+    // Closer to Bear Creek Falls than Ouray is, but only a hamlet.
+    (7, 'place=hamlet', 'Ironton', 38.0050, -107.6630),
+    // The only place 16 km from Castle Rock.
+    (8, 'place=hamlet', 'Larkspur', 39.2286, -104.8872),
   ];
   for (final (id, kind, name, lat, lon) in features) {
     db.execute(
@@ -96,6 +100,8 @@ File buildAddresses(Directory dir) {
     (3, 'Fifth Street', null, null),
     (4, 'Main Street', 'Telluride', '81435'),
     (5, 'Cider Lane', 'Telluride', '81435'),
+    (6, 'Elm Close', 'Ashford', 'TN23 9ZZ'),
+    (7, 'Elm Close', 'Bath', 'BA1 2ZZ'),
   ]) {
     db.execute('INSERT INTO street VALUES (?, ?, ?, ?, ?)', [
       id,
@@ -119,6 +125,12 @@ File buildAddresses(Directory dir) {
   ]);
   db.execute('INSERT INTO address VALUES (5, 5, ?, NULL, 37.9380, -107.8100)', [
     '14',
+  ]);
+  db.execute('INSERT INTO address VALUES (6, 6, ?, NULL, 51.1400, 0.8700)', [
+    '10',
+  ]);
+  db.execute('INSERT INTO address VALUES (7, 7, ?, NULL, 51.3800, -2.3600)', [
+    '10',
   ]);
   db.execute("INSERT INTO street_search (street_search) VALUES ('rebuild')");
   db.execute('PRAGMA user_version = 1');
@@ -228,13 +240,43 @@ void main() {
     final noTown = await region.searchAddresses('607 fifth st ouray');
     expect(noTown.single.name, '607 Fifth Street');
     final twoTowns = await region.searchAddresses('612 main st telluride');
-    expect(twoTowns.first.name, '612 Main Street, Telluride, 81435');
+    expect(
+      (twoTowns.first.name, twoTowns.first.town, twoTowns.first.postcode),
+      ('612 Main Street', 'Telluride', '81435'),
+    );
     expect(twoTowns, hasLength(2));
+  });
+
+  test(
+    'addresses: a postcode, whole or its first half, names the place',
+    () async {
+      Future<String?> first(String q) async =>
+          (await region.searchAddresses(q)).first.postcode;
+      const bath = 'BA1 2ZZ';
+      const ashford = 'TN23 9ZZ';
+      expect(await first('10 Elm Cl BA1 2ZZ'), bath);
+      expect(await first('10 elm close ba1'), bath);
+      expect(await first('10 Elm Close TN23 9ZZ'), ashford);
+      expect(await first('10 Elm Close Ashford'), ashford);
+    },
+  );
+
+  test('each result with the town it is in or next to; a town people know '
+      'beats a closer hamlet', () async {
+    Future<SearchResult> first(String q) async =>
+        (await searchRegions([region], q, near: ouray)).first;
+    expect((await first('bear creek falls')).town, 'Ouray');
+    expect((await first('cedar lane')).town, 'Ouray', reason: 'a street');
+    const castleRock = GeoPoint(39.3722, -104.8561);
+    expect(await region.townNear(castleRock), 'Larkspur', reason: 'no town');
+    const plains = GeoPoint(40.5, -103.0);
+    expect(await region.townNear(plains), isNull, reason: 'none near');
+    expect((await first('ouray')).town, isNull, reason: 'a town itself');
   });
 
   test('addresses: exact number, street with typos', () async {
     final r = await region.searchAddresses('612 Main St Ouray', near: ouray);
-    expect(r.first.name, '612 Main Street, Ouray, 81427');
+    expect((r.first.name, r.first.town), ('612 Main Street', 'Ouray'));
     expect(
       (await region.searchAddresses('612 Mian Street', near: ouray)).first.id,
       1,
@@ -253,7 +295,10 @@ void main() {
       );
       expect((r.first.name, r.first.kind), ('Cedar Lane', 'highway=road'));
       // The same number on a look-alike street in another town comes after.
-      expect(r.map((x) => x.name), contains('14 Cider Lane, Telluride, 81435'));
+      expect(
+        r.map((x) => (x.name, x.town)),
+        contains(('14 Cider Lane', 'Telluride')),
+      );
     },
   );
 
@@ -272,7 +317,7 @@ void main() {
 
   test('addresses: an exact address still beats its street', () async {
     final r = await searchRegions([region], '612 Main St Ouray', near: ouray);
-    expect(r.first.name, '612 Main Street, Ouray, 81427');
+    expect((r.first.name, r.first.town), ('612 Main Street', 'Ouray'));
     expect(r.map((x) => x.name), contains('Main Street'));
   });
 

@@ -122,8 +122,8 @@ both sides must pass.
    start of one. The average of those word matches is the name's match.
 3. **Order:** good matches first, then nearer ones. Notable places get a lift,
    and names much longer than what was typed get a small cost.
-4. **Addresses:** the house number must match exactly. The street name, city
-   or ZIP may have typos.
+4. **Addresses:** the house number must match exactly. The street name, city,
+   ZIP or postcode may have typos, and half a postcode ("SW1A") will do.
 5. **Kinds:** a search that names a kind of place ("toilets", "gas station",
    by the words the app gives for each kind) also gets the places of that
    kind nearest to you, named or not. They rank by distance, and a name that
