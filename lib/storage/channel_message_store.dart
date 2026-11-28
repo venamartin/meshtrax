@@ -493,8 +493,6 @@ class ChannelMessageStore {
     );
   }
 
-  static const _backfillDoneKey = 'match_columns_backfilled_v12';
-
   /// Fills the match columns of rows written before v12, every companion's,
   /// a batch at a time with a pause between so the app stays smooth. Rows
   /// still to do have no text_key; a row that can't be read gets '' and is
@@ -505,7 +503,7 @@ class ChannelMessageStore {
     Duration pause = const Duration(milliseconds: 50),
   }) async {
     final prefs = PrefsManager.instance;
-    if (prefs.getBool(_backfillDoneKey) ?? false) return 0;
+    if (prefs.getBool(AppDatabase.matchBackfillDoneKey) ?? false) return 0;
     var done = 0;
     var after = 0;
     while (true) {
@@ -517,7 +515,7 @@ class ChannelMessageStore {
               .get();
       if (rows.isEmpty) {
         // Every write since v12 sets text_key, so one finished pass is all.
-        await prefs.setBool(_backfillDoneKey, true);
+        await prefs.setBool(AppDatabase.matchBackfillDoneKey, true);
         return done;
       }
       await _db.batch((b) {

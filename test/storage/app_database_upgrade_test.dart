@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Each upgrade must open both a database the previous version left behind
 // and one whose first launch stopped after creating the indexes but before
@@ -191,5 +193,24 @@ void main() {
     expect(await reopenVersion(), current);
     expect(await tableNames(), containsAll(v12Tables));
     expect(await messageColumns(), containsAll(v12Columns));
+  });
+
+  test('a pre-v12 database is filled again though an earlier one was',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      AppDatabase.matchBackfillDoneKey: true,
+    });
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    try {
+      await rewindTo(11);
+      expect(await reopenVersion(), current);
+      expect(
+        PrefsManager.instance.getBool(AppDatabase.matchBackfillDoneKey),
+        isNull,
+      );
+    } finally {
+      PrefsManager.reset();
+    }
   });
 }

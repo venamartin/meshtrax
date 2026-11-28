@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 
 import 'arrival_clock.dart';
+import 'prefs_manager.dart';
 
 part 'app_database.g.dart';
 
@@ -331,6 +332,11 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 12;
 
+  /// Set in preferences once ChannelMessageStore.backfillMatchColumns has
+  /// filled every row. The v12 step clears it: a database from before v12
+  /// (restored after the flag was set) has rows to fill again.
+  static const matchBackfillDoneKey = 'match_columns_backfilled_v12';
+
   /// How long a [MessageDeleteRows] row is kept.
   static const messageDeleteKeep = Duration(days: 30);
 
@@ -481,6 +487,11 @@ class AppDatabase extends _$AppDatabase {
           channelMessageRows.photoKey,
         ]) {
           await _addColumnIfMissing(m, channelMessageRows, column);
+        }
+        try {
+          await PrefsManager.instance.remove(matchBackfillDoneKey);
+        } on StateError {
+          // Preferences not loaded (a test): no flag to clear.
         }
       }
     },
