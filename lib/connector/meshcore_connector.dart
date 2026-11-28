@@ -9190,6 +9190,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // A flood is still being passed on; a routed message has arrived.
       if (!message.isOutgoing && (message.pathLength ?? -1) >= 0) {
         _lastContactMsgRxTime = DateTime.now();
+        _noteFloodHopsFrom(message.senderKeyHex, message.pathLength!);
       }
       // Ignore messages from self (device hearing its own broadcast)
       // BUT allow repeated messages (pathLength indicates it went through repeater)
@@ -10293,35 +10294,109 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         maxPathSize ~/ _pathHashByteWidth,
         math.max(
           _meshTraxFloodHops,
-          (estimatedHopsTo(contact) ?? 0) + _meshTraxFloodMargin,
+          (_knownHopsTo(contact) ?? 0) + _meshTraxFloodMargin,
         ),
       );
 
+  // By contact: the most repeaters a flood of theirs has arrived by, and
+  // the day (since 1970) it did. Kept across restarts.
+  late final Map<String, ({int hops, int day})> _farthestFloodHops = {
+    for (final row
+        in PrefsManager.instance.getStringList(_floodHopsPref) ?? const [])
+      if (row.split(':') case [final key, final hops, final day])
+        if (int.tryParse(hops) != null && int.tryParse(day) != null)
+          key: (hops: int.parse(hops), day: int.parse(day)),
+  };
+  static const _floodHopsPref = 'meshtrax_flood_hops';
+
+  /// A longer distance replaces a shorter at once; a shorter replaces a
+  /// longer only when that one is this many days old: they may have moved
+  /// nearer, and one flood by a short way is not that.
+  static const int _floodHopsKeepDays = 30;
+
+  /// A flood from the contact [keyHex] arrived by [hops] repeaters (owner's
+  /// review, 2026-11-28). Their best known distance is otherwise trusted
+  /// for an hour, an advert stops after 8 repeaters by default
+  /// (simple_repeater MyMesh.cpp, flood_max_advert), and a flood sized for
+  /// 8 is not seen by a phone farther away: what their own floods showed is
+  /// remembered.
+  void _noteFloodHopsFrom(String keyHex, int hops) {
+    if (hops <= 0) return;
+    final today = DateTime.now().millisecondsSinceEpoch ~/ 86400000;
+    final known = _farthestFloodHops[keyHex];
+    if (known != null &&
+        hops <= known.hops &&
+        today - known.day <= _floodHopsKeepDays) {
+      return;
+    }
+    _farthestFloodHops.remove(keyHex);
+    _farthestFloodHops[keyHex] = (hops: hops, day: today);
+    while (_farthestFloodHops.length > 500) {
+      _farthestFloodHops.remove(_farthestFloodHops.keys.first);
+    }
+    unawaited(PrefsManager.instance.setStringList(_floodHopsPref, [
+      for (final e in _farthestFloodHops.entries)
+        '${e.key}:${e.value.hops}:${e.value.day}',
+    ]));
+  }
+
   /// The most packed bytes of text ([MeshTraxDmText.pack]) a MeshTrax DM to
-  /// [contact] carries on a flood's first try, with nothing else beside the
-  /// text: what the message box counts against, since the route is not
-  /// chosen until the message is sent. 126 to a contact within 8 repeaters,
-  /// less to one farther. Worked out from the packet as it is built, so the
-  /// two cannot disagree. A try that does not fit goes the firmware's way
+  /// [contact] carries on any try, a flood or a route: what the message box
+  /// counts against, since the way is not chosen until the message is sent
+  /// (owner, 2026-11-28: "let's start with the one we know will go MeshTrax
+  /// DM"). A flood leaves room for the codes its repeaters add; a routed
+  /// try starts with its whole route on it and carries the route's ends
+  /// inside, and beyond four repeaters holds less than the flood. 126 to a
+  /// contact with at most one repeater between, about 114 to most, less to
+  /// one far away. Worked out from the packet as it is built, so the two
+  /// cannot disagree; a try that still does not fit goes the firmware's way
   /// ([_sendMeshTraxDm]).
   int meshTraxDmTextRoomFor(Contact contact) {
     final width = _pathHashByteWidth;
-    final empty = frameDirect(
-      DirectMessage(
-        number: _nextMeshTraxNumber,
-        time: 0xFFFFFFFF,
-        codeBytes: width == 2 ? 0 : width,
-        packing: textSmaz,
-      ).encode(),
-      senderSortsAbove: false,
-    );
-    // The text's own tag and length: one byte each up to 127 bytes.
-    return MeshTraxPacket.roomFor(
-          pathBytes: _meshTraxFloodHopsTo(contact) * width,
-          scoped: _passingCopyScopeKey != null,
-        ) -
-        empty.length -
+    int left(int pathBytes, bool scoped, {List<int>? route, int hops = 0}) =>
+        MeshTraxPacket.roomFor(pathBytes: pathBytes, scoped: scoped) -
+        frameDirect(
+          DirectMessage(
+            number: _nextMeshTraxNumber,
+            time: 0xFFFFFFFF,
+            codeBytes: width == 2 ? 0 : width,
+            packing: textSmaz,
+            route: route,
+            routeHops: hops,
+          ).encode(),
+          senderSortsAbove: false,
+        ).length -
+        // The text's own tag and length: one byte each up to 127 bytes.
         2;
+    final flood = left(
+      _meshTraxFloodHopsTo(contact) * width,
+      _passingCopyScopeKey != null,
+    );
+    // A route as long as they are known to be away, and the margin; their
+    // distance not known, as for a flood.
+    final routeHops = math.min(
+      maxPathSize ~/ width,
+      (_knownHopsTo(contact) ?? _meshTraxFloodHops) + _meshTraxFloodMargin,
+    );
+    final inside =
+        MeshTraxRouteEnds.of(Uint8List(routeHops * width), width);
+    final routed = left(
+      routeHops * width,
+      false,
+      route: inside.bytes,
+      hops: inside.hops,
+    );
+    return math.min(flood, routed);
+  }
+
+  /// How many repeaters away [contact] is known to be: the most of their
+  /// best known distance and what their own floods showed. Null: not known.
+  int? _knownHopsTo(Contact contact) {
+    final best = math.max(
+      estimatedHopsTo(contact) ?? -1,
+      _farthestFloodHops[contact.publicKeyHex]?.hops ?? -1,
+    );
+    return best < 0 ? null : best;
   }
 
   /// Whether this radio sends MeshTrax's own DM, ACK and hello: its
@@ -10800,6 +10875,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           ack.codeBytes == 0 ? 2 : ack.codeBytes);
     }
     onMeshTraxAckHeard?.call(contact, ack);
+    if (packet.isFlood) _noteFloodHopsFrom(key, packet.hopCount);
     // The other tries of this message that reached them, whose own ACKs
     // never came: said before this delivery is, so a route given up as
     // failed is not held against their doorstep by it.
