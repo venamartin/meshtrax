@@ -10324,6 +10324,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         2;
   }
 
+  /// Whether this radio sends MeshTrax's own DM, ACK and hello: its
+  /// firmware can send a packet the app built, and it writes repeater codes
+  /// of two bytes or more (owner, 2026-11-28: "We do not use our MeshTrax DM
+  /// on 1-byte. Just standard DM"). A 1-byte code is shared by several
+  /// repeaters, and neither end's Pathfinder can use a path written in
+  /// them. A MeshTrax DM that arrives is still shown; with no ACK of ours
+  /// its sender goes back to the standard DM.
+  bool get _meshTraxPacketsAllowed =>
+      (_firmwareVerCode ?? 0) >= 13 && _pathHashByteWidth >= 2;
+
   /// How many tries of one message go as MeshTrax's packet with no ACK of
   /// ours before the rest go the firmware's way: their phone is most likely
   /// not connected, and only their radio keeps a text then.
@@ -10525,7 +10535,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       replay: true,
     );
 
-    if ((_firmwareVerCode ?? 0) < 13) return;
+    if (!_meshTraxPacketsAllowed) return;
     // An ACK of mine that reached them: the way it went works.
     final heard = dm.ackHeardOf;
     final arrivedOn = heard == null
@@ -10718,7 +10728,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (opener == null ||
         me == null ||
         !listEquals(opener.selfKey, me) ||
-        (_firmwareVerCode ?? 0) < 13 ||
+        !_meshTraxPacketsAllowed ||
         p.length < 2 ||
         p[0] != me[0] ||
         p[1] == me[0]) {
@@ -10878,7 +10888,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (opener == null ||
         me == null ||
         !listEquals(opener.selfKey, me) ||
-        (_firmwareVerCode ?? 0) < 13 ||
+        !_meshTraxPacketsAllowed ||
         contact.type != advTypeChat ||
         !_meshTraxContacts.contains(key) ||
         onRadio == null ||

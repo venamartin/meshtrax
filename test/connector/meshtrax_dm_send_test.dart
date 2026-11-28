@@ -491,6 +491,22 @@ void main() {
         reason: 'still heard after eight repeaters added their codes');
   });
 
+  // Owner, 2026-11-28: "We do not use our MeshTrax DM on 1-byte. Just
+  // standard DM."
+  test('a radio writing 1-byte repeater codes sends the standard DM, and '
+      'no hello', () async {
+    c.handleFrameForTest(_ackFromA());
+    expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
+    c.handleFrameForTest(_deviceInfo()..[81] = 0); // 1-byte path hashes
+    await c.sendMessage(a, 'the standard way');
+    await until(() => c.firmwareDms.isNotEmpty);
+    expect(c.ours, isEmpty);
+
+    c.handleFrameForTest(_rxLog(firmwareDmFlooded));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(c.ours, isEmpty, reason: 'it does not say it runs MeshTrax');
+  });
+
   test("a text too long to be heard goes the firmware's way", () async {
     c.handleFrameForTest(_ackFromA());
     // Nothing Smaz can shrink.
