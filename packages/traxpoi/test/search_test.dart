@@ -96,6 +96,8 @@ File buildAddresses(Directory dir) {
     (3, 'Fifth Street', null, null),
     (4, 'Main Street', 'Telluride', '81435'),
     (5, 'Cider Lane', 'Telluride', '81435'),
+    (6, 'Elm Close', 'Ashford', 'TN23 9ZZ'),
+    (7, 'Elm Close', 'Bath', 'BA1 2ZZ'),
   ]) {
     db.execute('INSERT INTO street VALUES (?, ?, ?, ?, ?)', [
       id,
@@ -119,6 +121,12 @@ File buildAddresses(Directory dir) {
   ]);
   db.execute('INSERT INTO address VALUES (5, 5, ?, NULL, 37.9380, -107.8100)', [
     '14',
+  ]);
+  db.execute('INSERT INTO address VALUES (6, 6, ?, NULL, 51.1400, 0.8700)', [
+    '10',
+  ]);
+  db.execute('INSERT INTO address VALUES (7, 7, ?, NULL, 51.3800, -2.3600)', [
+    '10',
   ]);
   db.execute("INSERT INTO street_search (street_search) VALUES ('rebuild')");
   db.execute('PRAGMA user_version = 1');
@@ -231,6 +239,20 @@ void main() {
     expect(twoTowns.first.name, '612 Main Street, Telluride, 81435');
     expect(twoTowns, hasLength(2));
   });
+
+  test(
+    'addresses: a postcode, whole or its first half, names the place',
+    () async {
+      Future<String> first(String q) async =>
+          (await region.searchAddresses(q)).first.name;
+      const bath = '10 Elm Close, Bath, BA1 2ZZ';
+      const ashford = '10 Elm Close, Ashford, TN23 9ZZ';
+      expect(await first('10 Elm Cl BA1 2ZZ'), bath);
+      expect(await first('10 elm close ba1'), bath);
+      expect(await first('10 Elm Close TN23 9ZZ'), ashford);
+      expect(await first('10 Elm Close Ashford'), ashford);
+    },
+  );
 
   test('addresses: exact number, street with typos', () async {
     final r = await region.searchAddresses('612 Main St Ouray', near: ouray);

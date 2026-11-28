@@ -339,7 +339,12 @@ class PoiRegion {
       final place = [
         if (s.city != null)
           ...normalizeName(s.city!, NameRules.addresses).split(' '),
-        if (s.zip != null) s.zip!.split('-').first,
+        // ZIP+4 "81427-1234" by its ZIP; a postcode "SW1A 2AA" by its words.
+        if (s.zip != null)
+          ...normalizeName(
+            s.zip!.split('-').first,
+            NameRules.addresses,
+          ).split(' '),
       ];
       final match = addressMatch(rest, s.norm, place);
       if (match == 0) continue;
