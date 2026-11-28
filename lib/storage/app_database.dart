@@ -83,10 +83,86 @@ class ChannelMessageRows extends Table {
   /// more fields to columns later is an additive migration.
   TextColumn get payload => text()();
 
+  // v12: what tells copies of one message apart from other messages, the
+  // same on every companion (message_match.dart). Nothing reads them yet:
+  // they are for showing several companions' channels as one.
+
+  /// The time the message went on the air, in seconds.
+  IntColumn get wireSecs => integer().nullable()();
+
+  TextColumn get senderName => text().nullable()();
+
+  /// A stable hash of the text as sent; null until written or backfilled,
+  /// '' for a row that can't be read.
+  TextColumn get textKey => text().nullable()();
+
+  /// 0 text, 1 SOS, 2 photo.
+  IntColumn get msgKind => integer().withDefault(const Constant(0))();
+
+  /// A photo's sender and number, the same on every companion.
+  TextColumn get photoKey => text().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {nodeScope, channelIdKey, messageId},
   ];
+}
+
+/// Every companion this phone has connected to (v12).
+class CompanionRows extends Table {
+  /// The first 10 hex characters of the public key, as node_scope.
+  TextColumn get scope => text()();
+  TextColumn get publicKeyHex => text()();
+  TextColumn get nodeName => text().withDefault(const Constant(''))();
+
+  /// 'ble', 'usb' or 'tcp'.
+  TextColumn get transport => text()();
+
+  /// What reconnects use: the Bluetooth id, the USB port, or host:port.
+  TextColumn get deviceRef => text().nullable()();
+  IntColumn get firstConnectedUs => integer()();
+  IntColumn get lastConnectedUs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {scope};
+}
+
+/// A user's clear of a conversation's history, on any companion (v12). Kept
+/// so rows that arrive later from another companion can stay cleared.
+class ConversationClearRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// 'channel' or 'contact'.
+  TextColumn get kind => text()();
+
+  /// The channel's idKey, or the contact's public key hex.
+  TextColumn get convKey => text()();
+  TextColumn get nodeScope => text()();
+
+  /// 'clear', 'older_than' or 'channel_deleted'.
+  TextColumn get action => text()();
+
+  /// Rows that arrived before this (received_at_us) are cleared.
+  IntColumn get beforeUs => integer()();
+  IntColumn get atUs => integer()();
+}
+
+/// A message a user deleted, on any companion (v12). Pruned after
+/// [AppDatabase.messageDeleteKeep]: a companion's backlog is long drained by
+/// then, and a deleted message's traces shouldn't stay for good.
+class MessageDeleteRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// 'channel' or 'contact'.
+  TextColumn get kind => text()();
+  TextColumn get convKey => text()();
+  TextColumn get nodeScope => text()();
+  TextColumn get messageId => text()();
+  IntColumn get wireSecs => integer().nullable()();
+  TextColumn get senderName => text().nullable()();
+  TextColumn get textKey => text().nullable()();
+  TextColumn get photoKey => text().nullable()();
+  IntColumn get atUs => integer()();
 }
 
 /// Last-read watermark per channel identity; unread is a watched COUNT of
@@ -219,6 +295,9 @@ class ContactMessageRows extends Table {
     DiscoveredContactRows,
     CachedChannelRows,
     ContactNoteRows,
+    CompanionRows,
+    ConversationClearRows,
+    MessageDeleteRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -250,7 +329,10 @@ class AppDatabase extends _$AppDatabase {
       customStatement('VACUUM INTO ?', [path]);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
+
+  /// How long a [MessageDeleteRows] row is kept.
+  static const messageDeleteKeep = Duration(days: 30);
 
   /// v7: cached routes predate the persisted hash width, and a guessed width
   /// is how 2-byte routes read as four 1-byte hops. Clear every cached route
@@ -384,6 +466,23 @@ class AppDatabase extends _$AppDatabase {
           contactNoteRows.nickname,
         );
       }
+      // v12: the companions, users' clears and deletes, and the matching
+      // columns. ChannelMessageStore.backfillMatchColumns fills old rows
+      // after open.
+      if (from < 12) {
+        await m.createTable(companionRows);
+        await m.createTable(conversationClearRows);
+        await m.createTable(messageDeleteRows);
+        for (final column in [
+          channelMessageRows.wireSecs,
+          channelMessageRows.senderName,
+          channelMessageRows.textKey,
+          channelMessageRows.msgKind,
+          channelMessageRows.photoKey,
+        ]) {
+          await _addColumnIfMissing(m, channelMessageRows, column);
+        }
+      }
     },
     beforeOpen: (details) async {
       // Seed the arrival clock past everything already stored, every open.
@@ -397,6 +496,12 @@ class AppDatabase extends _$AppDatabase {
         ') AS m',
       ).getSingleOrNull();
       ArrivalClock.seed(row?.read<int?>('m') ?? 0);
+      await customStatement(
+        'DELETE FROM message_delete_rows WHERE at_us < ?',
+        [
+          DateTime.now().subtract(messageDeleteKeep).microsecondsSinceEpoch,
+        ],
+      );
     },
   );
 }

@@ -64,6 +64,7 @@ import '../storage/contact_discovery_store.dart';
 import '../storage/contact_note_store.dart';
 import '../storage/contact_settings_store.dart';
 import '../storage/contact_store.dart';
+import '../storage/history_record_store.dart';
 import '../storage/message_store.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
@@ -1635,11 +1636,21 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return _appSettingsService!.batteryChemistryForDevice(deviceId);
   }
 
-  Future<void> deleteMessage(Message message) async {
+  /// Deletes [message]; [byUser] when the user asked for it, not when a
+  /// retry replaces it.
+  Future<void> deleteMessage(Message message, {bool byUser = false}) async {
     await _messageStore.deleteMessage(
       message.senderKeyHex,
       message.messageId,
     );
+    if (byUser) {
+      unawaited(HistoryRecordStore.instance.noteContactDelete(
+        contactKey: message.senderKeyHex,
+        scope: _messageStore.publicKeyHex,
+        messageId: message.messageId,
+        text: message.text,
+      ));
+    }
     _contactOrphanRows[message.senderKeyHex]
         ?.removeWhere((o) => o.messageId == message.messageId);
     notifyListeners();
@@ -1766,6 +1777,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final channel = _findChannelByIndex(channelIndex);
     if (channel == null) return;
     await _channelMessageStore.deleteMessage(channel.idKey, message.messageId);
+    unawaited(HistoryRecordStore.instance.noteChannelDelete(
+      idKey: channel.idKey,
+      scope: _channelMessageStore.publicKeyHex,
+      message: message,
+    ));
     _channelOrphanRows[channel.idKey]
         ?.removeWhere((o) => o.messageId == message.messageId);
     onChannelMessageDeleted?.call(message.messageId);
@@ -6421,6 +6437,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _localDiscoveredTimes.remove(contact.publicKeyHex);
     _knownContactKeys.remove(contact.publicKeyHex);
     _messageStore.clearMessages(contact.publicKeyHex);
+    _noteHistoryClear('contact', contact.publicKeyHex, 'clear');
     notifyListeners();
     unawaited(_persistContacts());
     unawaited(_discoveryContactStore.removeContacts([contact.publicKeyHex]));
@@ -6443,8 +6460,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _localDiscoveredTimes.remove(contact.publicKeyHex);
       _knownContactKeys.remove(contact.publicKeyHex);
 
-
       _messageStore.clearMessages(contact.publicKeyHex);
+      _noteHistoryClear('contact', contact.publicKeyHex, 'clear');
     }
     notifyListeners();
     unawaited(_persistContacts());
@@ -7717,6 +7734,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     await sendFrame(buildSetChannelFrame(index, '', Uint8List(16)));
     if (channel != null) {
       await _channelMessageStore.clearChannelMessages(channel.idKey);
+      _noteHistoryClear('channel', channel.idKey, 'channel_deleted');
     }
     // Refresh channels after deleting
     await getChannels(force: true);
@@ -8194,6 +8212,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _lastDeviceDisplayName = selfName;
       unawaited(_persistLastBleDevice());
     }
+    _noteCompanion(selfName ?? '');
 
     // CMD_APP_START stops the radio's contact stream, and END_OF_CONTACTS only
     // comes from that stream. Replies arrive in order, so a SELF_INFO after
@@ -15800,8 +15819,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _contacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
       _knownContactKeys.remove(contact.publicKeyHex);
 
-
       _messageStore.clearMessages(contact.publicKeyHex);
+      _noteHistoryClear('contact', contact.publicKeyHex, 'clear');
     }
 
     final removedDiscovered = [
@@ -15836,18 +15855,64 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
+  /// Records the companion that just answered (HistoryRecordStore), its
+  /// name as it is now: a settings re-read after a rename comes here too.
+  void _noteCompanion(String nodeName) {
+    final key = _selfPublicKey;
+    final transport = _activeTransport;
+    if (key == null) return;
+    final (name, ref) = switch (transport) {
+      MeshCoreTransportType.bluetooth => ('ble', _device?.remoteId.toString()),
+      MeshCoreTransportType.usb => ('usb', _lastUsbPort),
+      MeshCoreTransportType.tcp => (
+        'tcp',
+        _lastTcpHost == null ? null : '$_lastTcpHost:$_lastTcpPort',
+      ),
+    };
+    unawaited(HistoryRecordStore.instance.noteCompanion(
+      publicKeyHex: pubKeyToHex(key),
+      nodeName: nodeName,
+      transport: name,
+      deviceRef: ref,
+    ));
+  }
+
+  /// Records a user's clear of a conversation's history on this companion,
+  /// kind 'channel' or 'contact' (HistoryRecordStore).
+  void _noteHistoryClear(
+    String kind,
+    String convKey,
+    String action, {
+    int? beforeUs,
+  }) {
+    unawaited(HistoryRecordStore.instance.noteClear(
+      kind: kind,
+      convKey: convKey,
+      scope: kind == 'channel'
+          ? _channelMessageStore.publicKeyHex
+          : _messageStore.publicKeyHex,
+      action: action,
+      beforeUs: beforeUs,
+    ));
+  }
+
   /// Deletes the chat's history on this device, or with [olderThan] only
   /// what arrived longer ago than that; newer messages keep their unread
   /// state.
   void clearMessagesForContact(Contact contact, {Duration? olderThan}) {
     final contactKeyHex = contact.publicKeyHex;
     if (olderThan != null) {
-      unawaited(_messageStore.clearMessagesOlderThan(
+      final cutoff = DateTime.now().subtract(olderThan);
+      unawaited(_messageStore.clearMessagesOlderThan(contactKeyHex, cutoff));
+      _noteHistoryClear(
+        'contact',
         contactKeyHex,
-        DateTime.now().subtract(olderThan),
-      ));
+        'older_than',
+        beforeUs: cutoff.microsecondsSinceEpoch,
+      );
       return;
     }
+    _noteHistoryClear('contact', contactKeyHex, 'clear');
     unawaited(_messageStore.clearMessages(contactKeyHex));
     markContactRead(contactKeyHex);
     notifyListeners();
@@ -15859,13 +15924,21 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final channel = _findChannelByIndex(channelIndex);
     if (channel == null) return;
     if (olderThan != null) {
+      final cutoff = DateTime.now().subtract(olderThan);
       unawaited(_channelMessageStore.clearChannelMessagesOlderThan(
         channel.idKey,
-        DateTime.now().subtract(olderThan),
+        cutoff,
       ));
+      _noteHistoryClear(
+        'channel',
+        channel.idKey,
+        'older_than',
+        beforeUs: cutoff.microsecondsSinceEpoch,
+      );
       return;
     }
     unawaited(_channelMessageStore.clearChannelMessages(channel.idKey));
+    _noteHistoryClear('channel', channel.idKey, 'clear');
     markChannelRead(channelIndex);
     notifyListeners();
   }

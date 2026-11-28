@@ -51,7 +51,7 @@ void main() {
 
   const v8Indexes = ['idx_channel_arrival', 'idx_contact_arrival'];
   const v9Index = 'idx_channel_shown_order';
-  const current = 11;
+  const current = 12;
 
   test('a 1.7.x database gets the arrival and shown-order indexes', () async {
     await rewindTo(7, dropIndexes: [...v8Indexes, v9Index]);
@@ -133,5 +133,63 @@ void main() {
     await rewindTo(10);
     expect(await reopenVersion(), current);
     expect(await noteColumns(), contains('nickname'));
+  });
+
+  Future<Set<String>> messageColumns() async {
+    final rows = await AppDatabase.instance
+        .customSelect(
+          "SELECT name FROM pragma_table_info('channel_message_rows')",
+        )
+        .get();
+    return {for (final r in rows) r.read<String>('name')};
+  }
+
+  const v12Tables = [
+    'companion_rows',
+    'conversation_clear_rows',
+    'message_delete_rows',
+  ];
+  const v12Columns = [
+    'wire_secs',
+    'sender_name',
+    'text_key',
+    'msg_kind',
+    'photo_key',
+  ];
+
+  test('a 1.12 database gets the companions, records and match columns, '
+      'and keeps its messages', () async {
+    final db = AppDatabase.instance;
+    for (final table in v12Tables) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    for (final column in v12Columns) {
+      await db.customStatement(
+        'ALTER TABLE channel_message_rows DROP COLUMN $column',
+      );
+    }
+    await db.customStatement(
+      'INSERT INTO channel_message_rows (node_scope, channel_id_key, '
+      'message_id, timestamp_ms, payload) VALUES (?, ?, ?, ?, ?)',
+      ['abcdef0123', 'key', '1000_1_2', 1000, '{}'],
+    );
+    await rewindTo(11);
+    expect(await reopenVersion(), current);
+    expect(await tableNames(), containsAll(v12Tables));
+    expect(await messageColumns(), containsAll(v12Columns));
+    final row = await AppDatabase.instance
+        .customSelect('SELECT message_id, text_key, msg_kind '
+            'FROM channel_message_rows')
+        .getSingle();
+    expect(row.read<String>('message_id'), '1000_1_2');
+    expect(row.readNullable<String>('text_key'), isNull);
+    expect(row.read<int>('msg_kind'), 0);
+  });
+
+  test('a half-finished v12 upgrade (tables made, still v11) opens', () async {
+    await rewindTo(11);
+    expect(await reopenVersion(), current);
+    expect(await tableNames(), containsAll(v12Tables));
+    expect(await messageColumns(), containsAll(v12Columns));
   });
 }

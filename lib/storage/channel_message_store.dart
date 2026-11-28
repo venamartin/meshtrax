@@ -12,6 +12,7 @@ import '../helpers/path_helper.dart';
 import '../helpers/reaction_helper.dart';
 import 'app_database.dart';
 import 'arrival_clock.dart';
+import 'message_match.dart';
 import 'message_store.dart' show MessageStore;
 import 'prefs_manager.dart';
 
@@ -50,7 +51,13 @@ class ChannelMessageStore {
     bool? unreadEligible,
     required int receivedAtUs,
   }) {
+    final match = messageMatch(msg, publicKeyHex);
     return ChannelMessageRowsCompanion.insert(
+      wireSecs: Value(match.wireSecs),
+      senderName: Value(match.senderName),
+      textKey: Value(match.textKey),
+      msgKind: Value(match.kind),
+      photoKey: Value(match.photoKey),
       nodeScope: publicKeyHex,
       channelIdKey: idKey,
       messageId: msg.messageId,
@@ -462,12 +469,67 @@ class ChannelMessageStore {
                 r.messageId.equals(messageId),
           ))
           .write(
-            ChannelMessageRowsCompanion(
+            _matchColumns(updated, publicKeyHex).copyWith(
               payload: Value(jsonEncode(_messageToJson(updated))),
             ),
           );
       return true;
     });
+  }
+
+  /// [message]'s match columns, written with a payload-only change too (an
+  /// SOS's new text, a repeat's new send time) so they stay true.
+  ChannelMessageRowsCompanion _matchColumns(
+    ChannelMessage message,
+    String scope,
+  ) {
+    final match = messageMatch(message, scope);
+    return ChannelMessageRowsCompanion(
+      wireSecs: Value(match.wireSecs),
+      senderName: Value(match.senderName),
+      textKey: Value(match.textKey),
+      msgKind: Value(match.kind),
+      photoKey: Value(match.photoKey),
+    );
+  }
+
+  /// Fills the match columns of rows written before v12, every companion's,
+  /// a batch at a time with a pause between so the app stays smooth. Rows
+  /// still to do have no text_key; a row that can't be read gets '' and is
+  /// not tried again. Safe to stop at any point: the next launch goes on.
+  Future<int> backfillMatchColumns({int batch = 200}) async {
+    var done = 0;
+    var after = 0;
+    while (true) {
+      final rows =
+          await (_db.select(_db.channelMessageRows)
+                ..where((r) => r.textKey.isNull() & r.id.isBiggerThanValue(after))
+                ..orderBy([(r) => OrderingTerm.asc(r.id)])
+                ..limit(batch))
+              .get();
+      if (rows.isEmpty) return done;
+      await _db.batch((b) {
+        for (final row in rows) {
+          ChannelMessageRowsCompanion values;
+          try {
+            final message = _messageFromJson(
+              jsonDecode(row.payload) as Map<String, dynamic>,
+            );
+            values = _matchColumns(message, row.nodeScope);
+          } catch (_) {
+            values = const ChannelMessageRowsCompanion(textKey: Value(''));
+          }
+          b.update(
+            _db.channelMessageRows,
+            values,
+            where: (r) => r.id.equals(row.id),
+          );
+        }
+      });
+      done += rows.length;
+      after = rows.last.id;
+      await Future<void>.delayed(Duration.zero);
+    }
   }
 
   /// [watchLatestPerChannel]'s query. It re-runs on every write, a chat's

@@ -2663,7 +2663,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   }
 
   Future<void> _deleteMessage(Message message) async {
-    await context.read<MeshCoreConnector>().deleteMessage(message);
+    await context.read<MeshCoreConnector>().deleteMessage(
+      message,
+      byUser: true,
+    );
     if (!mounted) return;
     showDismissibleSnackBar(
       context,
