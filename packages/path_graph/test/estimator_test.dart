@@ -200,7 +200,8 @@ void main() {
     final e = graph.snapshot().edges[('A277', '1312')]!;
     expect(e.s, 1);
     expect(e.n, 2);
-    expect(e.failWeight, 1);
+    expect(e.failWeight, 0.5,
+        reason: 'lost on this link or at their end: half a failure each');
     expect(e.lastFailed, isNotNull);
     expect(e.lastObserved, delivered,
         reason: 'a failed send saw nothing: not a sighting');

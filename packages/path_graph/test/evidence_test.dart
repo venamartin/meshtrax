@@ -407,10 +407,33 @@ void main() {
       final stale =
           graph.doorstepConfidence(mine(12, up: 11.6, provenAgoMinutes: 180));
       expect(fresh, greaterThan(stale));
-      expect(stale, lessThan(tallyOnly(12) * 0.3 + 0.7 * 0.125 + 0.01),
-          reason: 'after four half-lives the level is nearly gone');
-      expect(stale, greaterThanOrEqualTo(tallyOnly(12) * 0.3),
-          reason: 'the tally share never fades here');
+      expect(stale, closeTo(tallyOnly(12), 0.01),
+          reason: 'after four half-lives the level is nearly gone, and the '
+              'doorstep is rated by its proofs alone');
+    });
+
+    // Owner's review, 2026-11-28. Field graph: +10.4 dB, 2,251 deliveries,
+    // no failure, last proven two hours before, rated 34%.
+    test('an old measurement gives its share back to the proofs', () {
+      final home =
+          graph.doorstepConfidence(mine(7.6, up: 10.4, provenAgoMinutes: 120));
+      expect(home, greaterThanOrEqualTo(tallyOnly(7.6)));
+      expect(home, lessThan(tallyOnly(7.6) + 0.03));
+      // A weak level still pulls a doorstep down while it is fresh.
+      expect(graph.doorstepConfidence(mine(12, up: -14)),
+          lessThan(tallyOnly(12) * 0.5));
+    });
+
+    // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
+    // first 40 km away. Halved twice by proofs elsewhere and 40 minutes
+    // old, its level lifts it by little; a doorstep proven twice where the
+    // radio now is rates above it.
+    test('a strong level measured elsewhere lifts a stale doorstep little',
+        () {
+      final staleHome =
+          graph.doorstepConfidence(mine(3, up: 11.6, provenAgoMinutes: 40));
+      expect(staleHome, lessThan(tallyOnly(3) + 0.12));
+      expect(graph.doorstepConfidence(mine(6)), greaterThan(staleHome));
     });
 
     test('my doorstep ranks on how it hears me, never on how I hear it', () {

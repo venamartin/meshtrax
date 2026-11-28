@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 
@@ -1246,6 +1247,7 @@ class PathGraph {
         _liveRoutes.remove(contactPubkey);
       }
     }
+    final share = _failureShare(hopCount, hopsHeard);
     for (var i = 0; i < hopCount - 1; i++) {
       final from = _hopHex(pathBytes, stride, i);
       final to = _hopHex(pathBytes, stride, i + 1);
@@ -1268,8 +1270,9 @@ class PathGraph {
         _store.heard(to, NodeSource.observed, arrival);
       } else {
         // Nothing was seen; a suspicion that fades
-        // (PathGraphConfig.failureHalfLifeHours).
-        edge.addFailure(arrival, config.failureHalfLifeHours);
+        // (PathGraphConfig.failureHalfLifeHours), shared with the other
+        // places the packet may have been lost ([_failureShare]).
+        edge.addFailure(arrival, config.failureHalfLifeHours, share: share);
         _store.nodeFor(from, NodeSource.observed);
         _store.nodeFor(to, NodeSource.observed);
       }
@@ -1296,6 +1299,19 @@ class PathGraph {
     _scheduleFlush();
   }
 
+  /// One failed send is one failure, wherever it happened (owner's review,
+  /// 2026-11-28). The packet was lost on one of the links nobody was heard
+  /// passing it over, or at the contact's own end (their radio off or away,
+  /// two radios sending at once), and nothing says which: each of those
+  /// places is charged its share, not a whole failure each. Field, same
+  /// day: a contact off frequency for a minute left a full failure on
+  /// every link of two good routes.
+  static double _failureShare(int hopCount, int? hopsHeard) {
+    final heardLinks = hopsHeard == null ? 0 : math.max(0, hopsHeard - 1);
+    final unheard = math.max(0, hopCount - 1 - heardLinks);
+    return 1 / (unheard + 1);
+  }
+
   /// A send on [pathBytes] that [reportSendResult] was told had failed did
   /// arrive: their ACK of a later try lists it among the tries that
   /// reached them, so it was its ACK that was lost and not the packet
@@ -1318,6 +1334,7 @@ class PathGraph {
     }
     final arrival = _arrivalMillis;
     final hopCount = pathBytes.length ~/ stride;
+    final share = _failureShare(hopCount, hopsHeard);
     for (var i = 0; i < hopCount - 1; i++) {
       // Heard passing the packet on, this link was credited then.
       if (hopsHeard != null && hopsHeard >= i + 2) continue;
@@ -1329,7 +1346,8 @@ class PathGraph {
       if (hopsHeard == 0) {
         edge.n++;
       } else {
-        edge.takeBackFailure(arrival, config.failureHalfLifeHours);
+        edge.takeBackFailure(arrival, config.failureHalfLifeHours,
+            share: share);
       }
       edge.s++;
       edge.addTraffic(1, arrival, config.trafficHalfLifeHours);

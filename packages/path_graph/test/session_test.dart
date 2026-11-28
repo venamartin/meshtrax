@@ -288,7 +288,8 @@ void main() {
     source.reportSendResult(path, false);
     final live = source.snapshot().edges[('A277', '1312')]!;
     // Fading starts at once: a fraction of a millisecond passes before this.
-    expect(live.failWeight, closeTo(2, 1e-6));
+    // Each lost on this link or at their end: half a failure a send.
+    expect(live.failWeight, closeTo(1, 1e-6));
     expect(live.n - live.s, 2);
     final doc = source.saveSession();
     await source.dispose();

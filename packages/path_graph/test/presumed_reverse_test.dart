@@ -118,7 +118,9 @@ void main() {
     for (var i = 0; i < 6; i++) {
       graph.reportSendResult(path(wayToBob), false, contactPubkey: bobPk);
     }
-    expect(rating('AD77', '1000'), lessThan(before * 0.6),
+    // Six sends lost somewhere on three links or at his end: a quarter of
+    // each is held against this link.
+    expect(rating('AD77', '1000'), lessThan(before * 0.85),
         reason: 'six sends lost on the way out');
     expect(rating('1000', 'AD77'), closeTo(inward, 0.02),
         reason: 'nothing was learned about the way in');

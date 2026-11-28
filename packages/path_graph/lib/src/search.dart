@@ -42,6 +42,13 @@ class PathFinder {
   /// kept a doorstep 20 miles away at 99%; 2026-10-17: +11.6 dB measured
   /// at home kept it first 40 km away through two halvings). At full
   /// weight and a fresh proof it is the plain blend.
+  ///
+  /// As the measurement ages its share goes back to the tally (owner's
+  /// review, 2026-11-28). It used to be lost: a home doorstep with 2,251
+  /// deliveries, no failure and +10.4 dB, last proven two hours before,
+  /// was rated 34%, below the 79% it would have had with no measurement at
+  /// all, and every route through it was multiplied by that: of 877 routes
+  /// in a field graph none reached 50%.
   double candidateConfidence(Candidate c, int nowMillis) {
     final tally = (c.weight / (c.weight + 2)).clamp(0.05, 1.0);
     final snr = c.sendingSnr;
@@ -54,8 +61,8 @@ class PathFinder {
         : math.pow(0.5, proofAge / (config.measuredSnrHalfLifeMinutes * 60000))
             .toDouble();
     final measured = estimator.snrQuality(snr);
-    return (0.7 * measured * freshness * proofFade + 0.3 * tally)
-        .clamp(0.05, 1.0);
+    final share = 0.7 * freshness * proofFade;
+    return (share * measured + (1 - share) * tally).clamp(0.05, 1.0);
   }
 
   /// Doorstep cost: strength dominates corridor length
