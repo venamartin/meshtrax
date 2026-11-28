@@ -1219,6 +1219,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     graph.setPicksOwnWayBack(
         contact.publicKeyHex, connector.runsMeshTrax(contact.publicKeyHex));
     final found = graph.findRoutes(contact.publicKeyHex, count: 3);
+    _sayRule(contact, found.best);
     return [
       switch (found.best) {
         DirectResult() => PathSelection(
@@ -1232,6 +1233,54 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       },
       for (final r in found.alternatives) route(r),
     ].nonNulls.toList();
+  }
+
+  // What was last said in the log about the way to each contact.
+  final Map<String, String> _ruleSaid = {};
+
+  /// One log line when a special rule, not the weights, decides the way to
+  /// [contact], and again when that changes: `rule[name]`, the names the
+  /// RULE REVIEW lines in PathGraphConfig give. A field log is read for
+  /// these to judge each rule (owner, 2026-11-28). Routes are asked for
+  /// once a minute; the same answer is said once.
+  void _sayRule(Contact contact, PathResult best) {
+    final said = switch (best) {
+      DirectResult() => 'rule[direct] no repeater: they were heard with none '
+          'between us',
+      RouteResult(:final liveAgeMillis?) =>
+        'rule[live-route] the way a flood of mine took to them '
+            '${liveAgeMillis ~/ 60000} min ago leads',
+      RouteResult() => 'weights',
+      FloodResult(:final reason) => switch (reason) {
+          FloodReason.doorstepsFailing =>
+            'rule[self-fail-gate] flood: my doorsteps failed my last sends',
+          FloodReason.doorstepsQuiet =>
+            'rule[silence-gate] flood: my doorsteps have gone quiet',
+          FloodReason.doorstepsMoving =>
+            'rule[moving-window] flood: my doorsteps are moving repeaters '
+                'not heard lately',
+          FloodReason.doorstepsNotHere =>
+            'rule[place] flood: no doorstep of mine was proven where the '
+                'radio is now',
+          FloodReason.movedSinceTheyReachedMe =>
+            'rule[moved] flood: the radio moved and nothing of mine has '
+                'reached them since',
+          FloodReason.theirDoorstepsFailing =>
+            'rule[contact-fail-gate] flood: their doorsteps failed my last '
+                'sends to them',
+          _ => 'flood: ${reason.name}',
+        },
+    };
+    final key = contact.publicKeyHex;
+    final before = _ruleSaid[key];
+    if (before == said) return;
+    _ruleSaid[key] = said;
+    // The plain case is said only when it follows a rule.
+    if (said == 'weights' && before == null) return;
+    appLogger.info(
+        'way to ${contact.name}: '
+        '${said == 'weights' ? 'the weights decide again' : said}',
+        tag: 'PathGraph');
   }
 
   /// The freshest distance to [contact] in hops: the route their last PATH
