@@ -4,6 +4,14 @@ import 'graph_store.dart';
 
 /// Tunables in one place. Defaults follow the design doc; the harness
 /// exposes the ones users touch (β) and verification tunes the rest.
+///
+/// Each rule carries a RULE REVIEW line (owner, 2026-11-28: "see if they
+/// add benefits or not ... tag the ones that need more testing"). A field
+/// graph of 15,024 links and 878 routed contacts was replayed with each
+/// rule switched off in turn. KEEP: it changed routes for the better.
+/// NEEDS FIELD TEST: the replay could not judge it, with the reason; the
+/// app's log says `rule[name]` whenever one decides a send
+/// (PathGraphService), which is what a field log is read for.
 class PathGraphConfig {
   const PathGraphConfig({
     this.beta = 0.95,
@@ -19,7 +27,7 @@ class PathGraphConfig {
     this.maxHops = 32,
     this.egressHalfLifeMinutes = 45,
     this.egressProvenDecayFactor = 4,
-    this.ingressHalfLifeHours = 12,
+    this.ingressHalfLifeHours = 24 * 30,
     this.contactSupersedeFactor = 0.5,
     this.contactMissesBeforeLast = 2,
     this.newestBeforeRecord = false,
@@ -45,12 +53,6 @@ class PathGraphConfig {
     this.slashFactorProven = 0.3,
     this.slashFactorInferred = 0.2,
     this.allowInferredEndpoints = false,
-    this.guessQ = 0.3,
-    this.maxGuessedHops = 2,
-    this.hintFreshMinutes = 10,
-    this.hintLinkMinAgeMinutes = 10,
-    this.hintMaxHopKm = 60,
-    this.hintsPerContact = 4,
     this.contactFailGate = 2,
   });
 
@@ -67,38 +69,10 @@ class PathGraphConfig {
   /// contact. Only a delivery through it resets the count — hearing them via
   /// it again proves the wrong direction. Negative-only, like
   /// [selfFailGate].
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 2 of 878 routes changed with it
+  /// off. Log: rule[contact-fail-gate].
   final int contactFailGate;
-
-  /// The splice (owner, 2026-10-23/24): a contact's recent inbound flood
-  /// path, read backwards, offers the reverse of each repeater-to-repeater
-  /// link on it as a GUESS for one search, never stored. My end still has
-  /// to be a proven doorstep; the search joins my proven corridor to the
-  /// reversed tail wherever that is cheapest. A guessed hop is priced at
-  /// this delivery estimate: a link heard often in the sending direction
-  /// beats a guess, and a guess beats a link heard only a few times.
-  final double guessQ;
-
-  /// A route may carry at most this many guessed hops.
-  final int maxGuessedHops;
-
-  /// An inbound path older than this is no hint: their doorstep and the
-  /// corridor may both have moved on.
-  final double hintFreshMinutes;
-
-  /// Ducting guard (owner: "crazy paths" from atmospheric conditions must
-  /// not drive routes). A link is reversible as a guess only when its
-  /// observed direction was heard in two different packets and first seen
-  /// at least this long before the hint. Ducting makes new links; stable
-  /// corridors have history. Copies of one flood always carry distinct
-  /// paths, so two sightings means two packets.
-  final double hintLinkMinAgeMinutes;
-
-  /// Where both repeaters have advert positions, a hop longer than this
-  /// cannot be a normal LoRa hop and is not reversed.
-  final double hintMaxHopKm;
-
-  /// Distinct inbound paths kept per contact, newest first.
-  final int hintsPerContact;
 
   /// Let a route START at a doorstep I only ever heard (a reciprocity
   /// guess about MY end). Off by default: a repeater that hears me is
@@ -107,9 +81,14 @@ class PathGraphConfig {
   /// their traffic as first hop reaches them by first-hop symmetry (see
   /// `ingressHalfLifeHours`). The harness turns this on to compare
   /// against the guess.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP OFF: on, it changed no route of 878; only
+  /// tests set it.
   final bool allowInferredEndpoints;
 
   /// Hop tax: an extra hop hurts like ×β reliability.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: 178 of 878 routes change without it.
   final double beta;
 
   /// Passive traffic EWMA half-life (infrastructure decays slowly —
@@ -121,6 +100,10 @@ class PathGraphConfig {
   final double n0Max;
 
   /// Decayed traffic at which prior confidence is halfway to n0Max.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: [n0Min], [n0Max] and this
+  /// changed no route: they only matter on a link
+  /// this radio has sent over, and the replayed graph had almost no sends.
   final double trafficConfidenceHalf;
 
   /// A link's quality from how often it is heard carrying packets (owner,
@@ -134,6 +117,20 @@ class PathGraphConfig {
   /// route had been heard 6 times (median) and not for three days on 60%
   /// of routes; rated this way, 66 times and 0%. The result barely moves
   /// from 3 to 150.
+  ///
+  /// A link heard one way is presumed to work the other way (owner,
+  /// 2026-11-28: "A to B heard many times we have to presume B to A. If we
+  /// find it fails, then it loses weight"). A radio hears packets on their
+  /// way to it, so a far link is heard often coming in and seldom, or
+  /// never, going out, and a send needs the way out: on the same field
+  /// graph, on the best routes out, a link was heard 898 times the way a
+  /// send goes and 3,424 times the other way (medians), 40% of links were
+  /// only ever heard one way, and 68 of 368 far doorsteps had no route
+  /// out at all. So a link is rated by the direction it is heard best in,
+  /// in both directions ([Estimator.calibratedP], [Estimator.presumedP]),
+  /// and what tells the two directions apart is what this radio's own
+  /// sends find: a delivery or a failure counts for the direction it
+  /// went.
   final double heardHalf;
 
   /// Monotone SNR→quality map anchors (dB).
@@ -143,6 +140,10 @@ class PathGraphConfig {
   /// Minimum calibrated p for an edge direction to count as usable. Low:
   /// the price of a weak link keeps routes off it; this only drops links
   /// faded to next to nothing.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: at 0, 23 more contacts are routed over links
+  /// faded to nothing; at 0.2,
+  /// 37 fewer.
   final double pThreshold;
 
   /// Failed attempts fade with this half-life; deliveries and traces never
@@ -163,26 +164,39 @@ class PathGraphConfig {
   /// invalidator: see [selfProofStaleMinutes]. A proven row ages from
   /// its last proof — hearing a repeater says nothing about whether it
   /// still hears me.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route (the graph had
+  /// one doorstep of mine), but with
+  /// [measuredSnrHalfLifeMinutes] it is most of the percentage shown for a
+  /// route: the median estimate is 17% as it is and 44% with the measured
+  /// level not fading, on the same routes.
   final double egressHalfLifeMinutes;
 
   /// Proven egress (Discover response, delivered send, trace) decays
   /// this many times slower than an inferred last-hop guess.
   final double egressProvenDecayFactor;
 
-  /// A contact's doorstep list answers "which repeater hears them RIGHT
-  /// NOW" (2026-09-25). Antenna gain is reciprocal and a handheld is
-  /// out-transmitted by the repeater, so a repeater that heard them
-  /// almost always reaches them — the heard-from row is a route end.
-  /// The list must therefore forget fast: an unrefreshed row fades in
-  /// hours, every fresh sighting slashes the others
+  /// A contact's doorstep is a repeater that heard them, and it is kept
+  /// for weeks without a word from them (owner, 2026-11-28: "I may not
+  /// talk with my brother whose doorstep is AA77 for a week, but it
+  /// doesn't mean that his doorstep disappeared"). Antenna gain is
+  /// reciprocal and a handheld is out-transmitted by the repeater, so a
+  /// repeater that heard them almost always reaches them: the heard-from
+  /// row is a route end. What moves a contact is hearing them somewhere
+  /// else, not time: every fresh sighting slashes the others
   /// ([contactSupersedeFactor]), and their own packets overrule a doorstep
-  /// that stopped hearing them ([contactMissesBeforeLast]).
+  /// that stopped hearing them ([contactMissesBeforeLast]). It was 12
+  /// hours, after which a contact not heard since yesterday had no known
+  /// end and was flooded to.
   final double ingressHalfLifeHours;
 
   /// Every attributed first-hop sighting multiplies the contact's other
   /// doorstep rows by this. Alternating between two repeaters that both
   /// hear them keeps both alive; a move buries the old one in two or
   /// three messages. Copies of one packet are one sighting.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
+  /// saved graph does not show.
   final double contactSupersedeFactor;
 
   /// A contact's own packets can overrule a doorstep's record (owner,
@@ -194,6 +208,10 @@ class PathGraphConfig {
   /// contact 35 km from home was sent to through the home doorstep on every
   /// route attempt, while that doorstep stood fourth in the path of both of
   /// their DMs.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route: what it reads
+  /// is kept in memory only, so a saved
+  /// graph has none of it.
   final int contactMissesBeforeLast;
 
   /// THE SWITCH between the two orders for a contact's doorsteps (owner,
@@ -213,6 +231,10 @@ class PathGraphConfig {
   /// overruled come last ([contactMissesBeforeLast]), and each route
   /// attempt of one message ends at a different doorstep, so the other
   /// order's choice is the very next attempt. To swap, set this to true.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: set to true it changed no route,
+  /// for the same reason as
+  /// [contactMissesBeforeLast].
   final bool newestBeforeRecord;
 
   /// My own end's move rule, no position needed (field finding
@@ -224,11 +246,18 @@ class PathGraphConfig {
   /// once per [slashEpochMinutes]. One that answers inside the same
   /// epoch gets its weight back, so echo order never ranks doorsteps
   /// that all heard the send; a quiet radio fades nothing.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as proofs arrive, and the
+  /// graph had one doorstep of mine. Wants a
+  /// log from a drive.
   final double selfProofStaleMinutes;
   final double selfSupersedeFactor;
 
   /// Ceiling on my doorstep weights: days at home must not build a
   /// reserve that decay and supersede cannot dent (A277 reached 206).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route with one
+  /// doorstep of mine.
   final double selfWeightCap;
 
   /// How much a doorstep's strength counts against corridor length: one
@@ -239,12 +268,17 @@ class PathGraphConfig {
   /// about four passive hops longer (field finding 2026-09-25: at 1 the
   /// router picked a repeater that heard this radio weakly once because
   /// its corridor was a hop shorter).
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: at 1, 56 of 878 routes change.
   final double doorstepWeight;
 
   /// Zero-hop direct wins while direct-reception evidence is this fresh,
   /// and until a later packet of theirs reaches me only through a
   /// repeater (field 2026-10-16: walking away from home, "direct" won for
   /// half an hour while their DMs arrived over 2-5 hops).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: no contact was in direct range
+  /// in the replay. Log: rule[direct].
   final double directFreshMinutes;
 
   /// A measured level (trace, Discover answer) belongs to the place it was
@@ -253,6 +287,8 @@ class PathGraphConfig {
   /// [egressProvenDecayFactor] times slower, which is why the dB needs its
   /// own clock (field 2026-10-17: a home measurement propped a doorstep
   /// 40 km away).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: see [egressHalfLifeMinutes].
   final double measuredSnrHalfLifeMinutes;
 
   /// The route-start gate on my own doorsteps (owner, 2026-10-17). A
@@ -274,6 +310,10 @@ class PathGraphConfig {
   /// newest hearing, so a quiet mesh excludes nothing, and silence only
   /// counts once [selfSilenceMinEvents] packets have been heard inside
   /// the window.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: neither gate held the one
+  /// doorstep of mine in the replay. Log:
+  /// rule[self-fail-gate], rule[silence-gate].
   final int selfFailGate;
   final double selfSilenceMinutes;
   final int selfSilenceMinEvents;
@@ -288,6 +328,9 @@ class PathGraphConfig {
   /// end to end this minute; history ranks it only after (field
   /// 2026-10-16: an older favourite that had stopped working replaced it
   /// within milliseconds, and the ACKs that followed were lost).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: a live route is kept in memory
+  /// only. Log: rule[live-route].
   final double liveRouteMinutes;
 
   /// A link heard on the air that touches a repeater code the graph never
@@ -298,6 +341,9 @@ class PathGraphConfig {
   /// again (copies of one packet land within seconds); a real link comes
   /// back. My own packets and decoded messages vouch for their paths.
   /// 0 files every link at once.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as links are heard; the
+  /// counter of links held is in the export.
   final double newCodeConfirmMinutes;
 
   /// A moving repeater (owner, 2026-10-19) collects links to every
@@ -309,6 +355,9 @@ class PathGraphConfig {
   /// A hard window, not a faster fade: a faded two-hop shortcut still
   /// beats a real five-hop corridor. One riding with me keeps my doorstep
   /// row; its links still expire.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 1 of 878 routes changed with it
+  /// off. Log: rule[moving-window].
   final double mobileFreshMinutes;
 
   /// Watching-only detector ("keeps meeting new repeaters"): this many
@@ -335,6 +384,9 @@ class PathGraphConfig {
   final bool mobileAutoTagsRoute;
 
   /// Supersede slash: epoch-limited, floored (proven keeps ≥ this).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
+  /// saved graph does not show.
   final double slashEpochMinutes;
   final double slashFactorProven;
   final double slashFactorInferred;
@@ -393,12 +445,6 @@ class PathGraphConfig {
         slashFactorInferred: slashFactorInferred,
         allowInferredEndpoints:
             allowInferredEndpoints ?? this.allowInferredEndpoints,
-        guessQ: guessQ,
-        maxGuessedHops: maxGuessedHops,
-        hintFreshMinutes: hintFreshMinutes,
-        hintLinkMinAgeMinutes: hintLinkMinAgeMinutes,
-        hintMaxHopKm: hintMaxHopKm,
-        hintsPerContact: hintsPerContact,
         contactFailGate: contactFailGate,
       );
 }
@@ -419,18 +465,35 @@ class Estimator {
     return ((db - config.snrZeroQualityDb) / span).clamp(0.0, 1.0);
   }
 
-  /// Prior quality q₀ for THIS direction: a traced SNR when we have one,
-  /// else how often the link is heard ([PathGraphConfig.heardHalf]).
-  double priorQuality(EdgeState e, int nowMillis) {
-    if (e.measuredSnr != null) return snrQuality(e.measuredSnr!);
+  /// How often this direction of a link is heard, as a rating
+  /// ([PathGraphConfig.heardHalf]).
+  double heardQuality(EdgeState e, int nowMillis) {
     final heard = decayedTraffic(e, nowMillis);
     return heard / (heard + config.heardHalf);
   }
 
-  /// Prior confidence n₀: how often this direction has been seen scales
-  /// trust in q₀.
-  double priorConfidence(EdgeState e, int nowMillis) {
-    final t = decayedTraffic(e, nowMillis);
+  /// Prior quality q₀ of a link in one direction: a traced SNR when that
+  /// direction has one, else how often the link is heard in the direction
+  /// it is heard best in ([e] this direction, [reverse] the other; either
+  /// may never have been heard).
+  double priorQuality(EdgeState? e, int nowMillis, {EdgeState? reverse}) {
+    if (e?.measuredSnr != null) return snrQuality(e!.measuredSnr!);
+    return math.max(
+      e == null ? 0.0 : heardQuality(e, nowMillis),
+      reverse == null ? 0.0 : heardQuality(reverse, nowMillis),
+    );
+  }
+
+  /// Prior confidence n₀: how often the link has been seen scales trust in
+  /// q₀.
+  double priorConfidence(EdgeState e, int nowMillis, {EdgeState? reverse}) =>
+      _confidence(e, reverse, nowMillis);
+
+  double _confidence(EdgeState? e, EdgeState? reverse, int nowMillis) {
+    final t = math.max(
+      e == null ? 0.0 : decayedTraffic(e, nowMillis),
+      reverse == null ? 0.0 : decayedTraffic(reverse, nowMillis),
+    );
     final scale = t / (t + config.trafficConfidenceHalf);
     return config.n0Min + (config.n0Max - config.n0Min) * scale;
   }
@@ -439,33 +502,47 @@ class Estimator {
   double decayedFailures(EdgeState e, int nowMillis) =>
       e.failuresAt(nowMillis, config.failureHalfLifeHours);
 
-  /// Calibrated delivery probability: local attempts override the prior.
-  /// Deliveries count for good, failures only while recent.
-  double calibratedP(EdgeState e, int nowMillis) {
-    final n0 = priorConfidence(e, nowMillis);
-    return (e.s + priorQuality(e, nowMillis) * n0) /
-        (e.s + decayedFailures(e, nowMillis) + n0);
+  double _p(EdgeState? e, EdgeState? reverse, int nowMillis) {
+    final n0 = _confidence(e, reverse, nowMillis);
+    final s = e?.s ?? 0;
+    final failed = e == null ? 0.0 : decayedFailures(e, nowMillis);
+    return (s + priorQuality(e, nowMillis, reverse: reverse) * n0) /
+        (s + failed + n0);
   }
+
+  /// Calibrated delivery probability of a link in the direction [e]:
+  /// this radio's own sends that way override the prior. Deliveries count
+  /// for good, failures only while recent. [reverse] is the same link the
+  /// other way.
+  double calibratedP(EdgeState e, int nowMillis, {EdgeState? reverse}) =>
+      _p(e, reverse, nowMillis);
+
+  /// The same for a link never heard, sent on or traced in this direction,
+  /// only in the other ([heardOtherWay]): presumed to work this way too.
+  double presumedP(EdgeState heardOtherWay, int nowMillis) =>
+      _p(null, heardOtherWay, nowMillis);
 
   /// Any evidence the link exists: a sighting, a delivery or a trace. A
   /// failed attempt alone is not one.
   bool hasEvidence(EdgeState e) =>
       e.s > 0 || e.obsCount > 0 || e.measuredSnr != null;
 
-  /// Usable in this direction.
-  bool usable(EdgeState e, int nowMillis) =>
-      hasEvidence(e) && calibratedP(e, nowMillis) >= config.pThreshold;
+  /// Usable in this direction: there is evidence of the link, in either
+  /// direction, and what this radio's sends found has not brought it
+  /// below the cut-off.
+  bool usable(EdgeState e, int nowMillis, {EdgeState? reverse}) =>
+      (hasEvidence(e) || (reverse != null && hasEvidence(reverse))) &&
+      calibratedP(e, nowMillis, reverse: reverse) >= config.pThreshold;
 
   /// Edge cost for the search: −log(p) + τ.
-  double edgeCost(EdgeState e, int nowMillis) {
-    final p = calibratedP(e, nowMillis).clamp(0.01, 1.0);
-    return -math.log(p) + config.tau;
-  }
+  double edgeCost(EdgeState e, int nowMillis, {EdgeState? reverse}) =>
+      _cost(calibratedP(e, nowMillis, reverse: reverse));
 
-  /// Cost of a guessed reverse hop ([PathGraphConfig.guessQ]). The hair
-  /// above the formula breaks any tie with an observed link in the
-  /// observed link's favour.
-  double get guessedCost => -math.log(config.guessQ) + config.tau + 1e-9;
+  /// The cost of a link presumed from its other direction ([presumedP]).
+  double presumedCost(EdgeState heardOtherWay, int nowMillis) =>
+      _cost(presumedP(heardOtherWay, nowMillis));
+
+  double _cost(double p) => -math.log(p.clamp(0.01, 1.0)) + config.tau;
 }
 
 /// Great-circle distance between two advert positions.

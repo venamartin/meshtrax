@@ -38,7 +38,6 @@ String floodReasonText(FloodReason reason,
         'no repeater this radio hears is confirmed yet',
       FloodReason.noCorridor =>
         'no chain of repeaters joins it to one this radio hears',
-      FloodReason.belowThreshold => 'the links back are too weak',
       FloodReason.overBudget => 'the way back is too long',
       FloodReason.doorstepsFailing =>
         'the repeaters that hear me have not answered my last sends',
@@ -63,7 +62,6 @@ String floodReasonText(FloodReason reason,
       FloodReason.noCorridor =>
         'a repeater hears them and one hears me, but no chain of repeaters '
             'joins them',
-      FloodReason.belowThreshold => 'the links back are too weak',
       FloodReason.overBudget => 'the way back is too long',
       FloodReason.doorstepsFailing =>
         'the repeaters that hear me have not answered my last sends',
@@ -86,7 +84,6 @@ String floodReasonText(FloodReason reason,
           'Discover confirms one',
     FloodReason.noCorridor =>
       'no chain of repeaters joins one that hears me to one that hears them',
-    FloodReason.belowThreshold => 'links too weak',
     FloodReason.overBudget => 'route too long',
     FloodReason.doorstepsFailing =>
       'my repeaters have not answered my last sends — flooding so one can '
