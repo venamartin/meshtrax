@@ -74,6 +74,13 @@ message DirectMessage {
   // `number` less the answered message's) x 32 + the answered `try`. Two
   // bytes on the air for the message before this one. 0, not sent: none.
   uint32 ack_heard = 10;
+
+  // Set when `route` holds only the ends of the route, its first two and
+  // last two repeaters: the number of repeaters on the whole route. A route
+  // of more than four repeaters is always carried so, which costs the same
+  // bytes at any distance; the receiver's own graph knows the middle. 0,
+  // not sent: `route` is the whole route.
+  uint32 route_hops = 11;
 }
 
 // The answer to a DirectMessage: data type 0x0176, sealed the same way,
@@ -100,6 +107,15 @@ message DirectAck {
   bytes hears = 7;
   bytes heard_by = 8;
   uint32 code_bytes = 9;
+
+  // 10 is kept for the paths of the other copies of a flood (approved
+  // 2026-11-28, not built).
+
+  // As DirectMessage.route_hops, for `came_by` and for `route`: set when
+  // the field holds only its first two and last two repeaters, which an
+  // answer does only when the whole would make it too long to be heard.
+  uint32 came_by_hops = 11;
+  uint32 route_hops = 12;
 }
 
 // TRAX: data type 0x0171, on a trip's private channel, what a member's
@@ -164,3 +180,4 @@ message PhotoExtras {
   // opens zoomed in on the subject.
   bool subject_only = 3;
 }
+

@@ -8,6 +8,7 @@ import 'package:meshtrax/helpers/meshtrax_dm.dart';
 import 'package:meshtrax/helpers/meshtrax_packet.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
+import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -127,6 +128,7 @@ Uint8List _ackFromA({
   int tryNumber = 0,
   int? triesArrived,
   List<int>? cameBy,
+  int cameByHops = 0,
 }) =>
     _rxLog([
   (payloadTypeGRPDATA << 2) | 0x01,
@@ -142,6 +144,7 @@ Uint8List _ackFromA({
         tryNumber: tryNumber,
         triesArrived: triesArrived ?? 1 << tryNumber,
         cameBy: cameBy,
+        cameByHops: cameByHops,
       ).encode(),
       senderSortsAbove: false,
     ),
@@ -220,7 +223,112 @@ void main() {
   // Owner, 2026-11-27: the message box counts against "the flood figure,
   // 126 packed bytes".
   test('the room the message box counts against is 126 packed bytes', () {
-    expect(c.meshTraxDmTextRoom, 126);
+    expect(c.meshTraxDmTextRoomFor(a), 126);
+  });
+
+  // Owner, 2026-11-28: "We need to be able to dm people in San Francisco
+  // now ... They are many times more than 8 hops away." A flood grows by a
+  // code at every repeater, and over 173 bytes the other phone's app never
+  // sees it.
+  group('a contact far away', () {
+    /// A contact [hops] repeaters away, with no route on the radio.
+    void far(int hops) {
+      c.handleFrameForTest(
+          Uint8List.fromList([respCodeContactsStart, 1, 0, 0, 0]));
+      c.handleFrameForTest(_contactFrame(route: false));
+      c.handleFrameForTest(
+          Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
+      a = c.contacts.single;
+      c.graphDistanceTo = (_) => hops;
+      c.handleFrameForTest(_ackFromA());
+    }
+
+    test('the room is what is still heard at their distance', () {
+      far(14);
+      expect(c.meshTraxDmTextRoomFor(a), 110,
+          reason: '16 repeaters allowed for: one block of 16 bytes less');
+      far(30);
+      expect(c.meshTraxDmTextRoomFor(a), 78,
+          reason: 'no more than a path can hold, 32 repeaters');
+      far(3);
+      expect(c.meshTraxDmTextRoomFor(a), 126, reason: 'never sized under 8');
+    });
+
+    test('a flood of a text of that room is still heard after 16 repeaters',
+        () async {
+      far(14);
+      final fits = List.generate(110, (i) => 'Q7#Z'[i % 4]).join();
+      await c.sendMessage(a, fits);
+      await until(() => c.ours.isNotEmpty);
+      expect(c.firmwareDms, isEmpty);
+      // The frame less its two command bytes is the packet; sixteen
+      // repeaters add 32 bytes of codes.
+      expect(c.ours.single.length - 2 + 32,
+          lessThanOrEqualTo(heardPacketMaxBytes));
+
+      // Answered, so no further try of it follows.
+      final first = DirectMessage.decode(unframeDirect(
+              MeshTraxPacket.open(secret, c.ours.single.sublist(4))!.blob)!
+          .message)!;
+      c.handleFrameForTest(_ackFromA(number: first.number));
+      await settle();
+
+      // A text that fits a near contact's room does not fit this one's,
+      // and goes the firmware's way at once: no flood nobody would see.
+      await c.sendMessage(a, List.generate(126, (i) => 'Q7#Z'[i % 4]).join());
+      await until(() => c.firmwareDms.isNotEmpty);
+      expect(c.ours, hasLength(1));
+    });
+
+    test('a long route is carried inside as its ends', () async {
+      c.handleFrameForTest(_ackFromA());
+      final route = _hex('A277AA7710002000300040005000600070008000FE53AF27');
+      c.graphRouteCandidates = (_) => [
+            PathSelection(
+              pathBytes: route,
+              hopCount: 12,
+              hashSize: 2,
+              useFlood: false,
+              source: RouteSource.graph,
+              estDelivery: 0.6,
+            ),
+          ];
+      await c.sendMessage(a, 'far away');
+      await until(() => c.ours.isNotEmpty);
+      final frame = c.ours.single;
+      expect(frame.sublist(0, 4 + route.length), [
+        cmdSendRawPacket, 0, (payloadTypeGRPDATA << 2) | 0x02, 0x4C, ...route,
+      ], reason: 'the radios get every repeater');
+      final dm = DirectMessage.decode(unframeDirect(
+              MeshTraxPacket.open(secret, frame.sublist(4 + route.length))!
+                  .blob)!
+          .message)!;
+      expect(dm.route, _hex('A277AA77FE53AF27'));
+      expect(dm.routeHops, 12);
+      expect(MeshTraxDmText.unpack(dm.packing, dm.text), 'far away');
+    });
+
+    test('their ACK of a flood names only the ends: both are told', () async {
+      far(20);
+      final ends = <(List<int>, List<int>)>[];
+      final replies = <List<int>>[];
+      c.onMeshTraxFloodEnds = (_, first, last, _) => ends.add((first, last));
+      c.onPathReplyHeard = (_, path, _) => replies.add(path);
+      await c.sendMessage(a, 'that far');
+      await until(() => c.ours.isNotEmpty);
+      final dm = DirectMessage.decode(unframeDirect(
+              MeshTraxPacket.open(secret, c.ours.single.sublist(4))!.blob)!
+          .message)!;
+      c.handleFrameForTest(_ackFromA(
+          number: dm.number,
+          cameBy: _hex('A277AA77FE53AF27'),
+          cameByHops: 30));
+      await settle();
+      expect(ends.single.$1, _hex('A277'));
+      expect(ends.single.$2, _hex('AF27'));
+      expect(replies, isEmpty, reason: 'four repeaters are not the route');
+      expect((await mine('that far')).status, MessageStatus.delivered);
+    });
   });
 
   test('a text of exactly that room goes as MeshTrax, one byte more does not',
@@ -381,6 +489,22 @@ void main() {
     expect(dm.text, hasLength(126));
     expect(c.ours[1].length - 2, lessThanOrEqualTo(heardPacketMaxBytes - 16),
         reason: 'still heard after eight repeaters added their codes');
+  });
+
+  // Owner, 2026-11-28: "We do not use our MeshTrax DM on 1-byte. Just
+  // standard DM."
+  test('a radio writing 1-byte repeater codes sends the standard DM, and '
+      'no hello', () async {
+    c.handleFrameForTest(_ackFromA());
+    expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
+    c.handleFrameForTest(_deviceInfo()..[81] = 0); // 1-byte path hashes
+    await c.sendMessage(a, 'the standard way');
+    await until(() => c.firmwareDms.isNotEmpty);
+    expect(c.ours, isEmpty);
+
+    c.handleFrameForTest(_rxLog(firmwareDmFlooded));
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(c.ours, isEmpty, reason: 'it does not say it runs MeshTrax');
   });
 
   test("a text too long to be heard goes the firmware's way", () async {

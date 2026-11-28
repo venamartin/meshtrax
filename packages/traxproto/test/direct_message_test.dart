@@ -66,6 +66,21 @@ void main() {
     expect(DirectMessage.ackHeardFor(9, 8, 32), 0);
   });
 
+  // Owner, 2026-11-28: a long route is carried as its ends.
+  test('the count of a route carried as its ends', () {
+    final dm = DirectMessage(
+        number: 9, route: _hex('A277AA77FE53AF27'), routeHops: 14);
+    expect(dm.encode(), _hex('0809' '2208A277AA77FE53AF27' '580E'));
+    expect(DirectMessage.decode(dm.encode())!.routeHops, 14);
+    expect(DirectMessage.decode(dmBytes)!.routeHops, 0);
+
+    final ack = DirectAck(number: 9, cameByHops: 30, routeHops: 14);
+    expect(ack.encode(), _hex('0809' '581E' '600E'));
+    final back = DirectAck.decode(ack.encode())!;
+    expect(back.cameByHops, 30);
+    expect(back.routeHops, 14);
+  });
+
   test('an ACK, byte for byte', () {
     final ack = DirectAck(
       number: 5,

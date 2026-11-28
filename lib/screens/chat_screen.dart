@@ -1832,7 +1832,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                             connector.runsMeshTrax(widget.contact.publicKeyHex)
                         ? (context, text, counter) => MeshTraxDmCounter(
                               text: text,
-                              room: connector.meshTraxDmTextRoom,
+                              room: connector.meshTraxDmTextRoomFor(widget.contact),
                               standard: counter,
                             )
                         : null,

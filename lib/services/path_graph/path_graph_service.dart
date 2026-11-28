@@ -336,6 +336,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
     connector.onMeshTraxAckArrived = _onMeshTraxAckArrived;
+    connector.onMeshTraxFloodEnds = _onMeshTraxFloodEnds;
     connector.onMeshTraxRouteTravelled = _onMeshTraxRouteTravelled;
     connector.measureAreaKey = () => _graph?.currentCell;
     // Sightings fade only while the graph is being fed.
@@ -607,6 +608,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onMeshTraxTryArrived = null;
     _connector?.onMeshTraxAckLost = null;
     _connector?.onMeshTraxAckArrived = null;
+    _connector?.onMeshTraxFloodEnds = null;
     _connector?.onMeshTraxRouteTravelled = null;
     _connector?.measureAreaKey = null;
     _connector?.onContactMessageCopy = null;
@@ -1139,6 +1141,25 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     graph.reportSendResult(Uint8List.fromList(route.pathBytes), false,
         contactPubkey: contact.publicKeyHex, stride: route.hashSize);
     _failedTries[_tryKey(contact, route)] = null;
+    _notifySoon();
+  }
+
+  /// A flood of mine reached [contact], who is too far away for their ACK
+  /// to name every repeater it passed: [first] heard me and [last] reached
+  /// them. Both ends proven; the middle is the graph's to find.
+  void _onMeshTraxFloodEnds(
+      Contact contact, Uint8List first, Uint8List last, int width) {
+    final graph = _graph;
+    if (graph == null || _onOtherMesh || width != graph.hashWidthBytes) return;
+    appLogger.info(
+        'flood to ${contact.name} arrived, by their ACK: '
+        '${_hops(first, width)} heard me, ${_hops(last, width)} reached them',
+        tag: 'PathGraph');
+    graph.reportSendResult(first, true, stride: width);
+    graph.reportSendResult(last, true,
+        contactPubkey: contact.publicKeyHex,
+        stride: width,
+        proveEgress: false);
     _notifySoon();
   }
 
