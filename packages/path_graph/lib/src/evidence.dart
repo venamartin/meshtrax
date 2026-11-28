@@ -65,7 +65,8 @@ class Candidate {
       this.provenAt,
       this.lastSeen = 0,
       this.isSelf = false,
-      this.failedSinceProof = 0});
+      this.failedSinceProof = 0,
+      this.newestProofAt});
   final String repeaterHash;
   final double weight;
   final EvidenceTier tier;
@@ -101,6 +102,37 @@ class Candidate {
   final double? uplinkSnr;
   final double? downlinkSnr;
 
+  /// When this doorstep last proved itself, or failing that was last seen.
+  int get provedOrSeenAt => provenAt ?? lastSeen;
+
+  /// The newest [provedOrSeenAt] among the same owner's doorsteps: the
+  /// clock a measured level ages by ([PathFinder.candidateConfidence]).
+  /// Null on a candidate made by hand: it ages by the clock.
+  final int? newestProofAt;
+
+  Candidate _newestAt(int at) => Candidate(repeaterHash, weight, tier,
+      uplinkSnr: uplinkSnr,
+      downlinkSnr: downlinkSnr,
+      proven: proven,
+      heard: heard,
+      finalCount: finalCount,
+      penultimateCount: penultimateCount,
+      provenCount: provenCount,
+      provenAt: provenAt,
+      lastSeen: lastSeen,
+      isSelf: isSelf,
+      failedSinceProof: failedSinceProof,
+      newestProofAt: at);
+
+  /// [rows], one owner's doorsteps, each told the newest proof among them.
+  static List<Candidate> withNewestProof(List<Candidate> rows) {
+    if (rows.isEmpty) return rows;
+    final newest = rows
+        .map((c) => c.provedOrSeenAt)
+        .reduce((a, b) => a > b ? a : b);
+    return [for (final c in rows) c._newestAt(newest)];
+  }
+
   /// The same candidate with the level measured where I am now (the
   /// place row's), in place of whatever was measured anywhere.
   Candidate withUplink(double? snr) => Candidate(repeaterHash, weight, tier,
@@ -114,7 +146,8 @@ class Candidate {
       provenAt: provenAt,
       lastSeen: lastSeen,
       isSelf: isSelf,
-      failedSinceProof: failedSinceProof);
+      failedSinceProof: failedSinceProof,
+      newestProofAt: newestProofAt);
 
   /// The level in the direction a send travels. For one of my doorsteps
   /// only the uplink counts (how it heard me: a trace or a Discover
@@ -273,7 +306,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return out;
+    return Candidate.withNewestProof(out);
   }
 
   /// A fresh sighting of the contact through one repeater makes every
@@ -552,7 +585,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return out;
+    return Candidate.withNewestProof(out);
   }
 
   /// Fresh direct-reception evidence for this contact? With

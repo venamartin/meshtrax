@@ -122,7 +122,7 @@ void main() {
       g.reportSendResult(path([0x10, 0x00]), true);
       if (measureWeak) {
         g.observeDiscoverResults(
-            [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -16)],
+            [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -12)],
             failureEpisode: false);
       }
       g.observePath(path([0x13, 0x12]), 2,
