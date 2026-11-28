@@ -1834,6 +1834,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                               text: text,
                               room: connector.meshTraxDmTextRoomFor(widget.contact),
                               standard: counter,
+                              standardByUser: connector.meshTraxStandardByUser(
+                                  widget.contact.publicKeyHex),
+                              onToggle: () => connector.setMeshTraxStandard(
+                                  widget.contact.publicKeyHex,
+                                  !connector.meshTraxStandardByUser(
+                                      widget.contact.publicKeyHex)),
                             )
                         : null,
                     encoder:

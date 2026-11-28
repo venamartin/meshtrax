@@ -86,6 +86,49 @@ void main() {
     expect(find.text('${room + 1} / 150'), findsOneWidget);
   });
 
+  // Owner, 2026-11-28: "they stay there until the user presses a button
+  // (we need a small one when typing a message)".
+  testWidgets('the mark is the button: tapped, standard messages; tapped '
+      'again, MeshTrax', (tester) async {
+    var standard = false;
+    box = TextEditingController(text: 'On my way');
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => ByteCountedTextField(
+            maxBytes: 150,
+            controller: box,
+            counterBuilder: (context, text, counter) => MeshTraxDmCounter(
+              text: text,
+              room: room,
+              standard: counter,
+              standardByUser: standard,
+              onToggle: () => setState(() => standard = !standard),
+            ),
+          ),
+        ),
+      ),
+    ));
+    expect(find.text('MeshTrax'), findsOneWidget);
+    expect(find.text('${room - packed('On my way')} left'), findsOneWidget);
+
+    await tester.tap(find.byType(MeshTraxPill));
+    await tester.pump();
+    expect(standard, isTrue);
+    expect(find.text('Standard'), findsOneWidget);
+    expect(find.text('MeshTrax'), findsNothing);
+    expect(find.text('9 / 150'), findsOneWidget,
+        reason: 'the counter a standard message has');
+
+    await tester.tap(find.byType(MeshTraxPill));
+    await tester.pump();
+    expect(standard, isFalse);
+    expect(find.text('MeshTrax'), findsOneWidget);
+  });
+
   testWidgets('without the builder the field is as it was', (tester) async {
     final plain = TextEditingController(text: 'hello');
     addTearDown(plain.dispose);

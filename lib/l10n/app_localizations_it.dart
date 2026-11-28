@@ -4259,6 +4259,15 @@ class AppLocalizationsIt extends AppLocalizations {
       'Too long for MeshTrax: goes as a standard message';
 
   @override
+  String get chat_standardMode => 'Standard';
+
+  @override
+  String get chat_switchToStandard => 'Send standard messages to this contact';
+
+  @override
+  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+
+  @override
   String get chat_sentStandard => 'Standard message';
 
   @override

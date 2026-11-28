@@ -7204,6 +7204,24 @@ abstract class AppLocalizations {
   /// **'Too long for MeshTrax: goes as a standard message'**
   String get chat_meshTraxTooLong;
 
+  /// Small button under the message box of a contact whose phone runs MeshTrax, shown when the user has chosen to send them standard messages; tapping it goes back to MeshTrax messages
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get chat_standardMode;
+
+  /// Tooltip of the small MeshTrax button under the message box: tapping it sends standard messages to this contact from now on
+  ///
+  /// In en, this message translates to:
+  /// **'Send standard messages to this contact'**
+  String get chat_switchToStandard;
+
+  /// Tooltip of the small Standard button under the message box: tapping it sends MeshTrax messages to this contact again
+  ///
+  /// In en, this message translates to:
+  /// **'Send MeshTrax messages to this contact'**
+  String get chat_switchToMeshTrax;
+
   /// Small line under a sent direct message to a contact on MeshTrax that went the radio's standard way, not as a MeshTrax message
   ///
   /// In en, this message translates to:

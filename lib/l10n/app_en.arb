@@ -2122,6 +2122,18 @@
   "@chat_meshTraxTooLong": {
     "description": "Under the message box of a contact whose phone runs MeshTrax, when the text no longer fits a MeshTrax message and will be sent the radio's standard way"
   },
+  "chat_standardMode": "Standard",
+  "@chat_standardMode": {
+    "description": "Small button under the message box of a contact whose phone runs MeshTrax, shown when the user has chosen to send them standard messages; tapping it goes back to MeshTrax messages"
+  },
+  "chat_switchToStandard": "Send standard messages to this contact",
+  "@chat_switchToStandard": {
+    "description": "Tooltip of the small MeshTrax button under the message box: tapping it sends standard messages to this contact from now on"
+  },
+  "chat_switchToMeshTrax": "Send MeshTrax messages to this contact",
+  "@chat_switchToMeshTrax": {
+    "description": "Tooltip of the small Standard button under the message box: tapping it sends MeshTrax messages to this contact again"
+  },
   "chat_sentStandard": "Standard message",
   "@chat_sentStandard": {
     "description": "Small line under a sent direct message to a contact on MeshTrax that went the radio's standard way, not as a MeshTrax message"
