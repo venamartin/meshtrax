@@ -25,8 +25,10 @@ app's. The package is pure Dart and has no screens; the model itself runs in
   traxpix writes and reads the request's body (`missingPacketBits`,
   `photoPacketsRequest`, `readPhotoPacketsRequest`), and the app sends it as
   a channel request. Otherwise the app shows the photo as incomplete.
-- **Tags.** The sender can type a short tag (`photoPayloadWithTag`, 24
-  characters). It travels as exact text ahead of the bitstream, so the rebuilt
+- **Extras.** The sender can type a short tag (24 characters), add where the
+  photo was taken, and keep only the subject. These travel ahead of the
+  bitstream as the protobuf message `PhotoExtras` of `packages/traxproto`
+  (`photoPayload`, `photoPayloadParts`). The tag is exact text, so the rebuilt
   picture can never change it.
 
 The wire format is described at the top of `lib/src/photo_chunks.dart`, and

@@ -1,18 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:traxproto/traxproto.dart';
+
 // A photo's extras: what it carries besides its picture, ahead of the
-// bitstream when the photo byte's extras bit is set ([ImageStreamMetadata]).
-// Each item is a type byte, a length byte and that many bytes of data:
-//
-//   type    another follows (1) | must understand (1) | item number (6)
-//   length  0-255
-//   data
-//
-// The picture is everything after the item without "another follows". A
-// receiver skips an item it doesn't know, unless it's marked must-understand:
-// then the photo needs a newer app. So a later release can add items and
-// every earlier one still shows the photo.
+// bitstream when the photo byte's extras bit is set ([ImageStreamMetadata]):
+// their length as a varint, then the protobuf message PhotoExtras
+// (packages/traxproto, meshtrax.proto), then the picture. A receiver skips
+// any field it doesn't know, so a later release can add fields and every
+// earlier one still shows the photo. A change an earlier release must not
+// misread takes a new photo version instead, and that release says the photo
+// needs a newer MeshTrax.
 
 /// The most characters a tag may have.
 const int kPhotoTagMaxCharacters = 24;
@@ -21,25 +19,8 @@ const int kPhotoTagMaxCharacters = 24;
 /// past a fraction of a packet.
 const int kPhotoTagMaxBytes = 64;
 
-/// Item 1, the sender's tag: a few words typed with the photo, sent as exact
-/// text so the AI that rebuilds the photo can never invent it. Out in the
-/// desert the decision is "is the spring flowing", "is the road washed out":
-/// details a generative rebuild might get wrong.
-const int kPhotoItemTag = 1;
-
-/// Item 2, the sender's position: see [PhotoPosition].
-const int kPhotoItemPosition = 2;
-
-/// Item 3, no data: the sender kept only what they tapped and made the rest
-/// black ("Subject only"), so a viewer opens zoomed in on the subject.
-const int kPhotoItemSubjectOnly = 3;
-
 /// The sizes a position may take, in bytes: about 10 km, 600 m, 40 m and 2 m.
 const List<int> kPhotoPositionSizes = [3, 4, 5, 6];
-
-const int _anotherFollows = 0x80;
-const int _mustUnderstand = 0x40;
-const int _itemNumber = 0x3F;
 
 /// Where a photo was sent from, as the bits of a geohash packed in [bytes]
 /// bytes, so its length is its accuracy. Of the 8 bits in each byte, 4 halve
@@ -117,6 +98,10 @@ class PhotoPosition {
 
 /// What a photo carries besides its picture.
 class PhotoExtras {
+  /// The sender's tag: a few words typed with the photo, sent as exact text
+  /// so the AI that rebuilds the photo can never invent it. Out in the desert
+  /// the decision is "is the spring flowing", "is the road washed out":
+  /// details a generative rebuild might get wrong.
   final String? tag;
   final PhotoPosition? position;
 
@@ -138,28 +123,27 @@ class PhotoExtras {
 /// [bitstream] with [extras] ahead of it, or [bitstream] itself when there
 /// are none. Throws [ArgumentError] for a tag over [kPhotoTagMaxBytes].
 Uint8List photoPayload(Uint8List bitstream, PhotoExtras extras) {
-  final items = <(int, List<int>)>[];
-  if (extras.sentTag case final tag?) {
-    final bytes = utf8.encode(tag);
-    if (bytes.length > kPhotoTagMaxBytes) {
-      throw ArgumentError.value(tag, 'tag', 'over $kPhotoTagMaxBytes bytes');
-    }
-    items.add((kPhotoItemTag, bytes));
+  if (extras.isEmpty) return bitstream;
+  final tag = extras.sentTag ?? '';
+  if (utf8.encode(tag).length > kPhotoTagMaxBytes) {
+    throw ArgumentError.value(tag, 'tag', 'over $kPhotoTagMaxBytes bytes');
   }
-  if (extras.position case final position?) {
-    items.add((kPhotoItemPosition, position.encode()));
-  }
-  if (extras.subjectOnly) items.add((kPhotoItemSubjectOnly, const <int>[]));
-  if (items.isEmpty) return bitstream;
+  final message = PhotoExtrasMessage(
+    tag: tag,
+    position: extras.position?.encode(),
+    subjectOnly: extras.subjectOnly,
+  ).encode();
   final out = BytesBuilder(copy: false);
-  for (var i = 0; i < items.length; i++) {
-    final (number, data) = items[i];
-    out
-      ..addByte(number | (i < items.length - 1 ? _anotherFollows : 0))
-      ..addByte(data.length)
-      ..add(data);
+  for (var n = message.length; ; n >>= 7) {
+    if (n < 0x80) {
+      out.addByte(n);
+      break;
+    }
+    out.addByte((n & 0x7F) | 0x80);
   }
-  out.add(bitstream);
+  out
+    ..add(message)
+    ..add(bitstream);
   return out.toBytes();
 }
 
@@ -168,20 +152,12 @@ class PhotoPayloadParts {
   final PhotoExtras extras;
   final Uint8List bitstream;
 
-  /// An item this build doesn't know was marked must-understand: the photo
-  /// needs a newer app and isn't to be rebuilt.
-  final bool needsNewerApp;
-
-  const PhotoPayloadParts({
-    required this.extras,
-    required this.bitstream,
-    this.needsNewerApp = false,
-  });
+  const PhotoPayloadParts({required this.extras, required this.bitstream});
 }
 
-/// Splits [payload]; [hasExtras] is the photo byte's extras bit. Null when an
-/// item runs past the end. Unknown items are skipped, and so is a position
-/// of a size this build doesn't know.
+/// Splits [payload]; [hasExtras] is the photo byte's extras bit. Null when the
+/// extras run past the end or aren't a protobuf message. Fields this build
+/// doesn't know are skipped, and so is a position of a size it doesn't know.
 PhotoPayloadParts? photoPayloadParts(
   Uint8List payload, {
   required bool hasExtras,
@@ -189,34 +165,27 @@ PhotoPayloadParts? photoPayloadParts(
   if (!hasExtras) {
     return PhotoPayloadParts(extras: const PhotoExtras(), bitstream: payload);
   }
-  String? tag;
-  PhotoPosition? position;
-  var subjectOnly = false;
-  var needsNewerApp = false;
+  var length = 0;
   var at = 0;
-  while (true) {
-    if (at + 2 > payload.length) return null;
-    final type = payload[at];
-    final end = at + 2 + payload[at + 1];
-    if (end > payload.length) return null;
-    final data = Uint8List.sublistView(payload, at + 2, end);
-    switch (type & _itemNumber) {
-      case kPhotoItemTag:
-        final text = utf8.decode(data, allowMalformed: true).trim();
-        tag ??= text.isEmpty ? null : text;
-      case kPhotoItemPosition:
-        position ??= PhotoPosition.decode(data);
-      case kPhotoItemSubjectOnly:
-        subjectOnly = true;
-      default:
-        if (type & _mustUnderstand != 0) needsNewerApp = true;
-    }
-    at = end;
-    if (type & _anotherFollows == 0) break;
+  for (var shift = 0; ; shift += 7) {
+    if (at == payload.length || shift > 28) return null;
+    final b = payload[at++];
+    length |= (b & 0x7F) << shift;
+    if (b < 0x80) break;
   }
+  final end = at + length;
+  if (end > payload.length) return null;
+  final message = PhotoExtrasMessage.decode(
+    Uint8List.sublistView(payload, at, end),
+  );
+  if (message == null) return null;
+  final tag = message.tag.trim();
   return PhotoPayloadParts(
-    extras: PhotoExtras(tag: tag, position: position, subjectOnly: subjectOnly),
-    bitstream: Uint8List.sublistView(payload, at),
-    needsNewerApp: needsNewerApp,
+    extras: PhotoExtras(
+      tag: tag.isEmpty ? null : tag,
+      position: PhotoPosition.decode(message.position),
+      subjectOnly: message.subjectOnly,
+    ),
+    bitstream: Uint8List.sublistView(payload, end),
   );
 }

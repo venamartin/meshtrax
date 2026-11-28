@@ -10,6 +10,10 @@ publish_to: none
 environment:
   sdk: ^3.8.0
 
+dependencies:
+  traxproto:
+    path: ../traxproto
+
 dev_dependencies:
   crypto: ^3.0.8
   lints: ^5.0.0

@@ -41,44 +41,44 @@ void main() {
       expect(parts.bitstream, bitstream);
     });
 
-    test('a tag is item 1: its number, its length, its text', () {
+    test('a tag is field 1 of the extras, after their length', () {
       final bitstream = bits(300);
       final payload = photoPayload(
         bitstream,
         const PhotoExtras(tag: ' Spring flowing '),
       );
-      expect(payload.sublist(0, 2), [kPhotoItemTag, 'Spring flowing'.length]);
-      expect(utf8.decode(payload.sublist(2, 16)), 'Spring flowing');
+      expect(payload.sublist(0, 3), [16, 0x0A, 'Spring flowing'.length]);
+      expect(utf8.decode(payload.sublist(3, 17)), 'Spring flowing');
       final parts = photoPayloadParts(payload, hasExtras: true)!;
       expect(parts.extras.tag, 'Spring flowing');
       expect(parts.bitstream, bitstream);
-      expect(parts.needsNewerApp, isFalse);
     });
 
-    test('a tag and a position: the first item says another follows', () {
+    test('a tag and a position: fields 1 and 2', () {
       final bitstream = bits(200);
       final position = PhotoPosition.at(57.64911, 10.40744, bytes: 5);
       final payload = photoPayload(
         bitstream,
         PhotoExtras(tag: 'Camp', position: position),
       );
-      expect(payload.sublist(0, 6), [0x81, 4, ...utf8.encode('Camp')]);
-      expect(payload.sublist(6, 8), [kPhotoItemPosition, 5]);
-      expect(payload.length, bitstream.length + 2 + 4 + 2 + 5);
+      expect(payload.sublist(0, 7), [13, 0x0A, 4, ...utf8.encode('Camp')]);
+      expect(payload.sublist(7, 9), [0x12, 5]);
+      expect(payload.sublist(9, 14), position.encode());
+      expect(payload.length, bitstream.length + 1 + 2 + 4 + 2 + 5);
       final parts = photoPayloadParts(payload, hasExtras: true)!;
       expect(parts.extras.tag, 'Camp');
       expect(parts.extras.position!.encode(), position.encode());
       expect(parts.bitstream, bitstream);
     });
 
-    test('Subject only is item 3 with no data: two bytes', () {
+    test('Subject only is field 3: two bytes, after the length', () {
       final bitstream = bits(200);
       final payload = photoPayload(
         bitstream,
         const PhotoExtras(subjectOnly: true),
       );
-      expect(payload.sublist(0, 2), [kPhotoItemSubjectOnly, 0]);
-      expect(payload.length, bitstream.length + 2);
+      expect(payload.sublist(0, 3), [2, 0x18, 1]);
+      expect(payload.length, bitstream.length + 3);
       final parts = photoPayloadParts(payload, hasExtras: true)!;
       expect(parts.extras.subjectOnly, isTrue);
       expect(parts.extras.tag, isNull);
@@ -99,55 +99,68 @@ void main() {
       );
     });
 
-    test('skips an item it does not know and still finds the picture', () {
+    // A photo from a later MeshTrax: extras fields this one has never heard
+    // of, of every kind the rules allow. Nothing is must-understand any more:
+    // a change an older phone must not misread takes a new photo version.
+    test('skips fields it does not know and still finds the picture', () {
       final bitstream = bits(40);
-      final payload = bytes([
-        0x80 | 42, 3, 9, 9, 9, // a later release's item, another follows
-        kPhotoItemTag, 4, ...utf8.encode('Camp'),
-        ...bitstream,
-      ]);
+      final extras = [
+        0x78, 0x2A, // field 15, a number
+        0xA2, 0x01, 2, 9, 9, // field 20, bytes
+        0x0A, 4, ...utf8.encode('Camp'), // the tag
+        0xAD, 0x01, 1, 2, 3, 4, // field 21, 32 bits
+        0xB1, 0x01, 1, 2, 3, 4, 5, 6, 7, 8, // field 22, 64 bits
+      ];
+      final payload = bytes([extras.length, ...extras, ...bitstream]);
       final parts = photoPayloadParts(payload, hasExtras: true)!;
       expect(parts.extras.tag, 'Camp');
       expect(parts.bitstream, bitstream);
-      expect(parts.needsNewerApp, isFalse);
-    });
-
-    test('an unknown item marked must-understand needs a newer app', () {
-      final parts = photoPayloadParts(
-        bytes([0x40 | 42, 0, ...bits(20)]),
-        hasExtras: true,
-      )!;
-      expect(parts.needsNewerApp, isTrue);
-    });
-
-    test('must-understand on an item it knows is fine', () {
-      final parts = photoPayloadParts(
-        bytes([0x40 | kPhotoItemTag, 4, ...utf8.encode('Camp'), ...bits(20)]),
-        hasExtras: true,
-      )!;
-      expect(parts.extras.tag, 'Camp');
-      expect(parts.needsNewerApp, isFalse);
     });
 
     test('a position of a size it does not know is skipped', () {
       final bitstream = bits(30);
       final parts = photoPayloadParts(
-        bytes([kPhotoItemPosition, 7, 1, 2, 3, 4, 5, 6, 7, ...bitstream]),
+        bytes([9, 0x12, 7, 1, 2, 3, 4, 5, 6, 7, ...bitstream]),
         hasExtras: true,
       )!;
       expect(parts.extras.position, isNull);
       expect(parts.bitstream, bitstream);
     });
 
-    test('an item that runs past the end is a damaged photo', () {
+    test('extras that run past the end are a damaged photo', () {
       for (final damaged in [
         <int>[],
-        [kPhotoItemTag],
-        [kPhotoItemTag, 9, 1, 2],
-        [0x80 | kPhotoItemTag, 0], // another follows, but nothing does
+        [5, 0x0A], // 5 bytes of extras, but 1 came
+        [3, 0x0A, 9, 0x41], // a tag of 9 bytes in 3 bytes of extras
+        [0x80], // a length that never ends
+        [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 1], // a length too long to be one
       ]) {
         expect(photoPayloadParts(bytes(damaged), hasExtras: true), isNull);
       }
+    });
+
+    // The plan Martin approved on 2026-11-27: one byte more than the items
+    // these extras replaced, for the length in front of them.
+    test('what the extras cost in bytes', () {
+      int cost(PhotoExtras extras) =>
+          photoPayload(bits(0), extras).length;
+      expect(
+        cost(
+          PhotoExtras(
+            tag: 'Spring flowing',
+            position: PhotoPosition.at(36.6776, -121.785, bytes: 5),
+            subjectOnly: true,
+          ),
+        ),
+        26,
+      );
+      final most = PhotoExtras(
+        tag: '😀' * 16, // 64 bytes, the most a tag may take
+        position: PhotoPosition.at(36.6776, -121.785, bytes: 6),
+        subjectOnly: true,
+      );
+      expect(utf8.encode(most.tag!), hasLength(kPhotoTagMaxBytes));
+      expect(cost(most), 77);
     });
 
     test('a photo with extras arrives whole with them', () {
