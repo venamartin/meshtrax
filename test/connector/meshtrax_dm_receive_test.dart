@@ -47,6 +47,7 @@ Uint8List _dm({
   List<int>? hears,
   List<int>? heardBy,
   int ackHeard = 0,
+  int routeHops = 0,
 }) {
   final text = MeshTraxDmText.pack(said);
   return MeshTraxPacket.seal(
@@ -65,6 +66,7 @@ Uint8List _dm({
         packing: text.packing,
         text: text.bytes,
         ackHeard: ackHeard,
+        routeHops: routeHops,
       ).encode(),
       senderSortsAbove: false,
     ),
@@ -472,6 +474,64 @@ void main() {
       expect(arrived, ['1000,C419', '1000,7777']);
     });
 
+    // Owner, 2026-11-28: "I don't care about the ack. It can contain as
+    // much as you want." It says all it can while it can still be heard.
+    test('to a contact far away the ACK still fits, and keeps the whole '
+        'path the flood came by', () async {
+      await connect();
+      c.graphDistanceTo = (_) => 30;
+      c.graphRouteCandidates = (_) => const [];
+      final path = List.generate(30, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 30, ...path, ..._dm(),
+      ])));
+      final frame = (await rawPackets(1)).single;
+      expect(wayOf(frame), 'flood');
+      // A flood back over 32 repeaters adds 64 bytes of codes.
+      expect(frame.length - 2 + 64, lessThanOrEqualTo(heardPacketMaxBytes));
+      final ack = DirectAck.decode(unframeDirect(
+              MeshTraxPacket.open(secret, frame.sublist(4))!.blob)!
+          .message)!;
+      expect(ack.cameBy, path, reason: 'the whole of it fits');
+      expect(ack.cameByHops, 0);
+    });
+
+    test('when the whole would not be heard, the path is cut to its ends',
+        () async {
+      await connect();
+      // The ACK goes on a route of 20 repeaters, written out in full.
+      final back = List.generate(20, (i) => [0x60 + i, 0x01])
+          .expand((b) => b)
+          .toList();
+      c.graphRouteCandidates = (_) => [
+            PathSelection(
+              pathBytes: back,
+              hopCount: 20,
+              hashSize: 2,
+              useFlood: false,
+              source: RouteSource.graph,
+              estDelivery: 0.5,
+            ),
+          ];
+      final path = List.generate(32, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path, ..._dm(),
+      ])));
+      final frame = (await rawPackets(1)).single;
+      expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes));
+      final ack = DirectAck.decode(unframeDirect(
+              MeshTraxPacket.open(secret, frame.sublist(4 + back.length))!
+                  .blob)!
+          .message)!;
+      expect(ack.cameBy, [...path.sublist(0, 4), ...path.sublist(60)]);
+      expect(ack.cameByHops, 32);
+      expect(ack.route, back, reason: 'its own route still whole');
+    });
+
     test('a route the user pinned is used as the radio holds it', () async {
       await connect();
       c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
@@ -558,6 +618,64 @@ void main() {
         (payloadTypeGRPDATA << 2) | 0x02, 0x40, ..._dm(number: 9, route: _hex('A277')),
       ])));
       expect(called, 0);
+    });
+
+    // Owner, 2026-11-28: a long route is carried as its ends, "leaving
+    // the middle to pathfinder".
+    group('a route carried as its ends', () {
+      final ends = _hex('A277AA77FE53AF27');
+      late List<List<int>> links;
+      Future<void> hear() async {
+        await listen();
+        links = [];
+        c.onMeshTraxRouteTravelled = (travelled, _) => links.add(travelled);
+      }
+
+      test('heard at its end: their doorstep, and the links inside each end',
+          () async {
+        await hear();
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x02, 0x40,
+          ..._dm(route: ends, routeHops: 14),
+        ])));
+        expect(told.single.$2, _hex('A277AA77'),
+            reason: 'A277 heard them; the middle is not in the packet');
+        expect(links, [_hex('FE53AF27'), _hex('A277AA77')]);
+        expect(links.any((l) => l.length > 4), isFalse,
+            reason: 'no link across the middle: AA77 and FE53 are not '
+                'neighbours');
+        expect((await rows()).single.text, said);
+      });
+
+      test('heard with its last repeater still to go', () async {
+        await hear();
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x02, 0x41, 0xAF, 0x27,
+          ..._dm(route: ends, routeHops: 14),
+        ])));
+        expect(told.single.$2, _hex('A277AA77'));
+        expect(links, [_hex('A277AA77')]);
+      });
+
+      test('heard from their own radio, every repeater still to go', () async {
+        await hear();
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x02, 0x45,
+          ..._hex('A277AA771000FE53AF27'),
+          ..._dm(route: ends, routeHops: 5),
+        ])));
+        expect(told.single.$2, isEmpty, reason: 'no repeater between us');
+        expect(links, isEmpty);
+      });
+
+      test('what is still to go must end as the route does', () async {
+        await hear();
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x02, 0x41, 0xBE, 0xEF,
+          ..._dm(route: ends, routeHops: 14),
+        ])));
+        expect(told, isEmpty);
+      });
     });
 
     test('a route that does not fit the hops still to go says nothing',

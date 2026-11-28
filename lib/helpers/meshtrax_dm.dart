@@ -27,3 +27,36 @@ class MeshTraxDmText {
         _ => null,
       };
 }
+
+/// A long route as MeshTrax's DM and ACK carry it inside (owner,
+/// 2026-11-28: "A277,AA77,...FE53,AF27. Basically leaving the middle to
+/// pathfinder"): its first two and last two repeaters. The radios need the
+/// whole route on the outside of a routed packet; a second copy inside cost
+/// two bytes a repeater, which over thirty repeaters left a DM sixteen bytes
+/// of text. Each phone knows its own end for certain, and its own graph
+/// knows the middle.
+class MeshTraxRouteEnds {
+  const MeshTraxRouteEnds._();
+
+  /// Repeaters kept at each end.
+  static const int kept = 2;
+
+  /// [route], [width] bytes a code, as it is carried: whole up to four
+  /// repeaters ([hops] 0, nothing to say), else its ends and the number of
+  /// repeaters on the whole of it.
+  static ({Uint8List bytes, int hops}) of(List<int> route, int width) {
+    final hops = route.length ~/ width;
+    if (hops <= 2 * kept) return (bytes: Uint8List.fromList(route), hops: 0);
+    return (
+      bytes: Uint8List.fromList([
+        ...route.sublist(0, kept * width),
+        ...route.sublist(route.length - kept * width),
+      ]),
+      hops: hops,
+    );
+  }
+
+  /// Whether [carried] with its count [hops] is the ends of a longer route.
+  static bool isEnds(List<int> carried, int hops, int width) =>
+      hops > carried.length ~/ width && carried.length == 2 * kept * width;
+}
