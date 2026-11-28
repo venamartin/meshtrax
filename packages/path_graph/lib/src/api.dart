@@ -109,7 +109,6 @@ enum FloodReason {
   /// Discover answer proves one.
   noProvenEndpoint,
   noCorridor,
-  belowThreshold,
   overBudget,
 
   /// Every doorstep of mine that could start a route has failed my last

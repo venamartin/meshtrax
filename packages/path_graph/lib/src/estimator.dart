@@ -4,6 +4,14 @@ import 'graph_store.dart';
 
 /// Tunables in one place. Defaults follow the design doc; the harness
 /// exposes the ones users touch (β) and verification tunes the rest.
+///
+/// Each rule carries a RULE REVIEW line (owner, 2026-11-28: "see if they
+/// add benefits or not ... tag the ones that need more testing"). A field
+/// graph of 15,024 links and 878 routed contacts was replayed with each
+/// rule switched off in turn. KEEP: it changed routes for the better.
+/// NEEDS FIELD TEST: the replay could not judge it, with the reason; the
+/// app's log says `rule[name]` whenever one decides a send
+/// (PathGraphService), which is what a field log is read for.
 class PathGraphConfig {
   const PathGraphConfig({
     this.beta = 0.95,
@@ -61,6 +69,9 @@ class PathGraphConfig {
   /// contact. Only a delivery through it resets the count — hearing them via
   /// it again proves the wrong direction. Negative-only, like
   /// [selfFailGate].
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 2 of 878 routes changed with it
+  /// off. Log: rule[contact-fail-gate].
   final int contactFailGate;
 
   /// Let a route START at a doorstep I only ever heard (a reciprocity
@@ -70,9 +81,14 @@ class PathGraphConfig {
   /// their traffic as first hop reaches them by first-hop symmetry (see
   /// `ingressHalfLifeHours`). The harness turns this on to compare
   /// against the guess.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP OFF: on, it changed no route of 878; only
+  /// tests set it.
   final bool allowInferredEndpoints;
 
   /// Hop tax: an extra hop hurts like ×β reliability.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: 178 of 878 routes change without it.
   final double beta;
 
   /// Passive traffic EWMA half-life (infrastructure decays slowly —
@@ -84,6 +100,10 @@ class PathGraphConfig {
   final double n0Max;
 
   /// Decayed traffic at which prior confidence is halfway to n0Max.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: [n0Min], [n0Max] and this
+  /// changed no route: they only matter on a link
+  /// this radio has sent over, and the replayed graph had almost no sends.
   final double trafficConfidenceHalf;
 
   /// A link's quality from how often it is heard carrying packets (owner,
@@ -120,6 +140,10 @@ class PathGraphConfig {
   /// Minimum calibrated p for an edge direction to count as usable. Low:
   /// the price of a weak link keeps routes off it; this only drops links
   /// faded to next to nothing.
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: at 0, 23 more contacts are routed over links
+  /// faded to nothing; at 0.2,
+  /// 37 fewer.
   final double pThreshold;
 
   /// Failed attempts fade with this half-life; deliveries and traces never
@@ -140,6 +164,12 @@ class PathGraphConfig {
   /// invalidator: see [selfProofStaleMinutes]. A proven row ages from
   /// its last proof — hearing a repeater says nothing about whether it
   /// still hears me.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route (the graph had
+  /// one doorstep of mine), but with
+  /// [measuredSnrHalfLifeMinutes] it is most of the percentage shown for a
+  /// route: the median estimate is 17% as it is and 44% with the measured
+  /// level not fading, on the same routes.
   final double egressHalfLifeMinutes;
 
   /// Proven egress (Discover response, delivered send, trace) decays
@@ -164,6 +194,9 @@ class PathGraphConfig {
   /// doorstep rows by this. Alternating between two repeaters that both
   /// hear them keeps both alive; a move buries the old one in two or
   /// three messages. Copies of one packet are one sighting.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
+  /// saved graph does not show.
   final double contactSupersedeFactor;
 
   /// A contact's own packets can overrule a doorstep's record (owner,
@@ -175,6 +208,10 @@ class PathGraphConfig {
   /// contact 35 km from home was sent to through the home doorstep on every
   /// route attempt, while that doorstep stood fourth in the path of both of
   /// their DMs.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route: what it reads
+  /// is kept in memory only, so a saved
+  /// graph has none of it.
   final int contactMissesBeforeLast;
 
   /// THE SWITCH between the two orders for a contact's doorsteps (owner,
@@ -194,6 +231,10 @@ class PathGraphConfig {
   /// overruled come last ([contactMissesBeforeLast]), and each route
   /// attempt of one message ends at a different doorstep, so the other
   /// order's choice is the very next attempt. To swap, set this to true.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: set to true it changed no route,
+  /// for the same reason as
+  /// [contactMissesBeforeLast].
   final bool newestBeforeRecord;
 
   /// My own end's move rule, no position needed (field finding
@@ -205,11 +246,18 @@ class PathGraphConfig {
   /// once per [slashEpochMinutes]. One that answers inside the same
   /// epoch gets its weight back, so echo order never ranks doorsteps
   /// that all heard the send; a quiet radio fades nothing.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as proofs arrive, and the
+  /// graph had one doorstep of mine. Wants a
+  /// log from a drive.
   final double selfProofStaleMinutes;
   final double selfSupersedeFactor;
 
   /// Ceiling on my doorstep weights: days at home must not build a
   /// reserve that decay and supersede cannot dent (A277 reached 206).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route with one
+  /// doorstep of mine.
   final double selfWeightCap;
 
   /// How much a doorstep's strength counts against corridor length: one
@@ -220,12 +268,17 @@ class PathGraphConfig {
   /// about four passive hops longer (field finding 2026-09-25: at 1 the
   /// router picked a repeater that heard this radio weakly once because
   /// its corridor was a hop shorter).
+  ///
+  /// RULE REVIEW 2026-11-28, KEEP: at 1, 56 of 878 routes change.
   final double doorstepWeight;
 
   /// Zero-hop direct wins while direct-reception evidence is this fresh,
   /// and until a later packet of theirs reaches me only through a
   /// repeater (field 2026-10-16: walking away from home, "direct" won for
   /// half an hour while their DMs arrived over 2-5 hops).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: no contact was in direct range
+  /// in the replay. Log: rule[direct].
   final double directFreshMinutes;
 
   /// A measured level (trace, Discover answer) belongs to the place it was
@@ -234,6 +287,8 @@ class PathGraphConfig {
   /// [egressProvenDecayFactor] times slower, which is why the dB needs its
   /// own clock (field 2026-10-17: a home measurement propped a doorstep
   /// 40 km away).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: see [egressHalfLifeMinutes].
   final double measuredSnrHalfLifeMinutes;
 
   /// The route-start gate on my own doorsteps (owner, 2026-10-17). A
@@ -255,6 +310,10 @@ class PathGraphConfig {
   /// newest hearing, so a quiet mesh excludes nothing, and silence only
   /// counts once [selfSilenceMinEvents] packets have been heard inside
   /// the window.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: neither gate held the one
+  /// doorstep of mine in the replay. Log:
+  /// rule[self-fail-gate], rule[silence-gate].
   final int selfFailGate;
   final double selfSilenceMinutes;
   final int selfSilenceMinEvents;
@@ -269,6 +328,9 @@ class PathGraphConfig {
   /// end to end this minute; history ranks it only after (field
   /// 2026-10-16: an older favourite that had stopped working replaced it
   /// within milliseconds, and the ACKs that followed were lost).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: a live route is kept in memory
+  /// only. Log: rule[live-route].
   final double liveRouteMinutes;
 
   /// A link heard on the air that touches a repeater code the graph never
@@ -279,6 +341,9 @@ class PathGraphConfig {
   /// again (copies of one packet land within seconds); a real link comes
   /// back. My own packets and decoded messages vouch for their paths.
   /// 0 files every link at once.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as links are heard; the
+  /// counter of links held is in the export.
   final double newCodeConfirmMinutes;
 
   /// A moving repeater (owner, 2026-10-19) collects links to every
@@ -290,6 +355,9 @@ class PathGraphConfig {
   /// A hard window, not a faster fade: a faded two-hop shortcut still
   /// beats a real five-hop corridor. One riding with me keeps my doorstep
   /// row; its links still expire.
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 1 of 878 routes changed with it
+  /// off. Log: rule[moving-window].
   final double mobileFreshMinutes;
 
   /// Watching-only detector ("keeps meeting new repeaters"): this many
@@ -316,6 +384,9 @@ class PathGraphConfig {
   final bool mobileAutoTagsRoute;
 
   /// Supersede slash: epoch-limited, floored (proven keeps ≥ this).
+  ///
+  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
+  /// saved graph does not show.
   final double slashEpochMinutes;
   final double slashFactorProven;
   final double slashFactorInferred;
