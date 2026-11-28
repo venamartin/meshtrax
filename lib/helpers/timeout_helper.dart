@@ -43,8 +43,9 @@ class TimeoutHelper {
   /// [holdMs] (the send backoff and the wait for quiet air).
   static int preSentTimeoutMs(int holdMs) => preSentWaitMs + holdMs;
 
-  /// The longest backoff before a DM, on the worst radio stats.
-  static const int contactMsgBackoffMaxMs = 15000;
+  /// The longest backoff before a DM, on the worst radio stats, after a
+  /// flood arrived. No firmware symbol: the app's own.
+  static const int contactMsgBackoffMaxMs = 5000;
 
   /// The longest a DM waits for the air to go quiet before it is sent.
   static const int radioQuietMaxWaitMs = 3000;

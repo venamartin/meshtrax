@@ -12,6 +12,28 @@ const int textSmaz = 1;
 
 int _tag(int number, int wireType) => (number << 3) | wireType;
 
+/// Steps over a field this code does not know. False when its wire type is
+/// none of the four a message is made of: the bytes are not a message.
+///
+/// Not CodedBufferReader.skipField: it takes a negative length (a 5-byte
+/// varint such as FA FF FF FF 0F) as a step back, reads the same tag again
+/// and never ends. readBytesAsView throws a RangeError on one instead.
+bool _skip(CodedBufferReader r, int tag) {
+  switch (tag & 7) {
+    case WIRETYPE_VARINT:
+      r.readUint64();
+    case WIRETYPE_FIXED64:
+      r.readFixed64();
+    case WIRETYPE_LENGTH_DELIMITED:
+      r.readBytesAsView();
+    case WIRETYPE_FIXED32:
+      r.readFixed32();
+    default:
+      return false;
+  }
+  return true;
+}
+
 /// The fixed byte in front of a DM or its ACK, then the message: the
 /// version in the top 3 bits, the side bit ([senderSortsAbove]: the sender's
 /// key sorts above the receiver's, which tells a packet from its own echo),
@@ -93,8 +115,8 @@ class DirectMessage {
     return w.toBuffer();
   }
 
-  /// Null when [bytes] are not a protobuf message. Fields this code does
-  /// not know are skipped.
+  /// Null when [bytes] are not a protobuf message, whatever they hold: they
+  /// come off the air. Fields this code does not know are skipped.
   static DirectMessage? decode(List<int> bytes) {
     final m = DirectMessage();
     try {
@@ -122,11 +144,14 @@ class DirectMessage {
           m.text = r.readBytes();
         } else if (tag == _tag(10, WIRETYPE_VARINT)) {
           m.ackHeard = r.readUint32();
-        } else if (!r.skipField(tag)) {
-          return m;
+        } else if (!_skip(r, tag)) {
+          return null;
         }
       }
     } on InvalidProtocolBufferException {
+      return null;
+    } on RangeError {
+      // A length that runs past the end, or a negative one.
       return null;
     }
   }
@@ -173,8 +198,8 @@ class DirectAck {
     return w.toBuffer();
   }
 
-  /// Null when [bytes] are not a protobuf message. Fields this code does
-  /// not know are skipped.
+  /// Null when [bytes] are not a protobuf message, whatever they hold: they
+  /// come off the air. Fields this code does not know are skipped.
   static DirectAck? decode(List<int> bytes) {
     final m = DirectAck();
     try {
@@ -200,11 +225,14 @@ class DirectAck {
           m.heardBy = r.readBytes();
         } else if (tag == _tag(9, WIRETYPE_VARINT)) {
           m.codeBytes = r.readUint32();
-        } else if (!r.skipField(tag)) {
-          return m;
+        } else if (!_skip(r, tag)) {
+          return null;
         }
       }
     } on InvalidProtocolBufferException {
+      return null;
+    } on RangeError {
+      // A length that runs past the end, or a negative one.
       return null;
     }
   }

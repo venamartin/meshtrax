@@ -70,8 +70,8 @@ void main() {
   group('the wait for RESP_CODE_SENT', () {
     test('a copy that may be held back waits that much longer', () {
       expect(TimeoutHelper.preSentTimeoutMs(0), 15000);
-      expect(TimeoutHelper.maxSendHoldMs, 18000);
-      expect(TimeoutHelper.preSentTimeoutMs(TimeoutHelper.maxSendHoldMs), 33000);
+      expect(TimeoutHelper.maxSendHoldMs, 8000);
+      expect(TimeoutHelper.preSentTimeoutMs(TimeoutHelper.maxSendHoldMs), 23000);
     });
   });
 }
