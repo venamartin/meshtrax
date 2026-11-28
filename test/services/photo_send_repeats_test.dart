@@ -35,7 +35,6 @@ import 'package:traxpix/traxpix.dart'
         buildImageChunks,
         kImageRetryByteOffset,
         kImageRetryCountMask,
-        kPhotoItemSubjectOnly,
         photoPacketAgain,
         photoPacketsRequest,
         photoPayload,
@@ -684,7 +683,8 @@ void main() {
       await settled(r);
       final first = r.blobs.first;
       expect(first[5] & 0x80, isNot(0), reason: 'the photo byte has extras');
-      expect(first.sublist(6, 8), [kPhotoItemSubjectOnly, 0]);
+      // 2 bytes of extras: field 3, Subject only, true.
+      expect(first.sublist(6, 9), [2, 0x18, 1]);
       final record = PhotoStore.instance.recordFor(
         (await photoRow(r)).messageId,
       )!;

@@ -787,13 +787,13 @@ class PhotoMesh {
       r.data,
       hasExtras: r.metadata?.hasExtras ?? false,
     );
-    if (parts == null || parts.needsNewerApp) {
+    // A photo of a later version than this build reads never gets here: the
+    // reassembler gives it up, and it says the photo needs a newer MeshTrax.
+    if (parts == null) {
       await connector.ingestPhotoMessage(
         channelIndex: r.key.channelIndex,
         senderName: sender,
-        text: parts == null
-            ? _l10n.photo_unreadable(idText(r.key.imgId))
-            : _l10n.photo_needsNewer(idText(r.key.imgId)),
+        text: _l10n.photo_unreadable(idText(r.key.imgId)),
         isOutgoing: false,
         hops: r.fewestHops,
         packetHash:

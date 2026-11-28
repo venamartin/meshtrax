@@ -3,4 +3,5 @@
 library;
 
 export 'src/direct_message.dart';
+export 'src/photo_extras.dart';
 export 'src/trax.dart';

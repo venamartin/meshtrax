@@ -15,7 +15,7 @@
 // meshcore-dev/MeshCore#3925):
 //   0x0170  photos as MeshTrax 1.12.0 sent them; retired
 //   0x0171  TRAX            TraxReportGrowth, TraxAskGrowth below
-//   0x0172  photos          docs/technical/photos.md
+//   0x0172  photos          docs/technical/photos.md, PhotoExtras below
 //   0x0173  requests        docs/technical/channel-requests.md
 //   0x0174  kept for replies to requests; not built
 //   0x0175  direct message  DirectMessage below
@@ -142,3 +142,25 @@ message TraxReportGrowth {
 // the asker holds, then each one's minute (its low 16 bits, u16). Nothing in
 // it yet.
 message TraxAskGrowth {}
+
+// What a photo carries besides its picture: data type 0x0172. Packet 0's
+// body opens with the photo byte; when its extras bit is set, this message
+// follows, its length first as a varint, then the picture's bitstream. Every
+// other packet of a photo, and its repair packet, is picture under its own
+// small header, by the exception the format owners agreed for photos.
+message PhotoExtras {
+  // The sender's tag: a few words typed with the photo, sent as exact text
+  // so the AI that rebuilds the picture can never change them. At most 24
+  // characters and 64 UTF-8 bytes.
+  string tag = 1;
+
+  // Where the photo was sent from: a geohash packed in 3 to 6 bytes, so its
+  // length is its accuracy (about 10 km, 600 m, 40 m and 2 m). The bits go
+  // highest first, longitude then latitude in turn, each halving its range
+  // and set for the upper half.
+  bytes position = 2;
+
+  // Only the subject was kept: the rest of the picture is black, and a viewer
+  // opens zoomed in on the subject.
+  bool subject_only = 3;
+}
