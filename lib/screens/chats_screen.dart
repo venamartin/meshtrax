@@ -1210,6 +1210,13 @@ class _ChatsScreenState extends State<ChatsScreen>
                                     vertical: 4,
                                   ),
                                   shape: isTrip ? _tripOutline : null,
+                                  // Read only: another companion's channel.
+                                  color: item.onlyOn != null
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceContainerHigh
+                                      : null,
+                                  elevation: item.onlyOn != null ? 0 : null,
                                   child: ListTile(
                                     leading: CircleAvatar(
                                       backgroundColor: bgColor,
@@ -1514,7 +1521,7 @@ class _OnlyOnLabel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
