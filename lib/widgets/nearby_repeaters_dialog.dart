@@ -46,7 +46,19 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       // The whole body scrolls, so a short screen (a phone on its side)
       // never overflows.
       scrollable: true,
-      title: Text(context.l10n.snrIndicator_nearByRepeaters),
+      title: Row(
+        children: [
+          Expanded(child: Text(context.l10n.snrIndicator_nearByRepeaters)),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: context.l10n.nearbyHelp_tooltip,
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const _NearbyHelp(),
+            ),
+          ),
+        ],
+      ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: SizedBox(
@@ -109,9 +121,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Only rows that were there to be asked can have not answered.
-        _status(context, answered.length,
-            others.where(connector.wasAskedByLatestDiscover).length),
+        _status(context, answered.length),
         ..._channelLoad(context, small),
         const SizedBox(height: 12),
         Row(
@@ -135,40 +145,6 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
           )
         else
           for (final r in rows) _row(context, r, contacts),
-        const Divider(height: 12),
-        _legend(small),
-      ],
-    );
-  }
-
-  /// One key per line, each icon in the rows' icon column (owner,
-  /// 2026-10-26: the wrapped legend broke a key onto a line of its own).
-  Widget _legend(TextStyle? small) {
-    Widget line(Widget? icon, String text) => Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 28, child: icon),
-              Expanded(child: Text(text, style: small)),
-            ],
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        line(const Icon(Icons.verified, size: 14, color: Colors.green),
-            'answered your Discover'),
-        line(const Icon(Icons.verified, size: 14, color: Colors.grey),
-            'answered before'),
-        line(const Icon(Icons.hearing, size: 14, color: Colors.grey),
-            'heard only'),
-        line(
-          _guessIcon(14),
-          'heard by a code several contacts share: the name in italics is '
-          'the nearest of them; tap the row for all',
-        ),
-        line(null, '↑ how it heard you · ↓ how you heard it · SNR in dB'),
       ],
     );
   }
@@ -187,6 +163,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       return const [];
     }
 
+    final light = small?.copyWith(fontWeight: FontWeight.normal);
+
     Widget line(ChannelLoadFigure f, Duration window) {
       final busy = (f.busy * 100).round();
       final full = f.covered.inSeconds >= window.inSeconds * 0.9;
@@ -195,29 +173,39 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
           : l10n.channelLoad_minutes(
               full ? window.inMinutes : (f.covered.inSeconds / 60).round(),
             );
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.channelLoad_figure(busy, (f.errors * 100).round()),
-              style: TextStyle(
-                color: busy >= 40
-                    ? Colors.red
-                    : busy >= 25
-                        ? Colors.orange
-                        : null,
-              ),
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _loadBar(
+              busy,
+              busy >= _jammedAt
+                  ? Colors.red
+                  : busy >= _heavyAt
+                      ? Colors.orange
+                      : Colors.green,
             ),
-          ),
-          Text(label, style: small),
-        ],
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.channelLoad_figure(busy, (f.errors * 100).round()),
+                    style: light,
+                  ),
+                ),
+                Text(label, style: light),
+              ],
+            ),
+          ],
+        ),
       );
     }
 
     return [
       const Divider(height: 24),
       Text(l10n.channelLoad_title, style: small),
-      const SizedBox(height: 2),
       if (hour == null) Text(l10n.channelLoad_measuring),
       if (now != null) line(now, short),
       if (hour != null && (now == null || hour.covered > now.covered))
@@ -225,7 +213,47 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
     ];
   }
 
-  Widget _status(BuildContext context, int answered, int others) {
+  /// Where the mesh slows down and where it loses messages, in % busy
+  /// (Meshtastic's marks for the same measure).
+  static const _heavyAt = 25;
+  static const _jammedAt = 40;
+
+  /// The bar ends at [_barEnd]% busy, not 100: a channel radios share
+  /// without taking turns is full long before that.
+  static const _barEnd = 50;
+
+  static Widget _loadBar(int busy, Color color) {
+    Widget zone(int width, Color c) => Expanded(
+          flex: width,
+          child: ColoredBox(color: c.withValues(alpha: 0.25)),
+        );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: 8,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                zone(_heavyAt, Colors.green),
+                zone(_jammedAt - _heavyAt, Colors.orange),
+                zone(_barEnd - _jammedAt, Colors.red),
+              ],
+            ),
+            FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: (busy / _barEnd).clamp(0.0, 1.0),
+              child: ColoredBox(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _status(BuildContext context, int answered) {
     final startedAt = connector.discoverStartedAt;
     final plural = answered == 1 ? 'repeater' : 'repeaters';
     if (connector.isDiscovering && startedAt != null) {
@@ -253,17 +281,13 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       );
     }
     final ago = formatAgo(startedAt);
-    final whose = connector.lastDiscoverAutomatic
-        ? 'the Discover Pathfinder sent'
-        : 'your Discover';
     if (answered == 0) {
       return Text(
-        'No repeater answered $whose ($ago ago). Repeaters answer at '
-        'most 4 times every 2 minutes, so try again shortly.',
+        'No repeater answered ($ago ago). Repeaters answer at most 4 times '
+        'every 2 minutes, so try again shortly.',
       );
     }
-    final heard = others == 0 ? '' : ' · $others didn\'t answer';
-    return Text('$answered $plural answered $whose ($ago ago)$heard');
+    return Text('$answered $plural answered ($ago ago)');
   }
 
   Widget _row(
@@ -604,6 +628,129 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _NearbyHelp extends StatelessWidget {
+  const _NearbyHelp();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    Widget head(String text) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Text(
+            text,
+            style: theme.textTheme.titleSmall
+                ?.copyWith(color: theme.colorScheme.primary),
+          ),
+        );
+    Widget item(Widget icon, String text) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 36, child: Center(child: icon)),
+              Expanded(child: Text(text)),
+            ],
+          ),
+        );
+    Widget arrow(String a) => Text(a, style: theme.textTheme.titleMedium);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      namesRoute: true,
+                      header: true,
+                      child: Text(
+                        l10n.snrIndicator_nearByRepeaters,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: l10n.common_close,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l10n.nearbyHelp_intro),
+                    head(l10n.nearbyHelp_discoverHead),
+                    item(
+                      const Icon(Icons.radar, size: 20),
+                      l10n.nearbyHelp_discover,
+                    ),
+                    head(l10n.nearbyHelp_listHead),
+                    item(
+                      const Icon(Icons.verified, size: 20, color: Colors.green),
+                      l10n.nearbyHelp_answered,
+                    ),
+                    item(
+                      const Icon(Icons.verified, size: 20, color: Colors.grey),
+                      l10n.nearbyHelp_answeredBefore,
+                    ),
+                    item(
+                      const Icon(Icons.hearing, size: 20, color: Colors.grey),
+                      l10n.nearbyHelp_heardOnly,
+                    ),
+                    item(
+                      _NearbyRepeatersDialogState._guessIcon(20),
+                      l10n.nearbyHelp_shared,
+                    ),
+                    item(
+                      const Icon(Icons.location_on, size: 20),
+                      l10n.nearbyHelp_location,
+                    ),
+                    item(
+                      const Icon(Icons.hexagon_outlined, size: 20),
+                      l10n.nearbyHelp_regions,
+                    ),
+                    item(arrow('↑'), l10n.nearbyHelp_up),
+                    item(arrow('↓'), l10n.nearbyHelp_down),
+                    item(
+                      const Icon(Icons.touch_app_outlined, size: 20),
+                      l10n.nearbyHelp_tap,
+                    ),
+                    head(l10n.channelLoad_helpTitle),
+                    Text(
+                      [
+                        l10n.channelLoad_helpBusy,
+                        l10n.channelLoad_helpLimit,
+                        l10n.channelLoad_helpErrors,
+                        l10n.channelLoad_helpHere,
+                      ].join('\n\n'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
