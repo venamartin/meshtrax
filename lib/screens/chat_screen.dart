@@ -1702,7 +1702,9 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   /// packed as one, fits in one. Null for anyone else: the standard limit
   /// on the typed bytes.
   bool Function(String text)? _fitsMeshTrax(MeshCoreConnector connector) {
-    if (_isRoom || !connector.sendsMeshTrax(widget.contact.publicKeyHex)) {
+    if (_isRoom ||
+        !connector.canSendMeshTraxDms ||
+        !connector.sendsMeshTrax(widget.contact.publicKeyHex)) {
       return null;
     }
     final room = connector.meshTraxDmTextRoomFor(widget.contact);
@@ -1845,6 +1847,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                     // A contact on MeshTrax: the bytes left of a MeshTrax
                     // DM as the text is typed, and the way it will go.
                     counterBuilder: !_isRoom &&
+                            connector.canSendMeshTraxDms &&
                             connector.runsMeshTrax(widget.contact.publicKeyHex)
                         ? (context, text, counter) => MeshTraxDmCounter(
                               text: text,

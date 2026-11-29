@@ -10,12 +10,9 @@ import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
-import 'package:traxpix/traxpix.dart' show dataTypeMeshTraxPhoto;
 import 'package:traxproto/traxproto.dart';
-import 'package:traxshare/traxshare.dart' show TraxHeader, traxshareDataType;
 
 import '../models/channel.dart';
-import '../models/channel_request.dart' show dataTypeChannelRequest;
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
 import '../models/companion_radio_stats.dart';
@@ -8426,7 +8423,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       fromBacklog: _isSyncingQueuedMessages && !_completedFirstQueueDrain,
       pathLen: frame[5],
     );
-    _noteMeshTraxChannelPacket(datagram.dataType, datagram.payload);
     if (_channelsVerified) {
       _emitDatagram(datagram);
     } else {
@@ -10155,11 +10151,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
   }
 
-  /// Contacts whose phone has sent this radio one of MeshTrax's own packets
-  /// on this connection, by key: their MeshTrax opens the DMs it is sent.
-  /// Kept between runs of the app, and it follows what is heard: a contact
-  /// is added when one of those packets arrives and taken off when tries
-  /// sent that way go unanswered ([_sendMeshTraxDm]).
+  /// Contacts whose phone has sent this radio a MeshTrax DM, ACK or hello,
+  /// by key: their MeshTrax opens the DMs it is sent. Only a packet to me,
+  /// sealed with the secret the two of us share, adds one; a photo or TRAX
+  /// packet on a channel names its sender by two bytes of a key, which
+  /// another key can share (owner, 2026-11-28). Kept between runs of the
+  /// app; nothing takes a contact off ([_meshTraxStandard]).
   late final Set<String> _meshTraxContacts = {
     ...?PrefsManager.instance.getStringList(_meshTraxContactsPref),
   };
@@ -10187,6 +10184,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   bool sendsMeshTrax(String contactKeyHex) =>
       runsMeshTrax(contactKeyHex) && !meshTraxStandardByUser(contactKeyHex);
 
+  /// Whether this radio can send a MeshTrax DM at all ([_sendMeshTraxDm]).
+  /// Without it every DM is a standard one, and the message box is the
+  /// standard box: a text only a MeshTrax DM holds would never be sent.
+  bool get canSendMeshTraxDms {
+    final opener = _passingCopyOpener;
+    final me = _selfPublicKey;
+    return _meshTraxPacketsAllowed &&
+        opener != null &&
+        me != null &&
+        listEquals(opener.selfKey, me);
+  }
+
   /// The button in the message box: standard DMs to this contact, or
   /// MeshTrax's again.
   void setMeshTraxStandard(String contactKeyHex, bool standard) {
@@ -10197,32 +10206,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     unawaited(PrefsManager.instance
         .setStringList(_meshTraxStandardPref, _meshTraxStandard.toList()));
     notifyListeners();
-  }
-
-  /// A photo, a trip report or a request on a channel: only MeshTrax sends
-  /// them, and each names its sender by the start of their key (photos.md,
-  /// trax-mode.md, channel-requests.md). The one chat contact whose key
-  /// starts that way runs MeshTrax (owner, 2026-11-27: "a photo send would
-  /// tell us too"). Two contacts that start alike are left alone.
-  void _noteMeshTraxChannelPacket(int dataType, Uint8List blob) {
-    final prefix = switch (dataType) {
-      dataTypeMeshTraxPhoto when blob.length >= 2 => blob.sublist(0, 2),
-      traxshareDataType => TraxHeader.decode(blob)?.senderPrefix,
-      dataTypeChannelRequest when blob.length >= 7 => blob.sublist(5, 7),
-      _ => null,
-    };
-    if (prefix == null) return;
-    Contact? sender;
-    for (final c in _contacts) {
-      if (c.type != advTypeChat ||
-          c.publicKey.length < prefix.length ||
-          !listEquals(c.publicKey.sublist(0, prefix.length), prefix)) {
-        continue;
-      }
-      if (sender != null) return;
-      sender = c;
-    }
-    if (sender != null) _setRunsMeshTrax(sender.publicKeyHex, true);
   }
 
   /// [toMe]: a DM or an ACK of theirs to this radio, which also ends the
@@ -10403,10 +10386,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// (owner, 2026-11-28: "let's start with the one we know will go MeshTrax
   /// DM"). A flood leaves room for the codes its repeaters add; a routed
   /// try starts with its whole route on it and carries the route's ends
-  /// inside, and beyond four repeaters holds less than the flood. 126 to a
-  /// contact with at most one repeater between, about 114 to most, less to
-  /// one far away. Worked out from the packet as it is built, so the two
-  /// cannot disagree; a try that still does not fit goes the firmware's way
+  /// inside, and beyond four repeaters holds less than the flood. 124 to a
+  /// contact with at most one repeater between, about 112 to most, less to
+  /// one far away. Worked out from the packet as a later try builds it; a
+  /// try on a route longer than allowed for here goes the firmware's way
   /// ([_sendMeshTraxDm]).
   int meshTraxDmTextRoomFor(Contact contact) {
     final width = _pathHashByteWidth;
@@ -10415,6 +10398,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         frameDirect(
           DirectMessage(
             number: _nextMeshTraxNumber,
+            // Any try after the first carries its number: two bytes.
+            tryNumber: 1,
             time: 0xFFFFFFFF,
             codeBytes: width == 2 ? 0 : width,
             packing: textSmaz,
@@ -10461,8 +10446,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// of two bytes or more (owner, 2026-11-28: "We do not use our MeshTrax DM
   /// on 1-byte. Just standard DM"). A 1-byte code is shared by several
   /// repeaters, and neither end's Pathfinder can use a path written in
-  /// them. A MeshTrax DM that arrives is still shown; with no ACK of ours
-  /// its sender goes back to the standard DM.
+  /// them. A MeshTrax DM that arrives is still shown, with no ACK of ours;
+  /// such a radio sends none of these packets, so nobody marks its user.
   bool get _meshTraxPacketsAllowed =>
       (_firmwareVerCode ?? 0) >= 13 && _pathHashByteWidth >= 2;
 
@@ -11867,7 +11852,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (3 + length > plain.length) continue;
       final dataType = plain[0] | (plain[1] << 8);
       final blob = Uint8List.sublistView(plain, 3, 3 + length);
-      _noteMeshTraxChannelPacket(dataType, blob);
       final path = packet.isFlood ? packet.pathBytes : Uint8List(0);
       if (path.isNotEmpty &&
           _ownChannelPacketCopy(channel, dataType, blob, path, packet.hashSize)) {

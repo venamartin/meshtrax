@@ -593,9 +593,6 @@ class MessageRetryService extends ChangeNotifier {
           budget: _budgetFor(messageId),
           graphRoutes: routes,
           bestTwice: true);
-    } else if (_restAfterTheirDoorstep(messageId, old.take(keep).toList(), width)
-        case final rest?) {
-      _plans[messageId] = [...old.take(keep), ...rest];
     } else {
       // The rungs already sent stay; the rest is planned again from the
       // routes not yet tried, still closing with the floods the ladder
@@ -620,37 +617,6 @@ class MessageRetryService extends ChangeNotifier {
       ];
     }
     _pathfinderLadders.add(messageId);
-  }
-
-  /// What is left of a ladder one of whose routed tries was heard passed on
-  /// by the contact's own doorstep, the last repeater of its route, and got
-  /// no ACK (owner's review, 2026-11-28): the route works that far, and
-  /// either two radios sent at once or they are not answering. The same
-  /// route once more, one flood, and no more. Null when no try of [sent]
-  /// was heard that far: the ladder is planned as ever.
-  ///
-  /// Field, the same day, three such tries in two days of logs: one was
-  /// delivered by the same route sent again, and two went to a radio that
-  /// was off frequency, on which the ladder spent two more routes and two
-  /// floods.
-  List<PathSelection>? _restAfterTheirDoorstep(
-      String messageId, List<PathSelection> sent, int width) {
-    final heard = _passedOn[messageId];
-    if (heard == null) return null;
-    for (var i = 0; i < sent.length; i++) {
-      final route = sent[i];
-      if (route.useFlood || route.hopCount == 0 || heard[i] != route.hopCount) {
-        continue;
-      }
-      final after = sent.sublist(i + 1);
-      if (after.any((s) => s.useFlood)) return const [];
-      final again = after.any((s) =>
-          !s.useFlood &&
-          s.hashSize == route.hashSize &&
-          listEquals(s.pathBytes, route.pathBytes));
-      return [if (!again) route, PathSelection.flood(width)];
-    }
-    return null;
   }
 
   /// The route attempt [attempt] goes out on.
