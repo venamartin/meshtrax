@@ -1364,11 +1364,21 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// A channel message names its sender; if that name belongs to exactly
-  /// one contact, the packet's first hop is a repeater that heard them.
-  void _onChannelPacket(String senderName, Uint8List pathBytes, int stride) {
+  /// one contact, the packet is theirs: its first hop is a repeater that
+  /// heard them, and it is their latest packet.
+  void _onChannelPacket(
+      String senderName, Uint8List pathBytes, int stride, String packetKey) {
     final graph = _graph;
     if (graph == null || _onOtherMesh) return;
-    graph.observeChannelSender(senderName, pathBytes, stride);
+    if (graph.observeChannelSender(senderName, pathBytes, stride,
+        messageId: 'channel:$packetKey')) {
+      appLogger.info(
+          'channel message from $senderName via '
+          '${PathHelper.formatPathHex(pathBytes, stride: stride)} — the name '
+          'belongs to one contact: counted as a packet of theirs, heard by '
+          '${PathHelper.firstHopHex(pathBytes, stride: stride)}',
+          tag: 'PathGraph');
+    }
     _notifySoon();
   }
 
