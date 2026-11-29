@@ -1173,6 +1173,12 @@ class PathGraph {
   /// it is charged, no link was tried and nothing is said about their
   /// end. Null, nobody could be listened for: charged as a whole, since
   /// the break cannot be placed.
+  ///
+  /// [chargeDoorstep] false: an ACK of mine that did not arrive. Nobody
+  /// listened for it, and it is known lost only because they sent again;
+  /// the route's links are held to it, my doorstep and their end are not
+  /// (audit, 2026-11-28: two lost ACKs closed a doorstep for every
+  /// contact).
   void reportSendResult(
     Uint8List pathBytes,
     bool success, {
@@ -1182,6 +1188,7 @@ class PathGraph {
     bool tally = true,
     bool proveEgress = true,
     int? hopsHeard,
+    bool chargeDoorstep = true,
   }) {
     contactPubkey = contactPubkey?.toLowerCase();
     final arrival = _arrivalMillis;
@@ -1204,7 +1211,7 @@ class PathGraph {
     }
     if (pathBytes.length % stride != 0) return;
     final hopCount = pathBytes.length ~/ stride;
-    if (!success && _selfPubkey != null) {
+    if (!success && _selfPubkey != null && chargeDoorstep) {
       // The break cannot be localised, but a doorstep that keeps failing
       // my sends since it last proved itself stops starting routes
       // (PathGraphConfig.selfFailGate); any proof resets it. Not for a

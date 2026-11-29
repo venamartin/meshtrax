@@ -96,4 +96,25 @@ void main() {
         .firstWhere((c) => c.repeaterHash == 'BEEF');
     expect(theirs.failedSinceProof, 0);
   });
+  // Audit, 2026-11-28: an ACK of mine taken for lost was a full failure of
+  // its route, my doorstep included, and two of them closed the doorstep
+  // for every contact (field: 43 sends decided by that gate on one drive).
+  test('an ACK of mine lost, twice: the links are held to it, my doorstep '
+      'is not', () {
+    final before = rating('A277', 'AD77');
+    for (var i = 0; i < 2; i++) {
+      graph.reportSendResult(route, false,
+          contactPubkey: bobPk, chargeDoorstep: false);
+    }
+    expect(rating('A277', 'AD77'), lessThan(before));
+    expect(mine().failedSinceProof, 0);
+    expect(graph.doorstepHold(mine()), isNull);
+    expect(graph.startsRoutesNow('A277'), isTrue);
+
+    // The same two failures of a send of mine do close it.
+    for (var i = 0; i < 2; i++) {
+      graph.reportSendResult(route, false, contactPubkey: bobPk);
+    }
+    expect(graph.doorstepHold(mine()), FloodReason.doorstepsFailing);
+  });
 }

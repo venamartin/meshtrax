@@ -1129,8 +1129,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
-  /// An ACK of mine on [route] did not reach them: a send that failed, with
-  /// nobody listened for along it.
+  /// An ACK of mine on [route] did not reach them: held against the route's
+  /// links, never against my doorstep, with nobody listened for along it.
   void _onMeshTraxAckLost(Contact contact, PathSelection route) {
     final graph = _graph;
     if (graph == null || _onOtherMesh || route.useFlood) return;
@@ -1139,7 +1139,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         'did not reach them: held against the route',
         tag: 'PathGraph');
     graph.reportSendResult(Uint8List.fromList(route.pathBytes), false,
-        contactPubkey: contact.publicKeyHex, stride: route.hashSize);
+        contactPubkey: contact.publicKeyHex, stride: route.hashSize,
+        chargeDoorstep: false);
     _failedTries[_tryKey(contact, route)] = null;
     _notifySoon();
   }
@@ -1391,7 +1392,9 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     return (
       hears: pack(heard, (c) => c.downlinkSnr),
       heardBy: pack(
-        mine.where((c) => c.proven && graph.doorstepHold(c) == null),
+        // The doorsteps a route of mine may start at right now, the place
+        // rule included: one rule for my routes and for what they are told.
+        mine.where((c) => c.proven && graph.startsRoutesNow(c.repeaterHash)),
         (c) => c.uplinkSnr,
       ),
     );

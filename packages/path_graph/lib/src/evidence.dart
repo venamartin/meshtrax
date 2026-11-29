@@ -102,12 +102,12 @@ class Candidate {
   final double? uplinkSnr;
   final double? downlinkSnr;
 
-  /// When this doorstep last proved itself, or failing that was last seen.
-  int get provedOrSeenAt => provenAt ?? lastSeen;
-
-  /// The newest [provedOrSeenAt] among the same owner's doorsteps: the
+  /// The newest proof ([provenAt]) among the same owner's doorsteps: the
   /// clock a measured level ages by ([PathFinder.candidateConfidence]).
-  /// Null on a candidate made by hand: it ages by the clock.
+  /// A doorstep only heard does not move it: hearing a repeater says
+  /// nothing of where the radio was proven (audit, 2026-11-28: one such
+  /// packet took a measured doorstep from 54% to 21%). Null when none of
+  /// them is proven, and on a candidate made by hand: it ages by the clock.
   final int? newestProofAt;
 
   Candidate _newestAt(int at) => Candidate(repeaterHash, weight, tier,
@@ -126,10 +126,12 @@ class Candidate {
 
   /// [rows], one owner's doorsteps, each told the newest proof among them.
   static List<Candidate> withNewestProof(List<Candidate> rows) {
-    if (rows.isEmpty) return rows;
-    final newest = rows
-        .map((c) => c.provedOrSeenAt)
-        .reduce((a, b) => a > b ? a : b);
+    int? newest;
+    for (final c in rows) {
+      final at = c.provenAt;
+      if (at != null && (newest == null || at > newest)) newest = at;
+    }
+    if (newest == null) return rows;
     return [for (final c in rows) c._newestAt(newest)];
   }
 
