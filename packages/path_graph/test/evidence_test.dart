@@ -483,6 +483,29 @@ void main() {
           greaterThan(tallyOnly(home().weight)));
     });
 
+    // Review of the audit's fix, 2026-11-28: for a contact, being heard by
+    // way of a repeater is the evidence of where they are, so there the
+    // newest sighting ages a level too. With proofs alone, a level they
+    // reported at home outranked the repeater they were just heard through.
+    test('a contact heard elsewhere: the level they reported at home is old',
+        () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      nowMillis += 24 * 60 * 60 * 1000;
+      for (var i = 0; i < 3; i++) {
+        graph.observeContactSender(bobPk, path([0xBE, 0xEF]), 2,
+            confirmed: true, messageId: 'elsewhere$i');
+        nowMillis += 60 * 1000;
+      }
+      final rows = {
+        for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c
+      };
+      expect(graph.doorstepConfidence(rows['BEEF']!),
+          greaterThan(graph.doorstepConfidence(rows['A277']!)));
+    });
+
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
 
     // first 40 km away.

@@ -1183,7 +1183,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         'flood to ${contact.name} arrived, by their ACK: '
         '${_hops(first, width)} heard me, ${_hops(last, width)} reached them',
         tag: 'PathGraph');
-    graph.reportSendResult(first, true, stride: width);
+    // The flood's echo, when it was heard, proved that repeater already.
+    final echoed = _adapter?.echoAlreadyProved(contact.publicKeyHex,
+            PathHelper.firstHopHex(first, stride: width) ?? '') ??
+        false;
+    if (!echoed) graph.reportSendResult(first, true, stride: width);
     graph.reportSendResult(last, true,
         contactPubkey: contact.publicKeyHex,
         stride: width,

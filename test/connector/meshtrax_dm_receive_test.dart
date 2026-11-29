@@ -560,6 +560,28 @@ void main() {
       expect(ack.route, back, reason: 'its own route still whole');
     });
 
+    // Seam walk, 2026-11-28: the radio hands over a standard DM once, on
+    // its first arrival. Every heard copy of a MeshTrax DM went to the
+    // intake, and the longest way any copy came was taken for how far away
+    // they are: the room shrank for 30 days.
+    test('a later copy of the same packet, by a longer way, is not how far '
+        'away they are', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      final before = c.meshTraxDmTextRoomFor(a);
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+      await rows();
+      final longWay = List.generate(14, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...longWay, ..._dm(),
+      ])));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(await rows(), hasLength(1));
+      expect(c.meshTraxDmTextRoomFor(a), before);
+    });
+
     // Owner's review, 2026-11-28: the distance their own floods showed is
     // remembered, so a later flood to them is still sized for it.
     test('how far their flood came is remembered for the room of mine',
@@ -582,7 +604,7 @@ void main() {
       await rows(atLeast: 2);
       expect(c.meshTraxDmTextRoomFor(a), 96);
       expect(
-          PrefsManager.instance.getStringList('meshtrax_flood_hops')!.single,
+          PrefsManager.instance.getStringList('meshtrax_flood_distance')!.single,
           startsWith('${a.publicKeyHex}:14:'));
     });
 

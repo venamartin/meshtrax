@@ -5767,6 +5767,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       tag: 'AckHash',
     );
     await _putRoute(contact, next);
+    // A MeshTrax DM is built from this, where a firmware DM leaves on
+    // whatever the radio holds: it must name the route just chosen.
+    _routeOnRadio =
+        (key: key, learned: _routesLearned[key] ?? 0, selection: next);
   }
 
   /// The route each of [attempts] tries of a one-shot request (login,
@@ -10313,6 +10317,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   final Map<String, int> _meshTraxTriesArrived = {};
   final Set<String> _meshTraxAcked = {};
 
+  // MeshTrax DMs of theirs handed to the message intake, by payload.
+  final Set<String> _meshTraxHandedOver = {};
+
   // The ways the ACKs of one MeshTrax DM have gone, by sender and message
   // number ([_sendMeshTraxAck]).
   final Map<String, Set<String>> _meshTraxAckWays = {};
@@ -10356,7 +10363,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1767225600;
   final Map<String, int> _meshTraxNumbers = {};
   final Map<String, Set<int>> _meshTraxTried = {};
-  final Map<String, ({int code, String message, PathSelection route})>
+  final Map<String,
+          ({int code, String message, PathSelection route, int width})>
       _meshTraxSent = {};
 
   /// A flood must still be heard after this many repeaters have added
@@ -10399,7 +10407,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         if (int.tryParse(hops) != null && int.tryParse(day) != null)
           key: (hops: int.parse(hops), day: int.parse(day)),
   };
-  static const _floodHopsPref = 'meshtrax_flood_hops';
+  // Not "meshtrax_flood_hops": what builds 263 to 267 saved there was the
+  // longest copy heard of each flood, not the first to arrive.
+  static const _floodHopsPref = 'meshtrax_flood_distance';
 
   /// A longer distance replaces a shorter at once; a shorter replaces a
   /// longer only when that one is this many days old: they may have moved
@@ -10695,11 +10705,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       (dm.time >> 16) & 0xFF,
       (dm.time >> 24) & 0xFF,
     ];
-    _handleIncomingMessage(
-      Uint8List.fromList([...head, ...utf8.encode(text)]),
-      replay: true,
-      meshTrax: true,
-    );
+    // Once for each packet, on its first copy, as the radio hands over a
+    // DM it opened: a later copy came a longer way, and would be taken
+    // for how far away they are ([_noteFloodHopsFrom]). The next try is
+    // another packet.
+    if (_remember(_meshTraxHandedOver, String.fromCharCodes(packet.payload))) {
+      _handleIncomingMessage(
+        Uint8List.fromList([...head, ...utf8.encode(text)]),
+        replay: true,
+        meshTrax: true,
+      );
+    }
 
     if (!_meshTraxPacketsAllowed) return;
     // An ACK of mine that reached them: the way it went works.
@@ -11019,17 +11035,23 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         (number: ack.number, tryNumber: ack.tryNumber);
     _cap(_meshTraxAckHeardLast);
     _meshTraxTried.remove(sent.message);
-    if (sent.route.useFlood && ack.cameBy.isNotEmpty) {
-      if (MeshTraxRouteEnds.isEnds(ack.cameBy, ack.cameByHops, codeBytes)) {
+    // The way my flood came to them is written in the codes my flood went
+    // out with, whatever codes their ACK's own route uses ([codeBytes]):
+    // read at another width it names repeaters that do not exist.
+    final floodWidth = sent.width;
+    if (sent.route.useFlood &&
+        ack.cameBy.isNotEmpty &&
+        ack.cameBy.length % floodWidth == 0) {
+      if (MeshTraxRouteEnds.isEnds(ack.cameBy, ack.cameByHops, floodWidth)) {
         // Too far for the whole path: the two ends are what is certain.
         onMeshTraxFloodEnds?.call(
           contact,
-          ack.cameBy.sublist(0, codeBytes),
-          ack.cameBy.sublist(ack.cameBy.length - codeBytes),
-          codeBytes,
+          ack.cameBy.sublist(0, floodWidth),
+          ack.cameBy.sublist(ack.cameBy.length - floodWidth),
+          floodWidth,
         );
       } else {
-        onMeshTraxFloodPath?.call(contact, ack.cameBy, codeBytes);
+        onMeshTraxFloodPath?.call(contact, ack.cameBy, floodWidth);
       }
     }
     final tripMs =
@@ -11192,7 +11214,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         : s.hopCount;
     tried.add(attempt);
     _meshTraxSent['$key:$number:$attempt'] =
-        (code: code, message: message, route: s);
+        (code: code, message: message, route: s, width: width);
     _cap(_meshTraxSent);
     await sendFrame(
       Uint8List.fromList([cmdSendRawPacket, s.useFlood ? 1 : 0, ...packet]),

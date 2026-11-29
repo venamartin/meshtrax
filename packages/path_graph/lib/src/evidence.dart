@@ -125,10 +125,17 @@ class Candidate {
       newestProofAt: at);
 
   /// [rows], one owner's doorsteps, each told the newest proof among them.
-  static List<Candidate> withNewestProof(List<Candidate> rows) {
+  /// Of my own doorsteps a proof is a proof that one hears me, and hearing
+  /// a repeater is none. Of a contact's, being heard by way of a repeater
+  /// is the evidence of where they are now, so there the newest sighting
+  /// counts too ([isSelf] false): or a level they once reported at home
+  /// outranks the repeater they were just heard through (review of the
+  /// audit's fix, 2026-11-28).
+  static List<Candidate> withNewestProof(List<Candidate> rows,
+      {required bool isSelf}) {
     int? newest;
     for (final c in rows) {
-      final at = c.provenAt;
+      final at = isSelf ? c.provenAt : c.provenAt ?? c.lastSeen;
       if (at != null && (newest == null || at > newest)) newest = at;
     }
     if (newest == null) return rows;
@@ -315,7 +322,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out);
+    return Candidate.withNewestProof(out, isSelf: isSelf);
   }
 
   /// A fresh sighting of the contact through one repeater makes every
@@ -595,7 +602,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out);
+    return Candidate.withNewestProof(out, isSelf: isSelf);
   }
 
   /// Fresh direct-reception evidence for this contact? With
