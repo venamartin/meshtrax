@@ -176,4 +176,59 @@ void main() {
           reason: 'and the first attempt is not failed a second time');
     });
   });
+
+  // Second audit, 2026-11-28. A MeshTrax ACK names the try it answers. It
+  // was handed over with a firmware ACK's marks ("no path reply", a byte
+  // above 3), by which a delivered fifth-try flood was credited to the
+  // first try's route, or to nothing.
+  group('a MeshTrax ACK names its try', () {
+    test('the flooded fifth: a flood delivered, no route proven', () {
+      fakeAsync((async) {
+        final r = _Rig()..sendAllFive(async);
+        expect(r.routes.first.useFlood, isFalse);
+        expect(r.routes.last.useFlood, isTrue);
+        r.svc.handleAckReceived(r.ackFor(4), 900, exactWire: 4);
+        async.flushMicrotasks();
+        expect(r.delivered, isEmpty);
+        expect(r.floodsDelivered, 1);
+      });
+    });
+
+    test('the routed first: its route is proven', () {
+      fakeAsync((async) {
+        final r = _Rig()..sendAllFive(async);
+        r.svc.handleAckReceived(r.ackFor(0), 900, exactWire: 0);
+        async.flushMicrotasks();
+        expect(r.delivered, [_hex(_g1.pathBytes)]);
+        expect(r.floodsDelivered, 0);
+      });
+    });
+
+    test('it names a try that is not on record: no route is credited', () {
+      fakeAsync((async) {
+        final r = _Rig();
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.svc.updateMessageFromSent(r.ackFor(0), 0,
+            isFlood: r.routes[0].useFlood);
+        // The ACK names the fifth try, which shares this code.
+        r.svc.handleAckReceived(r.ackFor(0), 900, exactWire: 4);
+        async.flushMicrotasks();
+        expect(r.delivered, isEmpty,
+            reason: 'the first try\x27s route did not carry it');
+      });
+    });
+
+    test('a text that fills its blocks, every try a flood: still told '
+        'apart', () {
+      fakeAsync((async) {
+        final flood = PathSelection.flood(2);
+        final r = _Rig(graph: [flood])
+          ..sendAllFive(async, text: 'hello world');
+        r.svc.handleAckReceived(r.ackFor(4), 900, exactWire: 4);
+        async.flushMicrotasks();
+        expect(r.floodsDelivered, 1);
+      });
+    });
+  });
 }

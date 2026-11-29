@@ -74,4 +74,15 @@ void main() {
       expect(TimeoutHelper.preSentTimeoutMs(TimeoutHelper.maxSendHoldMs), 23000);
     });
   });
+
+  // Owner, 2026-11-28: today's wait plus the ACK's way back. A MeshTrax
+  // ACK is built by the other phone and is a long packet; in the field one
+  // came 100 ms after its try was given up.
+  group('the wait for a MeshTrax ACK', () {
+    test('adds the phone\x27s turn and the ACK\x27s airtime on each leg back', () {
+      expect(TimeoutHelper.meshTraxAckExtraMs(257, 0), 600 + 257);
+      expect(TimeoutHelper.meshTraxAckExtraMs(257, 3), 600 + 4 * 257);
+      expect(TimeoutHelper.meshTraxAckExtraMs(257, 8), 600 + 9 * 257);
+    });
+  });
 }

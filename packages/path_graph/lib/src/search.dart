@@ -44,9 +44,10 @@ class PathFinder {
   /// weight and a fresh proof it is the plain blend.
   ///
   ///
-  /// The age of a proof is how much older it is than the newest proof
-  /// among the same owner's doorsteps ([Candidate.newestProofAt]), not how
-  /// long ago it was (owner's review, 2026-11-28). A level is a fact about
+  /// For my own doorsteps the age of a proof is how much older it is than
+  /// the newest proof among them ([Candidate.newestProofAt]), not how long
+  /// ago it was (owner's review, 2026-11-28); a contact's doorsteps carry
+  /// no such clock and age by the time passed ([Candidate.withNewestProof]). A level is a fact about
   /// a place; what makes it stale is that the radio has since been proven
   /// somewhere this doorstep did not answer, and a quiet mesh proves
   /// nothing of the kind. By the clock, a home doorstep with 2,251

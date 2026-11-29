@@ -37,7 +37,23 @@ class RadioRouteKeeper {
     required this.recentChats,
     required this.withRouteLock,
     required this.writeRoute,
+    this.placePending,
   });
+
+  /// Whether the area the radio is in is still to come: its GPS is on and
+  /// Pathfinder has not learned the place yet, which takes a minute or two
+  /// after connecting. Until then any proven doorstep may start a route,
+  /// also one the radio has left (field, 2026-11-28: a minute after a
+  /// reconnect the routes to five contacts were written from a repeater
+  /// left 17 minutes before, and removed a minute later). The check of
+  /// every contact after a connect waits for the place, [placeWait] at
+  /// most (owner, 2026-11-29).
+  final bool Function()? placePending;
+  static const placeWait = Duration(minutes: 3);
+  static const _placeRecheck = Duration(seconds: 10);
+  // True from a connect until [placeWait] has passed.
+  bool _mayWaitForPlace = false;
+  Timer? _placeDeadline;
 
   final List<Contact> Function() contacts;
   // Pathfinder's ranked routes; null when it cannot route at all.
@@ -169,6 +185,9 @@ class RadioRouteKeeper {
   /// The radio (re)connected: check every active contact soon.
   void onConnected() {
     _lastWrite.clear();
+    _mayWaitForPlace = true;
+    _placeDeadline?.cancel();
+    _placeDeadline = Timer(placeWait, () => _mayWaitForPlace = false);
     scheduleSync();
   }
 
@@ -176,15 +195,23 @@ class RadioRouteKeeper {
   /// once a [syncDelay].
   void scheduleSync() {
     if (_disposed) return;
-    _syncTimer ??= Timer(syncDelay, () {
-      _syncTimer = null;
-      unawaited(_syncAll());
-    });
+    _syncTimer ??= Timer(syncDelay, _syncDue);
+  }
+
+  void _syncDue() {
+    _syncTimer = null;
+    if (_disposed) return;
+    if (_mayWaitForPlace && (placePending?.call() ?? false)) {
+      _syncTimer = Timer(_placeRecheck, _syncDue);
+      return;
+    }
+    unawaited(_syncAll());
   }
 
   void dispose() {
     _disposed = true;
     _syncTimer?.cancel();
+    _placeDeadline?.cancel();
     for (final episode in _episodes.values) {
       episode.expiry?.cancel();
     }

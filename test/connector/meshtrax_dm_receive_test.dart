@@ -248,6 +248,56 @@ void main() {
     expect(c.rawPackets, hasLength(1));
   });
 
+  // Field, 2026-11-28: one MeshTrax DM heard four times had the radio's
+  // stored route written three times in two seconds. The radio never
+  // ACKs a MeshTrax DM, so the keeper of that route is not told of one.
+  test('copies of a MeshTrax DM are not told to the route keeper; a '
+      'firmware DM is', () async {
+    await connect();
+    // The radio's queue is read out: from here a DM is a live one.
+    c.handleFrameForTest(Uint8List.fromList([respCodeNoMoreMessages]));
+    final told = <String>[];
+    c.onContactMessageCopy = (contact, time, type, text, direct) =>
+        told.add(text);
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277BEEF')));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), 'A277')));
+    await rawPackets(2);
+    expect(await rows(), hasLength(1));
+    expect(told, isEmpty);
+
+    c.handleFrameForTest(Uint8List.fromList([
+      respCodeContactMsgRecvV3, 0x30, 0, 0, ...aPub.sublist(0, 6), 0xFF,
+      txtTypePlain, 1, 0, 0, 0, ...'the firmware way'.codeUnits,
+    ]));
+    await rows(atLeast: 2);
+    expect(told, ['the firmware way']);
+  });
+
+  // Seam walk, 2026-11-28. A standard DM arrives as a frame that says only
+  // how many repeaters it passed, and the app looks for its logged packet
+  // to learn which. A MeshTrax DM is that packet: it brings its own path,
+  // and no logged standard DM is searched or used up for it.
+  test('a flooded MeshTrax DM is stored with the path of its own packet, '
+      'and is not matched against the standard DMs logged', () async {
+    await connect();
+    final matched = <int>[];
+    c.onContactMessageHeard = (key, pathLen, snr) => matched.add(pathLen);
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277BEEF')));
+    final m = (await rows()).single;
+    expect(m.pathBytes, _hex('A277BEEF'));
+    expect(m.pathHashSize, 2);
+    expect(matched, isEmpty);
+
+    // A standard DM is matched as ever.
+    c.handleFrameForTest(Uint8List.fromList([
+      respCodeContactMsgRecvV3, 0x30, 0, 0, ...aPub.sublist(0, 6), 0x41,
+      txtTypePlain, 1, 0, 0, 0, ...'the firmware way'.codeUnits,
+    ]));
+    await rows(atLeast: 2);
+    expect(matched, [0x41]);
+  });
+
   test('the next try of the same message: still one message, its own ACK',
       () async {
     await connect();
@@ -534,6 +584,54 @@ void main() {
       expect(ack.route, back, reason: 'its own route still whole');
     });
 
+    // Seam walk, 2026-11-28: the radio hands over a standard DM once, on
+    // its first arrival. Every heard copy of a MeshTrax DM went to the
+    // intake, and the longest way any copy came was taken for how far away
+    // they are: the room shrank for 30 days.
+    test('a later copy of the same packet, by a longer way, is not how far '
+        'away they are', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      final before = c.meshTraxDmTextRoomFor(a);
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+      await rows();
+      final longWay = List.generate(14, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...longWay, ..._dm(),
+      ])));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(await rows(), hasLength(1));
+      expect(c.meshTraxDmTextRoomFor(a), before);
+    });
+
+    // Review, 2026-11-29: the same for a flooded ACK or hello of theirs.
+    test('a later copy of a flooded ACK, by a longer way, is not how far '
+        'away they are', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      final before = c.meshTraxDmTextRoomFor(a);
+      final ack = MeshTraxPacket.seal(
+        secret,
+        toByte: bPub[0],
+        fromByte: aPub[0],
+        dataType: dataTypeMeshTraxAck,
+        blob: frameDirect(DirectAck(level: 3).encode(),
+            senderSortsAbove: false),
+      );
+      c.handleFrameForTest(_rxLog(_flooded(ack, 'A277')));
+      final longWay = List.generate(14, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...longWay, ...ack,
+      ])));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(c.runsMeshTrax(a.publicKeyHex), isTrue, reason: 'it was read');
+      expect(c.meshTraxDmTextRoomFor(a), before);
+    });
+
     // Owner's review, 2026-11-28: the distance their own floods showed is
     // remembered, so a later flood to them is still sized for it.
     test('how far their flood came is remembered for the room of mine',
@@ -556,7 +654,7 @@ void main() {
       await rows(atLeast: 2);
       expect(c.meshTraxDmTextRoomFor(a), 96);
       expect(
-          PrefsManager.instance.getStringList('meshtrax_flood_hops')!.single,
+          PrefsManager.instance.getStringList('meshtrax_flood_distance')!.single,
           startsWith('${a.publicKeyHex}:14:'));
     });
 
@@ -589,11 +687,19 @@ void main() {
   // the repeaters the copy had passed, whose first heard the sender.
   group('Pathfinder hears of it', () {
     late List<(String, List<int>, int, int)> told;
+    var routedTold = 0;
     Future<void> listen() async {
       await connect();
       told = [];
+      routedTold = 0;
       c.onFloodCopyOpened = (key, path, width, snr, payload) =>
           told.add((key, path, width, snr));
+      // A routed packet has its own hook: only its first repeater was
+      // asked, so Pathfinder holds nothing against the others.
+      c.onRoutedCopyOpened = (key, path, width, snr, payload) {
+        routedTold++;
+        told.add((key, path, width, snr));
+      };
     }
 
     test('a flooded DM: the path it came by', () async {
@@ -604,6 +710,7 @@ void main() {
       expect(path, _hex('A277BEEF'));
       expect(width, 2);
       expect(snr, 0x30);
+      expect(routedTold, 0, reason: 'a flood: every doorstep was asked');
     });
 
     test('a routed DM on its way: its route as far as it had come', () async {
@@ -613,6 +720,7 @@ void main() {
         ..._dm(route: _hex('A277AD77BEEF')),
       ])));
       expect(told.single.$2, _hex('A277AD77'));
+      expect(routedTold, 1, reason: 'addressed to A277 alone');
     });
 
     test('a routed DM heard from their own radio: no repeater between us',

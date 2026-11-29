@@ -27,5 +27,7 @@ void main() {
 
   test('a packing from a later MeshTrax is not guessed at', () {
     expect(MeshTraxDmText.unpack(7, Uint8List.fromList([1, 2, 3])), isNull);
+    // Second audit: bytes that are not Smaz threw out of the receiver.
+    expect(MeshTraxDmText.unpack(textSmaz, Uint8List.fromList([0xFE])), isNull);
   });
 }

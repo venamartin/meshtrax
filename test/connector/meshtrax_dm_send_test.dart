@@ -129,6 +129,7 @@ Uint8List _ackFromA({
   int? triesArrived,
   List<int>? cameBy,
   int cameByHops = 0,
+  int codeBytes = 0,
 }) =>
     _rxLog([
   (payloadTypeGRPDATA << 2) | 0x01,
@@ -145,6 +146,7 @@ Uint8List _ackFromA({
         triesArrived: triesArrived ?? 1 << tryNumber,
         cameBy: cameBy,
         cameByHops: cameByHops,
+        codeBytes: codeBytes,
       ).encode(),
       senderSortsAbove: false,
     ),
@@ -322,7 +324,7 @@ void main() {
       final ends = <(List<int>, List<int>)>[];
       final replies = <List<int>>[];
       c.onMeshTraxFloodEnds = (_, first, last, _) => ends.add((first, last));
-      c.onPathReplyHeard = (_, path, _) => replies.add(path);
+      c.onMeshTraxFloodPath = (_, path, _) => replies.add(path);
       await c.sendMessage(a, 'that far');
       await until(() => c.ours.isNotEmpty);
       final dm = DirectMessage.decode(unframeDirect(
@@ -389,6 +391,40 @@ void main() {
     expect(c.ours, hasLength(1));
     final hello = DirectAck.decode(opened(c.ours.single).message)!;
     expect(hello.number, 0);
+  });
+
+  // Audit, 2026-11-28: every hello was the same packet, which a repeater
+  // that carried the first drops; and one went every minute to every
+  // contact on a stock app.
+  test('a hello is said again after ten minutes, then an hour, and no two '
+      'are the same packet', () async {
+    Future<void> theyWrite() async {
+      c.handleFrameForTest(_rxLog(firmwareDmFlooded));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
+
+    await theyWrite();
+    expect(c.ours, hasLength(1));
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 9));
+    await theyWrite();
+    expect(c.ours, hasLength(1), reason: 'not yet ten minutes');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 2));
+    await theyWrite();
+    expect(c.ours, hasLength(2), reason: 'ten minutes after the first');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 30));
+    await theyWrite();
+    expect(c.ours, hasLength(2), reason: 'an hour after the second');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 31));
+    await theyWrite();
+    expect(c.ours, hasLength(3));
+
+    final hellos = [
+      for (final f in c.ours) DirectAck.decode(opened(f).message)!,
+    ];
+    expect(hellos.map((h) => h.number).toSet(), {0});
+    expect(hellos.map((h) => h.tryNumber).toSet(), hasLength(3),
+        reason: 'a repeater drops a packet it has carried');
+    expect({for (final f in c.ours) f.join(',')}, hasLength(3));
   });
 
   test('a routed firmware DM heard only at its end is answered too',
@@ -572,6 +608,22 @@ void main() {
 
   // Audit, 2026-11-28: the box counted a packet without its try number, so
   // a text of exactly the room fitted the first try and no later one.
+  // Owner, 2026-11-28: the wait for a MeshTrax ACK is today's wait plus
+  // the ACK's way back.
+  test('a MeshTrax try waits longer for its ACK than a standard one',
+      () async {
+    c.handleFrameForTest(_ackFromA());
+    await c.sendMessage(a, 'how long');
+    await until(() => c.ours.isNotEmpty);
+    await settle();
+    final standard = c.calculateTimeout(
+        pathLength: 3,
+        messageBytes: txtMsgPacketBytes('how long'.length, hops: 3),
+        contact: a);
+    expect((await mine('how long')).estimatedTimeoutMs,
+        greaterThanOrEqualTo(standard + 600));
+  });
+
   test('a text of exactly the room goes as MeshTrax on a later try too',
       () async {
     retry.setMaxRetries(3);
@@ -622,7 +674,7 @@ void main() {
     c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
     a = c.contacts.single;
     final replies = <(String, List<int>, int)>[];
-    c.onPathReplyHeard =
+    c.onMeshTraxFloodPath =
         (contact, path, width) => replies.add((contact.publicKeyHex, path, width));
     c.handleFrameForTest(_ackFromA());
 
@@ -645,6 +697,63 @@ void main() {
     expect(path, _hex('A2771000'));
     expect(width, 2);
     expect((await mine('which way')).status, MessageStatus.delivered);
+  });
+
+  // Review of the audit's fix, 2026-11-28: the way my flood came to them
+  // is written in my flood's codes. Read at the width their ACK names for
+  // its own route, it named repeaters that do not exist, and those became
+  // the route to them.
+  test('the way a flood took is read at the width the flood went out with',
+      () async {
+    c.handleFrameForTest(Uint8List.fromList([respCodeContactsStart, 1, 0, 0, 0]));
+    c.handleFrameForTest(_contactFrame(route: false));
+    c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
+    a = c.contacts.single;
+    final replies = <(List<int>, int)>[];
+    c.onMeshTraxFloodPath =
+        (contact, path, width) => replies.add((path, width));
+    c.handleFrameForTest(_ackFromA());
+    await c.sendMessage(a, 'which width');
+    await until(() => c.ours.isNotEmpty);
+    final dm = DirectMessage.decode(unframeDirect(
+            MeshTraxPacket.open(secret, c.ours.single.sublist(4))!.blob)!
+        .message)!;
+    // Their ACK went on a route in 3-byte codes; my flood went in 2-byte.
+    c.handleFrameForTest(_ackFromA(
+        number: dm.number, cameBy: _hex('A2771000BEEF'), codeBytes: 3));
+    await settle();
+    expect(replies.single.$1, _hex('A2771000BEEF'));
+    expect(replies.single.$2, 2);
+  });
+
+  // Second audit, 2026-11-28: the radio learned a route while the DM waited
+  // for quiet air. The route was chosen again and recorded, and the packet
+  // was built from the one chosen before.
+  test('a route learned while the DM waits: the packet leaves on the route '
+      'chosen again', () async {
+    c.handleFrameForTest(_ackFromA()); // the send now waits for quiet air
+    await c.sendMessage(a, 'which way');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(c.ours, isEmpty, reason: 'still waiting');
+    c.handleFrameForTest(Uint8List.fromList([pushCodePathUpdated, ...aPub]));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final learned = BytesBuilder()
+      ..addByte(respCodeContact)
+      ..add(aPub)
+      ..add([advTypeChat, 0, 0x41])
+      ..add(Uint8List(maxPathSize)..setRange(0, 2, [0xC0, 0xDE]))
+      ..add(Uint8List(maxNameSize)..setRange(0, 1, 'A'.codeUnits))
+      ..add([2, 0, 0, 0])
+      ..add(Uint8List(8));
+    c.handleFrameForTest(learned.toBytes());
+    await until(() => c.ours.isNotEmpty);
+    final frame = c.ours.single;
+    final onAir =
+        frame.sublist(4, 4 + (frame[3] & 0x3F) * ((frame[3] >> 6) + 1));
+    final recorded = (await mine('which way')).pathBytes;
+    expect(onAir, recorded,
+        reason: 'the packet went the way the message says it went');
+    expect(onAir, [0xC0, 0xDE]);
   });
 
   test('my two lists go in the DM when there is room beside the text',

@@ -984,7 +984,8 @@ class MessageRetryService extends ChangeNotifier {
   /// asked for, and a route the app did not ask for means a stale stored
   /// one went out — either way the attempt's evidence is not what the
   /// ladder thinks.
-  bool updateMessageFromSent(int ackHash, int timeoutMs, {bool? isFlood}) {
+  bool updateMessageFromSent(int ackHash, int timeoutMs,
+      {bool? isFlood, int extraWaitMs = 0}) {
     final config = _config;
     if (config == null) return false;
 
@@ -1121,6 +1122,9 @@ class MessageRetryService extends ChangeNotifier {
         contact: contact,
       );
     }
+    // A MeshTrax DM: its ACK is built by their phone and is a long packet
+    // ([TimeoutHelper.meshTraxAckExtraMs]).
+    actualTimeout = math.min(actualTimeout + extraWaitMs, TimeoutHelper.maxMs);
 
     final updatedMessage = message.copyWith(
       status: MessageStatus.sent,
@@ -1678,8 +1682,10 @@ class MessageRetryService extends ChangeNotifier {
     final shortText = message.text.length > 20
         ? '${message.text.substring(0, 20)}...'
         : message.text;
+    // "retrying" was said of the last try too, a line before "failed".
+    final more = message.retryCount < _attemptBudget(messageId) - 1;
     config?.debugLogService?.warn(
-      'Timeout: No ACK received for "$shortText" to ${contact.name} (attempt ${message.retryCount}) → retrying',
+      'Timeout: No ACK received for "$shortText" to ${contact.name} (attempt ${message.retryCount}) → ${more ? "retrying" : "that was the last try"}',
       tag: 'AckHash',
     );
 
@@ -1804,9 +1810,20 @@ class MessageRetryService extends ChangeNotifier {
   /// and the byte the receiver copies from the DM's tail is the attempt
   /// number above 3, 0 at or below, except for a [_blindAttemptByte] send,
   /// which any byte fits. Null while more than one rung fits.
+  ///
+  /// [exactWire]: the try a MeshTrax ACK names, which settles it alone. Its
+  /// other marks are a firmware ACK's and say nothing of a MeshTrax one: a
+  /// flooded MeshTrax try is answered by no path reply, and a text too long
+  /// for a standard DM makes every try [_blindAttemptByte] (second audit,
+  /// 2026-11-28: a delivered fifth-try flood was credited to the first
+  /// try's route).
   static int? _rungAcked(
       List<({int rung, int wire, bool flood, bool blind})> sends,
-      {bool? viaPathReply, int? wireAttempt}) {
+      {bool? viaPathReply, int? wireAttempt, int? exactWire}) {
+    if (exactWire != null) {
+      final rungs = {for (final s in sends) if (s.wire == exactWire) s.rung};
+      return rungs.length == 1 ? rungs.single : null;
+    }
     var fit = sends;
     if (viaPathReply != null) {
       fit = [for (final s in fit) if (s.flood == viaPathReply) s];
@@ -1826,7 +1843,7 @@ class MessageRetryService extends ChangeNotifier {
   /// [viaPathReply] and [wireAttempt]: what the app saw of the ACK on the
   /// air (a HeardAck), when it saw it.
   void handleAckReceived(int ackHash, int tripTimeMs,
-      {bool? viaPathReply, int? wireAttempt}) {
+      {bool? viaPathReply, int? wireAttempt, int? exactWire}) {
     final config = _config;
     String? matchedMessageId;
     int? matchedAttemptIndex;
@@ -1857,20 +1874,28 @@ class MessageRetryService extends ChangeNotifier {
       matchedPathLength = mapping.pathLength;
       final sends = _sendsByAck[ackHashHex];
       final rungs = <int>{...?sends?.map((s) => s.rung)};
-      if (rungs.length > 1) {
+      // Also for one try on record when the ACK names its try: it may
+      // name another, whose own record never came (third review,
+      // 2026-11-29).
+      if (rungs.length > 1 || (exactWire != null && rungs.isNotEmpty)) {
         final rung = _rungAcked(sends!,
-            viaPathReply: viaPathReply, wireAttempt: wireAttempt);
+            viaPathReply: viaPathReply,
+            wireAttempt: wireAttempt,
+            exactWire: exactWire);
         if (rung != null) {
           matchedAttemptIndex = rung;
         } else {
           unjudged = rungs;
         }
-        config?.debugLogService?.info(
+        // Said when there was a choice to make, or none could be made.
+        if (rungs.length > 1 || rung == null) {
+          config?.debugLogService?.info(
           'ACK hash $ackHashHex stands for attempts '
           '${rungs.map((r) => r + 1).join(" and ")}: '
           '${rung == null ? "can't tell which, no route credited" : "it was attempt ${rung + 1}"}',
           tag: 'AckHash',
-        );
+          );
+        }
       }
     } else {
       config?.debugLogService?.warn(

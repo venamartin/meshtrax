@@ -498,16 +498,36 @@ class PathLabAdapter {
     // [X][X]: a contact sharing my first byte sends me the same two bytes
     // as I send them. It cannot be told apart, so it proves nothing.
     if (packet.payload[0] == myByte) return;
+    _creditDmEcho(packet.payload[0], packet.pathBytes, packet.stride, firstHop);
+  }
+
+  /// The echo of a flooded DM of mine to the contact whose key starts with
+  /// [contactByte]: its first hop heard me, once per attempt in flight.
+  void _creditDmEcho(
+      int contactByte, Uint8List pathBytes, int stride, String firstHop) {
+    final now = DateTime.now();
     _attempts.removeWhere((a) => now.difference(a.at) > _attemptWindow);
     final attempt = _attempts
-        .where((a) => a.contactByte == packet.payload[0] && !a.closed)
+        .where((a) => a.contactByte == contactByte && !a.closed)
         .lastOrNull;
     if (attempt == null || attempt.credited.contains(firstHop)) return;
     attempt.credited.add(firstHop);
-    graph.observeOwnEcho(packet.pathBytes, packet.stride);
+    graph.observeOwnEcho(pathBytes, stride);
     appLogger.info(
         'own DM echo via $firstHop (attempt ${attempt.index}) — it heard me',
         tag: 'PathGraph');
+  }
+
+  /// The echo of a flooded MeshTrax DM of mine, which the connector opened
+  /// and knows for mine: what [_observeOwnEcho] learns from the echo of a
+  /// firmware DM, which it can read off the packet (audit, 2026-11-28: a
+  /// MeshTrax flood proved no doorstep).
+  void observeOwnMeshTraxEcho(
+      int contactByte, Uint8List pathBytes, int stride) {
+    if (graph.selfPubkey == null) return;
+    final firstHop = _firstHopId(pathBytes, stride);
+    if (firstHop == null) return;
+    _creditDmEcho(contactByte, pathBytes, stride, firstHop);
   }
 
   void _log(String kind, String path, String verdict, double rxSnr) {
@@ -1051,8 +1071,13 @@ class PathLabAdapter {
   /// a sync round-trip before the radio's decoded message, which then finds
   /// it done ([attributeContactMessage]). Later copies of the same send
   /// change nothing.
+  ///
+  /// [routed]: a routed packet of theirs the app opened (a MeshTrax DM or
+  /// ACK), addressed to its first repeater alone
+  /// ([PathGraph.observeContactSender]).
   void attributeOpenedCopy(String contactPubkeyHex, Uint8List pathBytes,
-      int stride, int snrByte, Uint8List payload) {
+      int stride, int snrByte, Uint8List payload,
+      {bool routed = false}) {
     // From a contact sharing my first key byte it reads exactly like my own
     // DM to them heard back, whose first repeater heard me, not them: the
     // same rule as [_rememberFloodMessage].
@@ -1068,9 +1093,16 @@ class PathLabAdapter {
     final fingerprint = payloadFingerprint(payload);
     if (_openedCopies.containsKey(fingerprint)) return;
     _openedCopies[fingerprint] = now;
+    // How far their flood came, by its first copy: the radio's decoded
+    // message says it again for a firmware DM ([attributeContactMessage]),
+    // and nothing else does for a MeshTrax one.
+    if (!routed && pathBytes.isNotEmpty && pathBytes.length % stride == 0) {
+      _lastFloodHops[contactPubkeyHex.toLowerCase()] =
+          (hops: pathBytes.length ~/ stride, at: now);
+    }
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
     if (!graph.observeContactSender(contactPubkeyHex, pathBytes, stride,
-        confirmed: true)) {
+        confirmed: true, addressed: routed)) {
       _log('dm', _fmtHops(pathBytes, stride),
           'from $who — ${_notFiled(pathBytes, stride)}', snrByte / 4.0);
       return;

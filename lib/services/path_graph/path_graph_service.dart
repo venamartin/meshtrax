@@ -331,12 +331,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onOwnEchoHeard = _onOwnEcho;
     connector.onContactMessageHeard = _onContactMessage;
     connector.onFloodCopyOpened = _onFloodCopyOpened;
+    connector.onRoutedCopyOpened = _onRoutedCopyOpened;
     connector.meshTraxEnds = _meshTraxEnds;
     connector.onMeshTraxEnds = _onMeshTraxEnds;
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
     connector.onMeshTraxAckArrived = _onMeshTraxAckArrived;
     connector.onMeshTraxFloodEnds = _onMeshTraxFloodEnds;
+    connector.onMeshTraxFloodPath = _onMeshTraxFloodPath;
+    connector.onOwnMeshTraxFloodEcho = _onOwnMeshTraxFloodEcho;
     connector.onMeshTraxRouteTravelled = _onMeshTraxRouteTravelled;
     connector.measureAreaKey = () => _graph?.currentCell;
     // Sightings fade only while the graph is being fed.
@@ -358,6 +361,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           : connector.setContactPath(contact,
               Uint8List.fromList(route.pathBytes), route.hopCount,
               hashSize: route.hashSize),
+      // The same gates as [_syncPlace], less the fix itself.
+      placePending: () =>
+          connector.isConnected &&
+          connector.hasGps &&
+          connector.gpsOn &&
+          (connector.firmwareVerCode ?? 0) >= 6 &&
+          _graph?.currentCell == null,
     );
     connector.onContactMessageCopy = keeper.onCopy;
     connector.onSendLadderEnded = keeper.onLadderEnded;
@@ -603,12 +613,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onOwnEchoHeard = null;
     _connector?.onContactMessageHeard = null;
     _connector?.onFloodCopyOpened = null;
+    _connector?.onRoutedCopyOpened = null;
     _connector?.meshTraxEnds = null;
     _connector?.onMeshTraxEnds = null;
     _connector?.onMeshTraxTryArrived = null;
     _connector?.onMeshTraxAckLost = null;
     _connector?.onMeshTraxAckArrived = null;
     _connector?.onMeshTraxFloodEnds = null;
+    _connector?.onMeshTraxFloodPath = null;
+    _connector?.onOwnMeshTraxFloodEcho = null;
     _connector?.onMeshTraxRouteTravelled = null;
     _connector?.measureAreaKey = null;
     _connector?.onContactMessageCopy = null;
@@ -1145,6 +1158,27 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
+  /// A flooded MeshTrax DM of mine reached [contact] by [path], their ACK
+  /// says: the first repeater heard me, the last reached them, and that
+  /// way leads for a while, as after a path reply to a firmware DM. The
+  /// radio sends no path reply for a MeshTrax DM, so nothing else says it
+  /// (audit, 2026-11-28: a delivered MeshTrax flood proved nothing, and a
+  /// doorstep shut by failures stayed shut).
+  void _onMeshTraxFloodPath(Contact contact, Uint8List path, int width) {
+    if (_graph == null || _onOtherMesh || path.isEmpty) return;
+    _provePathReply(contact, path, width);
+  }
+
+  /// The echo of a flooded MeshTrax DM of mine: its first repeater heard
+  /// me.
+  void _onOwnMeshTraxFloodEcho(
+      Contact contact, Uint8List pathBytes, int stride) {
+    if (_graph == null || _onOtherMesh) return;
+    _adapter?.observeOwnMeshTraxEcho(
+        contact.publicKey[0], pathBytes, stride);
+    _notifySoon();
+  }
+
   /// A flood of mine reached [contact], who is too far away for their ACK
   /// to name every repeater it passed: [first] heard me and [last] reached
   /// them. Both ends proven; the middle is the graph's to find.
@@ -1156,7 +1190,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         'flood to ${contact.name} arrived, by their ACK: '
         '${_hops(first, width)} heard me, ${_hops(last, width)} reached them',
         tag: 'PathGraph');
-    graph.reportSendResult(first, true, stride: width);
+    // The flood's echo, when it was heard, proved that repeater already.
+    final echoed = _adapter?.echoAlreadyProved(contact.publicKeyHex,
+            PathHelper.firstHopHex(first, stride: width) ?? '') ??
+        false;
+    if (!echoed) graph.reportSendResult(first, true, stride: width);
     graph.reportSendResult(last, true,
         contactPubkey: contact.publicKeyHex,
         stride: width,
@@ -1238,8 +1276,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           estDelivery: r.estDelivery,
           liveAgeMillis: r.liveAgeMillis,
         );
+    // Their MeshTrax picks the way their ACK comes back; their radio's own
+    // ACK takes the way it stored. So this follows what the DM goes as
+    // now, not that they run MeshTrax: to a contact the user set to
+    // Standard, or from a radio that cannot send a MeshTrax DM, it is a
+    // standard DM, and after a move the flood must go first (first audit,
+    // 2026-11-28).
     graph.setPicksOwnWayBack(
-        contact.publicKeyHex, connector.runsMeshTrax(contact.publicKeyHex));
+        contact.publicKeyHex,
+        connector.canSendMeshTraxDms &&
+            connector.sendsMeshTrax(contact.publicKeyHex));
     final found = graph.findRoutes(contact.publicKeyHex, count: 3);
     _sayRule(contact, found.best);
     return [
@@ -1350,6 +1396,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       int snrByte, Uint8List payload) {
     if (_onOtherMesh) return;
     _adapter?.attributeOpenedCopy(pubkeyHex, pathBytes, width, snrByte, payload);
+    _notifySoon();
+  }
+
+  /// A routed MeshTrax packet of a contact's: the first repeater of its
+  /// route heard them, and nothing is said of their other doorsteps.
+  void _onRoutedCopyOpened(String pubkeyHex, Uint8List pathBytes, int width,
+      int snrByte, Uint8List payload) {
+    if (_onOtherMesh) return;
+    _adapter?.attributeOpenedCopy(pubkeyHex, pathBytes, width, snrByte, payload,
+        routed: true);
     _notifySoon();
   }
 

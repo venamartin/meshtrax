@@ -483,6 +483,60 @@ void main() {
           greaterThan(tallyOnly(home().weight)));
     });
 
+    // A contact's doorstep levels age by the clock, as before 2026-11-28
+    // (three other clocks were tried for them and each failed review; see
+    // Candidate.withNewestProof). What these pin is what a sighting must
+    // NOT do to a level that is still fresh.
+    test('a level a contact reported a day ago counts for nothing', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      nowMillis += 24 * 60 * 60 * 1000;
+      final home = graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      expect(graph.doorstepConfidence(home),
+          closeTo(0.3 * tallyOnly(home.weight), 1e-3),
+          reason: 'only the tally share is left');
+    });
+
+    test('a routed packet of theirs by another repeater, or hearing them '
+        'with no repeater between us, takes nothing from a fresh level', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      Candidate row() => graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      final before = graph.doorstepConfidence(row());
+      expect(before, greaterThan(tallyOnly(row().weight)),
+          reason: 'the level is alive: there is something to take');
+      graph.observeContactSender(bobPk, path([0xC0, 0xDE]), 2,
+          confirmed: true, addressed: true);
+      expect(graph.doorstepConfidence(row()), closeTo(before, 1e-9));
+      graph.observeContactSender(bobPk, Uint8List(0), 2, confirmed: true);
+      expect(graph.doorstepConfidence(row()), closeTo(before, 1e-9));
+    });
+
+    // Third review, 2026-11-29: with a clock moved by their floods, a flood
+    // heard first by the very doorstep took its level from 99% to 30%.
+    test('a flood of theirs heard by the doorstep itself takes nothing from '
+        'its fresh level', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      double home() => graph.doorstepConfidence(graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277'));
+      final before = home();
+      graph.observeContactSender(bobPk, path([0xA2, 0x77]), 2,
+          confirmed: true, messageId: 'flood');
+      expect(home(), greaterThanOrEqualTo(before - 1e-9));
+    });
+
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
 
     // first 40 km away.

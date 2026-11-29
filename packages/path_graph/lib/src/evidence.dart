@@ -102,8 +102,9 @@ class Candidate {
   final double? uplinkSnr;
   final double? downlinkSnr;
 
-  /// The newest proof ([provenAt]) among the same owner's doorsteps: the
-  /// clock a measured level ages by ([PathFinder.candidateConfidence]).
+  /// The newest proof ([provenAt]) among my own doorsteps: the clock a
+  /// measured level of one of them ages by
+  /// ([PathFinder.candidateConfidence]). Null on a contact's doorstep.
   /// A doorstep only heard does not move it: hearing a repeater says
   /// nothing of where the radio was proven (audit, 2026-11-28: one such
   /// packet took a measured doorstep from 54% to 21%). Null when none of
@@ -124,7 +125,17 @@ class Candidate {
       failedSinceProof: failedSinceProof,
       newestProofAt: at);
 
-  /// [rows], one owner's doorsteps, each told the newest proof among them.
+  /// [rows], my own doorsteps, each told the newest proof among them: the
+  /// newest time one of them proved it hears me.
+  ///
+  /// Not used for a contact's doorsteps: their levels age by the clock, as
+  /// they did before 2026-11-28. Three clocks were tried for them in two
+  /// days (newest proof; newest proof or sighting; newest proof or flood)
+  /// and an independent review found each wrong: a level reported at home
+  /// never aged, or one packet by another repeater aged it, or a flood
+  /// heard by the very doorstep aged it, and the last was lost at a
+  /// restart. The owner approved this clock for my own doorsteps; what a
+  /// contact's should be is his to decide.
   static List<Candidate> withNewestProof(List<Candidate> rows) {
     int? newest;
     for (final c in rows) {
@@ -315,7 +326,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out);
+    return isSelf ? Candidate.withNewestProof(out) : out;
   }
 
   /// A fresh sighting of the contact through one repeater makes every
@@ -595,7 +606,7 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out);
+    return isSelf ? Candidate.withNewestProof(out) : out;
   }
 
   /// Fresh direct-reception evidence for this contact? With

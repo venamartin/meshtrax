@@ -59,9 +59,10 @@ class ByteCountedTextField extends StatelessWidget {
   final Widget Function(BuildContext context, String text, Widget counter)?
       counterBuilder;
 
-  /// When given, the limit on what may be typed in place of [maxBytes]:
-  /// an edit that makes the text longer is taken only while the new text
-  /// fits. For a text whose room is not a count of its typed bytes (a
+  /// When given, a second limit beside [maxBytes]: a text may be typed
+  /// while it passes either (owner, 2026-11-29: "Either limit, one
+  /// rule"). A text that fits a MeshTrax DM goes as one; one that does
+  /// not, and is within [maxBytes], goes as a standard message. For a text whose room is not a count of its typed bytes (a
   /// MeshTrax DM's is of its packed bytes; field, 2026-11-28: "said 39
   /// left but would not let me type anymore").
   final bool Function(String text)? fits;
@@ -114,7 +115,12 @@ class ByteCountedTextField extends StatelessWidget {
               inputFormatters: [
                 ...extraFormatters,
                 if (fits != null)
-                  _FitLimitingFormatter(fits!)
+                  _FitLimitingFormatter(
+                    (text) =>
+                        fits!(text) ||
+                        utf8.encode(encoder?.call(text) ?? text).length <=
+                            maxBytes,
+                  )
                 else
                   Utf8LengthLimitingTextInputFormatter(
                     maxBytes,
@@ -157,18 +163,40 @@ class ByteCountedTextField extends StatelessWidget {
   }
 }
 
-/// Takes an edit that shortens the text, or one whose result still fits.
+/// Limits the text to what [accepted] takes, by the one rule of
+/// [Utf8LengthLimitingTextInputFormatter]: a text that is taken stands, the
+/// word being composed is left alone, and anything else is cut from the end
+/// to the longest start that is taken.
 class _FitLimitingFormatter extends TextInputFormatter {
-  _FitLimitingFormatter(this.fits);
+  _FitLimitingFormatter(this.accepted);
 
-  final bool Function(String text) fits;
+  final bool Function(String text) accepted;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) =>
-      newValue.text.length <= oldValue.text.length || fits(newValue.text)
-          ? newValue
-          : oldValue;
+  ) {
+    if (accepted(newValue.text)) return newValue;
+    // A text rewritten under an Android keyboard's composing region
+    // flashes, doubles or throws the cursor (#115): cut once it ends.
+    if (newValue.composing.isValid) return newValue;
+    final runes = newValue.text.runes.toList();
+    var low = 0, high = runes.length;
+    while (low < high) {
+      final mid = (low + high + 1) ~/ 2;
+      if (accepted(String.fromCharCodes(runes.take(mid)))) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    final cut = String.fromCharCodes(runes.take(low));
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(
+        offset: newValue.selection.extentOffset.clamp(0, cut.length),
+      ),
+    );
+  }
 }
