@@ -1508,7 +1508,6 @@ const _tripOutline = RoundedRectangleBorder(
   side: BorderSide(color: Color(Trax.orange), width: 1.5),
 );
 
-/// "TRAX" after the trip channel's name while TRAX mode is on.
 /// Beside a channel this radio doesn't have: the companion that has it.
 class _OnlyOnLabel extends StatelessWidget {
   const _OnlyOnLabel(this.companion);
@@ -1534,6 +1533,7 @@ class _OnlyOnLabel extends StatelessWidget {
   }
 }
 
+/// "TRAX" after the trip channel's name while TRAX mode is on.
 class _TraxLabel extends StatelessWidget {
   const _TraxLabel();
 

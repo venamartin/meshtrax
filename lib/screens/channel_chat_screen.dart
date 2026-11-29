@@ -2033,7 +2033,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       ],
     );
 
-    if (!isOutgoing && !PlatformInfo.isDesktop) {
+    if (!isOutgoing && !PlatformInfo.isDesktop && widget.onlyOn == null) {
       return SwipeReplyBubble(
         maxSwipeOffset: maxSwipeOffset,
         replySwipeThreshold: replySwipeThreshold,
@@ -3179,17 +3179,23 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   void _showMessageActions(ChannelMessage message,
       {Offset? at, bool plainText = false}) {
     final l10n = context.l10n;
+    // Another companion's channel: nothing here can be sent or deleted.
+    final readOnly = widget.onlyOn != null;
     showMessageActions(context, position: at, [
-      MessageAction(Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
+      if (!readOnly)
+        MessageAction(
+            Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
       if (PlatformInfo.isDesktop)
         MessageAction(
             Icons.route, l10n.chat_path, () => _showMessagePathInfo(message)),
       // Can't react to (or mention) your own messages
       if (!message.isOutgoing) ...[
-        MessageAction(Icons.add_reaction_outlined, l10n.chat_addReaction,
-            () => _showEmojiPicker(message)),
-        MessageAction(Icons.alternate_email, l10n.chat_mention,
-            () => _insertMentionOf(message.senderName)),
+        if (!readOnly) ...[
+          MessageAction(Icons.add_reaction_outlined, l10n.chat_addReaction,
+              () => _showEmojiPicker(message)),
+          MessageAction(Icons.alternate_email, l10n.chat_mention,
+              () => _insertMentionOf(message.senderName)),
+        ],
         // No DM for unparsed senders: 'Unknown' is the parse fallback,
         // not a name anyone chose.
         if (message.senderName != 'Unknown')
@@ -3203,8 +3209,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
             () => showSelectTextDialog(context, message.text)),
-      MessageAction(Icons.delete_outline, l10n.common_delete,
-          () => _deleteMessage(message)),
+      if (!readOnly)
+        MessageAction(Icons.delete_outline, l10n.common_delete,
+            () => _deleteMessage(message)),
       if (!message.isOutgoing) ...[
         MessageAction(
           Icons.flag_outlined,

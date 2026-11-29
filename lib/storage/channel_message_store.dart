@@ -852,36 +852,46 @@ class ChannelMessageStore {
     photoKey: r.readNullable<String>('photo_key'),
   );
 
-  /// When row `o` is another companion's copy of row `m`: the rules of
-  /// [mergeCopies], as SQL over `m` and `o`.
-  static const _copySql =
-      'o.channel_id_key = m.channel_id_key AND o.node_scope <> m.node_scope '
-      'AND (o.message_id = m.message_id '
-      " OR (m.msg_kind = 0 AND m.text_key <> '' AND o.text_key = m.text_key "
-      '  AND o.sender_name = m.sender_name '
-      '  AND abs(o.wire_secs - m.wire_secs) <= $textCopyWindowSecs) '
-      ' OR (m.msg_kind = 1 AND o.msg_kind = 1 '
-      '  AND o.sender_name = m.sender_name '
-      '  AND abs(o.wire_secs - m.wire_secs) <= $sosCopyWindowSecs) '
-      ' OR (m.photo_key IS NOT NULL AND o.photo_key = m.photo_key '
-      '  AND abs(o.received_at_us - m.received_at_us) <= $photoCopyWindowUs))';
+  /// Whether another companion holds a copy of row `m`, with [extra] (SQL
+  /// over that copy, `o`) true of it: the rules of [mergeCopies]. One EXISTS
+  /// per rule, so each finds its index; an OR inside one scanned the channel
+  /// for every row.
+  static String _copyExists([String extra = '']) {
+    String one(String rule) =>
+        'EXISTS (SELECT 1 FROM channel_message_rows o '
+        'WHERE o.channel_id_key = m.channel_id_key '
+        'AND o.node_scope <> m.node_scope AND $rule$extra)';
+    return '(${one('o.message_id = m.message_id')} '
+        "OR (m.msg_kind = 0 AND m.text_key <> '' AND ${one(
+          'o.text_key = m.text_key AND o.msg_kind = 0 '
+          'AND o.sender_name = m.sender_name '
+          'AND abs(o.wire_secs - m.wire_secs) <= $textCopyWindowSecs',
+        )}) "
+        'OR (m.msg_kind = 1 AND ${one(
+          'o.msg_kind = 1 AND o.sender_name = m.sender_name '
+          'AND abs(o.wire_secs - m.wire_secs) <= $sosCopyWindowSecs',
+        )}) '
+        'OR (m.photo_key IS NOT NULL AND ${one(
+          'o.photo_key = m.photo_key '
+          'AND abs(o.received_at_us - m.received_at_us) <= $photoCopyWindowUs',
+        )}))';
+  }
 
   /// A row that counts as unread in the merged view: someone else's, after
   /// the merged read mark, the first copy to arrive, and not a copy of one
   /// of mine.
-  static const _mergedUnreadSql =
+  static final _mergedUnreadSql =
       'm.unread_eligible = 1 AND m.received_at_us > COALESCE('
       ' (SELECT last_read_seq FROM channel_read_marks '
       "  WHERE node_scope = '${AppDatabase.mergedScope}' "
       '  AND id_key = m.channel_id_key), 0) '
-      'AND NOT EXISTS (SELECT 1 FROM channel_message_rows o WHERE $_copySql '
-      ' AND (o.is_outgoing = 1 OR o.received_at_us < m.received_at_us '
-      '  OR (o.received_at_us = m.received_at_us AND o.id < m.id)))';
+      'AND NOT ${_copyExists(' AND (o.is_outgoing = 1 '
+          'OR o.received_at_us < m.received_at_us '
+          'OR (o.received_at_us = m.received_at_us AND o.id < m.id))')}';
 
   /// A row that is not a companion's heard copy of one of my sends.
-  static const _notMyCopySql =
-      'NOT (m.is_outgoing = 0 AND EXISTS (SELECT 1 FROM channel_message_rows '
-      'o WHERE o.is_outgoing = 1 AND $_copySql))';
+  static final _notMyCopySql =
+      'NOT (m.is_outgoing = 0 AND ${_copyExists(' AND o.is_outgoing = 1')})';
 
   /// What users cleared and deleted on every companion: a later copy of it
   /// from another companion stays out of sight.
@@ -894,14 +904,16 @@ class ChannelMessageStore {
         )
         .get();
     var clearedShownUs = 0;
-    var clearedArrivalUs = 0;
+    // "Older than": what had arrived before the cut, and an old message
+    // another companion brings in after the clear.
+    final olderThan = <({int before, int at})>[];
     for (final c in clears) {
-      if (c.read<String>('action') == 'clear') {
-        final at = c.read<int>('at_us');
-        if (at > clearedShownUs) clearedShownUs = at;
-      } else if (c.read<String>('action') == 'older_than') {
-        final before = c.read<int>('before_us');
-        if (before > clearedArrivalUs) clearedArrivalUs = before;
+      final at = c.read<int>('at_us');
+      switch (c.read<String>('action')) {
+        case 'clear' || 'channel_deleted':
+          if (at > clearedShownUs) clearedShownUs = at;
+        case 'older_than':
+          olderThan.add((before: c.read<int>('before_us'), at: at));
       }
     }
     final deletes = await _db
@@ -926,7 +938,7 @@ class ChannelMessageStore {
           ),
     ];
     if (clearedShownUs == 0 &&
-        clearedArrivalUs == 0 &&
+        olderThan.isEmpty &&
         ids.isEmpty &&
         photos.isEmpty &&
         texts.isEmpty) {
@@ -948,7 +960,11 @@ class ChannelMessageStore {
 
     return (group) =>
         group.shownMs * 1000 < clearedShownUs ||
-        group.firstArrivalUs < clearedArrivalUs ||
+        olderThan.any(
+          (c) =>
+              group.firstArrivalUs < c.before ||
+              (group.shownMs * 1000 < c.before && group.firstArrivalUs > c.at),
+        ) ||
         group.rows.any(
           (r) =>
               ids.contains(r.messageId) ||
@@ -1266,8 +1282,7 @@ class ChannelMessageStore {
     if (publicKeyHex.isEmpty) return false;
     final row = await _db
         .customSelect(
-          'SELECT EXISTS (SELECT 1 FROM channel_message_rows o '
-          'WHERE $_copySql) AS e FROM channel_message_rows m '
+          'SELECT ${_copyExists()} AS e FROM channel_message_rows m '
           'WHERE m.node_scope = ? AND m.channel_id_key = ? '
           'AND m.message_id = ?',
           variables: [
@@ -1300,7 +1315,11 @@ class ChannelMessageStore {
   /// Deletes every companion's messages of the channel, or with [cutoff]
   /// only those that arrived before it.
   Future<void> clearChannelEverywhere(String idKey, {DateTime? cutoff}) async {
-    await clearChannelMessages(idKey);
+    if (cutoff == null) {
+      await clearChannelMessages(idKey);
+    } else {
+      await clearChannelMessagesOlderThan(idKey, cutoff);
+    }
     await (_db.delete(_db.channelMessageRows)..where(
           (r) =>
               r.channelIdKey.equals(idKey) &

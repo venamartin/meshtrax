@@ -149,6 +149,33 @@ void main() {
     expect(await shown(onPocket), isEmpty);
   });
 
+  test('a clear of what is older keeps what came after, on every companion',
+      () async {
+    await onPocket.insertIfNew(idKey, heard('old'));
+    await onHome.insertIfNew(idKey, heard('old'));
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    final cutoff = DateTime.now();
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await onPocket.insertIfNew(idKey, heard('new', secs: t0 + 60));
+    await onHome.insertIfNew(idKey, heard('newer', secs: t0 + 120));
+
+    await onPocket.clearChannelEverywhere(idKey, cutoff: cutoff);
+    await HistoryRecordStore.instance.noteClear(
+      kind: 'channel',
+      convKey: idKey,
+      scope: pocket.substring(0, 10),
+      action: 'older_than',
+      beforeUs: cutoff.microsecondsSinceEpoch,
+      allCompanions: true,
+    );
+    expect((await shown(onPocket)).map((m) => m.text), ['new', 'newer']);
+
+    // A companion that wasn't there brings in its copy of the old one later.
+    final third = ChannelMessageStore()..setPublicKeyHex = 'cccccccccccc';
+    await third.insertIfNew(idKey, heard('old'));
+    expect((await shown(onPocket)).map((m) => m.text), ['new', 'newer']);
+  });
+
   test('search and places follow the merged chat', () async {
     await onPocket.insertIfNew(idKey, heard('alpha'));
     await onHome.insertIfNew(idKey, heard('alpha'));

@@ -165,8 +165,9 @@ void main() {
     for (final table in v12Tables) {
       await db.customStatement('DROP TABLE $table');
     }
-    // v13's index on one of them goes first, as v12 had none.
+    // v13's indexes on them go first, as v12 had none.
     await db.customStatement('DROP INDEX idx_channel_text_key');
+    await db.customStatement('DROP INDEX idx_channel_photo_key');
     for (final column in v12Columns) {
       await db.customStatement(
         'ALTER TABLE channel_message_rows DROP COLUMN $column',
@@ -221,6 +222,7 @@ void main() {
     'idx_channel_merged_arrival',
     'idx_channel_text_key',
     'idx_channel_message_id',
+    'idx_channel_photo_key',
   ];
 
   test('a v12 database gets the merged indexes and a merged read mark '

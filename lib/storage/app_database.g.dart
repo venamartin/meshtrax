@@ -5015,6 +5015,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_channel_message_id',
     'CREATE INDEX idx_channel_message_id ON channel_message_rows (channel_id_key, message_id)',
   );
+  late final Index idxChannelPhotoKey = Index(
+    'idx_channel_photo_key',
+    'CREATE INDEX idx_channel_photo_key ON channel_message_rows (channel_id_key, photo_key)',
+  );
   late final Index idxContactArrival = Index(
     'idx_contact_arrival',
     'CREATE INDEX idx_contact_arrival ON contact_message_rows (node_scope, contact_key, received_at_us)',
@@ -5042,6 +5046,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxChannelMergedArrival,
     idxChannelTextKey,
     idxChannelMessageId,
+    idxChannelPhotoKey,
     idxContactArrival,
   ];
 }

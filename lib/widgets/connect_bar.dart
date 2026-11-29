@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
+import '../screens/chats_screen.dart';
 import '../screens/scanner_screen.dart';
 
 /// Above the bottom bar while no radio is connected: one tap to connect the
@@ -11,9 +12,31 @@ import '../screens/scanner_screen.dart';
 class ConnectBar extends StatelessWidget {
   const ConnectBar({super.key});
 
+  static const _scannerRoute = 'scanner';
+
   static void openScanner(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => const ScannerScreen()),
+    MaterialPageRoute(
+      settings: const RouteSettings(name: _scannerRoute),
+      builder: (_) => const ScannerScreen(),
+    ),
   );
+
+  /// Once a radio connects from a screen the scanner opened: back to the
+  /// chats the scanner was opened from, else the chats in the scanner's place.
+  static void showChats(BuildContext context) {
+    final navigator = Navigator.of(context);
+    var fromChats = false;
+    navigator.popUntil((route) {
+      if (fromChats) return true;
+      fromChats = route.settings.name == _scannerRoute;
+      return !fromChats && route.isFirst;
+    });
+    if (!fromChats) {
+      navigator.pushReplacement(
+        MaterialPageRoute(builder: (_) => const ChatsScreen()),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

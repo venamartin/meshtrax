@@ -58,6 +58,10 @@ const possiblePinRowSql =
   name: 'idx_channel_message_id',
   columns: {#channelIdKey, #messageId},
 )
+@TableIndex(
+  name: 'idx_channel_photo_key',
+  columns: {#channelIdKey, #photoKey},
+)
 class ChannelMessageRows extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -533,6 +537,7 @@ class AppDatabase extends _$AppDatabase {
         await _createIndexIfMissing(idxChannelMergedArrival);
         await _createIndexIfMissing(idxChannelTextKey);
         await _createIndexIfMissing(idxChannelMessageId);
+        await _createIndexIfMissing(idxChannelPhotoKey);
         await _addColumnIfMissing(
           m,
           conversationClearRows,

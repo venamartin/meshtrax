@@ -1234,6 +1234,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The lowest slot this radio has free, or null when every slot is used.
   int? get freeChannelSlot {
+    // Until the radio's slots are all read back, one not read yet looks free.
+    if (!_channelsVerified) return null;
     final used = {for (final c in _channels) c.index};
     for (var i = 0; i < _maxChannels; i++) {
       if (!used.contains(i)) return i;
@@ -1246,6 +1248,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> addOtherCompanionChannel(Channel channel) async {
     final slot = freeChannelSlot;
     if (!isConnected || slot == null) return false;
+    if (_liveChannelByIdKey(channel.pskHex) != null) return false;
     await setChannel(slot, channel.name, channel.psk);
     return true;
   }

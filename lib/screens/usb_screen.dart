@@ -5,13 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../widgets/connect_bar.dart';
 import '../l10n/l10n.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 import '../utils/usb_port_labels.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../helpers/snack_bar_builder.dart';
-import 'chats_screen.dart';
 import 'scanner_screen.dart';
 import 'tcp_screen.dart';
 
@@ -52,9 +52,7 @@ class _UsbScreenState extends State<UsbScreen> {
           !_navigatedToContacts) {
         _navigatedToContacts = true;
         if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const ChatsScreen()),
-          );
+          ConnectBar.showChats(context);
         }
       }
     };
