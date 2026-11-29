@@ -1384,6 +1384,7 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       label: label,
       wayOf: wayOf,
       chosenKey: chosenKey,
+      graph: graph,
       onShowOnMap: (answer) => _showTraceOnMap(answer, chosenKey: chosenKey),
       notes: [
         Padding(
@@ -1440,6 +1441,7 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
               )
           : null,
       onShowOnMap: _showTraceOnMap,
+      graph: graph,
       before: [
         OutlinedButton.icon(
           onPressed: adapter?.pendingDiscoveryPubkey == null

@@ -250,6 +250,65 @@ void main() {
     await stop(tester);
   });
 
+  // 2026-11-29 on a phone: Pathfinder's way to Madonna went through BEEF,
+  // and the answer named the other repeater coded BEEF. Pathfinder heard
+  // Toro advertise with it.
+  testWidgets('a repeater on the way is named for the key Pathfinder heard '
+      'with its code', (tester) async {
+    Contact beef(String name, int fill) => Contact(
+      publicKey: Uint8List.fromList([0xBE, 0xEF, ...List.filled(30, fill)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 10, 14),
+    );
+    final meadows = beef('MEADOWS', 0x01);
+    final toro = beef('TORO', 0x02);
+    final way = [0xA2, 0x77, 0xBE, 0xEF, 0xCA, 0xFE];
+    await pump(
+      tester,
+      'CAFE',
+      more: [meadows, toro],
+      learn: (graph) {
+        graph.ingestNode('BEEF', name: 'TORO', pubkey: toro.publicKeyHex);
+        graph.ingestNode('CAFE', name: 'FAR PEAK');
+        graph.reportSendResult(Uint8List.fromList(way), true);
+      },
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Trace'));
+    await tester.pump();
+    final frame = connector.sent.single;
+    final path = frame.sublist(10);
+    expect(path.sublist(0, 6), way);
+    connector.frames.add(
+      Uint8List.fromList([
+        pushCodeTraceData,
+        0,
+        path.length,
+        1,
+        ...frame.sublist(1, 5),
+        0,
+        0,
+        0,
+        0,
+        ...path,
+        ...List.filled(path.length ~/ 2 + 1, 24),
+      ]),
+    );
+    await tester.pump();
+    expect(find.textContaining('Reached'), findsOneWidget);
+    Finder inAnswer(String text) => find.descendant(
+      of: find.byType(PathTraceInline),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inAnswer('TORO'), findsWidgets);
+    expect(inAnswer('MEADOWS'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await stop(tester);
+  });
+
   testWidgets('a repeater that is a contact gets the button too', (
     tester,
   ) async {
