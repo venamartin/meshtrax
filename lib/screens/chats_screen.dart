@@ -1180,7 +1180,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                                                 if (connector
                                                     .runsMeshTrax(key)) ...[
                                                   const SizedBox(width: 6),
-                                                  const MeshTraxPill(),
+                                                  const MeshTraxPill.footprint(),
                                                 ],
                                               if (isTrip) ...[
                                                 const SizedBox(width: 6),
