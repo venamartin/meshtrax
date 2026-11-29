@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/models/channel_load.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -331,6 +332,61 @@ void main() {
         lessThan(tester.getTopLeft(find.text('Near Hill')).dy),
       );
       expect(find.textContaining(' km'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('channel load', () {
+    ChannelLoadReading reading(int secondsAgo, {int rx = 0, int errors = 0}) =>
+        ChannelLoadReading(
+          at: DateTime.now().subtract(Duration(seconds: secondsAgo)),
+          uptimeSecs: 100000 - secondsAgo,
+          txAirSecs: 0,
+          rxAirSecs: rx,
+          received: rx * 2,
+          errors: errors,
+        );
+
+    testWidgets('nothing is shown with no radio connected and no figure', (
+      tester,
+    ) async {
+      await _open(tester, _Connector([]));
+      expect(find.text('Channel load at this radio'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a window that has not filled is labelled with the time it '
+        'covers, and the hour stays out while it says the same', (tester) async {
+      final c = _Connector([]);
+      c.channelLoad
+        ..add(reading(125))
+        ..add(reading(65, rx: 6))
+        ..add(reading(5, rx: 12, errors: 2));
+      await _open(tester, c);
+      expect(find.text('Channel load at this radio'), findsOneWidget);
+      // 12 s heard plus 2 failed packets of 0.5 s each, over 120 s.
+      expect(find.text('11% busy · 8% errors'), findsOneWidget);
+      expect(find.text('2 min'), findsOneWidget);
+      expect(find.text('1 hour'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('5 minutes and the hour, each with its own figure; a busy '
+        'channel is coloured', (tester) async {
+      final c = _Connector([]);
+      // 54 quiet minutes (3 s of each), then 6 busy ones (18 s of each).
+      var rx = 0;
+      for (var m = 60; m >= 0; m--) {
+        c.channelLoad.add(reading(m * 60 + 5, rx: rx));
+        rx += m > 6 ? 3 : 18;
+      }
+      await _open(tester, c);
+      final now = tester.widget<Text>(find.text('30% busy · 0% errors'));
+      expect(now.style?.color, Colors.orange);
+      expect(find.text('5 min'), findsOneWidget);
+      final hour = tester.widget<Text>(find.text('8% busy · 0% errors'));
+      expect(hour.style?.color, isNull);
+      expect(find.text('1 hour'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });

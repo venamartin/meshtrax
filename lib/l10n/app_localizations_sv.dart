@@ -4845,6 +4845,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => 'Närliggande uppreparstationer';
 
   @override
+  String get channelLoad_title => 'Channel load at this radio';
+
+  @override
+  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+
+  @override
+  String channelLoad_figure(int busy, int errors) {
+    return '$busy% busy · $errors% errors';
+  }
+
+  @override
+  String channelLoad_minutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get channelLoad_hour => '1 hour';
+
+  @override
   String get snrIndicator_lastSeen => 'Senast sedd';
 
   @override

@@ -14,6 +14,7 @@ import 'package:traxproto/traxproto.dart';
 
 import '../models/channel.dart';
 import '../models/channel_datagram.dart';
+import '../models/channel_load.dart';
 import '../models/channel_message.dart';
 import '../models/companion_radio_stats.dart';
 import '../models/contact.dart';
@@ -693,6 +694,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _batteryPollTimer;
   Timer? _gpsPollTimer;
   Timer? _radioStatsPollTimer;
+  Timer? _channelLoadPollTimer;
+
+  /// How busy the channel is where this radio sits, read from its counters
+  /// once a minute while it is connected.
+  final ChannelLoad channelLoad = ChannelLoad();
   final Map<String, Timer> _channelMessageTimers = {};
   final Map<String, Timer> _channelRepeatTimers = {};
   final Map<String, int> _channelMessageRetries = {};
@@ -2989,6 +2995,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _selfInfoRetryTimer?.cancel();
       _selfInfoRetryTimer = null;
       _startBatteryPolling();
+      _startChannelLoadPolling();
       if (_radioStatsPollRefCount > 0) _startRadioStatsPolling();
       // Wait for SELF_INFO in up to three windows (7s + 7s + 6s = 20s total).
       // Shorter windows with spaced retries are more reliable than one 15s wait:
@@ -3122,6 +3129,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _pendingInitialChannelSync = true;
       await _requestDeviceInfo();
       _startBatteryPolling();
+      _startChannelLoadPolling();
       if (_radioStatsPollRefCount > 0) _startRadioStatsPolling();
 
       var gotSelfInfo = await _waitForSelfInfo(
@@ -4016,6 +4024,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
     await _requestDeviceInfo();
     _startBatteryPolling();
+    _startChannelLoadPolling();
     if (_radioStatsPollRefCount > 0) _startRadioStatsPolling();
 
     var gotSelfInfo = await _waitForSelfInfo(
@@ -4570,6 +4579,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
     _setState(MeshCoreConnectionState.disconnecting);
     _stopBatteryPolling();
+    _stopChannelLoadPolling();
     _stopRadioStatsPolling();
 
     await _usbFrameSubscription?.cancel();
@@ -5089,6 +5099,41 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void _stopBatteryPolling() {
     _batteryPollTimer?.cancel();
     _batteryPollTimer = null;
+  }
+
+  void _startChannelLoadPolling() {
+    _channelLoadPollTimer?.cancel();
+    _channelLoadPollTimer = Timer.periodic(const Duration(minutes: 1), (timer) {
+      if (!isConnected) {
+        timer.cancel();
+        return;
+      }
+      unawaited(_readChannelLoad());
+    });
+  }
+
+  void _stopChannelLoadPolling() {
+    _channelLoadPollTimer?.cancel();
+    _channelLoadPollTimer = null;
+  }
+
+  @visibleForTesting
+  Future<void> readChannelLoadForTest() => _readChannelLoad();
+
+  Future<void> _readChannelLoad() async {
+    if (!supportsCompanionRadioStats) return;
+    Future<Uint8List?> stats(int type) => _sendAndWaitForFrame(
+      buildGetStatsFrame(type),
+      (f) => f.length >= 2 && f[0] == respCodeStats && f[1] == type,
+    );
+    final core = await stats(statsTypeCore);
+    if (core == null) return;
+    final radio = await stats(statsTypeRadio);
+    if (radio == null) return;
+    final packets = await stats(statsTypePackets);
+    if (packets == null) return;
+    final reading = ChannelLoadReading.tryParse(core, radio, packets);
+    if (reading != null) channelLoad.add(reading);
   }
 
   /// A radio with its GPS on can move: ask for its position every 60 s, or
@@ -14903,6 +14948,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _forgetFloodedTexts();
     _forgetPassingCopies();
     _stopBatteryPolling();
+    _stopChannelLoadPolling();
     _gpsPollTimer?.cancel();
     _gpsPollTimer = null;
     selfGps.value = null;
@@ -15208,6 +15254,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _batteryPollTimer?.cancel();
     _gpsPollTimer?.cancel();
     _selfGpsFreshTimer?.cancel();
+    _channelLoadPollTimer?.cancel();
     _radioStatsPollTimer?.cancel();
     _queueDrainRetryTimer?.cancel();
     for (final timer in _channelMessageTimers.values) {
@@ -16146,13 +16193,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return _directRepeaters.length < max || answer;
   }
 
-  /// Nearby repeaters and their Discover answers belong to the radio that
-  /// heard them: a different radio starts with an empty list.
+  /// Nearby repeaters, their Discover answers and the channel load belong
+  /// to the radio that heard them: a different radio starts with none.
   void _forgetNearbyOfOtherRadio(String radioKey) {
     if (_nearbyRadioKey == radioKey) return;
     if (_nearbyRadioKey != null) {
       _directRepeaters.clear();
       _discoverStartedAt = null;
+      channelLoad.clear();
     }
     _nearbyRadioKey = radioKey;
   }
