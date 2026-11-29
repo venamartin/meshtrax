@@ -3076,6 +3076,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get map_guessedLocation => 'Odhadnutá lokalita';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Posledný čas sledovania';
 
   @override

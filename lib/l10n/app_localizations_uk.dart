@@ -3107,6 +3107,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get map_guessedLocation => 'Визначено місцезнаходження';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Час останньої активності';
 
   @override

@@ -1534,6 +1534,7 @@
   "map_publicKeyPrefix": "Public key prefix",
   "map_showDiscoveryContacts": "Show Discovery Contacts",
   "map_guessedLocation": "Guessed location",
+  "map_whichOne": "Which one?",
   "map_lastSeenTime": "Last Seen Time",
   "map_sharedPin": "Shared pin",
   "map_joinRoom": "Join Room",

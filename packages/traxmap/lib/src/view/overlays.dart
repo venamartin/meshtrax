@@ -44,6 +44,11 @@ class MapMarker extends MapOverlay {
   /// without handlers are never interactive.
   final bool interactive;
 
+  /// Called for a tap on the marker in place of [onTap], with where it
+  /// landed (global coordinates): for markers close together, to tell which
+  /// one was meant.
+  final void Function(Offset globalPosition)? onTapAt;
+
   const MapMarker({
     required super.id,
     required this.position,
@@ -56,9 +61,13 @@ class MapMarker extends MapOverlay {
     this.labelMinZoom,
     this.labelMaxWidth,
     this.interactive = true,
+    this.onTapAt,
     super.onTap,
     super.onLongPress,
   });
+
+  @override
+  bool get hasHandlers => onTapAt != null || super.hasHandlers;
 
   Size get effectiveSize =>
       size ?? Size.square(child == null ? radius * 2 + 16 : 32);

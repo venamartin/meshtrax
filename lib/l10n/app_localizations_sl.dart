@@ -3071,6 +3071,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get map_guessedLocation => 'Predpostavljena lokacija';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Datum zadnjega vpogleda';
 
   @override

@@ -36,6 +36,7 @@ import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/app_map.dart';
 import 'package:meshtrax/widgets/map_controls.dart';
+import 'package:meshtrax/widgets/node_marker.dart';
 import 'package:meshtrax/widgets/speed_card.dart';
 import 'package:meshtrax/widgets/trax_sheet.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -1776,7 +1777,12 @@ void main() {
         marker(tester, 'trip:11111111').onTap!();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('Bo'), findsOneWidget);
+        // The map names a member at every zoom; this is the card's.
+        final card = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Bo'),
+        );
+        expect(card, findsOneWidget);
         await report(_north(400));
         var (at, middle) = whereAndMiddle(tester, _north(400));
         expect(at, closeTo(middle, 1), reason: 'above the card');
@@ -1784,7 +1790,7 @@ void main() {
         await tester.tapAt(const Offset(10, 10));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
-        expect(find.text('Bo'), findsNothing);
+        expect(card, findsNothing);
         (at, middle) = whereAndMiddle(tester, _north(400));
         expect(at, closeTo(middle, 1), reason: 'the whole map\'s middle');
         await report(_north(800));
@@ -1982,8 +1988,14 @@ void main() {
       }
 
       await open('trip:11111111');
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Bo'),
+        ),
+        findsOneWidget,
+      );
       for (final text in [
-        'Bo',
         'E 90°',
         '5 km/h',
         '512 m',
@@ -2003,7 +2015,14 @@ void main() {
 
       await open('trip:55555555');
       for (final text in ['Dee', '300 m', '15%']) {
-        expect(find.text(text), findsOneWidget, reason: text);
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(text),
+          ),
+          findsOneWidget,
+          reason: text,
+        );
       }
       // Minutes by the phone's own clock, which this test doesn't set.
       expect(find.textContaining(RegExp(r'^Stopped \S+ min$')), findsOneWidget);
@@ -2080,10 +2099,7 @@ void main() {
       }
 
       final pin = marker(tester, 'trip:55555555');
-      expect(
-        ((pin.child! as Container).child! as Icon).icon,
-        Icons.directions_boat,
-      );
+      expect((pin.child! as NodeMarker).icon, Icons.directions_boat);
       final avatar = find.descendant(
         of: find.byType(CircleAvatar),
         matching: find.byIcon(Icons.directions_boat),

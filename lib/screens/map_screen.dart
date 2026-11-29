@@ -70,6 +70,7 @@ import '../widgets/path_trace_sheet.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
 import '../widgets/map_legend_sheet.dart';
+import '../widgets/node_marker.dart';
 import '../widgets/place_marker.dart';
 import '../widgets/place_sheet.dart';
 import '../widgets/radio_ask_sheet.dart';
@@ -163,6 +164,14 @@ class _MapScreenState extends State<MapScreen> {
   final MapMarkerService _markerService = MapMarkerService();
   final Set<String> _hiddenMarkerIds = {};
   Set<String> _removedMarkerIds = {};
+
+  /// The node markers' size step ([_tierAt]) at the camera's zoom; null
+  /// until the map reports it.
+  int? _markerTier;
+
+  /// Who was messaged lately, either way ([_messagedWithin]).
+  Set<String> _messaged = const {};
+
   /// The path trace being put together, while its sheet is open.
   PathTraceSession? _trace;
 
@@ -713,6 +722,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _onCameraChanged(MapCamera camera) {
+    final tier = _tierAt(camera.zoom);
+    if (tier != _markerTier) setState(() => _markerTier = tier);
     _saveCamera?.cancel();
     // Only the Map tab's view is kept, at once for the next map of the run
     // (a quick switch back starts it before this one is gone), and on the
@@ -885,6 +896,17 @@ class _MapScreenState extends State<MapScreen> {
         // A TRAX group member has one pin, theirs: no node, answer or guess.
         final members = _members(tripPositions, tripService, traxOn, connector);
         final memberKeys = {for (final m in members) ?m.contact?.publicKeyHex};
+        final nodesWithLocation = [
+          for (final c in contactsWithLocation)
+            if (!memberKeys.contains(c.publicKeyHex)) c,
+        ];
+        // Shown one size up: who was messaged lately and the repeaters
+        // heard directly.
+        final known = {
+          ..._messaged,
+          for (final r in connector.directRepeaters)
+            if (r.publicKey case final key? when !r.isStale()) pubKeyToHex(key),
+        };
 
         // Calculate center and zoom of all nodes (flutter_map zooms; the map
         // takes MapLibre zooms, one lower).
@@ -1405,28 +1427,33 @@ class _MapScreenState extends State<MapScreen> {
                                       size: 34,
                                     ),
                             ),
-                          ..._buildGuessedMarkers([
-                            for (final guess in guessedLocations)
-                              if (!memberKeys.contains(
-                                guess.contact.publicKeyHex,
-                              ))
-                                guess,
-                          ]),
-                          ..._buildRadioAnswerMarkers(
-                            radioAsks,
-                            memberKeys,
-                            connector,
-                          ),
-                          ..._buildMarkers(
-                            [
-                              for (final c in contactsWithLocation)
-                                if (!memberKeys.contains(c.publicKeyHex)) c,
-                            ],
+                          ..._overlapMarkers(
+                            nodesWithLocation,
                             settings,
                             connector.pathHashByteWidth,
                           ),
-                          // The group's people above the mesh's nodes.
-                          ..._buildTripMarkers(members),
+                          ..._nodeMarkers([
+                            ..._guessedNodes([
+                              for (final guess in guessedLocations)
+                                if (!memberKeys.contains(
+                                  guess.contact.publicKeyHex,
+                                ))
+                                  guess,
+                            ], known),
+                            ..._radioAnswerNodes(
+                              radioAsks,
+                              memberKeys,
+                              connector,
+                            ),
+                            ..._contactNodes(
+                              nodesWithLocation,
+                              settings,
+                              connector.pathHashByteWidth,
+                              known,
+                            ),
+                            // The group's people above the mesh's nodes.
+                            ..._tripNodes(members),
+                          ], _markerTier ?? _tierAt(startCamera.zoom)),
                           ...sharedMarkers.map(_buildSharedMarker),
                           // The GPS's position is a blue dot while its reading
                           // changes, then grey and "Last known"; a position
@@ -1602,37 +1629,40 @@ class _MapScreenState extends State<MapScreen> {
         .toList();
   }
 
-  List<MapMarker> _buildGuessedMarkers(List<GuessedLocation> guessed) => [
-    for (final guess in guessed)
-      MapMarker(
-        id: 'guess:${guess.contact.publicKeyHex}',
-        position: guess.position.toOvm(),
-        size: const Size(35, 35),
-        label: guess.contact.name,
-        labelMinZoom: _labelMinZoom,
-        onTap: () => _isBuildingPathTrace
-            ? _addToPath(context, guess.contact, position: guess.position)
-            : _showNodeInfo(
-                context,
-                guess.contact,
-                guessedPosition: guess.position,
-              ),
-        onLongPress: () {
-          if (_isBuildingPathTrace) {
-            _showNodeInfo(
-              context,
-              guess.contact,
-              guessedPosition: guess.position,
-            );
-          }
-        },
-        child: _nodeDot(
-          _getNodeColor(guess.contact.type)
-              .withValues(alpha: guess.highConfidence ? 0.55 : 0.30),
-          Icons.not_listed_location,
-        ),
-      ),
-  ];
+  List<_Node> _guessedNodes(List<GuessedLocation> guessed, Set<String> known) =>
+      [
+        for (final guess in guessed)
+          (
+            id: 'guess:${guess.contact.publicKeyHex}',
+            at: guess.position,
+            label: guess.contact.name,
+            color: _getNodeColor(guess.contact.type)
+                .withValues(alpha: guess.highConfidence ? 0.55 : 0.30),
+            icon: Icons.not_listed_location,
+            shape: _nodeShape(guess.contact.type),
+            rank: _rankOf(guess.contact, known),
+            facts: () => [
+              guess.contact.typeLabel,
+              context.l10n.map_guessedLocation,
+            ],
+            onTap: () => _isBuildingPathTrace
+                ? _addToPath(context, guess.contact, position: guess.position)
+                : _showNodeInfo(
+                    context,
+                    guess.contact,
+                    guessedPosition: guess.position,
+                  ),
+            onLongPress: () {
+              if (_isBuildingPathTrace) {
+                _showNodeInfo(
+                  context,
+                  guess.contact,
+                  guessedPosition: guess.position,
+                );
+              }
+            },
+          ),
+      ];
 
   List<Contact> _filterContactsBySettings(
     List<Contact> contacts,
@@ -1705,7 +1735,7 @@ class _MapScreenState extends State<MapScreen> {
   /// Where people's radios said they were, when asked: apart from their
   /// advert pins, with the time it said so. A TRAX group member's answer is
   /// on their own pin.
-  List<MapMarker> _buildRadioAnswerMarkers(
+  List<_Node> _radioAnswerNodes(
     RadioAskService? asks,
     Set<String> memberKeys,
     MeshCoreConnector connector,
@@ -1716,15 +1746,21 @@ class _MapScreenState extends State<MapScreen> {
         if (ask.latest case final answer?)
           if (answer.position case final p?)
             if (!memberKeys.contains(ask.contact.publicKeyHex))
-              MapMarker(
+              (
                 id: 'ask:${ask.contact.publicKeyHex}',
-                position: LatLng(p.lat, p.lon).toOvm(),
-                size: const Size(35, 35),
+                at: LatLng(p.lat, p.lon),
                 label: context.l10n.radioAsk_mapLabel(
                   ask.contact.name,
                   DateTimeHelper.timeWithDay(context, answer.receivedAt),
                 ),
-                labelMinZoom: _labelMinZoom,
+                color: _getNodeColor(advTypeChat),
+                icon: Icons.settings_input_antenna,
+                shape: NodeShape.round,
+                rank: ask.contact.isFavorite ? _Rank.top : _Rank.known,
+                facts: () => [
+                  ask.contact.typeLabel,
+                  _formatLastSeen(answer.receivedAt),
+                ],
                 onTap: () => _los != null
                     ? _los!.tap(
                         LosPlace.point(
@@ -1739,10 +1775,7 @@ class _MapScreenState extends State<MapScreen> {
                           orElse: () => ask.contact,
                         ),
                       ),
-                child: _nodeDot(
-                  _getNodeColor(advTypeChat),
-                  Icons.settings_input_antenna,
-                ),
+                onLongPress: null,
               ),
     ];
   }
@@ -1789,16 +1822,19 @@ class _MapScreenState extends State<MapScreen> {
   /// known to be: from their TRAX location, their radio's answer or their
   /// advert, whichever is newest. Grey when that reading may be old. A tap
   /// opens their card, a long-press their node's.
-  List<MapMarker> _buildTripMarkers(List<_Member> members) => [
+  List<_Node> _tripNodes(List<_Member> members) => [
     for (final m in members)
       if (_person(context, m.contact, m.report) case final p
           when p.place != null)
-        MapMarker(
+        (
           id: 'trip:${m.prefix}',
-          position: p.place!.toOvm(),
-          size: const Size(35, 35),
+          at: p.place!,
           label: m.name,
-          labelMinZoom: _labelMinZoom,
+          color: p.old ? Colors.grey : const Color(Trax.orange),
+          icon: traxIconData(m.report?.icon),
+          shape: NodeShape.round,
+          rank: _Rank.top,
+          facts: () => [context.l10n.trax_group, _formatLastSeen(p.heard)],
           onTap: () => _los != null
               ? _los!.tap(LosPlace.point(p.place!, name: m.name))
               : _showMemberCard(m),
@@ -1806,10 +1842,6 @@ class _MapScreenState extends State<MapScreen> {
             final contact? => () => _showNodeInfo(context, contact),
             null => null,
           },
-          child: _nodeDot(
-            p.old ? Colors.grey : const Color(Trax.orange),
-            traxIconData(m.report?.icon),
-          ),
         ),
   ];
 
@@ -1853,12 +1885,48 @@ class _MapScreenState extends State<MapScreen> {
     ];
   }
 
-  List<MapMarker> _buildMarkers(
+  List<_Node> _contactNodes(
+    List<Contact> contacts,
+    AppSettings settings,
+    int stride,
+    Set<String> known,
+  ) {
+    if (settings.mapShowOverlaps && !_isBuildingPathTrace) return const [];
+    return [
+      for (final contact in _filterContactsBySettings(
+        contacts,
+        settings,
+        stride,
+      ))
+        (
+          id: 'node:${contact.publicKeyHex}',
+          at: LatLng(contact.latitude!, contact.longitude!),
+          label: contact.name,
+          color: _getNodeColor(contact.type),
+          icon: _getNodeIcon(contact.type),
+          shape: _nodeShape(contact.type),
+          rank: _rankOf(contact, known),
+          facts: () => [contact.typeLabel, _formatLastSeen(contact.lastSeen)],
+          onTap: () => _isBuildingPathTrace
+              ? _addToPath(context, contact)
+              : _los != null
+              ? _los!.tap(_contactPlace(contact))
+              : _showNodeInfo(context, contact),
+          onLongPress: () {
+            if (_isBuildingPathTrace) _showNodeInfo(context, contact);
+          },
+        ),
+    ];
+  }
+
+  /// The nodes whose hash starts the same as another's, in red with the
+  /// hash in their names, full size at every zoom.
+  List<MapMarker> _overlapMarkers(
     List<Contact> contacts,
     AppSettings settings,
     int stride,
   ) {
-    final overlaps = settings.mapShowOverlaps && !_isBuildingPathTrace;
+    if (!settings.mapShowOverlaps || _isBuildingPathTrace) return const [];
     return [
       for (final contact in _filterContactsBySettings(
         contacts,
@@ -1869,24 +1937,167 @@ class _MapScreenState extends State<MapScreen> {
           id: 'node:${contact.publicKeyHex}',
           position: LatLng(contact.latitude!, contact.longitude!).toOvm(),
           size: const Size(35, 35),
-          label: overlaps
-              ? '${contact.hashPrefixWithStride(stride)}:${contact.name}'
-              : contact.name,
+          label: '${contact.hashPrefixWithStride(stride)}:${contact.name}',
           labelMinZoom: _labelMinZoom,
-          onTap: () => _isBuildingPathTrace
-              ? _addToPath(context, contact)
-              : _los != null
+          onTap: () => _los != null
               ? _los!.tap(_contactPlace(contact))
               : _showNodeInfo(context, contact),
-          onLongPress: () {
-            if (_isBuildingPathTrace) _showNodeInfo(context, contact);
+          onLongPress: () {},
+          child: _nodeDot(Colors.red, _getNodeIcon(contact.type)),
+        ),
+    ];
+  }
+
+  /// Node markers' sizes, by [_tierAt]: a dot, a small badge, a full one.
+  static const _markerSizes = [NodeMarker.dotSize, 22.0, 35.0];
+
+  /// How long a message makes its sender or receiver [_Rank.known].
+  static const _messagedWithin = Duration(days: 7);
+
+  /// The node markers' size step at a zoom (see [_markerSizes]).
+  static int _tierAt(double zoom) => zoom < 9
+      ? 0
+      : zoom < 12
+      ? 1
+      : 2;
+
+  /// A finger's width at least, whatever the size drawn.
+  static double _hitSize(int tier) => max(_markerSizes[tier] + 4, 28);
+
+  _Rank _rankOf(Contact contact, Set<String> known) => contact.isFavorite
+      ? _Rank.top
+      : known.contains(contact.publicKeyHex)
+      ? _Rank.known
+      : _Rank.other;
+
+  static NodeShape _nodeShape(int type) => switch (type) {
+    advTypeRepeater => NodeShape.square,
+    advTypeRoom => NodeShape.diamond,
+    advTypeSensor => NodeShape.triangle,
+    _ => NodeShape.round,
+  };
+
+  /// The nodes as markers, sized by the zoom and by how much each matters:
+  /// the TRAX group and favourites in full with their names, the
+  /// [_Rank.known] one size up. The bigger and the more important are drawn
+  /// over the rest.
+  List<MapMarker> _nodeMarkers(List<_Node> nodes, int tier) {
+    final drawn = [
+      for (final (i, n) in nodes.indexed)
+        (
+          node: n,
+          tier: switch (n.rank) {
+            _Rank.top => 2,
+            _Rank.known => min(tier + 1, 2),
+            _Rank.other => tier,
           },
-          child: _nodeDot(
-            overlaps ? Colors.red : _getNodeColor(contact.type),
-            _getNodeIcon(contact.type),
+          i: i,
+        ),
+    ];
+    drawn.sort(
+      (a, b) => a.tier != b.tier
+          ? a.tier - b.tier
+          : a.node.rank != b.node.rank
+          ? a.node.rank.index - b.node.rank.index
+          : a.i - b.i,
+    );
+    final hits = [
+      for (final d in drawn) (node: d.node, size: _hitSize(d.tier)),
+    ];
+    return [
+      for (final d in drawn)
+        MapMarker(
+          id: d.node.id,
+          position: d.node.at.toOvm(),
+          size: Size.square(_hitSize(d.tier)),
+          label: d.node.label,
+          labelMinZoom: d.node.rank == _Rank.top ? null : _labelMinZoom,
+          onTap: d.node.onTap,
+          onTapAt: (global) => _tapNodes(hits, global, d.node),
+          onLongPress: d.node.onLongPress,
+          child: NodeMarker(
+            color: d.node.color,
+            icon: d.node.icon,
+            shape: d.node.shape,
+            size: _markerSizes[d.tier],
           ),
         ),
     ];
+  }
+
+  /// A tap on a node does what that node's tap does; where the finger
+  /// covers more than one, a list asks which.
+  void _tapNodes(
+    List<({_Node node, double size})> drawn,
+    Offset global,
+    _Node tapped,
+  ) {
+    final box = _mapKey.currentContext?.findRenderObject() as RenderBox?;
+    final at = box?.globalToLocal(global);
+    final under = [
+      if (at != null)
+        for (final d in drawn.reversed)
+          if (_mapController.toScreen(d.node.at.toOvm()) case final p?)
+            if ((p.dx - at.dx).abs() <= d.size / 2 &&
+                (p.dy - at.dy).abs() <= d.size / 2)
+              d.node,
+    ];
+    if (under.length < 2) {
+      tapped.onTap();
+    } else {
+      unawaited(_showWhichOne(under));
+    }
+  }
+
+  /// The nodes under a tap, the one drawn on top first. A row does what a
+  /// tap on its node does, once the list is closed.
+  Future<void> _showWhichOne(List<_Node> nodes) async {
+    _Node? picked;
+    await _showPointSheet(
+      nodes.first.at,
+      pin: false,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  context.l10n.map_whichOne,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              for (final n in nodes)
+                ListTile(
+                  leading: SizedBox.square(
+                    dimension: 40,
+                    child: NodeMarker(
+                      color: n.color,
+                      icon: n.icon,
+                      shape: n.shape,
+                      size: 28,
+                    ),
+                  ),
+                  title: Text(
+                    n.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(n.facts().join(' · ')),
+                  onTap: () {
+                    picked = n;
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) picked?.onTap();
   }
 
   /// The round white-ringed badge every map marker uses.
@@ -2057,12 +2268,22 @@ class _MapScreenState extends State<MapScreen> {
   bool _refreshingChannelMarkers = false;
   bool _refreshAgain = false;
 
+  Future<void> _refreshMessaged(MeshCoreConnector connector) async {
+    final keys = await connector.contactsWithMessagesSince(
+      DateTime.now().subtract(_messagedWithin),
+    );
+    if (mounted && !setEquals(keys, _messaged)) {
+      setState(() => _messaged = keys);
+    }
+  }
+
   Future<void> _refreshChannelMarkers(MeshCoreConnector connector) async {
     if (_refreshingChannelMarkers) {
       _refreshAgain = true;
       return;
     }
     _refreshingChannelMarkers = true;
+    unawaited(_refreshMessaged(connector));
     try {
       final sw = Stopwatch()..start();
       final markers = <_SharedMarker>[];
@@ -5005,6 +5226,31 @@ class _ReportHeightState extends State<_ReportHeight> {
 
 /// A TRAX group member on the map, by the first 4 bytes of their key: their
 /// TRAX location, their contact or both.
+/// How much a node matters on the map, least first.
+enum _Rank {
+  other,
+
+  /// Messaged lately, or a repeater heard directly: one size up.
+  known,
+
+  /// The TRAX group and favourites: in full, with their names.
+  top,
+}
+
+/// A node as the map draws it, and what a tap on it does.
+typedef _Node = ({
+  String id,
+  LatLng at,
+  String label,
+  Color color,
+  IconData icon,
+  NodeShape shape,
+  _Rank rank,
+  List<String> Function() facts,
+  VoidCallback onTap,
+  VoidCallback? onLongPress,
+});
+
 typedef _Member = ({
   String prefix,
   String name,

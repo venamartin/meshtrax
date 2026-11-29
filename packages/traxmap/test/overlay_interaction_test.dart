@@ -123,6 +123,31 @@ void main() {
     expect(taps, isEmpty);
   });
 
+  testWidgets('onTapAt says where on the marker the tap landed', (
+    tester,
+  ) async {
+    final at = <Offset>[];
+    var plainTaps = 0;
+    await pumpMap(
+      tester,
+      overlays: [
+        MapMarker(
+          id: 'm',
+          position: _center,
+          size: const Size(40, 40),
+          onTapAt: at.add,
+          onTap: () => plainTaps++,
+        ),
+      ],
+    );
+    final point = mapCenter(tester) + const Offset(12, -9);
+    await tester.tapAt(point);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(at, [point]);
+    expect(plainTaps, 0);
+    expect(taps, isEmpty);
+  });
+
   testWidgets('non-interactive markers and plain lines let taps through', (
     tester,
   ) async {

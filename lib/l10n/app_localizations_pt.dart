@@ -3081,6 +3081,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get map_guessedLocation => 'Localização estimada';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Último Tempo de Visualização';
 
   @override
