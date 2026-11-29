@@ -2494,6 +2494,22 @@
   "settings_gpxExportShareText": "Map data exported from MeshTrax",
   "settings_gpxExportShareSubject": "MeshTrax GPX map data export",
   "snrIndicator_nearByRepeaters": "Nearby Repeaters",
+  "channelLoad_title": "Channel load at this radio",
+  "channelLoad_measuring": "Measuring, about 2 minutes...",
+  "channelLoad_figure": "{busy}% busy · {errors}% errors",
+  "@channelLoad_figure": {
+    "placeholders": {
+      "busy": {"type": "int"},
+      "errors": {"type": "int"}
+    }
+  },
+  "channelLoad_minutes": "{minutes} min",
+  "@channelLoad_minutes": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "channelLoad_hour": "1 hour",
   "snrIndicator_lastSeen": "Last seen",
   "contactsSettings_title": "Contacts settings",
   "contactsSettings_autoAddTitle": "Automatic Discovery",

@@ -11,6 +11,7 @@ import '../helpers/region_helper.dart';
 import '../helpers/repeater_identity.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
+import '../models/channel_load.dart';
 import '../models/contact.dart';
 import '../services/app_settings_service.dart';
 import '../services/region_service.dart';
@@ -111,6 +112,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         // Only rows that were there to be asked can have not answered.
         _status(context, answered.length,
             others.where(connector.wasAskedByLatestDiscover).length),
+        ..._channelLoad(context, small),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -169,6 +171,58 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         line(null, '↑ how it heard you · ↓ how you heard it · SNR in dB'),
       ],
     );
+  }
+
+  /// The channel as this radio hears it, not any one repeater: 5 minutes,
+  /// and the hour once it covers more than those. Until a window has
+  /// filled, its label is the time it really covers.
+  List<Widget> _channelLoad(BuildContext context, TextStyle? small) {
+    final l10n = context.l10n;
+    const short = Duration(minutes: 5);
+    const long = Duration(hours: 1);
+    final now = connector.channelLoad.over(short);
+    final hour = connector.channelLoad.over(long);
+    if (hour == null &&
+        !(connector.isConnected && connector.supportsCompanionRadioStats)) {
+      return const [];
+    }
+
+    Widget line(ChannelLoadFigure f, Duration window) {
+      final busy = (f.busy * 100).round();
+      final full = f.covered.inSeconds >= window.inSeconds * 0.9;
+      final label = full && window == long
+          ? l10n.channelLoad_hour
+          : l10n.channelLoad_minutes(
+              full ? window.inMinutes : (f.covered.inSeconds / 60).round(),
+            );
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.channelLoad_figure(busy, (f.errors * 100).round()),
+              style: TextStyle(
+                color: busy >= 40
+                    ? Colors.red
+                    : busy >= 25
+                        ? Colors.orange
+                        : null,
+              ),
+            ),
+          ),
+          Text(label, style: small),
+        ],
+      );
+    }
+
+    return [
+      const Divider(height: 24),
+      Text(l10n.channelLoad_title, style: small),
+      const SizedBox(height: 2),
+      if (hour == null) Text(l10n.channelLoad_measuring),
+      if (now != null) line(now, short),
+      if (hour != null && (now == null || hour.covered > now.covered))
+        line(hour, long),
+    ];
   }
 
   Widget _status(BuildContext context, int answered, int others) {

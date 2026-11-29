@@ -8236,6 +8236,36 @@ abstract class AppLocalizations {
   /// **'Nearby Repeaters'**
   String get snrIndicator_nearByRepeaters;
 
+  /// No description provided for @channelLoad_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel load at this radio'**
+  String get channelLoad_title;
+
+  /// No description provided for @channelLoad_measuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring, about 2 minutes...'**
+  String get channelLoad_measuring;
+
+  /// No description provided for @channelLoad_figure.
+  ///
+  /// In en, this message translates to:
+  /// **'{busy}% busy · {errors}% errors'**
+  String channelLoad_figure(int busy, int errors);
+
+  /// No description provided for @channelLoad_minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String channelLoad_minutes(int minutes);
+
+  /// No description provided for @channelLoad_hour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get channelLoad_hour;
+
   /// No description provided for @snrIndicator_lastSeen.
   ///
   /// In en, this message translates to:
