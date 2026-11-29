@@ -37,10 +37,14 @@ class MapFocusMember extends MapFocus {
   const MapFocusMember(this.prefix, this.place);
 }
 
-/// A path trace along [way], sent at once and shown in the Map's trace
-/// sheet: the Trace of Pathfinder, the Ping of the repeaters list.
+/// A path trace along [way], shown in the Map's trace sheet: sent at once,
+/// or the [answer] Pathfinder got for it already.
 class MapFocusTrace extends MapFocus {
   final PathTraceWay way;
 
-  const MapFocusTrace(this.way);
+  /// The answer it had already, on the screen that asks: shown as it is,
+  /// and nothing is sent.
+  final PathTraceAnswer? answer;
+
+  const MapFocusTrace(this.way, {this.answer});
 }

@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:file_selector/file_selector.dart';
@@ -27,6 +27,7 @@ import '../widgets/routing_dialog.dart';
 import 'path_graph_diagnostics_screen.dart';
 import '../models/map_focus.dart';
 import '../services/path_trace_run.dart';
+import '../widgets/path_trace_inline.dart';
 import 'map_screen.dart';
 
 /// Why Pathfinder has no route, in plain words. [back]: the way back from
@@ -1320,25 +1321,19 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
     final width = graph.hashWidthBytes;
     final connector = context.read<MeshCoreConnector>();
     final out = graph.findPathToRepeater(hash);
-    // In the Map's trace sheet (owner, 2026-11-29: "All these need to go
-    // to the new one we just built").
-    void open(Uint8List path, {int? outHops}) => MapScreen.show(
-          context,
-          MapFocusTrace(PathTraceWay(path, width, outHops: outHops)),
-        );
-    final Widget button;
-    final String note;
+    final Widget icon;
+    final String label, note;
+    final FutureOr<PathTraceWay?> Function() wayOf;
     if (out is RouteResult) {
       final back = graph.findReturnPathFromRepeater(hash);
       final backBytes = back is RouteResult ? back.pathBytes : null;
-      button = OutlinedButton.icon(
-        onPressed: () => open(
-          PathHelper.outAndBackPath(out.pathBytes, backBytes, stride: width),
-          outHops: out.pathBytes.length ~/ width,
-        ),
-        icon: const Icon(Icons.radar),
-        label: const Text('Trace'),
-      );
+      icon = const Icon(Icons.radar);
+      label = 'Trace';
+      wayOf = () => PathTraceWay(
+            PathHelper.outAndBackPath(out.pathBytes, backBytes, stride: width),
+            width,
+            outHops: out.pathBytes.length ~/ width,
+          );
       note = backBytes == null
           ? "Trace goes out on Pathfinder's best route "
               '${_fmtPath(out.pathBytes, width)} and back the same way '
@@ -1348,28 +1343,33 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
               '${_fmtPath(out.pathBytes, width)} and back on its best '
               'route back ${_fmtPath(backBytes, width)}.';
     } else {
-      button = OutlinedButton.icon(
-        onPressed: () async {
-          final typed = await PathSelectionDialog.show(
-            context,
-            availableContacts: connector.allContacts,
-            initialPath: hash,
-            pathHashByteWidth: width,
-          );
-          if (typed == null || typed.isEmpty || !mounted) return;
-          open(typed);
-        },
-        icon: const Icon(Icons.edit_road),
-        label: const Text('Trace a path I type'),
-      );
+      icon = const Icon(Icons.edit_road);
+      label = 'Trace a path I type';
+      wayOf = () async {
+        final typed = await PathSelectionDialog.show(
+          context,
+          availableContacts: connector.allContacts,
+          initialPath: hash,
+          pathHashByteWidth: width,
+        );
+        return typed == null || typed.isEmpty
+            ? null
+            : PathTraceWay(typed, width);
+      };
       note = 'Pathfinder has no route to $hash'
           '${out is FloodResult ? " (${floodReasonText(out.reason)})" : ""}. '
           'Type the whole way, out and back, and it is traced as typed.';
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        button,
+    // The answer shows here, under the button (owner, 2026-11-29: "In
+    // Pathfinder, with Show on map").
+    return PathTraceInline(
+      key: ValueKey('trace:$hash'),
+      connector: connector,
+      icon: icon,
+      label: label,
+      wayOf: wayOf,
+      onShowOnMap: _showTraceOnMap,
+      notes: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(note, style: Theme.of(context).textTheme.bodySmall),
@@ -1377,6 +1377,10 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       ],
     );
   }
+
+  /// The Map's trace sheet with an answer got here: nothing is sent again.
+  void _showTraceOnMap(PathTraceAnswer answer) =>
+      MapScreen.show(context, MapFocusTrace(answer.way, answer: answer));
 
   Widget _probeButtons(
       PathGraph graph, Contact contact, PathLabAdapter? adapter) {
@@ -1406,32 +1410,30 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
           '${_fmtPath(out.pathBytes, width)} and back on its best route back '
           '${_fmtPath(backBytes, width)}.';
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(spacing: 8, children: [
-          OutlinedButton.icon(
-            onPressed: adapter?.pendingDiscoveryPubkey == null
-                ? () => _discover(contact)
-                : null,
-            icon: const Icon(Icons.travel_explore),
-            label: const Text('Discover'),
-          ),
-          if (out is RouteResult && turn != null)
-            OutlinedButton.icon(
-              onPressed: () => MapScreen.show(
-                context,
-                MapFocusTrace(PathTraceWay(
-                  PathHelper.outAndBackPath(out.pathBytes, backBytes,
-                      stride: width),
-                  width,
-                  outHops: out.pathBytes.length ~/ width,
-                )),
-              ),
-              icon: const Icon(Icons.radar),
-              label: const Text('Trace'),
-            ),
-        ]),
+    return PathTraceInline(
+      key: ValueKey('trace:${contact.publicKeyHex}'),
+      connector: context.read<MeshCoreConnector>(),
+      icon: const Icon(Icons.radar),
+      label: 'Trace',
+      wayOf: out is RouteResult && turn != null
+          ? () => PathTraceWay(
+                PathHelper.outAndBackPath(out.pathBytes, backBytes,
+                    stride: width),
+                width,
+                outHops: out.pathBytes.length ~/ width,
+              )
+          : null,
+      onShowOnMap: _showTraceOnMap,
+      before: [
+        OutlinedButton.icon(
+          onPressed: adapter?.pendingDiscoveryPubkey == null
+              ? () => _discover(contact)
+              : null,
+          icon: const Icon(Icons.travel_explore),
+          label: const Text('Discover'),
+        ),
+      ],
+      notes: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(note, style: Theme.of(context).textTheme.bodySmall),

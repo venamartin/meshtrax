@@ -468,10 +468,15 @@ class _MapScreenState extends State<MapScreen> {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
     if (_trace != null) _closeTrace();
-    if (focus case MapFocusTrace(:final way)) {
+    if (focus case MapFocusTrace(:final way, :final answer)) {
       // The pin and what the map follows stay as they are.
       _startPath();
-      _sendTrace([way, way, way]);
+      if (answer == null) {
+        _sendTrace([way, way, way]);
+      } else {
+        _traceWays = [way, way, way];
+        setState(() => _traceRun = PathTraceRun.answered(answer));
+      }
       _fitTrace();
       return;
     }

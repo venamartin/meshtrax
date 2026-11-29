@@ -2669,6 +2669,43 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('an answer got in Pathfinder is shown on the map as it is: '
+      'nothing is sent again', (tester) async {
+    final connector = _RadioConnector(
+      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+    );
+    final way = PathTraceWay(Uint8List.fromList(const [0x01]), 1);
+    await pumpMap(
+      tester,
+      connector,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          way,
+          answer: PathTraceAnswer(
+            way: way,
+            hops: const ['01'],
+            width: 1,
+            levels: const [6, -3],
+            tryNumber: 2,
+            took: const Duration(milliseconds: 1500),
+            late: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(connector.traces, isEmpty);
+    expect(find.text('Reached'), findsOneWidget);
+    expect(find.text('1.5 s · try 2'), findsOneWidget);
+    expect(find.text('+6 dB'), findsOneWidget);
+
+    await tester.tap(find.text('Trace again'));
+    await tester.pump();
+    expect(connector.traces.single.sublist(10), [0x01]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // Review of the first version, 2026-11-29: a room server was put on the
   // map for a trace and a tap on it did nothing. One with forwarding on
   // passes a trace (simple_room_server MyMesh.cpp:299-300).

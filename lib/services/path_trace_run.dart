@@ -115,6 +115,25 @@ class PathTraceRun extends ChangeNotifier {
     _next();
   }
 
+  /// A trace answered on another screen, to show as it is: nothing is sent
+  /// and nothing listened for.
+  PathTraceRun.answered(PathTraceAnswer answer)
+      : send = _sendNothing,
+        ways = [answer.way],
+        onTag = null,
+        lateFor = Duration.zero,
+        unansweredSendWait = Duration.zero,
+        refusalGrace = Duration.zero,
+        clock = DateTime.now,
+        _random = Random(),
+        _tryNumber = answer.tryNumber,
+        _answer = answer,
+        _state = PathTraceRunState.reached {
+    _frames = const Stream<Uint8List>.empty().listen(null);
+  }
+
+  static void _sendNothing(Uint8List frame) {}
+
   /// Hands a frame to the radio. It may fail later (not connected).
   final FutureOr<void> Function(Uint8List frame) send;
 

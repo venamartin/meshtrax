@@ -4560,6 +4560,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pathTrace_notSent => 'Not sent';
 
   @override
+  String get pathTrace_showOnMap => 'Show on map';
+
+  @override
   String get repeaterPing_pinging => 'Pinging…';
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -36,6 +37,24 @@ class _Connector extends MeshCoreConnector {
 
   @override
   List<Contact> get allContacts => list;
+
+  final frames = StreamController<Uint8List>.broadcast(sync: true);
+  final sent = <Uint8List>[];
+
+  @override
+  Stream<Uint8List> get receivedFrames => frames.stream;
+
+  @override
+  set pendingTraceTag(int? tag) {} // the real one starts a timer
+
+  @override
+  Future<void> sendFrame(
+    Uint8List data, {
+    String? channelSendQueueId,
+    bool expectsGenericAck = false,
+  }) async {
+    sent.add(data);
+  }
 }
 
 Contact _contact(int first, String name, int type) => Contact(
@@ -121,6 +140,47 @@ void main() {
     expect(find.textContaining('no contact record'), findsOneWidget,
         reason: 'known only as a hop, and traced all the same');
     expect(find.text('Trace a path I type'), findsNothing);
+    await stop(tester);
+  });
+
+  // Owner, 2026-11-29: "In Pathfinder, with Show on map". The answer shows
+  // under the button; no other screen opens.
+  testWidgets('Trace answers in Pathfinder itself, and offers the map', (
+    tester,
+  ) async {
+    await pump(tester, '1000');
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Trace'));
+    await tester.pump();
+    final frame = connector.sent.single;
+    expect(frame[0], cmdSendTracePath);
+    final path = frame.sublist(10);
+    expect(path.sublist(0, 2), [0x10, 0x00]);
+    expect(find.text('Tracing…'), findsOneWidget);
+    expect(find.byType(PathGraphScreen), findsOneWidget);
+    expect(find.text('Show on map'), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Trace'))
+          .onPressed,
+      isNull,
+      reason: 'one trace at a time',
+    );
+
+    connector.frames.add(Uint8List.fromList([
+      pushCodeTraceData,
+      0,
+      path.length,
+      1,
+      ...frame.sublist(1, 5),
+      0, 0, 0, 0,
+      ...path,
+      ...List.filled(path.length ~/ 2 + 1, 24),
+    ]));
+    await tester.pump();
+    expect(find.textContaining('Reached'), findsOneWidget);
+    expect(find.text('+6 dB'), findsWidgets);
+    expect(find.text('Show on map'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
     await stop(tester);
   });
 
