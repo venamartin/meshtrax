@@ -7834,6 +7834,18 @@ abstract class AppLocalizations {
   /// **'Not sent'**
   String get pathTrace_notSent;
 
+  /// No description provided for @repeaterPing_pinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinging…'**
+  String get repeaterPing_pinging;
+
+  /// No description provided for @repeaterPing_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping again'**
+  String get repeaterPing_again;
+
   /// No description provided for @pathTrace_notSentWidth.
   ///
   /// In en, this message translates to:

@@ -2381,6 +2381,8 @@
   "pathTrace_levelVeryWeak": "Poor",
   "pathTrace_waiting": "Sent. Waiting for it to come back.",
   "pathTrace_notSent": "Not sent",
+  "repeaterPing_pinging": "Pinging…",
+  "repeaterPing_again": "Ping again",
   "pathTrace_notSentWidth": "A trace needs 1-byte or 2-byte repeater codes. This way is written in {width}-byte codes.",
   "@pathTrace_notSentWidth": {"placeholders": {"width": {"type": "int"}}},
   "pathTrace_notSentRefused": "The radio did not take the trace.",

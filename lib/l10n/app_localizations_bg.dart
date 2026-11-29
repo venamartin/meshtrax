@@ -4642,6 +4642,12 @@ class AppLocalizationsBg extends AppLocalizations {
   String get pathTrace_notSent => 'Not sent';
 
   @override
+  String get repeaterPing_pinging => 'Pinging…';
+
+  @override
+  String get repeaterPing_again => 'Ping again';
+
+  @override
   String pathTrace_notSentWidth(int width) {
     return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
   }
