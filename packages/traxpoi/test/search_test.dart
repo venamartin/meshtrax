@@ -102,6 +102,7 @@ File buildAddresses(Directory dir) {
     (5, 'Cider Lane', 'Telluride', '81435'),
     (6, 'Elm Close', 'Ashford', 'TN23 9ZZ'),
     (7, 'Elm Close', 'Bath', 'BA1 2ZZ'),
+    (8, 'High Road', 'London', 'SW12 9ZZ'),
   ]) {
     db.execute('INSERT INTO street VALUES (?, ?, ?, ?, ?)', [
       id,
@@ -132,6 +133,12 @@ File buildAddresses(Directory dir) {
   db.execute('INSERT INTO address VALUES (7, 7, ?, NULL, 51.3800, -2.3600)', [
     '10',
   ]);
+  for (final (id, number) in [(8, '137-139'), (9, '2-8'), (10, '20')]) {
+    db.execute('INSERT INTO address VALUES (?, 8, ?, NULL, 51.4500, -0.1500)', [
+      id,
+      number,
+    ]);
+  }
   db.execute("INSERT INTO street_search (street_search) VALUES ('rebuild')");
   db.execute('PRAGMA user_version = 1');
   db.close();
@@ -258,8 +265,24 @@ void main() {
       expect(await first('10 elm close ba1'), bath);
       expect(await first('10 Elm Close TN23 9ZZ'), ashford);
       expect(await first('10 Elm Close Ashford'), ashford);
+      // Typed without its space, as a phone keyboard often leaves it.
+      expect(await first('10 elm close ba12zz'), bath);
+      expect(await first('10 Elm Close TN239ZZ'), ashford);
     },
   );
+
+  test('addresses: a house numbered as a range is found by each number on '
+      'its side of the street', () async {
+    Future<List<String>> names(String q) async => [
+      for (final r in await region.searchAddresses(q)) r.name,
+    ];
+    expect(await names('137 High Rd London'), ['137-139 High Road']);
+    expect(await names('139 High Road SW12 9ZZ'), ['137-139 High Road']);
+    expect(await names('138 High Road London'), isEmpty);
+    expect(await names('4 High Road London'), ['2-8 High Road']);
+    expect(await names('20 High Road London'), ['20 High Road']);
+    expect(await names('141 High Road London'), isEmpty);
+  });
 
   test('each result with the town it is in or next to; a town people know '
       'beats a closer hamlet', () async {

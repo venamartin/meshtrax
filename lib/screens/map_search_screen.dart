@@ -32,7 +32,7 @@ class MapSearchScreen extends StatefulWidget {
   final GeoPoint? near;
   final UnitSystem units;
 
-  /// The state a region's file covers ([PoiService.areaOf]).
+  /// The area a region's file covers ([PoiService.areaOf]).
   final String? Function(PoiRegion region)? areaOf;
 
   /// Text to search for straight away.
@@ -222,9 +222,11 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
   }
 
   /// Where [r] is: its town and state ("Ouray, Colorado"), with an
-  /// address's ZIP or postcode after them.
+  /// address's ZIP or postcode after them. An area named as its town
+  /// ("Bristol") is said once.
   String? _where(SearchResult r, PoiRegion region) {
-    final place = [?r.town, ?widget.areaOf?.call(region)].join(', ');
+    final area = widget.areaOf?.call(region);
+    final place = [?r.town, if (area != r.town) ?area].join(', ');
     final where = [if (place.isNotEmpty) place, ?r.postcode].join(' ');
     return where.isEmpty ? null : where;
   }

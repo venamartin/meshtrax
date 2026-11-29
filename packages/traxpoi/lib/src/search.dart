@@ -135,6 +135,18 @@ double addressMatch(List<String> query, String street, List<String> place) {
   return 0;
 }
 
+/// Whether a house number written as a range ("137-139") takes in
+/// [number]. When both ends are odd or both even, it is one side of the
+/// street and takes in only that side's numbers.
+bool numberInRange(String range, String number) {
+  final m = RegExp(r'^(\d+)\s*-\s*(\d+)$').firstMatch(range.trim());
+  final n = int.tryParse(number);
+  if (m == null || n == null) return false;
+  final from = int.parse(m[1]!), to = int.parse(m[2]!);
+  if (n < from || n > to) return false;
+  return from.isOdd != to.isOdd || n.isOdd == from.isOdd;
+}
+
 /// What offering the street of an address query costs in rank, for when
 /// its house number isn't in the addresses: an exact address still comes
 /// first, a same-numbered house on a look-alike street elsewhere after it.

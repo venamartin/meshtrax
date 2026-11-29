@@ -1125,7 +1125,7 @@ abstract class _$AddressesDatabase extends GeneratedDatabase {
 
   Selectable<AddressData> addressesOn(int streetId, String number) {
     return customSelect(
-      'SELECT * FROM address WHERE street_id = ?1 AND number = ?2 COLLATE NOCASE',
+      'SELECT * FROM address WHERE street_id = ?1 AND(number = ?2 COLLATE NOCASE OR number LIKE \'%-%\')',
       variables: [Variable<int>(streetId), Variable<String>(number)],
       readsFrom: {this.address},
     ).asyncMap(this.address.mapFromRow);

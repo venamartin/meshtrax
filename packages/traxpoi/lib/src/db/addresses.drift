@@ -8,5 +8,8 @@ streetCandidates: SELECT st.id, st.name, st.norm, st.city, st.zip
   ORDER BY s.rank
   LIMIT :limit;
 
+-- The houses numbered :number on a street, and the street's ranges
+-- ("137-139"), which the app checks for :number itself.
 addressesOn: SELECT * FROM address
-  WHERE street_id = :streetId AND number = :number COLLATE NOCASE;
+  WHERE street_id = :streetId
+    AND (number = :number COLLATE NOCASE OR number LIKE '%-%');

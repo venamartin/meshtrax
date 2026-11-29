@@ -58,18 +58,32 @@ class PoiService extends ChangeNotifier {
 
   PoiRegion? regionFor(String path) => _open[path];
 
-  /// The state (or other area under a country) [region]'s file covers, by
-  /// its catalogue name: California for NorCal's.
+  /// The area [region]'s file covers, by its catalogue name, for after a
+  /// result's town: a state (California for NorCal's), an English county,
+  /// Scotland or Wales.
   String? areaOf(PoiRegion region) {
     final path = _open.entries
         .where((e) => identical(e.value, region))
         .firstOrNull
         ?.key;
     if (path == null) return null;
-    final parts = path.split('/');
-    final area = parts.length > 3 ? parts.take(3).join('/') : path;
+    final area = areaPath(path);
+    if (area == null) return null;
     final index = maps.regions;
     return index?[area]?.name ?? index?[path]?.name;
+  }
+
+  /// The region that names [path]'s area: a state split in parts by the
+  /// state, an English county by itself. None for the file that covers
+  /// Ireland and Northern Ireland, two countries.
+  @visibleForTesting
+  static String? areaPath(String path) {
+    if (path == 'europe/ireland-and-northern-ireland') return null;
+    final parts = path.split('/');
+    return parts.length > 3 &&
+            !path.startsWith('europe/united-kingdom/england/')
+        ? parts.take(3).join('/')
+        : path;
   }
 
   PoiFile? fileFor(String region, PoiDownload which) {

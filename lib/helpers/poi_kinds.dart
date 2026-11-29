@@ -228,7 +228,7 @@ const _kindWords = <String, List<String>>{
   'emergency=phone': ['call box'],
   'amenity=fuel': ['gas station', 'gas', 'petrol', 'gasoline'],
   'highway=rest_area': ['rest stop'],
-  'highway=services': ['truck stop'],
+  'highway=services': ['travel center', 'truck stop'],
   'tourism=museum': [],
   'boundary=protected_area': [
     'park',
