@@ -8851,6 +8851,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'Semmit sem ismétel: se régiót, se régió nélküli üzenetet';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

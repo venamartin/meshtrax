@@ -14843,6 +14843,12 @@ abstract class AppLocalizations {
   /// **'Repeats nothing: no regions, and not messages with no region'**
   String get nearbyRegions_nothing;
 
+  /// No description provided for @nearbyRegions_old.
+  ///
+  /// In en, this message translates to:
+  /// **'{line} · {ago} ago'**
+  String nearbyRegions_old(String line, String ago);
+
   /// No description provided for @channelRegion_carriers.
   ///
   /// In en, this message translates to:

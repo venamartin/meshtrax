@@ -8886,6 +8886,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ничего не повторяет: ни регионов, ни сообщений без региона';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

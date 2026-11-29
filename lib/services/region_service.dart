@@ -17,9 +17,10 @@ class RegionService extends ChangeNotifier {
   /// (the backup takes 'regions_' keys only).
   static const String _reportsKey = 'nearby_repeater_regions';
 
-  /// A repeater's answer counts this long; it is asked again after a day.
+  /// A repeater's answer counts this long; a Discover the user starts asks
+  /// it again after an hour.
   static const Duration reportFresh = Duration(days: 7);
-  static const Duration askEvery = Duration(days: 1);
+  static const Duration askEvery = Duration(hours: 1);
 
   List<String> _regions = [];
   final Map<String, String> _channelRegions = {};
@@ -52,7 +53,12 @@ class RegionService extends ChangeNotifier {
       final saved = jsonDecode(prefs.getString(_reportsKey) ?? '{}') as Map;
       for (final MapEntry(:key, :value) in saved.entries) {
         _reports[key as String] = (
-          names: [for (final n in (value as Map)['names'] as List) n as String],
+          // Answers saved by earlier versions can end in the reply's zero
+          // padding.
+          names: [
+            for (final n in (value as Map)['names'] as List)
+              (n as String).split('\u0000').first.trim(),
+          ]..removeWhere((n) => n.isEmpty),
           at: DateTime.fromMillisecondsSinceEpoch(value['at'] as int),
         );
       }

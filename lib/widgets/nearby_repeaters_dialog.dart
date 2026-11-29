@@ -354,20 +354,26 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
     );
   }
 
-  /// Every contact a shared code could be, nearest first. Display only,
-  /// like the guess: none of them is logged into from here.
   /// What [repeater] said it carries, once it answered a regions question
-  /// (asked after a Discover the user started). The dialog redraws every
-  /// second, so a late answer shows up.
+  /// (asked after a Discover the user started), with its age once a new
+  /// Discover would ask again. The dialog redraws every second, so a late
+  /// answer shows up.
   String? _regionsLine(BuildContext context, DirectRepeater repeater) {
     final key = repeater.publicKey;
     if (key == null) return null;
     final report = context.read<RegionService?>()?.reportOf(pubKeyToHex(key));
     if (report == null) return null;
+    final line = _regionsText(context, report.names);
+    return DateTime.now().difference(report.at) < RegionService.askEvery
+        ? line
+        : context.l10n.nearbyRegions_old(line, formatAgo(report.at));
+  }
+
+  String _regionsText(BuildContext context, List<String> said) {
     final l10n = context.l10n;
-    final plain = report.names.contains(RegionHelper.everywhere);
+    final plain = said.contains(RegionHelper.everywhere);
     final names = [
-      for (final n in report.names)
+      for (final n in said)
         if (n != RegionHelper.everywhere) n,
     ].join(', ');
     if (names.isEmpty) {
@@ -378,6 +384,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         : l10n.nearbyRegions_only(names);
   }
 
+  /// Every contact a shared code could be, nearest first. Display only,
+  /// like the guess: none of them is logged into from here.
   Widget _candidates(
     BuildContext context,
     List<Contact> candidates,
