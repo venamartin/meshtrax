@@ -20,15 +20,16 @@ class MapStorageNotice extends StatelessWidget {
       listenable: storage,
       builder: (context, _) {
         final l10n = context.l10n;
-        final out = storage.missing || storage.cardOut;
-        final text = storage.missing
+        final back = storage.cardBack;
+        final text = back
+            ? l10n.offlineMaps_cardBack
+            : storage.missing
             ? l10n.offlineMaps_cardOut
             : storage.cardOut
             ? l10n.offlineMaps_cardTakenOut
-            : storage.cardBack
-            ? l10n.offlineMaps_cardBack
             : null;
         if (text == null) return const SizedBox.shrink();
+        final out = !back;
         final tile = ListTile(
           leading: Icon(
             out ? Icons.sd_card_alert : Icons.sd_card,

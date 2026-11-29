@@ -185,6 +185,31 @@ void main() {
       storage.dispose();
     });
 
+    test('out since the start, the card coming back says so', () async {
+      phoneFiles();
+      await (await open()).follow();
+      await (await open()).follow();
+      var cardIn = false;
+      final storage = await MapStorage.open(
+        support: support,
+        documents: documents,
+        cache: cache,
+        cardFolder: () async => cardIn ? card : null,
+        freeBytes: (_) async => null,
+        downloadsBusy: () async => false,
+      );
+      expect(storage.missing, isTrue);
+      storage.watchCard();
+      cardIn = true;
+      await storage.recheckCard();
+      expect(storage.cardBack, isTrue);
+      expect(storage.mapsUnavailable, isTrue, reason: 'until a reopen');
+      cardIn = false;
+      await storage.recheckCard();
+      expect(storage.cardBack, isFalse);
+      storage.dispose();
+    });
+
     test('a download running at the next start: the move waits', () async {
       phoneFiles();
       await (await open()).follow();

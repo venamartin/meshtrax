@@ -241,7 +241,7 @@ class MapStorage extends ChangeNotifier {
   /// came or went, and each return to the app, check it again.
   /// [onChange] runs when the card holding the maps goes out or comes back.
   void watchCard({VoidCallback? onChange}) {
-    if (at == phone || missing) return;
+    if (at == phone) return;
     _onCardChange = onChange;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'cardChanged') await recheckCard();
@@ -256,7 +256,7 @@ class MapStorage extends ChangeNotifier {
 
   /// Checks whether the card holding this run's maps is still in.
   Future<void> recheckCard() async {
-    if (at == phone || missing) return;
+    if (at == phone) return;
     final String? now;
     try {
       now = await _findCard();
@@ -264,9 +264,20 @@ class MapStorage extends ChangeNotifier {
       return;
     }
     final out = now != at;
+    if (missing) {
+      // Out since the start: back in, a reopen reads its maps.
+      if (_cardBack == !out) return;
+      _cardBack = !out;
+      appLogger.info(
+        out ? 'The SD card went out again' : 'The SD card came back',
+        tag: 'Maps',
+      );
+      notifyListeners();
+      return;
+    }
     if (out == _cardOut) return;
     _cardOut = out;
-    if (!out) _cardBack = true;
+    _cardBack = !out;
     appLogger.info(
       out ? 'The SD card with the maps went out' : 'The SD card came back',
       tag: 'Maps',
