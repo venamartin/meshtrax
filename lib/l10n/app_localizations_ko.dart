@@ -7965,6 +7965,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get map_copyPosition => '위치 복사';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => '공원';
 
   @override
@@ -8204,6 +8207,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String los_reachFrom(String name) {
     return '$name의 전파 도달 범위';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => '양호';

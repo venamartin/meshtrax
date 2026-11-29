@@ -7814,6 +7814,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_copyPosition => '复制坐标';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => '公园';
 
   @override
@@ -8048,6 +8051,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String los_reachFrom(String name) {
     return '$name 的信号覆盖范围';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => '无遮挡';
