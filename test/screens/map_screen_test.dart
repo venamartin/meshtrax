@@ -44,6 +44,7 @@ import 'package:meshtrax/widgets/map_layers_sheet.dart';
 import 'package:meshtrax/widgets/node_marker.dart';
 import 'package:meshtrax/widgets/path_trace_sheet.dart';
 import 'package:meshtrax/widgets/repeater_ping_dialog.dart';
+import 'package:meshtrax/widgets/trace_level_chip.dart';
 import 'package:meshtrax/widgets/quick_switch_bar.dart';
 import 'package:meshtrax/widgets/room_login_dialog.dart';
 import 'package:meshtrax/widgets/route_sheet.dart';
@@ -3115,6 +3116,45 @@ void main() {
       overlay<MapLine>(tester, 'path-trace').points,
       contains(const LatLng(41.79, -71.4)),
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Owner, 2026-11-29: "add the signal strength on the map on the lines
+  // between the repeaters. If visible and the zoom is correct".
+  testWidgets('an answered trace shows how well each link was heard on '
+      'the map, where it fits', (tester) async {
+    final way = PathTraceWay(Uint8List.fromList(const [0x01]), 1);
+    await pumpMap(
+      tester,
+      _RadioConnector(
+        nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+      )..self = const ll.LatLng(41.8, -71.7),
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceAnswer(
+            way: way,
+            hops: const ['01'],
+            width: 1,
+            levels: const [6, -3],
+            tryNumber: 1,
+            took: const Duration(milliseconds: 900),
+            late: false,
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final chips = overlays(tester)
+        .whereType<MapMarker>()
+        .where((m) => m.id.startsWith('trace-level:'))
+        .toList();
+    expect([for (final c in chips) c.id], ['trace-level:0', 'trace-level:1']);
+    expect([
+      for (final c in chips) (c.child! as TraceLevelChip).level,
+    ], [6, -3]);
     await tester.pumpWidget(const SizedBox());
   });
 
