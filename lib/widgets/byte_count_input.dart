@@ -177,22 +177,29 @@ class _FitLimitingFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (newValue.text.length <= oldValue.text.length ||
-        fits(newValue.text)) {
-      return newValue;
-    }
+    if (fits(newValue.text)) return newValue;
     // The word being composed is left alone and cut once it ends: a text
     // rewritten under an Android keyboard's composing region flashes,
     // doubles or throws the cursor (#115).
     if (newValue.composing.isValid) return newValue;
+    // What stood before the word just composed, when one was: whether the
+    // text was past the room already is asked of that, not of the word.
+    final composed = oldValue.composing;
+    final before = composed.isValid && composed.end <= oldValue.text.length
+        ? oldValue.text.replaceRange(composed.start, composed.end, '')
+        : oldValue.text;
     // The text was already too long for this way of sending (the way
     // changed with it typed): it goes as a standard message, so that is
-    // its limit. Refusing every further letter froze the box. Not when
-    // it was only the word just composed that took it past: that is cut.
-    if (!oldValue.composing.isValid && !fits(oldValue.text)) {
-      return standard.formatEditUpdate(oldValue, newValue);
+    // its limit. Refusing every further letter froze the box.
+    if (!fits(before)) return standard.formatEditUpdate(oldValue, newValue);
+    // Made no longer and still too long, with no word just composed: the
+    // user is cutting it down.
+    if (!composed.isValid &&
+        newValue.text.length <= oldValue.text.length) {
+      return newValue;
     }
-    // A paste too long: as much of it as fits, cut from the end.
+    // A paste too long, or a word composed past the room and now ended:
+    // as much as fits, cut from the end.
     final runes = newValue.text.runes.toList();
     bool fitsFirst(int count) =>
         fits(String.fromCharCodes(runes.take(count)));
@@ -204,10 +211,6 @@ class _FitLimitingFormatter extends TextInputFormatter {
       } else {
         high = mid - 1;
       }
-    }
-    // Packing is not strictly steady: step down to one that surely fits.
-    while (low > 0 && !fitsFirst(low)) {
-      low--;
     }
     final cut = String.fromCharCodes(runes.take(low));
     return TextEditingValue(

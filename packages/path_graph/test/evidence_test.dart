@@ -548,6 +548,23 @@ void main() {
       expect(home(), closeTo(before, 1e-9));
     });
 
+    // Third review, 2026-11-29: with a clock moved by their floods, a flood
+    // heard first by the very doorstep took its level from 99% to 30%.
+    test('a flood of theirs heard by the doorstep itself does not age its '
+        'level', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      double home() => graph.doorstepConfidence(graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277'));
+      final before = home();
+      graph.observeContactSender(bobPk, path([0xA2, 0x77]), 2,
+          confirmed: true, messageId: 'flood');
+      expect(home(), greaterThanOrEqualTo(before - 1e-9));
+    });
+
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
 
     // first 40 km away.

@@ -1874,7 +1874,10 @@ class MessageRetryService extends ChangeNotifier {
       matchedPathLength = mapping.pathLength;
       final sends = _sendsByAck[ackHashHex];
       final rungs = <int>{...?sends?.map((s) => s.rung)};
-      if (rungs.length > 1) {
+      // Also for one try on record when the ACK names its try: it may
+      // name another, whose own record never came (third review,
+      // 2026-11-29).
+      if (rungs.length > 1 || (exactWire != null && rungs.isNotEmpty)) {
         final rung = _rungAcked(sends!,
             viaPathReply: viaPathReply,
             wireAttempt: wireAttempt,
@@ -1884,12 +1887,15 @@ class MessageRetryService extends ChangeNotifier {
         } else {
           unjudged = rungs;
         }
-        config?.debugLogService?.info(
+        // Said when there was a choice to make, or none could be made.
+        if (rungs.length > 1 || rung == null) {
+          config?.debugLogService?.info(
           'ACK hash $ackHashHex stands for attempts '
           '${rungs.map((r) => r + 1).join(" and ")}: '
           '${rung == null ? "can't tell which, no route credited" : "it was attempt ${rung + 1}"}',
           tag: 'AckHash',
-        );
+          );
+        }
       }
     } else {
       config?.debugLogService?.warn(

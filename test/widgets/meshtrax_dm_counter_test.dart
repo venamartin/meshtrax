@@ -206,6 +206,66 @@ void main() {
     expect(box.text, '1234567890'.replaceRange(9, 10, 'a'));
   });
 
+  // Third review, 2026-11-29: two cases a composing keyboard (the usual
+  // one on Android) reaches and typing by test does not.
+  testWidgets('a word composed past the room is cut when composing ends '
+      'with nothing more typed', (tester) async {
+    box = TextEditingController();
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 40,
+          controller: box,
+          fits: (text) => text.length <= 10,
+        ),
+      ),
+    ));
+    await tester.enterText(find.byType(TextField), '123456789');
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789abc',
+      selection: TextSelection.collapsed(offset: 12),
+      composing: TextRange(start: 9, end: 12),
+    ));
+    await tester.pump();
+    // The keyboard ends the word (a tap elsewhere): the same text.
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789abc',
+      selection: TextSelection.collapsed(offset: 12),
+    ));
+    await tester.pump();
+    expect(box.text, '123456789a');
+  });
+
+  testWidgets('a text already past the room keeps the standard limit when '
+      'a word is composed onto it', (tester) async {
+    box = TextEditingController(text: '123456789012345');
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 40,
+          controller: box,
+          fits: (text) => text.length <= 10,
+        ),
+      ),
+    ));
+    await tester.showKeyboard(find.byType(TextField));
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789012345abc',
+      selection: TextSelection.collapsed(offset: 18),
+      composing: TextRange(start: 15, end: 18),
+    ));
+    await tester.pump();
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789012345abc ',
+      selection: TextSelection.collapsed(offset: 19),
+    ));
+    await tester.pump();
+    expect(box.text, '123456789012345abc ',
+        reason: 'not cut down to the room: it goes as a standard message');
+  });
+
   // Second audit: a text longer than a MeshTrax DM holds, typed while the
   // contact was on Standard, and the way changed back: every letter was
   // refused, though it goes as a standard message with room left.

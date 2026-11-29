@@ -1030,7 +1030,6 @@ class PathGraph {
       own.relayed.remove(hash);
     } else if (confirmed) {
       _noteOwnPacket(pk, hops, copy: copy, messageId: messageId);
-      _evidence.noteFloodSighting(pk, arrival);
     }
     if (!copy && !addressed) {
       _evidence.supersedeContact(pk,

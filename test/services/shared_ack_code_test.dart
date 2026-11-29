@@ -204,6 +204,21 @@ void main() {
       });
     });
 
+    test('it names a try that is not on record: no route is credited', () {
+      fakeAsync((async) {
+        final r = _Rig();
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.svc.updateMessageFromSent(r.ackFor(0), 0,
+            isFlood: r.routes[0].useFlood);
+        // The ACK names the fifth try, which shares this code.
+        r.svc.handleAckReceived(r.ackFor(0), 900, exactWire: 4);
+        async.flushMicrotasks();
+        expect(r.delivered, isEmpty,
+            reason: 'the first try\x27s route did not carry it');
+      });
+    });
+
     test('a text that fills its blocks, every try a flood: still told '
         'apart', () {
       fakeAsync((async) {

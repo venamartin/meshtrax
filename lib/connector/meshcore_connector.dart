@@ -2207,7 +2207,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _appDebugLogService?.info(
         'Send held $waitMs ms: a flooded message just arrived and is '
         'still being passed on',
-        tag: 'AckHash',
+        tag: 'Connector',
       );
       await Future<void>.delayed(Duration(milliseconds: waitMs));
     }
@@ -2230,7 +2230,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           'Send held '
           '${DateTime.now().difference(began).inMilliseconds} ms for '
           'quiet air: the radio was hearing packets',
-          tag: 'AckHash',
+          tag: 'Connector',
         );
         return;
       }
@@ -2242,7 +2242,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _appDebugLogService?.info(
       'Send held $maxQuietWaitMs ms for quiet air and the radio is '
       'still hearing packets: sending anyway',
-      tag: 'AckHash',
+      tag: 'Connector',
     );
   }
 
@@ -10394,10 +10394,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   // phone has answered. The tries of a message that went as MeshTrax's
   // packet; and for each try sent, the ACK code the retry ladder waits on
   // and its message.
-  // Never below 1: a phone whose clock is set before 2026 would number
-  // its messages below zero, which no MeshTrax reads.
-  int _nextMeshTraxNumber = math.max(
-      1, DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1767225600);
+  // From the clock, so a number is not used again after a restart. A phone
+  // whose clock is set before 2026 would start below zero, which no
+  // MeshTrax reads; it starts at a number drawn anew, not at 1, which the
+  // other phone would remember from the run before.
+  int _nextMeshTraxNumber = () {
+    final fromClock =
+        DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1767225600;
+    return fromClock > 0 ? fromClock : 1 + math.Random().nextInt(1 << 30);
+  }();
   final Map<String, int> _meshTraxNumbers = {};
   final Map<String, Set<int>> _meshTraxTried = {};
   final Map<String,
@@ -11273,7 +11278,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         : s.hopCount;
     // Which kind each try was is not in the ladder's own "Try N" line.
     _appDebugLogService?.info(
-      'Try ${attempt + 1} to ${contact.name} goes as MeshTrax DM $number, '
+      'This try to ${contact.name} goes as MeshTrax DM $number '
+      '(try number $attempt inside it), '
       '${s.useFlood ? "a flood" : s.hopCount == 0 ? "direct" : "on ${PathHelper.formatPathHex(route, stride: width)}"}, '
       '${packet.length} bytes',
       tag: 'AckHash',
