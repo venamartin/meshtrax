@@ -1764,7 +1764,9 @@ void main() {
       marker.onTap!();
       await tester.pump();
       // One way: not back over the same repeaters.
-      await tester.tap(find.byType(Switch));
+      await tester.ensureVisible(find.text('Come back the same way'));
+      await tester.pump();
+      await tester.tap(find.text('Come back the same way'));
       await tester.pump();
       await _tapTrace(tester);
       await tester.pump();
@@ -1773,6 +1775,8 @@ void main() {
       final trace = tester.widget<PathTraceMapScreen>(
         find.byType(PathTraceMapScreen),
       );
+      expect(trace.flipPathAround, isFalse, reason: 'one way, as switched');
+      expect(trace.path, repeater.publicKey.sublist(0, 1));
       expect(trace.pathContacts!.single.hasLocation, isFalse);
       final position = trace.guessedPositions[repeater.publicKeyHex]!;
       expect(position.latitude, marker.position.latitude);
@@ -1817,6 +1821,8 @@ void main() {
       final trace = tester.widget<PathTraceMapScreen>(
         find.byType(PathTraceMapScreen),
       );
+      expect(trace.flipPathAround, isTrue,
+          reason: 'back over the same repeaters, as the switch stands');
       expect(trace.guessedPositions, contains(repeater.publicKeyHex));
       await tester.pumpWidget(const SizedBox());
     });
@@ -2631,6 +2637,31 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
     expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
+  });
+
+  // Review of the first version, 2026-11-29: a room server was put on the
+  // map for a trace and a tap on it did nothing. One with forwarding on
+  // passes a trace (simple_room_server MyMesh.cpp:299-300).
+  testWidgets('in a trace a room server is tapped into the way like a '
+      'repeater', (tester) async {
+    final room = _node('Harbour', advTypeRoom, 2, 41.81, -71.41);
+    await pumpMap(
+      tester,
+      _FakeConnector(
+        nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4), room],
+      ),
+    );
+    await _startPathTrace(tester);
+    await tester.pump();
+    overlay<MapMarker>(tester, 'node:${room.publicKeyHex}').onTap!();
+    await tester.pump();
+    expect(find.textContaining('Harbour', findRichText: true), findsWidgets);
+    expect(find.widgetWithText(FilledButton, 'Trace'), findsOneWidget);
+
+    // Closed by its own button, and the map is as before.
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    expect(find.text('Tap the repeater you want to reach.'), findsNothing);
   });
 
   testWidgets('search is a map button, not in the title bar', (tester) async {

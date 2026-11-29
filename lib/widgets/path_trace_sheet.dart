@@ -229,15 +229,12 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     final s = _s;
     if (s.picked.isEmpty) return l10n.pathTrace_tapDestination;
     if (s.plan != null) return l10n.pathTrace_pathfinderPicked;
-    // The first tap went to a repeater Pathfinder has no way to.
-    if (s.pathfinderRuns && s.picked.length == 1 && !_choseOwn) {
-      return l10n.pathTrace_noWayTo(s.picked.single.contact.name);
+    // The tap went to a node Pathfinder has no way to.
+    if (s.noWayTo case final node?) {
+      return l10n.pathTrace_noWayTo(node.name);
     }
     return l10n.pathTrace_tapNext;
   }
-
-  /// The user asked for their own way, as against being left with it.
-  bool _choseOwn = false;
 
   Widget _header() {
     final l10n = context.l10n;
@@ -380,10 +377,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             style: link,
-            onPressed: () {
-              _choseOwn = true;
-              s.chooseOwnWay();
-            },
+            onPressed: s.chooseOwnWay,
             child: Text(l10n.pathTrace_chooseMyself),
           ),
         ),
@@ -412,19 +406,16 @@ class PathTraceSheetState extends State<PathTraceSheet> {
               onPressed: () => s.removeAt(i),
             ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.pathTrace_backSameWay,
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-            Switch(
-              value: s.backSameWay,
-              onChanged: (value) => s.backSameWay = value,
-            ),
-          ],
+        // One row to tap and to read out, the switch with its words.
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(
+            l10n.pathTrace_backSameWay,
+            style: theme.textTheme.bodyMedium,
+          ),
+          value: s.backSameWay,
+          onChanged: (value) => s.backSameWay = value,
         ),
         trace,
         Wrap(
@@ -434,9 +425,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
                 style: link,
                 onPressed: () {
                   final name = s.picked.last.contact.name;
-                  if (s.letPathfinderChoose()) {
-                    _choseOwn = false;
-                  } else {
+                  if (!s.letPathfinderChoose()) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(content: Text(l10n.pathTrace_noWayShort(name))),
                     );

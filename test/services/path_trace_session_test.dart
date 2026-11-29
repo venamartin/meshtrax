@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/path_trace_session.dart';
@@ -135,5 +136,76 @@ void main() {
     s.tap(hill);
     expect(s.guesses, isEmpty);
     expect(s.picked.single.position, isNull);
+    s.tap(beef, guessed: const LatLng(37.3, -122.0));
+    expect(s.guesses, {beef.publicKeyHex: const LatLng(37.3, -122.0)});
+    expect(s.picked.last.position, const LatLng(37.3, -122.0));
+  });
+
+  // Review of the first version, 2026-11-29.
+  test('with a destination picked, a tap on one Pathfinder has no way to '
+      'takes its place, and says why', () {
+    final s = session();
+    s.tap(hill);
+    s.tap(lost);
+    expect(s.picked.single.contact, lost,
+        reason: 'not a way through the one before, which nobody chose');
+    expect(s.ownWay, isTrue);
+    expect(s.plan, isNull);
+    expect(s.noWayTo, lost);
+    s.tap(hill);
+    expect(s.noWayTo, isNull, reason: 'the user has gone on from there');
+    expect(s.picked.map((p) => p.contact), [lost, hill]);
+  });
+
+  test('with every stop removed it is as when the sheet opened', () {
+    final s = session();
+    s.tap(lost);
+    s.removeAt(0);
+    expect(s.ownWay, isFalse);
+    expect(s.noWayTo, isNull);
+    s.tap(hill);
+    expect(s.plan, isNotNull, reason: "Pathfinder's way is offered again");
+    expect(s.noWayTo, isNull);
+  });
+
+  test('removing the stop Pathfinder had no way to stops saying so', () {
+    final s = session();
+    s.tap(lost);
+    expect(s.noWayTo, lost);
+    s.chooseOwnWay();
+    s.tap(hill);
+    s.removeAt(0);
+    expect(s.noWayTo, isNull);
+    expect(s.picked.single.contact, hill);
+  });
+
+  test('the way shown is the way sent, also when Pathfinder stops', () {
+    var running = true;
+    final s = PathTraceSession(
+      radioWidth: 2,
+      graphOf: () => running ? graph : null,
+    );
+    s.tap(hill);
+    final shown = s.plan!.roundTrip;
+    running = false;
+    expect(s.plan!.roundTrip, shown);
+    expect(s.ready, isTrue, reason: 'the Trace button still sends it');
+  });
+
+  test('a room server may be tapped into a way: one with forwarding on '
+      'passes a trace', () {
+    final room = Contact(
+      publicKey: Uint8List.fromList([0x3F, 0x77, ...List.filled(30, 0x11)]),
+      name: 'Harbour Room',
+      type: advTypeRoom,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 11, 29),
+    );
+    final s = session(pathfinder: false);
+    s.tap(hill);
+    s.tap(room);
+    expect(s.ownPath, [0xA2, 0x77, 0x3F, 0x77]);
   });
 }

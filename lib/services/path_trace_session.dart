@@ -52,10 +52,15 @@ class PathTracePlan {
 }
 
 /// A path trace being put together on the map (owner, 2026-11-29: "Tap the
-/// destination; the way is filled in"). One tap on a repeater names where
-/// the trace goes; with Pathfinder running and a route to it known, the
-/// way out and back is Pathfinder's. Otherwise, or once the user chooses
-/// the way themselves, each tap adds the next repeater of the way.
+/// destination; the way is filled in"). One tap on a node names where the
+/// trace goes; with Pathfinder running and a route to it known, the way
+/// out and back is Pathfinder's. Otherwise, or once the user chooses the
+/// way themselves, each tap adds the next node of the way.
+///
+/// A trace is passed on by any node that forwards packets: a repeater, and
+/// a room server or sensor whose owner turned forwarding on
+/// (Mesh.cpp:58; simple_room_server MyMesh.cpp:299-300, off by default
+/// :660). So any node but a chat contact may be tapped.
 class PathTraceSession extends ChangeNotifier {
   PathTraceSession({
     required this.radioWidth,
@@ -65,18 +70,21 @@ class PathTraceSession extends ChangeNotifier {
   /// The width this radio writes repeater codes at: a way the user taps is
   /// traced at it.
   final int radioWidth;
+
   /// Pathfinder's graph while it runs, else null.
   final PathGraph? Function() graphOf;
 
   final List<PathTraceStop> _picked = [];
   bool _ownWay = false;
   bool _backSameWay = true;
+  PathTracePlan? _plan;
+  Contact? _noWayTo;
 
-  /// The repeaters tapped, in order. With Pathfinder's way in use there is
+  /// The nodes tapped, in order. With Pathfinder's way in use there is
   /// one: where the trace goes.
   List<PathTraceStop> get picked => List.unmodifiable(_picked);
 
-  /// The user is choosing the way; Pathfinder's is not used.
+  /// The taps are the way; Pathfinder's is not used.
   bool get ownWay => _ownWay;
 
   /// A way the user chose comes back over the same repeaters.
@@ -84,22 +92,24 @@ class PathTraceSession extends ChangeNotifier {
 
   bool get pathfinderRuns => graphOf() != null;
 
-  /// Pathfinder's way to the one repeater picked, when it is in use and
-  /// has one.
-  PathTracePlan? get plan {
-    if (_ownWay || _picked.length != 1) return null;
-    return _planFor(_picked.single.contact);
-  }
+  /// Pathfinder's way to the one node picked, when it is in use. Worked
+  /// out when the node is tapped and kept: what is shown is what is sent,
+  /// also when Pathfinder learns more or stops in the meantime.
+  PathTracePlan? get plan => _plan;
 
-  PathTracePlan? _planFor(Contact repeater) {
+  /// The node just tapped that Pathfinder had no way to, which is why the
+  /// taps are the way now. Null once the user has gone on from there.
+  Contact? get noWayTo => _noWayTo;
+
+  PathTracePlan? _planFor(Contact node) {
     final graph = graphOf();
     if (graph == null) return null;
     final width = graph.hashWidthBytes;
     final hash = PathHelper.hopHex(
-      PathHelper.pubKeyPrefix(repeater.publicKey, stride: width),
+      PathHelper.pubKeyPrefix(node.publicKey, stride: width),
     );
     final out = graph.findPathToRepeater(hash);
-    if (out is! RouteResult) return null;
+    if (out is! RouteResult || out.pathBytes.isEmpty) return null;
     final back = graph.findReturnPathFromRepeater(hash);
     return PathTracePlan(
       out.pathBytes,
@@ -108,51 +118,68 @@ class PathTraceSession extends ChangeNotifier {
     );
   }
 
-  /// A repeater tapped on the map. While Pathfinder's way is in use it is
-  /// where the trace goes, in place of the one before; a repeater
-  /// Pathfinder has no way to starts a way of the user's own.
-  void tap(Contact repeater, {LatLng? guessed}) {
-    final stop = PathTraceStop(repeater, guessed: guessed);
-    if (!_ownWay) {
-      if (_planFor(repeater) != null) {
-        _picked
-          ..clear()
-          ..add(stop);
-        notifyListeners();
-        return;
+  /// A node tapped on the map. Until the user chooses the way, it is
+  /// where the trace goes, in place of the one before: by Pathfinder's
+  /// way when it has one, else as the first of a way tapped by hand.
+  void tap(Contact node, {LatLng? guessed}) {
+    final stop = PathTraceStop(node, guessed: guessed);
+    if (_ownWay && _noWayTo == null) {
+      _picked.add(stop);
+    } else if (_ownWay) {
+      // The second tap of a way begun because Pathfinder had none.
+      _noWayTo = null;
+      _picked.add(stop);
+    } else {
+      _picked
+        ..clear()
+        ..add(stop);
+      _plan = _planFor(node);
+      if (_plan == null) {
+        _ownWay = true;
+        _noWayTo = pathfinderRuns ? node : null;
       }
-      // No way of Pathfinder's to it: the taps are the way from here on.
-      _ownWay = true;
     }
-    _picked.add(stop);
     notifyListeners();
   }
 
   void removeAt(int index) {
     if (index < 0 || index >= _picked.length) return;
-    _picked.removeAt(index);
+    final removed = _picked.removeAt(index);
+    if (_noWayTo?.publicKeyHex == removed.contact.publicKeyHex) {
+      _noWayTo = null;
+    }
+    // Nothing left: as when the sheet opened.
+    if (_picked.isEmpty) {
+      _ownWay = false;
+      _plan = null;
+      _noWayTo = null;
+    }
     notifyListeners();
   }
 
-  /// From Pathfinder's way to one tapped by hand, starting with the
-  /// repeater already picked.
+  /// From Pathfinder's way to one tapped by hand, starting with the node
+  /// already picked.
   void chooseOwnWay() {
     if (_ownWay) return;
     _ownWay = true;
+    _plan = null;
+    _noWayTo = null;
     notifyListeners();
   }
 
-  /// Back to Pathfinder's way, to the last repeater tapped. False, and
-  /// nothing changes, when Pathfinder has no way to it.
+  /// Back to Pathfinder's way, to the last node tapped. False, and nothing
+  /// changes, when Pathfinder has no way to it.
   bool letPathfinderChoose() {
-    if (_picked.isEmpty || _planFor(_picked.last.contact) == null) {
-      return false;
-    }
+    if (_picked.isEmpty) return false;
     final to = _picked.last;
+    final plan = _planFor(to.contact);
+    if (plan == null) return false;
     _picked
       ..clear()
       ..add(to);
+    _plan = plan;
     _ownWay = false;
+    _noWayTo = null;
     notifyListeners();
     return true;
   }
@@ -171,9 +198,9 @@ class PathTraceSession extends ChangeNotifier {
       ]);
 
   /// Whether there is a trace to send.
-  bool get ready => plan != null || (_ownWay && _picked.isNotEmpty);
+  bool get ready => _plan != null || (_ownWay && _picked.isNotEmpty);
 
-  /// Guessed places of the picked repeaters, by public key.
+  /// Guessed places of the picked nodes, by public key.
   Map<String, LatLng> get guesses => {
         for (final stop in _picked)
           if (stop.guessed != null) stop.contact.publicKeyHex: stop.guessed!,

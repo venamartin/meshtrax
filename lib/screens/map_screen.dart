@@ -410,6 +410,7 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_los != null) _closeLos();
+      if (_trace != null) _closeTrace();
       // Charts show the trip on the water: the route waits for a land map.
       if (_onWater) return;
       if (_route != null) return _fitRoute();
@@ -439,6 +440,7 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_los != null) _closeLos();
+      if (_trace != null) _closeTrace();
       if (!_onWater) return;
       if (_water.trip != null) return _fitWaterRoute();
       unawaited(_findWaterRoute(_selfPosition(_connector)));
@@ -461,6 +463,7 @@ class _MapScreenState extends State<MapScreen> {
   void _show(MapFocus focus) {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
+    if (_trace != null) _closeTrace();
     setState(() {
       _pin = _pinOf(focus);
       _followMe = false;
@@ -3654,6 +3657,7 @@ class _MapScreenState extends State<MapScreen> {
     }
     // One sheet at a time: the route's takes over.
     if (_los != null) _closeLos();
+    if (_trace != null) _closeTrace();
     setState(() => _routeTo = (name: name, point: to));
     unawaited(_findRoute(selfPosition));
   }
@@ -4033,6 +4037,7 @@ class _MapScreenState extends State<MapScreen> {
     }
     // One sheet at a time: the trip's takes over.
     if (_los != null) _closeLos();
+    if (_trace != null) _closeTrace();
     setState(() => _water.to = (name: name, point: to));
     unawaited(_findWaterRoute(selfPosition));
   }
@@ -4939,10 +4944,12 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  /// A node tapped while a trace is put together. Only a repeater passes a
-  /// trace on.
+  /// A node tapped while a trace is put together. Any node that forwards
+  /// packets passes a trace on: a repeater, and a room server or sensor
+  /// with forwarding turned on ([PathTraceSession]). A chat contact does
+  /// not, and none is shown while the sheet is open.
   void _addToPath(BuildContext context, Contact contact, {LatLng? position}) {
-    if (contact.type != advTypeRepeater) return;
+    if (contact.type == advTypeChat) return;
     _trace?.tap(contact, guessed: position);
   }
 
@@ -5148,9 +5155,17 @@ class _MapScreenState extends State<MapScreen> {
     final plan = s.plan;
     final List<LatLng> out, back;
     if (plan != null) {
-      out = placed([me, for (final h in plan.outHops) at(h, plan.width)]);
+      // Where the trace goes is the node tapped, not whichever contact
+      // has its code first.
+      final to = s.picked.single.position;
+      out = placed([
+        me,
+        for (final h in plan.outHops.take(plan.outHops.length - 1))
+          at(h, plan.width),
+        to,
+      ]);
       back = placed([
-        at(plan.outHops.last, plan.width),
+        to,
         for (final h in plan.backHops) at(h, plan.width),
         me,
       ]);
