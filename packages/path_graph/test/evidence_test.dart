@@ -92,13 +92,12 @@ void main() {
     expect(route.ingressProven, isFalse);
   });
 
-  test('a channel sender with a unique name credits their doorstep only',
-      () {
+  test('a channel sender with a unique name is a packet of theirs', () {
     graph.ingestContact(bobPk, 'Bob');
     graph.observeChannelSender('Bob', path([0xA2, 0x77, 0x13, 0x12]), 2);
     final bobs = graph.ingressCandidates(bobPk).single;
     expect(bobs.repeaterHash, 'A277');
-    expect(bobs.weight, 1.0, reason: 'name-matched weighs less');
+    expect(bobs.weight, 3.0, reason: 'as a DM from them weighs');
     expect(bobs.heard, isTrue);
     expect(graph.snapshot().edges, isEmpty,
         reason: 'edges came from the raw feed already');
@@ -106,7 +105,7 @@ void main() {
         reason: 'no second last-hop tally for me');
 
     graph.observeChannelSender(' bob ', path([0xA2, 0x77]), 2);
-    expect(graph.ingressCandidates(bobPk).single.weight, 2.0,
+    expect(graph.ingressCandidates(bobPk).single.weight, 6.0,
         reason: 'case and whitespace do not matter');
 
     graph.ingestContact('cc' 'cc' 'cc', 'Bob');
@@ -114,6 +113,77 @@ void main() {
     expect(graph.ingressCandidates(bobPk).single.repeaterHash, 'A277',
         reason: 'an ambiguous name credits nobody');
     expect(graph.ingressCandidates('cc' 'cc' 'cc'), isEmpty);
+  });
+
+  // Owner, 2026-11-29: "A name match is pretty darn good information."
+  // Field, same day: a contact came in on a private channel through a new
+  // repeater, and three DM tries still went to the old one.
+  test('a channel message through a new repeater: the next try after the '
+      'record fails goes there, and a second one puts it first', () {
+    graph.ingestContact(bobPk, 'Bob');
+    graph.reportSendResult(path([0xA2, 0x77]), true);
+    for (var i = 0; i < 20; i++) {
+      graph.observePath(path([0xAA, 0x77, 0xA2, 0x77]), 2,
+          const ObservationOrigin.anonymous(),
+          messageId: 'a$i');
+      graph.observePath(path([0xA3, 0x77, 0xA2, 0x77]), 2,
+          const ObservationOrigin.anonymous(),
+          messageId: 'b$i');
+    }
+    // Yesterday: delivered to Bob through AA77, more than once.
+    for (var i = 0; i < 3; i++) {
+      graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), true,
+          contactPubkey: bobPk);
+    }
+    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
+        [0xA2, 0x77, 0xAA, 0x77]);
+
+    expect(
+        graph.observeChannelSender('Bob', path([0xA3, 0x77, 0xA2, 0x77]), 2,
+            messageId: 'channel:1'),
+        isTrue);
+    // One sighting does not overrule a record with deliveries behind it
+    // (2026-11-21: newest first sent stay-at-home contacts astray).
+    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
+        [0xA2, 0x77, 0xAA, 0x77]);
+    // But the record failing once is enough: the next try goes to the
+    // repeater that heard their latest packet.
+    graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), false,
+        contactPubkey: bobPk);
+    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
+        [0xA2, 0x77, 0xA3, 0x77]);
+  });
+
+  test('two channel messages in a row that their old repeater missed put '
+      'the new one first', () {
+    graph.ingestContact(bobPk, 'Bob');
+    graph.reportSendResult(path([0xA2, 0x77]), true);
+    for (var i = 0; i < 20; i++) {
+      graph.observePath(path([0xAA, 0x77, 0xA2, 0x77]), 2,
+          const ObservationOrigin.anonymous(),
+          messageId: 'a$i');
+      graph.observePath(path([0xA3, 0x77, 0xA2, 0x77]), 2,
+          const ObservationOrigin.anonymous(),
+          messageId: 'b$i');
+    }
+    for (var i = 0; i < 3; i++) {
+      graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), true,
+          contactPubkey: bobPk);
+    }
+    for (final id in ['channel:1', 'channel:2']) {
+      graph.observeChannelSender('Bob', path([0xA3, 0x77, 0xA2, 0x77]), 2,
+          messageId: id);
+    }
+    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
+        [0xA2, 0x77, 0xA3, 0x77]);
+  });
+
+  test('a channel message with no repeater says nothing: a name is not a '
+      'key', () {
+    graph.ingestContact(bobPk, 'Bob');
+    expect(graph.observeChannelSender('Bob', Uint8List(0), 2), isFalse);
+    expect(graph.ingressCandidates(bobPk), isEmpty);
+    expect(graph.findPath(bobPk), isNot(isA<DirectResult>()));
   });
 
   test('a packet under my own key is an echo: first hop hears me, no slash',

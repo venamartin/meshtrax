@@ -836,13 +836,24 @@ class PathGraph {
 
   /// A channel message the app decrypted: [senderName] is the "name: "
   /// prefix of the text, [pathBytes] the path the packet arrived on. A
-  /// name that matches exactly one known contact credits their doorstep;
-  /// anything else is dropped.
-  void observeChannelSender(
-      String senderName, Uint8List pathBytes, int stride) {
+  /// name that matches exactly one known contact is a packet of theirs, as
+  /// a DM from them is: its first hop heard them, and it is their latest
+  /// packet (owner, 2026-11-29: "A name match is pretty darn good
+  /// information. We are updating a directed graph not transferring money
+  /// from a bank"; field, same day: a contact came in on a channel through
+  /// a new repeater and three DM tries went to the old one). The freshest
+  /// sighting decides where a route ends, as the newest sequence number
+  /// does in DSDV (Perkins and Bhagwat, 1994). Anything else is dropped,
+  /// and so is a message that came with no repeater: only a proven key may
+  /// say they are in range of this radio. [messageId] is the same for
+  /// every copy of one packet. Returns whether it was filed.
+  bool observeChannelSender(
+      String senderName, Uint8List pathBytes, int stride,
+      {String? messageId}) {
     final pk = _evidence.contactByUniqueName(senderName);
-    if (pk == null) return;
-    observeContactSender(pk, pathBytes, stride, confirmed: false);
+    if (pk == null || pathBytes.isEmpty) return false;
+    return observeContactSender(pk, pathBytes, stride,
+        confirmed: true, messageId: messageId);
   }
 
   /// A packet from [contactPubkey] heard on [pathBytes]: a DM or room

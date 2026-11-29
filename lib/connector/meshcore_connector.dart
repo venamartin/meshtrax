@@ -2568,10 +2568,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
   /// A channel packet this app decrypted from the radio's raw RX log:
-  /// the sender's display name and the path it arrived on (the path
-  /// graph hook — a channel message carries a name, not a pubkey).
-  void Function(String senderName, Uint8List pathBytes, int pathHashSize)?
-      onChannelPacketHeard;
+  /// the sender's display name, the path it arrived on and a key that is
+  /// the same for every copy of the packet (the path graph hook — a
+  /// channel message carries a name, not a pubkey).
+  void Function(
+    String senderName,
+    Uint8List pathBytes,
+    int pathHashSize,
+    String packetKey,
+  )?
+  onChannelPacketHeard;
 
   /// An echo of this radio's own channel message, heard back from the
   /// mesh with the path it travelled. Its first hop is a repeater that
@@ -12015,7 +12021,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             }
           } else if (_firstChannelCopyVia(pktHash, firstHop)) {
             onChannelPacketHeard?.call(
-                parsed.senderName, packet.pathBytes, packet.hashSize);
+                parsed.senderName, packet.pathBytes, packet.hashSize, pktHash);
           }
           final label = channel.displayName;
           unawaited(() async {
