@@ -248,6 +248,32 @@ void main() {
     expect(c.rawPackets, hasLength(1));
   });
 
+  // Field, 2026-11-28: one MeshTrax DM heard four times had the radio's
+  // stored route written three times in two seconds. The radio never
+  // ACKs a MeshTrax DM, so the keeper of that route is not told of one.
+  test('copies of a MeshTrax DM are not told to the route keeper; a '
+      'firmware DM is', () async {
+    await connect();
+    // The radio's queue is read out: from here a DM is a live one.
+    c.handleFrameForTest(Uint8List.fromList([respCodeNoMoreMessages]));
+    final told = <String>[];
+    c.onContactMessageCopy = (contact, time, type, text, direct) =>
+        told.add(text);
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277BEEF')));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), 'A277')));
+    await rawPackets(2);
+    expect(await rows(), hasLength(1));
+    expect(told, isEmpty);
+
+    c.handleFrameForTest(Uint8List.fromList([
+      respCodeContactMsgRecvV3, 0x30, 0, 0, ...aPub.sublist(0, 6), 0xFF,
+      txtTypePlain, 1, 0, 0, 0, ...'the firmware way'.codeUnits,
+    ]));
+    await rows(atLeast: 2);
+    expect(told, ['the firmware way']);
+  });
+
   test('the next try of the same message: still one message, its own ACK',
       () async {
     await connect();

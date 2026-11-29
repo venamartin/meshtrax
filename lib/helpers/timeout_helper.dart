@@ -99,6 +99,20 @@ class TimeoutHelper {
   /// plain ACK this much later.
   static const int extraAckGapMs = 300;
 
+  /// What the wait for a MeshTrax ACK adds to the wait for a firmware ACK
+  /// ([sendLegMs]): the other phone builds it, where the radio answers a
+  /// firmware DM itself ([replyDelayMs]: its radio tells the phone, the app
+  /// waits [ackDelayMs] and hands the radio a packet), and it is a packet
+  /// of some 70 bytes, not the radio's 6, on each leg of its way back.
+  /// Field, 2026-11-28: direct MeshTrax ACKs took 0.8 to 2.1 s against a
+  /// wait of 1.7 s, and one came 100 ms after its try was given up.
+  static int meshTraxAckExtraMs(int ackAirtimeMs, int hops) =>
+      replyDelayMs + (hops + 1) * ackAirtimeMs;
+
+  /// A MeshTrax ACK on the air, less its path: header, the two address
+  /// bytes, the MAC and three sealed blocks.
+  static const int meshTraxAckBytes = 2 + 2 + 2 + 48;
+
   /// How long the app leaves an ACK it saw in the RX log to the radio. The
   /// radio pushes the RX log line just before it handles the packet
   /// (Dispatcher.cpp), so its SEND_CONFIRMED for an ACK it counts follows

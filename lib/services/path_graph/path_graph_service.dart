@@ -337,6 +337,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
     connector.onMeshTraxAckArrived = _onMeshTraxAckArrived;
     connector.onMeshTraxFloodEnds = _onMeshTraxFloodEnds;
+    connector.onMeshTraxFloodPath = _onMeshTraxFloodPath;
+    connector.onOwnMeshTraxFloodEcho = _onOwnMeshTraxFloodEcho;
     connector.onMeshTraxRouteTravelled = _onMeshTraxRouteTravelled;
     connector.measureAreaKey = () => _graph?.currentCell;
     // Sightings fade only while the graph is being fed.
@@ -609,6 +611,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onMeshTraxAckLost = null;
     _connector?.onMeshTraxAckArrived = null;
     _connector?.onMeshTraxFloodEnds = null;
+    _connector?.onMeshTraxFloodPath = null;
+    _connector?.onOwnMeshTraxFloodEcho = null;
     _connector?.onMeshTraxRouteTravelled = null;
     _connector?.measureAreaKey = null;
     _connector?.onContactMessageCopy = null;
@@ -1142,6 +1146,27 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         contactPubkey: contact.publicKeyHex, stride: route.hashSize,
         chargeDoorstep: false);
     _failedTries[_tryKey(contact, route)] = null;
+    _notifySoon();
+  }
+
+  /// A flooded MeshTrax DM of mine reached [contact] by [path], their ACK
+  /// says: the first repeater heard me, the last reached them, and that
+  /// way leads for a while, as after a path reply to a firmware DM. The
+  /// radio sends no path reply for a MeshTrax DM, so nothing else says it
+  /// (audit, 2026-11-28: a delivered MeshTrax flood proved nothing, and a
+  /// doorstep shut by failures stayed shut).
+  void _onMeshTraxFloodPath(Contact contact, Uint8List path, int width) {
+    if (_graph == null || _onOtherMesh || path.isEmpty) return;
+    _provePathReply(contact, path, width);
+  }
+
+  /// The echo of a flooded MeshTrax DM of mine: its first repeater heard
+  /// me.
+  void _onOwnMeshTraxFloodEcho(
+      Contact contact, Uint8List pathBytes, int stride) {
+    if (_graph == null || _onOtherMesh) return;
+    _adapter?.observeOwnMeshTraxEcho(
+        contact.publicKey[0], pathBytes, stride);
     _notifySoon();
   }
 

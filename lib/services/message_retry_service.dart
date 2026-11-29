@@ -984,7 +984,8 @@ class MessageRetryService extends ChangeNotifier {
   /// asked for, and a route the app did not ask for means a stale stored
   /// one went out — either way the attempt's evidence is not what the
   /// ladder thinks.
-  bool updateMessageFromSent(int ackHash, int timeoutMs, {bool? isFlood}) {
+  bool updateMessageFromSent(int ackHash, int timeoutMs,
+      {bool? isFlood, int extraWaitMs = 0}) {
     final config = _config;
     if (config == null) return false;
 
@@ -1121,6 +1122,9 @@ class MessageRetryService extends ChangeNotifier {
         contact: contact,
       );
     }
+    // A MeshTrax DM: its ACK is built by their phone and is a long packet
+    // ([TimeoutHelper.meshTraxAckExtraMs]).
+    actualTimeout = math.min(actualTimeout + extraWaitMs, TimeoutHelper.maxMs);
 
     final updatedMessage = message.copyWith(
       status: MessageStatus.sent,

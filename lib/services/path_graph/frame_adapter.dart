@@ -498,16 +498,36 @@ class PathLabAdapter {
     // [X][X]: a contact sharing my first byte sends me the same two bytes
     // as I send them. It cannot be told apart, so it proves nothing.
     if (packet.payload[0] == myByte) return;
+    _creditDmEcho(packet.payload[0], packet.pathBytes, packet.stride, firstHop);
+  }
+
+  /// The echo of a flooded DM of mine to the contact whose key starts with
+  /// [contactByte]: its first hop heard me, once per attempt in flight.
+  void _creditDmEcho(
+      int contactByte, Uint8List pathBytes, int stride, String firstHop) {
+    final now = DateTime.now();
     _attempts.removeWhere((a) => now.difference(a.at) > _attemptWindow);
     final attempt = _attempts
-        .where((a) => a.contactByte == packet.payload[0] && !a.closed)
+        .where((a) => a.contactByte == contactByte && !a.closed)
         .lastOrNull;
     if (attempt == null || attempt.credited.contains(firstHop)) return;
     attempt.credited.add(firstHop);
-    graph.observeOwnEcho(packet.pathBytes, packet.stride);
+    graph.observeOwnEcho(pathBytes, stride);
     appLogger.info(
         'own DM echo via $firstHop (attempt ${attempt.index}) — it heard me',
         tag: 'PathGraph');
+  }
+
+  /// The echo of a flooded MeshTrax DM of mine, which the connector opened
+  /// and knows for mine: what [_observeOwnEcho] learns from the echo of a
+  /// firmware DM, which it can read off the packet (audit, 2026-11-28: a
+  /// MeshTrax flood proved no doorstep).
+  void observeOwnMeshTraxEcho(
+      int contactByte, Uint8List pathBytes, int stride) {
+    if (graph.selfPubkey == null) return;
+    final firstHop = _firstHopId(pathBytes, stride);
+    if (firstHop == null) return;
+    _creditDmEcho(contactByte, pathBytes, stride, firstHop);
   }
 
   void _log(String kind, String path, String verdict, double rxSnr) {

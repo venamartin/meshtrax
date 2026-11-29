@@ -391,6 +391,24 @@ void main() {
     expect(hello.number, 0);
   });
 
+  // Audit, 2026-11-28: every hello was the same packet, which a repeater
+  // that carried the first drops; and one went every minute to every
+  // contact on a stock app.
+  test('a hello carries the minute it is said in, and is said again after '
+      'ten minutes, then an hour', () async {
+    c.handleFrameForTest(_rxLog(firmwareDmFlooded));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    final hello = DirectAck.decode(opened(c.ours.single).message)!;
+    expect(hello.number, 0);
+    expect(
+        hello.tryNumber,
+        closeTo((DateTime.now().millisecondsSinceEpoch ~/ 60000) & 0xFFFFFF, 1),
+        reason: 'no two hellos said in different minutes are one packet');
+    expect(MeshCoreConnector.meshTraxHelloGap(1), const Duration(minutes: 10));
+    expect(MeshCoreConnector.meshTraxHelloGap(2), const Duration(hours: 1));
+    expect(MeshCoreConnector.meshTraxHelloGap(9), const Duration(hours: 1));
+  });
+
   test('a routed firmware DM heard only at its end is answered too',
       () async {
     c.handleFrameForTest(_rxLog([0x0A, 0x40, ...firmwareDmFlooded.sublist(4)]));
@@ -572,6 +590,22 @@ void main() {
 
   // Audit, 2026-11-28: the box counted a packet without its try number, so
   // a text of exactly the room fitted the first try and no later one.
+  // Owner, 2026-11-28: the wait for a MeshTrax ACK is today's wait plus
+  // the ACK's way back.
+  test('a MeshTrax try waits longer for its ACK than a standard one',
+      () async {
+    c.handleFrameForTest(_ackFromA());
+    await c.sendMessage(a, 'how long');
+    await until(() => c.ours.isNotEmpty);
+    await settle();
+    final standard = c.calculateTimeout(
+        pathLength: 3,
+        messageBytes: txtMsgPacketBytes('how long'.length, hops: 3),
+        contact: a);
+    expect((await mine('how long')).estimatedTimeoutMs,
+        greaterThanOrEqualTo(standard + 600));
+  });
+
   test('a text of exactly the room goes as MeshTrax on a later try too',
       () async {
     retry.setMaxRetries(3);
@@ -622,7 +656,7 @@ void main() {
     c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
     a = c.contacts.single;
     final replies = <(String, List<int>, int)>[];
-    c.onPathReplyHeard =
+    c.onMeshTraxFloodPath =
         (contact, path, width) => replies.add((contact.publicKeyHex, path, width));
     c.handleFrameForTest(_ackFromA());
 
