@@ -98,7 +98,7 @@ class ContactTile extends StatelessWidget {
                     ),
                     if (runsMeshTrax) ...[
                       const SizedBox(width: 6),
-                      const MeshTraxPill(),
+                      const MeshTraxPill.footprint(),
                     ],
                   ],
                 ),
