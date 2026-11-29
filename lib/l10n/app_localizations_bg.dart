@@ -4573,6 +4573,162 @@ class AppLocalizationsBg extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Изчисти пътя';
 
   @override
+  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+
+  @override
+  String get pathTrace_pathfinderPicked =>
+      'Pathfinder picked the way. Tap Trace to test it.';
+
+  @override
+  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayTo(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  }
+
+  @override
+  String get pathTrace_to => 'To';
+
+  @override
+  String get pathTrace_out => 'Out';
+
+  @override
+  String get pathTrace_back => 'Back';
+
+  @override
+  String get pathTrace_backIsGuess =>
+      'The same way back: no way back is known yet.';
+
+  @override
+  String get pathTrace_trace => 'Trace';
+
+  @override
+  String get pathTrace_chooseMyself => 'Choose the way myself';
+
+  @override
+  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+
+  @override
+  String pathTrace_noWayShort(String name) {
+    return 'Pathfinder knows no way to $name yet.';
+  }
+
+  @override
+  String get pathTrace_typePath => 'Type a path';
+
+  @override
+  String get pathTrace_backSameWay => 'Come back the same way';
+
+  @override
+  String get pathTrace_levelStrong => 'Strong';
+
+  @override
+  String get pathTrace_levelGood => 'Good';
+
+  @override
+  String get pathTrace_levelFair => 'Fair';
+
+  @override
+  String get pathTrace_levelWeak => 'Weak';
+
+  @override
+  String get pathTrace_levelVeryWeak => 'Poor';
+
+  @override
+  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+
+  @override
+  String get pathTrace_notSent => 'Not sent';
+
+  @override
+  String get pathTrace_showOnMap => 'Show on map';
+
+  @override
+  String get repeaterPing_pinging => 'Pinging…';
+
+  @override
+  String get repeaterPing_again => 'Ping again';
+
+  @override
+  String pathTrace_notSentWidth(int width) {
+    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+  }
+
+  @override
+  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+
+  @override
+  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+
+  @override
+  String get pathTrace_tracing => 'Tracing…';
+
+  @override
+  String pathTrace_tryOf(int n, int total) {
+    return 'Try $n of $total';
+  }
+
+  @override
+  String get pathTrace_tryingAgain => 'Trying again';
+
+  @override
+  String get pathTrace_noAnswerSoFar =>
+      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+
+  @override
+  String get pathTrace_reached => 'Reached';
+
+  @override
+  String get pathTrace_noAnswer => 'No answer';
+
+  @override
+  String pathTrace_tookFirstTry(String seconds) {
+    return '$seconds s · first try';
+  }
+
+  @override
+  String pathTrace_tookTry(String seconds, int n) {
+    return '$seconds s · try $n';
+  }
+
+  @override
+  String get pathTrace_cameLate =>
+      'It came back after the tries were given up.';
+
+  @override
+  String pathTrace_triesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tries',
+      one: '1 try',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pathTrace_thereAndBack => 'There and back.';
+
+  @override
+  String pathTrace_weakestLink(String from, String to) {
+    return 'The weakest link is $from to $to.';
+  }
+
+  @override
+  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+
+  @override
+  String get pathTrace_didNotComeBackEither =>
+      'The trace did not come back, by Pathfinder’s next best way either.';
+
+  @override
+  String get pathTrace_again => 'Trace again';
+
+  @override
+  String get pathTrace_changeWay => 'Change the way';
+
+  @override
   String get contacts_pathTrace => 'Пътен проследяване';
 
   @override

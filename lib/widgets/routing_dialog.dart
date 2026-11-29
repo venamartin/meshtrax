@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:meshtrax/screens/path_trace_map.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -177,23 +176,6 @@ class _RoutingDialog extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PathTraceMapScreen(
-                  title: context.l10n.contacts_repeaterPathTrace,
-                  path: Uint8List.fromList(pathBytes),
-                  flipPathAround: true,
-                  targetContact: c,
-                  // The route carries its own width; the radio may since
-                  // have moved to another.
-                  pathHashByteWidth: c.pathHashSize,
-                ),
-              ),
-            ),
-            child: Text(context.l10n.contacts_pathTrace),
-          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.common_close),

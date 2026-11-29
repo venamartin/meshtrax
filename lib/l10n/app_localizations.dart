@@ -7708,6 +7708,264 @@ abstract class AppLocalizations {
   /// **'Clear path.'**
   String get pathTrace_clearTooltip;
 
+  /// No description provided for @pathTrace_tapDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the repeater you want to reach.'**
+  String get pathTrace_tapDestination;
+
+  /// No description provided for @pathTrace_pathfinderPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder picked the way. Tap Trace to test it.'**
+  String get pathTrace_pathfinderPicked;
+
+  /// No description provided for @pathTrace_tapNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next repeater, or tap Trace.'**
+  String get pathTrace_tapNext;
+
+  /// No description provided for @pathTrace_noWayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet. Tap the repeaters in order.'**
+  String pathTrace_noWayTo(String name);
+
+  /// No description provided for @pathTrace_to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get pathTrace_to;
+
+  /// No description provided for @pathTrace_out.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get pathTrace_out;
+
+  /// No description provided for @pathTrace_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get pathTrace_back;
+
+  /// No description provided for @pathTrace_backIsGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'The same way back: no way back is known yet.'**
+  String get pathTrace_backIsGuess;
+
+  /// No description provided for @pathTrace_trace.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace'**
+  String get pathTrace_trace;
+
+  /// No description provided for @pathTrace_chooseMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the way myself'**
+  String get pathTrace_chooseMyself;
+
+  /// No description provided for @pathTrace_letPathfinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Pathfinder choose'**
+  String get pathTrace_letPathfinder;
+
+  /// No description provided for @pathTrace_noWayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet.'**
+  String pathTrace_noWayShort(String name);
+
+  /// No description provided for @pathTrace_typePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a path'**
+  String get pathTrace_typePath;
+
+  /// No description provided for @pathTrace_backSameWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back the same way'**
+  String get pathTrace_backSameWay;
+
+  /// No description provided for @pathTrace_levelStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get pathTrace_levelStrong;
+
+  /// No description provided for @pathTrace_levelGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get pathTrace_levelGood;
+
+  /// No description provided for @pathTrace_levelFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get pathTrace_levelFair;
+
+  /// No description provided for @pathTrace_levelWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get pathTrace_levelWeak;
+
+  /// No description provided for @pathTrace_levelVeryWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get pathTrace_levelVeryWeak;
+
+  /// No description provided for @pathTrace_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Waiting for it to come back.'**
+  String get pathTrace_waiting;
+
+  /// No description provided for @pathTrace_notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get pathTrace_notSent;
+
+  /// No description provided for @pathTrace_showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get pathTrace_showOnMap;
+
+  /// No description provided for @repeaterPing_pinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinging…'**
+  String get repeaterPing_pinging;
+
+  /// No description provided for @repeaterPing_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping again'**
+  String get repeaterPing_again;
+
+  /// No description provided for @pathTrace_notSentWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'A trace needs 1-byte or 2-byte repeater codes. This way is written in {width}-byte codes.'**
+  String pathTrace_notSentWidth(int width);
+
+  /// No description provided for @pathTrace_notSentRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio did not take the trace.'**
+  String get pathTrace_notSentRefused;
+
+  /// No description provided for @pathTrace_notSentOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to the radio.'**
+  String get pathTrace_notSentOffline;
+
+  /// No description provided for @pathTrace_tracing.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracing…'**
+  String get pathTrace_tracing;
+
+  /// No description provided for @pathTrace_tryOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {n} of {total}'**
+  String pathTrace_tryOf(int n, int total);
+
+  /// No description provided for @pathTrace_tryingAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying again'**
+  String get pathTrace_tryingAgain;
+
+  /// No description provided for @pathTrace_noAnswerSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.'**
+  String get pathTrace_noAnswerSoFar;
+
+  /// No description provided for @pathTrace_reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get pathTrace_reached;
+
+  /// No description provided for @pathTrace_noAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get pathTrace_noAnswer;
+
+  /// No description provided for @pathTrace_tookFirstTry.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s · first try'**
+  String pathTrace_tookFirstTry(String seconds);
+
+  /// No description provided for @pathTrace_tookTry.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s · try {n}'**
+  String pathTrace_tookTry(String seconds, int n);
+
+  /// No description provided for @pathTrace_cameLate.
+  ///
+  /// In en, this message translates to:
+  /// **'It came back after the tries were given up.'**
+  String get pathTrace_cameLate;
+
+  /// No description provided for @pathTrace_triesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 try} other{{n} tries}}'**
+  String pathTrace_triesCount(int n);
+
+  /// No description provided for @pathTrace_thereAndBack.
+  ///
+  /// In en, this message translates to:
+  /// **'There and back.'**
+  String get pathTrace_thereAndBack;
+
+  /// No description provided for @pathTrace_weakestLink.
+  ///
+  /// In en, this message translates to:
+  /// **'The weakest link is {from} to {to}.'**
+  String pathTrace_weakestLink(String from, String to);
+
+  /// No description provided for @pathTrace_didNotComeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The trace did not come back.'**
+  String get pathTrace_didNotComeBack;
+
+  /// No description provided for @pathTrace_didNotComeBackEither.
+  ///
+  /// In en, this message translates to:
+  /// **'The trace did not come back, by Pathfinder’s next best way either.'**
+  String get pathTrace_didNotComeBackEither;
+
+  /// No description provided for @pathTrace_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace again'**
+  String get pathTrace_again;
+
+  /// No description provided for @pathTrace_changeWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the way'**
+  String get pathTrace_changeWay;
+
   /// No description provided for @contacts_pathTrace.
   ///
   /// In en, this message translates to:

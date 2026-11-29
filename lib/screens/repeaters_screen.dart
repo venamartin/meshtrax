@@ -13,7 +13,7 @@ import '../widgets/list_filter_widget.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
-import 'path_trace_map.dart';
+import '../widgets/repeater_ping_dialog.dart';
 import 'repeater_hub_screen.dart';
 
 class RepeatersScreen extends StatefulWidget {
@@ -94,16 +94,11 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
               title: Text(context.l10n.contacts_ping),
               onTap: () {
                 Navigator.pop(sheetContext);
-                final hw = context.read<MeshCoreConnector>().pathHashByteWidth;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PathTraceMapScreen(
-                      title: context.l10n.contacts_repeaterPing,
-                      path: contact.publicKey.sublist(0, hw),
-                      targetContact: contact,
-                      pathHashByteWidth: hw,
-                    ),
+                showDialog<void>(
+                  context: context,
+                  builder: (_) => RepeaterPingDialog(
+                    connector: connector,
+                    repeater: contact,
                   ),
                 );
               },

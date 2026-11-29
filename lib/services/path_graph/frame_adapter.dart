@@ -340,6 +340,10 @@ class PathLabAdapter {
   /// finished trace it hears — other people's too — and only the tag
   /// says which one I sent.
   int? expectedTraceTag;
+
+  /// The tags of the other tries of that trace, and of traces sent
+  /// lately: an answer to any of them is mine too.
+  Set<int> expectedTraceTags = const {};
   int framesSeen = 0;
   int tracesSkipped = 0;
   int messagesAttributed = 0;
@@ -704,7 +708,7 @@ class PathLabAdapter {
     if (parsed.hops.isEmpty) return;
     final levels = parsed.snrs.map((s) => s.toStringAsFixed(1)).join(' ');
     final tag = ByteData.sublistView(frame, 4, 8).getUint32(0, Endian.little);
-    if (expectedTraceTag == null || tag != expectedTraceTag) {
+    if (tag != expectedTraceTag && !expectedTraceTags.contains(tag)) {
       // Someone else's trace ended on a repeater I can hear: its last hop
       // reached me, at a measured level. Its first hop heard THEM, not me.
       final rx = parsed.snrs.isEmpty ? null : parsed.snrs.last;

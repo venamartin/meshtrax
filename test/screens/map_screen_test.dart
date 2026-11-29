@@ -24,10 +24,10 @@ import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/map_focus.dart';
+import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/screens/map_screen.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
-import 'package:meshtrax/screens/path_trace_map.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
@@ -129,14 +129,26 @@ class _RadioConnector extends _FakeConnector {
   int? get currentSf => 7;
   @override
   int? get currentTxPower => 22;
+  /// Every frame handed to the radio.
+  final sent = <Uint8List>[];
+
+  /// The trace requests among them.
+  List<Uint8List> get traces => [
+    for (final frame in sent)
+      if (frame.isNotEmpty && frame[0] == cmdSendTracePath) frame,
+  ];
+
   @override
   Future<void> sendFrame(
     Uint8List data, {
     String? channelSendQueueId,
     bool expectsGenericAck = false,
-  }) async {}
+  }) async {
+    sent.add(data);
+  }
+
   @override
-  set pendingTraceTag(int? tag) {} // the real one starts a 60 s timer
+  set pendingTraceTag(int? tag) {} // the real one starts a timer
 }
 
 /// A radio that answers an add with [saves].
@@ -1756,24 +1768,36 @@ void main() {
     testWidgets('a guess in a trace stays an estimate, off the contact', (
       tester,
     ) async {
-      await pumpMap(tester, _RadioConnector(nodes: [anchor, repeater]));
+      final connector = _RadioConnector(nodes: [anchor, repeater]);
+      await pumpMap(tester, connector);
       await _startPathTrace(tester);
       await tester.pump();
       final marker = overlay<MapMarker>(tester, guessId(repeater));
 
+      overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       marker.onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
 
-      final trace = tester.widget<PathTraceMapScreen>(
-        find.byType(PathTraceMapScreen),
-      );
-      expect(trace.pathContacts!.single.hasLocation, isFalse);
-      final position = trace.guessedPositions[repeater.publicKeyHex]!;
-      expect(position.latitude, marker.position.latitude);
-      expect(position.longitude, marker.position.longitude);
+      // The way's line runs to where the pin was tapped.
+      final line = overlay<MapLine>(tester, 'path-trace');
+      expect(line.points.last.latitude, marker.position.latitude);
+      expect(line.points.last.longitude, marker.position.longitude);
+      expect(connector.contacts.last.hasLocation, isFalse,
+          reason: 'the estimate is not put on the contact');
+
+      // One way: not back over the same repeaters.
+      await tester.ensureVisible(find.text('Come back the same way'));
+      await tester.pump();
+      await tester.tap(find.text('Come back the same way'));
+      await tester.pump();
+      await _tapTrace(tester);
+      await tester.pump();
+      expect(connector.traces.single.sublist(10), [
+        ...anchor.publicKey.sublist(0, 1),
+        ...repeater.publicKey.sublist(0, 1),
+      ], reason: 'one way, as switched');
+      expect(find.text('Tracing…'), findsWidgets,
+          reason: 'how it goes is shown in the sheet');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -1801,20 +1825,23 @@ void main() {
       },
     );
 
-    testWidgets('a return trace carries the estimate too', (tester) async {
-      await pumpMap(tester, _RadioConnector(nodes: [anchor, repeater]));
+    testWidgets('a trace comes back the same way unless switched off', (
+      tester,
+    ) async {
+      final connector = _RadioConnector(nodes: [anchor, repeater]);
+      await pumpMap(tester, connector);
       await _startPathTrace(tester);
       await tester.pump();
+      overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.replay));
+      await _tapTrace(tester);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
 
-      final trace = tester.widget<PathTraceMapScreen>(
-        find.byType(PathTraceMapScreen),
-      );
-      expect(trace.guessedPositions, contains(repeater.publicKeyHex));
+      final a = anchor.publicKey.sublist(0, 1);
+      final r = repeater.publicKey.sublist(0, 1);
+      expect(connector.traces.single.sublist(10), [...a, ...r, ...a],
+          reason: 'out, and back over the same repeaters');
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -1822,50 +1849,39 @@ void main() {
       await pumpMap(tester, _RadioConnector(nodes: [anchor, repeater]));
       await _startPathTrace(tester);
       await tester.pump();
+      overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
+      expect(ids(tester), contains('path-trace'));
+
+      await tester.tap(find.byTooltip('Close'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      Navigator.of(tester.element(find.byType(PathTraceMapScreen))).pop();
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      expect(ids(tester), isNot(contains('path-trace')));
 
       await _startPathTrace(tester);
       await tester.pump();
       overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      final trace = tester.widget<PathTraceMapScreen>(
-        find.byType(PathTraceMapScreen),
-      );
-      expect(trace.guessedPositions, isEmpty);
+      expect(ids(tester), isNot(contains('path-trace')),
+          reason: 'one stop and no place of my own: no line, and no old one');
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('undoing a guessed hop drops its estimate', (tester) async {
+    testWidgets('removing a guessed stop drops its estimate from the line', (
+      tester,
+    ) async {
       await pumpMap(tester, _RadioConnector(nodes: [anchor, repeater]));
       await _startPathTrace(tester);
       await tester.pump();
 
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
-      await tester.pump();
-      await tester.tap(find.byIcon(Icons.undo));
-      await tester.pump();
       overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      expect(overlay<MapLine>(tester, 'path-trace').points, hasLength(2));
 
-      final trace = tester.widget<PathTraceMapScreen>(
-        find.byType(PathTraceMapScreen),
-      );
-      expect(trace.guessedPositions, isEmpty);
+      await tester.tap(find.byTooltip('Remove').first);
+      await tester.pump();
+      expect(ids(tester), isNot(contains('path-trace')));
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -2623,7 +2639,71 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
-    expect(find.text('Tap on nodes to add them to the path.'), findsOneWidget);
+    expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
+  });
+
+  // Owner, 2026-11-29: "In Pathfinder, with Show on map".
+  testWidgets('an answer got in Pathfinder is shown on the map as it is: '
+      'nothing is sent again', (tester) async {
+    final connector = _RadioConnector(
+      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+    );
+    final way = PathTraceWay(Uint8List.fromList(const [0x01]), 1);
+    await pumpMap(
+      tester,
+      connector,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceAnswer(
+            way: way,
+            hops: const ['01'],
+            width: 1,
+            levels: const [6, -3],
+            tryNumber: 2,
+            took: const Duration(milliseconds: 1500),
+            late: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(connector.traces, isEmpty);
+    expect(find.text('Reached'), findsOneWidget);
+    expect(find.text('1.5 s · try 2'), findsOneWidget);
+    expect(find.text('+6 dB'), findsOneWidget);
+    expect(find.text('Change the way'), findsNothing,
+        reason: 'it has no stops to change here');
+
+    await tester.tap(find.text('Trace again'));
+    await tester.pump();
+    expect(connector.traces.single.sublist(10), [0x01]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Review of the first version, 2026-11-29: a room server was put on the
+  // map for a trace and a tap on it did nothing. One with forwarding on
+  // passes a trace (simple_room_server MyMesh.cpp:299-300).
+  testWidgets('in a trace a room server is tapped into the way like a '
+      'repeater', (tester) async {
+    final room = _node('Harbour', advTypeRoom, 2, 41.81, -71.41);
+    await pumpMap(
+      tester,
+      _FakeConnector(
+        nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4), room],
+      ),
+    );
+    await _startPathTrace(tester);
+    await tester.pump();
+    overlay<MapMarker>(tester, 'node:${room.publicKeyHex}').onTap!();
+    await tester.pump();
+    expect(find.textContaining('Harbour', findRichText: true), findsWidgets);
+    expect(find.widgetWithText(FilledButton, 'Trace'), findsOneWidget);
+
+    // Closed by its own button, and the map is as before.
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    expect(find.text('Tap the repeater you want to reach.'), findsNothing);
   });
 
   testWidgets('search is a map button, not in the title bar', (tester) async {
@@ -2841,6 +2921,14 @@ void main() {
 }
 
 /// Path trace, from the ⋮ menu since 2026-11-23 (Martin).
+/// The Trace button of the path trace sheet.
+Future<void> _tapTrace(WidgetTester tester) async {
+  final button = find.widgetWithText(FilledButton, 'Trace');
+  await tester.ensureVisible(button);
+  await tester.pump();
+  await tester.tap(button);
+}
+
 Future<void> _startPathTrace(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.more_vert));
   await tester.pump();

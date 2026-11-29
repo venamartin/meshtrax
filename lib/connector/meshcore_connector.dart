@@ -1264,8 +1264,28 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// someone else's trace the radio happened to hear. Forgotten after a
   /// minute, longer than any trace can take.
   int? get pendingTraceTag => _pendingTraceTag;
+
+  /// The tags of every trace this app sent lately: a trace is tried up to
+  /// three times, each with its own tag, and the answer to an earlier try
+  /// can come during a later one or after all were given up
+  /// ([PathTraceRun]). Each is forgotten after five minutes.
+  Set<int> get pendingTraceTags => _recentTraceTags;
+  final Set<int> _recentTraceTags = {};
+  final Map<int, Timer> _pendingTraceTags = {};
+
   set pendingTraceTag(int? tag) {
     _pendingTraceTag = tag;
+    if (tag != null) {
+      _pendingTraceTags[tag]?.cancel();
+      _recentTraceTags.add(tag);
+      _pendingTraceTags[tag] = Timer(
+        const Duration(minutes: 5),
+        () {
+          _pendingTraceTags.remove(tag);
+          _recentTraceTags.remove(tag);
+        },
+      );
+    }
     _traceTagTimer?.cancel();
     if (tag != null) {
       _traceTagTimer = Timer(const Duration(seconds: 60), () {
@@ -4512,6 +4532,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _pendingDiscoverTag = null;
     _traceTagTimer?.cancel();
     _pendingTraceTag = null;
+    for (final timer in _pendingTraceTags.values) {
+      timer.cancel();
+    }
+    _pendingTraceTags.clear();
+    _recentTraceTags.clear();
     _forgetFloodedTexts();
     _forgetPassingCopies();
 
