@@ -61,6 +61,9 @@ class ContactTile extends StatelessWidget {
     this.runsMeshTrax = false,
   });
 
+  Widget _withMeshTraxPill(Widget name) =>
+      runsMeshTrax ? NameWithMeshTraxPill(name: name) : name;
+
   @override
   Widget build(BuildContext context) {
     final baseColor = _getTypeColor(contact.type);
@@ -90,16 +93,14 @@ class ContactTile extends StatelessWidget {
                 child: Row(
                   children: [
                     Flexible(
-                      child: ContactName(
-                        contact.name,
-                        realName: realName,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      child: _withMeshTraxPill(
+                        ContactName(
+                          contact.name,
+                          realName: realName,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
                     ),
-                    if (runsMeshTrax) ...[
-                      const SizedBox(width: 6),
-                      const MeshTraxPill.footprint(),
-                    ],
                   ],
                 ),
               ),
