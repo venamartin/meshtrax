@@ -83,6 +83,7 @@ import 'chat_screen.dart';
 import 'chats_screen.dart';
 import '../widgets/path_selection_dialog.dart';
 import '../widgets/repeater_login_dialog.dart';
+import '../widgets/repeater_ping_dialog.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/routing_dialog.dart';
 import '../widgets/thing_sheet.dart';
@@ -177,6 +178,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// The trace sent from the sheet, while it shows how that went.
   PathTraceRun? _traceRun;
+
+  /// The repeater a trace shown from Pathfinder went to, by its whole key.
+  String? _traceChosenKey;
   final _traceKey = GlobalKey<PathTraceSheetState>();
   bool get _isBuildingPathTrace => _trace != null;
   bool _hasInitializedMap = false;
@@ -479,9 +483,10 @@ class _MapScreenState extends State<MapScreen> {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
     if (_trace != null) _closeTrace();
-    if (focus case MapFocusTrace(:final answer)) {
+    if (focus case MapFocusTrace(:final answer, :final chosenKey)) {
       // The pin and what the map follows stay as they are.
       _startPath();
+      _traceChosenKey = chosenKey?.toLowerCase();
       final way = answer.way;
       _traceWays = [way, way, way];
       setState(() => _traceRun = PathTraceRun.answered(answer));
@@ -2623,6 +2628,23 @@ class _MapScreenState extends State<MapScreen> {
           l10n.map_pathfinderTrace,
           () => go(() => _traceTo(contact, guessed: guessed)),
           iconColor: amber,
+        ),
+      // Beside the trace (owner, 2026-11-29).
+      if (contact.type == advTypeRepeater)
+        SheetAction(
+          Icons.radar,
+          l10n.contacts_ping,
+          connector.isConnected
+              ? () => go(
+                  () => showDialog<void>(
+                    context: this.context,
+                    builder: (_) => RepeaterPingDialog(
+                      connector: connector,
+                      repeater: contact,
+                    ),
+                  ),
+                )
+              : null,
         ),
       if (graph != null)
         SheetAction(
@@ -5027,6 +5049,7 @@ class _MapScreenState extends State<MapScreen> {
   void _closeTrace() {
     _traceRun?.dispose();
     _traceRun = null;
+    _traceChosenKey = null;
     _trace?.dispose();
     _losCovered.value = 0;
     setState(() => _trace = null);
@@ -5037,15 +5060,25 @@ class _MapScreenState extends State<MapScreen> {
     if (mounted) setState(() {});
   }
 
-  /// A repeater by the code Pathfinder knows it by.
+  /// A repeater by the code Pathfinder knows it by. Two can share a code,
+  /// so one chosen, by its whole key, comes first: picked on the map, or
+  /// in Pathfinder ([_traceChosenKey]).
   Contact? _repeaterWithCode(String code, int width) {
     final want = code.toUpperCase();
-    for (final c in _connector.allContacts) {
-      if (c.type != advTypeRepeater || c.publicKey.length < width) continue;
-      final has = PathHelper.hopHex(
-        PathHelper.pubKeyPrefix(c.publicKey, stride: width),
-      ).toUpperCase();
-      if (has == want) return c;
+    bool coded(Contact c) =>
+        c.publicKey.length >= width &&
+        PathHelper.hopHex(PathHelper.pubKeyPrefix(c.publicKey, stride: width))
+                .toUpperCase() ==
+            want;
+    for (final stop in _trace?.picked ?? const <PathTraceStop>[]) {
+      if (coded(stop.contact)) return stop.contact;
+    }
+    final contacts = _connector.allContacts;
+    for (final c in contacts) {
+      if (c.publicKeyHex == _traceChosenKey && coded(c)) return c;
+    }
+    for (final c in contacts) {
+      if (c.type == advTypeRepeater && coded(c)) return c;
     }
     return null;
   }

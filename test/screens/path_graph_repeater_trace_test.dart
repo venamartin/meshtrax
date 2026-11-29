@@ -17,6 +17,7 @@ import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/widgets/path_trace_inline.dart';
 
 // Owner, 2026-11-29: "In Pathfinder, when a repeater is chosen, can we add
 // a trace route button for it. Then we use our own information to create
@@ -82,11 +83,16 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
-  Future<void> pump(WidgetTester tester, String target) async {
+  Future<void> pump(
+    WidgetTester tester,
+    String target, {
+    List<Contact> more = const [],
+    void Function(PathGraph graph)? learn,
+  }) async {
     await tester.runAsync(() async {
       settings = AppSettingsService();
       await settings.loadSettings();
-      connector = _Connector([room, hill]);
+      connector = _Connector([room, hill, ...more]);
       service = PathGraphService();
       await service.start(connector, database: NativeDatabase.memory());
       final graph = service.graph!;
@@ -107,6 +113,7 @@ void main() {
       graph.reportSendResult(Uint8List.fromList([0x10, 0x00]), true);
       // C0DE is known only as a name: nothing leads to it.
       graph.ingestNode('C0DE');
+      learn?.call(graph);
     });
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1200, 6000);
@@ -180,6 +187,65 @@ void main() {
     expect(find.textContaining('Reached'), findsOneWidget);
     expect(find.text('+6 dB'), findsWidgets);
     expect(find.text('Show on map'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await stop(tester);
+  });
+
+  // 2026-11-29 on a phone: two repeaters coded BEEF; the answer named the
+  // other one. The one chosen here is known by its whole key.
+  testWidgets('the answer names the repeater chosen, not another with its '
+      'code', (tester) async {
+    Contact beef(String name, int fill) => Contact(
+      publicKey: Uint8List.fromList([0xBE, 0xEF, ...List.filled(30, fill)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 10, 14),
+    );
+    final meadows = beef('MEADOWS', 0x01);
+    final toro = beef('TORO', 0x02);
+    await pump(
+      tester,
+      toro.publicKeyHex,
+      more: [meadows, toro],
+      learn: (graph) {
+        graph.ingestNode('BEEF', name: 'TORO', pubkey: toro.publicKeyHex);
+        graph.reportSendResult(
+          Uint8List.fromList([0xA2, 0x77, 0xBE, 0xEF]),
+          true,
+        );
+      },
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Trace'));
+    await tester.pump();
+    final frame = connector.sent.single;
+    final path = frame.sublist(10);
+    expect(path.sublist(2, 4), [0xBE, 0xEF]);
+    connector.frames.add(
+      Uint8List.fromList([
+        pushCodeTraceData,
+        0,
+        path.length,
+        1,
+        ...frame.sublist(1, 5),
+        0,
+        0,
+        0,
+        0,
+        ...path,
+        ...List.filled(path.length ~/ 2 + 1, 24),
+      ]),
+    );
+    await tester.pump();
+    expect(find.textContaining('Reached'), findsOneWidget);
+    Finder inAnswer(String text) => find.descendant(
+      of: find.byType(PathTraceInline),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inAnswer('TORO'), findsWidgets);
+    expect(inAnswer('MEADOWS'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await stop(tester);
   });
