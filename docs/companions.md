@@ -25,5 +25,6 @@ With **Show companions' channels as one** on (in App settings), a channel shows 
 - **Clearing a channel or deleting a message** applies to every companion's copies, including copies another companion brings in later.
 - **Removing a channel from one radio** keeps its history while another companion still has the channel.
 - **Alerts:** a message another companion already brought in doesn't alert you again. An SOS always alerts.
+- **Direct messages** aren't merged. They stay with the companion that has the contact.
 
 For new installs this is on. If you upgraded from an earlier MeshTrax it starts off, so your companions stay apart until you choose. Off, each companion shows only its own messages, as before.
