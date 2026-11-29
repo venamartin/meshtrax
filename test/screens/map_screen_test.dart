@@ -19,6 +19,7 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/date_time_helper.dart';
 import 'package:meshtrax/helpers/link_handler.dart';
+import 'package:meshtrax/helpers/structured_message.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
@@ -26,6 +27,7 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/map_focus.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
+import 'package:meshtrax/screens/chat_screen.dart';
 import 'package:meshtrax/screens/map_screen.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
@@ -113,6 +115,19 @@ class _FakeConnector extends MeshCoreConnector {
 }
 
 // The values a real radio reports: frequency in kHz despite the getter's name.
+
+/// A radio whose DMs hold location pins.
+class _PinConnector extends _FakeConnector {
+  _PinConnector({required super.nodes, required this.pins});
+
+  final Map<String, List<Message>> pins;
+
+  @override
+  Future<Map<String, List<Message>>> loadPossiblePinMessages(
+    Iterable<Contact> contacts,
+  ) async => pins;
+}
+
 class _RadioConnector extends _FakeConnector {
   _RadioConnector({required super.nodes});
 
@@ -337,11 +352,110 @@ void main() {
   T overlay<T extends MapOverlay>(WidgetTester tester, String id) =>
       overlays(tester).whereType<T>().firstWhere((o) => o.id == id);
 
+  // 2026-11-29: a tapped thing opens a sheet over the map, the same look
+  // everywhere (CLAUDE.md, Look and feel).
+  group('a tapped thing', () {
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Finder button<T>(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byWidgetPredicate((w) => w is T),
+    );
+
+    testWidgets("a repeater's sheet: Line of sight first and shaded, the "
+        'rest outlined, and its key to copy', (tester) async {
+      final hill = _node('Hill', advTypeRepeater, 4, 41.82, -71.41);
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpMap(tester, _FakeConnector(nodes: [hill]));
+      overlay<MapMarker>(tester, 'node:${hill.publicKeyHex}').onTap!();
+      await settle(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isTrue,
+      );
+      expect(find.text('Repeater · Just now'), findsOneWidget);
+      expect(button<FilledButton>('Line of sight'), findsOneWidget);
+      expect(button<OutlinedButton>('Radio reach'), findsOneWidget);
+      expect(button<OutlinedButton>('Manage Repeater'), findsOneWidget);
+      expect(find.text('Close'), findsNothing);
+
+      expect(find.text(hill.shortPubKeyHex), findsOneWidget);
+      await tester.tap(find.byTooltip('Copy key'));
+      await settle(tester);
+      expect(copied, [hill.publicKeyHex]);
+    });
+
+    testWidgets('a pin from a message: who sent it and when, another app, '
+        'Hide and Remove', (tester) async {
+      final ana = _node('Ana', advTypeChat, 1, 41.82, -71.41);
+      final sent = DateTime.now().subtract(const Duration(minutes: 5));
+      final radio = _PinConnector(
+        nodes: [ana],
+        pins: {
+          ana.publicKeyHex: [
+            Message(
+              senderKey: ana.publicKey,
+              text: const LocationMessage(
+                position: ll.LatLng(41.8, -71.4),
+                label: 'Camp',
+              ).toWire(),
+              timestamp: sent,
+              isOutgoing: false,
+            ),
+          ],
+        },
+      );
+      await pumpMap(tester, radio);
+      await settle(tester);
+      MapMarker? pin() =>
+          overlays(tester)
+              .whereType<MapMarker>()
+              .where((o) => o.id.startsWith('pin:'))
+              .firstOrNull;
+      pin()!.onTap!();
+      await settle(tester);
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Camp'), findsOneWidget);
+      final time = DateTimeHelper.time(tester.element(find.text('Camp')), sent);
+      expect(find.text('Ana · Sent $time'), findsOneWidget);
+      // No offline routing in this test: another app comes first.
+      expect(button<FilledButton>('Open in another app'), findsOneWidget);
+      expect(button<OutlinedButton>('Remove'), findsOneWidget);
+
+      await tester.tap(find.text('Hide'));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(pin(), isNull);
+    });
+  });
+
   // The chat or room login opened at once while the add ran behind it, so a
   // radio that refused the node (a full table with overwrite off) left a chat
   // whose DMs all failed with no reason given.
   group('a node not saved yet', () {
-    const openChat = 'Open Chat';
+    const openChat = 'Chat';
     const joinRoom = 'Join Room';
     const refused = 'Failed to import contact.';
 
@@ -377,7 +491,7 @@ void main() {
 
       expect(radio.adds, [alice.publicKeyHex]);
       expect(find.text(refused), findsOneWidget);
-      expect(find.text(openChat), findsOneWidget, reason: 'no chat opened');
+      expect(find.byType(ChatScreen), findsNothing);
     });
 
     testWidgets('Join room says so when the radio cannot save it', (
@@ -464,7 +578,9 @@ void main() {
       // In clear view: the map stays where it was.
       expect(map(tester).camera!.center, center);
 
-      await tester.tap(find.text('Cancel'));
+      // No Cancel row: a tap beside the sheet closes it.
+      expect(find.text('Cancel'), findsNothing);
+      await tester.tapAt(const Offset(20, 20));
       await settle(tester);
       expect(overlays(tester).where((o) => o.id == 'sheet-pin'), isEmpty);
     });
@@ -956,6 +1072,7 @@ void main() {
     testWidgets('the long-press sheet shows all its rows on a small phone', (
       tester,
     ) async {
+      const last = 'Set as my location';
       routing = _Routing(maps);
       await showMap(tester, view: const Size(360, 640));
       await longPress(tester, const LatLng(41.7, -71.3));
@@ -964,16 +1081,21 @@ void main() {
       await tap(tester, find.text('Route here'));
 
       await longPress(tester, const LatLng(41.9, -71.5));
-      await tap(tester, shown('Cancel'));
+      expect(shown(last), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await settle(tester);
       expect(find.text('Route here'), findsNothing);
 
       // On its side, they scroll.
       tester.view.physicalSize = const Size(480, 320);
       await settle(tester);
       await longPress(tester, const LatLng(41.9, -71.5));
-      expect(shown('Cancel'), findsNothing);
-      await scrollTo(tester, find.text('Cancel'));
-      await tap(tester, find.text('Cancel'));
+      expect(shown(last), findsNothing);
+      await scrollTo(tester, find.text(last));
+      expect(shown(last), findsOneWidget);
+      // It fills the screen: Back closes it.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
       expect(find.text('Route here'), findsNothing);
     });
 
@@ -1762,7 +1884,7 @@ void main() {
       overlay<MapMarker>(tester, guessId(repeater)).onLongPress!();
       await tester.pump();
 
-      expect(find.textContaining('Est. Location'), findsOneWidget);
+      expect(find.textContaining('Guessed location'), findsOneWidget);
     });
 
     testWidgets('a guess in a trace stays an estimate, off the contact', (

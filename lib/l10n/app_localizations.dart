@@ -14111,6 +14111,12 @@ abstract class AppLocalizations {
   /// **'Copy location'**
   String get map_copyPosition;
 
+  /// No description provided for @sheet_copyKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy key'**
+  String get sheet_copyKey;
+
   /// No description provided for @poiKind_park.
   ///
   /// In en, this message translates to:
@@ -14530,6 +14536,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Radio reach from {name}'**
   String los_reachFrom(String name);
+
+  /// No description provided for @los_reach.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio reach'**
+  String get los_reach;
 
   /// No description provided for @los_clear.
   ///

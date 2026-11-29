@@ -121,6 +121,18 @@ enum MeshCoreConnectionState {
 - Import them from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`
 - Handle disconnection gracefully (auto-navigate back to scanner)
 
+### Look and feel
+The whole app has one look and feel:
+- Tapping a thing (a node, a pin, a person, a place) opens a bottom sheet, never a centred popup. On the map, the thing stays in view above it.
+- A thing's sheet is `ThingSheet` (`lib/widgets/thing_sheet.dart`): icon, bold name, one grey line of facts, flat readouts (`Readout`), then buttons.
+- Actions are buttons. The main one is shaded (`FilledButton.tonal`) in a sheet and full colour (`FilledButton`) in a centred popup. The rest are `OutlinedButton.icon`.
+- Centred popups are only for a question, a warning or a short form: a Cancel text button and a full-colour answer.
+- Every sheet has the drag handle and closes by a drag, a tap outside or Back. No Cancel or Close rows.
+- Every sheet clears Android's navigation bar (`SafeArea`, or `MediaQuery.paddingOf(context).bottom`).
+- Help and reading popups close with an X at the top.
+- Long-press menus: the drag handle, a `SheetHeader`, icon-and-label rows, the risky ones (Clear, Delete) after a divider in orange and red, no Cancel row.
+- Readouts are not buttons: flat, no outline or shadow.
+
 ### Avoid
 - Premature abstractions - don't create helpers until needed in 3+ places
 - Unnecessary comments - code should be self-explanatory

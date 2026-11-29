@@ -836,13 +836,29 @@ class PathGraph {
 
   /// A channel message the app decrypted: [senderName] is the "name: "
   /// prefix of the text, [pathBytes] the path the packet arrived on. A
-  /// name that matches exactly one known contact credits their doorstep;
-  /// anything else is dropped.
-  void observeChannelSender(
-      String senderName, Uint8List pathBytes, int stride) {
+  /// name that matches exactly one known contact is a packet of theirs, as
+  /// a DM from them is: its first hop heard them, and it is their latest
+  /// packet (owner, 2026-11-29: "A name match is pretty darn good
+  /// information. We are updating a directed graph not transferring money
+  /// from a bank"; field, same day: a contact came in on a channel through
+  /// a new repeater and three DM tries went to the old one). The freshest
+  /// sighting decides where a route ends, as the newest sequence number
+  /// does in DSDV (Perkins and Bhagwat, 1994). Anything else is dropped,
+  /// and so is a message that came with no repeater: only a proven key may
+  /// say they are in range of this radio. [messageId] is the same for
+  /// every copy of one packet. Two things a key proves and a name does not
+  /// are left out ([observeContactSender]'s byName): a copy that came over
+  /// a repeater does not end their being in direct range, and a doorstep
+  /// seen passing the packet on is not overruled by that alone (review,
+  /// 2026-11-29: one message under their name moved a route with twenty
+  /// deliveries behind it). Returns whether it was filed.
+  bool observeChannelSender(
+      String senderName, Uint8List pathBytes, int stride,
+      {String? messageId}) {
     final pk = _evidence.contactByUniqueName(senderName);
-    if (pk == null) return;
-    observeContactSender(pk, pathBytes, stride, confirmed: false);
+    if (pk == null || pathBytes.isEmpty) return false;
+    return observeContactSender(pk, pathBytes, stride,
+        confirmed: true, messageId: messageId, byName: true);
   }
 
   /// A packet from [contactPubkey] heard on [pathBytes]: a DM or room
@@ -866,12 +882,15 @@ class PathGraph {
   /// overruled a record doorstep). A unicast packet is evidence for the
   /// link it was sent on only, which is why link estimators probe by
   /// broadcast (De Couto et al., ETX, 2003).
+  /// [byName]: theirs by a name on a channel message, not by their key
+  /// ([observeChannelSender]).
   bool observeContactSender(
       String contactPubkey, Uint8List pathBytes, int stride,
       {required bool confirmed,
       bool deliveredAck = false,
       String? messageId,
-      bool addressed = false}) {
+      bool addressed = false,
+      bool byName = false}) {
     contactPubkey = contactPubkey.toLowerCase();
     if (contactPubkey == _selfPubkey) {
       observeOwnEcho(pathBytes, stride);
@@ -900,7 +919,8 @@ class PathGraph {
         confirmed: confirmed,
         arrival: arrival,
         messageId: messageId,
-        addressed: addressed);
+        addressed: addressed,
+        byName: byName);
     if (deliveredAck) {
       _evidence.clearContactFailures(contactPubkey, hops.first);
     }
@@ -1015,11 +1035,15 @@ class PathGraph {
       {required bool confirmed,
       required int arrival,
       String? messageId,
-      bool addressed = false}) {
+      bool addressed = false,
+      bool byName = false}) {
     final hash = hops.first;
+    // Of any of their last few packets: two sent seconds apart come as
+    // copies in any order (review, 2026-11-29: each late copy counted as a
+    // new packet, and the repeater that heard both took two misses).
     final copy = confirmed &&
         messageId != null &&
-        _ownPackets[pk]?.packet == messageId;
+        (_ownPackets[pk]?.recent.contains(messageId) ?? false);
     if (confirmed && addressed) {
       // Only its first repeater was asked: it heard them, and that is all.
       // Not one of "the doorsteps that heard their latest packet", which
@@ -1029,7 +1053,8 @@ class PathGraph {
       own.missed.remove(hash);
       own.relayed.remove(hash);
     } else if (confirmed) {
-      _noteOwnPacket(pk, hops, copy: copy, messageId: messageId);
+      _noteOwnPacket(pk, hops,
+          copy: copy, messageId: messageId, byName: byName);
     }
     if (!copy && !addressed) {
       _evidence.supersedeContact(pk,
@@ -1037,7 +1062,9 @@ class PathGraph {
     }
     _evidence.recordIngress(pk, hash,
         pubkeyConfirmed: confirmed, arrival: arrival);
-    if (confirmed) _evidence.recordRelayedSighting(pk, arrival);
+    // A name's copy over a repeater does not end their being in range:
+    // the copy heard with no repeater was not counted either.
+    if (confirmed && !byName) _evidence.recordRelayedSighting(pk, arrival);
   }
 
   /// Reads what a packet surely [pk]'s says about their doorsteps: its
@@ -1048,19 +1075,29 @@ class PathGraph {
   /// Distance alone overrules nothing: a high site hears them far from the
   /// repeaters that hear them at home.
   void _noteOwnPacket(String pk, List<String> hops,
-      {required bool copy, String? messageId}) {
+      {required bool copy, String? messageId, bool byName = false}) {
     final own = _ownPackets.putIfAbsent(pk, _OwnPackets.new);
     if (!copy) {
       own.packet = messageId;
+      if (messageId != null) {
+        own.recent.add(messageId);
+        if (own.recent.length > _OwnPackets.remembered) own.recent.removeAt(0);
+      }
       own.heard.clear();
       for (final key in _evidence.entries.keys) {
         if (key.$1 != pk || key.$2 == directHash) continue;
         own.missed[key.$2] = (own.missed[key.$2] ?? 0) + 1;
       }
     }
-    own.heard.add(hops.first);
+    // A late copy of an earlier packet says nothing of who heard the
+    // latest one, or of who only passed that one on.
+    final latest = !copy || own.packet == messageId;
+    if (latest) own.heard.add(hops.first);
     own.missed.remove(hops.first);
     own.relayed.remove(hops.first);
+    // By a name alone no doorstep is overruled for passing it on: a
+    // namesake's packet passes through their repeater too.
+    if (byName || !latest) return;
     for (final hop in hops.skip(1)) {
       if (!own.heard.contains(hop) &&
           _evidence.entries.containsKey((pk, hop))) {
@@ -2737,6 +2774,11 @@ class _OwnPackets {
   /// The packet being heard now ([PathGraph.observeContactSender]'s
   /// messageId), null when it carried none.
   String? packet;
+
+  /// Their last few packets that carried an id, oldest first: a copy of
+  /// any of them is no new packet.
+  final List<String> recent = [];
+  static const int remembered = 8;
 
   /// The doorsteps that heard it first, over all its copies.
   final Set<String> heard = {};

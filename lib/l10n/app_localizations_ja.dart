@@ -8013,6 +8013,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get map_copyPosition => '位置をコピー';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => '公園';
 
   @override
@@ -8249,6 +8252,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String los_reachFrom(String name) {
     return '$nameからの電波到達範囲';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => '良好';

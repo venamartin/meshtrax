@@ -8391,6 +8391,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get map_copyPosition => 'Копирай координатите';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => 'Парк';
 
   @override
@@ -8638,6 +8641,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String los_reachFrom(String name) {
     return 'Радиообхват от $name';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => 'Свободно';

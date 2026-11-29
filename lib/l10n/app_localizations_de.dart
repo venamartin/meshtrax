@@ -8394,6 +8394,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get map_copyPosition => 'Position kopieren';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => 'Park';
 
   @override
@@ -8646,6 +8649,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String los_reachFrom(String name) {
     return 'Funkreichweite von $name';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => 'Frei';

@@ -1653,7 +1653,7 @@ void main() {
         }
 
         Future<void> closeSheet() async {
-          await tester.tap(find.text('Cancel'));
+          await tester.tapAt(const Offset(20, 20));
           await settle(tester);
         }
 
@@ -2172,29 +2172,25 @@ void main() {
       marker(tester, 'trip:11111111').onLongPress!();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      for (final label in [
-        'Last heard',
-        'Heading',
-        'Speed',
-        'Elevation',
-        'Radio battery',
-      ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
+      // Each readout names itself on a long-press.
+      for (final label in ['Heading', 'Speed', 'Elevation', 'Radio battery']) {
+        expect(find.byTooltip(label), findsOneWidget, reason: label);
       }
       expect(find.text('E 90°'), findsOneWidget);
       expect(find.text('5 km/h'), findsOneWidget);
       expect(find.text('512 m'), findsOneWidget);
       expect(find.text('64%'), findsOneWidget);
       expect(find.text('Line of sight'), findsNothing);
-      await tester.tap(find.text('Close'));
+      // A tap beside the sheet closes it.
+      await tester.tapAt(const Offset(20, 20));
       await tester.pump(const Duration(milliseconds: 300));
 
       marker(tester, 'node:${hill.publicKeyHex}').onTap!();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Line of sight'), findsOneWidget);
-      expect(find.text('Heading'), findsNothing);
-      await tester.tap(find.text('Close'));
+      expect(find.byTooltip('Heading'), findsNothing);
+      await tester.tapAt(const Offset(20, 20));
       await tester.pump(const Duration(milliseconds: 300));
       await stopServices(tester);
     });

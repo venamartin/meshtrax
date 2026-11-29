@@ -31,8 +31,8 @@ import 'package:meshtrax/widgets/structured_message_card.dart';
 import '../helpers/map_fakes.dart';
 
 // The SOS card's main button opens MeshTrax's own offline map on the SOS;
-// the pin there opens Route here, with Navigate (another app, which may
-// have no maps out there) second (Martin's decision 16, preliminary).
+// the pin there opens Route here, with another app (which may have no
+// maps out there) second (Martin's decision 16, preliminary).
 class _Radio extends MeshCoreConnector {
   @override
   List<Contact> get allContacts => const [];
@@ -284,7 +284,7 @@ void main() {
   });
 
   testWidgets('Map opens MeshTrax\'s own map on the SOS; its pin opens Route '
-      'here, then Navigate', (tester) async {
+      'here, then another app', (tester) async {
     await pumpCard(tester, state: const SosCardState());
     await tester.tap(find.widgetWithText(FilledButton, 'Map'));
     for (var i = 0; i < 12; i++) {
@@ -306,10 +306,21 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // Our own routing is the main button; another app comes second.
+    expect(
+      find.ancestor(
+        of: find.text('Route here'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
+      ),
+      findsOneWidget,
+    );
     final route = tester.getTopLeft(find.text('Route here'));
-    final navigate = tester.getTopLeft(find.text('Navigate'));
-    expect(route.dy, lessThan(navigate.dy), reason: 'our own routing first');
-    expect(find.text('Open in another app'), findsOneWidget);
+    final other = tester.getTopLeft(find.text('Open in another app'));
+    expect(
+      route.dy < other.dy || (route.dy == other.dy && route.dx < other.dx),
+      isTrue,
+      reason: 'our own routing first',
+    );
 
     await tester.tap(find.text('Route here'));
     for (var i = 0; i < 6; i++) {
