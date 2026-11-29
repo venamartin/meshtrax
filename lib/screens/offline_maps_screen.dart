@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../helpers/date_time_helper.dart';
 import '../l10n/l10n.dart';
 import '../services/map_packs_service.dart';
+import '../services/map_storage.dart';
+import '../utils/format_bytes.dart';
 import 'offline_maps/charts_tab.dart';
 import 'offline_maps/downloaded_tab.dart';
 import 'offline_maps/maps_tab.dart';
@@ -127,6 +129,54 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen>
     _tabs.animateTo(OfflineMapsTab.maps.index);
   }
 
+  /// "Store maps on": the SD card or this phone, with the room on each.
+  Future<void> _chooseStorage(MapStorage storage) async {
+    final free = await storage.freeSpace();
+    if (!mounted) return;
+    final l10n = context.l10n;
+    final picked = await showDialog<MapStorageChoice>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.offlineMaps_storeOn),
+        content: RadioGroup<MapStorageChoice>(
+          groupValue: storage.choice,
+          onChanged: (value) => Navigator.pop(context, value),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile<MapStorageChoice>(
+                value: MapStorageChoice.card,
+                title: Text(l10n.offlineMaps_storeOnCard),
+                subtitle: Text(
+                  storage.card == null
+                      ? l10n.offlineMaps_cardNotIn
+                      : free.card == null
+                      ? ''
+                      : l10n.offlineMaps_spaceFree(formatBytes(free.card!)),
+                ),
+              ),
+              RadioListTile<MapStorageChoice>(
+                value: MapStorageChoice.phone,
+                title: Text(l10n.offlineMaps_storeOnPhone),
+                subtitle: free.phone == null
+                    ? null
+                    : Text(l10n.offlineMaps_spaceFree(formatBytes(free.phone!))),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.common_cancel),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || picked == storage.choice) return;
+    await storage.choose(picked);
+  }
+
   void _openRegion(String path) {
     final regions = context.read<MapPacksService>().regions;
     final region = regions?[path];
@@ -170,6 +220,12 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen>
                 onTap: _useDrive,
                 child: Text(l10n.offlineMaps_useDrive),
               ),
+              if (MapStorage.instance case final storage?
+                  when storage.offersChoice)
+                PopupMenuItem(
+                  onTap: () => _chooseStorage(storage),
+                  child: Text(l10n.offlineMaps_storeOn),
+                ),
             ],
           ),
         ],
@@ -195,6 +251,7 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen>
         child: Column(
           children: [
             const _DriveLine(),
+            const _StorageLine(),
             Expanded(
               child: TabBarView(
                 controller: _tabs,
@@ -320,5 +377,72 @@ class _DriveLine extends StatelessWidget {
       if (stop != true) return;
     }
     await maps.useInternet();
+  }
+}
+
+/// Under the tabs: a move of the maps between the SD card and the phone,
+/// or that the card holding them is out.
+class _StorageLine extends StatelessWidget {
+  const _StorageLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final storage = MapStorage.instance;
+    if (storage == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: storage,
+      builder: (context, _) {
+        final l10n = context.l10n;
+        final scheme = Theme.of(context).colorScheme;
+        final move = storage.move;
+        if (move == null) {
+          if (!storage.missing) return const SizedBox.shrink();
+          return ListTile(
+            leading: Icon(Icons.sd_card_alert, color: scheme.error),
+            title: Text(l10n.offlineMaps_cardOut),
+          );
+        }
+        final problem =
+            move.stage == MapMoveStage.noRoom ||
+            move.stage == MapMoveStage.failed;
+        final text = switch (move.stage) {
+          MapMoveStage.copying when move.toCard =>
+            l10n.offlineMaps_moveToCardProgress(
+              formatBytes(move.done),
+              formatBytes(move.total),
+            ),
+          MapMoveStage.copying => l10n.offlineMaps_moveToPhoneProgress(
+            formatBytes(move.done),
+            formatBytes(move.total),
+          ),
+          MapMoveStage.copied => l10n.offlineMaps_moveCopied,
+          MapMoveStage.waiting => l10n.offlineMaps_moveWaiting,
+          MapMoveStage.reopen => l10n.offlineMaps_moveReopen,
+          MapMoveStage.noRoom => l10n.offlineMaps_moveNoRoom(
+            formatBytes(move.needed),
+            formatBytes(move.free),
+          ),
+          MapMoveStage.failed => l10n.offlineMaps_moveFailed(move.error ?? ''),
+        };
+        return Material(
+          color: problem ? null : scheme.secondaryContainer,
+          child: ListTile(
+            leading: Icon(
+              problem ? Icons.sd_card_alert : Icons.sd_card,
+              color: problem ? scheme.error : null,
+            ),
+            title: Text(text),
+            subtitle: move.stage == MapMoveStage.copying
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: LinearProgressIndicator(
+                      value: move.total == 0 ? null : move.done / move.total,
+                    ),
+                  )
+                : null,
+          ),
+        );
+      },
+    );
   }
 }

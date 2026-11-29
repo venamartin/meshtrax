@@ -74,6 +74,10 @@ class MapPacksService extends ChangeNotifier {
   /// Holds the cached catalogue (`index.json`, `picker.geojson`,
   /// `chart_areas.geojson`).
   final Directory cacheDir;
+
+  /// The maps are on an SD card that isn't in the phone: downloads wait
+  /// until it's back or the phone is chosen (MapStorage).
+  final bool storageMissing;
   final http.Client _client;
 
   PackIndex? _index;
@@ -103,6 +107,7 @@ class MapPacksService extends ChangeNotifier {
     required this.manager,
     required PackDownloader downloader,
     required this.cacheDir,
+    this.storageMissing = false,
     http.Client? client,
     Uri? indexUrl,
     StyleRegistry? styles,
@@ -116,7 +121,12 @@ class MapPacksService extends ChangeNotifier {
 
   /// Builds the service on the app's storage, restores downloads from the
   /// previous run, and starts an update check if the catalogue is stale.
-  static Future<MapPacksService> create(AppSettingsService settings) async {
+  /// The maps live in [root] (MapStorage's), else the app's support folder.
+  static Future<MapPacksService> create(
+    AppSettingsService settings, {
+    Directory? root,
+    bool storageMissing = false,
+  }) async {
     final support = await getApplicationSupportDirectory();
     unawaited(
       removeOnlineTileCache(
@@ -124,13 +134,14 @@ class MapPacksService extends ChangeNotifier {
         support: support,
       ),
     );
-    final root = Directory('${support.path}/maps');
+    root ??= Directory('${support.path}/maps');
     await keepOutOfBackups(root);
     final manager = PackManager(Directory('${root.path}/packs'));
     final service = MapPacksService(
       manager: manager,
       downloader: BackgroundPackDownloader(manager),
       cacheDir: root,
+      storageMissing: storageMissing,
     )..keepAwake = keepScreenOn;
     await service.start();
     await service.openWorld();
@@ -1036,6 +1047,13 @@ class MapPacksService extends ChangeNotifier {
   /// still downloading from the server are left to finish. Items the drive
   /// doesn't have come from the server.
   Future<void> download(Iterable<DownloadItem> items) async {
+    if (storageMissing) {
+      appLogger.info(
+        'Downloads wait: the SD card with the maps is out',
+        tag: 'Maps',
+      );
+      return;
+    }
     final onDrive = _onDrive;
     final all = items.toList();
     final fromDrive = [

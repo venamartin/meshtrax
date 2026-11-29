@@ -5508,6 +5508,64 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_storageUsedCard(String size) {
+    return '$size of offline maps on the SD card';
+  }
+
+  @override
+  String get offlineMaps_storeOn => 'Store maps on';
+
+  @override
+  String get offlineMaps_storeOnCard => 'SD card';
+
+  @override
+  String get offlineMaps_storeOnPhone => 'This phone';
+
+  @override
+  String offlineMaps_spaceFree(String size) {
+    return '$size free';
+  }
+
+  @override
+  String get offlineMaps_cardNotIn => 'Not in the phone';
+
+  @override
+  String offlineMaps_moveToCardProgress(String done, String total) {
+    return 'Moving maps to the SD card: $done of $total';
+  }
+
+  @override
+  String offlineMaps_moveToPhoneProgress(String done, String total) {
+    return 'Moving maps to this phone: $done of $total';
+  }
+
+  @override
+  String get offlineMaps_moveCopied =>
+      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+
+  @override
+  String get offlineMaps_moveWaiting =>
+      'The maps are copied. The move finishes the next time MeshTrax opens with no map download running.';
+
+  @override
+  String get offlineMaps_moveReopen =>
+      'Close MeshTrax and open it again to store maps on this phone.';
+
+  @override
+  String offlineMaps_moveNoRoom(String needed, String free) {
+    return 'Not enough room to move the maps: $needed needed, $free free.';
+  }
+
+  @override
+  String offlineMaps_moveFailed(String error) {
+    return 'Moving the maps stopped: $error';
+  }
+
+  @override
+  String get offlineMaps_cardOut =>
+      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+
+  @override
   String offlineMaps_updates(int count) {
     return '更新（$count）';
   }

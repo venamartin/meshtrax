@@ -9826,6 +9826,90 @@ abstract class AppLocalizations {
   /// **'{size} of offline maps on this device'**
   String offlineMaps_storageUsed(String size);
 
+  /// No description provided for @offlineMaps_storageUsedCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} of offline maps on the SD card'**
+  String offlineMaps_storageUsedCard(String size);
+
+  /// No description provided for @offlineMaps_storeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Store maps on'**
+  String get offlineMaps_storeOn;
+
+  /// No description provided for @offlineMaps_storeOnCard.
+  ///
+  /// In en, this message translates to:
+  /// **'SD card'**
+  String get offlineMaps_storeOnCard;
+
+  /// No description provided for @offlineMaps_storeOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get offlineMaps_storeOnPhone;
+
+  /// No description provided for @offlineMaps_spaceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} free'**
+  String offlineMaps_spaceFree(String size);
+
+  /// No description provided for @offlineMaps_cardNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the phone'**
+  String get offlineMaps_cardNotIn;
+
+  /// No description provided for @offlineMaps_moveToCardProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving maps to the SD card: {done} of {total}'**
+  String offlineMaps_moveToCardProgress(String done, String total);
+
+  /// No description provided for @offlineMaps_moveToPhoneProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving maps to this phone: {done} of {total}'**
+  String offlineMaps_moveToPhoneProgress(String done, String total);
+
+  /// No description provided for @offlineMaps_moveCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The maps are copied. Close MeshTrax and open it again to finish moving them.'**
+  String get offlineMaps_moveCopied;
+
+  /// No description provided for @offlineMaps_moveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'The maps are copied. The move finishes the next time MeshTrax opens with no map download running.'**
+  String get offlineMaps_moveWaiting;
+
+  /// No description provided for @offlineMaps_moveReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close MeshTrax and open it again to store maps on this phone.'**
+  String get offlineMaps_moveReopen;
+
+  /// No description provided for @offlineMaps_moveNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room to move the maps: {needed} needed, {free} free.'**
+  String offlineMaps_moveNoRoom(String needed, String free);
+
+  /// No description provided for @offlineMaps_moveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving the maps stopped: {error}'**
+  String offlineMaps_moveFailed(String error);
+
+  /// No description provided for @offlineMaps_cardOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.'**
+  String get offlineMaps_cardOut;
+
   /// No description provided for @offlineMaps_updates.
   ///
   /// In en, this message translates to:

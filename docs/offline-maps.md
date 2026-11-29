@@ -28,6 +28,12 @@ The **Downloaded** tab lists what's on your device, how much space it uses, and 
 
 When you open the app with offline maps installed and a day has passed since the last check, MeshTrax looks for newer versions. **Check for new maps** in Offline maps does it any time. Regions with an update show **Update available**, and **Update all** fetches them together. A downloaded map stays exactly as it is until you update it.
 
+## On an SD card
+
+On an Android phone with an SD card in, MeshTrax keeps offline maps and the photo model on the card, in a folder of its own there. **Store maps on** in the Offline maps menu picks the SD card or this phone.
+
+Switching moves what is already downloaded: it copies in the background while the maps keep working, and the move finishes the next time MeshTrax opens. Nothing downloads again. If the card is taken out, the maps on it are missing until it is back. Uninstalling MeshTrax removes its folder from the card.
+
 ## From a drive
 
 With no internet, maps can come from a drive instead: a USB stick or SD card prepared with MeshTrax maps (they sit in a folder called `MeshTrax-maps`), or that folder copied onto your phone or computer.

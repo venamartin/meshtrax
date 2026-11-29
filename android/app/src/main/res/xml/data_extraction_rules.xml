@@ -4,16 +4,20 @@
      of cloud backups and device transfers; otherwise they would push Auto
      Backup past its 25 MB quota. The debug log (files/debug_log/) is up to
      40 MB and holds contact names and the start of messages: it stays out
-     too. -->
+     too. So does the note of where the maps are (files/maps-storage.json):
+     it names this phone's SD card. MeshTrax's folder on an SD card is in no
+     backup. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="maps/" />
         <exclude domain="root" path="app_flutter/ft8/" />
         <exclude domain="file" path="debug_log/" />
+        <exclude domain="file" path="maps-storage.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="maps/" />
         <exclude domain="root" path="app_flutter/ft8/" />
         <exclude domain="file" path="debug_log/" />
+        <exclude domain="file" path="maps-storage.json" />
     </device-transfer>
 </data-extraction-rules>

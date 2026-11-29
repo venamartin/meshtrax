@@ -49,7 +49,7 @@ All of the following is stored locally in the App's private storage on your devi
 
 **Maps from a drive:** When you choose **Use a drive** in Offline maps, the App reads the folder you pick (on a USB drive, an SD card or your device) and copies the map files you choose into its own storage. It reads nothing else there, and sends nothing anywhere.
 
-**Device backups:** The App itself does not back up or sync your data anywhere. Your device's own backup (Android backup to your Google account, an iCloud or computer backup on iOS, or Time Machine on macOS) can include the App's data, under your account and your backup settings. Downloaded offline maps, trail routing data, points of interest, addresses, the photo model, rebuilt pictures and the app debug log are kept out of these backups; a photo's code is in them, like your messages.
+**Device backups:** The App itself does not back up or sync your data anywhere. Your device's own backup (Android backup to your Google account, an iCloud or computer backup on iOS, or Time Machine on macOS) can include the App's data, under your account and your backup settings. Downloaded offline maps, trail routing data, points of interest, addresses, the photo model, rebuilt pictures and the app debug log are kept out of these backups; a photo's code is in them, like your messages. On Android, maps and the photo model kept on an SD card are in no backup.
 
 ## Data shared with third parties
 

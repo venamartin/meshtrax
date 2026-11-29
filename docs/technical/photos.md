@@ -166,7 +166,7 @@ How the models run:
 - **Half precision:** the VAE and the enlarger are float32 models run with XNNPACK's `FORCE_FP16` flag, which keeps flat areas such as sky smooth. On a CPU that can't, they run in full precision.
   - Half precision overflows on some dark pictures, such as a large bright subject on black (Subject only), and the VAE's whole output comes out NaN.
   - The VAE then runs again in full precision, with the decoder's other models released first.
-- **Weight cache:** XNNPACK packs each model's weights once and keeps them in `Documents/ft8/xnnpack/` (about 1.1 GB, written during the first rebuild), mapped from there afterwards. The half-precision models never use it: in LiteRT 2.3.0 the cache aborts the app on a half-precision model (`MMapWeightCacheProvider::LookUpOrInsert`).
+- **Weight cache:** XNNPACK packs each model's weights once and keeps them in `xnnpack/` in the model's folder (about 1.1 GB, written during the first rebuild), mapped from there afterwards. The half-precision models never use it: in LiteRT 2.3.0 the cache aborts the app on a half-precision model (`MMapWeightCacheProvider::LookUpOrInsert`).
 
 ## Photos must code alike on every phone
 
@@ -252,11 +252,11 @@ Under the photo on the crop step, **Subject only** and **Auto crop** each start 
 |---|---|---|
 | Records and coded bytes | `Documents/photos/<messageId>.json`, `.aeic` | Yes |
 | Rebuilt pictures | `<cache>/photos/<messageId>.png`, 100 MB at most | No |
-| The model | `Documents/ft8/` | No |
-| The weight cache | `Documents/ft8/xnnpack/` | No |
+| The model | `Documents/ft8/`, or `ft8/` in MeshTrax's folder on the SD card | No |
+| The weight cache | `xnnpack/` in the model's folder | No |
 | Settings | `photos_enabled`, `photo_rebuild_automatically`, `photo_enlarge_automatically`, `photo_open_channel_explained`, the last photo per radio | In the app's preferences |
 
-Deleting the model (App settings → Messaging → Photos) deletes the weight cache with it.
+Deleting the model (App settings → Messaging → Photos) deletes the weight cache with it. On Android with an SD card in, the model moves with the offline maps (`MapStorage`, [offline-maps.md](../offline-maps.md)); the photos themselves stay on the phone.
 
 ## Testing
 
