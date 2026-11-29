@@ -40,6 +40,7 @@ import '../models/trax.dart';
 import '../services/app_settings_service.dart';
 import '../services/line_of_sight.dart';
 import '../services/line_of_sight_session.dart';
+import '../services/path_trace_session.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/link_handler.dart';
@@ -64,6 +65,7 @@ import '../utils/platform_info.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_map.dart';
 import '../widgets/line_of_sight_sheet.dart';
+import '../widgets/path_trace_sheet.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
 import '../widgets/map_legend_sheet.dart';
@@ -159,15 +161,12 @@ class _MapScreenState extends State<MapScreen> {
   final MapMarkerService _markerService = MapMarkerService();
   final Set<String> _hiddenMarkerIds = {};
   Set<String> _removedMarkerIds = {};
-  bool _isBuildingPathTrace = false;
+  /// The path trace being put together, while its sheet is open.
+  PathTraceSession? _trace;
+  final _traceKey = GlobalKey<PathTraceSheetState>();
+  bool get _isBuildingPathTrace => _trace != null;
   bool _hasInitializedMap = false;
   bool _removedMarkersLoaded = false;
-  final List<int> _pathTrace = [];
-  final List<Contact> _pathTraceContacts = [];
-  final List<LatLng> _points = [];
-  // Estimates for tapped guessed pins, by public key: never put on a contact,
-  // where they would read as its real position.
-  final Map<String, LatLng> _pathTraceGuesses = {};
   List<GuessedLocation> _cachedGuessedLocations = [];
   String _guessedLocationsCacheKey = '';
   Timer? _saveCamera;
@@ -532,6 +531,7 @@ class _MapScreenState extends State<MapScreen> {
     if (_fullScreen && _phone) unawaited(_showSystemBars());
     _los?.dispose();
     _losWorker?.dispose();
+    _trace?.dispose();
     _losCovered.dispose();
     super.dispose();
   }
@@ -1073,7 +1073,8 @@ class _MapScreenState extends State<MapScreen> {
         // A wide screen has the route at the side of the map, not over it.
         final screen = MediaQuery.sizeOf(context);
         final routeAtSide = screen.width >= 600 && screen.width > screen.height;
-        final sideSheet = routeAtSide && (_los != null || _shownTo != null);
+        final sideSheet =
+            routeAtSide && (_los != null || _trace != null || _shownTo != null);
         final groupButton =
             traxOn &&
             _los == null &&
@@ -1096,6 +1097,7 @@ class _MapScreenState extends State<MapScreen> {
               allowBack &&
               !_fullScreen &&
               _los == null &&
+              _trace == null &&
               (_shownTo == null || _overScreen),
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
@@ -1103,6 +1105,11 @@ class _MapScreenState extends State<MapScreen> {
             // Line of sight first: its sheet is the one showing.
             if (_los != null) {
               if (!(_losKey.currentState?.lower() ?? false)) _closeLos();
+              return;
+            }
+            // Then a path trace, as line of sight.
+            if (_trace != null) {
+              if (!(_traceKey.currentState?.lower() ?? false)) _closeTrace();
               return;
             }
             if (_shownTo == null) return;
@@ -1189,7 +1196,7 @@ class _MapScreenState extends State<MapScreen> {
                                     ),
                                   ],
                                 ),
-                                onTap: () => _startPath(selfPosition),
+                                onTap: () => _startPath(),
                               ),
                             const PopupMenuDivider(),
                           ],
@@ -1262,6 +1269,8 @@ class _MapScreenState extends State<MapScreen> {
                     width: RouteSheet.sideWidth,
                     child: _los != null
                         ? _buildLosSheet(side: true)
+                        : _trace != null
+                        ? _buildTraceSheet(side: true)
                         : onWater
                         ? _buildWaterSheet(
                             settingsService,
@@ -1341,13 +1350,7 @@ class _MapScreenState extends State<MapScreen> {
                               ? _waterOverlays(darkMap: mapDark)
                               : _routeOverlays(),
                           ..._losOverlays(),
-                          if (_isBuildingPathTrace && _points.length > 1)
-                            MapLine(
-                              id: 'path-trace',
-                              points: _points.toOvm(),
-                              color: Colors.blueAccent,
-                              width: 4,
-                            ),
+                          ..._traceOverlays(selfPosition),
                           if (pin != null)
                             MapMarker(
                               id: 'highlight',
@@ -1460,7 +1463,6 @@ class _MapScreenState extends State<MapScreen> {
                           right: 16,
                           child: _filterButton(settingsService),
                         ),
-                      if (_isBuildingPathTrace) _buildPathTraceOverlay(),
                       // A touch on the Map tab makes it yours: it no longer
                       // goes to your GPS position by itself. In full screen
                       // it also brings back the faded buttons.
@@ -1483,6 +1485,8 @@ class _MapScreenState extends State<MapScreen> {
                 ? null
                 : _los != null
                 ? _buildLosSheet(side: false)
+                : _trace != null
+                ? _buildTraceSheet(side: false)
                 : _shownTo == null
                 ? null
                 : onWater
@@ -3404,6 +3408,7 @@ class _MapScreenState extends State<MapScreen> {
   void _openLos(LosMode mode, {LosPlace? from, LosPlace? to}) {
     final maps = context.read<MapPacksService?>();
     if (maps == null) return;
+    if (_trace != null) _closeTrace();
     final khz = _connector.currentFreqHz;
     _los?.dispose();
     final session = LineOfSightSession(
@@ -4934,16 +4939,11 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// A node tapped while a trace is put together. Only a repeater passes a
+  /// trace on.
   void _addToPath(BuildContext context, Contact contact, {LatLng? position}) {
-    setState(() {
-      final stride = context.read<MeshCoreConnector>().pathHashByteWidth;
-      _pathTrace.addAll(
-        PathHelper.pubKeyPrefix(contact.publicKey, stride: stride),
-      );
-      _pathTraceContacts.add(contact); // Add contact to path trace contacts
-      if (position != null) _pathTraceGuesses[contact.publicKeyHex] = position;
-      _points.add(position ?? LatLng(contact.latitude!, contact.longitude!));
-    });
+    if (contact.type != advTypeRepeater) return;
+    _trace?.tap(contact, guessed: position);
   }
 
   /// Asks the path graph for a route from me through the first tapped
@@ -5007,301 +5007,174 @@ class _MapScreenState extends State<MapScreen> {
         ),
       ),
     );
-    setState(() {
-      _isBuildingPathTrace = false;
-    });
   }
 
   String _graphHash(PathGraph graph, Contact c) => PathHelper.hopHex(
     PathHelper.pubKeyPrefix(c.publicKey, stride: graph.hashWidthBytes),
   );
 
-  /// Starts a trace from [position], the radio's own, when it has one.
-  void _startPath(LatLng? position) {
+  /// Opens the path trace sheet (owner, 2026-11-29: a sheet as line of
+  /// sight has, in place of a card of buttons with no words on them).
+  void _startPath() {
     if (_los != null) _closeLos();
-    setState(() {
-      _isBuildingPathTrace = true;
-      _pathTrace.clear();
-      _pathTraceContacts.clear();
-      _pathTraceGuesses.clear();
-      _points
-        ..clear()
-        ..addAll([?position]);
-    });
+    _trace?.dispose();
+    final pathGraph = context.read<PathGraphService>();
+    final session = PathTraceSession(
+      radioWidth: _connector.pathHashByteWidth,
+      graphOf: () => pathGraph.isRunning ? pathGraph.graph : null,
+    )..addListener(_onTrace);
+    _losCovered.value = 0;
+    setState(() => _trace = session);
   }
 
-  // Opens the hex/contact path picker so a trace can be typed or built from
-  // contacts without first tapping repeaters on the map. Pre-fills whatever is
-  // already selected, then runs the trace on the entered path.
-  Future<void> _setCustomTracePath() async {
+  void _closeTrace() {
+    _trace?.dispose();
+    _losCovered.value = 0;
+    setState(() => _trace = null);
+  }
+
+  /// The way changed: its line on the map follows.
+  void _onTrace() {
+    if (mounted) setState(() {});
+  }
+
+  /// A repeater by the code Pathfinder knows it by.
+  Contact? _repeaterWithCode(String code, int width) {
+    final want = code.toUpperCase();
+    for (final c in _connector.allContacts) {
+      if (c.type != advTypeRepeater || c.publicKey.length < width) continue;
+      final has = PathHelper.hopHex(
+        PathHelper.pubKeyPrefix(c.publicKey, stride: width),
+      ).toUpperCase();
+      if (has == want) return c;
+    }
+    return null;
+  }
+
+  Widget _buildTraceSheet({required bool side}) => PathTraceSheet(
+    key: side ? null : _traceKey,
+    session: _trace!,
+    side: side,
+    onClose: _closeTrace,
+    onTrace: _runTrace,
+    onTypePath: _typeTracePath,
+    nameOf: (code, width) => _repeaterWithCode(code, width)?.name,
+    onHeight: side ? null : (height) => _losCovered.value = height,
+    bottomInset: side || !_overScreen
+        ? 0
+        : MediaQuery.paddingOf(context).bottom,
+  );
+
+  /// Sends the trace the sheet describes: Pathfinder's way out and back,
+  /// or the repeaters tapped, there and back over them or one way.
+  void _runTrace() {
+    final s = _trace;
+    if (s == null || !s.ready) return;
+    final l10n = context.l10n;
     final connector = context.read<MeshCoreConnector>();
-    final hashW = connector.pathHashByteWidth;
+    final plan = s.plan;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => plan != null
+            ? PathTraceMapScreen(
+                title:
+                    '${l10n.contacts_pathTrace} ${s.picked.single.contact.name}',
+                path: plan.roundTrip,
+                pathHashByteWidth: plan.width,
+                pathContacts: connector.allContacts,
+                guessedPositions: s.guesses,
+              )
+            : PathTraceMapScreen(
+                title: l10n.contacts_pathTrace,
+                path: s.ownPath,
+                flipPathAround: s.backSameWay,
+                pathHashByteWidth: s.radioWidth,
+                pathContacts: [for (final stop in s.picked) stop.contact],
+                guessedPositions: s.guesses,
+              ),
+      ),
+    );
+  }
+
+  /// The box for a path typed by hand, with the way tapped so far in it.
+  Future<void> _typeTracePath() async {
+    final s = _trace;
+    final connector = context.read<MeshCoreConnector>();
+    final width = connector.pathHashByteWidth;
     final navigator = Navigator.of(context);
     final title = context.l10n.contacts_pathTrace;
-    final initial = _pathTrace.isNotEmpty
-        ? PathHelper.formatPathHex(_pathTrace, stride: hashW)
-        : null;
-
     final result = await PathSelectionDialog.show(
       context,
       availableContacts: connector.allContacts,
-      initialPath: initial,
-      pathHashByteWidth: hashW,
+      initialPath: s != null && s.ownWay && s.picked.isNotEmpty
+          ? PathHelper.formatPathHex(s.ownPath, stride: width)
+          : null,
+      pathHashByteWidth: width,
     );
-
     if (result == null || result.isEmpty || !mounted) return;
-
     navigator.push(
       MaterialPageRoute(
         builder: (context) => PathTraceMapScreen(
           title: title,
           path: result,
-          pathHashByteWidth: hashW,
+          pathHashByteWidth: width,
           pathContacts: connector.allContacts,
-          guessedPositions: _pathTraceGuesses,
+          guessedPositions: s?.guesses ?? const {},
         ),
       ),
     );
-    setState(() {
-      _isBuildingPathTrace = false;
-    });
   }
 
-  void _removePath(BuildContext context) {
-    setState(() {
-      final stride = context.read<MeshCoreConnector>().pathHashByteWidth;
-      final removed = _pathTraceContacts.removeLast().publicKeyHex;
-      if (!_pathTraceContacts.any((c) => c.publicKeyHex == removed)) {
-        _pathTraceGuesses.remove(removed);
+  /// The way of the trace on the map: out as a line, back as a dashed one.
+  /// A repeater with no known place is left out of the line.
+  List<MapOverlay> _traceOverlays(LatLng? me) {
+    final s = _trace;
+    if (s == null || s.picked.isEmpty) return const [];
+    List<LatLng> placed(Iterable<LatLng?> points) => [
+      for (final p in points) ?p,
+    ];
+    LatLng? at(String code, int width) {
+      final c = _repeaterWithCode(code, width);
+      if (c == null) return null;
+      for (final stop in s.picked) {
+        if (stop.contact.publicKeyHex == c.publicKeyHex) return stop.position;
       }
-      final trimmed = PathHelper.dropLastHop(_pathTrace, stride: stride);
-      _pathTrace
-        ..clear()
-        ..addAll(trimmed);
-      _points.removeLast();
-    });
-  }
+      return c.latitude != null && c.longitude != null
+          ? LatLng(c.latitude!, c.longitude!)
+          : null;
+    }
 
-  void _showTraceHelp() {
-    final l10n = context.l10n;
-    final pathfinder = context.read<PathGraphService>().isRunning;
-    Widget row(Widget icon, String title, String subtitle) => ListTile(
-      leading: icon,
-      title: Text(title),
-      subtitle: Text(subtitle),
-      contentPadding: EdgeInsets.zero,
-    );
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.map_traceHelpTitle),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              row(
-                const Icon(Icons.edit_road),
-                l10n.chat_setCustomPath,
-                l10n.map_traceHelpCustom,
-              ),
-              row(
-                const Icon(Icons.arrow_forward_outlined),
-                l10n.map_runTrace,
-                l10n.map_traceHelpRun,
-              ),
-              row(
-                const Icon(Icons.replay),
-                l10n.map_traceHelpThereAndBack,
-                l10n.map_traceHelpThereAndBackSubtitle,
-              ),
-              if (pathfinder)
-                row(
-                  Icon(
-                    RoutingIcon.icon,
-                    color: RoutingIcon.pathfinderColor(context),
-                  ),
-                  l10n.map_routeAndTrace,
-                  l10n.map_traceHelpPathfinder,
-                ),
-              row(
-                const Icon(Icons.undo),
-                l10n.map_removeLast,
-                l10n.map_traceHelpRemoveLast,
-              ),
-              row(
-                const Icon(Icons.close),
-                l10n.common_cancel,
-                l10n.map_traceHelpCancel,
-              ),
-            ],
-          ),
+    final plan = s.plan;
+    final List<LatLng> out, back;
+    if (plan != null) {
+      out = placed([me, for (final h in plan.outHops) at(h, plan.width)]);
+      back = placed([
+        at(plan.outHops.last, plan.width),
+        for (final h in plan.backHops) at(h, plan.width),
+        me,
+      ]);
+    } else {
+      out = placed([me, for (final stop in s.picked) stop.position]);
+      back = const [];
+    }
+    return [
+      if (out.length > 1)
+        MapLine(
+          id: 'path-trace',
+          points: out.toOvm(),
+          color: Colors.blueAccent,
+          width: 4,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPathTraceOverlay() {
-    final l10n = context.l10n;
-    final isImperial =
-        context.read<AppSettingsService>().settings.unitSystem ==
-        UnitSystem.imperial;
-    return Positioned(
-      top: 16,
-      left: 16,
-      right: 16,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const SizedBox(width: 40),
-                  Expanded(
-                    child: Text(
-                      l10n.contacts_pathTrace,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: _showTraceHelp,
-                    tooltip: l10n.map_traceHelpTitle,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.info_outline, size: 20),
-                  ),
-                ],
-              ),
-              if (_pathTrace.isEmpty) const SizedBox(height: 8),
-              if (_pathTrace.isEmpty)
-                Text(l10n.map_tapToAdd, style: TextStyle(fontSize: 12)),
-              const SizedBox(height: 6),
-              if (_pathTrace.isNotEmpty)
-                Text(
-                  "${l10n.path_currentPathLabel} ${formatDistance(getPathDistanceMeters(_points), isImperial: isImperial)}",
-                  style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-                ),
-              SelectableText(
-                PathHelper.formatPathHex(
-                  _pathTrace,
-                  stride: context.read<MeshCoreConnector>().pathHashByteWidth,
-                ),
-                style: TextStyle(fontSize: 18),
-              ),
-              // const SizedBox(height: 6),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 1,
-                runSpacing: 1,
-                children: [
-                  IconButton(
-                    onPressed: _setCustomTracePath,
-                    tooltip: l10n.chat_setCustomPath,
-                    icon: const Icon(Icons.edit_road),
-                  ),
-                  if (_pathTrace.isNotEmpty)
-                    IconButton(
-                      onPressed: () {
-                        final hashW = context
-                            .read<MeshCoreConnector>()
-                            .pathHashByteWidth;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => PathTraceMapScreen(
-                              title: l10n.contacts_pathTrace,
-                              path: Uint8List.fromList(_pathTrace),
-                              pathHashByteWidth: hashW,
-                              pathContacts: _pathTraceContacts,
-                              guessedPositions: _pathTraceGuesses,
-                            ),
-                          ),
-                        );
-                        setState(() {
-                          _isBuildingPathTrace = false;
-                        });
-                      },
-                      tooltip: l10n.map_runTrace,
-                      icon: const Icon(Icons.arrow_forward_outlined),
-                    ),
-                  if (_pathTrace.isNotEmpty)
-                    IconButton(
-                      onPressed: () {
-                        final hashW = Provider.of<MeshCoreConnector>(
-                          context,
-                          listen: false,
-                        ).pathHashByteWidth;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => PathTraceMapScreen(
-                              title: l10n.contacts_pathTrace,
-                              path: Uint8List.fromList(_pathTrace),
-                              flipPathAround: true,
-                              pathHashByteWidth: hashW,
-                              pathContacts: _pathTraceContacts,
-                              guessedPositions: _pathTraceGuesses,
-                            ),
-                          ),
-                        );
-                        setState(() {
-                          _isBuildingPathTrace = false;
-                        });
-                      },
-                      tooltip: l10n.map_runTraceWithReturnPath,
-                      icon: const Icon(Icons.replay),
-                    ),
-                  if (_pathTraceContacts.length >= 2 &&
-                      context.watch<PathGraphService>().isRunning)
-                    IconButton(
-                      onPressed: () => _routeAndTrace(
-                        context,
-                        _pathTraceContacts[_pathTraceContacts.length - 2],
-                        _pathTraceContacts.last,
-                        guesses: _pathTraceGuesses,
-                      ),
-                      tooltip: l10n.map_routeAndTrace,
-                      icon: Icon(
-                        RoutingIcon.icon,
-                        color: RoutingIcon.pathfinderColor(context),
-                      ),
-                    ),
-                  if (_pathTrace.isNotEmpty)
-                    IconButton(
-                      onPressed: () => _removePath(context),
-                      tooltip: l10n.map_removeLast,
-                      icon: const Icon(Icons.undo),
-                    ),
-                  if (_pathTrace.isEmpty)
-                    IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _isBuildingPathTrace = false;
-                          _pathTrace.clear();
-                          _points.clear();
-                        });
-                        showDismissibleSnackBar(
-                          context,
-                          content: Text(l10n.map_pathTraceCancelled),
-                        );
-                      },
-                      tooltip: l10n.common_cancel,
-                      icon: const Icon(Icons.close),
-                    ),
-                ],
-              ),
-            ],
-          ),
+      if (back.length > 1)
+        MapLine(
+          id: 'path-trace-back',
+          points: back.toOvm(),
+          color: Colors.blueAccent,
+          width: 4,
+          pattern: MapLinePattern.dashed,
         ),
-      ),
-    );
+    ];
   }
 }
 

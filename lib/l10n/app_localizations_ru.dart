@@ -4578,6 +4578,55 @@ class AppLocalizationsRu extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Очистить путь';
 
   @override
+  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+
+  @override
+  String get pathTrace_pathfinderPicked =>
+      'Pathfinder picked the way. Tap Trace to test it.';
+
+  @override
+  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayTo(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  }
+
+  @override
+  String get pathTrace_to => 'To';
+
+  @override
+  String get pathTrace_out => 'Out';
+
+  @override
+  String get pathTrace_back => 'Back';
+
+  @override
+  String pathTrace_backIsGuess(String way) {
+    return '$way (the same way back: no way back is known yet)';
+  }
+
+  @override
+  String get pathTrace_trace => 'Trace';
+
+  @override
+  String get pathTrace_chooseMyself => 'Choose the way myself';
+
+  @override
+  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+
+  @override
+  String pathTrace_noWayShort(String name) {
+    return 'Pathfinder knows no way to $name yet.';
+  }
+
+  @override
+  String get pathTrace_typePath => 'Type a path';
+
+  @override
+  String get pathTrace_backSameWay => 'Come back the same way';
+
+  @override
   String get contacts_pathTrace => 'Трассировка пути';
 
   @override

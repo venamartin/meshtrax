@@ -1763,7 +1763,10 @@ void main() {
 
       marker.onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
+      // One way: not back over the same repeaters.
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await _tapTrace(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -1807,7 +1810,7 @@ void main() {
       await tester.pump();
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.replay));
+      await _tapTrace(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -1824,19 +1827,23 @@ void main() {
       await tester.pump();
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
+      await _tapTrace(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       Navigator.of(tester.element(find.byType(PathTraceMapScreen))).pop();
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      // The sheet is still open on the way just traced: closed, and a new
+      // trace begun.
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
 
       await _startPathTrace(tester);
       await tester.pump();
       overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
+      await _tapTrace(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -1854,11 +1861,11 @@ void main() {
 
       overlay<MapMarker>(tester, guessId(repeater)).onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.undo));
+      await tester.tap(find.byTooltip('Remove'));
       await tester.pump();
       overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.arrow_forward_outlined));
+      await _tapTrace(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -2623,7 +2630,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
-    expect(find.text('Tap on nodes to add them to the path.'), findsOneWidget);
+    expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
   });
 
   testWidgets('search is a map button, not in the title bar', (tester) async {
@@ -2841,6 +2848,14 @@ void main() {
 }
 
 /// Path trace, from the ⋮ menu since 2026-11-23 (Martin).
+/// The Trace button of the path trace sheet.
+Future<void> _tapTrace(WidgetTester tester) async {
+  final button = find.widgetWithText(FilledButton, 'Trace');
+  await tester.ensureVisible(button);
+  await tester.pump();
+  await tester.tap(button);
+}
+
 Future<void> _startPathTrace(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.more_vert));
   await tester.pump();

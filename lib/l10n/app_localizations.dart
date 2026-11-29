@@ -7708,6 +7708,90 @@ abstract class AppLocalizations {
   /// **'Clear path.'**
   String get pathTrace_clearTooltip;
 
+  /// No description provided for @pathTrace_tapDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the repeater you want to reach.'**
+  String get pathTrace_tapDestination;
+
+  /// No description provided for @pathTrace_pathfinderPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder picked the way. Tap Trace to test it.'**
+  String get pathTrace_pathfinderPicked;
+
+  /// No description provided for @pathTrace_tapNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the next repeater, or tap Trace.'**
+  String get pathTrace_tapNext;
+
+  /// No description provided for @pathTrace_noWayTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet. Tap the repeaters in order.'**
+  String pathTrace_noWayTo(String name);
+
+  /// No description provided for @pathTrace_to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get pathTrace_to;
+
+  /// No description provided for @pathTrace_out.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get pathTrace_out;
+
+  /// No description provided for @pathTrace_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get pathTrace_back;
+
+  /// No description provided for @pathTrace_backIsGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'{way} (the same way back: no way back is known yet)'**
+  String pathTrace_backIsGuess(String way);
+
+  /// No description provided for @pathTrace_trace.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace'**
+  String get pathTrace_trace;
+
+  /// No description provided for @pathTrace_chooseMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the way myself'**
+  String get pathTrace_chooseMyself;
+
+  /// No description provided for @pathTrace_letPathfinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Pathfinder choose'**
+  String get pathTrace_letPathfinder;
+
+  /// No description provided for @pathTrace_noWayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet.'**
+  String pathTrace_noWayShort(String name);
+
+  /// No description provided for @pathTrace_typePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a path'**
+  String get pathTrace_typePath;
+
+  /// No description provided for @pathTrace_backSameWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back the same way'**
+  String get pathTrace_backSameWay;
+
   /// No description provided for @contacts_pathTrace.
   ///
   /// In en, this message translates to:
