@@ -163,6 +163,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       return const [];
     }
 
+    final light = small?.copyWith(fontWeight: FontWeight.normal);
+
     Widget line(ChannelLoadFigure f, Duration window) {
       final busy = (f.busy * 100).round();
       final full = f.covered.inSeconds >= window.inSeconds * 0.9;
@@ -176,17 +178,6 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.channelLoad_figure(busy, (f.errors * 100).round()),
-                  ),
-                ),
-                Text(label, style: small),
-              ],
-            ),
-            const SizedBox(height: 4),
             _loadBar(
               busy,
               busy >= _jammedAt
@@ -194,6 +185,18 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
                   : busy >= _heavyAt
                       ? Colors.orange
                       : Colors.green,
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.channelLoad_figure(busy, (f.errors * 100).round()),
+                    style: light,
+                  ),
+                ),
+                Text(label, style: light),
+              ],
             ),
           ],
         ),
