@@ -37,14 +37,10 @@ class MapFocusMember extends MapFocus {
   const MapFocusMember(this.prefix, this.place);
 }
 
-/// A path trace along [way], shown in the Map's trace sheet: sent at once,
-/// or the [answer] Pathfinder got for it already.
+/// A path trace answered on another screen (Pathfinder's Show on map), in
+/// the Map's trace sheet as it is: nothing is sent.
 class MapFocusTrace extends MapFocus {
-  final PathTraceWay way;
+  final PathTraceAnswer answer;
 
-  /// The answer it had already, on the screen that asks: shown as it is,
-  /// and nothing is sent.
-  final PathTraceAnswer? answer;
-
-  const MapFocusTrace(this.way, {this.answer});
+  const MapFocusTrace(this.answer);
 }

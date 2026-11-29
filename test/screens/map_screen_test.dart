@@ -2642,33 +2642,7 @@ void main() {
     expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
   });
 
-  // Owner, 2026-11-29: "I don't want the old screen anymore ... All these
-  // need to go to the new one we just built." A Trace or Ping started on
-  // another screen opens the map with the trace sent and its sheet up.
-  testWidgets('a trace asked for from another screen is sent, and shown in '
-      'the trace sheet', (tester) async {
-    final connector = _RadioConnector(
-      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
-    );
-    await pumpMap(
-      tester,
-      connector,
-      screen: MapScreen(
-        overScreen: true,
-        focus: MapFocusTrace(
-          PathTraceWay(Uint8List.fromList(const [0x01, 0x02, 0x01]), 1,
-              outHops: 2),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(connector.traces.single.sublist(10), [0x01, 0x02, 0x01]);
-    expect(find.text('Tracing…'), findsWidgets);
-    expect(find.text('Try 1 of 3'), findsOneWidget);
-    expect(find.text('OUT'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-
+  // Owner, 2026-11-29: "In Pathfinder, with Show on map".
   testWidgets('an answer got in Pathfinder is shown on the map as it is: '
       'nothing is sent again', (tester) async {
     final connector = _RadioConnector(
@@ -2681,8 +2655,7 @@ void main() {
       screen: MapScreen(
         overScreen: true,
         focus: MapFocusTrace(
-          way,
-          answer: PathTraceAnswer(
+          PathTraceAnswer(
             way: way,
             hops: const ['01'],
             width: 1,
@@ -2699,6 +2672,8 @@ void main() {
     expect(find.text('Reached'), findsOneWidget);
     expect(find.text('1.5 s · try 2'), findsOneWidget);
     expect(find.text('+6 dB'), findsOneWidget);
+    expect(find.text('Change the way'), findsNothing,
+        reason: 'it has no stops to change here');
 
     await tester.tap(find.text('Trace again'));
     await tester.pump();

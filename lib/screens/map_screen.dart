@@ -468,15 +468,12 @@ class _MapScreenState extends State<MapScreen> {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
     if (_trace != null) _closeTrace();
-    if (focus case MapFocusTrace(:final way, :final answer)) {
+    if (focus case MapFocusTrace(:final answer)) {
       // The pin and what the map follows stay as they are.
       _startPath();
-      if (answer == null) {
-        _sendTrace([way, way, way]);
-      } else {
-        _traceWays = [way, way, way];
-        setState(() => _traceRun = PathTraceRun.answered(answer));
-      }
+      final way = answer.way;
+      _traceWays = [way, way, way];
+      setState(() => _traceRun = PathTraceRun.answered(answer));
       _fitTrace();
       return;
     }
@@ -4976,14 +4973,14 @@ class _MapScreenState extends State<MapScreen> {
     if (_trace != null) _closeTrace();
     _startPath();
     _trace!.tap(contact, guessed: guessed);
-    if (_trace!.ready) _runTrace();
+    // No way known after all: the sheet says so, and nothing is sent.
+    if (_trace!.plan != null) _runTrace();
   }
 
   /// Moves the map to show the way of the trace that is out, when its
   /// repeaters have places.
   void _fitTrace() {
-    // After the sheet is laid out: the way is shown clear of it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void fit() {
       if (!mounted || _traceRun == null) return;
       final connector = _connector;
       final me =
@@ -5006,8 +5003,20 @@ class _MapScreenState extends State<MapScreen> {
           48 + MapControls.width,
           48 + _losCovered.value,
         ),
+        maxZoom: 15,
       );
-    });
+    }
+
+    // Now, and once more when the sheet has said how tall it is: the way
+    // is then shown clear of it.
+    late final VoidCallback covered;
+    covered = () {
+      if (_losCovered.value <= 0) return;
+      _losCovered.removeListener(covered);
+      fit();
+    };
+    _losCovered.addListener(covered);
+    WidgetsBinding.instance.addPostFrameCallback((_) => fit());
   }
 
   String _graphHash(PathGraph graph, Contact c) => PathHelper.hopHex(
@@ -5063,7 +5072,8 @@ class _MapScreenState extends State<MapScreen> {
     onTypePath: _typeTracePath,
     run: _traceRun,
     onTraceAgain: _traceAgain,
-    onChangeWay: _changeTraceWay,
+    // A way that came from another screen has no stops to change here.
+    onChangeWay: _trace!.picked.isEmpty ? null : _changeTraceWay,
     spreadingFactor: _connector.currentSf,
     nameOf: (code, width) => _repeaterWithCode(code, width)?.name,
     onHeight: side ? null : (height) => _losCovered.value = height,

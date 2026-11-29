@@ -1380,7 +1380,7 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
 
   /// The Map's trace sheet with an answer got here: nothing is sent again.
   void _showTraceOnMap(PathTraceAnswer answer) =>
-      MapScreen.show(context, MapFocusTrace(answer.way, answer: answer));
+      MapScreen.show(context, MapFocusTrace(answer));
 
   Widget _probeButtons(
       PathGraph graph, Contact contact, PathLabAdapter? adapter) {

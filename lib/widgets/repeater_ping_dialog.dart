@@ -30,7 +30,10 @@ class _RepeaterPingDialogState extends State<RepeaterPingDialog> {
 
   PathTraceRun _ping() {
     final connector = widget.connector;
-    final width = connector.pathHashByteWidth;
+    // A trace says its own code width and has none for three bytes: a
+    // radio on 3-byte codes pings with two (Mesh.cpp:49-50).
+    final radio = connector.pathHashByteWidth;
+    final width = radio > 2 ? 2 : radio;
     final way = PathTraceWay(widget.repeater.publicKey.sublist(0, width), width);
     return PathTraceRun(
       frames: connector.receivedFrames,

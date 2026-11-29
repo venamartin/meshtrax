@@ -47,8 +47,14 @@ class PathTraceInline extends StatefulWidget {
   State<PathTraceInline> createState() => _PathTraceInlineState();
 }
 
-class _PathTraceInlineState extends State<PathTraceInline> {
+class _PathTraceInlineState extends State<PathTraceInline>
+    with AutomaticKeepAliveClientMixin {
   PathTraceRun? _run;
+
+  // In a list: scrolled out of sight, a trace that is out and its answer
+  // are kept.
+  @override
+  bool get wantKeepAlive => _run != null;
 
   Future<void> _trace() async {
     final way = await widget.wayOf?.call();
@@ -64,6 +70,7 @@ class _PathTraceInlineState extends State<PathTraceInline> {
         onTag: (tag) => connector.pendingTraceTag = tag,
       );
     });
+    updateKeepAlive();
   }
 
   @override
@@ -87,6 +94,7 @@ class _PathTraceInlineState extends State<PathTraceInline> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final run = _run;
     return ListenableBuilder(
       listenable: run ?? const _Still(),

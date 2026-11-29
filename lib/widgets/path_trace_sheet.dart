@@ -483,10 +483,11 @@ class PathTraceSheetState extends State<PathTraceSheet> {
                     icon: const Icon(Icons.refresh),
                     label: Text(l10n.pathTrace_again),
                   ),
-                  TextButton(
-                    onPressed: widget.onChangeWay,
-                    child: Text(l10n.pathTrace_changeWay),
-                  ),
+                  if (widget.onChangeWay != null)
+                    TextButton(
+                      onPressed: widget.onChangeWay,
+                      child: Text(l10n.pathTrace_changeWay),
+                    ),
                 ],
               ),
             ),
