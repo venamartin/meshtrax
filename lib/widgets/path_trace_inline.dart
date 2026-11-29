@@ -6,6 +6,7 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
+import '../models/contact.dart';
 import '../services/path_trace_run.dart';
 import 'path_trace_result.dart';
 
@@ -32,6 +33,10 @@ class PathTraceInline extends StatefulWidget {
   /// Shows an answered trace on the map.
   final void Function(PathTraceAnswer answer) onShowOnMap;
 
+  /// The repeater traced to, by its whole key, when one was chosen: named
+  /// for its code before another repeater with the same code.
+  final String? chosenKey;
+
   const PathTraceInline({
     super.key,
     required this.connector,
@@ -41,6 +46,7 @@ class PathTraceInline extends StatefulWidget {
     required this.onShowOnMap,
     this.before = const [],
     this.notes = const [],
+    this.chosenKey,
   });
 
   @override
@@ -82,12 +88,18 @@ class _PathTraceInlineState extends State<PathTraceInline>
   /// A repeater by its code, among the radio's contacts.
   String? _nameOf(String code, int width) {
     final want = code.toUpperCase();
-    for (final c in widget.connector.allContacts) {
-      if (c.type != advTypeRepeater || c.publicKey.length < width) continue;
-      final has = PathHelper.hopHex(
-        PathHelper.pubKeyPrefix(c.publicKey, stride: width),
-      ).toUpperCase();
-      if (has == want) return c.name;
+    bool coded(Contact c) =>
+        c.publicKey.length >= width &&
+        PathHelper.hopHex(PathHelper.pubKeyPrefix(c.publicKey, stride: width))
+                .toUpperCase() ==
+            want;
+    final contacts = widget.connector.allContacts;
+    final chosen = widget.chosenKey?.toLowerCase();
+    for (final c in contacts) {
+      if (c.publicKeyHex == chosen && coded(c)) return c.name;
+    }
+    for (final c in contacts) {
+      if (c.type == advTypeRepeater && coded(c)) return c.name;
     }
     return null;
   }

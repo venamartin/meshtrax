@@ -42,5 +42,9 @@ class MapFocusMember extends MapFocus {
 class MapFocusTrace extends MapFocus {
   final PathTraceAnswer answer;
 
-  const MapFocusTrace(this.answer);
+  /// The repeater it was traced to, by its whole key, when one was chosen:
+  /// named for its code before another repeater with the same code.
+  final String? chosenKey;
+
+  const MapFocusTrace(this.answer, {this.chosenKey});
 }

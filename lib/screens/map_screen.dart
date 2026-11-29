@@ -178,6 +178,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// The trace sent from the sheet, while it shows how that went.
   PathTraceRun? _traceRun;
+
+  /// The repeater a trace shown from Pathfinder went to, by its whole key.
+  String? _traceChosenKey;
   final _traceKey = GlobalKey<PathTraceSheetState>();
   bool get _isBuildingPathTrace => _trace != null;
   bool _hasInitializedMap = false;
@@ -480,9 +483,10 @@ class _MapScreenState extends State<MapScreen> {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
     if (_trace != null) _closeTrace();
-    if (focus case MapFocusTrace(:final answer)) {
+    if (focus case MapFocusTrace(:final answer, :final chosenKey)) {
       // The pin and what the map follows stay as they are.
       _startPath();
+      _traceChosenKey = chosenKey?.toLowerCase();
       final way = answer.way;
       _traceWays = [way, way, way];
       setState(() => _traceRun = PathTraceRun.answered(answer));
@@ -5045,6 +5049,7 @@ class _MapScreenState extends State<MapScreen> {
   void _closeTrace() {
     _traceRun?.dispose();
     _traceRun = null;
+    _traceChosenKey = null;
     _trace?.dispose();
     _losCovered.value = 0;
     setState(() => _trace = null);
@@ -5056,7 +5061,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// A repeater by the code Pathfinder knows it by. Two can share a code,
-  /// so one picked on the map, by its whole key, comes first.
+  /// so one chosen, by its whole key, comes first: picked on the map, or
+  /// in Pathfinder ([_traceChosenKey]).
   Contact? _repeaterWithCode(String code, int width) {
     final want = code.toUpperCase();
     bool coded(Contact c) =>
@@ -5067,7 +5073,11 @@ class _MapScreenState extends State<MapScreen> {
     for (final stop in _trace?.picked ?? const <PathTraceStop>[]) {
       if (coded(stop.contact)) return stop.contact;
     }
-    for (final c in _connector.allContacts) {
+    final contacts = _connector.allContacts;
+    for (final c in contacts) {
+      if (c.publicKeyHex == _traceChosenKey && coded(c)) return c;
+    }
+    for (final c in contacts) {
       if (c.type == advTypeRepeater && coded(c)) return c;
     }
     return null;

@@ -491,7 +491,12 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
         if (!throughDoorsteps &&
             (contact == null || contact.type == advTypeRepeater)) ...[
           const SizedBox(height: 8),
-          _repeaterTrace(graph, target.hash!, contact?.name),
+          _repeaterTrace(
+            graph,
+            target.hash!,
+            contact?.name,
+            chosenKey: contact?.publicKeyHex,
+          ),
         ],
         if (throughDoorsteps) ...[
           const SizedBox(height: 8),
@@ -1106,7 +1111,12 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
                 }),
               ],
               const Divider(),
-              _repeaterTrace(graph, hash, node?.name ?? known?.name),
+              _repeaterTrace(
+                graph,
+                hash,
+                node?.name ?? known?.name,
+                chosenKey: pubkey,
+              ),
               const Divider(),
               _movingTile(graph, hash, () {
                 setSheetState(() {});
@@ -1317,7 +1327,12 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
   /// when none is known, as for a contact ([_probeButtons]). With no route
   /// to it a trace cannot go, a trace being routed: the button then opens
   /// the box for a path typed by hand.
-  Widget _repeaterTrace(PathGraph graph, String hash, String? name) {
+  Widget _repeaterTrace(
+    PathGraph graph,
+    String hash,
+    String? name, {
+    String? chosenKey,
+  }) {
     final width = graph.hashWidthBytes;
     final connector = context.read<MeshCoreConnector>();
     final out = graph.findPathToRepeater(hash);
@@ -1368,7 +1383,8 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       icon: icon,
       label: label,
       wayOf: wayOf,
-      onShowOnMap: _showTraceOnMap,
+      chosenKey: chosenKey,
+      onShowOnMap: (answer) => _showTraceOnMap(answer, chosenKey: chosenKey),
       notes: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -1379,8 +1395,8 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
   }
 
   /// The Map's trace sheet with an answer got here: nothing is sent again.
-  void _showTraceOnMap(PathTraceAnswer answer) =>
-      MapScreen.show(context, MapFocusTrace(answer));
+  void _showTraceOnMap(PathTraceAnswer answer, {String? chosenKey}) =>
+      MapScreen.show(context, MapFocusTrace(answer, chosenKey: chosenKey));
 
   Widget _probeButtons(
       PathGraph graph, Contact contact, PathLabAdapter? adapter) {

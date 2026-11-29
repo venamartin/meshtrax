@@ -3065,6 +3065,59 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  // 2026-11-29 on a phone: two repeaters coded BEEF. Chosen in Pathfinder,
+  // the one traced to is known by its whole key.
+  testWidgets('an answer from Pathfinder names and draws the repeater '
+      'chosen there, not another with its code', (tester) async {
+    Contact coded(String name, int seed, double lat) => Contact(
+      publicKey: Uint8List.fromList([0xBE, ...List.filled(31, seed)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: 0,
+      path: Uint8List(0),
+      pathHashSize: 1,
+      latitude: lat,
+      longitude: -71.4,
+      lastSeen: DateTime.now(),
+    );
+    final meadows = coded('Meadows', 1, 41.81);
+    final toro = coded('Toro', 2, 41.79);
+    final way = PathTraceWay(Uint8List.fromList(const [0xBE]), 1);
+    await pumpMap(
+      tester,
+      _RadioConnector(nodes: [meadows, toro])
+        ..self = const ll.LatLng(41.8, -71.41),
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceAnswer(
+            way: way,
+            hops: const ['BE'],
+            width: 1,
+            levels: const [6, -3],
+            tryNumber: 1,
+            took: const Duration(milliseconds: 900),
+            late: false,
+          ),
+          chosenKey: toro.publicKeyHex,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(PathTraceSheet),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inSheet('Toro'), findsWidgets);
+    expect(inSheet('Meadows'), findsNothing);
+    expect(
+      overlay<MapLine>(tester, 'path-trace').points,
+      contains(const LatLng(41.79, -71.4)),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   // Review of the first version, 2026-11-29: a room server was put on the
   // map for a trace and a tap on it did nothing. One with forwarding on
   // passes a trace (simple_room_server MyMesh.cpp:299-300).
