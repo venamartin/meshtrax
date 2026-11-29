@@ -115,9 +115,9 @@ void main() {
 
     expect(find.text('1 repeater answered (1m ago)'), findsOneWidget);
     final verified = tester.widgetList<Icon>(find.byIcon(Icons.verified));
-    // The latest answer's row and the legend are green; the earlier
-    // answer and its legend entry are grey.
-    expect(verified.where((i) => i.color == Colors.green), hasLength(2));
+    // The latest answer's row is green, the earlier answer's grey.
+    expect(verified.where((i) => i.color == Colors.green), hasLength(1));
+    expect(verified.where((i) => i.color == Colors.grey), hasLength(1));
     expect(find.text('6.5'), findsOneWidget, reason: 'how it heard me');
     expect(find.text('—'), findsOneWidget, reason: 'never answered');
 
@@ -169,10 +169,9 @@ void main() {
   testWidgets('before any Discover it says what Discover does', (tester) async {
     await _open(tester, _Connector([_repeater(0x10, 3.0)]));
     expect(find.textContaining('Tap Discover'), findsOneWidget);
-    // The row, and the legend's "heard only" and shared-code keys.
-    expect(find.byIcon(Icons.hearing), findsNWidgets(3));
-    expect(find.byIcon(Icons.question_mark), findsOneWidget,
-        reason: 'only the legend: this row is known by its key');
+    expect(find.byIcon(Icons.hearing), findsOneWidget);
+    expect(find.byIcon(Icons.question_mark), findsNothing,
+        reason: 'this row is known by its key');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -256,8 +255,7 @@ void main() {
       expect(name.style?.fontStyle, FontStyle.italic);
       expect(find.textContaining('possibly'), findsNothing);
       expect(find.textContaining('2 share A2 · nearest '), findsOneWidget);
-      // The row's and the legend's.
-      expect(find.byIcon(Icons.question_mark), findsNWidgets(2));
+      expect(find.byIcon(Icons.question_mark), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -354,42 +352,56 @@ void main() {
       return c;
     }
 
-    testWidgets('5 minutes and the hour, each with its own figure and a '
-        'traffic word; a heavy channel is coloured', (tester) async {
+    Finder bar(Color color) => find.byWidgetPredicate(
+          (w) => w is ColoredBox && w.color == color,
+        );
+
+    testWidgets('5 minutes and the hour, each with its own figure and bar; '
+        'from 25% busy the bar is orange', (tester) async {
       await _open(tester, loaded(busy: 18));
       expect(find.text('30% busy · 0% errors'), findsOneWidget);
-      expect(tester.widget<Text>(find.text('Heavy')).style?.color,
-          Colors.orange);
       expect(find.text('5 min'), findsOneWidget);
       expect(find.text('8% busy · 0% errors'), findsOneWidget);
-      expect(tester.widget<Text>(find.text('Light')).style?.color, isNull);
       expect(find.text('1 hour'), findsOneWidget);
+      expect(bar(Colors.orange), findsOneWidget);
+      expect(bar(Colors.green), findsOneWidget);
+      expect(bar(Colors.red), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('from 40% busy the channel is jammed, in red; from 10% it is '
-        'moderate', (tester) async {
+    testWidgets('from 40% busy the bar is red', (tester) async {
       await _open(tester, loaded(quiet: 6, busy: 27));
       expect(find.text('45% busy · 0% errors'), findsOneWidget);
-      expect(tester.widget<Text>(find.text('Jammed')).style?.color, Colors.red);
       expect(find.text('14% busy · 0% errors'), findsOneWidget);
-      expect(tester.widget<Text>(find.text('Moderate')).style?.color, isNull);
+      expect(bar(Colors.red), findsOneWidget);
+      expect(bar(Colors.green), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+  });
 
-    testWidgets('the info button explains the figures and closes with its X', (
-      tester,
-    ) async {
-      await _open(tester, loaded(busy: 18));
-      await tester.tap(find.byTooltip('What channel load means'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.textContaining('Over 40% many messages are lost'),
-          findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.textContaining('Over 40%'), findsNothing);
-      expect(find.text('Channel load at this radio'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
+  testWidgets('the info button in the title explains the dialog, its icons '
+      'and the channel load, and closes with its X', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _open(tester, _Connector([]));
+    expect(find.byIcon(Icons.verified), findsNothing);
+    await tester.tap(find.byTooltip('About this list'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Asks every repeater in range'), findsOneWidget);
+    expect(find.byIcon(Icons.verified), findsNWidgets(2));
+    expect(find.byIcon(Icons.hearing), findsNWidgets(2));
+    expect(find.byIcon(Icons.question_mark), findsOneWidget);
+    expect(find.byIcon(Icons.hexagon_outlined), findsOneWidget);
+    expect(find.textContaining('Over 40% many messages are lost',
+        skipOffstage: false), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Asks every repeater'), findsNothing);
+    expect(find.text('Nearby Repeaters'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }

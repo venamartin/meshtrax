@@ -46,7 +46,19 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       // The whole body scrolls, so a short screen (a phone on its side)
       // never overflows.
       scrollable: true,
-      title: Text(context.l10n.snrIndicator_nearByRepeaters),
+      title: Row(
+        children: [
+          Expanded(child: Text(context.l10n.snrIndicator_nearByRepeaters)),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: context.l10n.nearbyHelp_tooltip,
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const _NearbyHelp(),
+            ),
+          ),
+        ],
+      ),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: SizedBox(
@@ -133,40 +145,6 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
           )
         else
           for (final r in rows) _row(context, r, contacts),
-        const Divider(height: 12),
-        _legend(small),
-      ],
-    );
-  }
-
-  /// One key per line, each icon in the rows' icon column (owner,
-  /// 2026-10-26: the wrapped legend broke a key onto a line of its own).
-  Widget _legend(TextStyle? small) {
-    Widget line(Widget? icon, String text) => Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(width: 28, child: icon),
-              Expanded(child: Text(text, style: small)),
-            ],
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        line(const Icon(Icons.verified, size: 14, color: Colors.green),
-            'answered your Discover'),
-        line(const Icon(Icons.verified, size: 14, color: Colors.grey),
-            'answered before'),
-        line(const Icon(Icons.hearing, size: 14, color: Colors.grey),
-            'heard only'),
-        line(
-          _guessIcon(14),
-          'heard by a code several contacts share: the name in italics is '
-          'the nearest of them; tap the row for all',
-        ),
-        line(null, '↑ how it heard you · ↓ how you heard it · SNR in dB'),
       ],
     );
   }
@@ -193,13 +171,6 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
           : l10n.channelLoad_minutes(
               full ? window.inMinutes : (f.covered.inSeconds / 60).round(),
             );
-      final (word, color) = busy >= _jammedAt
-          ? (l10n.channelLoad_jammed, Colors.red)
-          : busy >= _heavyAt
-              ? (l10n.channelLoad_heavy, Colors.orange)
-              : busy >= 10
-                  ? (l10n.channelLoad_moderate, null)
-                  : (l10n.channelLoad_light, null);
       return Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Column(
@@ -209,19 +180,20 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
               children: [
                 Expanded(
                   child: Text(
-                    word,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                    l10n.channelLoad_figure(busy, (f.errors * 100).round()),
                   ),
                 ),
                 Text(label, style: small),
               ],
             ),
             const SizedBox(height: 4),
-            _loadBar(busy, color ?? Colors.green),
-            const SizedBox(height: 2),
-            Text(
-              l10n.channelLoad_figure(busy, (f.errors * 100).round()),
-              style: small,
+            _loadBar(
+              busy,
+              busy >= _jammedAt
+                  ? Colors.red
+                  : busy >= _heavyAt
+                      ? Colors.orange
+                      : Colors.green,
             ),
           ],
         ),
@@ -230,21 +202,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
 
     return [
       const Divider(height: 24),
-      Row(
-        children: [
-          Expanded(child: Text(l10n.channelLoad_title, style: small)),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            iconSize: 18,
-            icon: const Icon(Icons.info_outline),
-            tooltip: l10n.channelLoad_help,
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => const _ChannelLoadHelp(),
-            ),
-          ),
-        ],
-      ),
+      Text(l10n.channelLoad_title, style: small),
       if (hour == null) Text(l10n.channelLoad_measuring),
       if (now != null) line(now, short),
       if (hour != null && (now == null || hour.covered > now.covered))
@@ -672,14 +630,37 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
   }
 }
 
-class _ChannelLoadHelp extends StatelessWidget {
-  const _ChannelLoadHelp();
+class _NearbyHelp extends StatelessWidget {
+  const _NearbyHelp();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    Widget head(String text) => Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 4),
+          child: Text(
+            text,
+            style: theme.textTheme.titleSmall
+                ?.copyWith(color: theme.colorScheme.primary),
+          ),
+        );
+    Widget item(Widget icon, String text) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 36, child: Center(child: icon)),
+              Expanded(child: Text(text)),
+            ],
+          ),
+        );
+    Widget arrow(String a) => Text(a, style: theme.textTheme.titleMedium);
+
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: Column(
@@ -695,8 +676,8 @@ class _ChannelLoadHelp extends StatelessWidget {
                       namesRoute: true,
                       header: true,
                       child: Text(
-                        l10n.channelLoad_helpTitle,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        l10n.snrIndicator_nearByRepeaters,
+                        style: theme.textTheme.titleLarge,
                       ),
                     ),
                   ),
@@ -712,13 +693,56 @@ class _ChannelLoadHelp extends StatelessWidget {
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                child: Text(
-                  [
-                    l10n.channelLoad_helpBusy,
-                    l10n.channelLoad_helpLimit,
-                    l10n.channelLoad_helpErrors,
-                    l10n.channelLoad_helpHere,
-                  ].join('\n\n'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l10n.nearbyHelp_intro),
+                    head(l10n.nearbyHelp_discoverHead),
+                    item(
+                      const Icon(Icons.radar, size: 20),
+                      l10n.nearbyHelp_discover,
+                    ),
+                    head(l10n.nearbyHelp_listHead),
+                    item(
+                      const Icon(Icons.verified, size: 20, color: Colors.green),
+                      l10n.nearbyHelp_answered,
+                    ),
+                    item(
+                      const Icon(Icons.verified, size: 20, color: Colors.grey),
+                      l10n.nearbyHelp_answeredBefore,
+                    ),
+                    item(
+                      const Icon(Icons.hearing, size: 20, color: Colors.grey),
+                      l10n.nearbyHelp_heardOnly,
+                    ),
+                    item(
+                      _NearbyRepeatersDialogState._guessIcon(20),
+                      l10n.nearbyHelp_shared,
+                    ),
+                    item(
+                      const Icon(Icons.location_on, size: 20),
+                      l10n.nearbyHelp_location,
+                    ),
+                    item(
+                      const Icon(Icons.hexagon_outlined, size: 20),
+                      l10n.nearbyHelp_regions,
+                    ),
+                    item(arrow('↑'), l10n.nearbyHelp_up),
+                    item(arrow('↓'), l10n.nearbyHelp_down),
+                    item(
+                      const Icon(Icons.touch_app_outlined, size: 20),
+                      l10n.nearbyHelp_tap,
+                    ),
+                    head(l10n.channelLoad_helpTitle),
+                    Text(
+                      [
+                        l10n.channelLoad_helpBusy,
+                        l10n.channelLoad_helpLimit,
+                        l10n.channelLoad_helpErrors,
+                        l10n.channelLoad_helpHere,
+                      ].join('\n\n'),
+                    ),
+                  ],
                 ),
               ),
             ),

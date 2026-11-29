@@ -4710,19 +4710,55 @@ class AppLocalizationsKo extends AppLocalizations {
   String get channelLoad_hour => '1 hour';
 
   @override
-  String get channelLoad_light => 'Light';
+  String get nearbyHelp_tooltip => 'About this list';
 
   @override
-  String get channelLoad_moderate => 'Moderate';
+  String get nearbyHelp_intro =>
+      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
 
   @override
-  String get channelLoad_heavy => 'Heavy';
+  String get nearbyHelp_discoverHead => 'Discover';
 
   @override
-  String get channelLoad_jammed => 'Jammed';
+  String get nearbyHelp_discover =>
+      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
 
   @override
-  String get channelLoad_help => 'What channel load means';
+  String get nearbyHelp_listHead => 'The list';
+
+  @override
+  String get nearbyHelp_answered =>
+      'Answered the latest Discover: it hears you.';
+
+  @override
+  String get nearbyHelp_answeredBefore =>
+      'Answered an earlier Discover, not the latest.';
+
+  @override
+  String get nearbyHelp_heardOnly =>
+      'Heard only: your radio hears it, but it has not answered.';
+
+  @override
+  String get nearbyHelp_shared =>
+      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+
+  @override
+  String get nearbyHelp_location => 'Its location is known.';
+
+  @override
+  String get nearbyHelp_regions =>
+      'The regions it carries, asked after a Discover you start.';
+
+  @override
+  String get nearbyHelp_up =>
+      'Up: how well it heard you. SNR in dB, higher is better.';
+
+  @override
+  String get nearbyHelp_down =>
+      'Down: how well you hear it. SNR in dB, higher is better.';
+
+  @override
+  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
 
   @override
   String get channelLoad_helpTitle => 'Channel load';
@@ -4741,7 +4777,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get channelLoad_helpHere =>
-      'This is what your radio hears. A repeater on a hill hears more and may be busier.';
+      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
 
   @override
   String get snrIndicator_lastSeen => '마지막으로 목격';

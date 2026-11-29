@@ -8272,35 +8272,89 @@ abstract class AppLocalizations {
   /// **'1 hour'**
   String get channelLoad_hour;
 
-  /// No description provided for @channelLoad_light.
+  /// No description provided for @nearbyHelp_tooltip.
   ///
   /// In en, this message translates to:
-  /// **'Light'**
-  String get channelLoad_light;
+  /// **'About this list'**
+  String get nearbyHelp_tooltip;
 
-  /// No description provided for @channelLoad_moderate.
+  /// No description provided for @nearbyHelp_intro.
   ///
   /// In en, this message translates to:
-  /// **'Moderate'**
-  String get channelLoad_moderate;
+  /// **'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.'**
+  String get nearbyHelp_intro;
 
-  /// No description provided for @channelLoad_heavy.
+  /// No description provided for @nearbyHelp_discoverHead.
   ///
   /// In en, this message translates to:
-  /// **'Heavy'**
-  String get channelLoad_heavy;
+  /// **'Discover'**
+  String get nearbyHelp_discoverHead;
 
-  /// No description provided for @channelLoad_jammed.
+  /// No description provided for @nearbyHelp_discover.
   ///
   /// In en, this message translates to:
-  /// **'Jammed'**
-  String get channelLoad_jammed;
+  /// **'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.'**
+  String get nearbyHelp_discover;
 
-  /// No description provided for @channelLoad_help.
+  /// No description provided for @nearbyHelp_listHead.
   ///
   /// In en, this message translates to:
-  /// **'What channel load means'**
-  String get channelLoad_help;
+  /// **'The list'**
+  String get nearbyHelp_listHead;
+
+  /// No description provided for @nearbyHelp_answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered the latest Discover: it hears you.'**
+  String get nearbyHelp_answered;
+
+  /// No description provided for @nearbyHelp_answeredBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered an earlier Discover, not the latest.'**
+  String get nearbyHelp_answeredBefore;
+
+  /// No description provided for @nearbyHelp_heardOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard only: your radio hears it, but it has not answered.'**
+  String get nearbyHelp_heardOnly;
+
+  /// No description provided for @nearbyHelp_shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.'**
+  String get nearbyHelp_shared;
+
+  /// No description provided for @nearbyHelp_location.
+  ///
+  /// In en, this message translates to:
+  /// **'Its location is known.'**
+  String get nearbyHelp_location;
+
+  /// No description provided for @nearbyHelp_regions.
+  ///
+  /// In en, this message translates to:
+  /// **'The regions it carries, asked after a Discover you start.'**
+  String get nearbyHelp_regions;
+
+  /// No description provided for @nearbyHelp_up.
+  ///
+  /// In en, this message translates to:
+  /// **'Up: how well it heard you. SNR in dB, higher is better.'**
+  String get nearbyHelp_up;
+
+  /// No description provided for @nearbyHelp_down.
+  ///
+  /// In en, this message translates to:
+  /// **'Down: how well you hear it. SNR in dB, higher is better.'**
+  String get nearbyHelp_down;
+
+  /// No description provided for @nearbyHelp_tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a repeater to log in to it.'**
+  String get nearbyHelp_tap;
 
   /// No description provided for @channelLoad_helpTitle.
   ///
@@ -8329,7 +8383,7 @@ abstract class AppLocalizations {
   /// No description provided for @channelLoad_helpHere.
   ///
   /// In en, this message translates to:
-  /// **'This is what your radio hears. A repeater on a hill hears more and may be busier.'**
+  /// **'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.'**
   String get channelLoad_helpHere;
 
   /// No description provided for @snrIndicator_lastSeen.
