@@ -41,6 +41,23 @@ const possiblePinRowSql =
   name: 'idx_channel_shown_order',
   columns: {#nodeScope, #channelIdKey, #timestampMs, #receivedAtUs},
 )
+// v13: every companion's rows of a channel, for the merged view.
+@TableIndex(
+  name: 'idx_channel_merged_order',
+  columns: {#channelIdKey, #timestampMs, #receivedAtUs},
+)
+@TableIndex(
+  name: 'idx_channel_merged_arrival',
+  columns: {#channelIdKey, #receivedAtUs},
+)
+@TableIndex(
+  name: 'idx_channel_text_key',
+  columns: {#channelIdKey, #textKey},
+)
+@TableIndex(
+  name: 'idx_channel_message_id',
+  columns: {#channelIdKey, #messageId},
+)
 class ChannelMessageRows extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -146,6 +163,11 @@ class ConversationClearRows extends Table {
   /// Rows that arrived before this (received_at_us) are cleared.
   IntColumn get beforeUs => integer()();
   IntColumn get atUs => integer()();
+
+  /// v13: done with companions' channels shown as one, so it clears every
+  /// companion's copies, those that come in later too.
+  BoolColumn get allCompanions =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// A message a user deleted, on any companion (v12). Pruned after
@@ -164,6 +186,10 @@ class MessageDeleteRows extends Table {
   TextColumn get textKey => text().nullable()();
   TextColumn get photoKey => text().nullable()();
   IntColumn get atUs => integer()();
+
+  /// v13: as [ConversationClearRows.allCompanions].
+  BoolColumn get allCompanions =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// Last-read watermark per channel identity; unread is a watched COUNT of
@@ -330,12 +356,16 @@ class AppDatabase extends _$AppDatabase {
       customStatement('VACUUM INTO ?', [path]);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// Set in preferences once ChannelMessageStore.backfillMatchColumns has
   /// filled every row. The v12 step clears it: a database from before v12
   /// (restored after the flag was set) has rows to fill again.
   static const matchBackfillDoneKey = 'match_columns_backfilled_v12';
+
+  /// The read mark of companions' channels shown as one
+  /// (channel_read_marks.node_scope): real scopes are 10 hex characters.
+  static const mergedScope = '*';
 
   /// How long a [MessageDeleteRows] row is kept.
   static const messageDeleteKeep = Duration(days: 30);
@@ -493,6 +523,33 @@ class AppDatabase extends _$AppDatabase {
         } on StateError {
           // Preferences not loaded (a test): no flag to clear.
         }
+      }
+      // v13: indexes for every companion's rows of a channel, records that
+      // apply to all companions, and a read mark per channel for them all,
+      // started where the furthest-read companion was so nothing old
+      // turns unread.
+      if (from < 13) {
+        await _createIndexIfMissing(idxChannelMergedOrder);
+        await _createIndexIfMissing(idxChannelMergedArrival);
+        await _createIndexIfMissing(idxChannelTextKey);
+        await _createIndexIfMissing(idxChannelMessageId);
+        await _addColumnIfMissing(
+          m,
+          conversationClearRows,
+          conversationClearRows.allCompanions,
+        );
+        await _addColumnIfMissing(
+          m,
+          messageDeleteRows,
+          messageDeleteRows.allCompanions,
+        );
+        await customStatement(
+          'INSERT OR IGNORE INTO channel_read_marks '
+          '(node_scope, id_key, last_read_ms, last_read_seq) '
+          'SELECT ?, id_key, MAX(last_read_ms), MAX(last_read_seq) '
+          'FROM channel_read_marks WHERE node_scope <> ? GROUP BY id_key',
+          [mergedScope, mergedScope],
+        );
       }
     },
     beforeOpen: (details) async {

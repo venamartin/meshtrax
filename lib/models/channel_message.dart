@@ -165,6 +165,7 @@ class ChannelMessage {
     DateTime? claimedAt,
     int? regionCode,
     String? region,
+    int? channelIndex,
   }) {
     return ChannelMessage(
       senderKey: senderKey,
@@ -183,7 +184,7 @@ class ChannelMessage {
       pathHashSize: pathHashSize ?? this.pathHashSize,
       pathVariants: pathVariants ?? this.pathVariants,
       heardDirect: heardDirect ?? this.heardDirect,
-      channelIndex: channelIndex,
+      channelIndex: channelIndex ?? this.channelIndex,
       messageId: messageId,
       packetHash: packetHash ?? this.packetHash,
       replyToMessageId: replyToMessageId ?? this.replyToMessageId,

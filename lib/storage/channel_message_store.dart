@@ -12,6 +12,8 @@ import '../helpers/path_helper.dart';
 import '../helpers/reaction_helper.dart';
 import 'app_database.dart';
 import 'arrival_clock.dart';
+import 'history_record_store.dart';
+import 'merged_channel.dart';
 import 'message_match.dart';
 import 'message_store.dart' show MessageStore;
 import 'prefs_manager.dart';
@@ -675,6 +677,9 @@ class ChannelMessageStore {
             lastReadSeq: Value(newest),
           ),
         );
+    // Read here is read in the merged view too, so turning it on never
+    // brings back what was read.
+    await _markMergedRead(idKey);
   }
 
   /// First-use initialization: pre-existing history never floods unread.
@@ -701,6 +706,7 @@ class ChannelMessageStore {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+    await _markMergedRead(idKey, onlyIfAbsent: true);
   }
 
   /// Arrival stamp of the newest message held for a channel, or 0.
@@ -818,6 +824,522 @@ class ChannelMessageStore {
               for (final row in rows)
                 row.read<String>('k'): row.read<int>('c'),
             });
+  }
+
+  // --- Every companion's rows of a channel, shown as one (v13) -----------
+  //
+  // The copies of a message that several companions stored are one message
+  // (merged_channel.dart). Reads only: every write above stays with the
+  // connected companion's own rows.
+
+  static const _matchColumnsSql =
+      'id, node_scope, message_id, timestamp_ms, received_at_us, '
+      'is_outgoing, unread_eligible, sender_name, text_key, wire_secs, '
+      'msg_kind, photo_key';
+
+  static MatchRow _matchRowOf(QueryRow r) => MatchRow(
+    id: r.read<int>('id'),
+    scope: r.read<String>('node_scope'),
+    messageId: r.read<String>('message_id'),
+    timestampMs: r.read<int>('timestamp_ms'),
+    receivedAtUs: r.read<int>('received_at_us'),
+    isOutgoing: r.read<bool>('is_outgoing'),
+    unreadEligible: r.read<bool>('unread_eligible'),
+    senderName: r.readNullable<String>('sender_name'),
+    textKey: r.readNullable<String>('text_key'),
+    wireSecs: r.readNullable<int>('wire_secs'),
+    kind: r.read<int>('msg_kind'),
+    photoKey: r.readNullable<String>('photo_key'),
+  );
+
+  /// When row `o` is another companion's copy of row `m`: the rules of
+  /// [mergeCopies], as SQL over `m` and `o`.
+  static const _copySql =
+      'o.channel_id_key = m.channel_id_key AND o.node_scope <> m.node_scope '
+      'AND (o.message_id = m.message_id '
+      " OR (m.msg_kind = 0 AND m.text_key <> '' AND o.text_key = m.text_key "
+      '  AND o.sender_name = m.sender_name '
+      '  AND abs(o.wire_secs - m.wire_secs) <= $textCopyWindowSecs) '
+      ' OR (m.msg_kind = 1 AND o.msg_kind = 1 '
+      '  AND o.sender_name = m.sender_name '
+      '  AND abs(o.wire_secs - m.wire_secs) <= $sosCopyWindowSecs) '
+      ' OR (m.photo_key IS NOT NULL AND o.photo_key = m.photo_key '
+      '  AND abs(o.received_at_us - m.received_at_us) <= $photoCopyWindowUs))';
+
+  /// A row that counts as unread in the merged view: someone else's, after
+  /// the merged read mark, the first copy to arrive, and not a copy of one
+  /// of mine.
+  static const _mergedUnreadSql =
+      'm.unread_eligible = 1 AND m.received_at_us > COALESCE('
+      ' (SELECT last_read_seq FROM channel_read_marks '
+      "  WHERE node_scope = '${AppDatabase.mergedScope}' "
+      '  AND id_key = m.channel_id_key), 0) '
+      'AND NOT EXISTS (SELECT 1 FROM channel_message_rows o WHERE $_copySql '
+      ' AND (o.is_outgoing = 1 OR o.received_at_us < m.received_at_us '
+      '  OR (o.received_at_us = m.received_at_us AND o.id < m.id)))';
+
+  /// A row that is not a companion's heard copy of one of my sends.
+  static const _notMyCopySql =
+      'NOT (m.is_outgoing = 0 AND EXISTS (SELECT 1 FROM channel_message_rows '
+      'o WHERE o.is_outgoing = 1 AND $_copySql))';
+
+  /// What users cleared and deleted on every companion: a later copy of it
+  /// from another companion stays out of sight.
+  Future<bool Function(MergedGroup)> _mergedHidden(String idKey) async {
+    final clears = await _db
+        .customSelect(
+          'SELECT action, before_us, at_us FROM conversation_clear_rows '
+          "WHERE kind = 'channel' AND conv_key = ? AND all_companions = 1",
+          variables: [Variable.withString(idKey)],
+        )
+        .get();
+    var clearedShownUs = 0;
+    var clearedArrivalUs = 0;
+    for (final c in clears) {
+      if (c.read<String>('action') == 'clear') {
+        final at = c.read<int>('at_us');
+        if (at > clearedShownUs) clearedShownUs = at;
+      } else if (c.read<String>('action') == 'older_than') {
+        final before = c.read<int>('before_us');
+        if (before > clearedArrivalUs) clearedArrivalUs = before;
+      }
+    }
+    final deletes = await _db
+        .customSelect(
+          'SELECT message_id, wire_secs, sender_name, text_key, photo_key '
+          "FROM message_delete_rows WHERE kind = 'channel' AND conv_key = ? "
+          'AND all_companions = 1',
+          variables: [Variable.withString(idKey)],
+        )
+        .get();
+    final ids = {for (final d in deletes) d.read<String>('message_id')};
+    final photos = {
+      for (final d in deletes) ?d.readNullable<String>('photo_key'),
+    };
+    final texts = [
+      for (final d in deletes)
+        if (d.readNullable<String>('text_key') case final k?)
+          (
+            key: k,
+            sender: d.readNullable<String>('sender_name'),
+            wire: d.readNullable<int>('wire_secs'),
+          ),
+    ];
+    if (clearedShownUs == 0 &&
+        clearedArrivalUs == 0 &&
+        ids.isEmpty &&
+        photos.isEmpty &&
+        texts.isEmpty) {
+      return (_) => false;
+    }
+    final keyed = <String, String>{};
+    bool deletedText(MatchRow r) {
+      final key = r.textKey;
+      if (key == null || key.isEmpty || r.wireSecs == null) return false;
+      final hidden = keyed[key] ??= HistoryRecordStore.deletedTextKey(key);
+      return texts.any(
+        (t) =>
+            t.key == hidden &&
+            t.sender == r.senderName &&
+            t.wire != null &&
+            (t.wire! - r.wireSecs!).abs() <= textCopyWindowSecs,
+      );
+    }
+
+    return (group) =>
+        group.shownMs * 1000 < clearedShownUs ||
+        group.firstArrivalUs < clearedArrivalUs ||
+        group.rows.any(
+          (r) =>
+              ids.contains(r.messageId) ||
+              (r.photoKey != null && photos.contains(r.photoKey)) ||
+              deletedText(r),
+        );
+  }
+
+  /// Every message of the channel, newest first as the merged chat shows
+  /// them, with what is hidden left out.
+  Future<List<MergedGroup>> _mergedGroups(String idKey) async {
+    final rows = await _db
+        .customSelect(
+          'SELECT $_matchColumnsSql FROM channel_message_rows '
+          'WHERE channel_id_key = ?',
+          variables: [Variable.withString(idKey)],
+          readsFrom: {_db.channelMessageRows},
+        )
+        .get();
+    final hidden = await _mergedHidden(idKey);
+    return [
+      for (final g in mergeCopies(rows.map(_matchRowOf)))
+        if (!hidden(g)) g,
+    ];
+  }
+
+  Future<Map<int, ChannelMessage>> _messagesByRowId(Iterable<int> ids) async {
+    final list = ids.toSet().toList();
+    final out = <int, ChannelMessage>{};
+    for (var i = 0; i < list.length; i += 500) {
+      final part = list.sublist(i, i + 500 > list.length ? list.length : i + 500);
+      final rows = await (_db.select(_db.channelMessageRows)
+            ..where((r) => r.id.isIn(part)))
+          .get();
+      for (final row in rows) {
+        final message = _watchedRow(row);
+        if (message != null) out[row.id] = message;
+      }
+    }
+    return out;
+  }
+
+  /// [group] as one message: its shown copy with the others' news, filed
+  /// under [channelIndex] (the open chat's slot, or null for none).
+  ChannelMessage? _groupMessage(
+    MergedGroup group,
+    Map<int, ChannelMessage> byRowId,
+    int? channelIndex,
+  ) {
+    final rep = group.representative(publicKeyHex);
+    final shown = byRowId[rep.id];
+    if (shown == null) return null;
+    final copies = [
+      shown,
+      for (final r in group.rows)
+        if (r.id != rep.id) ?byRowId[r.id],
+    ];
+    final combined = combineCopies(copies);
+    return channelIndex == null
+        ? combined
+        : combined.copyWith(channelIndex: channelIndex);
+  }
+
+  /// [watchChannelMessages] over every companion's rows: each message once,
+  /// newest [limit], oldest first. Messages are filed under [channelIndex],
+  /// and a reply to a copy that isn't shown points at the one that is.
+  Stream<List<ChannelMessage>> watchMergedChannelMessages(
+    String idKey, {
+    int limit = 200,
+    int? channelIndex,
+  }) {
+    final query = (_db.select(_db.channelMessageRows)
+      ..where((r) => r.channelIdKey.equals(idKey))
+      ..orderBy([
+        (r) => OrderingTerm.desc(r.timestampMs),
+        (r) => OrderingTerm.desc(r.receivedAtUs),
+        (r) => OrderingTerm.desc(r.id),
+      ])
+      // Copies of the newest [limit] messages: a few companions' worth.
+      ..limit(limit * 4));
+    return query
+        .watch()
+        .asyncMap((rows) async {
+          final byRowId = <int, ChannelMessage>{};
+          final matches = <MatchRow>[];
+          for (final row in rows) {
+            final message = _watchedRow(row);
+            if (message == null) continue;
+            byRowId[row.id] = message;
+            matches.add(
+              MatchRow(
+                id: row.id,
+                scope: row.nodeScope,
+                messageId: row.messageId,
+                timestampMs: row.timestampMs,
+                receivedAtUs: row.receivedAtUs,
+                isOutgoing: row.isOutgoing,
+                unreadEligible: row.unreadEligible,
+                senderName: row.senderName,
+                textKey: row.textKey,
+                wireSecs: row.wireSecs,
+                kind: row.msgKind,
+                photoKey: row.photoKey,
+              ),
+            );
+          }
+          final hidden = await _mergedHidden(idKey);
+          final groups = [
+            for (final g in mergeCopies(matches))
+              if (!hidden(g)) g,
+          ].take(limit).toList();
+          final shownId = <String, String>{};
+          for (final g in groups) {
+            final rep = g.representative(publicKeyHex).messageId;
+            for (final r in g.rows) {
+              shownId[r.messageId] = rep;
+            }
+          }
+          final messages = <ChannelMessage>[];
+          for (final g in groups.reversed) {
+            var m = _groupMessage(g, byRowId, channelIndex);
+            if (m == null) continue;
+            final reply = m.replyToMessageId;
+            final mapped = reply == null ? null : shownId[reply];
+            if (mapped != null && mapped != reply) {
+              m = m.copyWith(replyToMessageId: mapped);
+            }
+            messages.add(m);
+          }
+          return messages;
+        })
+        .distinct(MessageStore.sameMessages);
+  }
+
+  /// [fromNewest] in the merged chat.
+  Future<int?> mergedFromNewest(String idKey, String messageId) async {
+    final groups = await _mergedGroups(idKey);
+    final at = groups.indexWhere((g) => g.holds(messageId));
+    return at < 0 ? null : at;
+  }
+
+  /// [oldestUnread] in the merged chat: among the [count] newest unread
+  /// messages to arrive, the one standing highest.
+  Future<ChannelMessage?> mergedOldestUnread(
+    String idKey,
+    int count, {
+    int? channelIndex,
+  }) async {
+    if (count <= 0) return null;
+    final groups = await _mergedGroups(idKey);
+    final unread = [
+      for (var i = 0; i < groups.length; i++)
+        if (groups[i].unreadEligible) (at: i, group: groups[i]),
+    ]..sort((a, b) =>
+        b.group.firstArrivalUs.compareTo(a.group.firstArrivalUs));
+    if (unread.isEmpty) return null;
+    final highest = unread
+        .take(count)
+        .reduce((a, b) => a.at >= b.at ? a : b)
+        .group;
+    final byRowId = await _messagesByRowId(highest.rows.map((r) => r.id));
+    return _groupMessage(highest, byRowId, channelIndex);
+  }
+
+  /// [searchChannelMessages] over the merged chat: each message once, at its
+  /// place there.
+  Future<List<({ChannelMessage message, int fromNewest})>>
+      mergedSearchChannelMessages(String idKey, String query) async {
+    final core = query.trim();
+    if (core.isEmpty) return const [];
+    final boundStart = query.startsWith(' ');
+    final boundEnd = query.endsWith(' ');
+    final pattern = RegExp(
+      '${boundStart ? r'(?<![\p{L}\p{N}])' : ''}'
+      '${RegExp.escape(core)}'
+      '${boundEnd ? r'(?![\p{L}\p{N}])' : ''}',
+      caseSensitive: false,
+      unicode: true,
+    );
+    bool matches(ChannelMessage m) =>
+        pattern.hasMatch(m.text) || pattern.hasMatch(m.senderName);
+
+    final groups = await _mergedGroups(idKey);
+    final at = <int, int>{};
+    for (var i = 0; i < groups.length; i++) {
+      for (final r in groups[i].rows) {
+        at[r.id] = i;
+      }
+    }
+    final candidates = _sqlSearchable(core)
+        ? [
+            for (final r in await _db
+                .customSelect(
+                  'SELECT id FROM channel_message_rows '
+                  'WHERE channel_id_key = ? AND instr(lower(payload), ?) > 0',
+                  variables: [
+                    Variable.withString(idKey),
+                    Variable.withString(core.toLowerCase()),
+                  ],
+                  readsFrom: {_db.channelMessageRows},
+                )
+                .get())
+              r.read<int>('id'),
+          ]
+        : at.keys.toList();
+    final hits = <int>{};
+    final byRowId = await _messagesByRowId(candidates);
+    for (final entry in byRowId.entries) {
+      final place = at[entry.key];
+      if (place != null && matches(entry.value)) hits.add(place);
+    }
+    final places = hits.toList()..sort();
+    final shown = await _messagesByRowId([
+      for (final p in places)
+        for (final r in groups[p].rows) r.id,
+    ]);
+    return [
+      for (final p in places)
+        if (_groupMessage(groups[p], shown, null) case final m?)
+          (message: m, fromNewest: p),
+    ];
+  }
+
+  /// [findReplyTarget] in the merged chat.
+  Future<({ChannelMessage message, int fromNewest})?> mergedFindReplyTarget(
+    String idKey,
+    ChannelMessage reply,
+  ) async {
+    final linked = reply.replyToMessageId;
+    if (linked != null) {
+      final groups = await _mergedGroups(idKey);
+      final at = groups.indexWhere((g) => g.holds(linked));
+      if (at < 0) return null;
+      final byRowId = await _messagesByRowId(groups[at].rows.map((r) => r.id));
+      final m = _groupMessage(groups[at], byRowId, null);
+      return m == null ? null : (message: m, fromNewest: at);
+    }
+    final name = reply.replyToSenderName;
+    final snippet = reply.replyToText;
+    if (name == null || snippet == null || snippet.trim().isEmpty) return null;
+    final replyAt = await mergedFromNewest(idKey, reply.messageId) ?? -1;
+    ({ChannelMessage message, int fromNewest})? nearestAfter;
+    for (final found in await mergedSearchChannelMessages(idKey, name)) {
+      if (found.message.senderName != name ||
+          found.message.messageId == reply.messageId ||
+          !ChannelMessage.snippetMatches(
+            found.message.text,
+            snippet,
+            wireText: found.message.wireText,
+          )) {
+        continue;
+      }
+      if (found.fromNewest > replyAt) return found;
+      nearestAfter = found;
+    }
+    return nearestAfter;
+  }
+
+  /// [watchUnreadCounts] for the merged view, by its read marks.
+  Stream<Map<String, int>> watchMergedUnreadCounts() => _db
+      .customSelect(
+        'SELECT c.k AS k, COUNT(*) AS c FROM (SELECT DISTINCT channel_id_key '
+        'AS k FROM channel_message_rows) c JOIN channel_message_rows m '
+        'ON m.channel_id_key = c.k WHERE $_mergedUnreadSql GROUP BY c.k',
+        readsFrom: {_db.channelMessageRows, _db.channelReadMarks},
+      )
+      .watch()
+      .map((rows) => {
+            for (final row in rows) row.read<String>('k'): row.read<int>('c'),
+          });
+
+  /// [watchLatestPerChannel] for the merged view: every companion's
+  /// channels, with no heard copy of mine standing for my own message.
+  Stream<
+    Map<String, ({ChannelMessage message, int sortUs, ChannelMessage? unread})>
+  >
+  watchMergedLatestPerChannel() => _db
+      .customSelect(
+        'SELECT c.k AS k, l.payload AS p, l.timestamp_ms AS t, ('
+        ' SELECT m.payload FROM channel_message_rows m'
+        ' WHERE m.channel_id_key = c.k AND $_mergedUnreadSql'
+        ' ORDER BY m.timestamp_ms DESC, m.received_at_us DESC, m.id DESC'
+        ' LIMIT 1) AS up '
+        'FROM (SELECT DISTINCT channel_id_key AS k FROM channel_message_rows) c '
+        'JOIN channel_message_rows l ON l.id = ('
+        ' SELECT m.id FROM channel_message_rows m'
+        ' WHERE m.channel_id_key = c.k AND $_notMyCopySql'
+        ' ORDER BY m.timestamp_ms DESC, m.received_at_us DESC, m.id DESC'
+        ' LIMIT 1)',
+        readsFrom: {_db.channelMessageRows, _db.channelReadMarks},
+      )
+      .watch()
+      .map((rows) {
+        final latest = <String,
+            ({ChannelMessage message, int sortUs, ChannelMessage? unread})>{};
+        ChannelMessage decode(String payload) => _messageFromJson(
+              jsonDecode(payload) as Map<String, dynamic>,
+            );
+        for (final row in rows) {
+          try {
+            final unread = row.readNullable<String>('up');
+            latest[row.read<String>('k')] = (
+              message: decode(row.read<String>('p')),
+              sortUs: row.read<int>('t') * 1000,
+              unread: unread == null ? null : decode(unread),
+            );
+          } catch (_) {}
+        }
+        return latest;
+      });
+
+  /// Whether another companion already holds a copy of [messageId], this
+  /// companion's row: it was seen there, so it needn't alert again.
+  Future<bool> hasCopyOnOtherCompanion(String idKey, String messageId) async {
+    if (publicKeyHex.isEmpty) return false;
+    final row = await _db
+        .customSelect(
+          'SELECT EXISTS (SELECT 1 FROM channel_message_rows o '
+          'WHERE $_copySql) AS e FROM channel_message_rows m '
+          'WHERE m.node_scope = ? AND m.channel_id_key = ? '
+          'AND m.message_id = ?',
+          variables: [
+            Variable.withString(publicKeyHex),
+            Variable.withString(idKey),
+            Variable.withString(messageId),
+          ],
+        )
+        .getSingleOrNull();
+    return row?.read<bool>('e') ?? false;
+  }
+
+  /// Deletes [messageId] and its copies on every companion; the ids gone.
+  Future<List<String>> deleteMessageEverywhere(
+    String idKey,
+    String messageId,
+  ) async {
+    final groups = await _mergedGroups(idKey);
+    final group = groups.where((g) => g.holds(messageId)).firstOrNull;
+    final ids = group?.rows.map((r) => r.id).toList() ?? const <int>[];
+    if (ids.isEmpty) {
+      await deleteMessage(idKey, messageId);
+      return [messageId];
+    }
+    await (_db.delete(_db.channelMessageRows)..where((r) => r.id.isIn(ids)))
+        .go();
+    return group!.rows.map((r) => r.messageId).toSet().toList();
+  }
+
+  /// Deletes every companion's messages of the channel, or with [cutoff]
+  /// only those that arrived before it.
+  Future<void> clearChannelEverywhere(String idKey, {DateTime? cutoff}) async {
+    await clearChannelMessages(idKey);
+    await (_db.delete(_db.channelMessageRows)..where(
+          (r) =>
+              r.channelIdKey.equals(idKey) &
+              (cutoff == null
+                  ? const Constant(true)
+                  : r.receivedAtUs.isSmallerThanValue(
+                      cutoff.microsecondsSinceEpoch,
+                    )),
+        ))
+        .go();
+  }
+
+  /// Raises the merged read mark of [idKey] to its newest arrival on any
+  /// companion.
+  Future<void> _markMergedRead(String idKey, {bool onlyIfAbsent = false}) async {
+    final newest = await _db
+        .customSelect(
+          'SELECT MAX(received_at_us) AS n, MAX(timestamp_ms) AS t '
+          'FROM channel_message_rows WHERE channel_id_key = ?',
+          variables: [Variable.withString(idKey)],
+        )
+        .getSingle();
+    await _db
+        .into(_db.channelReadMarks)
+        .insert(
+          ChannelReadMarksCompanion.insert(
+            nodeScope: AppDatabase.mergedScope,
+            idKey: idKey,
+            lastReadMs: Value(
+              onlyIfAbsent
+                  ? newest.readNullable<int>('t') ?? 0
+                  : DateTime.now().millisecondsSinceEpoch,
+            ),
+            lastReadSeq: Value(newest.readNullable<int>('n') ?? 0),
+          ),
+          mode: onlyIfAbsent
+              ? InsertMode.insertOrIgnore
+              : InsertMode.insertOrReplace,
+        );
   }
 
   /// Replace a channel's stored messages atomically.

@@ -100,6 +100,7 @@ class HistoryRecordStore {
     required String scope,
     required String action,
     int? beforeUs,
+    bool allCompanions = false,
   }) async {
     if (scope.isEmpty) return;
     final now = ArrivalClock.next();
@@ -113,6 +114,7 @@ class HistoryRecordStore {
             action: action,
             beforeUs: beforeUs ?? now,
             atUs: now,
+            allCompanions: Value(allCompanions),
           ),
         ));
   }
@@ -122,9 +124,11 @@ class HistoryRecordStore {
     required String idKey,
     required String scope,
     required ChannelMessage message,
+    bool allCompanions = false,
   }) {
     final match = messageMatch(message, scope);
     return _noteDelete(
+      allCompanions: allCompanions,
       kind: 'channel',
       convKey: idKey,
       scope: scope,
@@ -159,6 +163,7 @@ class HistoryRecordStore {
     String? senderName,
     String? textKey,
     String? photoKey,
+    bool allCompanions = false,
   }) async {
     if (scope.isEmpty) return;
     await _quietly('a delete', () => _db
@@ -174,6 +179,7 @@ class HistoryRecordStore {
             textKey: Value(textKey == null ? null : deletedTextKey(textKey)),
             photoKey: Value(photoKey),
             atUs: ArrivalClock.next(),
+            allCompanions: Value(allCompanions),
           ),
         ));
   }
