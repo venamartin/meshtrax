@@ -50,6 +50,7 @@ import 'services/chat_text_scale_service.dart';
 import 'services/ui_view_state_service.dart';
 import 'services/water_routing_service.dart';
 import 'storage/app_debug_log_store.dart';
+import 'storage/channel_message_store.dart';
 import 'storage/prefs_manager.dart';
 import 'utils/app_logger.dart';
 import 'utils/app_theme.dart';
@@ -224,6 +225,13 @@ void main() async {
       regionService: regionService,
     ),
   );
+  // Rows from before v12 get their match columns, once the app is drawn.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(ChannelMessageStore().backfillMatchColumns().catchError((Object e) {
+      appLogger.warn('Match column backfill stopped: $e');
+      return 0;
+    }));
+  });
 }
 
 void _registerThirdPartyLicenses() {

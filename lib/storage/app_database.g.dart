@@ -130,6 +130,62 @@ class $ChannelMessageRowsTable extends ChannelMessageRows
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _wireSecsMeta = const VerificationMeta(
+    'wireSecs',
+  );
+  @override
+  late final GeneratedColumn<int> wireSecs = GeneratedColumn<int>(
+    'wire_secs',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _senderNameMeta = const VerificationMeta(
+    'senderName',
+  );
+  @override
+  late final GeneratedColumn<String> senderName = GeneratedColumn<String>(
+    'sender_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textKeyMeta = const VerificationMeta(
+    'textKey',
+  );
+  @override
+  late final GeneratedColumn<String> textKey = GeneratedColumn<String>(
+    'text_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _msgKindMeta = const VerificationMeta(
+    'msgKind',
+  );
+  @override
+  late final GeneratedColumn<int> msgKind = GeneratedColumn<int>(
+    'msg_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _photoKeyMeta = const VerificationMeta(
+    'photoKey',
+  );
+  @override
+  late final GeneratedColumn<String> photoKey = GeneratedColumn<String>(
+    'photo_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -142,6 +198,11 @@ class $ChannelMessageRowsTable extends ChannelMessageRows
     isOutgoing,
     unreadEligible,
     payload,
+    wireSecs,
+    senderName,
+    textKey,
+    msgKind,
+    photoKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -234,6 +295,36 @@ class $ChannelMessageRowsTable extends ChannelMessageRows
     } else if (isInserting) {
       context.missing(_payloadMeta);
     }
+    if (data.containsKey('wire_secs')) {
+      context.handle(
+        _wireSecsMeta,
+        wireSecs.isAcceptableOrUnknown(data['wire_secs']!, _wireSecsMeta),
+      );
+    }
+    if (data.containsKey('sender_name')) {
+      context.handle(
+        _senderNameMeta,
+        senderName.isAcceptableOrUnknown(data['sender_name']!, _senderNameMeta),
+      );
+    }
+    if (data.containsKey('text_key')) {
+      context.handle(
+        _textKeyMeta,
+        textKey.isAcceptableOrUnknown(data['text_key']!, _textKeyMeta),
+      );
+    }
+    if (data.containsKey('msg_kind')) {
+      context.handle(
+        _msgKindMeta,
+        msgKind.isAcceptableOrUnknown(data['msg_kind']!, _msgKindMeta),
+      );
+    }
+    if (data.containsKey('photo_key')) {
+      context.handle(
+        _photoKeyMeta,
+        photoKey.isAcceptableOrUnknown(data['photo_key']!, _photoKeyMeta),
+      );
+    }
     return context;
   }
 
@@ -287,6 +378,26 @@ class $ChannelMessageRowsTable extends ChannelMessageRows
         DriftSqlType.string,
         data['${effectivePrefix}payload'],
       )!,
+      wireSecs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wire_secs'],
+      ),
+      senderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_name'],
+      ),
+      textKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_key'],
+      ),
+      msgKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}msg_kind'],
+      )!,
+      photoKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_key'],
+      ),
     );
   }
 
@@ -337,6 +448,20 @@ class ChannelMessageRow extends DataClass
   /// Remaining message fields as JSON. Keys live in real columns; promoting
   /// more fields to columns later is an additive migration.
   final String payload;
+
+  /// The time the message went on the air, in seconds.
+  final int? wireSecs;
+  final String? senderName;
+
+  /// A stable hash of the text as sent; null until written or backfilled,
+  /// '' for a row that can't be read.
+  final String? textKey;
+
+  /// 0 text, 1 SOS, 2 photo.
+  final int msgKind;
+
+  /// A photo's sender and number, the same on every companion.
+  final String? photoKey;
   const ChannelMessageRow({
     required this.id,
     required this.nodeScope,
@@ -348,6 +473,11 @@ class ChannelMessageRow extends DataClass
     required this.isOutgoing,
     required this.unreadEligible,
     required this.payload,
+    this.wireSecs,
+    this.senderName,
+    this.textKey,
+    required this.msgKind,
+    this.photoKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -364,6 +494,19 @@ class ChannelMessageRow extends DataClass
     map['is_outgoing'] = Variable<bool>(isOutgoing);
     map['unread_eligible'] = Variable<bool>(unreadEligible);
     map['payload'] = Variable<String>(payload);
+    if (!nullToAbsent || wireSecs != null) {
+      map['wire_secs'] = Variable<int>(wireSecs);
+    }
+    if (!nullToAbsent || senderName != null) {
+      map['sender_name'] = Variable<String>(senderName);
+    }
+    if (!nullToAbsent || textKey != null) {
+      map['text_key'] = Variable<String>(textKey);
+    }
+    map['msg_kind'] = Variable<int>(msgKind);
+    if (!nullToAbsent || photoKey != null) {
+      map['photo_key'] = Variable<String>(photoKey);
+    }
     return map;
   }
 
@@ -381,6 +524,19 @@ class ChannelMessageRow extends DataClass
       isOutgoing: Value(isOutgoing),
       unreadEligible: Value(unreadEligible),
       payload: Value(payload),
+      wireSecs: wireSecs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wireSecs),
+      senderName: senderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(senderName),
+      textKey: textKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textKey),
+      msgKind: Value(msgKind),
+      photoKey: photoKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoKey),
     );
   }
 
@@ -400,6 +556,11 @@ class ChannelMessageRow extends DataClass
       isOutgoing: serializer.fromJson<bool>(json['isOutgoing']),
       unreadEligible: serializer.fromJson<bool>(json['unreadEligible']),
       payload: serializer.fromJson<String>(json['payload']),
+      wireSecs: serializer.fromJson<int?>(json['wireSecs']),
+      senderName: serializer.fromJson<String?>(json['senderName']),
+      textKey: serializer.fromJson<String?>(json['textKey']),
+      msgKind: serializer.fromJson<int>(json['msgKind']),
+      photoKey: serializer.fromJson<String?>(json['photoKey']),
     );
   }
   @override
@@ -416,6 +577,11 @@ class ChannelMessageRow extends DataClass
       'isOutgoing': serializer.toJson<bool>(isOutgoing),
       'unreadEligible': serializer.toJson<bool>(unreadEligible),
       'payload': serializer.toJson<String>(payload),
+      'wireSecs': serializer.toJson<int?>(wireSecs),
+      'senderName': serializer.toJson<String?>(senderName),
+      'textKey': serializer.toJson<String?>(textKey),
+      'msgKind': serializer.toJson<int>(msgKind),
+      'photoKey': serializer.toJson<String?>(photoKey),
     };
   }
 
@@ -430,6 +596,11 @@ class ChannelMessageRow extends DataClass
     bool? isOutgoing,
     bool? unreadEligible,
     String? payload,
+    Value<int?> wireSecs = const Value.absent(),
+    Value<String?> senderName = const Value.absent(),
+    Value<String?> textKey = const Value.absent(),
+    int? msgKind,
+    Value<String?> photoKey = const Value.absent(),
   }) => ChannelMessageRow(
     id: id ?? this.id,
     nodeScope: nodeScope ?? this.nodeScope,
@@ -441,6 +612,11 @@ class ChannelMessageRow extends DataClass
     isOutgoing: isOutgoing ?? this.isOutgoing,
     unreadEligible: unreadEligible ?? this.unreadEligible,
     payload: payload ?? this.payload,
+    wireSecs: wireSecs.present ? wireSecs.value : this.wireSecs,
+    senderName: senderName.present ? senderName.value : this.senderName,
+    textKey: textKey.present ? textKey.value : this.textKey,
+    msgKind: msgKind ?? this.msgKind,
+    photoKey: photoKey.present ? photoKey.value : this.photoKey,
   );
   ChannelMessageRow copyWithCompanion(ChannelMessageRowsCompanion data) {
     return ChannelMessageRow(
@@ -466,6 +642,13 @@ class ChannelMessageRow extends DataClass
           ? data.unreadEligible.value
           : this.unreadEligible,
       payload: data.payload.present ? data.payload.value : this.payload,
+      wireSecs: data.wireSecs.present ? data.wireSecs.value : this.wireSecs,
+      senderName: data.senderName.present
+          ? data.senderName.value
+          : this.senderName,
+      textKey: data.textKey.present ? data.textKey.value : this.textKey,
+      msgKind: data.msgKind.present ? data.msgKind.value : this.msgKind,
+      photoKey: data.photoKey.present ? data.photoKey.value : this.photoKey,
     );
   }
 
@@ -481,7 +664,12 @@ class ChannelMessageRow extends DataClass
           ..write('packetHash: $packetHash, ')
           ..write('isOutgoing: $isOutgoing, ')
           ..write('unreadEligible: $unreadEligible, ')
-          ..write('payload: $payload')
+          ..write('payload: $payload, ')
+          ..write('wireSecs: $wireSecs, ')
+          ..write('senderName: $senderName, ')
+          ..write('textKey: $textKey, ')
+          ..write('msgKind: $msgKind, ')
+          ..write('photoKey: $photoKey')
           ..write(')'))
         .toString();
   }
@@ -498,6 +686,11 @@ class ChannelMessageRow extends DataClass
     isOutgoing,
     unreadEligible,
     payload,
+    wireSecs,
+    senderName,
+    textKey,
+    msgKind,
+    photoKey,
   );
   @override
   bool operator ==(Object other) =>
@@ -512,7 +705,12 @@ class ChannelMessageRow extends DataClass
           other.packetHash == this.packetHash &&
           other.isOutgoing == this.isOutgoing &&
           other.unreadEligible == this.unreadEligible &&
-          other.payload == this.payload);
+          other.payload == this.payload &&
+          other.wireSecs == this.wireSecs &&
+          other.senderName == this.senderName &&
+          other.textKey == this.textKey &&
+          other.msgKind == this.msgKind &&
+          other.photoKey == this.photoKey);
 }
 
 class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
@@ -526,6 +724,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
   final Value<bool> isOutgoing;
   final Value<bool> unreadEligible;
   final Value<String> payload;
+  final Value<int?> wireSecs;
+  final Value<String?> senderName;
+  final Value<String?> textKey;
+  final Value<int> msgKind;
+  final Value<String?> photoKey;
   const ChannelMessageRowsCompanion({
     this.id = const Value.absent(),
     this.nodeScope = const Value.absent(),
@@ -537,6 +740,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
     this.isOutgoing = const Value.absent(),
     this.unreadEligible = const Value.absent(),
     this.payload = const Value.absent(),
+    this.wireSecs = const Value.absent(),
+    this.senderName = const Value.absent(),
+    this.textKey = const Value.absent(),
+    this.msgKind = const Value.absent(),
+    this.photoKey = const Value.absent(),
   });
   ChannelMessageRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -549,6 +757,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
     this.isOutgoing = const Value.absent(),
     this.unreadEligible = const Value.absent(),
     required String payload,
+    this.wireSecs = const Value.absent(),
+    this.senderName = const Value.absent(),
+    this.textKey = const Value.absent(),
+    this.msgKind = const Value.absent(),
+    this.photoKey = const Value.absent(),
   }) : nodeScope = Value(nodeScope),
        channelIdKey = Value(channelIdKey),
        messageId = Value(messageId),
@@ -565,6 +778,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
     Expression<bool>? isOutgoing,
     Expression<bool>? unreadEligible,
     Expression<String>? payload,
+    Expression<int>? wireSecs,
+    Expression<String>? senderName,
+    Expression<String>? textKey,
+    Expression<int>? msgKind,
+    Expression<String>? photoKey,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -577,6 +795,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
       if (isOutgoing != null) 'is_outgoing': isOutgoing,
       if (unreadEligible != null) 'unread_eligible': unreadEligible,
       if (payload != null) 'payload': payload,
+      if (wireSecs != null) 'wire_secs': wireSecs,
+      if (senderName != null) 'sender_name': senderName,
+      if (textKey != null) 'text_key': textKey,
+      if (msgKind != null) 'msg_kind': msgKind,
+      if (photoKey != null) 'photo_key': photoKey,
     });
   }
 
@@ -591,6 +814,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
     Value<bool>? isOutgoing,
     Value<bool>? unreadEligible,
     Value<String>? payload,
+    Value<int?>? wireSecs,
+    Value<String?>? senderName,
+    Value<String?>? textKey,
+    Value<int>? msgKind,
+    Value<String?>? photoKey,
   }) {
     return ChannelMessageRowsCompanion(
       id: id ?? this.id,
@@ -603,6 +831,11 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
       isOutgoing: isOutgoing ?? this.isOutgoing,
       unreadEligible: unreadEligible ?? this.unreadEligible,
       payload: payload ?? this.payload,
+      wireSecs: wireSecs ?? this.wireSecs,
+      senderName: senderName ?? this.senderName,
+      textKey: textKey ?? this.textKey,
+      msgKind: msgKind ?? this.msgKind,
+      photoKey: photoKey ?? this.photoKey,
     );
   }
 
@@ -639,6 +872,21 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
     if (payload.present) {
       map['payload'] = Variable<String>(payload.value);
     }
+    if (wireSecs.present) {
+      map['wire_secs'] = Variable<int>(wireSecs.value);
+    }
+    if (senderName.present) {
+      map['sender_name'] = Variable<String>(senderName.value);
+    }
+    if (textKey.present) {
+      map['text_key'] = Variable<String>(textKey.value);
+    }
+    if (msgKind.present) {
+      map['msg_kind'] = Variable<int>(msgKind.value);
+    }
+    if (photoKey.present) {
+      map['photo_key'] = Variable<String>(photoKey.value);
+    }
     return map;
   }
 
@@ -654,7 +902,12 @@ class ChannelMessageRowsCompanion extends UpdateCompanion<ChannelMessageRow> {
           ..write('packetHash: $packetHash, ')
           ..write('isOutgoing: $isOutgoing, ')
           ..write('unreadEligible: $unreadEligible, ')
-          ..write('payload: $payload')
+          ..write('payload: $payload, ')
+          ..write('wireSecs: $wireSecs, ')
+          ..write('senderName: $senderName, ')
+          ..write('textKey: $textKey, ')
+          ..write('msgKind: $msgKind, ')
+          ..write('photoKey: $photoKey')
           ..write(')'))
         .toString();
   }
@@ -3048,6 +3301,1546 @@ class ContactNoteRowsCompanion extends UpdateCompanion<ContactNoteRow> {
   }
 }
 
+class $CompanionRowsTable extends CompanionRows
+    with TableInfo<$CompanionRowsTable, CompanionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CompanionRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _scopeMeta = const VerificationMeta('scope');
+  @override
+  late final GeneratedColumn<String> scope = GeneratedColumn<String>(
+    'scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _publicKeyHexMeta = const VerificationMeta(
+    'publicKeyHex',
+  );
+  @override
+  late final GeneratedColumn<String> publicKeyHex = GeneratedColumn<String>(
+    'public_key_hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nodeNameMeta = const VerificationMeta(
+    'nodeName',
+  );
+  @override
+  late final GeneratedColumn<String> nodeName = GeneratedColumn<String>(
+    'node_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _transportMeta = const VerificationMeta(
+    'transport',
+  );
+  @override
+  late final GeneratedColumn<String> transport = GeneratedColumn<String>(
+    'transport',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceRefMeta = const VerificationMeta(
+    'deviceRef',
+  );
+  @override
+  late final GeneratedColumn<String> deviceRef = GeneratedColumn<String>(
+    'device_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _firstConnectedUsMeta = const VerificationMeta(
+    'firstConnectedUs',
+  );
+  @override
+  late final GeneratedColumn<int> firstConnectedUs = GeneratedColumn<int>(
+    'first_connected_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastConnectedUsMeta = const VerificationMeta(
+    'lastConnectedUs',
+  );
+  @override
+  late final GeneratedColumn<int> lastConnectedUs = GeneratedColumn<int>(
+    'last_connected_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    scope,
+    publicKeyHex,
+    nodeName,
+    transport,
+    deviceRef,
+    firstConnectedUs,
+    lastConnectedUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'companion_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CompanionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scope')) {
+      context.handle(
+        _scopeMeta,
+        scope.isAcceptableOrUnknown(data['scope']!, _scopeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scopeMeta);
+    }
+    if (data.containsKey('public_key_hex')) {
+      context.handle(
+        _publicKeyHexMeta,
+        publicKeyHex.isAcceptableOrUnknown(
+          data['public_key_hex']!,
+          _publicKeyHexMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyHexMeta);
+    }
+    if (data.containsKey('node_name')) {
+      context.handle(
+        _nodeNameMeta,
+        nodeName.isAcceptableOrUnknown(data['node_name']!, _nodeNameMeta),
+      );
+    }
+    if (data.containsKey('transport')) {
+      context.handle(
+        _transportMeta,
+        transport.isAcceptableOrUnknown(data['transport']!, _transportMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_transportMeta);
+    }
+    if (data.containsKey('device_ref')) {
+      context.handle(
+        _deviceRefMeta,
+        deviceRef.isAcceptableOrUnknown(data['device_ref']!, _deviceRefMeta),
+      );
+    }
+    if (data.containsKey('first_connected_us')) {
+      context.handle(
+        _firstConnectedUsMeta,
+        firstConnectedUs.isAcceptableOrUnknown(
+          data['first_connected_us']!,
+          _firstConnectedUsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_firstConnectedUsMeta);
+    }
+    if (data.containsKey('last_connected_us')) {
+      context.handle(
+        _lastConnectedUsMeta,
+        lastConnectedUs.isAcceptableOrUnknown(
+          data['last_connected_us']!,
+          _lastConnectedUsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastConnectedUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {scope};
+  @override
+  CompanionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CompanionRow(
+      scope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scope'],
+      )!,
+      publicKeyHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key_hex'],
+      )!,
+      nodeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}node_name'],
+      )!,
+      transport: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}transport'],
+      )!,
+      deviceRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_ref'],
+      ),
+      firstConnectedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first_connected_us'],
+      )!,
+      lastConnectedUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_connected_us'],
+      )!,
+    );
+  }
+
+  @override
+  $CompanionRowsTable createAlias(String alias) {
+    return $CompanionRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CompanionRow extends DataClass implements Insertable<CompanionRow> {
+  /// The first 10 hex characters of the public key, as node_scope.
+  final String scope;
+  final String publicKeyHex;
+  final String nodeName;
+
+  /// 'ble', 'usb' or 'tcp'.
+  final String transport;
+
+  /// What reconnects use: the Bluetooth id, the USB port, or host:port.
+  final String? deviceRef;
+  final int firstConnectedUs;
+  final int lastConnectedUs;
+  const CompanionRow({
+    required this.scope,
+    required this.publicKeyHex,
+    required this.nodeName,
+    required this.transport,
+    this.deviceRef,
+    required this.firstConnectedUs,
+    required this.lastConnectedUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scope'] = Variable<String>(scope);
+    map['public_key_hex'] = Variable<String>(publicKeyHex);
+    map['node_name'] = Variable<String>(nodeName);
+    map['transport'] = Variable<String>(transport);
+    if (!nullToAbsent || deviceRef != null) {
+      map['device_ref'] = Variable<String>(deviceRef);
+    }
+    map['first_connected_us'] = Variable<int>(firstConnectedUs);
+    map['last_connected_us'] = Variable<int>(lastConnectedUs);
+    return map;
+  }
+
+  CompanionRowsCompanion toCompanion(bool nullToAbsent) {
+    return CompanionRowsCompanion(
+      scope: Value(scope),
+      publicKeyHex: Value(publicKeyHex),
+      nodeName: Value(nodeName),
+      transport: Value(transport),
+      deviceRef: deviceRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deviceRef),
+      firstConnectedUs: Value(firstConnectedUs),
+      lastConnectedUs: Value(lastConnectedUs),
+    );
+  }
+
+  factory CompanionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CompanionRow(
+      scope: serializer.fromJson<String>(json['scope']),
+      publicKeyHex: serializer.fromJson<String>(json['publicKeyHex']),
+      nodeName: serializer.fromJson<String>(json['nodeName']),
+      transport: serializer.fromJson<String>(json['transport']),
+      deviceRef: serializer.fromJson<String?>(json['deviceRef']),
+      firstConnectedUs: serializer.fromJson<int>(json['firstConnectedUs']),
+      lastConnectedUs: serializer.fromJson<int>(json['lastConnectedUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'scope': serializer.toJson<String>(scope),
+      'publicKeyHex': serializer.toJson<String>(publicKeyHex),
+      'nodeName': serializer.toJson<String>(nodeName),
+      'transport': serializer.toJson<String>(transport),
+      'deviceRef': serializer.toJson<String?>(deviceRef),
+      'firstConnectedUs': serializer.toJson<int>(firstConnectedUs),
+      'lastConnectedUs': serializer.toJson<int>(lastConnectedUs),
+    };
+  }
+
+  CompanionRow copyWith({
+    String? scope,
+    String? publicKeyHex,
+    String? nodeName,
+    String? transport,
+    Value<String?> deviceRef = const Value.absent(),
+    int? firstConnectedUs,
+    int? lastConnectedUs,
+  }) => CompanionRow(
+    scope: scope ?? this.scope,
+    publicKeyHex: publicKeyHex ?? this.publicKeyHex,
+    nodeName: nodeName ?? this.nodeName,
+    transport: transport ?? this.transport,
+    deviceRef: deviceRef.present ? deviceRef.value : this.deviceRef,
+    firstConnectedUs: firstConnectedUs ?? this.firstConnectedUs,
+    lastConnectedUs: lastConnectedUs ?? this.lastConnectedUs,
+  );
+  CompanionRow copyWithCompanion(CompanionRowsCompanion data) {
+    return CompanionRow(
+      scope: data.scope.present ? data.scope.value : this.scope,
+      publicKeyHex: data.publicKeyHex.present
+          ? data.publicKeyHex.value
+          : this.publicKeyHex,
+      nodeName: data.nodeName.present ? data.nodeName.value : this.nodeName,
+      transport: data.transport.present ? data.transport.value : this.transport,
+      deviceRef: data.deviceRef.present ? data.deviceRef.value : this.deviceRef,
+      firstConnectedUs: data.firstConnectedUs.present
+          ? data.firstConnectedUs.value
+          : this.firstConnectedUs,
+      lastConnectedUs: data.lastConnectedUs.present
+          ? data.lastConnectedUs.value
+          : this.lastConnectedUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionRow(')
+          ..write('scope: $scope, ')
+          ..write('publicKeyHex: $publicKeyHex, ')
+          ..write('nodeName: $nodeName, ')
+          ..write('transport: $transport, ')
+          ..write('deviceRef: $deviceRef, ')
+          ..write('firstConnectedUs: $firstConnectedUs, ')
+          ..write('lastConnectedUs: $lastConnectedUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    scope,
+    publicKeyHex,
+    nodeName,
+    transport,
+    deviceRef,
+    firstConnectedUs,
+    lastConnectedUs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CompanionRow &&
+          other.scope == this.scope &&
+          other.publicKeyHex == this.publicKeyHex &&
+          other.nodeName == this.nodeName &&
+          other.transport == this.transport &&
+          other.deviceRef == this.deviceRef &&
+          other.firstConnectedUs == this.firstConnectedUs &&
+          other.lastConnectedUs == this.lastConnectedUs);
+}
+
+class CompanionRowsCompanion extends UpdateCompanion<CompanionRow> {
+  final Value<String> scope;
+  final Value<String> publicKeyHex;
+  final Value<String> nodeName;
+  final Value<String> transport;
+  final Value<String?> deviceRef;
+  final Value<int> firstConnectedUs;
+  final Value<int> lastConnectedUs;
+  final Value<int> rowid;
+  const CompanionRowsCompanion({
+    this.scope = const Value.absent(),
+    this.publicKeyHex = const Value.absent(),
+    this.nodeName = const Value.absent(),
+    this.transport = const Value.absent(),
+    this.deviceRef = const Value.absent(),
+    this.firstConnectedUs = const Value.absent(),
+    this.lastConnectedUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CompanionRowsCompanion.insert({
+    required String scope,
+    required String publicKeyHex,
+    this.nodeName = const Value.absent(),
+    required String transport,
+    this.deviceRef = const Value.absent(),
+    required int firstConnectedUs,
+    required int lastConnectedUs,
+    this.rowid = const Value.absent(),
+  }) : scope = Value(scope),
+       publicKeyHex = Value(publicKeyHex),
+       transport = Value(transport),
+       firstConnectedUs = Value(firstConnectedUs),
+       lastConnectedUs = Value(lastConnectedUs);
+  static Insertable<CompanionRow> custom({
+    Expression<String>? scope,
+    Expression<String>? publicKeyHex,
+    Expression<String>? nodeName,
+    Expression<String>? transport,
+    Expression<String>? deviceRef,
+    Expression<int>? firstConnectedUs,
+    Expression<int>? lastConnectedUs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (scope != null) 'scope': scope,
+      if (publicKeyHex != null) 'public_key_hex': publicKeyHex,
+      if (nodeName != null) 'node_name': nodeName,
+      if (transport != null) 'transport': transport,
+      if (deviceRef != null) 'device_ref': deviceRef,
+      if (firstConnectedUs != null) 'first_connected_us': firstConnectedUs,
+      if (lastConnectedUs != null) 'last_connected_us': lastConnectedUs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CompanionRowsCompanion copyWith({
+    Value<String>? scope,
+    Value<String>? publicKeyHex,
+    Value<String>? nodeName,
+    Value<String>? transport,
+    Value<String?>? deviceRef,
+    Value<int>? firstConnectedUs,
+    Value<int>? lastConnectedUs,
+    Value<int>? rowid,
+  }) {
+    return CompanionRowsCompanion(
+      scope: scope ?? this.scope,
+      publicKeyHex: publicKeyHex ?? this.publicKeyHex,
+      nodeName: nodeName ?? this.nodeName,
+      transport: transport ?? this.transport,
+      deviceRef: deviceRef ?? this.deviceRef,
+      firstConnectedUs: firstConnectedUs ?? this.firstConnectedUs,
+      lastConnectedUs: lastConnectedUs ?? this.lastConnectedUs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (scope.present) {
+      map['scope'] = Variable<String>(scope.value);
+    }
+    if (publicKeyHex.present) {
+      map['public_key_hex'] = Variable<String>(publicKeyHex.value);
+    }
+    if (nodeName.present) {
+      map['node_name'] = Variable<String>(nodeName.value);
+    }
+    if (transport.present) {
+      map['transport'] = Variable<String>(transport.value);
+    }
+    if (deviceRef.present) {
+      map['device_ref'] = Variable<String>(deviceRef.value);
+    }
+    if (firstConnectedUs.present) {
+      map['first_connected_us'] = Variable<int>(firstConnectedUs.value);
+    }
+    if (lastConnectedUs.present) {
+      map['last_connected_us'] = Variable<int>(lastConnectedUs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionRowsCompanion(')
+          ..write('scope: $scope, ')
+          ..write('publicKeyHex: $publicKeyHex, ')
+          ..write('nodeName: $nodeName, ')
+          ..write('transport: $transport, ')
+          ..write('deviceRef: $deviceRef, ')
+          ..write('firstConnectedUs: $firstConnectedUs, ')
+          ..write('lastConnectedUs: $lastConnectedUs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConversationClearRowsTable extends ConversationClearRows
+    with TableInfo<$ConversationClearRowsTable, ConversationClearRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConversationClearRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _convKeyMeta = const VerificationMeta(
+    'convKey',
+  );
+  @override
+  late final GeneratedColumn<String> convKey = GeneratedColumn<String>(
+    'conv_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nodeScopeMeta = const VerificationMeta(
+    'nodeScope',
+  );
+  @override
+  late final GeneratedColumn<String> nodeScope = GeneratedColumn<String>(
+    'node_scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionMeta = const VerificationMeta('action');
+  @override
+  late final GeneratedColumn<String> action = GeneratedColumn<String>(
+    'action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _beforeUsMeta = const VerificationMeta(
+    'beforeUs',
+  );
+  @override
+  late final GeneratedColumn<int> beforeUs = GeneratedColumn<int>(
+    'before_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atUsMeta = const VerificationMeta('atUs');
+  @override
+  late final GeneratedColumn<int> atUs = GeneratedColumn<int>(
+    'at_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    convKey,
+    nodeScope,
+    action,
+    beforeUs,
+    atUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conversation_clear_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConversationClearRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('conv_key')) {
+      context.handle(
+        _convKeyMeta,
+        convKey.isAcceptableOrUnknown(data['conv_key']!, _convKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_convKeyMeta);
+    }
+    if (data.containsKey('node_scope')) {
+      context.handle(
+        _nodeScopeMeta,
+        nodeScope.isAcceptableOrUnknown(data['node_scope']!, _nodeScopeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nodeScopeMeta);
+    }
+    if (data.containsKey('action')) {
+      context.handle(
+        _actionMeta,
+        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionMeta);
+    }
+    if (data.containsKey('before_us')) {
+      context.handle(
+        _beforeUsMeta,
+        beforeUs.isAcceptableOrUnknown(data['before_us']!, _beforeUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_beforeUsMeta);
+    }
+    if (data.containsKey('at_us')) {
+      context.handle(
+        _atUsMeta,
+        atUs.isAcceptableOrUnknown(data['at_us']!, _atUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_atUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ConversationClearRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConversationClearRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      convKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conv_key'],
+      )!,
+      nodeScope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}node_scope'],
+      )!,
+      action: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action'],
+      )!,
+      beforeUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}before_us'],
+      )!,
+      atUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at_us'],
+      )!,
+    );
+  }
+
+  @override
+  $ConversationClearRowsTable createAlias(String alias) {
+    return $ConversationClearRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ConversationClearRow extends DataClass
+    implements Insertable<ConversationClearRow> {
+  final int id;
+
+  /// 'channel' or 'contact'.
+  final String kind;
+
+  /// The channel's idKey, or the contact's public key hex.
+  final String convKey;
+  final String nodeScope;
+
+  /// 'clear', 'older_than' or 'channel_deleted'.
+  final String action;
+
+  /// Rows that arrived before this (received_at_us) are cleared.
+  final int beforeUs;
+  final int atUs;
+  const ConversationClearRow({
+    required this.id,
+    required this.kind,
+    required this.convKey,
+    required this.nodeScope,
+    required this.action,
+    required this.beforeUs,
+    required this.atUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['conv_key'] = Variable<String>(convKey);
+    map['node_scope'] = Variable<String>(nodeScope);
+    map['action'] = Variable<String>(action);
+    map['before_us'] = Variable<int>(beforeUs);
+    map['at_us'] = Variable<int>(atUs);
+    return map;
+  }
+
+  ConversationClearRowsCompanion toCompanion(bool nullToAbsent) {
+    return ConversationClearRowsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      convKey: Value(convKey),
+      nodeScope: Value(nodeScope),
+      action: Value(action),
+      beforeUs: Value(beforeUs),
+      atUs: Value(atUs),
+    );
+  }
+
+  factory ConversationClearRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConversationClearRow(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      convKey: serializer.fromJson<String>(json['convKey']),
+      nodeScope: serializer.fromJson<String>(json['nodeScope']),
+      action: serializer.fromJson<String>(json['action']),
+      beforeUs: serializer.fromJson<int>(json['beforeUs']),
+      atUs: serializer.fromJson<int>(json['atUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'convKey': serializer.toJson<String>(convKey),
+      'nodeScope': serializer.toJson<String>(nodeScope),
+      'action': serializer.toJson<String>(action),
+      'beforeUs': serializer.toJson<int>(beforeUs),
+      'atUs': serializer.toJson<int>(atUs),
+    };
+  }
+
+  ConversationClearRow copyWith({
+    int? id,
+    String? kind,
+    String? convKey,
+    String? nodeScope,
+    String? action,
+    int? beforeUs,
+    int? atUs,
+  }) => ConversationClearRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    convKey: convKey ?? this.convKey,
+    nodeScope: nodeScope ?? this.nodeScope,
+    action: action ?? this.action,
+    beforeUs: beforeUs ?? this.beforeUs,
+    atUs: atUs ?? this.atUs,
+  );
+  ConversationClearRow copyWithCompanion(ConversationClearRowsCompanion data) {
+    return ConversationClearRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      convKey: data.convKey.present ? data.convKey.value : this.convKey,
+      nodeScope: data.nodeScope.present ? data.nodeScope.value : this.nodeScope,
+      action: data.action.present ? data.action.value : this.action,
+      beforeUs: data.beforeUs.present ? data.beforeUs.value : this.beforeUs,
+      atUs: data.atUs.present ? data.atUs.value : this.atUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationClearRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('convKey: $convKey, ')
+          ..write('nodeScope: $nodeScope, ')
+          ..write('action: $action, ')
+          ..write('beforeUs: $beforeUs, ')
+          ..write('atUs: $atUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, kind, convKey, nodeScope, action, beforeUs, atUs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConversationClearRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.convKey == this.convKey &&
+          other.nodeScope == this.nodeScope &&
+          other.action == this.action &&
+          other.beforeUs == this.beforeUs &&
+          other.atUs == this.atUs);
+}
+
+class ConversationClearRowsCompanion
+    extends UpdateCompanion<ConversationClearRow> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> convKey;
+  final Value<String> nodeScope;
+  final Value<String> action;
+  final Value<int> beforeUs;
+  final Value<int> atUs;
+  const ConversationClearRowsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.convKey = const Value.absent(),
+    this.nodeScope = const Value.absent(),
+    this.action = const Value.absent(),
+    this.beforeUs = const Value.absent(),
+    this.atUs = const Value.absent(),
+  });
+  ConversationClearRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String convKey,
+    required String nodeScope,
+    required String action,
+    required int beforeUs,
+    required int atUs,
+  }) : kind = Value(kind),
+       convKey = Value(convKey),
+       nodeScope = Value(nodeScope),
+       action = Value(action),
+       beforeUs = Value(beforeUs),
+       atUs = Value(atUs);
+  static Insertable<ConversationClearRow> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? convKey,
+    Expression<String>? nodeScope,
+    Expression<String>? action,
+    Expression<int>? beforeUs,
+    Expression<int>? atUs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (convKey != null) 'conv_key': convKey,
+      if (nodeScope != null) 'node_scope': nodeScope,
+      if (action != null) 'action': action,
+      if (beforeUs != null) 'before_us': beforeUs,
+      if (atUs != null) 'at_us': atUs,
+    });
+  }
+
+  ConversationClearRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? convKey,
+    Value<String>? nodeScope,
+    Value<String>? action,
+    Value<int>? beforeUs,
+    Value<int>? atUs,
+  }) {
+    return ConversationClearRowsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      convKey: convKey ?? this.convKey,
+      nodeScope: nodeScope ?? this.nodeScope,
+      action: action ?? this.action,
+      beforeUs: beforeUs ?? this.beforeUs,
+      atUs: atUs ?? this.atUs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (convKey.present) {
+      map['conv_key'] = Variable<String>(convKey.value);
+    }
+    if (nodeScope.present) {
+      map['node_scope'] = Variable<String>(nodeScope.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(action.value);
+    }
+    if (beforeUs.present) {
+      map['before_us'] = Variable<int>(beforeUs.value);
+    }
+    if (atUs.present) {
+      map['at_us'] = Variable<int>(atUs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConversationClearRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('convKey: $convKey, ')
+          ..write('nodeScope: $nodeScope, ')
+          ..write('action: $action, ')
+          ..write('beforeUs: $beforeUs, ')
+          ..write('atUs: $atUs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MessageDeleteRowsTable extends MessageDeleteRows
+    with TableInfo<$MessageDeleteRowsTable, MessageDeleteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessageDeleteRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _convKeyMeta = const VerificationMeta(
+    'convKey',
+  );
+  @override
+  late final GeneratedColumn<String> convKey = GeneratedColumn<String>(
+    'conv_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nodeScopeMeta = const VerificationMeta(
+    'nodeScope',
+  );
+  @override
+  late final GeneratedColumn<String> nodeScope = GeneratedColumn<String>(
+    'node_scope',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  @override
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wireSecsMeta = const VerificationMeta(
+    'wireSecs',
+  );
+  @override
+  late final GeneratedColumn<int> wireSecs = GeneratedColumn<int>(
+    'wire_secs',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _senderNameMeta = const VerificationMeta(
+    'senderName',
+  );
+  @override
+  late final GeneratedColumn<String> senderName = GeneratedColumn<String>(
+    'sender_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _textKeyMeta = const VerificationMeta(
+    'textKey',
+  );
+  @override
+  late final GeneratedColumn<String> textKey = GeneratedColumn<String>(
+    'text_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoKeyMeta = const VerificationMeta(
+    'photoKey',
+  );
+  @override
+  late final GeneratedColumn<String> photoKey = GeneratedColumn<String>(
+    'photo_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _atUsMeta = const VerificationMeta('atUs');
+  @override
+  late final GeneratedColumn<int> atUs = GeneratedColumn<int>(
+    'at_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    convKey,
+    nodeScope,
+    messageId,
+    wireSecs,
+    senderName,
+    textKey,
+    photoKey,
+    atUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'message_delete_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MessageDeleteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('conv_key')) {
+      context.handle(
+        _convKeyMeta,
+        convKey.isAcceptableOrUnknown(data['conv_key']!, _convKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_convKeyMeta);
+    }
+    if (data.containsKey('node_scope')) {
+      context.handle(
+        _nodeScopeMeta,
+        nodeScope.isAcceptableOrUnknown(data['node_scope']!, _nodeScopeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nodeScopeMeta);
+    }
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('wire_secs')) {
+      context.handle(
+        _wireSecsMeta,
+        wireSecs.isAcceptableOrUnknown(data['wire_secs']!, _wireSecsMeta),
+      );
+    }
+    if (data.containsKey('sender_name')) {
+      context.handle(
+        _senderNameMeta,
+        senderName.isAcceptableOrUnknown(data['sender_name']!, _senderNameMeta),
+      );
+    }
+    if (data.containsKey('text_key')) {
+      context.handle(
+        _textKeyMeta,
+        textKey.isAcceptableOrUnknown(data['text_key']!, _textKeyMeta),
+      );
+    }
+    if (data.containsKey('photo_key')) {
+      context.handle(
+        _photoKeyMeta,
+        photoKey.isAcceptableOrUnknown(data['photo_key']!, _photoKeyMeta),
+      );
+    }
+    if (data.containsKey('at_us')) {
+      context.handle(
+        _atUsMeta,
+        atUs.isAcceptableOrUnknown(data['at_us']!, _atUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_atUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MessageDeleteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MessageDeleteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      convKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conv_key'],
+      )!,
+      nodeScope: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}node_scope'],
+      )!,
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      wireSecs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wire_secs'],
+      ),
+      senderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sender_name'],
+      ),
+      textKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text_key'],
+      ),
+      photoKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_key'],
+      ),
+      atUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at_us'],
+      )!,
+    );
+  }
+
+  @override
+  $MessageDeleteRowsTable createAlias(String alias) {
+    return $MessageDeleteRowsTable(attachedDatabase, alias);
+  }
+}
+
+class MessageDeleteRow extends DataClass
+    implements Insertable<MessageDeleteRow> {
+  final int id;
+
+  /// 'channel' or 'contact'.
+  final String kind;
+  final String convKey;
+  final String nodeScope;
+  final String messageId;
+  final int? wireSecs;
+  final String? senderName;
+  final String? textKey;
+  final String? photoKey;
+  final int atUs;
+  const MessageDeleteRow({
+    required this.id,
+    required this.kind,
+    required this.convKey,
+    required this.nodeScope,
+    required this.messageId,
+    this.wireSecs,
+    this.senderName,
+    this.textKey,
+    this.photoKey,
+    required this.atUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['conv_key'] = Variable<String>(convKey);
+    map['node_scope'] = Variable<String>(nodeScope);
+    map['message_id'] = Variable<String>(messageId);
+    if (!nullToAbsent || wireSecs != null) {
+      map['wire_secs'] = Variable<int>(wireSecs);
+    }
+    if (!nullToAbsent || senderName != null) {
+      map['sender_name'] = Variable<String>(senderName);
+    }
+    if (!nullToAbsent || textKey != null) {
+      map['text_key'] = Variable<String>(textKey);
+    }
+    if (!nullToAbsent || photoKey != null) {
+      map['photo_key'] = Variable<String>(photoKey);
+    }
+    map['at_us'] = Variable<int>(atUs);
+    return map;
+  }
+
+  MessageDeleteRowsCompanion toCompanion(bool nullToAbsent) {
+    return MessageDeleteRowsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      convKey: Value(convKey),
+      nodeScope: Value(nodeScope),
+      messageId: Value(messageId),
+      wireSecs: wireSecs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wireSecs),
+      senderName: senderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(senderName),
+      textKey: textKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(textKey),
+      photoKey: photoKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoKey),
+      atUs: Value(atUs),
+    );
+  }
+
+  factory MessageDeleteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MessageDeleteRow(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      convKey: serializer.fromJson<String>(json['convKey']),
+      nodeScope: serializer.fromJson<String>(json['nodeScope']),
+      messageId: serializer.fromJson<String>(json['messageId']),
+      wireSecs: serializer.fromJson<int?>(json['wireSecs']),
+      senderName: serializer.fromJson<String?>(json['senderName']),
+      textKey: serializer.fromJson<String?>(json['textKey']),
+      photoKey: serializer.fromJson<String?>(json['photoKey']),
+      atUs: serializer.fromJson<int>(json['atUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'convKey': serializer.toJson<String>(convKey),
+      'nodeScope': serializer.toJson<String>(nodeScope),
+      'messageId': serializer.toJson<String>(messageId),
+      'wireSecs': serializer.toJson<int?>(wireSecs),
+      'senderName': serializer.toJson<String?>(senderName),
+      'textKey': serializer.toJson<String?>(textKey),
+      'photoKey': serializer.toJson<String?>(photoKey),
+      'atUs': serializer.toJson<int>(atUs),
+    };
+  }
+
+  MessageDeleteRow copyWith({
+    int? id,
+    String? kind,
+    String? convKey,
+    String? nodeScope,
+    String? messageId,
+    Value<int?> wireSecs = const Value.absent(),
+    Value<String?> senderName = const Value.absent(),
+    Value<String?> textKey = const Value.absent(),
+    Value<String?> photoKey = const Value.absent(),
+    int? atUs,
+  }) => MessageDeleteRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    convKey: convKey ?? this.convKey,
+    nodeScope: nodeScope ?? this.nodeScope,
+    messageId: messageId ?? this.messageId,
+    wireSecs: wireSecs.present ? wireSecs.value : this.wireSecs,
+    senderName: senderName.present ? senderName.value : this.senderName,
+    textKey: textKey.present ? textKey.value : this.textKey,
+    photoKey: photoKey.present ? photoKey.value : this.photoKey,
+    atUs: atUs ?? this.atUs,
+  );
+  MessageDeleteRow copyWithCompanion(MessageDeleteRowsCompanion data) {
+    return MessageDeleteRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      convKey: data.convKey.present ? data.convKey.value : this.convKey,
+      nodeScope: data.nodeScope.present ? data.nodeScope.value : this.nodeScope,
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      wireSecs: data.wireSecs.present ? data.wireSecs.value : this.wireSecs,
+      senderName: data.senderName.present
+          ? data.senderName.value
+          : this.senderName,
+      textKey: data.textKey.present ? data.textKey.value : this.textKey,
+      photoKey: data.photoKey.present ? data.photoKey.value : this.photoKey,
+      atUs: data.atUs.present ? data.atUs.value : this.atUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageDeleteRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('convKey: $convKey, ')
+          ..write('nodeScope: $nodeScope, ')
+          ..write('messageId: $messageId, ')
+          ..write('wireSecs: $wireSecs, ')
+          ..write('senderName: $senderName, ')
+          ..write('textKey: $textKey, ')
+          ..write('photoKey: $photoKey, ')
+          ..write('atUs: $atUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    convKey,
+    nodeScope,
+    messageId,
+    wireSecs,
+    senderName,
+    textKey,
+    photoKey,
+    atUs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MessageDeleteRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.convKey == this.convKey &&
+          other.nodeScope == this.nodeScope &&
+          other.messageId == this.messageId &&
+          other.wireSecs == this.wireSecs &&
+          other.senderName == this.senderName &&
+          other.textKey == this.textKey &&
+          other.photoKey == this.photoKey &&
+          other.atUs == this.atUs);
+}
+
+class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> convKey;
+  final Value<String> nodeScope;
+  final Value<String> messageId;
+  final Value<int?> wireSecs;
+  final Value<String?> senderName;
+  final Value<String?> textKey;
+  final Value<String?> photoKey;
+  final Value<int> atUs;
+  const MessageDeleteRowsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.convKey = const Value.absent(),
+    this.nodeScope = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.wireSecs = const Value.absent(),
+    this.senderName = const Value.absent(),
+    this.textKey = const Value.absent(),
+    this.photoKey = const Value.absent(),
+    this.atUs = const Value.absent(),
+  });
+  MessageDeleteRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String convKey,
+    required String nodeScope,
+    required String messageId,
+    this.wireSecs = const Value.absent(),
+    this.senderName = const Value.absent(),
+    this.textKey = const Value.absent(),
+    this.photoKey = const Value.absent(),
+    required int atUs,
+  }) : kind = Value(kind),
+       convKey = Value(convKey),
+       nodeScope = Value(nodeScope),
+       messageId = Value(messageId),
+       atUs = Value(atUs);
+  static Insertable<MessageDeleteRow> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? convKey,
+    Expression<String>? nodeScope,
+    Expression<String>? messageId,
+    Expression<int>? wireSecs,
+    Expression<String>? senderName,
+    Expression<String>? textKey,
+    Expression<String>? photoKey,
+    Expression<int>? atUs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (convKey != null) 'conv_key': convKey,
+      if (nodeScope != null) 'node_scope': nodeScope,
+      if (messageId != null) 'message_id': messageId,
+      if (wireSecs != null) 'wire_secs': wireSecs,
+      if (senderName != null) 'sender_name': senderName,
+      if (textKey != null) 'text_key': textKey,
+      if (photoKey != null) 'photo_key': photoKey,
+      if (atUs != null) 'at_us': atUs,
+    });
+  }
+
+  MessageDeleteRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? convKey,
+    Value<String>? nodeScope,
+    Value<String>? messageId,
+    Value<int?>? wireSecs,
+    Value<String?>? senderName,
+    Value<String?>? textKey,
+    Value<String?>? photoKey,
+    Value<int>? atUs,
+  }) {
+    return MessageDeleteRowsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      convKey: convKey ?? this.convKey,
+      nodeScope: nodeScope ?? this.nodeScope,
+      messageId: messageId ?? this.messageId,
+      wireSecs: wireSecs ?? this.wireSecs,
+      senderName: senderName ?? this.senderName,
+      textKey: textKey ?? this.textKey,
+      photoKey: photoKey ?? this.photoKey,
+      atUs: atUs ?? this.atUs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (convKey.present) {
+      map['conv_key'] = Variable<String>(convKey.value);
+    }
+    if (nodeScope.present) {
+      map['node_scope'] = Variable<String>(nodeScope.value);
+    }
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (wireSecs.present) {
+      map['wire_secs'] = Variable<int>(wireSecs.value);
+    }
+    if (senderName.present) {
+      map['sender_name'] = Variable<String>(senderName.value);
+    }
+    if (textKey.present) {
+      map['text_key'] = Variable<String>(textKey.value);
+    }
+    if (photoKey.present) {
+      map['photo_key'] = Variable<String>(photoKey.value);
+    }
+    if (atUs.present) {
+      map['at_us'] = Variable<int>(atUs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessageDeleteRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('convKey: $convKey, ')
+          ..write('nodeScope: $nodeScope, ')
+          ..write('messageId: $messageId, ')
+          ..write('wireSecs: $wireSecs, ')
+          ..write('senderName: $senderName, ')
+          ..write('textKey: $textKey, ')
+          ..write('photoKey: $photoKey, ')
+          ..write('atUs: $atUs')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3069,6 +4862,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ContactNoteRowsTable contactNoteRows = $ContactNoteRowsTable(
     this,
   );
+  late final $CompanionRowsTable companionRows = $CompanionRowsTable(this);
+  late final $ConversationClearRowsTable conversationClearRows =
+      $ConversationClearRowsTable(this);
+  late final $MessageDeleteRowsTable messageDeleteRows =
+      $MessageDeleteRowsTable(this);
   late final Index idxChannelPacketHash = Index(
     'idx_channel_packet_hash',
     'CREATE INDEX idx_channel_packet_hash ON channel_message_rows (node_scope, channel_id_key, packet_hash)',
@@ -3098,6 +4896,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     discoveredContactRows,
     cachedChannelRows,
     contactNoteRows,
+    companionRows,
+    conversationClearRows,
+    messageDeleteRows,
     idxChannelPacketHash,
     idxChannelArrival,
     idxChannelShownOrder,
@@ -3117,6 +4918,11 @@ typedef $$ChannelMessageRowsTableCreateCompanionBuilder =
       Value<bool> isOutgoing,
       Value<bool> unreadEligible,
       required String payload,
+      Value<int?> wireSecs,
+      Value<String?> senderName,
+      Value<String?> textKey,
+      Value<int> msgKind,
+      Value<String?> photoKey,
     });
 typedef $$ChannelMessageRowsTableUpdateCompanionBuilder =
     ChannelMessageRowsCompanion Function({
@@ -3130,6 +4936,11 @@ typedef $$ChannelMessageRowsTableUpdateCompanionBuilder =
       Value<bool> isOutgoing,
       Value<bool> unreadEligible,
       Value<String> payload,
+      Value<int?> wireSecs,
+      Value<String?> senderName,
+      Value<String?> textKey,
+      Value<int> msgKind,
+      Value<String?> photoKey,
     });
 
 class $$ChannelMessageRowsTableFilterComposer
@@ -3188,6 +4999,31 @@ class $$ChannelMessageRowsTableFilterComposer
 
   ColumnFilters<String> get payload => $composableBuilder(
     column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wireSecs => $composableBuilder(
+    column: $table.wireSecs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get msgKind => $composableBuilder(
+    column: $table.msgKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoKey => $composableBuilder(
+    column: $table.photoKey,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3250,6 +5086,31 @@ class $$ChannelMessageRowsTableOrderingComposer
     column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get wireSecs => $composableBuilder(
+    column: $table.wireSecs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get msgKind => $composableBuilder(
+    column: $table.msgKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoKey => $composableBuilder(
+    column: $table.photoKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ChannelMessageRowsTableAnnotationComposer
@@ -3302,6 +5163,23 @@ class $$ChannelMessageRowsTableAnnotationComposer
 
   GeneratedColumn<String> get payload =>
       $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get wireSecs =>
+      $composableBuilder(column: $table.wireSecs, builder: (column) => column);
+
+  GeneratedColumn<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get textKey =>
+      $composableBuilder(column: $table.textKey, builder: (column) => column);
+
+  GeneratedColumn<int> get msgKind =>
+      $composableBuilder(column: $table.msgKind, builder: (column) => column);
+
+  GeneratedColumn<String> get photoKey =>
+      $composableBuilder(column: $table.photoKey, builder: (column) => column);
 }
 
 class $$ChannelMessageRowsTableTableManager
@@ -3354,6 +5232,11 @@ class $$ChannelMessageRowsTableTableManager
                 Value<bool> isOutgoing = const Value.absent(),
                 Value<bool> unreadEligible = const Value.absent(),
                 Value<String> payload = const Value.absent(),
+                Value<int?> wireSecs = const Value.absent(),
+                Value<String?> senderName = const Value.absent(),
+                Value<String?> textKey = const Value.absent(),
+                Value<int> msgKind = const Value.absent(),
+                Value<String?> photoKey = const Value.absent(),
               }) => ChannelMessageRowsCompanion(
                 id: id,
                 nodeScope: nodeScope,
@@ -3365,6 +5248,11 @@ class $$ChannelMessageRowsTableTableManager
                 isOutgoing: isOutgoing,
                 unreadEligible: unreadEligible,
                 payload: payload,
+                wireSecs: wireSecs,
+                senderName: senderName,
+                textKey: textKey,
+                msgKind: msgKind,
+                photoKey: photoKey,
               ),
           createCompanionCallback:
               ({
@@ -3378,6 +5266,11 @@ class $$ChannelMessageRowsTableTableManager
                 Value<bool> isOutgoing = const Value.absent(),
                 Value<bool> unreadEligible = const Value.absent(),
                 required String payload,
+                Value<int?> wireSecs = const Value.absent(),
+                Value<String?> senderName = const Value.absent(),
+                Value<String?> textKey = const Value.absent(),
+                Value<int> msgKind = const Value.absent(),
+                Value<String?> photoKey = const Value.absent(),
               }) => ChannelMessageRowsCompanion.insert(
                 id: id,
                 nodeScope: nodeScope,
@@ -3389,6 +5282,11 @@ class $$ChannelMessageRowsTableTableManager
                 isOutgoing: isOutgoing,
                 unreadEligible: unreadEligible,
                 payload: payload,
+                wireSecs: wireSecs,
+                senderName: senderName,
+                textKey: textKey,
+                msgKind: msgKind,
+                photoKey: photoKey,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4886,6 +6784,835 @@ typedef $$ContactNoteRowsTableProcessedTableManager =
       ContactNoteRow,
       PrefetchHooks Function()
     >;
+typedef $$CompanionRowsTableCreateCompanionBuilder =
+    CompanionRowsCompanion Function({
+      required String scope,
+      required String publicKeyHex,
+      Value<String> nodeName,
+      required String transport,
+      Value<String?> deviceRef,
+      required int firstConnectedUs,
+      required int lastConnectedUs,
+      Value<int> rowid,
+    });
+typedef $$CompanionRowsTableUpdateCompanionBuilder =
+    CompanionRowsCompanion Function({
+      Value<String> scope,
+      Value<String> publicKeyHex,
+      Value<String> nodeName,
+      Value<String> transport,
+      Value<String?> deviceRef,
+      Value<int> firstConnectedUs,
+      Value<int> lastConnectedUs,
+      Value<int> rowid,
+    });
+
+class $$CompanionRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $CompanionRowsTable> {
+  $$CompanionRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicKeyHex => $composableBuilder(
+    column: $table.publicKeyHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nodeName => $composableBuilder(
+    column: $table.nodeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get transport => $composableBuilder(
+    column: $table.transport,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceRef => $composableBuilder(
+    column: $table.deviceRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get firstConnectedUs => $composableBuilder(
+    column: $table.firstConnectedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastConnectedUs => $composableBuilder(
+    column: $table.lastConnectedUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CompanionRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CompanionRowsTable> {
+  $$CompanionRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get scope => $composableBuilder(
+    column: $table.scope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicKeyHex => $composableBuilder(
+    column: $table.publicKeyHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nodeName => $composableBuilder(
+    column: $table.nodeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get transport => $composableBuilder(
+    column: $table.transport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceRef => $composableBuilder(
+    column: $table.deviceRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get firstConnectedUs => $composableBuilder(
+    column: $table.firstConnectedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastConnectedUs => $composableBuilder(
+    column: $table.lastConnectedUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CompanionRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CompanionRowsTable> {
+  $$CompanionRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get scope =>
+      $composableBuilder(column: $table.scope, builder: (column) => column);
+
+  GeneratedColumn<String> get publicKeyHex => $composableBuilder(
+    column: $table.publicKeyHex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nodeName =>
+      $composableBuilder(column: $table.nodeName, builder: (column) => column);
+
+  GeneratedColumn<String> get transport =>
+      $composableBuilder(column: $table.transport, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceRef =>
+      $composableBuilder(column: $table.deviceRef, builder: (column) => column);
+
+  GeneratedColumn<int> get firstConnectedUs => $composableBuilder(
+    column: $table.firstConnectedUs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastConnectedUs => $composableBuilder(
+    column: $table.lastConnectedUs,
+    builder: (column) => column,
+  );
+}
+
+class $$CompanionRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CompanionRowsTable,
+          CompanionRow,
+          $$CompanionRowsTableFilterComposer,
+          $$CompanionRowsTableOrderingComposer,
+          $$CompanionRowsTableAnnotationComposer,
+          $$CompanionRowsTableCreateCompanionBuilder,
+          $$CompanionRowsTableUpdateCompanionBuilder,
+          (
+            CompanionRow,
+            BaseReferences<_$AppDatabase, $CompanionRowsTable, CompanionRow>,
+          ),
+          CompanionRow,
+          PrefetchHooks Function()
+        > {
+  $$CompanionRowsTableTableManager(_$AppDatabase db, $CompanionRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CompanionRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CompanionRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CompanionRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> scope = const Value.absent(),
+                Value<String> publicKeyHex = const Value.absent(),
+                Value<String> nodeName = const Value.absent(),
+                Value<String> transport = const Value.absent(),
+                Value<String?> deviceRef = const Value.absent(),
+                Value<int> firstConnectedUs = const Value.absent(),
+                Value<int> lastConnectedUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CompanionRowsCompanion(
+                scope: scope,
+                publicKeyHex: publicKeyHex,
+                nodeName: nodeName,
+                transport: transport,
+                deviceRef: deviceRef,
+                firstConnectedUs: firstConnectedUs,
+                lastConnectedUs: lastConnectedUs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String scope,
+                required String publicKeyHex,
+                Value<String> nodeName = const Value.absent(),
+                required String transport,
+                Value<String?> deviceRef = const Value.absent(),
+                required int firstConnectedUs,
+                required int lastConnectedUs,
+                Value<int> rowid = const Value.absent(),
+              }) => CompanionRowsCompanion.insert(
+                scope: scope,
+                publicKeyHex: publicKeyHex,
+                nodeName: nodeName,
+                transport: transport,
+                deviceRef: deviceRef,
+                firstConnectedUs: firstConnectedUs,
+                lastConnectedUs: lastConnectedUs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CompanionRowsTable, CompanionRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CompanionRowsTable,
+                    CompanionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CompanionRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CompanionRowsTable,
+      CompanionRow,
+      $$CompanionRowsTableFilterComposer,
+      $$CompanionRowsTableOrderingComposer,
+      $$CompanionRowsTableAnnotationComposer,
+      $$CompanionRowsTableCreateCompanionBuilder,
+      $$CompanionRowsTableUpdateCompanionBuilder,
+      (
+        CompanionRow,
+        BaseReferences<_$AppDatabase, $CompanionRowsTable, CompanionRow>,
+      ),
+      CompanionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ConversationClearRowsTableCreateCompanionBuilder =
+    ConversationClearRowsCompanion Function({
+      Value<int> id,
+      required String kind,
+      required String convKey,
+      required String nodeScope,
+      required String action,
+      required int beforeUs,
+      required int atUs,
+    });
+typedef $$ConversationClearRowsTableUpdateCompanionBuilder =
+    ConversationClearRowsCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<String> convKey,
+      Value<String> nodeScope,
+      Value<String> action,
+      Value<int> beforeUs,
+      Value<int> atUs,
+    });
+
+class $$ConversationClearRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ConversationClearRowsTable> {
+  $$ConversationClearRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get convKey => $composableBuilder(
+    column: $table.convKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nodeScope => $composableBuilder(
+    column: $table.nodeScope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get beforeUs => $composableBuilder(
+    column: $table.beforeUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get atUs => $composableBuilder(
+    column: $table.atUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConversationClearRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConversationClearRowsTable> {
+  $$ConversationClearRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get convKey => $composableBuilder(
+    column: $table.convKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nodeScope => $composableBuilder(
+    column: $table.nodeScope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get beforeUs => $composableBuilder(
+    column: $table.beforeUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get atUs => $composableBuilder(
+    column: $table.atUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConversationClearRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConversationClearRowsTable> {
+  $$ConversationClearRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get convKey =>
+      $composableBuilder(column: $table.convKey, builder: (column) => column);
+
+  GeneratedColumn<String> get nodeScope =>
+      $composableBuilder(column: $table.nodeScope, builder: (column) => column);
+
+  GeneratedColumn<String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<int> get beforeUs =>
+      $composableBuilder(column: $table.beforeUs, builder: (column) => column);
+
+  GeneratedColumn<int> get atUs =>
+      $composableBuilder(column: $table.atUs, builder: (column) => column);
+}
+
+class $$ConversationClearRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConversationClearRowsTable,
+          ConversationClearRow,
+          $$ConversationClearRowsTableFilterComposer,
+          $$ConversationClearRowsTableOrderingComposer,
+          $$ConversationClearRowsTableAnnotationComposer,
+          $$ConversationClearRowsTableCreateCompanionBuilder,
+          $$ConversationClearRowsTableUpdateCompanionBuilder,
+          (
+            ConversationClearRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ConversationClearRowsTable,
+              ConversationClearRow
+            >,
+          ),
+          ConversationClearRow,
+          PrefetchHooks Function()
+        > {
+  $$ConversationClearRowsTableTableManager(
+    _$AppDatabase db,
+    $ConversationClearRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConversationClearRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ConversationClearRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ConversationClearRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> convKey = const Value.absent(),
+                Value<String> nodeScope = const Value.absent(),
+                Value<String> action = const Value.absent(),
+                Value<int> beforeUs = const Value.absent(),
+                Value<int> atUs = const Value.absent(),
+              }) => ConversationClearRowsCompanion(
+                id: id,
+                kind: kind,
+                convKey: convKey,
+                nodeScope: nodeScope,
+                action: action,
+                beforeUs: beforeUs,
+                atUs: atUs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String convKey,
+                required String nodeScope,
+                required String action,
+                required int beforeUs,
+                required int atUs,
+              }) => ConversationClearRowsCompanion.insert(
+                id: id,
+                kind: kind,
+                convKey: convKey,
+                nodeScope: nodeScope,
+                action: action,
+                beforeUs: beforeUs,
+                atUs: atUs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ConversationClearRowsTable,
+                    ConversationClearRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConversationClearRowsTable,
+                    ConversationClearRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConversationClearRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConversationClearRowsTable,
+      ConversationClearRow,
+      $$ConversationClearRowsTableFilterComposer,
+      $$ConversationClearRowsTableOrderingComposer,
+      $$ConversationClearRowsTableAnnotationComposer,
+      $$ConversationClearRowsTableCreateCompanionBuilder,
+      $$ConversationClearRowsTableUpdateCompanionBuilder,
+      (
+        ConversationClearRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ConversationClearRowsTable,
+          ConversationClearRow
+        >,
+      ),
+      ConversationClearRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MessageDeleteRowsTableCreateCompanionBuilder =
+    MessageDeleteRowsCompanion Function({
+      Value<int> id,
+      required String kind,
+      required String convKey,
+      required String nodeScope,
+      required String messageId,
+      Value<int?> wireSecs,
+      Value<String?> senderName,
+      Value<String?> textKey,
+      Value<String?> photoKey,
+      required int atUs,
+    });
+typedef $$MessageDeleteRowsTableUpdateCompanionBuilder =
+    MessageDeleteRowsCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<String> convKey,
+      Value<String> nodeScope,
+      Value<String> messageId,
+      Value<int?> wireSecs,
+      Value<String?> senderName,
+      Value<String?> textKey,
+      Value<String?> photoKey,
+      Value<int> atUs,
+    });
+
+class $$MessageDeleteRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $MessageDeleteRowsTable> {
+  $$MessageDeleteRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get convKey => $composableBuilder(
+    column: $table.convKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nodeScope => $composableBuilder(
+    column: $table.nodeScope,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wireSecs => $composableBuilder(
+    column: $table.wireSecs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoKey => $composableBuilder(
+    column: $table.photoKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get atUs => $composableBuilder(
+    column: $table.atUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MessageDeleteRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MessageDeleteRowsTable> {
+  $$MessageDeleteRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get convKey => $composableBuilder(
+    column: $table.convKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nodeScope => $composableBuilder(
+    column: $table.nodeScope,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wireSecs => $composableBuilder(
+    column: $table.wireSecs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get textKey => $composableBuilder(
+    column: $table.textKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoKey => $composableBuilder(
+    column: $table.photoKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get atUs => $composableBuilder(
+    column: $table.atUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MessageDeleteRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MessageDeleteRowsTable> {
+  $$MessageDeleteRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get convKey =>
+      $composableBuilder(column: $table.convKey, builder: (column) => column);
+
+  GeneratedColumn<String> get nodeScope =>
+      $composableBuilder(column: $table.nodeScope, builder: (column) => column);
+
+  GeneratedColumn<String> get messageId =>
+      $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<int> get wireSecs =>
+      $composableBuilder(column: $table.wireSecs, builder: (column) => column);
+
+  GeneratedColumn<String> get senderName => $composableBuilder(
+    column: $table.senderName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get textKey =>
+      $composableBuilder(column: $table.textKey, builder: (column) => column);
+
+  GeneratedColumn<String> get photoKey =>
+      $composableBuilder(column: $table.photoKey, builder: (column) => column);
+
+  GeneratedColumn<int> get atUs =>
+      $composableBuilder(column: $table.atUs, builder: (column) => column);
+}
+
+class $$MessageDeleteRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MessageDeleteRowsTable,
+          MessageDeleteRow,
+          $$MessageDeleteRowsTableFilterComposer,
+          $$MessageDeleteRowsTableOrderingComposer,
+          $$MessageDeleteRowsTableAnnotationComposer,
+          $$MessageDeleteRowsTableCreateCompanionBuilder,
+          $$MessageDeleteRowsTableUpdateCompanionBuilder,
+          (
+            MessageDeleteRow,
+            BaseReferences<
+              _$AppDatabase,
+              $MessageDeleteRowsTable,
+              MessageDeleteRow
+            >,
+          ),
+          MessageDeleteRow,
+          PrefetchHooks Function()
+        > {
+  $$MessageDeleteRowsTableTableManager(
+    _$AppDatabase db,
+    $MessageDeleteRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MessageDeleteRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MessageDeleteRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MessageDeleteRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> convKey = const Value.absent(),
+                Value<String> nodeScope = const Value.absent(),
+                Value<String> messageId = const Value.absent(),
+                Value<int?> wireSecs = const Value.absent(),
+                Value<String?> senderName = const Value.absent(),
+                Value<String?> textKey = const Value.absent(),
+                Value<String?> photoKey = const Value.absent(),
+                Value<int> atUs = const Value.absent(),
+              }) => MessageDeleteRowsCompanion(
+                id: id,
+                kind: kind,
+                convKey: convKey,
+                nodeScope: nodeScope,
+                messageId: messageId,
+                wireSecs: wireSecs,
+                senderName: senderName,
+                textKey: textKey,
+                photoKey: photoKey,
+                atUs: atUs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String convKey,
+                required String nodeScope,
+                required String messageId,
+                Value<int?> wireSecs = const Value.absent(),
+                Value<String?> senderName = const Value.absent(),
+                Value<String?> textKey = const Value.absent(),
+                Value<String?> photoKey = const Value.absent(),
+                required int atUs,
+              }) => MessageDeleteRowsCompanion.insert(
+                id: id,
+                kind: kind,
+                convKey: convKey,
+                nodeScope: nodeScope,
+                messageId: messageId,
+                wireSecs: wireSecs,
+                senderName: senderName,
+                textKey: textKey,
+                photoKey: photoKey,
+                atUs: atUs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MessageDeleteRowsTable, MessageDeleteRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MessageDeleteRowsTable,
+                    MessageDeleteRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MessageDeleteRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MessageDeleteRowsTable,
+      MessageDeleteRow,
+      $$MessageDeleteRowsTableFilterComposer,
+      $$MessageDeleteRowsTableOrderingComposer,
+      $$MessageDeleteRowsTableAnnotationComposer,
+      $$MessageDeleteRowsTableCreateCompanionBuilder,
+      $$MessageDeleteRowsTableUpdateCompanionBuilder,
+      (
+        MessageDeleteRow,
+        BaseReferences<
+          _$AppDatabase,
+          $MessageDeleteRowsTable,
+          MessageDeleteRow
+        >,
+      ),
+      MessageDeleteRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4906,4 +7633,10 @@ class $AppDatabaseManager {
       $$CachedChannelRowsTableTableManager(_db, _db.cachedChannelRows);
   $$ContactNoteRowsTableTableManager get contactNoteRows =>
       $$ContactNoteRowsTableTableManager(_db, _db.contactNoteRows);
+  $$CompanionRowsTableTableManager get companionRows =>
+      $$CompanionRowsTableTableManager(_db, _db.companionRows);
+  $$ConversationClearRowsTableTableManager get conversationClearRows =>
+      $$ConversationClearRowsTableTableManager(_db, _db.conversationClearRows);
+  $$MessageDeleteRowsTableTableManager get messageDeleteRows =>
+      $$MessageDeleteRowsTableTableManager(_db, _db.messageDeleteRows);
 }
