@@ -1808,9 +1808,20 @@ class MessageRetryService extends ChangeNotifier {
   /// and the byte the receiver copies from the DM's tail is the attempt
   /// number above 3, 0 at or below, except for a [_blindAttemptByte] send,
   /// which any byte fits. Null while more than one rung fits.
+  ///
+  /// [exactWire]: the try a MeshTrax ACK names, which settles it alone. Its
+  /// other marks are a firmware ACK's and say nothing of a MeshTrax one: a
+  /// flooded MeshTrax try is answered by no path reply, and a text too long
+  /// for a standard DM makes every try [_blindAttemptByte] (second audit,
+  /// 2026-11-28: a delivered fifth-try flood was credited to the first
+  /// try's route).
   static int? _rungAcked(
       List<({int rung, int wire, bool flood, bool blind})> sends,
-      {bool? viaPathReply, int? wireAttempt}) {
+      {bool? viaPathReply, int? wireAttempt, int? exactWire}) {
+    if (exactWire != null) {
+      final rungs = {for (final s in sends) if (s.wire == exactWire) s.rung};
+      return rungs.length == 1 ? rungs.single : null;
+    }
     var fit = sends;
     if (viaPathReply != null) {
       fit = [for (final s in fit) if (s.flood == viaPathReply) s];
@@ -1830,7 +1841,7 @@ class MessageRetryService extends ChangeNotifier {
   /// [viaPathReply] and [wireAttempt]: what the app saw of the ACK on the
   /// air (a HeardAck), when it saw it.
   void handleAckReceived(int ackHash, int tripTimeMs,
-      {bool? viaPathReply, int? wireAttempt}) {
+      {bool? viaPathReply, int? wireAttempt, int? exactWire}) {
     final config = _config;
     String? matchedMessageId;
     int? matchedAttemptIndex;
@@ -1863,7 +1874,9 @@ class MessageRetryService extends ChangeNotifier {
       final rungs = <int>{...?sends?.map((s) => s.rung)};
       if (rungs.length > 1) {
         final rung = _rungAcked(sends!,
-            viaPathReply: viaPathReply, wireAttempt: wireAttempt);
+            viaPathReply: viaPathReply,
+            wireAttempt: wireAttempt,
+            exactWire: exactWire);
         if (rung != null) {
           matchedAttemptIndex = rung;
         } else {

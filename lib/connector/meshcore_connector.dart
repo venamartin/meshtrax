@@ -906,6 +906,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // moment before the app counts it (see _noteAckHeard).
   final Map<int, Timer> _heardAckTimers = {};
   final Map<int, HeardAck> _heardAcks = {};
+
+  // By ACK code, while a MeshTrax ACK is handed to the retry ladder: the
+  // try it names.
+  final Map<int, int> _meshTraxAckedTry = {};
   // Pathfinder on: the radio sends one ACK, and the app the second on
   // another of Pathfinder's routes (owner, 2026-11-19). See _applyAckMode.
   bool _appSendsSecondAck = false;
@@ -9198,8 +9202,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     bool replay = false,
     Contact? unlisted,
     String? passingCopyHopsLeft,
-    bool meshTrax = false,
+    Uint8List? meshTraxPath,
   }) {
+    // A MeshTrax DM, which the app read from the radio's log itself: the
+    // repeaters its flood passed (none for a routed one) are [meshTraxPath].
+    final meshTrax = meshTraxPath != null;
     if (_selfPublicKey == null) return;
 
     // A replayed frame was already counted when it first came off the queue.
@@ -9277,11 +9284,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         if (layout != null) {
           final snrByte =
               frame[0] == respCodeContactMsgRecvV3 ? frame[1].toSigned(8) : null;
-          onContactMessageHeard?.call(
-            contact.publicKeyHex,
-            layout.pathLen,
-            snrByte,
-          );
+          // Pathfinder was told of a MeshTrax DM as its packet was opened
+          // ([_meshTraxHeardFrom]); here it would look for a logged
+          // standard DM to match, and could take another one's.
+          if (!meshTrax) {
+            onContactMessageHeard?.call(
+              contact.publicKeyHex,
+              layout.pathLen,
+              snrByte,
+            );
+          }
           // Not a MeshTrax DM: the radio never opens or ACKs one, so its
           // stored route is not in play, and every copy heard comes here
           // (field, 2026-11-28: one DM heard four times had the stored
@@ -9293,7 +9305,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           // The frame says only how many hops the packet took; which
           // repeaters is in the copy the radio logged. Never our route to
           // the contact: that is a different way, the other way round.
-          final path = _takeFloodedTextPath(contact, layout.pathLen, snrByte);
+          // A MeshTrax DM brings its own: the logged standard DMs are not
+          // searched, and none is used up for it.
+          final path = meshTrax
+              ? (meshTraxPath.isEmpty ? null : meshTraxPath)
+              : _takeFloodedTextPath(contact, layout.pathLen, snrByte);
           if (path != null) {
             message = message.copyWith(
               pathBytes: path,
@@ -10713,7 +10729,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _handleIncomingMessage(
         Uint8List.fromList([...head, ...utf8.encode(text)]),
         replay: true,
-        meshTrax: true,
+        meshTraxPath: packet.isFlood ? packet.pathBytes : Uint8List(0),
       );
     }
 
@@ -11056,12 +11072,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     final tripMs =
         _retryService?.waitingForAck(sent.code)?.inMilliseconds ?? 0;
-    // The firmware's ACK carries the try number only above 3.
-    _heardAcks[sent.code] = (
-      code: sent.code,
-      pathReply: false,
-      attempt: ack.tryNumber > 3 ? ack.tryNumber : 0,
-    );
+    // A MeshTrax ACK names the try it answers, where a firmware ACK shows
+    // it only by its kind and a byte above 3: tries share an ACK code.
+    _meshTraxAckedTry[sent.code] = ack.tryNumber;
     _handleSendConfirmed(Uint8List.fromList([
       pushCodeSendConfirmed,
       ...(ByteData(8)
@@ -11070,7 +11083,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           .buffer
           .asUint8List(),
     ]));
-    _heardAcks.remove(sent.code);
+    _meshTraxAckedTry.remove(sent.code);
   }
 
   /// A MeshTrax DM of mine, heard as a repeater passes it on: what the
@@ -12309,7 +12322,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (_retryService != null) {
         final heard = _heardAcks[ackHash];
         _retryService!.handleAckReceived(ackHash, tripTimeMs,
-            viaPathReply: heard?.pathReply, wireAttempt: heard?.attempt);
+            viaPathReply: heard?.pathReply,
+            wireAttempt: heard?.attempt,
+            exactWire: _meshTraxAckedTry[ackHash]);
       }
     } catch (e) {
       // Nothing is marked delivered: the newest sent DM may be anyone's,

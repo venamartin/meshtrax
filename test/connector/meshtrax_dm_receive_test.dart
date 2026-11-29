@@ -274,6 +274,30 @@ void main() {
     expect(told, ['the firmware way']);
   });
 
+  // Seam walk, 2026-11-28. A standard DM arrives as a frame that says only
+  // how many repeaters it passed, and the app looks for its logged packet
+  // to learn which. A MeshTrax DM is that packet: it brings its own path,
+  // and no logged standard DM is searched or used up for it.
+  test('a flooded MeshTrax DM is stored with the path of its own packet, '
+      'and is not matched against the standard DMs logged', () async {
+    await connect();
+    final matched = <int>[];
+    c.onContactMessageHeard = (key, pathLen, snr) => matched.add(pathLen);
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277BEEF')));
+    final m = (await rows()).single;
+    expect(m.pathBytes, _hex('A277BEEF'));
+    expect(m.pathHashSize, 2);
+    expect(matched, isEmpty);
+
+    // A standard DM is matched as ever.
+    c.handleFrameForTest(Uint8List.fromList([
+      respCodeContactMsgRecvV3, 0x30, 0, 0, ...aPub.sublist(0, 6), 0x41,
+      txtTypePlain, 1, 0, 0, 0, ...'the firmware way'.codeUnits,
+    ]));
+    await rows(atLeast: 2);
+    expect(matched, [0x41]);
+  });
+
   test('the next try of the same message: still one message, its own ACK',
       () async {
     await connect();

@@ -1093,6 +1093,13 @@ class PathLabAdapter {
     final fingerprint = payloadFingerprint(payload);
     if (_openedCopies.containsKey(fingerprint)) return;
     _openedCopies[fingerprint] = now;
+    // How far their flood came, by its first copy: the radio's decoded
+    // message says it again for a firmware DM ([attributeContactMessage]),
+    // and nothing else does for a MeshTrax one.
+    if (!routed && pathBytes.isNotEmpty && pathBytes.length % stride == 0) {
+      _lastFloodHops[contactPubkeyHex.toLowerCase()] =
+          (hops: pathBytes.length ~/ stride, at: now);
+    }
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
     if (!graph.observeContactSender(contactPubkeyHex, pathBytes, stride,
         confirmed: true, addressed: routed)) {
