@@ -339,6 +339,19 @@ void main() {
     expect(radio.viewers, 0);
   });
 
+  testWidgets('the sheet\'s last row clears the navigation bar', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 144);
+    addTearDown(tester.view.resetPadding);
+    await pump(tester, _Radio(gps: '1', fresh: true));
+    await openSheet(tester);
+    final ratio = tester.view.devicePixelRatio;
+    final screen = tester.view.physicalSize.height / ratio;
+    final row = tester.getRect(find.text('What the icons mean'));
+    expect(row.bottom, lessThanOrEqualTo(screen - 144 / ratio));
+  });
+
   testWidgets('a radio with no GPS has no GPS row', (tester) async {
     await pump(tester, _Radio());
     await openSheet(tester);

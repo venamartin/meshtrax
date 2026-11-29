@@ -76,7 +76,10 @@ class MapLegendSheet extends StatelessWidget {
 
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.only(bottom: 16),
+      // Clear of Android's navigation bar: the sheet runs behind it.
+      padding: EdgeInsets.only(
+        bottom: 16 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         if (counts != null) ...[
           Padding(
