@@ -1,8 +1,10 @@
 package com.meshtrax.app
 
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.ContentValues
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.Settings
@@ -25,6 +27,14 @@ class MainActivity : FlutterActivity() {
     private val usbFunctions by lazy { MeshTraxUsbFunctions(this) }
     private val routing = MeshTraxRouting()
     private val drive by lazy { MeshTraxDrive(this) }
+    private var storageChannel: MethodChannel? = null
+
+    // Tells Dart when an SD card comes or goes: the maps may be on it.
+    private val cardWatcher = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            storageChannel?.invokeMethod("cardChanged", null)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,7 +75,22 @@ class MainActivity : FlutterActivity() {
         // the user asks for (the photo model), saveToPhotos(png), a photo
         // the user saves, and cardFolder(), MeshTrax's folder on the SD card
         // for maps. iOS and macOS answer freeBytes too.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meshtrax/storage")
+        val storage = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "meshtrax/storage")
+        storageChannel = storage
+        val cards = IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_EJECT)
+            addAction(Intent.ACTION_MEDIA_REMOVED)
+            addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+            addDataScheme("file")
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(cardWatcher, cards, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(cardWatcher, cards)
+        }
+        storage
             .setMethodCallHandler { call, result ->
                 val path = call.arguments as? String
                 val png = call.arguments as? ByteArray
@@ -258,6 +283,8 @@ class MainActivity : FlutterActivity() {
         usbFunctions.dispose()
         routing.dispose()
         drive.dispose()
+        runCatching { unregisterReceiver(cardWatcher) }
+        storageChannel = null
         super.onDestroy()
     }
 }

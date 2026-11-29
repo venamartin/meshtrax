@@ -5705,6 +5705,18 @@ class AppLocalizationsKo extends AppLocalizations {
       'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
 
   @override
+  String get offlineMaps_cardTakenOut =>
+      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+
+  @override
+  String get offlineMaps_cardBack =>
+      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+
+  @override
+  String get offlineMaps_downloadsWaitCard =>
+      'Downloads wait: the SD card with your maps is out.';
+
+  @override
   String offlineMaps_updates(int count) {
     return '업데이트 ($count)';
   }

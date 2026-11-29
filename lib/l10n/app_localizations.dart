@@ -9910,6 +9910,24 @@ abstract class AppLocalizations {
   /// **'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.'**
   String get offlineMaps_cardOut;
 
+  /// No description provided for @offlineMaps_cardTakenOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.'**
+  String get offlineMaps_cardTakenOut;
+
+  /// No description provided for @offlineMaps_cardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The SD card is back. Close MeshTrax and open it again to use its maps.'**
+  String get offlineMaps_cardBack;
+
+  /// No description provided for @offlineMaps_downloadsWaitCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads wait: the SD card with your maps is out.'**
+  String get offlineMaps_downloadsWaitCard;
+
   /// No description provided for @offlineMaps_updates.
   ///
   /// In en, this message translates to:

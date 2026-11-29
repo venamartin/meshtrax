@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/services/map_storage.dart';
 
 void main() {
+  // watchCard listens on a platform channel and to the app's lifecycle.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory tmp;
   late Directory support;
   late Directory documents;
@@ -29,6 +32,7 @@ void main() {
 
   /// Maps and a model on the phone, as an older MeshTrax left them.
   void phoneFiles() {
+    write('${support.path}/maps/world@w1.pmtiles', 1500);
     write('${support.path}/maps/packs/ri@abc.pmtiles', 3000);
     write('${support.path}/maps/routing/ri/graph.bin', 2000);
     write('${support.path}/maps/index.json', 10);
@@ -116,14 +120,20 @@ void main() {
       'a card in: the files copy to it, and the next start uses it',
       () async {
         phoneFiles();
+        // A world map left on the card by an earlier build.
+        write('$card/maps/world@w0.pmtiles', 5);
         final first = await open();
         expect(first.choice, MapStorageChoice.card, reason: 'the default');
         expect(first.mapsRoot.path, '${support.path}/maps');
+        expect(first.worldDir.path, first.mapsRoot.path);
         await first.follow();
         expect(first.move?.stage, MapMoveStage.copied);
         expect(File('$card/maps/packs/ri@abc.pmtiles').lengthSync(), 3000);
         expect(File('$card/maps/routing/ri/graph.bin').existsSync(), isTrue);
         expect(File('$card/ft8/model.tflite').lengthSync(), 4000);
+        // The world map stays on the phone.
+        expect(File('$card/maps/world@w1.pmtiles').existsSync(), isFalse);
+        expect(File('$card/maps/world@w0.pmtiles').existsSync(), isFalse);
         // The phone copy stays while this run reads it.
         expect(File('${support.path}/maps/index.json').existsSync(), isTrue);
 
@@ -133,6 +143,7 @@ void main() {
         expect(next.onCard, isTrue);
         expect(next.mapsRoot.path, '$card/maps');
         expect(next.modelDir.path, '$card/ft8');
+        expect(next.worldDir.path, startsWith(cache.path));
         expect(File('$card/maps/packs/ma@def.pmtiles').lengthSync(), 500);
         await next.follow();
         expect(Directory('${support.path}/maps').existsSync(), isFalse);
@@ -140,6 +151,39 @@ void main() {
         expect(next.move, isNull);
       },
     );
+
+    test('the card going out while the app runs, and back', () async {
+      phoneFiles();
+      await (await open()).follow();
+      var cardIn = true;
+      final storage = await MapStorage.open(
+        support: support,
+        documents: documents,
+        cache: cache,
+        cardFolder: () async => cardIn ? card : null,
+        freeBytes: (_) async => null,
+        downloadsBusy: () async => false,
+      );
+      expect(storage.onCard, isTrue);
+      var changes = 0;
+      storage.watchCard(onChange: () => changes++);
+
+      cardIn = false;
+      await storage.recheckCard();
+      expect(storage.cardOut, isTrue);
+      expect(storage.mapsUnavailable, isTrue);
+      expect(changes, 1);
+      await storage.recheckCard();
+      expect(changes, 1, reason: 'no change, no call');
+
+      cardIn = true;
+      await storage.recheckCard();
+      expect(storage.cardOut, isFalse);
+      expect(storage.cardBack, isTrue);
+      expect(storage.mapsUnavailable, isFalse);
+      expect(changes, 2);
+      storage.dispose();
+    });
 
     test('a download running at the next start: the move waits', () async {
       phoneFiles();

@@ -730,4 +730,37 @@ void main() {
     await maps.deleteRegion(_ri);
     expect(downloader.cancelled, ['routing-ri']);
   });
+
+  test('with the SD card out, a download starts nothing and says so', () async {
+    var out = true;
+    final maps = MapPacksService(
+      manager: PackManager(Directory('${tmp.path}/maps/packs')),
+      downloader: downloader,
+      cacheDir: Directory('${tmp.path}/maps'),
+      storageOut: () => out,
+    );
+    var refusals = 0;
+    final listening = maps.downloadsRefused.listen((_) => refusals++);
+    final item = DownloadFile(
+      id: 'routing-ri',
+      name: 'Rhode Island routing',
+      url: Uri.parse('https://maps.example/routing/ri.zip'),
+      bytes: 10,
+      sha256: '00',
+      kind: 'routing',
+    );
+
+    await maps.download([item]);
+    await Future<void>.delayed(Duration.zero);
+    expect(downloader.started, isEmpty);
+    expect(refusals, 1);
+
+    out = false;
+    await maps.download([item]);
+    await Future<void>.delayed(Duration.zero);
+    expect(downloader.started, ['routing-ri']);
+    expect(refusals, 1);
+    await listening.cancel();
+    maps.dispose();
+  });
 }

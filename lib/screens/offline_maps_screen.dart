@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import '../services/map_packs_service.dart';
 import '../services/map_storage.dart';
 import '../utils/format_bytes.dart';
+import '../widgets/map_storage_notice.dart';
 import 'offline_maps/charts_tab.dart';
 import 'offline_maps/downloaded_tab.dart';
 import 'offline_maps/maps_tab.dart';
@@ -381,7 +382,7 @@ class _DriveLine extends StatelessWidget {
 }
 
 /// Under the tabs: a move of the maps between the SD card and the phone,
-/// or that the card holding them is out.
+/// or the card holding them out or back.
 class _StorageLine extends StatelessWidget {
   const _StorageLine();
 
@@ -395,13 +396,7 @@ class _StorageLine extends StatelessWidget {
         final l10n = context.l10n;
         final scheme = Theme.of(context).colorScheme;
         final move = storage.move;
-        if (move == null) {
-          if (!storage.missing) return const SizedBox.shrink();
-          return ListTile(
-            leading: Icon(Icons.sd_card_alert, color: scheme.error),
-            title: Text(l10n.offlineMaps_cardOut),
-          );
-        }
+        if (move == null) return const MapStorageNotice();
         final problem =
             move.stage == MapMoveStage.noRoom ||
             move.stage == MapMoveStage.failed;

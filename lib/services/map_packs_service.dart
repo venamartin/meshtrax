@@ -64,6 +64,8 @@ class MapPacksService extends ChangeNotifier {
   /// packs are installed (to find updates).
   static const updateCheckInterval = Duration(days: 1);
 
+  static bool _never() => false;
+
   final PackManager manager;
 
   /// Downloads from the server and installs from a drive, as one: what the
@@ -75,9 +77,16 @@ class MapPacksService extends ChangeNotifier {
   /// `chart_areas.geojson`).
   final Directory cacheDir;
 
-  /// The maps are on an SD card that isn't in the phone: downloads wait
-  /// until it's back or the phone is chosen (MapStorage).
-  final bool storageMissing;
+  /// Where [openWorld] unpacks the bundled world map; [cacheDir] if null.
+  final Directory? worldDir;
+
+  /// True while the maps are on an SD card that isn't in the phone:
+  /// downloads wait, and [downloadsRefused] says so (MapStorage).
+  final bool Function() storageOut;
+
+  /// A download asked for while [storageOut]: nothing started.
+  Stream<void> get downloadsRefused => _refused.stream;
+  final _refused = StreamController<void>.broadcast();
   final http.Client _client;
 
   PackIndex? _index;
@@ -93,7 +102,7 @@ class MapPacksService extends ChangeNotifier {
   List<Pack> _installed = const [];
 
   /// The world base map bundled with traxmap, once [openWorld] has copied
-  /// it into [cacheDir].
+  /// it into [worldDir] or [cacheDir].
   Pack? get world => _world;
   Pack? _world;
   final _files = <String, FileStat>{};
@@ -107,7 +116,8 @@ class MapPacksService extends ChangeNotifier {
     required this.manager,
     required PackDownloader downloader,
     required this.cacheDir,
-    this.storageMissing = false,
+    this.worldDir,
+    this.storageOut = _never,
     http.Client? client,
     Uri? indexUrl,
     StyleRegistry? styles,
@@ -125,7 +135,8 @@ class MapPacksService extends ChangeNotifier {
   static Future<MapPacksService> create(
     AppSettingsService settings, {
     Directory? root,
-    bool storageMissing = false,
+    Directory? worldDir,
+    bool Function() storageOut = _never,
   }) async {
     final support = await getApplicationSupportDirectory();
     unawaited(
@@ -141,7 +152,8 @@ class MapPacksService extends ChangeNotifier {
       manager: manager,
       downloader: BackgroundPackDownloader(manager),
       cacheDir: root,
-      storageMissing: storageMissing,
+      worldDir: worldDir,
+      storageOut: storageOut,
     )..keepAwake = keepScreenOn;
     await service.start();
     await service.openWorld();
@@ -153,7 +165,7 @@ class MapPacksService extends ChangeNotifier {
   /// region pack reaches. A failure leaves those parts empty.
   Future<void> openWorld({AssetBundle? bundle}) async {
     try {
-      _world = await openBundledWorld(cacheDir, bundle: bundle);
+      _world = await openBundledWorld(worldDir ?? cacheDir, bundle: bundle);
       notifyListeners();
     } on Object catch (e) {
       appLogger.warn('Opening the world map failed: $e', tag: 'Maps');
@@ -1047,11 +1059,12 @@ class MapPacksService extends ChangeNotifier {
   /// still downloading from the server are left to finish. Items the drive
   /// doesn't have come from the server.
   Future<void> download(Iterable<DownloadItem> items) async {
-    if (storageMissing) {
+    if (storageOut()) {
       appLogger.info(
         'Downloads wait: the SD card with the maps is out',
         tag: 'Maps',
       );
+      _refused.add(null);
       return;
     }
     final onDrive = _onDrive;
@@ -1163,6 +1176,7 @@ class MapPacksService extends ChangeNotifier {
     for (final s in _subscriptions) {
       unawaited(s.cancel());
     }
+    unawaited(_refused.close());
     _client.close();
     super.dispose();
   }

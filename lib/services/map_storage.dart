@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:path_provider/path_provider.dart';
 import 'package:traxmap/traxmap.dart';
 
@@ -90,9 +91,10 @@ class MapStorage extends ChangeNotifier {
   final File _stateFile;
   final Future<int?> Function(String path) _freeBytes;
   final Future<bool> Function() _downloadsBusy;
+  final Future<String?> Function() _findCard;
   final _MapStorageState _state;
 
-  /// MeshTrax's folder on the SD card, when a card is in.
+  /// MeshTrax's folder on the SD card, when a card was in at the start.
   final String? card;
 
   /// Where the files are this run: [phone] or a card's folder.
@@ -108,6 +110,22 @@ class MapStorage extends ChangeNotifier {
   /// The photo model's folder for this run.
   final Directory modelDir;
 
+  /// Where the world map bundled with the app is unpacked: always on the
+  /// phone, so a base map stays when the card goes out.
+  final Directory worldDir;
+
+  /// The card holding this run's maps went out while the app ran: its maps
+  /// are unreadable and downloads wait.
+  bool get cardOut => _cardOut;
+  var _cardOut = false;
+
+  /// That card came back while the app ran; a restart reads it again.
+  bool get cardBack => _cardBack;
+  var _cardBack = false;
+
+  /// The maps can't be read or written this run: downloads wait.
+  bool get mapsUnavailable => missing || _cardOut;
+
   /// What a move is doing; null when none is under way.
   MapMove? get move => _move;
   MapMove? _move;
@@ -122,12 +140,14 @@ class MapStorage extends ChangeNotifier {
     required this._stateFile,
     required this._freeBytes,
     required this._downloadsBusy,
+    required this._findCard,
     required _MapStorageState state,
     required this.card,
     required this.at,
     required this.missing,
     required this.mapsRoot,
     required this.modelDir,
+    required this.worldDir,
     required bool postponed,
   }) : _state = state,
        _move = postponed && state.ready != null
@@ -168,6 +188,7 @@ class MapStorage extends ChangeNotifier {
         try {
           final mirror = FolderMirror(
             _pairs(support, documents, from: state.at, to: ready),
+            skip: isWorldMap,
           );
           await mirror.plan();
           if (mirror.bytesToCopy <= quickBytes) {
@@ -201,14 +222,57 @@ class MapStorage extends ChangeNotifier {
       stateFile: stateFile,
       freeBytes: freeBytes,
       downloadsBusy: downloadsBusy,
+      findCard: cardFolder,
       state: state,
       card: card,
       at: state.at,
       missing: missing,
       mapsRoot: maps,
       modelDir: model,
+      // On the phone as before; else in the cache, which the app refills.
+      worldDir: state.at == phone
+          ? maps
+          : Directory('${cache.path}/maps-world'),
       postponed: postponed,
     );
+  }
+
+  /// Follows the SD card while the app runs: Android's word that a card
+  /// came or went, and each return to the app, check it again.
+  /// [onChange] runs when the card holding the maps goes out or comes back.
+  void watchCard({VoidCallback? onChange}) {
+    if (at == phone || missing) return;
+    _onCardChange = onChange;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'cardChanged') await recheckCard();
+    });
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () => unawaited(recheckCard()),
+    );
+  }
+
+  VoidCallback? _onCardChange;
+  AppLifecycleListener? _lifecycle;
+
+  /// Checks whether the card holding this run's maps is still in.
+  Future<void> recheckCard() async {
+    if (at == phone || missing) return;
+    final String? now;
+    try {
+      now = await _findCard();
+    } on Object {
+      return;
+    }
+    final out = now != at;
+    if (out == _cardOut) return;
+    _cardOut = out;
+    if (!out) _cardBack = true;
+    appLogger.info(
+      out ? 'The SD card with the maps went out' : 'The SD card came back',
+      tag: 'Maps',
+    );
+    notifyListeners();
+    _onCardChange?.call();
   }
 
   /// Whether Offline maps offers "Store maps on": a card is in, or the maps
@@ -300,6 +364,7 @@ class MapStorage extends ChangeNotifier {
     final toCard = want != phone;
     final mirror = FolderMirror(
       _pairs(_support, _documents, from: at, to: want),
+      skip: isWorldMap,
     );
     try {
       await mirror.plan();
@@ -393,6 +458,11 @@ class MapStorage extends ChangeNotifier {
     }
   }
 
+  /// The bundled world map's copy at the top of the maps folder: it isn't
+  /// moved, as it stays on the phone ([worldDir]).
+  @visibleForTesting
+  static bool isWorldMap(String name) => name.startsWith('world@');
+
   static (Directory, Directory) _dirsOf(
     String place,
     Directory support,
@@ -419,6 +489,12 @@ class MapStorage extends ChangeNotifier {
       appLogger.warn('Checking map downloads failed: $e', tag: 'Maps');
       return true;
     }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
   }
 
   static Future<String?> _cardFolder() async {
@@ -506,7 +582,10 @@ class FolderMirror {
   final _copies = <(File, File, int)>[];
   final _deletes = <File>[];
 
-  FolderMirror(this.pairs, {this.smallBytes = 1 << 20});
+  FolderMirror(this.pairs, {this.smallBytes = 1 << 20, this.skip});
+
+  /// Names left out: neither copied nor kept at the destination.
+  final bool Function(String name)? skip;
 
   /// The bytes [run] copies, once [plan] has run.
   int get bytesToCopy => _copies.fold(0, (sum, c) => sum + c.$3);
@@ -518,6 +597,7 @@ class FolderMirror {
     for (final (from, to) in pairs) {
       final want = await _list(from);
       final have = await _list(to);
+      if (skip case final skip?) want.removeWhere((name, _) => skip(name));
       for (final MapEntry(key: name, value: bytes) in want.entries) {
         if (_partial(name)) continue;
         if (have[name] == bytes && bytes > smallBytes) continue;

@@ -172,7 +172,8 @@ void main() async {
       : await MapPacksService.create(
           appSettingsService,
           root: MapStorage.instance?.mapsRoot,
-          storageMissing: MapStorage.instance?.missing ?? false,
+          worldDir: MapStorage.instance?.worldDir,
+          storageOut: () => MapStorage.instance?.mapsUnavailable ?? false,
         );
   // Offline routing and points of interest, per region, beside the packs.
   final routingService = mapPacksService == null
@@ -194,8 +195,12 @@ void main() async {
     );
   }
   // An old copy from a finished move goes, or the move asked for starts.
+  // A card that goes out takes its maps off the map until it's back.
   if (MapStorage.instance case final mapStorage?) {
     unawaited(mapStorage.follow());
+    mapStorage.watchCard(
+      onChange: () => unawaited(mapPacksService?.reloadInstalled()),
+    );
   }
 
   await connector.loadContactCache();
@@ -333,6 +338,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
   late final AppLifecycleListener _lifecycleListener;
   late final StreamSubscription<BlockedCliCommand> _blockedCliSubscription;
   late final StreamSubscription<TraxPrompt> _traxPrompts;
+  StreamSubscription<void>? _refusedDownloads;
   late final TraxQuestions _trax;
 
   @override
@@ -357,6 +363,17 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
             blocked.command,
           ),
         ),
+      );
+    });
+
+    // A download asked for while the SD card with the maps is out says why
+    // nothing starts, from whatever screen asked.
+    _refusedDownloads = widget.mapPacksService?.downloadsRefused.listen((_) {
+      final context = NotificationService.navigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.offlineMaps_downloadsWaitCard),
       );
     });
 
@@ -447,6 +464,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
   void dispose() {
     _lifecycleListener.dispose();
     _blockedCliSubscription.cancel();
+    _refusedDownloads?.cancel();
     _traxPrompts.cancel();
     super.dispose();
   }
