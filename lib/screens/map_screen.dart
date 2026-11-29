@@ -40,6 +40,7 @@ import '../models/trax.dart';
 import '../services/app_settings_service.dart';
 import '../services/line_of_sight.dart';
 import '../services/line_of_sight_session.dart';
+import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
@@ -163,6 +164,9 @@ class _MapScreenState extends State<MapScreen> {
   Set<String> _removedMarkerIds = {};
   /// The path trace being put together, while its sheet is open.
   PathTraceSession? _trace;
+
+  /// The trace sent from the sheet, while it shows how that went.
+  PathTraceRun? _traceRun;
   final _traceKey = GlobalKey<PathTraceSheetState>();
   bool get _isBuildingPathTrace => _trace != null;
   bool _hasInitializedMap = false;
@@ -535,6 +539,7 @@ class _MapScreenState extends State<MapScreen> {
     _los?.dispose();
     _losWorker?.dispose();
     _trace?.dispose();
+    _traceRun?.dispose();
     _losCovered.dispose();
     super.dispose();
   }
@@ -5035,6 +5040,8 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _closeTrace() {
+    _traceRun?.dispose();
+    _traceRun = null;
     _trace?.dispose();
     _losCovered.value = 0;
     setState(() => _trace = null);
@@ -5065,6 +5072,10 @@ class _MapScreenState extends State<MapScreen> {
     onClose: _closeTrace,
     onTrace: _runTrace,
     onTypePath: _typeTracePath,
+    run: _traceRun,
+    onTraceAgain: _traceAgain,
+    onChangeWay: _changeTraceWay,
+    spreadingFactor: _connector.currentSf,
     nameOf: (code, width) => _repeaterWithCode(code, width)?.name,
     onHeight: side ? null : (height) => _losCovered.value = height,
     bottomInset: side || !_overScreen
@@ -5072,65 +5083,60 @@ class _MapScreenState extends State<MapScreen> {
         : MediaQuery.paddingOf(context).bottom,
   );
 
-  /// Sends the trace the sheet describes: Pathfinder's way out and back,
-  /// or the repeaters tapped, there and back over them or one way.
+  /// Sends the trace the sheet describes, and shows in the sheet how it
+  /// goes: up to three tries, each a new packet ([PathTraceRun]).
   void _runTrace() {
     final s = _trace;
     if (s == null || !s.ready) return;
-    final l10n = context.l10n;
-    final connector = context.read<MeshCoreConnector>();
-    final plan = s.plan;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => plan != null
-            ? PathTraceMapScreen(
-                title:
-                    '${l10n.contacts_pathTrace} ${s.picked.single.contact.name}',
-                path: plan.roundTrip,
-                pathHashByteWidth: plan.width,
-                pathContacts: connector.allContacts,
-                guessedPositions: s.guesses,
-              )
-            : PathTraceMapScreen(
-                title: l10n.contacts_pathTrace,
-                path: s.ownPath,
-                flipPathAround: s.backSameWay,
-                pathHashByteWidth: s.radioWidth,
-                pathContacts: [for (final stop in s.picked) stop.contact],
-                guessedPositions: s.guesses,
-              ),
-      ),
-    );
+    _sendTrace(s.tries);
+  }
+
+  // The tries of the trace last sent, for Trace again.
+  List<PathTraceWay> _traceWays = const [];
+
+  void _sendTrace(List<PathTraceWay> ways) {
+    if (ways.isEmpty) return;
+    final connector = _connector;
+    _traceRun?.dispose();
+    _traceWays = ways;
+    setState(() {
+      _traceRun = PathTraceRun(
+        frames: connector.receivedFrames,
+        send: connector.sendFrame,
+        ways: ways,
+        // So Pathfinder knows each answer for mine and learns from it.
+        onTag: (tag) => connector.pendingTraceTag = tag,
+      );
+    });
+  }
+
+  void _traceAgain() => _sendTrace(_traceWays);
+
+  /// Back from how the trace went to the way it took.
+  void _changeTraceWay() {
+    _traceRun?.dispose();
+    setState(() => _traceRun = null);
   }
 
   /// The box for a path typed by hand, with the way tapped so far in it.
+  /// The path is traced as typed, three times at most.
   Future<void> _typeTracePath() async {
     final s = _trace;
     final connector = context.read<MeshCoreConnector>();
     final width = connector.pathHashByteWidth;
-    final navigator = Navigator.of(context);
-    final title = context.l10n.contacts_pathTrace;
     final result = await PathSelectionDialog.show(
       context,
       availableContacts: connector.allContacts,
       initialPath: s != null && s.ownWay && s.picked.isNotEmpty
-          ? PathHelper.formatPathHex(s.ownPath, stride: width)
+          ? PathHelper.formatPathHex(s.ownPath, stride: s.radioWidth)
           : null,
       pathHashByteWidth: width,
     );
-    if (result == null || result.isEmpty || !mounted) return;
-    navigator.push(
-      MaterialPageRoute(
-        builder: (context) => PathTraceMapScreen(
-          title: title,
-          path: result,
-          pathHashByteWidth: width,
-          pathContacts: connector.allContacts,
-          guessedPositions: s?.guesses ?? const {},
-        ),
-      ),
-    );
+    if (result == null || result.isEmpty || !mounted || _trace == null) {
+      return;
+    }
+    final way = PathTraceWay(result, width);
+    _sendTrace([way, way, way]);
   }
 
   /// The way of the trace on the map: out as a line, back as a dashed one.

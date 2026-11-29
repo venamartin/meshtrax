@@ -7792,6 +7792,132 @@ abstract class AppLocalizations {
   /// **'Come back the same way'**
   String get pathTrace_backSameWay;
 
+  /// No description provided for @pathTrace_levelStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get pathTrace_levelStrong;
+
+  /// No description provided for @pathTrace_levelGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get pathTrace_levelGood;
+
+  /// No description provided for @pathTrace_levelFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get pathTrace_levelFair;
+
+  /// No description provided for @pathTrace_levelWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak'**
+  String get pathTrace_levelWeak;
+
+  /// No description provided for @pathTrace_levelVeryWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Very weak'**
+  String get pathTrace_levelVeryWeak;
+
+  /// No description provided for @pathTrace_tracing.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracing…'**
+  String get pathTrace_tracing;
+
+  /// No description provided for @pathTrace_tryOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {n} of {total}'**
+  String pathTrace_tryOf(int n, int total);
+
+  /// No description provided for @pathTrace_tryingAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying again'**
+  String get pathTrace_tryingAgain;
+
+  /// No description provided for @pathTrace_noAnswerSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.'**
+  String get pathTrace_noAnswerSoFar;
+
+  /// No description provided for @pathTrace_reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached'**
+  String get pathTrace_reached;
+
+  /// No description provided for @pathTrace_noAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get pathTrace_noAnswer;
+
+  /// No description provided for @pathTrace_tookFirstTry.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s · first try'**
+  String pathTrace_tookFirstTry(String seconds);
+
+  /// No description provided for @pathTrace_tookTry.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s · try {n}'**
+  String pathTrace_tookTry(String seconds, int n);
+
+  /// No description provided for @pathTrace_cameLate.
+  ///
+  /// In en, this message translates to:
+  /// **'It came back after the tries were given up.'**
+  String get pathTrace_cameLate;
+
+  /// No description provided for @pathTrace_triesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{1 try} other{{n} tries}}'**
+  String pathTrace_triesCount(int n);
+
+  /// No description provided for @pathTrace_thereAndBack.
+  ///
+  /// In en, this message translates to:
+  /// **'There and back.'**
+  String get pathTrace_thereAndBack;
+
+  /// No description provided for @pathTrace_weakestLink.
+  ///
+  /// In en, this message translates to:
+  /// **'The weakest link is {from} to {to}.'**
+  String pathTrace_weakestLink(String from, String to);
+
+  /// No description provided for @pathTrace_didNotComeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'The trace did not come back.'**
+  String get pathTrace_didNotComeBack;
+
+  /// No description provided for @pathTrace_didNotComeBackEither.
+  ///
+  /// In en, this message translates to:
+  /// **'The trace did not come back, by Pathfinder’s next best way either.'**
+  String get pathTrace_didNotComeBackEither;
+
+  /// No description provided for @pathTrace_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace again'**
+  String get pathTrace_again;
+
+  /// No description provided for @pathTrace_changeWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the way'**
+  String get pathTrace_changeWay;
+
   /// No description provided for @contacts_pathTrace.
   ///
   /// In en, this message translates to:

@@ -4606,6 +4606,88 @@ class AppLocalizationsHu extends AppLocalizations {
   String get pathTrace_backSameWay => 'Come back the same way';
 
   @override
+  String get pathTrace_levelStrong => 'Strong';
+
+  @override
+  String get pathTrace_levelGood => 'Good';
+
+  @override
+  String get pathTrace_levelFair => 'Fair';
+
+  @override
+  String get pathTrace_levelWeak => 'Weak';
+
+  @override
+  String get pathTrace_levelVeryWeak => 'Very weak';
+
+  @override
+  String get pathTrace_tracing => 'Tracing…';
+
+  @override
+  String pathTrace_tryOf(int n, int total) {
+    return 'Try $n of $total';
+  }
+
+  @override
+  String get pathTrace_tryingAgain => 'Trying again';
+
+  @override
+  String get pathTrace_noAnswerSoFar =>
+      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+
+  @override
+  String get pathTrace_reached => 'Reached';
+
+  @override
+  String get pathTrace_noAnswer => 'No answer';
+
+  @override
+  String pathTrace_tookFirstTry(String seconds) {
+    return '$seconds s · first try';
+  }
+
+  @override
+  String pathTrace_tookTry(String seconds, int n) {
+    return '$seconds s · try $n';
+  }
+
+  @override
+  String get pathTrace_cameLate =>
+      'It came back after the tries were given up.';
+
+  @override
+  String pathTrace_triesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tries',
+      one: '1 try',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pathTrace_thereAndBack => 'There and back.';
+
+  @override
+  String pathTrace_weakestLink(String from, String to) {
+    return 'The weakest link is $from to $to.';
+  }
+
+  @override
+  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+
+  @override
+  String get pathTrace_didNotComeBackEither =>
+      'The trace did not come back, by Pathfinder’s next best way either.';
+
+  @override
+  String get pathTrace_again => 'Trace again';
+
+  @override
+  String get pathTrace_changeWay => 'Change the way';
+
+  @override
   String get contacts_pathTrace => 'Útvonal követése';
 
   @override

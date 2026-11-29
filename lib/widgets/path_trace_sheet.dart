@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
+import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
+import 'path_trace_timeline.dart';
 
 /// A path trace put together on the map, in a sheet over the bottom of the
 /// map that slides between a bar (what to do next) and open (the way, and
@@ -34,6 +38,17 @@ class PathTraceSheet extends StatefulWidget {
   /// How much of the map's bottom the sheet covers, as it slides.
   final ValueChanged<double>? onHeight;
 
+  /// The trace that was sent, while the sheet shows how it went in place
+  /// of the way being put together.
+  final PathTraceRun? run;
+
+  /// Sends the same trace again; and back to putting the way together.
+  final VoidCallback? onTraceAgain;
+  final VoidCallback? onChangeWay;
+
+  /// The radio's spreading factor, by which a level is graded.
+  final int? spreadingFactor;
+
   const PathTraceSheet({
     super.key,
     required this.session,
@@ -44,6 +59,10 @@ class PathTraceSheet extends StatefulWidget {
     this.side = false,
     this.bottomInset = 0,
     this.onHeight,
+    this.run,
+    this.onTraceAgain,
+    this.onChangeWay,
+    this.spreadingFactor,
   });
 
   @override
@@ -142,9 +161,26 @@ class PathTraceSheetState extends State<PathTraceSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Each listened to as it is, never merged anew at a build: a sheet on
+    // its way out is still built after the map has let go of its trace,
+    // and must not start listening to it again.
     return ListenableBuilder(
       listenable: widget.session,
-      builder: (context, _) {
+      // The same two builders with or without a trace sent, so the sheet
+      // under them is kept, and its slide with it.
+      builder: (context, _) => ListenableBuilder(
+        listenable: widget.run ?? _noRun,
+        builder: (context, _) => _slidingSheet(),
+      ),
+    );
+  }
+
+  // Listened to while no trace has been sent: it never speaks.
+  static final _noRun = ValueNotifier<bool>(false);
+
+  Widget _slidingSheet() {
+    return Builder(
+      builder: (context) {
         if (widget.side) return _content(null);
         return Padding(
           padding: EdgeInsets.only(bottom: widget.bottomInset),
@@ -269,12 +305,14 @@ class PathTraceSheetState extends State<PathTraceSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.contacts_pathTrace,
-                      style: theme.textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: widget.run != null
+                        ? _runTitle(widget.run!)
+                        : Text(
+                            l10n.contacts_pathTrace,
+                            style: theme.textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                   ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
@@ -286,11 +324,165 @@ class PathTraceSheetState extends State<PathTraceSheet> {
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 12, bottom: 10),
-                child: Text(_sentence(), style: theme.textTheme.bodyMedium),
+                child: Text(
+                  widget.run != null ? _runSentence(widget.run!) : _sentence(),
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+
+  // ---- a trace that was sent --------------------------------------------
+
+  String _seconds(Duration took) =>
+      (took.inMilliseconds / 1000).toStringAsFixed(1);
+
+  String _stopName(String code, int width) =>
+      widget.nameOf(code, width) ?? code.toUpperCase();
+
+  /// The word the answer comes down to, in its colour.
+  Widget _runTitle(PathTraceRun run) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final (word, color, beside) = switch (run.state) {
+      PathTraceRunState.reached => (
+        l10n.pathTrace_reached,
+        Colors.green,
+        run.answer!.tryNumber == 1
+            ? l10n.pathTrace_tookFirstTry(_seconds(run.answer!.took))
+            : l10n.pathTrace_tookTry(
+                _seconds(run.answer!.took),
+                run.answer!.tryNumber,
+              ),
+      ),
+      PathTraceRunState.noAnswer => (
+        l10n.pathTrace_noAnswer,
+        Colors.red,
+        l10n.pathTrace_triesCount(run.tries),
+      ),
+      PathTraceRunState.trying => (
+        run.tryNumber <= 1
+            ? l10n.pathTrace_tracing
+            : l10n.pathTrace_tryingAgain,
+        Colors.amber,
+        l10n.pathTrace_tryOf(run.tryNumber, run.tries),
+      ),
+    };
+    final onColor =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+        ? Colors.white
+        : Colors.black;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            word,
+            style: theme.textTheme.titleMedium!.copyWith(
+              color: onColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            beside,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The answer, or how it stands, in a sentence.
+  String _runSentence(PathTraceRun run) {
+    final l10n = context.l10n;
+    switch (run.state) {
+      case PathTraceRunState.trying:
+        return run.tryNumber <= 1
+            ? l10n.pathTrace_tracing
+            : l10n.pathTrace_noAnswerSoFar;
+      case PathTraceRunState.noAnswer:
+        final other = run.ways.any((w) => !listEquals(w.path, run.ways.first.path));
+        return other
+            ? l10n.pathTrace_didNotComeBackEither
+            : l10n.pathTrace_didNotComeBack;
+      case PathTraceRunState.reached:
+        final a = run.answer!;
+        final parts = <String>[
+          if (run.way.outHops != null) l10n.pathTrace_thereAndBack,
+        ];
+        if (a.levels.length == a.hops.length + 1 && a.hops.isNotEmpty) {
+          var worst = 0;
+          for (var i = 1; i < a.levels.length; i++) {
+            if (a.levels[i] < a.levels[worst]) worst = i;
+          }
+          final you = l10n.pathTrace_you;
+          parts.add(l10n.pathTrace_weakestLink(
+            worst == 0 ? you : _stopName(a.hops[worst - 1], a.width),
+            worst == a.hops.length ? you : _stopName(a.hops[worst], a.width),
+          ));
+        }
+        if (a.late) parts.add(l10n.pathTrace_cameLate);
+        return parts.join(' ');
+    }
+  }
+
+  Widget _runBody(PathTraceRun run) {
+    final l10n = context.l10n;
+    final answer = run.answer;
+    final way = run.way;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (run.state == PathTraceRunState.trying)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 6),
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          PathTraceTimeline(
+            hops: answer?.hops ?? way.hops,
+            width: answer?.width ?? way.width,
+            levels: answer?.levels,
+            outHops: way.outHops,
+            nameOf: widget.nameOf,
+            spreadingFactor: widget.spreadingFactor,
+          ),
+          if (run.state != PathTraceRunState.trying)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: widget.onTraceAgain,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.pathTrace_again),
+                  ),
+                  TextButton(
+                    onPressed: widget.onChangeWay,
+                    child: Text(l10n.pathTrace_changeWay),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -339,6 +531,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
   }
 
   Widget _body() {
+    if (widget.run case final run?) return _runBody(run);
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final s = _s;

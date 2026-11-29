@@ -687,6 +687,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final before = adapter.framesSeen;
     adapter.expectedDiscoverTag = _connector?.pendingDiscoverTag;
     adapter.expectedTraceTag = _connector?.pendingTraceTag;
+    adapter.expectedTraceTags = _connector?.pendingTraceTags ?? const {};
     adapter.handleFrame(frame);
     if (adapter.framesSeen != before ||
         frame[0] == pushTraceData ||

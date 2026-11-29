@@ -5,6 +5,7 @@ import 'package:path_graph/path_graph.dart';
 
 import '../helpers/path_helper.dart';
 import '../models/contact.dart';
+import 'path_trace_run.dart';
 
 /// One repeater picked for a trace, and where the map shows it.
 class PathTraceStop {
@@ -78,6 +79,7 @@ class PathTraceSession extends ChangeNotifier {
   bool _ownWay = false;
   bool _backSameWay = true;
   PathTracePlan? _plan;
+  PathTracePlan? _nextBest;
   Contact? _noWayTo;
 
   /// The nodes tapped, in order. With Pathfinder's way in use there is
@@ -96,6 +98,37 @@ class PathTraceSession extends ChangeNotifier {
   /// out when the node is tapped and kept: what is shown is what is sent,
   /// also when Pathfinder learns more or stops in the meantime.
   PathTracePlan? get plan => _plan;
+
+  /// Each try of the trace this describes, in order (owner, 2026-11-29:
+  /// "Up to 3 tries; the third by Pathfinder's next way"): Pathfinder's
+  /// best way twice and then its next best when it has one, or the way
+  /// the user tapped three times.
+  List<PathTraceWay> get tries {
+    final plan = _plan;
+    if (plan != null) {
+      PathTraceWay way(PathTracePlan p) => PathTraceWay(
+        p.roundTrip,
+        p.width,
+        outHops: p.outHops.length,
+      );
+      final best = way(plan);
+      return [best, best, _nextBest == null ? best : way(_nextBest!)];
+    }
+    if (!_ownWay || _picked.isEmpty) return const [];
+    final out = ownPath;
+    // Back over the same repeaters, unless it is one repeater or the way
+    // tapped comes back already.
+    final turns =
+        _backSameWay &&
+        _picked.length > 1 &&
+        !PathHelper.isRoundTrip(out, stride: radioWidth);
+    final way = PathTraceWay(
+      turns ? PathHelper.roundTripPath(out, stride: radioWidth) : out,
+      radioWidth,
+      outHops: turns ? _picked.length : null,
+    );
+    return [way, way, way];
+  }
 
   /// The node just tapped that Pathfinder had no way to, which is why the
   /// taps are the way now. Null once the user has gone on from there.
@@ -118,6 +151,23 @@ class PathTraceSession extends ChangeNotifier {
     );
   }
 
+  /// Pathfinder's next best way out to [node], with the same way back as
+  /// [best], or null when it has no other.
+  PathTracePlan? _nextBestFor(Contact node, PathTracePlan best) {
+    final graph = graphOf();
+    if (graph == null) return null;
+    final hash = PathHelper.hopHex(
+      PathHelper.pubKeyPrefix(node.publicKey, stride: best.width),
+    );
+    for (final other in graph.findAlternativesToRepeater(hash, count: 2)) {
+      if (other.pathBytes.isNotEmpty &&
+          !listEquals(other.pathBytes, best.out)) {
+        return PathTracePlan(other.pathBytes, best.back, best.width);
+      }
+    }
+    return null;
+  }
+
   /// A node tapped on the map. Until the user chooses the way, it is
   /// where the trace goes, in place of the one before: by Pathfinder's
   /// way when it has one, else as the first of a way tapped by hand.
@@ -134,6 +184,7 @@ class PathTraceSession extends ChangeNotifier {
         ..clear()
         ..add(stop);
       _plan = _planFor(node);
+      _nextBest = _plan == null ? null : _nextBestFor(node, _plan!);
       if (_plan == null) {
         _ownWay = true;
         _noWayTo = pathfinderRuns ? node : null;
@@ -152,6 +203,7 @@ class PathTraceSession extends ChangeNotifier {
     if (_picked.isEmpty) {
       _ownWay = false;
       _plan = null;
+      _nextBest = null;
       _noWayTo = null;
     }
     notifyListeners();
@@ -163,6 +215,7 @@ class PathTraceSession extends ChangeNotifier {
     if (_ownWay) return;
     _ownWay = true;
     _plan = null;
+    _nextBest = null;
     _noWayTo = null;
     notifyListeners();
   }
@@ -178,6 +231,7 @@ class PathTraceSession extends ChangeNotifier {
       ..clear()
       ..add(to);
     _plan = plan;
+    _nextBest = _nextBestFor(to.contact, plan);
     _ownWay = false;
     _noWayTo = null;
     notifyListeners();
