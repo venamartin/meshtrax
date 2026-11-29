@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:file_selector/file_selector.dart';
@@ -19,6 +20,7 @@ import '../services/path_graph/graph_book.dart';
 import '../services/path_graph/path_graph_service.dart';
 import '../utils/contact_search.dart';
 import '../widgets/mention_composer.dart';
+import '../widgets/path_selection_dialog.dart';
 import '../widgets/pathfinder_help_dialog.dart';
 import '../widgets/pathfinder_mesh_banner.dart';
 import '../widgets/routing_dialog.dart';
@@ -481,6 +483,13 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
             subtitle: 'In the order Pathfinder ranks them'),
         const SizedBox(height: 8),
         _routeList(graph, _forwardRoutes(graph, target), back: false),
+        // A repeater, known as a contact or only as a hop: a trace needs its
+        // path and no more.
+        if (!throughDoorsteps &&
+            (contact == null || contact.type == advTypeRepeater)) ...[
+          const SizedBox(height: 8),
+          _repeaterTrace(graph, target.hash!, contact?.name),
+        ],
         if (throughDoorsteps) ...[
           const SizedBox(height: 8),
           _probeButtons(graph, contact, service.adapter),
@@ -1094,6 +1103,8 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
                 }),
               ],
               const Divider(),
+              _repeaterTrace(graph, hash, node?.name ?? known?.name),
+              const Divider(),
               _movingTile(graph, hash, () {
                 setSheetState(() {});
                 setState(() {});
@@ -1176,9 +1187,7 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
     final notes = [
       if (t.alsoHop) 'also seen as a repeater hop',
       if (contact == null)
-        'known only as a hop in other people\'s paths — no contact record, '
-            'so nothing to trace against; use Route & trace on the map once '
-            'it has adverted',
+        'known only as a hop in other people\'s paths — no contact record',
     ];
     return Card(
       child: Column(
@@ -1294,6 +1303,81 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       child: rows.isEmpty
           ? const Padding(padding: EdgeInsets.all(16), child: Text('nothing yet'))
           : Column(children: rows),
+    );
+  }
+
+  /// The Trace button for a repeater chosen in Pathfinder (owner,
+  /// 2026-11-29: "when a repeater is chosen, can we add a trace route
+  /// button for it. Then we use our own information to create the
+  /// route"). Out on Pathfinder's best route to the repeater itself and
+  /// back on its best route back from there, or the same way reversed
+  /// when none is known, as for a contact ([_probeButtons]). With no route
+  /// to it a trace cannot go, a trace being routed: the button then opens
+  /// the box for a path typed by hand.
+  Widget _repeaterTrace(PathGraph graph, String hash, String? name) {
+    final width = graph.hashWidthBytes;
+    final connector = context.read<MeshCoreConnector>();
+    final title = '${context.l10n.contacts_pathTrace} ${name ?? hash}';
+    final out = graph.findPathToRepeater(hash);
+    void open(Uint8List path) => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PathTraceMapScreen(
+              title: title,
+              path: path,
+              pathHashByteWidth: width,
+              pathContacts: connector.allContacts,
+            ),
+          ),
+        );
+    final Widget button;
+    final String note;
+    if (out is RouteResult) {
+      final back = graph.findReturnPathFromRepeater(hash);
+      final backBytes = back is RouteResult ? back.pathBytes : null;
+      button = OutlinedButton.icon(
+        onPressed: () => open(PathHelper.outAndBackPath(
+            out.pathBytes, backBytes,
+            stride: width)),
+        icon: const Icon(Icons.radar),
+        label: const Text('Trace'),
+      );
+      note = backBytes == null
+          ? "Trace goes out on Pathfinder's best route "
+              '${_fmtPath(out.pathBytes, width)} and back the same way '
+              'reversed. No way back from $hash is known yet, so the way '
+              'back is a guess.'
+          : "Trace goes out on Pathfinder's best route "
+              '${_fmtPath(out.pathBytes, width)} and back on its best '
+              'route back ${_fmtPath(backBytes, width)}.';
+    } else {
+      button = OutlinedButton.icon(
+        onPressed: () async {
+          final typed = await PathSelectionDialog.show(
+            context,
+            availableContacts: connector.allContacts,
+            initialPath: hash,
+            pathHashByteWidth: width,
+          );
+          if (typed == null || typed.isEmpty || !mounted) return;
+          open(typed);
+        },
+        icon: const Icon(Icons.edit_road),
+        label: const Text('Trace a path I type'),
+      );
+      note = 'Pathfinder has no route to $hash'
+          '${out is FloodResult ? " (${floodReasonText(out.reason)})" : ""}. '
+          'Type the whole way, out and back, and it is traced as typed.';
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        button,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(note, style: Theme.of(context).textTheme.bodySmall),
+        ),
+      ],
     );
   }
 
