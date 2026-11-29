@@ -4579,9 +4579,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pathTrace_back => 'Back';
 
   @override
-  String pathTrace_backIsGuess(String way) {
-    return '$way (the same way back: no way back is known yet)';
-  }
+  String get pathTrace_backIsGuess =>
+      'The same way back: no way back is known yet.';
 
   @override
   String get pathTrace_trace => 'Trace';

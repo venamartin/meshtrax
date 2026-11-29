@@ -82,8 +82,8 @@ void main() {
     expect(find.text('Pathfinder picked the way. Tap Trace to test it.'),
         findsOneWidget);
     expect(find.text('To'), findsOneWidget);
-    expect(find.text('Hill Repeater'), findsOneWidget);
-    expect(find.text('You › Hill Repeater'), findsOneWidget);
+    expect(find.text('Hill Repeater A277', findRichText: true), findsOneWidget);
+    expect(find.text('You › Hill Repeater A277', findRichText: true), findsOneWidget);
     expect(find.textContaining('no way back is known yet'), findsOneWidget,
         reason: 'the way back is the way out reversed, and it says so');
     await tester.tap(find.text('Trace'));
@@ -102,13 +102,15 @@ void main() {
     expect(find.text('Tap the next repeater, or tap Trace.'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    expect(find.text('Beef Ridge'), findsOneWidget);
+    expect(find.text('Beef Ridge BEEF', findRichText: true), findsOneWidget);
+    expect(find.text('Hill Repeater A277', findRichText: true), findsOneWidget,
+        reason: 'each repeater with its two-byte code');
     expect(find.text('Come back the same way'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
 
     await tester.tap(find.byTooltip('Remove').first);
     await tester.pump();
-    expect(find.text('Hill Repeater'), findsNothing);
+    expect(find.text('Hill Repeater A277', findRichText: true), findsNothing);
     expect(session.picked.single.contact, beef);
 
     await tester.tap(find.byType(Switch));
@@ -125,7 +127,7 @@ void main() {
         find.text('Pathfinder knows no way to Far Away yet. Tap the '
             'repeaters in order.'),
         findsOneWidget);
-    expect(find.text('Far Away'), findsOneWidget);
+    expect(find.text('Far Away C0DE', findRichText: true), findsOneWidget);
     await tester.tap(find.text('Let Pathfinder choose'));
     await tester.pump();
     expect(find.text('Pathfinder knows no way to Far Away yet.'),

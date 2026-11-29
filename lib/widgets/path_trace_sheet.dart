@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
 import '../services/path_trace_session.dart';
 
@@ -297,9 +298,48 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     );
   }
 
-  String _names(Iterable<String> codes, int width) => codes
-      .map((code) => widget.nameOf(code, width) ?? code)
-      .join(' › ');
+  /// A repeater as the sheet names it: its name, then its two-byte code in
+  /// a quieter hand (owner, 2026-11-29: "We do need to include the two
+  /// byte prefix"). The code alone when no contact has it.
+  InlineSpan _repeater(String? name, String code) {
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return TextSpan(
+      children: [
+        if (name != null) TextSpan(text: '$name '),
+        TextSpan(text: code.toUpperCase(), style: name == null ? null : quiet),
+      ],
+    );
+  }
+
+  /// The two-byte code of a picked repeater.
+  String _codeOf(PathTraceStop stop) => PathHelper.hopHex(
+    PathHelper.pubKeyPrefix(stop.contact.publicKey, stride: 2),
+  );
+
+  /// A way in names and codes: [before], the repeaters, [after].
+  InlineSpan _way(
+    Iterable<String> codes,
+    int width, {
+    String? before,
+    String? after,
+  }) {
+    final parts = <InlineSpan>[
+      if (before != null) TextSpan(text: before),
+      for (final code in codes) _repeater(widget.nameOf(code, width), code),
+      if (after != null) TextSpan(text: after),
+    ];
+    return TextSpan(
+      children: [
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) const TextSpan(text: ' › '),
+          parts[i],
+        ],
+      ],
+    );
+  }
 
   Widget _body() {
     final l10n = context.l10n;
@@ -319,18 +359,20 @@ class PathTraceSheetState extends State<PathTraceSheet> {
 
     final List<Widget> children;
     if (plan != null) {
-      final to = s.picked.single.contact.name;
-      final back = '${_names(plan.backHops, plan.width)}'
-          '${plan.backHops.isEmpty ? "" : " › "}$you';
+      final to = s.picked.single;
       children = [
-        _Row(label: l10n.pathTrace_to, text: to),
+        _Row(
+          label: l10n.pathTrace_to,
+          text: _repeater(to.contact.name, _codeOf(to)),
+        ),
         _Row(
           label: l10n.pathTrace_out,
-          text: '$you › ${_names(plan.outHops, plan.width)}',
+          text: _way(plan.outHops, plan.width, before: you),
         ),
         _Row(
           label: l10n.pathTrace_back,
-          text: plan.back == null ? l10n.pathTrace_backIsGuess(back) : back,
+          text: _way(plan.backHops, plan.width, after: you),
+          note: plan.back == null ? l10n.pathTrace_backIsGuess : null,
         ),
         const SizedBox(height: 8),
         trace,
@@ -362,7 +404,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         for (var i = 0; i < s.picked.length; i++)
           _Row(
             label: '${i + 1}',
-            text: s.picked[i].contact.name,
+            text: _repeater(s.picked[i].contact.name, _codeOf(s.picked[i])),
             trailing: IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 18),
@@ -427,10 +469,18 @@ class PathTraceSheetState extends State<PathTraceSheet> {
 /// sheet's From and To.
 class _Row extends StatelessWidget {
   final String label;
-  final String text;
+  final InlineSpan text;
+
+  /// A line under the text, in a quieter hand.
+  final String? note;
   final Widget? trailing;
 
-  const _Row({required this.label, required this.text, this.trailing});
+  const _Row({
+    required this.label,
+    required this.text,
+    this.note,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -452,11 +502,23 @@ class _Row extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              text,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  text,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                if (note != null)
+                  Text(
+                    note!,
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
             ),
           ),
           ?trailing,

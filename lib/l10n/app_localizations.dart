@@ -7753,8 +7753,8 @@ abstract class AppLocalizations {
   /// No description provided for @pathTrace_backIsGuess.
   ///
   /// In en, this message translates to:
-  /// **'{way} (the same way back: no way back is known yet)'**
-  String pathTrace_backIsGuess(String way);
+  /// **'The same way back: no way back is known yet.'**
+  String get pathTrace_backIsGuess;
 
   /// No description provided for @pathTrace_trace.
   ///
