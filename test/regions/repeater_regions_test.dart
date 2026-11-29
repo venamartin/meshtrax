@@ -8,7 +8,11 @@ import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/repeater_regions.dart';
 import 'package:meshtrax/screens/repeater_regions_screen.dart';
+import 'package:meshtrax/services/region_service.dart';
 import 'package:meshtrax/services/repeater_regions_controller.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Region {
   _Region(this.name, this.parent, {this.repeats = true});
@@ -332,6 +336,29 @@ void main() {
           _Region('sf', 'bayarea', repeats: false),
         ]);
       c = RepeaterRegionsController(repeater.call);
+    });
+
+    testWidgets('what it carries now goes to Nearby Repeaters', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      PrefsManager.reset();
+      await PrefsManager.initialize();
+      final nearby = RegionService();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<RegionService>.value(
+          value: nearby,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: RepeaterRegionsScreen(repeater: contact, controller: c),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(nearby.reportOf(contact.publicKeyHex)!.names, ['*', 'bayarea']);
+
+      await c.remove('bayarea');
+      await tester.pumpAndSettle();
+      expect(nearby.reportOf(contact.publicKeyHex)!.names, ['*']);
     });
 
     testWidgets('lists the regions flat, by name', (tester) async {

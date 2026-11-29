@@ -8832,6 +8832,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não repete nada: nem regiões nem mensagens sem região';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,32 @@ void main() {
       await pump(tester, Scaffold(body: NearbyRepeatersDialog(connector: radio)));
       expect(
         find.text('Regions: sf, and messages with no region'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an answer a new Discover would ask again for shows its age', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'nearby_repeater_regions': jsonEncode({
+          pubKeyToHex(_repeaterKey): {
+            'names': ['*'],
+            'at': DateTime.now()
+                .subtract(const Duration(hours: 3, minutes: 5))
+                .millisecondsSinceEpoch,
+          },
+        }),
+      });
+      PrefsManager.reset();
+      await PrefsManager.initialize();
+      await regions.load();
+      await pump(
+        tester,
+        Scaffold(body: NearbyRepeatersDialog(connector: radio)),
+      );
+      expect(
+        find.text('No regions; repeats messages with no region · 3h ago'),
         findsOneWidget,
       );
     });

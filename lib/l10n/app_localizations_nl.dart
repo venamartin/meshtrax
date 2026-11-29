@@ -8811,6 +8811,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Herhaalt niets: geen regio\'s en geen berichten zonder regio';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

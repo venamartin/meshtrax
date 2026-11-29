@@ -21,7 +21,7 @@ import 'region_service.dart';
 /// - a repeater not saved on the radio is skipped: asking one would make
 ///   the radio add a nameless contact for it;
 /// - each repeater answers 4 such questions every 3 minutes, from anyone,
-///   so a repeater is asked at most once a day;
+///   so a repeater is asked at most once an hour;
 /// - the radio tracks one pending request, so these go one after another.
 class NearbyRegionsAsker {
   NearbyRegionsAsker(this._connector, this._regions);
@@ -97,8 +97,16 @@ class NearbyRegionsAsker {
           frame.length >= 10 &&
           tag != null &&
           listEquals(frame.sublist(2, 6), tag)) {
-        // [code][reserved][tag x4][repeater clock x4][names]
-        done.complete(utf8.decode(frame.sublist(10), allowMalformed: true));
+        // [code][reserved][tag x4][repeater clock x4][names], then zeros:
+        // the reply is padded to its cipher block.
+        final names = frame.sublist(10);
+        final end = names.indexOf(0);
+        done.complete(
+          utf8.decode(
+            end < 0 ? names : names.sublist(0, end),
+            allowMalformed: true,
+          ),
+        );
       }
     });
     try {

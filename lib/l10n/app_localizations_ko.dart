@@ -8463,6 +8463,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nearbyRegions_nothing => '아무것도 반복 안 함: 지역도, 지역 없는 메시지도';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

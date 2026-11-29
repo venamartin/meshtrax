@@ -4181,6 +4181,8 @@
   "@nearbyRegions_only": {"placeholders": {"names": {"type": "String"}}},
   "nearbyRegions_noneButPlain": "No regions; repeats messages with no region",
   "nearbyRegions_nothing": "Repeats nothing: no regions, and not messages with no region",
+  "nearbyRegions_old": "{line} · {ago} ago",
+  "@nearbyRegions_old": {"placeholders": {"line": {"type": "String"}, "ago": {"type": "String"}}},
   "channelRegion_carriers": "{count, plural, =1{1 nearby repeater} other{{count} nearby repeaters}}",
   "@channelRegion_carriers": {"placeholders": {"count": {"type": "int"}}},
   "channelRegion_noCarrier": "No nearby repeater carries it",

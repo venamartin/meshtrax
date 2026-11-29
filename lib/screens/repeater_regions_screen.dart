@@ -103,6 +103,7 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
   void _onChange() {
     if (!mounted) return;
     setState(() {});
+    _report();
     final problem = _controller.problem;
     if (problem == null || _controller.busy) {
       _shownProblem = null;
@@ -121,6 +122,29 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
         ),
       }),
       backgroundColor: Colors.red,
+    );
+  }
+
+  /// What the repeater carries now is what Nearby Repeaters' question would
+  /// hear, so that list shows it straight away.
+  void _report() {
+    final c = _controller;
+    if (c.status != RepeaterRegionsStatus.ready ||
+        c.busy ||
+        c.problem == RepeaterRegionsProblem.noAnswer ||
+        c.regions.mayBeIncomplete) {
+      return;
+    }
+    final carries = [
+      if (c.regions.noRegionRepeats) RegionHelper.everywhere,
+      for (final r in c.regions.regions)
+        if (r.repeats) r.name,
+    ];
+    unawaited(
+      context.read<RegionService?>()?.saveReport(
+        widget.repeater.publicKeyHex,
+        carries,
+      ),
     );
   }
 

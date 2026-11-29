@@ -8296,6 +8296,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nearbyRegions_nothing => '什么都不转发:既无区域,也不转发无区域的消息';
 
   @override
+  String nearbyRegions_old(String line, String ago) {
+    return '$line · $ago ago';
+  }
+
+  @override
   String channelRegion_carriers(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

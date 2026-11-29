@@ -15,7 +15,7 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // After a Discover the user started, each repeater that answered and is
-// saved on the radio is asked for its regions, DIRECT, at most once a day.
+// saved on the radio is asked for its regions, DIRECT, at most once an hour.
 Uint8List _key(int seed) => Uint8List.fromList(List.generate(32, (i) => seed));
 
 Contact _repeater(int seed, {int pathLength = -1, int type = advTypeRepeater}) =>
@@ -69,9 +69,13 @@ class _Radio extends MeshCoreConnector {
       handleFrameForTest([respCodeSent, flood ? 1 : 0, ...tag, 0, 0, 0, 0]);
       final answer = answers[seed];
       if (answer != null && !flood) {
+        // The reply [tag x4][clock x4][names] is padded with zeros to its
+        // 16-byte cipher block.
+        final names = utf8.encode(answer);
         handleFrameForTest([
           pushCodeBinaryResponse, 0, ...tag, 1, 2, 3, 4, // clock
-          ...utf8.encode(answer),
+          ...names,
+          ...List.filled(-(8 + names.length) % 16, 0),
         ]);
       }
     });
@@ -115,12 +119,65 @@ void main() {
         reason: 'a route the radio has is used as it is');
   });
 
-  test('a repeater is asked at most once a day', () async {
+  // Field 2026-11-29: "* only, not messages with no region" for a repeater
+  // with no regions, and a space after the last name.
+  test("the reply's zero padding is not part of the names", () async {
+    final radio = _Radio([_repeater(1), _repeater(2)])
+      ..answers[1] = '*'
+      ..answers[2] = '*,wvi,vena';
+    await NearbyRegionsAsker(radio, regions).askAll([_key(1), _key(2)]);
+    expect(regions.reportOf(hex(1))!.names, ['*']);
+    expect(regions.reportOf(hex(2))!.names, ['*', 'wvi', 'vena']);
+    expect(regions.carriersOf('vena'), 1);
+    expect(regions.nearbyRefuseNoRegion, isFalse);
+  });
+
+  test('answers kept with the padding are cleaned up', () async {
+    final zeros = '\u0000' * 6;
+    SharedPreferences.setMockInitialValues({
+      'nearby_repeater_regions': jsonEncode({
+        hex(1): {
+          'names': ['*$zeros'],
+          'at': DateTime.now().millisecondsSinceEpoch,
+        },
+        hex(2): {
+          'names': ['*', 'wvi', 'vena$zeros'],
+          'at': DateTime.now().millisecondsSinceEpoch,
+        },
+      }),
+    });
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    await regions.load();
+    expect(regions.reportOf(hex(1))!.names, ['*']);
+    expect(regions.reportOf(hex(2))!.names, ['*', 'wvi', 'vena']);
+    expect(regions.heardFromRepeaters, {'wvi', 'vena'});
+  });
+
+  test('a repeater is asked at most once an hour', () async {
     final radio = _Radio([_repeater(1)])..answers[1] = 'sf';
     final asker = NearbyRegionsAsker(radio, regions);
     await asker.askAll([_key(1)]);
     await asker.askAll([_key(1)]);
     expect(radio.asked, [1]);
+
+    SharedPreferences.setMockInitialValues({
+      'nearby_repeater_regions': jsonEncode({
+        hex(1): {
+          'names': ['sf'],
+          'at': DateTime.now()
+              .subtract(const Duration(minutes: 61))
+              .millisecondsSinceEpoch,
+        },
+      }),
+    });
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    await regions.load();
+    radio.answers[1] = '*';
+    await asker.askAll([_key(1)]);
+    expect(radio.asked, [1, 1]);
+    expect(regions.reportOf(hex(1))!.names, ['*']);
   });
 
   test('a contact that is not a repeater is not asked', () async {
