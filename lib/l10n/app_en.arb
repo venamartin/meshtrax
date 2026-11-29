@@ -3011,7 +3011,7 @@
   "offlineMaps_moveToPhoneProgress": "Moving maps to this phone: {done} of {total}",
   "@offlineMaps_moveToPhoneProgress": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
   "offlineMaps_moveCopied": "The maps are copied. Close MeshTrax and open it again to finish moving them.",
-  "offlineMaps_moveWaiting": "The maps are copied. The move finishes the next time MeshTrax opens with no map download running.",
+  "offlineMaps_moveWaiting": "The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.",
   "offlineMaps_moveReopen": "Close MeshTrax and open it again to store maps on this phone.",
   "offlineMaps_moveNoRoom": "Not enough room to move the maps: {needed} needed, {free} free.",
   "@offlineMaps_moveNoRoom": {"placeholders": {"needed": {"type": "String"}, "free": {"type": "String"}}},

@@ -152,6 +152,18 @@ void main() {
       expect(later.onCard, isTrue);
     });
 
+    test('a download paused when the copy ends: told at once', () async {
+      phoneFiles();
+      final storage = await open(busy: true);
+      await storage.follow();
+      expect(storage.move?.stage, MapMoveStage.waiting);
+      expect(File('$card/maps/packs/ri@abc.pmtiles').existsSync(), isTrue);
+      final next = await open(busy: true);
+      expect(next.onCard, isFalse, reason: 'still waiting for it');
+      final done = await open();
+      expect(done.onCard, isTrue);
+    });
+
     test('not enough room on the card: nothing is copied', () async {
       phoneFiles();
       final storage = await open(free: 1000);

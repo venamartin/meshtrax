@@ -21,7 +21,7 @@ enum MapMoveStage {
   /// Copied: the next start uses the new place and deletes the old copy.
   copied,
 
-  /// Copied, but a map download was running at this start, so the move
+  /// Copied, but a map download is queued, running or paused, so the move
   /// finishes at a start with none.
   waiting,
 
@@ -89,6 +89,7 @@ class MapStorage extends ChangeNotifier {
   final Directory _documents;
   final File _stateFile;
   final Future<int?> Function(String path) _freeBytes;
+  final Future<bool> Function() _downloadsBusy;
   final _MapStorageState _state;
 
   /// MeshTrax's folder on the SD card, when a card is in.
@@ -120,6 +121,7 @@ class MapStorage extends ChangeNotifier {
     required this._documents,
     required this._stateFile,
     required this._freeBytes,
+    required this._downloadsBusy,
     required _MapStorageState state,
     required this.card,
     required this.at,
@@ -198,6 +200,7 @@ class MapStorage extends ChangeNotifier {
       documents: documents,
       stateFile: stateFile,
       freeBytes: freeBytes,
+      downloadsBusy: downloadsBusy,
       state: state,
       card: card,
       at: state.at,
@@ -338,11 +341,21 @@ class MapStorage extends ChangeNotifier {
       );
       _state.ready = want;
       _state.write(_stateFile);
+      // A download queued, running or paused holds the switch: say so now.
+      final busy = await _busy(_downloadsBusy);
       appLogger.info(
-        'Maps copied; the move finishes at the next start',
+        busy
+            ? 'Maps copied; the move finishes at a start with no map '
+                  'download queued, running or paused'
+            : 'Maps copied; the move finishes at the next start',
         tag: 'Maps',
       );
-      _setMove(MapMove(MapMoveStage.copied, toCard: toCard));
+      _setMove(
+        MapMove(
+          busy ? MapMoveStage.waiting : MapMoveStage.copied,
+          toCard: toCard,
+        ),
+      );
     } on MirrorCancelled {
       return;
     } on Object catch (e) {

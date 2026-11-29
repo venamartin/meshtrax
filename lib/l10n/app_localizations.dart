@@ -9883,7 +9883,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineMaps_moveWaiting.
   ///
   /// In en, this message translates to:
-  /// **'The maps are copied. The move finishes the next time MeshTrax opens with no map download running.'**
+  /// **'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.'**
   String get offlineMaps_moveWaiting;
 
   /// No description provided for @offlineMaps_moveReopen.
