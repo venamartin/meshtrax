@@ -483,75 +483,47 @@ void main() {
           greaterThan(tallyOnly(home().weight)));
     });
 
-    // Review of the audit's fix, 2026-11-28: for a contact, being heard by
-    // way of a repeater is the evidence of where they are, so there the
-    // newest sighting ages a level too. With proofs alone, a level they
-    // reported at home outranked the repeater they were just heard through.
-    test('a contact heard elsewhere: the level they reported at home is old',
-        () {
+    // A contact's doorstep levels age by the clock, as before 2026-11-28
+    // (three other clocks were tried for them and each failed review; see
+    // Candidate.withNewestProof). What these pin is what a sighting must
+    // NOT do to a level that is still fresh.
+    test('a level a contact reported a day ago counts for nothing', () {
       for (var i = 0; i < 40; i++) {
         graph.observeContactHears(bobPk, 'A277', snr: 10);
         nowMillis += 60 * 1000;
       }
       nowMillis += 24 * 60 * 60 * 1000;
-      for (var i = 0; i < 3; i++) {
-        graph.observeContactSender(bobPk, path([0xBE, 0xEF]), 2,
-            confirmed: true, messageId: 'elsewhere$i');
-        nowMillis += 60 * 1000;
-      }
-      final rows = {
-        for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c
-      };
-      expect(graph.doorstepConfidence(rows['BEEF']!),
-          greaterThan(graph.doorstepConfidence(rows['A277']!)));
-    });
-
-    // Review, 2026-11-29: the same must hold when the repeater they are now
-    // heard through was proven once long before, and a routed packet, which
-    // asks one repeater only, must age nothing.
-    test('a contact heard elsewhere by a flood, through a repeater proven '
-        'long before: the level reported at home is old all the same', () {
-      graph.reportSendResult(path([0xBE, 0xEF]), true, contactPubkey: bobPk);
-      nowMillis += 24 * 60 * 60 * 1000;
-      for (var i = 0; i < 40; i++) {
-        graph.observeContactHears(bobPk, 'A277', snr: 10);
-        nowMillis += 60 * 1000;
-      }
-      nowMillis += 24 * 60 * 60 * 1000;
-      for (var i = 0; i < 3; i++) {
-        graph.observeContactSender(bobPk, path([0xBE, 0xEF]), 2,
-            confirmed: true, messageId: 'far$i');
-        nowMillis += 60 * 1000;
-      }
-      final rows = {
-        for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c
-      };
-      expect(graph.doorstepConfidence(rows['BEEF']!),
-          greaterThan(graph.doorstepConfidence(rows['A277']!)));
-    });
-
-    test('a routed packet of theirs by another repeater ages no level', () {
-      for (var i = 0; i < 40; i++) {
-        graph.observeContactHears(bobPk, 'A277', snr: 10);
-        nowMillis += 60 * 1000;
-      }
-      nowMillis += 24 * 60 * 60 * 1000;
-      double home() => graph.doorstepConfidence(graph
+      final home = graph
           .ingressCandidates(bobPk)
-          .firstWhere((c) => c.repeaterHash == 'A277'));
-      final before = home();
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      expect(graph.doorstepConfidence(home),
+          closeTo(0.3 * tallyOnly(home.weight), 1e-3),
+          reason: 'only the tally share is left');
+    });
+
+    test('a routed packet of theirs by another repeater, or hearing them '
+        'with no repeater between us, takes nothing from a fresh level', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      Candidate row() => graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      final before = graph.doorstepConfidence(row());
+      expect(before, greaterThan(tallyOnly(row().weight)),
+          reason: 'the level is alive: there is something to take');
       graph.observeContactSender(bobPk, path([0xC0, 0xDE]), 2,
           confirmed: true, addressed: true);
-      expect(home(), closeTo(before, 1e-9));
-      // Nor does hearing them with no repeater between us.
+      expect(graph.doorstepConfidence(row()), closeTo(before, 1e-9));
       graph.observeContactSender(bobPk, Uint8List(0), 2, confirmed: true);
-      expect(home(), closeTo(before, 1e-9));
+      expect(graph.doorstepConfidence(row()), closeTo(before, 1e-9));
     });
 
     // Third review, 2026-11-29: with a clock moved by their floods, a flood
     // heard first by the very doorstep took its level from 99% to 30%.
-    test('a flood of theirs heard by the doorstep itself does not age its '
-        'level', () {
+    test('a flood of theirs heard by the doorstep itself takes nothing from '
+        'its fresh level', () {
       for (var i = 0; i < 40; i++) {
         graph.observeContactHears(bobPk, 'A277', snr: 10);
         nowMillis += 60 * 1000;

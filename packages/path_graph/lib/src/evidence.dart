@@ -102,8 +102,9 @@ class Candidate {
   final double? uplinkSnr;
   final double? downlinkSnr;
 
-  /// The newest proof ([provenAt]) among the same owner's doorsteps: the
-  /// clock a measured level ages by ([PathFinder.candidateConfidence]).
+  /// The newest proof ([provenAt]) among my own doorsteps: the clock a
+  /// measured level of one of them ages by
+  /// ([PathFinder.candidateConfidence]). Null on a contact's doorstep.
   /// A doorstep only heard does not move it: hearing a repeater says
   /// nothing of where the radio was proven (audit, 2026-11-28: one such
   /// packet took a measured doorstep from 54% to 21%). Null when none of

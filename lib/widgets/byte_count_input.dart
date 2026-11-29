@@ -196,7 +196,9 @@ class _FitLimitingFormatter extends TextInputFormatter {
     // user is cutting it down.
     if (!composed.isValid &&
         newValue.text.length <= oldValue.text.length) {
-      return newValue;
+      // Within the standard limit all the same: a text replaced by one no
+      // longer but of more bytes escaped both (fourth review).
+      return standard.formatEditUpdate(oldValue, newValue);
     }
     // A paste too long, or a word composed past the room and now ended:
     // as much as fits, cut from the end.
