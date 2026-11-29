@@ -13447,7 +13447,7 @@ abstract class AppLocalizations {
   /// No description provided for @poiKind_travelCenter.
   ///
   /// In en, this message translates to:
-  /// **'Travel center'**
+  /// **'Services'**
   String get poiKind_travelCenter;
 
   /// No description provided for @poiKind_museum.

@@ -7870,7 +7870,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get poiKind_restArea => 'Rest area';
 
   @override
-  String get poiKind_travelCenter => 'Travel center';
+  String get poiKind_travelCenter => 'Services';
 
   @override
   String get poiKind_museum => 'Museum';

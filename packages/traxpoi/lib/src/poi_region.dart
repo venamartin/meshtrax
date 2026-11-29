@@ -379,19 +379,26 @@ class PoiRegion {
     if (fts == null) return const [];
     final results = <SearchResult>[];
     for (final s in await db.streetCandidates(fts, 500).get()) {
+      // ZIP+4 "81427-1234" by its ZIP; a postcode "SW1A 2AA" by its
+      // words, or typed as one ("SW1A2AA").
+      final zip = s.zip == null
+          ? const <String>[]
+          : normalizeName(
+              s.zip!.split('-').first,
+              NameRules.addresses,
+            ).split(' ');
       final place = [
         if (s.city != null)
           ...normalizeName(s.city!, NameRules.addresses).split(' '),
-        // ZIP+4 "81427-1234" by its ZIP; a postcode "SW1A 2AA" by its words.
-        if (s.zip != null)
-          ...normalizeName(
-            s.zip!.split('-').first,
-            NameRules.addresses,
-          ).split(' '),
+        ...zip,
+        if (zip.length > 1) zip.join(),
       ];
       final match = addressMatch(rest, s.norm, place);
       if (match == 0) continue;
       for (final a in await db.addressesOn(s.id, number).get()) {
+        if (a.number.contains('-') && !numberInRange(a.number, number)) {
+          continue;
+        }
         final point = GeoPoint(a.lat, a.lon);
         final km = near?.kmTo(point);
         results.add(

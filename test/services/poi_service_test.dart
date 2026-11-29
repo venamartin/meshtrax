@@ -267,4 +267,25 @@ void main() {
       'newer',
     );
   });
+
+  test('a result names the state, the English county, Scotland or Wales, '
+      'and nothing for Ireland', () {
+    expect(
+      PoiService.areaPath('north-america/us/california/norcal'),
+      'north-america/us/california',
+    );
+    expect(
+      PoiService.areaPath('north-america/us/colorado'),
+      'north-america/us/colorado',
+    );
+    expect(
+      PoiService.areaPath('europe/united-kingdom/england/wiltshire'),
+      'europe/united-kingdom/england/wiltshire',
+    );
+    expect(
+      PoiService.areaPath('europe/united-kingdom/scotland'),
+      'europe/united-kingdom/scotland',
+    );
+    expect(PoiService.areaPath('europe/ireland-and-northern-ireland'), isNull);
+  });
 }
