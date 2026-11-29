@@ -22,6 +22,7 @@ import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
 import '../services/photo_store.dart';
+import '../widgets/connect_bar.dart';
 import '../widgets/photo_message_card.dart';
 import '../widgets/photo_receiving_strip.dart';
 import '../widgets/photo_report_dialog.dart';
@@ -86,12 +87,17 @@ class ChannelChatScreen extends StatefulWidget {
   /// chat says so instead.
   final bool gotIt;
 
+  /// The companion that has this channel, when the connected radio doesn't:
+  /// the chat is read only, with a way to add it here.
+  final String? onlyOn;
+
   const ChannelChatScreen({
     super.key,
     required this.channel,
     this.unreadCount,
     this.scrollToMessageId,
     this.gotIt = false,
+    this.onlyOn,
   });
 
   @override
@@ -1175,6 +1181,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               );
             },
           ),
+          if (widget.onlyOn == null)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -1331,7 +1338,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             Consumer<MeshCoreConnector>(
               key: const ValueKey('composer'),
               builder: (context, connector, _) =>
-                  _buildMessageComposer(connector),
+                  widget.onlyOn != null
+                      ? _buildOnlyOnBar(connector, widget.onlyOn!)
+                      : !connector.isConnected &&
+                            connector.state ==
+                                MeshCoreConnectionState.disconnected
+                      ? const ConnectToSendBar()
+                      : _buildMessageComposer(connector),
             ),
           ],
         ),
@@ -2838,6 +2851,47 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11 * textScale, color: textColor),
+    );
+  }
+
+  /// In place of the composer for another companion's channel: whose it is,
+  /// and adding it to this radio when it has a free slot.
+  Widget _buildOnlyOnBar(MeshCoreConnector connector, String companion) {
+    final l10n = context.l10n;
+    final free = connector.isConnected && connector.freeChannelSlot != null;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                connector.isConnected && !free
+                    ? l10n.channel_onlyOnNoSlot(companion)
+                    : l10n.channel_onlyOn(companion),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            if (free)
+              FilledButton.tonal(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final navigator = Navigator.of(context);
+                  final added = await connector.addOtherCompanionChannel(
+                    widget.channel,
+                  );
+                  if (!added) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.channel_addedToRadio)),
+                  );
+                  navigator.pop();
+                },
+                child: Text(l10n.channel_addToRadio),
+              ),
+          ],
+        ),
+      ),
     );
   }
 

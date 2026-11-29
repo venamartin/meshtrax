@@ -54,9 +54,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
           !_changedNavigation) {
         _changedNavigation = true;
         if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (context) => const ChatsScreen()),
-          );
+          final navigator = Navigator.of(context);
+          // Opened from the chats (no radio at launch): back to them.
+          if (navigator.canPop()) {
+            navigator.pop();
+          } else {
+            navigator.pushReplacement(
+              MaterialPageRoute(builder: (context) => const ChatsScreen()),
+            );
+          }
         }
       }
     };

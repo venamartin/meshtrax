@@ -83,6 +83,7 @@ void main() {
       'path_graph_enabled',
       'muted_channels',
       'incremental_contact_sync',
+      'merge_companion_channels',
     });
   });
 

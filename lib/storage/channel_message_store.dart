@@ -679,7 +679,7 @@ class ChannelMessageStore {
         );
     // Read here is read in the merged view too, so turning it on never
     // brings back what was read.
-    await _markMergedRead(idKey);
+    await markMergedRead(idKey);
   }
 
   /// First-use initialization: pre-existing history never floods unread.
@@ -706,7 +706,7 @@ class ChannelMessageStore {
           ),
           mode: InsertMode.insertOrIgnore,
         );
-    await _markMergedRead(idKey, onlyIfAbsent: true);
+    await markMergedRead(idKey, onlyIfAbsent: true);
   }
 
   /// Arrival stamp of the newest message held for a channel, or 0.
@@ -1315,7 +1315,7 @@ class ChannelMessageStore {
 
   /// Raises the merged read mark of [idKey] to its newest arrival on any
   /// companion.
-  Future<void> _markMergedRead(String idKey, {bool onlyIfAbsent = false}) async {
+  Future<void> markMergedRead(String idKey, {bool onlyIfAbsent = false}) async {
     final newest = await _db
         .customSelect(
           'SELECT MAX(received_at_us) AS n, MAX(timestamp_ms) AS t '

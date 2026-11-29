@@ -8740,4 +8740,52 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => '다시 보지 않기';
+
+  @override
+  String channel_onlyOn(String companion) {
+    return 'On $companion only';
+  }
+
+  @override
+  String channel_onlyOnNoSlot(String companion) {
+    return 'On $companion only. This radio has no free channel slot.';
+  }
+
+  @override
+  String get channel_addToRadio => 'Add to this radio';
+
+  @override
+  String get channel_addedToRadio => 'Added to this radio';
+
+  @override
+  String get settings_mergeCompanions => 'Show companions\' channels as one';
+
+  @override
+  String get settings_mergeCompanionsHint =>
+      'A channel shows the messages of every companion this phone has used, each once. Clearing or deleting applies to all of them.';
+
+  @override
+  String connectBar_connect(String name) {
+    return 'Connect $name';
+  }
+
+  @override
+  String get connectBar_connecting => 'Connecting…';
+
+  @override
+  String connectBar_connectingTo(String name) {
+    return 'Connecting to $name…';
+  }
+
+  @override
+  String get connectBar_notConnected => 'Not connected';
+
+  @override
+  String get connectBar_otherRadio => 'Connect another radio';
+
+  @override
+  String get connectBar_connectToSend => 'Connect a radio to send';
+
+  @override
+  String get connectBar_connectShort => 'Connect';
 }

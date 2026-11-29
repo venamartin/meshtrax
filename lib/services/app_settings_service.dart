@@ -295,6 +295,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(autoConnectLastDevice: value));
   }
 
+  Future<void> setMergeCompanionChannels(bool value) async {
+    await updateSettings(_settings.copyWith(mergeCompanionChannels: value));
+  }
+
   Future<void> setIncrementalContactSync(bool value) async {
     await updateSettings(_settings.copyWith(incrementalContactSync: value));
   }

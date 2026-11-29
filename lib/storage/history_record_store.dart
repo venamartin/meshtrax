@@ -54,6 +54,26 @@ class HistoryRecordStore {
     }
   }
 
+  /// The full key of the companion connected last, or null when none was.
+  Future<String?> lastCompanionKey() async {
+    try {
+      final row = await (_db.select(_db.companionRows)
+            ..orderBy([(r) => OrderingTerm.desc(r.lastConnectedUs)])
+            ..limit(1))
+          .getSingleOrNull();
+      return row?.publicKeyHex;
+    } catch (e) {
+      appLogger.warn('Could not read the last companion: $e');
+      return null;
+    }
+  }
+
+  /// Every companion's node name, by scope, as each last connected.
+  Future<Map<String, String>> companionNames() async {
+    final rows = await _db.select(_db.companionRows).get();
+    return {for (final r in rows) r.scope: r.nodeName};
+  }
+
   static String scopeOf(String publicKeyHex) => publicKeyHex.length > 10
       ? publicKeyHex.substring(0, 10)
       : publicKeyHex;
