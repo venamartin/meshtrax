@@ -4929,6 +4929,40 @@ class AppLocalizationsBg extends AppLocalizations {
   String get channelLoad_hour => '1 hour';
 
   @override
+  String get channelLoad_light => 'Light';
+
+  @override
+  String get channelLoad_moderate => 'Moderate';
+
+  @override
+  String get channelLoad_heavy => 'Heavy';
+
+  @override
+  String get channelLoad_jammed => 'Jammed';
+
+  @override
+  String get channelLoad_help => 'What channel load means';
+
+  @override
+  String get channelLoad_helpTitle => 'Channel load';
+
+  @override
+  String get channelLoad_helpBusy =>
+      'Busy is how much of the time this radio hears the channel in use.';
+
+  @override
+  String get channelLoad_helpLimit =>
+      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+
+  @override
+  String get channelLoad_helpErrors =>
+      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+
+  @override
+  String get channelLoad_helpHere =>
+      'This is what your radio hears. A repeater on a hill hears more and may be busier.';
+
+  @override
   String get snrIndicator_lastSeen => 'Последно видян';
 
   @override

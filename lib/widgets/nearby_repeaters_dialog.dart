@@ -109,9 +109,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Only rows that were there to be asked can have not answered.
-        _status(context, answered.length,
-            others.where(connector.wasAskedByLatestDiscover).length),
+        _status(context, answered.length),
         ..._channelLoad(context, small),
         const SizedBox(height: 12),
         Row(
@@ -195,29 +193,58 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
           : l10n.channelLoad_minutes(
               full ? window.inMinutes : (f.covered.inSeconds / 60).round(),
             );
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              l10n.channelLoad_figure(busy, (f.errors * 100).round()),
-              style: TextStyle(
-                color: busy >= 40
-                    ? Colors.red
-                    : busy >= 25
-                        ? Colors.orange
-                        : null,
-              ),
+      final (word, color) = busy >= _jammedAt
+          ? (l10n.channelLoad_jammed, Colors.red)
+          : busy >= _heavyAt
+              ? (l10n.channelLoad_heavy, Colors.orange)
+              : busy >= 10
+                  ? (l10n.channelLoad_moderate, null)
+                  : (l10n.channelLoad_light, null);
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    word,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Text(label, style: small),
+              ],
             ),
-          ),
-          Text(label, style: small),
-        ],
+            const SizedBox(height: 4),
+            _loadBar(busy, color ?? Colors.green),
+            const SizedBox(height: 2),
+            Text(
+              l10n.channelLoad_figure(busy, (f.errors * 100).round()),
+              style: small,
+            ),
+          ],
+        ),
       );
     }
 
     return [
       const Divider(height: 24),
-      Text(l10n.channelLoad_title, style: small),
-      const SizedBox(height: 2),
+      Row(
+        children: [
+          Expanded(child: Text(l10n.channelLoad_title, style: small)),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            icon: const Icon(Icons.info_outline),
+            tooltip: l10n.channelLoad_help,
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const _ChannelLoadHelp(),
+            ),
+          ),
+        ],
+      ),
       if (hour == null) Text(l10n.channelLoad_measuring),
       if (now != null) line(now, short),
       if (hour != null && (now == null || hour.covered > now.covered))
@@ -225,7 +252,47 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
     ];
   }
 
-  Widget _status(BuildContext context, int answered, int others) {
+  /// Where the mesh slows down and where it loses messages, in % busy
+  /// (Meshtastic's marks for the same measure).
+  static const _heavyAt = 25;
+  static const _jammedAt = 40;
+
+  /// The bar ends at [_barEnd]% busy, not 100: a channel radios share
+  /// without taking turns is full long before that.
+  static const _barEnd = 50;
+
+  static Widget _loadBar(int busy, Color color) {
+    Widget zone(int width, Color c) => Expanded(
+          flex: width,
+          child: ColoredBox(color: c.withValues(alpha: 0.25)),
+        );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        height: 8,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                zone(_heavyAt, Colors.green),
+                zone(_jammedAt - _heavyAt, Colors.orange),
+                zone(_barEnd - _jammedAt, Colors.red),
+              ],
+            ),
+            FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: (busy / _barEnd).clamp(0.0, 1.0),
+              child: ColoredBox(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _status(BuildContext context, int answered) {
     final startedAt = connector.discoverStartedAt;
     final plural = answered == 1 ? 'repeater' : 'repeaters';
     if (connector.isDiscovering && startedAt != null) {
@@ -253,17 +320,13 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       );
     }
     final ago = formatAgo(startedAt);
-    final whose = connector.lastDiscoverAutomatic
-        ? 'the Discover Pathfinder sent'
-        : 'your Discover';
     if (answered == 0) {
       return Text(
-        'No repeater answered $whose ($ago ago). Repeaters answer at '
-        'most 4 times every 2 minutes, so try again shortly.',
+        'No repeater answered ($ago ago). Repeaters answer at most 4 times '
+        'every 2 minutes, so try again shortly.',
       );
     }
-    final heard = others == 0 ? '' : ' · $others didn\'t answer';
-    return Text('$answered $plural answered $whose ($ago ago)$heard');
+    return Text('$answered $plural answered ($ago ago)');
   }
 
   Widget _row(
@@ -604,6 +667,63 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ChannelLoadHelp extends StatelessWidget {
+  const _ChannelLoadHelp();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      namesRoute: true,
+                      header: true,
+                      child: Text(
+                        l10n.channelLoad_helpTitle,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: l10n.common_close,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                child: Text(
+                  [
+                    l10n.channelLoad_helpBusy,
+                    l10n.channelLoad_helpLimit,
+                    l10n.channelLoad_helpErrors,
+                    l10n.channelLoad_helpHere,
+                  ].join('\n\n'),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

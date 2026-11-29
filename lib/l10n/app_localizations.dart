@@ -8272,6 +8272,66 @@ abstract class AppLocalizations {
   /// **'1 hour'**
   String get channelLoad_hour;
 
+  /// No description provided for @channelLoad_light.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get channelLoad_light;
+
+  /// No description provided for @channelLoad_moderate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get channelLoad_moderate;
+
+  /// No description provided for @channelLoad_heavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Heavy'**
+  String get channelLoad_heavy;
+
+  /// No description provided for @channelLoad_jammed.
+  ///
+  /// In en, this message translates to:
+  /// **'Jammed'**
+  String get channelLoad_jammed;
+
+  /// No description provided for @channelLoad_help.
+  ///
+  /// In en, this message translates to:
+  /// **'What channel load means'**
+  String get channelLoad_help;
+
+  /// No description provided for @channelLoad_helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel load'**
+  String get channelLoad_helpTitle;
+
+  /// No description provided for @channelLoad_helpBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy is how much of the time this radio hears the channel in use.'**
+  String get channelLoad_helpBusy;
+
+  /// No description provided for @channelLoad_helpLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.'**
+  String get channelLoad_helpLimit;
+
+  /// No description provided for @channelLoad_helpErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.'**
+  String get channelLoad_helpErrors;
+
+  /// No description provided for @channelLoad_helpHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This is what your radio hears. A repeater on a hill hears more and may be busier.'**
+  String get channelLoad_helpHere;
+
   /// No description provided for @snrIndicator_lastSeen.
   ///
   /// In en, this message translates to:

@@ -1256,10 +1256,6 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// [DirectRepeater.answeredScan] equals it answered the latest one.
   int get discoverScan => _discoverScan;
 
-  /// Whether [r] was on the nearby list when the latest Discover went out:
-  /// only those rows can have "not answered" it.
-  bool wasAskedByLatestDiscover(DirectRepeater r) => _discoverAsked.contains(r);
-  Set<DirectRepeater> _discoverAsked = Set.identity();
   DateTime? get discoverStartedAt => _discoverStartedAt;
 
   /// How long a Discover listens for answers.
@@ -7213,11 +7209,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
     final rand = math.Random();
     final tag = rand.nextInt(0xFFFFFFFF);
-    final previousScan = (_discoverScan, _discoverStartedAt, _discoverAsked);
+    final previousScan = (_discoverScan, _discoverStartedAt);
     _pendingDiscoverTag = tag;
     _lastDiscoverAutomatic = automatic;
     _discoverScan++;
-    _discoverAsked = Set.identity()..addAll(_directRepeaters);
     _discoverStartedAt = DateTime.now();
     _isDiscovering = true;
     notifyListeners();
@@ -7253,7 +7248,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _pendingDiscoverTag = null;
       _discoverScan = previousScan.$1;
       _discoverStartedAt = previousScan.$2;
-      _discoverAsked = previousScan.$3;
       notifyListeners();
     }
   }

@@ -19,17 +19,14 @@ class _Connector extends MeshCoreConnector {
     this.rows, {
     this.scan = 0,
     this.startedAt,
-    Set<DirectRepeater>? asked,
     this.book = const [],
     this.selfLat,
     this.selfLon,
-  }) : asked = asked ?? rows.toSet();
+  });
 
   final List<DirectRepeater> rows;
   final int scan;
   final DateTime? startedAt;
-  // Rows on the list when the latest Discover went out (all, by default).
-  final Set<DirectRepeater> asked;
   final List<Contact> book;
   final double? selfLat;
   final double? selfLon;
@@ -38,9 +35,6 @@ class _Connector extends MeshCoreConnector {
   double? get selfLatitude => selfLat;
   @override
   double? get selfLongitude => selfLon;
-
-  @override
-  bool wasAskedByLatestDiscover(DirectRepeater r) => asked.contains(r);
 
   @override
   List<DirectRepeater> get directRepeaters => rows;
@@ -119,10 +113,7 @@ void main() {
     );
     await _open(tester, c);
 
-    expect(
-      find.text("1 repeater answered your Discover (1m ago) · 2 didn't answer"),
-      findsOneWidget,
-    );
+    expect(find.text('1 repeater answered (1m ago)'), findsOneWidget);
     final verified = tester.widgetList<Icon>(find.byIcon(Icons.verified));
     // The latest answer's row and the legend are green; the earlier
     // answer and its legend entry are grey.
@@ -137,25 +128,6 @@ void main() {
         .toList();
     expect(names.first, 'R${0x30}');
 
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('a row first heard after the Discover is not counted as silent',
-      (tester) async {
-    final answered = _repeater(0x30, 2.0, up: 6.5, scan: 2);
-    final silent = _repeater(0x10, 9.0);
-    final later = _repeater(0x50, 4.0);
-    final c = _Connector(
-      [answered, silent, later],
-      scan: 2,
-      startedAt: DateTime.now().subtract(const Duration(minutes: 1)),
-      asked: {answered, silent},
-    );
-    await _open(tester, c);
-    expect(
-      find.text("1 repeater answered your Discover (1m ago) · 1 didn't answer"),
-      findsOneWidget,
-    );
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -371,22 +343,52 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('5 minutes and the hour, each with its own figure; a busy '
-        'channel is coloured', (tester) async {
+    // 54 minutes of [quiet] seconds heard in each, then 6 of [busy].
+    _Connector loaded({int quiet = 3, required int busy}) {
       final c = _Connector([]);
-      // 54 quiet minutes (3 s of each), then 6 busy ones (18 s of each).
       var rx = 0;
       for (var m = 60; m >= 0; m--) {
         c.channelLoad.add(reading(m * 60 + 5, rx: rx));
-        rx += m > 6 ? 3 : 18;
+        rx += m > 6 ? quiet : busy;
       }
-      await _open(tester, c);
-      final now = tester.widget<Text>(find.text('30% busy · 0% errors'));
-      expect(now.style?.color, Colors.orange);
+      return c;
+    }
+
+    testWidgets('5 minutes and the hour, each with its own figure and a '
+        'traffic word; a heavy channel is coloured', (tester) async {
+      await _open(tester, loaded(busy: 18));
+      expect(find.text('30% busy · 0% errors'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Heavy')).style?.color,
+          Colors.orange);
       expect(find.text('5 min'), findsOneWidget);
-      final hour = tester.widget<Text>(find.text('8% busy · 0% errors'));
-      expect(hour.style?.color, isNull);
+      expect(find.text('8% busy · 0% errors'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Light')).style?.color, isNull);
       expect(find.text('1 hour'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('from 40% busy the channel is jammed, in red; from 10% it is '
+        'moderate', (tester) async {
+      await _open(tester, loaded(quiet: 6, busy: 27));
+      expect(find.text('45% busy · 0% errors'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Jammed')).style?.color, Colors.red);
+      expect(find.text('14% busy · 0% errors'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Moderate')).style?.color, isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the info button explains the figures and closes with its X', (
+      tester,
+    ) async {
+      await _open(tester, loaded(busy: 18));
+      await tester.tap(find.byTooltip('What channel load means'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.textContaining('Over 40% many messages are lost'),
+          findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.textContaining('Over 40%'), findsNothing);
+      expect(find.text('Channel load at this radio'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });
