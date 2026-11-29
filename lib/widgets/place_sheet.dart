@@ -59,7 +59,13 @@ class PlaceSheet extends StatelessWidget {
 
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      // Clear of Android's navigation bar: the sheet runs behind it.
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
