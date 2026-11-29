@@ -60,8 +60,9 @@ class ByteCountedTextField extends StatelessWidget {
       counterBuilder;
 
   /// When given, the limit on what may be typed in place of [maxBytes]:
-  /// an edit that makes the text longer is taken only while the new text
-  /// fits. For a text whose room is not a count of its typed bytes (a
+  /// an edit that makes the text longer is taken while the new text fits,
+  /// and a paste is cut to what does. A text already past it (the way of
+  /// sending changed with it typed) has the [maxBytes] limit. For a text whose room is not a count of its typed bytes (a
   /// MeshTrax DM's is of its packed bytes; field, 2026-11-28: "said 39
   /// left but would not let me type anymore").
   final bool Function(String text)? fits;
@@ -114,7 +115,13 @@ class ByteCountedTextField extends StatelessWidget {
               inputFormatters: [
                 ...extraFormatters,
                 if (fits != null)
-                  _FitLimitingFormatter(fits!)
+                  _FitLimitingFormatter(
+                    fits!,
+                    Utf8LengthLimitingTextInputFormatter(
+                      maxBytes,
+                      encoder: encoder,
+                    ),
+                  )
                 else
                   Utf8LengthLimitingTextInputFormatter(
                     maxBytes,
@@ -157,18 +164,57 @@ class ByteCountedTextField extends StatelessWidget {
   }
 }
 
-/// Takes an edit that shortens the text, or one whose result still fits.
+/// Limits the text to what [fits], the way [Utf8LengthLimitingTextInputFormatter]
+/// limits it to a count of bytes, which is [standard] here.
 class _FitLimitingFormatter extends TextInputFormatter {
-  _FitLimitingFormatter(this.fits);
+  _FitLimitingFormatter(this.fits, this.standard);
 
   final bool Function(String text) fits;
+  final TextInputFormatter standard;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
-  ) =>
-      newValue.text.length <= oldValue.text.length || fits(newValue.text)
-          ? newValue
-          : oldValue;
+  ) {
+    if (newValue.text.length <= oldValue.text.length ||
+        fits(newValue.text)) {
+      return newValue;
+    }
+    // The word being composed is left alone and cut once it ends: a text
+    // rewritten under an Android keyboard's composing region flashes,
+    // doubles or throws the cursor (#115).
+    if (newValue.composing.isValid) return newValue;
+    // The text was already too long for this way of sending (the way
+    // changed with it typed): it goes as a standard message, so that is
+    // its limit. Refusing every further letter froze the box. Not when
+    // it was only the word just composed that took it past: that is cut.
+    if (!oldValue.composing.isValid && !fits(oldValue.text)) {
+      return standard.formatEditUpdate(oldValue, newValue);
+    }
+    // A paste too long: as much of it as fits, cut from the end.
+    final runes = newValue.text.runes.toList();
+    bool fitsFirst(int count) =>
+        fits(String.fromCharCodes(runes.take(count)));
+    var low = 0, high = runes.length;
+    while (low < high) {
+      final mid = (low + high + 1) ~/ 2;
+      if (fitsFirst(mid)) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    // Packing is not strictly steady: step down to one that surely fits.
+    while (low > 0 && !fitsFirst(low)) {
+      low--;
+    }
+    final cut = String.fromCharCodes(runes.take(low));
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(
+        offset: newValue.selection.extentOffset.clamp(0, cut.length),
+      ),
+    );
+  }
 }

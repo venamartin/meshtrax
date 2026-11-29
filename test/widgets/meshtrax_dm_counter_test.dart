@@ -158,14 +158,75 @@ void main() {
     expect(utf8.encode(long).length, greaterThan(40));
     expect(find.text('${room - packed(long)} left'), findsOneWidget);
 
-    // Nothing Smaz can shrink, longer than the room: not taken.
+    // Nothing Smaz can shrink, longer than the room: cut to what fits, as
+    // the standard box cuts a paste (first audit: it was all or nothing).
     final tooLong = long + List.generate(120, (i) => 'Q7#Z'[i % 4]).join();
     await tester.enterText(find.byType(TextField), tooLong);
     await tester.pump();
-    expect(box.text, long, reason: 'the text stays as it was');
+    expect(box.text, startsWith(long));
+    expect(box.text.length, lessThan(tooLong.length));
+    expect(packed(box.text), lessThanOrEqualTo(room));
+    expect(packed(tooLong.substring(0, box.text.length + 1)),
+        greaterThan(room),
+        reason: 'not one letter more would fit');
     // Shortening is always taken.
     await tester.enterText(find.byType(TextField), 'short');
     expect(box.text, 'short');
+  });
+
+  // First audit, 2026-11-28: the limiter put the old text back under the
+  // word a keyboard was composing, the bug of #115 again.
+  testWidgets('the word being composed is left alone, and cut once it ends',
+      (tester) async {
+    box = TextEditingController();
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 40,
+          controller: box,
+          fits: (text) => text.length <= 10,
+        ),
+      ),
+    ));
+    await tester.enterText(find.byType(TextField), '123456789');
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789abc',
+      selection: TextSelection.collapsed(offset: 12),
+      composing: TextRange(start: 9, end: 12),
+    ));
+    await tester.pump();
+    expect(box.text, '123456789abc');
+    expect(box.value.composing, const TextRange(start: 9, end: 12));
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+      text: '123456789abcd',
+      selection: TextSelection.collapsed(offset: 13),
+    ));
+    await tester.pump();
+    expect(box.text, '1234567890'.replaceRange(9, 10, 'a'));
+  });
+
+  // Second audit: a text longer than a MeshTrax DM holds, typed while the
+  // contact was on Standard, and the way changed back: every letter was
+  // refused, though it goes as a standard message with room left.
+  testWidgets('a text already past the room has the standard limit',
+      (tester) async {
+    box = TextEditingController(text: '123456789012345');
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 20,
+          controller: box,
+          fits: (text) => text.length <= 10,
+        ),
+      ),
+    ));
+    await tester.enterText(find.byType(TextField), '1234567890123456');
+    expect(box.text, '1234567890123456', reason: 'still typing');
+    await tester.enterText(
+        find.byType(TextField), '1234567890123456789012345');
+    expect(box.text, '12345678901234567890', reason: 'the standard limit');
   });
 
   testWidgets('without the builder the field is as it was', (tester) async {
