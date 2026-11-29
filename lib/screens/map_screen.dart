@@ -7,10 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshtrax/helpers/guessed_location_helper.dart';
-import 'package:meshtrax/screens/path_trace_map.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:path_graph/path_graph.dart'
-    show PathGraph, RouteResult, FloodResult;
+    show PathGraph, RouteResult;
 import 'package:meshtrax/widgets/app_bar.dart';
 import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/my_location_button.dart';
@@ -199,6 +198,7 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusPoint(:final position) ||
     MapFocusRoute(:final position) => position,
     MapFocusMember(:final place) => place,
+    MapFocusTrace() => null,
     null => widget.pickAround,
   };
 
@@ -458,7 +458,7 @@ class _MapScreenState extends State<MapScreen> {
       position,
       label: label,
     ),
-    MapFocusMember() => null,
+    MapFocusMember() || MapFocusTrace() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -468,6 +468,13 @@ class _MapScreenState extends State<MapScreen> {
     if (_isMapTab) _viewState.mapWentToGps = true;
     if (_los != null) _closeLos();
     if (_trace != null) _closeTrace();
+    if (focus case MapFocusTrace(:final way)) {
+      // The pin and what the map follows stay as they are.
+      _startPath();
+      _sendTrace([way, way, way]);
+      _fitTrace();
+      return;
+    }
     setState(() {
       _pin = _pinOf(focus);
       _followMe = false;
@@ -519,6 +526,8 @@ class _MapScreenState extends State<MapScreen> {
           _followedAt = place;
         });
         unawaited(_moveTo(place, _focusZoom));
+      case MapFocusTrace():
+        break; // shown above
     }
   }
 
@@ -2433,12 +2442,7 @@ class _MapScreenState extends State<MapScreen> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.pop(dialogContext);
-                      _routeAndTrace(
-                        context,
-                        contact,
-                        contact,
-                        guesses: {contact.publicKeyHex: ?guessedPosition},
-                      );
+                      _traceTo(contact, guessed: guessedPosition);
                     },
                   ),
               ],
@@ -4960,69 +4964,45 @@ class _MapScreenState extends State<MapScreen> {
     _trace?.tap(contact, guessed: position);
   }
 
-  /// Asks the path graph for a route from me through the first tapped
-  /// repeater to the second, and for its best route from there back to
-  /// me, then traces out and back. With no route back known it returns
-  /// the same way. The trace runs at the graph's own hash width (a trace
-  /// carries its width in its flags, so the radio's path hash size does
-  /// not matter), and its result is filed at that width.
-  Future<void> _routeAndTrace(
-    BuildContext context,
-    Contact a,
-    Contact b, {
-    required Map<String, LatLng> guesses,
-  }) async {
-    final connector = context.read<MeshCoreConnector>();
-    final graph = context.read<PathGraphService>().graph;
-    final l10n = context.l10n;
-    if (graph == null) return;
-    final width = graph.hashWidthBytes;
-    // One trace at a time: this one answers on a screen of its own.
-    if (_traceRun != null) _changeTraceWay();
+  /// The trace sheet with [contact] as where the trace goes, and the trace
+  /// sent when Pathfinder has a way to it: "Pathfinder trace" on a node's
+  /// card.
+  void _traceTo(Contact contact, {LatLng? guessed}) {
+    if (_trace != null) _closeTrace();
+    _startPath();
+    _trace!.tap(contact, guessed: guessed);
+    if (_trace!.ready) _runTrace();
+  }
 
-    final result = graph.findRouteVia(
-      _graphHash(graph, a),
-      _graphHash(graph, b),
-    );
-    if (result is! RouteResult) {
-      final reason = result is FloodResult
-          ? floodReasonText(result.reason)
-          : l10n.chat_direct;
-      showDismissibleSnackBar(
-        context,
-        content: Text('${l10n.map_routeAndTrace}: $reason'),
-      );
-      return;
-    }
-
-    final back = graph.findReturnPathFromRepeater(_graphHash(graph, b));
-    final roundTrip = PathHelper.outAndBackPath(
-      result.pathBytes,
-      back is RouteResult ? back.pathBytes : null,
-      stride: width,
-    );
-    if (back is! RouteResult) {
-      showDismissibleSnackBar(
-        context,
-        content: Text(l10n.map_routeBackMirrored),
-      );
-    }
-
-    if (!context.mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PathTraceMapScreen(
-          title: a.publicKeyHex == b.publicKeyHex
-              ? '${l10n.map_routeAndTrace} → ${b.name}'
-              : '${l10n.map_routeAndTrace} ${a.name} → ${b.name}',
-          path: roundTrip,
-          pathHashByteWidth: width,
-          pathContacts: connector.allContacts,
-          guessedPositions: guesses,
+  /// Moves the map to show the way of the trace that is out, when its
+  /// repeaters have places.
+  void _fitTrace() {
+    // After the sheet is laid out: the way is shown clear of it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _traceRun == null) return;
+      final connector = _connector;
+      final me =
+          connector.hasValidLocation(
+            connector.selfLatitude,
+            connector.selfLongitude,
+          )
+          ? LatLng(connector.selfLatitude!, connector.selfLongitude!)
+          : null;
+      final points = [
+        for (final overlay in _traceOverlays(me))
+          if (overlay is MapLine) ...overlay.points,
+      ];
+      if (points.length < 2) return;
+      _mapController.fitPoints(
+        points,
+        padding: EdgeInsets.fromLTRB(
+          48,
+          48,
+          48 + MapControls.width,
+          48 + _losCovered.value,
         ),
-      ),
-    );
+      );
+    });
   }
 
   String _graphHash(PathGraph graph, Contact c) => PathHelper.hopHex(
@@ -5147,7 +5127,7 @@ class _MapScreenState extends State<MapScreen> {
   /// A repeater with no known place is left out of the line.
   List<MapOverlay> _traceOverlays(LatLng? me) {
     final s = _trace;
-    if (s == null || s.picked.isEmpty) return const [];
+    if (s == null || (s.picked.isEmpty && _traceRun == null)) return const [];
     List<LatLng> placed(Iterable<LatLng?> points) => [
       for (final p in points) ?p,
     ];

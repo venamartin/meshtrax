@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:meshtrax/screens/path_trace_map.dart' show formatDistance;
 import 'package:provider/provider.dart';
 import 'package:traxmap/latlong2.dart';
 import 'package:traxmap/traxmap.dart' hide LatLng, LatLngBounds;
@@ -603,7 +602,7 @@ class _ChannelMessagePathMapScreenState
       header: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
         child: Text(
-          '${l10n.channelPath_repeaterHops} ${formatDistance(_pathDistance, isImperial: isImperial)}',
+          '${l10n.channelPath_repeaterHops} ${_formatDistance(_pathDistance, isImperial: isImperial)}',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -657,4 +656,11 @@ String _resolveName(Contact? contact, AppLocalizations l10n) {
     return l10n.channelPath_unknownRepeater;
   }
   return name;
+}
+
+String _formatDistance(double distanceMeters, {required bool isImperial}) {
+  if (isImperial) {
+    return '(${(distanceMeters / 1609.34).toStringAsFixed(2)} mi)';
+  }
+  return '(${(distanceMeters / 1000).toStringAsFixed(2)} km)';
 }

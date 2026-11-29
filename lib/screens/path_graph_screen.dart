@@ -25,7 +25,9 @@ import '../widgets/pathfinder_help_dialog.dart';
 import '../widgets/pathfinder_mesh_banner.dart';
 import '../widgets/routing_dialog.dart';
 import 'path_graph_diagnostics_screen.dart';
-import 'path_trace_map.dart';
+import '../models/map_focus.dart';
+import '../services/path_trace_run.dart';
+import 'map_screen.dart';
 
 /// Why Pathfinder has no route, in plain words. [back]: the way back from
 /// a contact; [fromRepeater]: the way back from a repeater. Every reason
@@ -1317,18 +1319,12 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
   Widget _repeaterTrace(PathGraph graph, String hash, String? name) {
     final width = graph.hashWidthBytes;
     final connector = context.read<MeshCoreConnector>();
-    final title = '${context.l10n.contacts_pathTrace} ${name ?? hash}';
     final out = graph.findPathToRepeater(hash);
-    void open(Uint8List path) => Navigator.push(
+    // In the Map's trace sheet (owner, 2026-11-29: "All these need to go
+    // to the new one we just built").
+    void open(Uint8List path, {int? outHops}) => MapScreen.show(
           context,
-          MaterialPageRoute(
-            builder: (context) => PathTraceMapScreen(
-              title: title,
-              path: path,
-              pathHashByteWidth: width,
-              pathContacts: connector.allContacts,
-            ),
-          ),
+          MapFocusTrace(PathTraceWay(path, width, outHops: outHops)),
         );
     final Widget button;
     final String note;
@@ -1336,9 +1332,10 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       final back = graph.findReturnPathFromRepeater(hash);
       final backBytes = back is RouteResult ? back.pathBytes : null;
       button = OutlinedButton.icon(
-        onPressed: () => open(PathHelper.outAndBackPath(
-            out.pathBytes, backBytes,
-            stride: width)),
+        onPressed: () => open(
+          PathHelper.outAndBackPath(out.pathBytes, backBytes, stride: width),
+          outHops: out.pathBytes.length ~/ width,
+        ),
         icon: const Icon(Icons.radar),
         label: const Text('Trace'),
       );
@@ -1422,17 +1419,14 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
           ),
           if (out is RouteResult && turn != null)
             OutlinedButton.icon(
-              onPressed: () => Navigator.push(
+              onPressed: () => MapScreen.show(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => PathTraceMapScreen(
-                    title: '${context.l10n.contacts_pathTrace} ${contact.name}',
-                    path: PathHelper.outAndBackPath(out.pathBytes, backBytes,
-                        stride: width),
-                    pathHashByteWidth: width,
-                    pathContacts: context.read<MeshCoreConnector>().allContacts,
-                  ),
-                ),
+                MapFocusTrace(PathTraceWay(
+                  PathHelper.outAndBackPath(out.pathBytes, backBytes,
+                      stride: width),
+                  width,
+                  outHops: out.pathBytes.length ~/ width,
+                )),
               ),
               icon: const Icon(Icons.radar),
               label: const Text('Trace'),

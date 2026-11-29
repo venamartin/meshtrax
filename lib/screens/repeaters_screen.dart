@@ -13,7 +13,9 @@ import '../widgets/list_filter_widget.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
-import 'path_trace_map.dart';
+import '../models/map_focus.dart';
+import '../services/path_trace_run.dart';
+import 'map_screen.dart';
 import 'repeater_hub_screen.dart';
 
 class RepeatersScreen extends StatefulWidget {
@@ -95,15 +97,11 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
               onTap: () {
                 Navigator.pop(sheetContext);
                 final hw = context.read<MeshCoreConnector>().pathHashByteWidth;
-                Navigator.push(
+                // Straight to it and back, in the Map's trace sheet.
+                MapScreen.show(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => PathTraceMapScreen(
-                      title: context.l10n.contacts_repeaterPing,
-                      path: contact.publicKey.sublist(0, hw),
-                      targetContact: contact,
-                      pathHashByteWidth: hw,
-                    ),
+                  MapFocusTrace(
+                    PathTraceWay(contact.publicKey.sublist(0, hw), hw),
                   ),
                 );
               },

@@ -7,7 +7,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-import 'package:meshtrax/screens/path_trace_map.dart';
 import 'package:provider/provider.dart';
 
 import '../utils/platform_info.dart';
@@ -2335,21 +2334,6 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PathTraceMapScreen(
-                  title: context.l10n.contacts_repeaterPathTrace,
-                  path: Uint8List.fromList(pathBytes),
-                  flipPathAround: true,
-                  targetContact: widget.contact,
-                  pathHashByteWidth: hashSize,
-                ),
-              ),
-            ),
-            child: Text(context.l10n.contacts_pathTrace),
-          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(context.l10n.common_close),

@@ -24,6 +24,7 @@ import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/map_focus.dart';
+import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/screens/map_screen.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
@@ -2639,6 +2640,33 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
     expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
+  });
+
+  // Owner, 2026-11-29: "I don't want the old screen anymore ... All these
+  // need to go to the new one we just built." A Trace or Ping started on
+  // another screen opens the map with the trace sent and its sheet up.
+  testWidgets('a trace asked for from another screen is sent, and shown in '
+      'the trace sheet', (tester) async {
+    final connector = _RadioConnector(
+      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+    );
+    await pumpMap(
+      tester,
+      connector,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceWay(Uint8List.fromList(const [0x01, 0x02, 0x01]), 1,
+              outHops: 2),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(connector.traces.single.sublist(10), [0x01, 0x02, 0x01]);
+    expect(find.text('Tracing…'), findsWidgets);
+    expect(find.text('Try 1 of 3'), findsOneWidget);
+    expect(find.text('OUT'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   // Review of the first version, 2026-11-29: a room server was put on the

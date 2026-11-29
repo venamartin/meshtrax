@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import '../services/path_trace_run.dart';
+
 /// What a map is asked to show, from a chat card, a link, Navigate or the
 /// TRAX sheet. A map shows these itself rather than open a second map over
 /// it, so Back never goes from one map to another.
@@ -33,4 +35,12 @@ class MapFocusMember extends MapFocus {
   final LatLng place;
 
   const MapFocusMember(this.prefix, this.place);
+}
+
+/// A path trace along [way], sent at once and shown in the Map's trace
+/// sheet: the Trace of Pathfinder, the Ping of the repeaters list.
+class MapFocusTrace extends MapFocus {
+  final PathTraceWay way;
+
+  const MapFocusTrace(this.way);
 }
