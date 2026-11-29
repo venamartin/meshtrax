@@ -119,7 +119,7 @@ void main() {
   // Field, same day: a contact came in on a private channel through a new
   // repeater, and three DM tries still went to the old one.
   test('a channel message through a new repeater: the next try after the '
-      'record fails goes there, and a second one puts it first', () {
+      'record fails goes there', () {
     graph.ingestContact(bobPk, 'Bob');
     graph.reportSendResult(path([0xA2, 0x77]), true);
     for (var i = 0; i < 20; i++) {
@@ -184,6 +184,58 @@ void main() {
     expect(graph.observeChannelSender('Bob', Uint8List(0), 2), isFalse);
     expect(graph.ingressCandidates(bobPk), isEmpty);
     expect(graph.findPath(bobPk), isNot(isA<DirectResult>()));
+  });
+
+  // Review, 2026-11-29. The cases newest-first broke on 2026-11-21 must
+  // hold for channel messages, which come far more often than DMs.
+  group('channel messages and a contact who stays put', () {
+    setUp(() {
+      graph.ingestContact(bobPk, 'Bob');
+      graph.reportSendResult(path([0xA2, 0x77]), true);
+      for (var i = 0; i < 20; i++) {
+        graph.observePath(path([0xAA, 0x77, 0xA2, 0x77]), 2,
+            const ObservationOrigin.anonymous(),
+            messageId: 'a$i');
+        graph.observePath(path([0xA3, 0x77, 0xA2, 0x77]), 2,
+            const ObservationOrigin.anonymous(),
+            messageId: 'b$i');
+        graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), true,
+            contactPubkey: bobPk);
+      }
+    });
+
+    List<int> end() => (graph.findPath(bobPk) as RouteResult).pathBytes;
+
+    test('one message their repeater passed on does not overrule it', () {
+      graph.observeChannelSender(
+          'Bob', path([0xA3, 0x77, 0xAA, 0x77, 0xA2, 0x77]), 2,
+          messageId: 'channel:1');
+      expect(end(), [0xA2, 0x77, 0xAA, 0x77],
+          reason: 'a namesake packet passes through their repeater too');
+    });
+
+    test('two messages sent seconds apart, their copies mixed: the '
+        'repeater that heard both has missed none', () {
+      for (final (id, first) in [
+        ('channel:1', 0xAA),
+        ('channel:2', 0xAA),
+        ('channel:1', 0xA3),
+        ('channel:2', 0xA3),
+      ]) {
+        graph.observeChannelSender('Bob', path([first, 0x77, 0xA2, 0x77]), 2,
+            messageId: id);
+      }
+      expect(end(), [0xA2, 0x77, 0xAA, 0x77]);
+    });
+
+    test('two messages in a row their repeater missed: the one that heard '
+        'them leads, twenty deliveries or not', () {
+      for (final id in ['channel:1', 'channel:2']) {
+        graph.observeChannelSender('Bob', path([0xA3, 0x77, 0xA2, 0x77]), 2,
+            messageId: id);
+      }
+      expect(end(), [0xA2, 0x77, 0xA3, 0x77]);
+    });
   });
 
   test('a packet under my own key is an echo: first hop hears me, no slash',
@@ -451,6 +503,19 @@ void main() {
       heardDirect();
       nowMillis += 5 * 60 * 1000;
       relayed(confirmed: false);
+      expect(graph.findPath(bobPk), isA<DirectResult>());
+    });
+
+    test('a channel message under their name, heard over a repeater, does '
+        'not end it', () {
+      graph.ingestContact(bobPk, 'Bob');
+      heardDirect();
+      nowMillis += 5 * 60 * 1000;
+      // Its copy with no repeater says nothing (a name is not a key), so
+      // the copy a repeater passed on must not count against it either.
+      expect(graph.observeChannelSender('Bob', Uint8List(0), 2), isFalse);
+      graph.observeChannelSender('Bob', path([0xA2, 0x77]), 2,
+          messageId: 'channel:1');
       expect(graph.findPath(bobPk), isA<DirectResult>());
     });
 

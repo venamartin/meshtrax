@@ -1375,7 +1375,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       appLogger.info(
           'channel message from $senderName via '
           '${PathHelper.formatPathHex(pathBytes, stride: stride)} — the name '
-          'belongs to one contact: counted as their latest packet, heard by '
+          'belongs to one contact: counted as a packet of theirs, heard by '
           '${PathHelper.firstHopHex(pathBytes, stride: stride)}',
           tag: 'PathGraph');
     }
