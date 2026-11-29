@@ -1269,8 +1269,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           estDelivery: r.estDelivery,
           liveAgeMillis: r.liveAgeMillis,
         );
+    // Their MeshTrax picks the way their ACK comes back; their radio's own
+    // ACK takes the way it stored. So this follows what the DM goes as
+    // now, not that they run MeshTrax: to a contact the user set to
+    // Standard, or from a radio that cannot send a MeshTrax DM, it is a
+    // standard DM, and after a move the flood must go first (first audit,
+    // 2026-11-28).
     graph.setPicksOwnWayBack(
-        contact.publicKeyHex, connector.runsMeshTrax(contact.publicKeyHex));
+        contact.publicKeyHex,
+        connector.canSendMeshTraxDms &&
+            connector.sendsMeshTrax(contact.publicKeyHex));
     final found = graph.findRoutes(contact.publicKeyHex, count: 3);
     _sayRule(contact, found.best);
     return [
