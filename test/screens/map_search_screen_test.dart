@@ -170,6 +170,48 @@ void main() {
     expect(find.text(caveat), findsOneWidget);
   });
 
+  testWidgets('a place, scrolled to the end, clears the navigation bar', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(bottom: 144);
+    tester.view.physicalSize = const Size(1200, 600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: PlaceSheet(
+            detail: const PlaceDetail(
+              PlaceData(
+                id: 1,
+                kind: 'natural=spring',
+                name: 'Cold Spring',
+                lat: 38.02,
+                lon: -107.67,
+                sources: 'osm',
+                rank: 0,
+              ),
+              null,
+              null,
+            ),
+            format: CoordFormat.decimalDegrees,
+            units: UnitSystem.imperial,
+            onRoute: () {},
+          ),
+        ),
+      ),
+    );
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    final ratio = tester.view.devicePixelRatio;
+    final screen = tester.view.physicalSize.height / ratio;
+    final last = tester.getRect(find.text('Route here'));
+    expect(last.bottom, lessThanOrEqualTo(screen - 144 / ratio));
+  });
+
   testWidgets('a drinking-water tap may be turned off; a hot spring and '
       'other kinds carry nothing', (tester) async {
     late AppLocalizations l10n;

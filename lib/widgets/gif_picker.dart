@@ -124,7 +124,13 @@ class _GifPickerState extends State<GifPicker> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.7,
-      padding: const EdgeInsets.all(16),
+      // Clear of Android's navigation bar: the sheet runs behind it.
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         children: [
           // Header

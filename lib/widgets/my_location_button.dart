@@ -150,7 +150,10 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final names = people.take(3).map((p) => p.name).join(', ');
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+      // Clear of Android's navigation bar: the sheet runs behind it.
+      padding: EdgeInsets.only(
+        bottom: 8 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

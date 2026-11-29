@@ -112,6 +112,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('scrolled to the end, the last row clears the navigation '
+      'bar', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 144);
+    addTearDown(tester.view.resetPadding);
+    await settings.setMapType('charts');
+    await pump(tester);
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    final ratio = tester.view.devicePixelRatio;
+    final screen = tester.view.physicalSize.height / ratio;
+    final last = tester.getRect(
+      find.text('Every chart symbol: U.S. Chart No. 1'),
+    );
+    expect(last.bottom, lessThanOrEqualTo(screen - 144 / ratio));
+  });
+
   testWidgets('the OSM map adds its park and trail icons', (tester) async {
     await tester.runAsync(() async {
       final osm = File('${tmp.path}/osm.src')
