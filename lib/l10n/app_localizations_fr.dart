@@ -8343,6 +8343,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get map_copyPosition => 'Copier la position';
 
   @override
+  String get sheet_copyKey => 'Copy key';
+
+  @override
   String get poiKind_park => 'Parc';
 
   @override
@@ -8593,6 +8596,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String los_reachFrom(String name) {
     return 'Portée radio depuis $name';
   }
+
+  @override
+  String get los_reach => 'Radio reach';
 
   @override
   String get los_clear => 'Dégagé';

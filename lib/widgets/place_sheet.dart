@@ -131,7 +131,7 @@ class PlaceSheet extends StatelessWidget {
           runSpacing: 8,
           children: [
             if (onRoute != null)
-              FilledButton.icon(
+              FilledButton.tonalIcon(
                 icon: const Icon(Icons.directions),
                 label: Text(l10n.route_here),
                 onPressed: onRoute,

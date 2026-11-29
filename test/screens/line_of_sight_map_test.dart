@@ -332,7 +332,7 @@ void main() {
     expect(find.text('Blocked'), findsOneWidget);
   });
 
-  testWidgets('a contact\'s dialog offers line of sight and radio reach; '
+  testWidgets('a contact\'s sheet offers line of sight and radio reach; '
       'not for a person or a guessed position', (tester) async {
     await settings.setMapShowGuessedLocations(true);
     final anchor = _node(
@@ -362,24 +362,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Guessed'), findsWidgets);
     expect(find.text('Line of sight'), findsNothing);
-    expect(find.text('Radio reach from Guessed'), findsNothing);
-    await tester.tap(find.text('Close'));
+    expect(find.text('Radio reach'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
     await tester.pump(const Duration(milliseconds: 300));
 
     // A person's info is about them, not the radio path.
     overlay<MapMarker>(tester, 'node:${ana.publicKeyHex}').onTap!();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Last heard'), findsOneWidget);
+    expect(find.text('Chat'), findsOneWidget);
     expect(find.text('Line of sight'), findsNothing);
-    expect(find.text('Radio reach from Ana'), findsNothing);
-    await tester.tap(find.text('Close'));
+    expect(find.text('Radio reach'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
     await tester.pump(const Duration(milliseconds: 300));
 
     overlay<MapMarker>(tester, 'node:${anchor.publicKeyHex}').onTap!();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Radio reach from Anchor'), findsOneWidget);
+    expect(find.text('Radio reach'), findsOneWidget);
     await tester.tap(find.text('Line of sight'));
     await answer(tester);
     final s = session(tester)!;

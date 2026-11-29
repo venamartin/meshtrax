@@ -83,6 +83,7 @@ import '../widgets/path_selection_dialog.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/routing_dialog.dart';
+import '../widgets/thing_sheet.dart';
 import '../widgets/structured_message_card.dart';
 import '../widgets/structured_message_dialogs.dart';
 import 'path_graph_screen.dart';
@@ -1382,11 +1383,12 @@ class _MapScreenState extends State<MapScreen> {
                                   : Alignment.bottomCenter,
                               interactive: pin.sos,
                               onTap: pin.sos
-                                  ? () => _showSosSheet(
+                                  ? () => _showPinSheet(
                                       pin.position,
                                       title:
                                           pin.label ??
                                           context.l10n.structured_sos,
+                                      sos: true,
                                     )
                                   : null,
                               label: pin.label,
@@ -2167,27 +2169,29 @@ class _MapScreenState extends State<MapScreen> {
     size: const Size(40, 40),
     onTap: () => _los != null
         ? _los!.tap(LosPlace.point(marker.position, name: marker.label))
-        : marker.isSos
-        ? _showSosSheet(marker.position, title: marker.label, marker: marker)
-        : _showMarkerInfo(marker),
+        : _showPinSheet(
+            marker.position,
+            title: marker.label,
+            sos: marker.isSos,
+            marker: marker,
+          ),
     child: _nodeDot(
       marker.isSos
           ? (marker.cancelledAt != null ? Colors.grey : Colors.red)
-          : marker.isChannel
-          ? (marker.isPublicChannel ? Colors.orange : Colors.purple)
-          : Colors.blue,
+          : _markerColor(marker),
       marker.isSos ? Icons.warning_rounded : Icons.flag,
       padding: 6,
     ),
   );
 
-  /// An SOS pin: Route here with MeshTrax's own offline routing first,
-  /// then Navigate in another app, which may have no maps out there.
-  /// [marker]: the pin from a message, which says who sent it and when,
-  /// and can be removed from the map.
-  void _showSosSheet(
+  /// A pin from a message, or an SOS: who sent it and when, where, then
+  /// Route here with MeshTrax's own offline routing first and another app
+  /// next, which may have no maps out there. [marker]: a pin from a
+  /// message, which can be hidden or removed from the map.
+  void _showPinSheet(
     LatLng position, {
     required String title,
+    required bool sos,
     _SharedMarker? marker,
   }) {
     final l10n = context.l10n;
@@ -2196,80 +2200,88 @@ class _MapScreenState extends State<MapScreen> {
     final lines = positionLines(position.latitude, position.longitude, format);
     final selfPosition = _selfPosition(_connector);
     String time(DateTime t) => DateTimeHelper.time(context, t);
-    final details = [
-      if (marker != null) '${marker.fromName} · ${marker.sourceLabel}',
-      if (marker?.cancelledAt case final at?)
-        l10n.sos_cancelledAt(time(at))
-      else if (marker?.updatedAt case final at?)
-        l10n.sos_updated(time(at))
-      else if (marker?.sentAt case final at?)
-        l10n.sos_sentAt(time(at)),
-      ...lines,
-    ];
     _showPointSheet(
       position,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(
-                  Icons.warning_rounded,
-                  color: Theme.of(sheetContext).colorScheme.error,
+      builder: (sheetContext) {
+        void go(VoidCallback then) {
+          Navigator.pop(sheetContext);
+          then();
+        }
+
+        final theme = Theme.of(sheetContext);
+        return ThingSheet(
+          // As the pin on the map.
+          color: !sos
+              ? _markerColor(marker!)
+              : marker?.cancelledAt != null
+              ? Colors.grey
+              : Colors.red,
+          icon: sos ? Icons.warning_rounded : Icons.flag,
+          name: title,
+          facts: [
+            // A DM's pin is from the chat it came in.
+            if (marker != null) ...{marker.fromName, marker.sourceLabel},
+            if (marker?.cancelledAt case final at?)
+              l10n.sos_cancelledAt(time(at))
+            else if (marker?.updatedAt case final at?)
+              l10n.sos_updated(time(at))
+            else if (marker?.sentAt case final at?)
+              l10n.sos_sentAt(time(at)),
+          ],
+          trailing: CopyPositionButton(text: lines.first),
+          body: [
+            SelectableText(lines.join('\n'), style: theme.textTheme.bodyMedium),
+            if (sos && !canRoute)
+              Text(
+                l10n.navigate_noRoutingHere,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                title: Text(
-                  title,
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+          ],
+          actions: [
+            if (canRoute)
+              SheetAction(
+                Icons.directions,
+                l10n.route_here,
+                () => go(() => _routeHere(title, position, selfPosition)),
+              ),
+            SheetAction(
+              Icons.near_me_outlined,
+              l10n.route_otherApp,
+              () => go(
+                () => unawaited(
+                  LinkHandler.openInMapsApp(context, position, label: title),
                 ),
-                subtitle: Text(details.join('\n')),
-                trailing: CopyPositionButton(text: lines.first),
               ),
-              ListTile(
-                leading: const Icon(Icons.directions),
-                title: Text(l10n.route_here),
-                subtitle: canRoute ? null : Text(l10n.navigate_noRoutingHere),
-                enabled: canRoute,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _routeHere(title, position, selfPosition);
-                },
+            ),
+            if (marker != null && !sos)
+              SheetAction(
+                Icons.visibility_off_outlined,
+                l10n.common_hide,
+                () => go(() => setState(() => _hiddenMarkerIds.add(marker.id))),
               ),
-              ListTile(
-                leading: const Icon(Icons.near_me_outlined),
-                title: Text(l10n.structured_navigate),
-                subtitle: Text(l10n.route_otherApp),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  unawaited(
-                    LinkHandler.openInMapsApp(context, position, label: title),
-                  );
-                },
+            if (marker != null)
+              SheetAction(
+                Icons.delete_outline,
+                l10n.common_remove,
+                () => go(() async {
+                  setState(() {
+                    _hiddenMarkerIds.add(marker.id);
+                    _removedMarkerIds.add(marker.id);
+                  });
+                  await _markerService.saveRemovedIds(_removedMarkerIds);
+                }),
               ),
-              if (marker != null)
-                ListTile(
-                  leading: const Icon(Icons.delete_outline),
-                  title: Text(l10n.common_remove),
-                  onTap: () async {
-                    Navigator.pop(sheetContext);
-                    setState(() {
-                      _hiddenMarkerIds.add(marker.id);
-                      _removedMarkerIds.add(marker.id);
-                    });
-                    await _markerService.saveRemovedIds(_removedMarkerIds);
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.close),
-                title: Text(l10n.common_close),
-                onTap: () => Navigator.pop(sheetContext),
-              ),
-            ],
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
+
+  static Color _markerColor(_SharedMarker marker) => marker.isChannel
+      ? (marker.isPublicChannel ? Colors.orange : Colors.purple)
+      : Colors.blue;
 
   void _showRepeaterLogin(BuildContext context, Contact repeater) {
     showDialog(
@@ -2311,204 +2323,172 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// A tapped node's sheet over the map, the node clear of it: a person's
+  /// as on their member card, then Chat; a repeater's with Line of sight
+  /// first.
   void _showNodeInfo(
     BuildContext context,
     Contact contact, {
     LatLng? guessedPosition,
   }) {
+    final place = contact.type == advTypeChat
+        ? _person(
+            context,
+            contact,
+            context.read<TripPositions?>()?.of(contact),
+          ).place
+        : contact.hasLocation
+        ? LatLng(contact.latitude!, contact.longitude!)
+        : null;
+    unawaited(
+      _showPointSheet(
+        place ?? guessedPosition,
+        pin: false,
+        builder: (sheetContext) => _Ticking(
+          builder: (context) =>
+              _nodeSheet(context, sheetContext, contact, guessedPosition),
+        ),
+      ),
+    );
+  }
+
+  Widget _nodeSheet(
+    BuildContext context,
+    BuildContext sheetContext,
+    Contact contact,
+    LatLng? guessed,
+  ) {
+    final l10n = context.l10n;
     final connector = context.read<MeshCoreConnector>();
     final pathGraph = context.read<PathGraphService>();
     final graph = pathGraph.isRunning ? pathGraph.graph : null;
     final amber = RoutingIcon.pathfinderColor(context);
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(
-              _getNodeIcon(contact.type),
-              color: _getNodeColor(contact.type),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: SelectableText(contact.name)),
-          ],
+    void go(VoidCallback then) {
+      Navigator.pop(sheetContext);
+      then();
+    }
+
+    final person = contact.type == advTypeChat;
+    final p = person
+        ? _person(context, contact, context.read<TripPositions?>()?.of(contact))
+        : null;
+    final place =
+        p?.place ??
+        (contact.hasLocation
+            ? LatLng(contact.latitude!, contact.longitude!)
+            : null);
+    final path = Readout(
+      label: l10n.chat_path,
+      icon: Icons.route,
+      value: contact.pathLabel,
+    );
+    // Not from a guessed position: it can be tens of km out. A person's
+    // sheet is about them, not the radio path (owner, 2026-11-21).
+    final los = _losOffered && !person && place != null;
+    final pathfinder = [
+      if (graph != null &&
+          contact.type == advTypeRepeater &&
+          graph.findPathToRepeater(_graphHash(graph, contact)) is RouteResult)
+        SheetAction(
+          RoutingIcon.icon,
+          l10n.map_pathfinderTrace,
+          () => go(() => _traceTo(contact, guessed: guessed)),
+          iconColor: amber,
         ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (contact.type == advTypeChat)
-                ..._personRows(context, contact, guessedPosition)
-              else ...[
-                _buildInfoRow('Type', contact.typeLabel),
-                _buildInfoRow('Path', contact.pathLabel),
-                if (contact.hasLocation)
-                  _buildInfoRow(
-                    'Location',
-                    '${contact.latitude!.toStringAsFixed(6)}, ${contact.longitude!.toStringAsFixed(6)}',
-                  )
-                else if (guessedPosition != null)
-                  _buildInfoRow(
-                    'Est. Location',
-                    '~${guessedPosition.latitude.toStringAsFixed(6)}, ${guessedPosition.longitude.toStringAsFixed(6)}',
-                  ),
-                _buildInfoRow(
-                  context.l10n.map_lastSeen,
-                  _formatLastSeen(contact.lastSeen),
-                ),
-              ],
-              _buildInfoRow('Public Key', contact.publicKeyHex),
-              if (contact.type == advTypeChat &&
-                  connector.isConnected &&
-                  !_isBuildingPathTrace) ...[
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.settings_input_antenna),
-                  title: Text(context.l10n.radioAsk_title(contact.name)),
-                  subtitle: Text(context.l10n.radioAsk_menuSubtitle),
-                  onTap: () {
-                    Navigator.pop(dialogContext);
-                    RadioAskSheet.show(
-                      context,
-                      contact,
-                      onShowOnMap: (p) => _moveTo(
-                        p,
-                        max(_mapController.camera?.zoom ?? 14, 14),
-                      ),
-                    );
-                  },
-                ),
-              ],
-              // Not from a guessed position: it can be tens of km out. A
-              // person's info is about them, not the radio path (owner,
-              // 2026-11-21).
-              if (_losOffered &&
-                  contact.type != advTypeChat &&
-                  guessedPosition == null &&
-                  contact.hasLocation &&
-                  !_isBuildingPathTrace) ...[
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.visibility_outlined),
-                  title: Text(context.l10n.los_lineOfSight),
-                  onTap: () {
-                    Navigator.pop(dialogContext);
-                    _openLos(
-                      LosMode.line,
-                      from: _me(connector, _selfPosition(connector)),
-                      to: _contactPlace(contact),
-                    );
-                  },
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.wifi_tethering),
-                  title: Text(context.l10n.los_reachFrom(contact.name)),
-                  onTap: () {
-                    Navigator.pop(dialogContext);
-                    _openLos(LosMode.reach, from: _contactPlace(contact));
-                  },
-                ),
-              ],
-              if (graph != null) ...[
-                const Divider(),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(RoutingIcon.icon, color: amber),
-                  title: Text(context.l10n.routing_pathfinder),
-                  subtitle: Text(context.l10n.routing_pathfinderSubtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.pop(dialogContext);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PathGraphScreen(
-                          initialTargetKey: contact.publicKeyHex,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                if (contact.type == advTypeRepeater &&
-                    graph.findPathToRepeater(_graphHash(graph, contact))
-                        is RouteResult)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(RoutingIcon.icon, color: amber),
-                    title: Text(context.l10n.map_pathfinderTrace),
-                    subtitle: Text(context.l10n.map_pathfinderTraceSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.pop(dialogContext);
-                      _traceTo(contact, guessed: guessedPosition);
-                    },
-                  ),
-              ],
-            ],
+      if (graph != null)
+        SheetAction(
+          RoutingIcon.icon,
+          l10n.routing_pathfinder,
+          () => go(
+            () => Navigator.push(
+              this.context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    PathGraphScreen(initialTargetKey: contact.publicKeyHex),
+              ),
+            ),
           ),
+          iconColor: amber,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(context.l10n.common_close),
+    ];
+    return ThingSheet(
+      color: _getNodeColor(contact.type),
+      icon: _getNodeIcon(contact.type),
+      name: contact.name,
+      facts: [
+        if (p != null)
+          ..._personFacts(context, p)
+        else ...[
+          contact.typeLabel,
+          _formatLastSeen(contact.lastSeen),
+          ?_fromYou(place),
+        ],
+        if (place == null && guessed != null) l10n.map_guessedLocation,
+      ],
+      warning: (p?.old ?? false) ? l10n.trax_mayBeOld : null,
+      trailing: _copyPosition(place),
+      readouts: [if (p != null) ..._personReadouts(context, p), path],
+      actions: [
+        if (person) ...[
+          ..._personActions(
+            sheetContext,
+            contact,
+            ask: connector.isConnected && !_isBuildingPathTrace,
           ),
-          if (contact.type ==
-              advTypeChat) // Only show chat button for chat nodes
-            TextButton(
-              onPressed: () async {
-                if (!contact.isActive &&
-                    !await connector.importDiscoveredContact(contact)) {
-                  if (context.mounted) {
-                    showDismissibleSnackBar(
-                      context,
-                      content: Text(context.l10n.contacts_contactImportFailed),
-                    );
-                  }
-                  return;
-                }
-                if (!dialogContext.mounted || !context.mounted) return;
-                Navigator.pop(dialogContext);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ChatScreen(contact: contact),
-                  ),
-                );
-              },
-              child: Text(context.l10n.contacts_openChat),
-            ),
-          if (contact.type == advTypeRepeater)
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _showRepeaterLogin(context, contact);
-              },
-              child: Text(context.l10n.map_manageRepeater),
-            ),
+          ...pathfinder,
+        ] else ...[
           if (contact.type == advTypeRoom)
-            TextButton(
-              onPressed: () async {
+            SheetAction(
+              Icons.meeting_room_outlined,
+              l10n.map_joinRoom,
+              // The sheet closes first, so a refusal shows over the map.
+              () async {
+                Navigator.pop(sheetContext);
                 if (!contact.isActive &&
                     !await connector.importDiscoveredContact(contact)) {
-                  if (context.mounted) {
+                  if (mounted) {
                     showDismissibleSnackBar(
-                      context,
-                      content: Text(context.l10n.contacts_contactImportFailed),
+                      this.context,
+                      content: Text(l10n.contacts_contactImportFailed),
                     );
                   }
                   return;
                 }
-                if (!dialogContext.mounted || !context.mounted) return;
-                Navigator.pop(dialogContext);
-                _showRoomLogin(context, contact);
+                if (mounted) _showRoomLogin(this.context, contact);
               },
-              child: Text(context.l10n.map_joinRoom),
+            ),
+          if (los) ...[
+            SheetAction(
+              Icons.visibility_outlined,
+              l10n.los_lineOfSight,
+              () => go(
+                () => _openLos(
+                  LosMode.line,
+                  from: _me(connector, _selfPosition(connector)),
+                  to: _contactPlace(contact),
+                ),
+              ),
+            ),
+            SheetAction(
+              Icons.wifi_tethering,
+              l10n.los_reach,
+              () => go(
+                () => _openLos(LosMode.reach, from: _contactPlace(contact)),
+              ),
+            ),
+          ],
+          ...pathfinder,
+          if (contact.type == advTypeRepeater)
+            SheetAction(
+              Icons.admin_panel_settings_outlined,
+              l10n.map_manageRepeater,
+              () => go(() => _showRepeaterLogin(this.context, contact)),
             ),
         ],
+      ],
+      footer: KeyLine(
+        publicKeyHex: contact.publicKeyHex,
+        shortKey: contact.shortPubKeyHex,
       ),
     );
   }
@@ -2550,122 +2530,12 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  void _showMarkerInfo(_SharedMarker marker) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(marker.label),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildInfoRow(context.l10n.map_from, marker.fromName),
-            _buildInfoRow(context.l10n.map_source, marker.sourceLabel),
-            _buildInfoRow(
-              'Location',
-              '${marker.position.latitude.toStringAsFixed(6)}, ${marker.position.longitude.toStringAsFixed(6)}',
-            ),
-            if (marker.flags.isNotEmpty)
-              _buildInfoRow(context.l10n.map_flags, marker.flags),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _hiddenMarkerIds.add(marker.id);
-              });
-              Navigator.pop(dialogContext);
-            },
-            child: Text(context.l10n.common_hide),
-          ),
-          TextButton(
-            onPressed: () async {
-              setState(() {
-                _hiddenMarkerIds.add(marker.id);
-                _removedMarkerIds.add(marker.id);
-              });
-              await _markerService.saveRemovedIds(_removedMarkerIds);
-              if (dialogContext.mounted) {
-                Navigator.pop(dialogContext);
-              }
-            },
-            child: Text(context.l10n.common_remove),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(context.l10n.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// What is known of a person: when they were last heard and, from the
-  /// newest of their TRAX report, their radio's answer and their advert,
-  /// where; which way and how fast from a TRAX report that is the newest.
-  List<Widget> _personRows(
-    BuildContext context,
-    Contact contact,
-    LatLng? guessedPosition,
-  ) {
-    final l10n = context.l10n;
-    final units = context.read<AppSettingsService>().settings.unitSystem;
-    final p = _person(
-      context,
-      contact,
-      context.read<TripPositions?>()?.of(contact),
-    );
-    return [
-      _buildInfoRow(l10n.map_lastHeard, _heardText(p.heard, p.old)),
-      if (p.place case final place?)
-        _buildInfoRow(
-          'Location',
-          '${place.latitude.toStringAsFixed(5)}, '
-              '${place.longitude.toStringAsFixed(5)}',
-        )
-      else if (guessedPosition != null)
-        _buildInfoRow(
-          'Est. Location',
-          '~${guessedPosition.latitude.toStringAsFixed(5)}, ${guessedPosition.longitude.toStringAsFixed(5)}',
-        ),
-      if (_fromYou(p.place) case final from?)
-        _buildInfoRow(l10n.map_fromYou, from),
-      if (p.heading case final h?)
-        _buildInfoRow(l10n.map_heading, _headingText(h)),
-      if (p.speed case final v?)
-        _buildInfoRow(l10n.map_speed, GeoFormat.speedText(v, units)),
-      if (p.stillSince case final still?)
-        _buildInfoRow(
-          l10n.map_notMoving,
-          l10n.map_notMovingSince(
-            DateTimeHelper.timeWithDay(context, still),
-            DateTime.now().difference(still).inMinutes,
-          ),
-        ),
-      if (p.altitude case final a?)
-        _buildInfoRow(l10n.map_elevation, GeoFormat.heightText(a, units)),
-      if (p.battery case final b?) _buildInfoRow(l10n.map_radioBattery, '$b%'),
-      _buildInfoRow('Path', contact.pathLabel),
-    ];
-  }
-
   /// What the map knows of a person, from the newest of their TRAX
   /// [report], their radio's answer and their advert: when they were last
   /// heard, whether that reading may be old, where they are, which way and
   /// how fast they go or since when they haven't moved, how high they are
   /// and their radio's battery. One of [contact] and [report] at least.
-  ({
-    DateTime heard,
-    bool old,
-    LatLng? place,
-    double? heading,
-    double? speed,
-    DateTime? stillSince,
-    double? altitude,
-    int? battery,
-  })
-  _person(BuildContext context, Contact? contact, TripPosition? report) {
+  _Seen _person(BuildContext context, Contact? contact, TripPosition? report) {
     final answer = contact == null
         ? null
         : context.read<RadioAskService?>()?.positionOf(contact);
@@ -2733,13 +2603,6 @@ class _MapScreenState extends State<MapScreen> {
   static String _headingText(double degrees) =>
       '${GeoFormat.compass8(degrees)} ${degrees.round()}°';
 
-  /// "5:25 PM · 3m ago", and "may be old" when the reading may be.
-  String _heardText(DateTime heard, bool old) => [
-    DateTimeHelper.timeWithDay(context, heard),
-    _formatLastSeen(heard),
-    if (old) context.l10n.trax_mayBeOld,
-  ].join(' · ');
-
   /// A trip member's card over a clear map: their trail above it, centred
   /// on them, and what is known of them, kept up to date. The map follows
   /// them, with the card open or closed, until it is dragged; their trail
@@ -2759,12 +2622,8 @@ class _MapScreenState extends State<MapScreen> {
       place,
       pin: false,
       centerAfter: zoom == null ? Future<void>.value() : _moveTo(place, zoom),
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: _Ticking(
-            builder: (context) => _memberCard(context, sheetContext, member),
-          ),
-        ),
+      builder: (sheetContext) => _Ticking(
+        builder: (context) => _memberCard(context, sheetContext, member),
       ),
     );
     // Back in the middle of the whole map.
@@ -2787,10 +2646,6 @@ class _MapScreenState extends State<MapScreen> {
     _Member member,
   ) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final settings = context.read<AppSettingsService>().settings;
-    final units = settings.unitSystem;
     final contact = member.contact;
     final positions = context.watch<TripPositions?>();
     final report =
@@ -2801,210 +2656,138 @@ class _MapScreenState extends State<MapScreen> {
         contact == null && connected && (positions?.canAskTrack ?? false);
     final trackAsked = positions?.askedAt(member.prefix);
     final p = _person(context, contact, report);
-    final place = p.place;
-
-    Widget figure(
-      String label,
-      IconData icon,
-      String value, {
-      double? degrees,
-      Color? color,
-    }) {
-      final glyph = Icon(
-        icon,
-        size: 16,
-        color: color ?? scheme.onSurfaceVariant,
-      );
-      return Tooltip(
-        message: label,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (degrees != null)
-                Transform.rotate(angle: degrees * pi / 180, child: glyph)
-              else
-                glyph,
-              const SizedBox(width: 6),
-              Text(
-                value,
-                style: theme.textTheme.labelLarge?.copyWith(color: color),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final figures = [
-      if (p.heading case final h?)
-        figure(l10n.map_heading, Icons.north, _headingText(h), degrees: h),
-      if (p.speed case final v?)
-        figure(l10n.map_speed, Icons.speed, GeoFormat.speedText(v, units)),
-      if (p.stillSince case final still?)
-        figure(
-          l10n.map_notMoving,
-          Icons.pause_circle_outline,
-          l10n.map_stoppedFor(DateTime.now().difference(still).inMinutes),
-        ),
-      if (p.altitude case final a?)
-        figure(
-          l10n.map_elevation,
-          Icons.terrain,
-          GeoFormat.heightText(a, units),
-        ),
-      if (p.battery case final b?)
-        figure(
-          l10n.map_radioBattery,
-          b < 20
-              ? Icons.battery_alert
-              : _batteryIcons[(b * 7 / 100).round().clamp(1, 7) - 1],
-          '$b%',
-          color: b < 20 ? scheme.error : null,
-        ),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: p.old ? Colors.grey : const Color(Trax.orange),
-                child: Icon(
-                  traxIconData(report?.icon),
-                  color: Colors.white,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      contact?.name ?? report?.name ?? member.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        text: [
-                          DateTimeHelper.timeWithDay(context, p.heard),
-                          _formatLastSeen(p.heard),
-                          ?_fromYou(place),
-                        ].join(' · '),
-                        children: [
-                          if (p.old)
-                            TextSpan(
-                              text: ' · ${l10n.trax_mayBeOld}',
-                              style: TextStyle(color: scheme.error),
-                            ),
-                        ],
-                      ),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (place != null)
-                CopyPositionButton(
-                  text: positionLines(
-                    place.latitude,
-                    place.longitude,
-                    coordFormatOf(settings),
-                  ).first,
-                ),
-            ],
-          ),
-          if (figures.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: figures),
-            ),
-          ],
-          if (asksTrack) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => unawaited(positions!.askTrack(member.prefix)),
-              icon: const Icon(Icons.route, size: 18),
-              label: Text(
-                trackAsked == null
-                    ? l10n.trax_askTrack
-                    : l10n.trax_trackAsked(
-                        DateTimeHelper.time(context, trackAsked),
-                      ),
-              ),
-            ),
-          ],
-          if (contact != null) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.tonalIcon(
-                  onPressed: () async {
-                    Navigator.pop(sheetContext);
-                    final connector = this.context.read<MeshCoreConnector>();
-                    if (!contact.isActive &&
-                        !await connector.importDiscoveredContact(contact)) {
-                      if (mounted) {
-                        showDismissibleSnackBar(
-                          this.context,
-                          content: Text(l10n.contacts_contactImportFailed),
-                        );
-                      }
-                      return;
-                    }
-                    if (!mounted) return;
-                    Navigator.push(
-                      this.context,
-                      MaterialPageRoute(
-                        builder: (_) => ChatScreen(contact: contact),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                  label: Text(l10n.map_chat),
-                ),
-                if (connected)
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      RadioAskSheet.show(
-                        this.context,
-                        contact,
-                        onShowOnMap: (point) => _moveTo(
-                          point,
-                          max(_mapController.camera?.zoom ?? 14, 14),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.settings_input_antenna, size: 18),
-                    label: Text(l10n.radioAsk_title(contact.name)),
+    return ThingSheet(
+      color: p.old ? Colors.grey : const Color(Trax.orange),
+      icon: traxIconData(report?.icon),
+      name: contact?.name ?? report?.name ?? member.name,
+      facts: _personFacts(context, p),
+      warning: p.old ? l10n.trax_mayBeOld : null,
+      trailing: _copyPosition(p.place),
+      readouts: _personReadouts(context, p),
+      actions: [
+        if (asksTrack)
+          SheetAction(
+            Icons.route,
+            trackAsked == null
+                ? l10n.trax_askTrack
+                : l10n.trax_trackAsked(
+                    DateTimeHelper.time(context, trackAsked),
                   ),
-              ],
-            ),
-          ],
-        ],
-      ),
+            () => unawaited(positions!.askTrack(member.prefix)),
+          ),
+        if (contact != null)
+          ..._personActions(sheetContext, contact, ask: connected),
+      ],
     );
   }
+
+  /// "5:25 PM · 3m ago · 0.4 mi NW": when a person was last heard, and how
+  /// far away they are and which way.
+  List<String> _personFacts(BuildContext context, _Seen p) => [
+    DateTimeHelper.timeWithDay(context, p.heard),
+    _formatLastSeen(p.heard),
+    ?_fromYou(p.place),
+  ];
+
+  /// Which way and how fast a person goes or how long they have stopped,
+  /// how high they are and their radio's battery.
+  List<Readout> _personReadouts(BuildContext context, _Seen p) {
+    final l10n = context.l10n;
+    final error = Theme.of(context).colorScheme.error;
+    final units = context.read<AppSettingsService>().settings.unitSystem;
+    return [
+      if (p.heading case final h?)
+        Readout(
+          label: l10n.map_heading,
+          icon: Icons.north,
+          value: _headingText(h),
+          degrees: h,
+        ),
+      if (p.speed case final v?)
+        Readout(
+          label: l10n.map_speed,
+          icon: Icons.speed,
+          value: GeoFormat.speedText(v, units),
+        ),
+      if (p.stillSince case final still?)
+        Readout(
+          label: l10n.map_notMoving,
+          icon: Icons.pause_circle_outline,
+          value: l10n.map_stoppedFor(
+            DateTime.now().difference(still).inMinutes,
+          ),
+        ),
+      if (p.altitude case final a?)
+        Readout(
+          label: l10n.map_elevation,
+          icon: Icons.terrain,
+          value: GeoFormat.heightText(a, units),
+        ),
+      if (p.battery case final b?)
+        Readout(
+          label: l10n.map_radioBattery,
+          icon: b < 20
+              ? Icons.battery_alert
+              : _batteryIcons[(b * 7 / 100).round().clamp(1, 7) - 1],
+          value: '$b%',
+          color: b < 20 ? error : null,
+        ),
+    ];
+  }
+
+  /// Chat with [contact], and Ask their radio when [ask].
+  List<SheetAction> _personActions(
+    BuildContext sheetContext,
+    Contact contact, {
+    required bool ask,
+  }) {
+    final l10n = context.l10n;
+    return [
+      SheetAction(Icons.chat_bubble_outline, l10n.map_chat, () async {
+        Navigator.pop(sheetContext);
+        final connector = context.read<MeshCoreConnector>();
+        if (!contact.isActive &&
+            !await connector.importDiscoveredContact(contact)) {
+          if (mounted) {
+            showDismissibleSnackBar(
+              context,
+              content: Text(l10n.contacts_contactImportFailed),
+            );
+          }
+          return;
+        }
+        if (!mounted) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ChatScreen(contact: contact)),
+        );
+      }),
+      if (ask)
+        SheetAction(
+          Icons.settings_input_antenna,
+          l10n.radioAsk_title(contact.name),
+          () {
+            Navigator.pop(sheetContext);
+            RadioAskSheet.show(
+              context,
+              contact,
+              onShowOnMap: (point) =>
+                  _moveTo(point, max(_mapController.camera?.zoom ?? 14, 14)),
+            );
+          },
+        ),
+    ];
+  }
+
+  Widget? _copyPosition(LatLng? place) => place == null
+      ? null
+      : CopyPositionButton(
+          text: positionLines(
+            place.latitude,
+            place.longitude,
+            coordFormatOf(context.read<AppSettingsService>().settings),
+          ).first,
+        );
 
   /// The TRAX group by name, with how far away and which way each is and
   /// when heard; grey when that may be old, and those with no location yet
@@ -3173,27 +2956,6 @@ class _MapScreenState extends State<MapScreen> {
   static int _byName(String a, String b) =>
       a.toLowerCase().compareTo(b.toLowerCase());
 
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 2),
-          SelectableText(value, style: const TextStyle(fontSize: 14)),
-        ],
-      ),
-    );
-  }
-
   String _formatLastSeen(DateTime lastSeen) {
     final now = DateTime.now();
     final difference = now.difference(lastSeen);
@@ -3241,15 +3003,16 @@ class _MapScreenState extends State<MapScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                title: Text(
-                  title ?? lines.first,
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                child: SheetHeader(
+                  // As the pin on the map.
+                  color: Colors.red[600]!,
+                  icon: Icons.location_on,
+                  name: name,
+                  facts: [...title == null ? lines.skip(1) : lines],
+                  trailing: CopyPositionButton(text: lines.first),
                 ),
-                subtitle: title == null && lines.length == 1
-                    ? null
-                    : Text((title == null ? lines.skip(1) : lines).join('\n')),
-                trailing: CopyPositionButton(text: lines.first),
               ),
               if (canRoute) ...[
                 ListTile(
@@ -3329,11 +3092,6 @@ class _MapScreenState extends State<MapScreen> {
                     content: Text(successMsg),
                   );
                 },
-              ),
-              ListTile(
-                leading: const Icon(Icons.close),
-                title: Text(context.l10n.common_cancel),
-                onTap: () => Navigator.pop(sheetContext),
               ),
             ],
           ),
@@ -3743,19 +3501,14 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  /// Goes to [point] at [zoom]. Offline, the map caps the zoom where
-  /// nothing is downloaded, and it lifts the cap only once it sees it is
-  /// over a downloaded region, so a jump from far away tries again for a
-  /// moment.
   /// A sheet about [point] over a clear map: no dimming, a pin on the point,
   /// and the point clear of the sheet. A search pick goes in the middle of
   /// the map left above the sheet once [centerAfter] (its move) is done; a
   /// point on the map moves only if the sheet would cover it.
   Future<void> _showPointSheet(
-    LatLng point, {
+    LatLng? point, {
     required WidgetBuilder builder,
     Future<void>? centerAfter,
-    bool dragHandle = false,
     bool pin = true,
   }) async {
     setState(() {
@@ -3766,15 +3519,17 @@ class _MapScreenState extends State<MapScreen> {
       context: context,
       barrierColor: Colors.transparent,
       isScrollControlled: true,
-      showDragHandle: dragHandle,
+      showDragHandle: true,
       useSafeArea: true,
       builder: (sheetContext) => _ReportHeight(
         // The drag handle sits above what the builder gives.
-        onHeight: (height) => _keepClear(
-          point,
-          height + (dragHandle ? kMinInteractiveDimension : 0),
-          centerAfter: centerAfter,
-        ),
+        onHeight: (height) => point == null
+            ? null
+            : _keepClear(
+                point,
+                height + kMinInteractiveDimension,
+                centerAfter: centerAfter,
+              ),
         child: builder(sheetContext),
       ),
     );
@@ -3809,6 +3564,10 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  /// Goes to [point] at [zoom]. Offline, the map caps the zoom where
+  /// nothing is downloaded, and it lifts the cap only once it sees it is
+  /// over a downloaded region, so a jump from far away tries again for a
+  /// moment.
   Future<void> _moveTo(LatLng point, double zoom) async {
     _mapController.move(point.toOvm(), zoom: zoom);
     for (var i = 0; i < 20 && mounted; i++) {
@@ -4447,7 +4206,6 @@ class _MapScreenState extends State<MapScreen> {
     await _showPointSheet(
       point,
       centerAfter: centerAfter,
-      dragHandle: true,
       builder: (sheetContext) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.5,
@@ -5248,6 +5006,18 @@ typedef _Member = ({
 
 /// Builds again every 30 s, so a time shown as "3m ago" keeps counting
 /// while nothing else changes.
+/// What the map knows of a person: see [_MapScreenState._person].
+typedef _Seen = ({
+  DateTime heard,
+  bool old,
+  LatLng? place,
+  double? heading,
+  double? speed,
+  DateTime? stillSince,
+  double? altitude,
+  int? battery,
+});
+
 class _Ticking extends StatefulWidget {
   final WidgetBuilder builder;
 
