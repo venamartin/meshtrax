@@ -2202,6 +2202,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         'Post-inbound backoff: waiting ${waitMs}ms '
         '(target=${backoffTargetMs}ms, anchorAge=${msSinceAnchor}ms)',
       );
+      // In the log the owner reads, too: a gap before a send with no line
+      // to say why could not be told from a fault (field, 2026-11-28).
+      _appDebugLogService?.info(
+        'Send held $waitMs ms: a flooded message just arrived and is '
+        'still being passed on',
+        tag: 'AckHash',
+      );
       await Future<void>.delayed(Duration(milliseconds: waitMs));
     }
 
@@ -2211,19 +2218,31 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         .inMilliseconds;
     if (msSinceRx >= radioQuietMs) return;
 
-    final deadline = DateTime.now().add(
+    final began = DateTime.now();
+    final deadline = began.add(
       Duration(milliseconds: maxQuietWaitMs),
     );
     while (DateTime.now().isBefore(deadline)) {
       final quiet = DateTime.now().difference(_lastRadioRxTime).inMilliseconds;
       if (quiet >= radioQuietMs) {
         debugPrint('Radio quiet for ${quiet}ms, proceeding with send');
+        _appDebugLogService?.info(
+          'Send held '
+          '${DateTime.now().difference(began).inMilliseconds} ms for '
+          'quiet air: the radio was hearing packets',
+          tag: 'AckHash',
+        );
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     debugPrint(
       'Radio quiet wait exceeded ${maxQuietWaitMs}ms, sending anyway',
+    );
+    _appDebugLogService?.info(
+      'Send held $maxQuietWaitMs ms for quiet air and the radio is '
+      'still hearing packets: sending anyway',
+      tag: 'AckHash',
     );
   }
 
@@ -11240,6 +11259,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final ackHops = s.useFlood
         ? estimatedHopsTo(contact) ?? defaultFloodHops
         : s.hopCount;
+    // Which kind each try was is not in the ladder's own "Try N" line.
+    _appDebugLogService?.info(
+      'Try ${attempt + 1} to ${contact.name} goes as MeshTrax DM $number, '
+      '${s.useFlood ? "a flood" : s.hopCount == 0 ? "direct" : "on ${PathHelper.formatPathHex(route, stride: width)}"}, '
+      '${packet.length} bytes',
+      tag: 'AckHash',
+    );
     tried.add(attempt);
     _meshTraxSent['$key:$number:$attempt'] =
         (code: code, message: message, route: s, width: width);
@@ -11718,12 +11744,33 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final packet = packets[i];
       final priority = (packet[0] & 0x03) == 0x02 ? 0 : 1;
       void send() {
-        if (!isConnected) return;
+        // When it is handed over, and whether that failed: "its ACK goes
+        // on ..." is written when the route is chosen, and an ACK that
+        // never arrived could not be placed (field, 2026-11-28).
+        final what = '${packet.length} bytes, '
+            '${priority == 0 ? "routed" : "a flood"}';
+        if (!isConnected) {
+          _appDebugLogService?.info(
+            'Packet of the app ($what) not handed to the radio: '
+            'no longer connected',
+            tag: 'Connector',
+          );
+          return;
+        }
+        _appDebugLogService?.info(
+          'Packet of the app ($what) handed to the radio',
+          tag: 'Connector',
+        );
         unawaited(
           sendFrame(
             Uint8List.fromList([cmdSendRawPacket, priority, ...packet]),
             expectsGenericAck: true,
-          ).catchError((Object _) {}),
+          ).catchError((Object e) {
+            _appDebugLogService?.info(
+              'Packet of the app ($what) did not reach the radio: $e',
+              tag: 'Connector',
+            );
+          }),
         );
       }
 

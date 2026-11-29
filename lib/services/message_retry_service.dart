@@ -1682,8 +1682,10 @@ class MessageRetryService extends ChangeNotifier {
     final shortText = message.text.length > 20
         ? '${message.text.substring(0, 20)}...'
         : message.text;
+    // "retrying" was said of the last try too, a line before "failed".
+    final more = message.retryCount < _attemptBudget(messageId) - 1;
     config?.debugLogService?.warn(
-      'Timeout: No ACK received for "$shortText" to ${contact.name} (attempt ${message.retryCount}) → retrying',
+      'Timeout: No ACK received for "$shortText" to ${contact.name} (attempt ${message.retryCount}) → ${more ? "retrying" : "that was the last try"}',
       tag: 'AckHash',
     );
 
