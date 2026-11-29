@@ -1071,8 +1071,13 @@ class PathLabAdapter {
   /// a sync round-trip before the radio's decoded message, which then finds
   /// it done ([attributeContactMessage]). Later copies of the same send
   /// change nothing.
+  ///
+  /// [routed]: a routed packet of theirs the app opened (a MeshTrax DM or
+  /// ACK), addressed to its first repeater alone
+  /// ([PathGraph.observeContactSender]).
   void attributeOpenedCopy(String contactPubkeyHex, Uint8List pathBytes,
-      int stride, int snrByte, Uint8List payload) {
+      int stride, int snrByte, Uint8List payload,
+      {bool routed = false}) {
     // From a contact sharing my first key byte it reads exactly like my own
     // DM to them heard back, whose first repeater heard me, not them: the
     // same rule as [_rememberFloodMessage].
@@ -1090,7 +1095,7 @@ class PathLabAdapter {
     _openedCopies[fingerprint] = now;
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
     if (!graph.observeContactSender(contactPubkeyHex, pathBytes, stride,
-        confirmed: true)) {
+        confirmed: true, addressed: routed)) {
       _log('dm', _fmtHops(pathBytes, stride),
           'from $who — ${_notFiled(pathBytes, stride)}', snrByte / 4.0);
       return;

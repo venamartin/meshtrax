@@ -615,11 +615,19 @@ void main() {
   // the repeaters the copy had passed, whose first heard the sender.
   group('Pathfinder hears of it', () {
     late List<(String, List<int>, int, int)> told;
+    var routedTold = 0;
     Future<void> listen() async {
       await connect();
       told = [];
+      routedTold = 0;
       c.onFloodCopyOpened = (key, path, width, snr, payload) =>
           told.add((key, path, width, snr));
+      // A routed packet has its own hook: only its first repeater was
+      // asked, so Pathfinder holds nothing against the others.
+      c.onRoutedCopyOpened = (key, path, width, snr, payload) {
+        routedTold++;
+        told.add((key, path, width, snr));
+      };
     }
 
     test('a flooded DM: the path it came by', () async {
@@ -630,6 +638,7 @@ void main() {
       expect(path, _hex('A277BEEF'));
       expect(width, 2);
       expect(snr, 0x30);
+      expect(routedTold, 0, reason: 'a flood: every doorstep was asked');
     });
 
     test('a routed DM on its way: its route as far as it had come', () async {
@@ -639,6 +648,7 @@ void main() {
         ..._dm(route: _hex('A277AD77BEEF')),
       ])));
       expect(told.single.$2, _hex('A277AD77'));
+      expect(routedTold, 1, reason: 'addressed to A277 alone');
     });
 
     test('a routed DM heard from their own radio: no repeater between us',

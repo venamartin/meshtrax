@@ -331,6 +331,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onOwnEchoHeard = _onOwnEcho;
     connector.onContactMessageHeard = _onContactMessage;
     connector.onFloodCopyOpened = _onFloodCopyOpened;
+    connector.onRoutedCopyOpened = _onRoutedCopyOpened;
     connector.meshTraxEnds = _meshTraxEnds;
     connector.onMeshTraxEnds = _onMeshTraxEnds;
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
@@ -605,6 +606,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onOwnEchoHeard = null;
     _connector?.onContactMessageHeard = null;
     _connector?.onFloodCopyOpened = null;
+    _connector?.onRoutedCopyOpened = null;
     _connector?.meshTraxEnds = null;
     _connector?.onMeshTraxEnds = null;
     _connector?.onMeshTraxTryArrived = null;
@@ -1375,6 +1377,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       int snrByte, Uint8List payload) {
     if (_onOtherMesh) return;
     _adapter?.attributeOpenedCopy(pubkeyHex, pathBytes, width, snrByte, payload);
+    _notifySoon();
+  }
+
+  /// A routed MeshTrax packet of a contact's: the first repeater of its
+  /// route heard them, and nothing is said of their other doorsteps.
+  void _onRoutedCopyOpened(String pubkeyHex, Uint8List pathBytes, int width,
+      int snrByte, Uint8List payload) {
+    if (_onOtherMesh) return;
+    _adapter?.attributeOpenedCopy(pubkeyHex, pathBytes, width, snrByte, payload,
+        routed: true);
     _notifySoon();
   }
 

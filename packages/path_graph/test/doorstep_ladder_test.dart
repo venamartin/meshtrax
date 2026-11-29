@@ -273,4 +273,51 @@ void main() {
       [...a277, ...f5ee, ...aa77],
     ]);
   });
+
+  // Audit, 2026-11-28. A routed packet is addressed to its first repeater,
+  // and no other forwards it (Mesh.cpp:89): their other doorsteps were not
+  // asked. Fed as floods, two routed MeshTrax packets (a DM and an ACK,
+  // say) by another repeater overruled the doorstep with the record and
+  // quartered its weight.
+  group('a routed packet of theirs', () {
+    void routed(List<int> hops) => graph.observeContactSender(
+        contactPk, path(hops), 2,
+        confirmed: true, addressed: true);
+
+    test('is a sighting of its first repeater, and holds nothing against '
+        'the others', () async {
+      await open();
+      atHome();
+      final record = weightOf('AA77');
+      routed([...c0de, ...f5ee, ...a277]);
+      routed([...c0de, ...f5ee, ...a277]);
+      routed([...c0de, ...f5ee, ...a277]);
+      expect(weightOf('AA77'), closeTo(record, 1e-9),
+          reason: 'not pushed down: it was not asked to carry them');
+      expect(weightOf('C0DE'), greaterThan(0),
+          reason: 'C0DE heard them: a doorstep of theirs');
+      expect(ladder(), [aa77, c0de],
+          reason: 'the record still leads; C0DE is tried after it');
+    });
+
+    test('the same packets as floods still overrule the record', () async {
+      await open();
+      atHome();
+      heard([...c0de, ...f5ee, ...a277]);
+      heard([...c0de, ...f5ee, ...a277]);
+      expect(ladder().first, c0de, reason: 'two in a row without AA77');
+    });
+
+    test('does not end a flood\x27s copies being one sighting', () async {
+      await open();
+      atHome();
+      heard([...c0de, ...f5ee, ...a277], id: 'flood');
+      final after = weightOf('AA77');
+      routed([...f5ee, ...a277]);
+      // A late copy of the same flood, by another way.
+      heard([...f5ee, ...a277], id: 'flood');
+      expect(weightOf('AA77'), closeTo(after, 1e-9),
+          reason: 'still a copy: AA77 is not pushed down again');
+    });
+  });
 }

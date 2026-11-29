@@ -859,9 +859,19 @@ class PathGraph {
   /// it three delivered floods via BEEF left BEEF gated for good).
   /// [messageId] is the same for every copy of one packet: the copies are
   /// one sighting, heard by each copy's first hop.
+  /// [addressed]: a routed packet, which its sender addressed to its first
+  /// repeater and no other forwards (Mesh.cpp:89). That repeater heard
+  /// them; their other doorsteps were not asked, so none is pushed down
+  /// and none has missed a packet (audit, 2026-11-28: two routed packets
+  /// overruled a record doorstep). A unicast packet is evidence for the
+  /// link it was sent on only, which is why link estimators probe by
+  /// broadcast (De Couto et al., ETX, 2003).
   bool observeContactSender(
       String contactPubkey, Uint8List pathBytes, int stride,
-      {required bool confirmed, bool deliveredAck = false, String? messageId}) {
+      {required bool confirmed,
+      bool deliveredAck = false,
+      String? messageId,
+      bool addressed = false}) {
     contactPubkey = contactPubkey.toLowerCase();
     if (contactPubkey == _selfPubkey) {
       observeOwnEcho(pathBytes, stride);
@@ -887,7 +897,10 @@ class PathGraph {
         _hopHex(pathBytes, stride, i)
     ];
     _creditContactDoorstep(contactPubkey, hops,
-        confirmed: confirmed, arrival: arrival, messageId: messageId);
+        confirmed: confirmed,
+        arrival: arrival,
+        messageId: messageId,
+        addressed: addressed);
     if (deliveredAck) {
       _evidence.clearContactFailures(contactPubkey, hops.first);
     }
@@ -999,15 +1012,24 @@ class PathGraph {
   /// hop counts, and none pushes another's down. What a packet surely
   /// theirs says about each doorstep is read by [_noteOwnPacket].
   void _creditContactDoorstep(String pk, List<String> hops,
-      {required bool confirmed, required int arrival, String? messageId}) {
+      {required bool confirmed,
+      required int arrival,
+      String? messageId,
+      bool addressed = false}) {
     final hash = hops.first;
     final copy = confirmed &&
         messageId != null &&
         _ownPackets[pk]?.packet == messageId;
-    if (confirmed) {
+    if (confirmed && addressed) {
+      // Only its first repeater was asked: it heard them, and that is all.
+      final own = _ownPackets.putIfAbsent(pk, _OwnPackets.new);
+      own.heard.add(hash);
+      own.missed.remove(hash);
+      own.relayed.remove(hash);
+    } else if (confirmed) {
       _noteOwnPacket(pk, hops, copy: copy, messageId: messageId);
     }
-    if (!copy) {
+    if (!copy && !addressed) {
       _evidence.supersedeContact(pk,
           except: hash, factor: config.contactSupersedeFactor);
     }

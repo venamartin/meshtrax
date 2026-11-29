@@ -2635,6 +2635,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     Uint8List payload,
   )? onFloodCopyOpened;
 
+  /// The app opened a routed MeshTrax packet from a contact: the first
+  /// repeater of [pathBytes], the part of its route it has passed, heard
+  /// them. Unlike a flood ([onFloodCopyOpened]) it was addressed to that
+  /// repeater alone, so it says nothing of the others near them.
+  void Function(
+    String contactPubkeyHex,
+    Uint8List pathBytes,
+    int hopWidth,
+    int snrByte,
+    Uint8List payload,
+  )? onRoutedCopyOpened;
+
   void _updateMessage(Message message) {
     final contactKey = pubKeyToHex(message.senderKey);
     unawaited(() async {
@@ -10590,10 +10602,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
   }
 
-  /// Pathfinder is told what a MeshTrax packet from [contact] shows, as it
-  /// is told of a flooded DM the app opened ([onFloodCopyOpened]): the
+  /// Pathfinder is told what a MeshTrax packet from [contact] shows: the
   /// first repeater on [travelled] heard them, and with none on it they
-  /// reached this radio with no repeater between.
+  /// reached this radio with no repeater between. A flood as a flooded DM
+  /// the app opened ([onFloodCopyOpened]); a routed packet on its own hook
+  /// ([onRoutedCopyOpened]), since only its first repeater was asked.
   ///
   /// A routed packet's repeaters are written inside it, [carriedWidth]
   /// bytes a code, and Pathfinder is told of the links between them too
@@ -10609,7 +10622,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ) {
     if (travelled == null) return;
     final width = packet.isFlood ? packet.hashSize : carriedWidth;
-    onFloodCopyOpened?.call(
+    (packet.isFlood ? onFloodCopyOpened : onRoutedCopyOpened)?.call(
       contact.publicKeyHex,
       travelled.start,
       width,
