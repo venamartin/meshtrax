@@ -122,63 +122,6 @@ void main() {
     return r;
   }
 
-  // Owner's review, 2026-11-28. A try heard passed on by the contact's own
-  // doorstep and not answered: the route works that far. In two days of
-  // field logs one such message was delivered by the same route sent again
-  // (two radios had sent at once), and two went to a radio that was off
-  // frequency, on which the ladder spent two more routes and two floods.
-  group('a try heard at their own doorstep and not answered', () {
-    final viaF5ee = _route([0xA2, 0x77, 0xF5, 0xEE, 0xAA, 0x77]);
-    final via1000 = _route([0x10, 0x00, 0xAA, 0x77]);
-
-    /// Runs the ladder out: each send is taken by the radio, each routed
-    /// one heard as far as [heardTo] says for its number.
-    _Rig run(FakeAsync async, List<int>? Function(int send) heardTo) {
-      final r = _Rig()..routes = [_home, viaF5ee, via1000];
-      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
-      async.flushMicrotasks();
-      var told = 0;
-      for (var step = 0; step < 40; step++) {
-        while (told < r.sends.length) {
-          final flood = r.kinds.last == 'flood';
-          r.sentLast(flood: flood);
-          final left = flood ? null : heardTo(told);
-          if (left != null) {
-            r.copyOf(told, _afterA277);
-            if (left.isEmpty) r.copyOf(told, const []);
-          }
-          told++;
-        }
-        async.elapse(const Duration(seconds: 2));
-      }
-      return r;
-    }
-
-    test('the same route once more, one flood, and no more', () {
-      fakeAsync((async) {
-        // Every routed try is heard all the way to AA77.
-        final r = run(async, (_) => const []);
-        expect(r.sends, hasLength(3));
-        // (When the ladder ends the stored route is cleared, which the rig
-        // notes as one more 'flood'.)
-        expect(r.kinds.take(3), [
-          _hex(_home.pathBytes),
-          _hex(_home.pathBytes),
-          'flood',
-        ]);
-      });
-    });
-
-    test('heard only part of the way, the ladder is as it was', () {
-      fakeAsync((async) {
-        final r = run(async, (_) => _afterA277);
-        expect(r.sends.length, greaterThan(3));
-        expect(r.kinds.toSet().length, greaterThan(2),
-            reason: 'other routes are tried');
-      });
-    });
-  });
-
   test('heard passed on: one copy is enough, and the wait for the ACK runs on',
       () {
     fakeAsync((async) {

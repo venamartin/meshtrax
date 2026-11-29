@@ -540,7 +540,7 @@ void main() {
         () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
-      expect(c.meshTraxDmTextRoomFor(a), 114);
+      expect(c.meshTraxDmTextRoomFor(a), 112);
       final path = List.generate(14, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
@@ -548,13 +548,13 @@ void main() {
         (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...path, ..._dm(),
       ])));
       await rows();
-      expect(c.meshTraxDmTextRoomFor(a), 98,
+      expect(c.meshTraxDmTextRoomFor(a), 96,
           reason: '14 repeaters and a margin of 2');
       // A later flood of theirs by a shorter way does not shrink it.
       c.handleFrameForTest(
           _rxLog(_flooded(_dm(number: 8), 'A277BEEF')));
       await rows(atLeast: 2);
-      expect(c.meshTraxDmTextRoomFor(a), 98);
+      expect(c.meshTraxDmTextRoomFor(a), 96);
       expect(
           PrefsManager.instance.getStringList('meshtrax_flood_hops')!.single,
           startsWith('${a.publicKeyHex}:14:'));
@@ -789,53 +789,27 @@ void main() {
     });
   });
 
-  // Owner, 2026-11-27: "a photo send would tell us too."
-  test('a photo packet on a channel marks its sender, and it is remembered',
-      () async {
+  // Owner, 2026-11-28, after the audit: only a packet to me marks a
+  // contact. A photo or TRAX packet on a channel names its sender by the
+  // start of their key, which someone else's key can share, and a contact
+  // marked wrongly stays marked.
+  test('a photo or TRAX packet on a channel marks nobody', () async {
     await connect();
-    var told = 0;
-    c.addListener(() => told++);
-    // RESP_CODE_CHANNEL_DATA_RECV: slot 0, data type 0x0172, a photo packet
-    // that starts with the first two bytes of A's key.
-    final blob = [aPub[0], aPub[1], 7, 0x12, 0, 1, 2, 3];
-    c.handleFrameForTest(Uint8List.fromList(
-        [27, 0x30, 0, 0, 0, 0xFF, 0x72, 0x01, blob.length, ...blob]));
-    expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
-    // Redraws are gathered up and sent a moment later.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(told, greaterThan(0), reason: 'the contact list redraws');
-
-    // Another run of the app.
-    c.dispose();
-    c = _Connector();
-    expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
-  });
-
-  test('a photo packet from a key no chat contact starts with marks nobody',
-      () async {
-    await connect();
-    final blob = [0x11, 0x22, 7, 0x12, 0, 1, 2, 3];
-    c.handleFrameForTest(Uint8List.fromList(
-        [27, 0x30, 0, 0, 0, 0xFF, 0x72, 0x01, blob.length, ...blob]));
+    void heard(int type, List<int> blob) =>
+        c.handleFrameForTest(Uint8List.fromList(
+            [27, 0x30, 0, 0, 0, 0xFF, type, 0x01, blob.length, ...blob]));
+    // A photo packet that starts with the first two bytes of A's key.
+    heard(0x72, [aPub[0], aPub[1], 7, 0x12, 0, 1, 2, 3]);
+    heard(
+        0x71,
+        TraxReport(
+          seq: 0,
+          senderPrefix: aPub.sublist(0, 4),
+          sentAt: DateTime.utc(2026, 11, 27, 12),
+          lat: 36.457,
+          lon: -116.866,
+        ).encode());
     expect(c.runsMeshTrax(a.publicKeyHex), isFalse);
-  });
-
-  test('a TRAX packet marks its sender, read from its header; one from '
-      '1.12.0 marks nobody', () async {
-    await connect();
-    void heard(List<int> blob) => c.handleFrameForTest(Uint8List.fromList(
-        [27, 0x30, 0, 0, 0, 0xFF, 0x71, 0x01, blob.length, ...blob]));
-    // Version 1 had the key's start at bytes 2 to 5.
-    heard([0x12, 7, ...aPub.sublist(0, 4), ...List.filled(23, 0)]);
-    expect(c.runsMeshTrax(a.publicKeyHex), isFalse);
-    heard(TraxReport(
-      seq: 0,
-      senderPrefix: aPub.sublist(0, 4),
-      sentAt: DateTime.utc(2026, 11, 27, 12),
-      lat: 36.457,
-      lon: -116.866,
-    ).encode());
-    expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
   });
 
   test("without the radio's key nothing is opened", () async {

@@ -221,15 +221,15 @@ void main() {
   });
 
   // Owner, 2026-11-27: the message box counts against "the flood figure,
-  // 126 packed bytes"; 2026-11-28: "let's start with the one we know will
+  // 126 packed bytes" (124 since the try number is counted); 2026-11-28: "let's start with the one we know will
   // go MeshTrax DM", so against what a routed try holds too.
   test('the room the message box counts against is what every try holds',
       () {
-    expect(c.meshTraxDmTextRoomFor(a), 114,
+    expect(c.meshTraxDmTextRoomFor(a), 112,
         reason: 'three repeaters away: a route of up to five, its ends '
             'inside, holds less than a flood');
     c.graphDistanceTo = (_) => 1;
-    expect(c.meshTraxDmTextRoomFor(a), 126,
+    expect(c.meshTraxDmTextRoomFor(a), 124,
         reason: 'one repeater between: the flood figure');
   });
 
@@ -252,21 +252,21 @@ void main() {
 
     test('the room is what is still heard at their distance', () {
       far(14);
-      expect(c.meshTraxDmTextRoomFor(a), 98,
-          reason: '16 repeaters allowed for: a flood holds 110, a route of '
-              '16 with its ends inside 98');
+      expect(c.meshTraxDmTextRoomFor(a), 96,
+          reason: '16 repeaters allowed for: a flood holds 108, a route of '
+              '16 with its ends inside 96');
       far(30);
-      expect(c.meshTraxDmTextRoomFor(a), 66,
+      expect(c.meshTraxDmTextRoomFor(a), 64,
           reason: 'no more than a path can hold, 32 repeaters: a flood '
-              'holds 78');
+              'holds 76');
       far(3);
-      expect(c.meshTraxDmTextRoomFor(a), 114);
+      expect(c.meshTraxDmTextRoomFor(a), 112);
     });
 
     test('a flood of a text of that room is still heard after 16 repeaters',
         () async {
       far(14);
-      final fits = List.generate(110, (i) => 'Q7#Z'[i % 4]).join();
+      final fits = List.generate(108, (i) => 'Q7#Z'[i % 4]).join();
       await c.sendMessage(a, fits);
       await until(() => c.ours.isNotEmpty);
       expect(c.firmwareDms, isEmpty);
@@ -284,7 +284,7 @@ void main() {
 
       // A text that fits a near contact's room does not fit this one's,
       // and goes the firmware's way at once: no flood nobody would see.
-      await c.sendMessage(a, List.generate(126, (i) => 'Q7#Z'[i % 4]).join());
+      await c.sendMessage(a, List.generate(124, (i) => 'Q7#Z'[i % 4]).join());
       await until(() => c.firmwareDms.isNotEmpty);
       expect(c.ours, hasLength(1));
     });
@@ -349,7 +349,7 @@ void main() {
     a = c.contacts.single;
     c.handleFrameForTest(_ackFromA());
     // Nothing Smaz can shrink.
-    final fits = List.generate(126, (i) => 'Q7#Z'[i % 4]).join();
+    final fits = List.generate(124, (i) => 'Q7#Z'[i % 4]).join();
     await c.sendMessage(a, fits);
     await until(() => c.ours.isNotEmpty);
     expect(c.ours, hasLength(1));
@@ -490,12 +490,12 @@ void main() {
     await settle();
 
     // Nothing Smaz can shrink, and exactly the room the box counts.
-    final fits = List.generate(126, (i) => 'Q7#Z'[i % 4]).join();
+    final fits = List.generate(124, (i) => 'Q7#Z'[i % 4]).join();
     await c.sendMessage(a, fits);
     await until(() => c.ours.length == 2);
     expect(c.firmwareDms, isEmpty);
     final dm = dmIn(c.ours[1]);
-    expect(dm.text, hasLength(126));
+    expect(dm.text, hasLength(124));
     expect(c.ours[1].length - 2, lessThanOrEqualTo(heardPacketMaxBytes - 16),
         reason: 'still heard after eight repeaters added their codes');
   });
@@ -506,7 +506,10 @@ void main() {
       'no hello', () async {
     c.handleFrameForTest(_ackFromA());
     expect(c.runsMeshTrax(a.publicKeyHex), isTrue);
+    expect(c.canSendMeshTraxDms, isTrue);
     c.handleFrameForTest(_deviceInfo()..[81] = 0); // 1-byte path hashes
+    expect(c.canSendMeshTraxDms, isFalse,
+        reason: 'the message box is the standard box on this radio');
     await c.sendMessage(a, 'the standard way');
     await until(() => c.firmwareDms.isNotEmpty);
     expect(c.ours, isEmpty);
@@ -566,6 +569,37 @@ void main() {
       expect(c.sendsMeshTrax(key), isTrue);
     });
   });
+
+  // Audit, 2026-11-28: the box counted a packet without its try number, so
+  // a text of exactly the room fitted the first try and no later one.
+  test('a text of exactly the room goes as MeshTrax on a later try too',
+      () async {
+    retry.setMaxRetries(3);
+    c.handleFrameForTest(_ackFromA());
+    // Nothing Smaz can shrink.
+    final fits = List.generate(
+        c.meshTraxDmTextRoomFor(a), (i) => 'Q7#Z'[i % 4]).join();
+    await c.sendMessage(a, fits);
+    // Nothing answers: the second try follows, and the last goes standard.
+    for (var i = 0; i < 900 && c.firmwareDms.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final tries = [
+      for (final frame in c.ours)
+        DirectMessage.decode(unframeDirect(
+                MeshTraxPacket.open(
+                        secret,
+                        // After the path: its length byte counts the codes.
+                        frame.sublist(4 +
+                            (frame[3] & 0x3F) * ((frame[3] >> 6) + 1)))!
+                    .blob)!
+            .message)!,
+    ];
+    // The second try may go out more than once (the same packet again).
+    expect(tries.first.tryNumber, 0);
+    expect(tries.skip(1).map((t) => t.tryNumber).toSet(), {1});
+    expect(tries.map((t) => t.text.length).toSet(), {fits.length});
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test("a text too long to be heard goes the firmware's way", () async {
     c.handleFrameForTest(_ackFromA());

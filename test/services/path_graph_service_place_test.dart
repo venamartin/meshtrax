@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
@@ -89,6 +91,27 @@ void main() {
       c.fix(lat, lon);
       expect(graph.currentCell, isNull);
     }
+    await service.stop();
+  });
+  // Audit, 2026-11-28: the list of repeaters that hear me, sent in every
+  // MeshTrax DM and ACK, skipped the place rule my own routes obey; the
+  // home doorstep went out to the other phone from another place (the
+  // stale home doorstep of 2026-10-17, told to someone else).
+  test('the repeaters that hear me, as told to a contact, are the ones a '
+      'route of mine may start at here', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    c.fix(lat, lon);
+    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
+    expect(graph.startsRoutesNow('A277'), isTrue);
+    expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xA2, 0x77]);
+
+    c.fix(lat + 0.5, lon); // some 55 km on
+    expect(graph.startsRoutesNow('A277'), isFalse);
+    expect(c.meshTraxEnds!(2).heardBy, isEmpty,
+        reason: 'not proven here: not told to them either');
     await service.stop();
   });
 }

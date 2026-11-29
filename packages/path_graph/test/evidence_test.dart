@@ -461,7 +461,30 @@ void main() {
           reason: 'only its tally has faded');
     });
 
+    // Audit, 2026-11-28: the clock took "last seen" for a doorstep never
+    // proven, so one packet heard by way of any other repeater made the
+    // measured one old: 54% to 21%.
+    test('hearing a repeater that never proved it hears me ages nothing',
+        () {
+      graph.observeDiscoverResults(
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)],
+          failureEpisode: false);
+      nowMillis += 2 * 60 * 60 * 1000;
+      Candidate home() => graph
+          .egressCandidates()
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      final before = graph.doorstepConfidence(home());
+      graph.observePath(path([0xBE, 0xEF, 0x10, 0x00]), 2,
+          const ObservationOrigin.anonymous());
+      expect(graph.egressCandidates().map((c) => c.repeaterHash),
+          contains('1000'), reason: 'the other repeater is a row of mine');
+      expect(graph.doorstepConfidence(home()), closeTo(before, 1e-9));
+      expect(graph.doorstepConfidence(home()),
+          greaterThan(tallyOnly(home().weight)));
+    });
+
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
+
     // first 40 km away.
     test('proven somewhere this doorstep did not answer, its level is old',
         () {
