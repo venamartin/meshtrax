@@ -76,6 +76,7 @@ import '../widgets/place_sheet.dart';
 import '../widgets/radio_ask_sheet.dart';
 import '../widgets/route_sheet.dart';
 import '../widgets/speed_card.dart';
+import '../widgets/trace_level_chip.dart';
 import '../widgets/water_boat_dialog.dart';
 import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
@@ -181,6 +182,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// The repeater a trace shown from Pathfinder went to, by its whole key.
   String? _traceChosenKey;
+
+  /// The map's zoom, for which of an answered trace's levels fit.
+  double _traceZoom = 0;
   final _traceKey = GlobalKey<PathTraceSheetState>();
   bool get _isBuildingPathTrace => _trace != null;
   bool _hasInitializedMap = false;
@@ -729,6 +733,13 @@ class _MapScreenState extends State<MapScreen> {
   void _onCameraChanged(MapCamera camera) {
     final tier = _tierAt(camera.zoom);
     if (tier != _markerTier) setState(() => _markerTier = tier);
+    // An answered trace's levels show where they fit, so they follow the
+    // zoom (in quarter steps).
+    final zoom = (camera.zoom * 4).round() / 4;
+    if (zoom != _traceZoom) {
+      _traceZoom = zoom;
+      if (_traceRun?.answer != null) setState(() {});
+    }
     _saveCamera?.cancel();
     // Only the Map tab's view is kept, at once for the next map of the run
     // (a quick switch back starts it before this one is gone), and on the
@@ -5180,18 +5191,29 @@ class _MapScreenState extends State<MapScreen> {
     final plan = s.plan;
     final run = _traceRun;
     final List<LatLng> out, back;
+    var levels = const <MapOverlay>[];
     if (run != null) {
       // The way of the try that is out, or of the one that was answered.
       final way = run.answer?.way ?? run.way;
       final hops = way.hops;
       final turn = way.outHops ?? hops.length;
-      out = placed([me, for (final h in hops.take(turn)) at(h, way.width)]);
-      back = turn < hops.length || way.outHops != null
-          ? placed([
-              for (final h in hops.skip(turn - 1)) at(h, way.width),
-              me,
-            ])
-          : const [];
+      final outAt = [me, for (final h in hops.take(turn)) at(h, way.width)];
+      final backAt = turn < hops.length || way.outHops != null
+          ? [for (final h in hops.skip(turn - 1)) at(h, way.width), me]
+          : const <LatLng?>[];
+      out = placed(outAt);
+      back = placed(backAt);
+      if (run.answer case final answer?) {
+        levels = traceLevelMarkers(
+          levels: answer.levels,
+          out: outAt,
+          // With no way back drawn, the last repeater answered this radio
+          // itself.
+          back: backAt.isEmpty ? [outAt.last, me] : backAt,
+          zoom: _traceZoom,
+          spreadingFactor: _connector.currentSf,
+        );
+      }
     } else if (plan != null) {
       // Where the trace goes is the node tapped, not whichever contact
       // has its code first.
@@ -5227,6 +5249,7 @@ class _MapScreenState extends State<MapScreen> {
           width: 4,
           pattern: MapLinePattern.dashed,
         ),
+      ...levels,
     ];
   }
 }
