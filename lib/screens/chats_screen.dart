@@ -281,6 +281,17 @@ class _ChatsScreenState extends State<ChatsScreen>
     }
   }
 
+  Widget _withMeshTraxPill(
+    MeshCoreConnector connector,
+    _ChatListItem item,
+    Widget name,
+  ) {
+    final key = item.contact?.publicKeyHex;
+    return key != null && connector.runsMeshTrax(key)
+        ? NameWithMeshTraxPill(name: name)
+        : name;
+  }
+
   Widget _buildSubtitleText(BuildContext context, _ChatListItem item) {
     if (item.draft.isNotEmpty) {
       return Text.rich(
@@ -1159,29 +1170,39 @@ class _ChatsScreenState extends State<ChatsScreen>
                                           child: Row(
                                             children: [
                                               Flexible(
-                                                child: ContactName(
-                                                  item.title,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
+                                                child: _withMeshTraxPill(
+                                                  connector,
+                                                  item,
+                                                  Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Flexible(
+                                                        child: ContactName(
+                                                          item.title,
+                                                          style:
+                                                              const TextStyle(
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      if (item.contact
+                                                              ?.publicKeyHex
+                                                          case final key?)
+                                                        if (connector
+                                                                .contactNote(
+                                                                    key)
+                                                                ?.pillName
+                                                            case final pill?) ...[
+                                                          const SizedBox(
+                                                              width: 6),
+                                                          NicknamePill(pill),
+                                                        ],
+                                                    ],
                                                   ),
                                                 ),
                                               ),
-                                              if (item.contact?.publicKeyHex
-                                                  case final key?)
-                                                if (connector
-                                                        .contactNote(key)
-                                                        ?.pillName
-                                                    case final pill?) ...[
-                                                  const SizedBox(width: 6),
-                                                  NicknamePill(pill),
-                                                ],
-                                              if (item.contact?.publicKeyHex
-                                                  case final key?)
-                                                if (connector
-                                                    .runsMeshTrax(key)) ...[
-                                                  const SizedBox(width: 6),
-                                                  const MeshTraxPill.footprint(),
-                                                ],
                                               if (isTrip) ...[
                                                 const SizedBox(width: 6),
                                                 const _TraxLabel(),
