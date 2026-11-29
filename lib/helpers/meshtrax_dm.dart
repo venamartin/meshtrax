@@ -19,13 +19,22 @@ class MeshTraxDmText {
         : (packing: textPlain, bytes: plain);
   }
 
-  /// Null for a packing this MeshTrax does not know.
-  static String? unpack(int packing, Uint8List bytes) => switch (packing) {
+  /// Null for a packing this MeshTrax does not know, and for bytes that
+  /// are not that packing (off the air, from a peer at fault).
+  static String? unpack(int packing, Uint8List bytes) {
+    try {
+      return switch (packing) {
         textPlain => utf8.decode(bytes, allowMalformed: true),
         textSmaz =>
           utf8.decode(Smaz.decompressBytes(bytes), allowMalformed: true),
         _ => null,
       };
+    } on FormatException {
+      return null;
+    } on RangeError {
+      return null;
+    }
+  }
 }
 
 /// A long route as MeshTrax's DM and ACK carry it inside (owner,

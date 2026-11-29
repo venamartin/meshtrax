@@ -396,19 +396,35 @@ void main() {
   // Audit, 2026-11-28: every hello was the same packet, which a repeater
   // that carried the first drops; and one went every minute to every
   // contact on a stock app.
-  test('a hello carries the minute it is said in, and is said again after '
-      'ten minutes, then an hour', () async {
-    c.handleFrameForTest(_rxLog(firmwareDmFlooded));
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    final hello = DirectAck.decode(opened(c.ours.single).message)!;
-    expect(hello.number, 0);
-    expect(
-        hello.tryNumber,
-        closeTo((DateTime.now().millisecondsSinceEpoch ~/ 60000) & 0xFFFFFF, 1),
-        reason: 'no two hellos said in different minutes are one packet');
-    expect(MeshCoreConnector.meshTraxHelloGap(1), const Duration(minutes: 10));
-    expect(MeshCoreConnector.meshTraxHelloGap(2), const Duration(hours: 1));
-    expect(MeshCoreConnector.meshTraxHelloGap(9), const Duration(hours: 1));
+  test('a hello is said again after ten minutes, then an hour, and no two '
+      'are the same packet', () async {
+    Future<void> theyWrite() async {
+      c.handleFrameForTest(_rxLog(firmwareDmFlooded));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+    }
+
+    await theyWrite();
+    expect(c.ours, hasLength(1));
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 9));
+    await theyWrite();
+    expect(c.ours, hasLength(1), reason: 'not yet ten minutes');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 2));
+    await theyWrite();
+    expect(c.ours, hasLength(2), reason: 'ten minutes after the first');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 30));
+    await theyWrite();
+    expect(c.ours, hasLength(2), reason: 'an hour after the second');
+    c.ageMeshTraxHellosForTest(const Duration(minutes: 31));
+    await theyWrite();
+    expect(c.ours, hasLength(3));
+
+    final hellos = [
+      for (final f in c.ours) DirectAck.decode(opened(f).message)!,
+    ];
+    expect(hellos.map((h) => h.number).toSet(), {0});
+    expect(hellos.map((h) => h.tryNumber).toSet(), hasLength(3),
+        reason: 'a repeater drops a packet it has carried');
+    expect({for (final f in c.ours) f.join(',')}, hasLength(3));
   });
 
   test('a routed firmware DM heard only at its end is answered too',

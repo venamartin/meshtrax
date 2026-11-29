@@ -104,16 +104,16 @@ class DirectMessage {
 
   Uint8List encode() {
     final w = CodedBufferWriter();
-    if (number != 0) w.writeField(1, PbFieldType.OU3, number);
-    if (tryNumber != 0) w.writeField(2, PbFieldType.OU3, tryNumber);
-    if (time != 0) w.writeField(3, PbFieldType.OF3, time);
+    if (number != 0) w.writeField(1, PbFieldType.OU3, number.toUnsigned(32));
+    if (tryNumber != 0) w.writeField(2, PbFieldType.OU3, tryNumber.toUnsigned(32));
+    if (time != 0) w.writeField(3, PbFieldType.OF3, time.toUnsigned(32));
     if (route.isNotEmpty) w.writeField(4, PbFieldType.OY, route);
     if (hears.isNotEmpty) w.writeField(5, PbFieldType.OY, hears);
     if (heardBy.isNotEmpty) w.writeField(6, PbFieldType.OY, heardBy);
     if (codeBytes != 0) w.writeField(7, PbFieldType.OU3, codeBytes);
     if (packing != 0) w.writeField(8, PbFieldType.OU3, packing);
     if (text.isNotEmpty) w.writeField(9, PbFieldType.OY, text);
-    if (ackHeard != 0) w.writeField(10, PbFieldType.OU3, ackHeard);
+    if (ackHeard != 0) w.writeField(10, PbFieldType.OU3, ackHeard.toUnsigned(32));
     if (routeHops != 0) w.writeField(11, PbFieldType.OU3, routeHops);
     return w.toBuffer();
   }
@@ -195,9 +195,9 @@ class DirectAck {
 
   Uint8List encode() {
     final w = CodedBufferWriter();
-    if (number != 0) w.writeField(1, PbFieldType.OU3, number);
-    if (tryNumber != 0) w.writeField(2, PbFieldType.OU3, tryNumber);
-    if (triesArrived != 0) w.writeField(3, PbFieldType.OU3, triesArrived);
+    if (number != 0) w.writeField(1, PbFieldType.OU3, number.toUnsigned(32));
+    if (tryNumber != 0) w.writeField(2, PbFieldType.OU3, tryNumber.toUnsigned(32));
+    if (triesArrived != 0) w.writeField(3, PbFieldType.OU3, triesArrived.toUnsigned(32));
     if (cameBy.isNotEmpty) w.writeField(4, PbFieldType.OY, cameBy);
     if (level != 0) w.writeField(5, PbFieldType.OS3, level);
     if (route.isNotEmpty) w.writeField(6, PbFieldType.OY, route);

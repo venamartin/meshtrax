@@ -10375,8 +10375,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   // phone has answered. The tries of a message that went as MeshTrax's
   // packet; and for each try sent, the ACK code the retry ladder waits on
   // and its message.
-  int _nextMeshTraxNumber =
-      DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1767225600;
+  // Never below 1: a phone whose clock is set before 2026 would number
+  // its messages below zero, which no MeshTrax reads.
+  int _nextMeshTraxNumber = math.max(
+      1, DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1767225600);
   final Map<String, int> _meshTraxNumbers = {};
   final Map<String, Set<int>> _meshTraxTried = {};
   final Map<String,
@@ -10973,20 +10975,21 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final contact = _contactWithKey(copy.senderKey);
     final secret = opener.sharedSecret(copy.senderKey);
     if (contact == null || secret == null) return;
-    final now = DateTime.now();
-    _meshTraxHelloSent[contact.publicKeyHex] = (
-      count: (_meshTraxHelloSent[contact.publicKeyHex]?.count ?? 0) + 1,
-      last: now,
-    );
+    // Taken out and put back, so the contact told last is the last to be
+    // forgotten ([_cap]).
+    final said = _meshTraxHelloSent.remove(contact.publicKeyHex);
+    _meshTraxHelloSent[contact.publicKeyHex] =
+        (count: (said?.count ?? 0) + 1, last: DateTime.now());
     _cap(_meshTraxHelloSent);
     final way = _sendMeshTraxAck(
       contact,
       secret,
       DirectAck(
-        // The minute it is said in, where an ACK names a try: no two
-        // hellos are the same packet, which a repeater that carried the
-        // first would drop (Packet.cpp:41-50, SimpleMeshTables.h:9).
-        tryNumber: (now.millisecondsSinceEpoch ~/ 60000) & 0xFFFFFF,
+        // A number drawn anew, where an ACK names a try: no two hellos
+        // are the same packet, which a repeater that carried the first
+        // would drop (Packet.cpp:41-50, SimpleMeshTables.h:9). Not the
+        // time: the app started again within the minute would repeat it.
+        tryNumber: 1 + _helloNonce.nextInt(0xFFFFFF),
         level: (snrByte.toSigned(8) / 4).round(),
       ),
       // After the radio's ACK and the app's second one.
@@ -10997,6 +11000,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       'this phone runs MeshTrax',
       tag: 'Connector',
     );
+  }
+
+  final math.Random _helloNonce = math.Random();
+
+  /// For a test: the hellos said so far are taken to be [by] older.
+  @visibleForTesting
+  void ageMeshTraxHellosForTest(Duration by) {
+    for (final key in _meshTraxHelloSent.keys.toList()) {
+      final said = _meshTraxHelloSent[key]!;
+      _meshTraxHelloSent[key] =
+          (count: said.count, last: said.last.subtract(by));
+    }
   }
 
   bool _meshTraxHelloDue(String contactKeyHex) {

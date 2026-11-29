@@ -147,6 +147,19 @@ void main() {
   // MESHTRAX PI, 2026-11-28: a 6-byte packet from any contact froze the app.
   // In an isolate with a time limit, so a decoder that never ends fails the
   // test and does not hang the suite.
+  // Second audit: a number below zero (a phone clock before 2026) was
+  // written as bytes no decoder read.
+  test('a number below zero is written as 32 bits and read back', () {
+    final dm = DirectMessage.decode(
+        DirectMessage(number: -1, tryNumber: 1, time: -5).encode());
+    expect(dm, isNotNull);
+    expect(dm!.number, 0xFFFFFFFF);
+    expect(dm.tryNumber, 1);
+    expect(dm.time, 0xFFFFFFFB);
+    expect(DirectAck.decode(DirectAck(number: -1).encode())!.number,
+        0xFFFFFFFF);
+  });
+
   test('a negative length reads as nothing, and ends', () async {
     for (final bad in [
       _hex('7AFAFFFFFF0F'), // a field not known, length -6
