@@ -58,6 +58,7 @@ class _Radio {
   // Who Pathfinder was asked about, in order.
   final searches = <String>[];
   void Function()? onSearch;
+  bool placePending = false;
 
   late final keeper = RadioRouteKeeper(
     contacts: () => contacts,
@@ -81,6 +82,7 @@ class _Radio {
       );
       writes.add('${contact.name}:${_name(route)}');
     },
+    placePending: () => placePending,
   );
 
   String _name(PathSelection r) => r.useFlood
@@ -267,6 +269,43 @@ void main() {
       radio.keeper.onConnected();
       async.elapse(RadioRouteKeeper.syncDelay);
       expect(radio.writes.skip(2), ['RECENT:PF2', 'FAV:PF2']);
+    });
+  });
+
+  // Field, 2026-11-28: a minute after a reconnect, before Pathfinder knew
+  // where the radio was, the routes to five contacts were written from a
+  // repeater left 17 minutes before, and removed a minute later.
+  test('after a connect the check waits for the place, three minutes at '
+      'most', () {
+    fakeAsync((async) {
+      final radio = _Radio([_contact(name: 'FAV', flags: contactFlagFavorite)])
+        ..placePending = true;
+      radio.keeper.onConnected();
+      async.elapse(RadioRouteKeeper.syncDelay);
+      expect(radio.writes, isEmpty, reason: 'the place is still to come');
+      radio.placePending = false;
+      async.elapse(const Duration(seconds: 11));
+      expect(radio.writes, ['FAV:PF1']);
+      radio.keeper.dispose();
+    });
+    fakeAsync((async) {
+      final radio = _Radio([_contact(name: 'FAV', flags: contactFlagFavorite)])
+        ..placePending = true;
+      radio.keeper.onConnected();
+      async.elapse(RadioRouteKeeper.placeWait - const Duration(seconds: 15));
+      expect(radio.writes, isEmpty);
+      async.elapse(const Duration(seconds: 30));
+      expect(radio.writes, ['FAV:PF1'],
+          reason: 'a place that never comes does not hold it for good');
+      radio.keeper.dispose();
+    });
+    // Not after a connect: nothing waits.
+    fakeAsync((async) {
+      final radio = _Radio([_contact(name: 'FAV', flags: contactFlagFavorite)])
+        ..placePending = true;
+      radio.keeper.scheduleSync();
+      async.elapse(RadioRouteKeeper.syncDelay);
+      expect(radio.writes, ['FAV:PF1']);
     });
   });
 

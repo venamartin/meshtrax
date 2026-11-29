@@ -183,7 +183,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: ByteCountedTextField(
-          maxBytes: 40,
+          maxBytes: 11,
           controller: box,
           fits: (text) => text.length <= 10,
         ),
@@ -203,7 +203,9 @@ void main() {
       selection: TextSelection.collapsed(offset: 13),
     ));
     await tester.pump();
-    expect(box.text, '1234567890'.replaceRange(9, 10, 'a'));
+    // Past both limits (10 as MeshTrax, 11 bytes as standard): cut to the
+    // longest start either takes.
+    expect(box.text, '123456789ab');
   });
 
   // Third review, 2026-11-29: two cases a composing keyboard (the usual
@@ -215,7 +217,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: ByteCountedTextField(
-          maxBytes: 40,
+          maxBytes: 11,
           controller: box,
           fits: (text) => text.length <= 10,
         ),
@@ -234,7 +236,7 @@ void main() {
       selection: TextSelection.collapsed(offset: 12),
     ));
     await tester.pump();
-    expect(box.text, '123456789a');
+    expect(box.text, '123456789ab');
   });
 
   testWidgets('a text already past the room keeps the standard limit when '
@@ -264,6 +266,32 @@ void main() {
     await tester.pump();
     expect(box.text, '123456789012345abc ',
         reason: 'not cut down to the room: it goes as a standard message');
+  });
+
+  // Owner, 2026-11-29: "Either limit, one rule". A text is taken while it
+  // fits a MeshTrax DM or a standard one.
+  testWidgets('a text that no longer fits a MeshTrax DM is taken up to the '
+      'standard limit, and cut there', (tester) async {
+    box = TextEditingController();
+    addTearDown(box.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ByteCountedTextField(
+          maxBytes: 20,
+          controller: box,
+          fits: (text) => text.length <= 10,
+        ),
+      ),
+    ));
+    await tester.enterText(find.byType(TextField), '123456789012345');
+    expect(box.text, '123456789012345',
+        reason: 'past the MeshTrax limit, within the standard one');
+    await tester.enterText(
+        find.byType(TextField), '1234567890123456789012345');
+    expect(box.text, '12345678901234567890');
+    // A text replaced by one no longer but of more bytes is cut too.
+    await tester.enterText(find.byType(TextField), 'ЖЖЖЖЖЖЖЖЖЖЖЖ');
+    expect(box.text, 'ЖЖЖЖЖЖЖЖЖЖ', reason: '10 letters, 20 bytes');
   });
 
   // Second audit: a text longer than a MeshTrax DM holds, typed while the

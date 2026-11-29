@@ -59,10 +59,10 @@ class ByteCountedTextField extends StatelessWidget {
   final Widget Function(BuildContext context, String text, Widget counter)?
       counterBuilder;
 
-  /// When given, the limit on what may be typed in place of [maxBytes]:
-  /// an edit that makes the text longer is taken while the new text fits,
-  /// and a paste is cut to what does. A text already past it (the way of
-  /// sending changed with it typed) has the [maxBytes] limit. For a text whose room is not a count of its typed bytes (a
+  /// When given, a second limit beside [maxBytes]: a text may be typed
+  /// while it passes either (owner, 2026-11-29: "Either limit, one
+  /// rule"). A text that fits a MeshTrax DM goes as one; one that does
+  /// not, and is within [maxBytes], goes as a standard message. For a text whose room is not a count of its typed bytes (a
   /// MeshTrax DM's is of its packed bytes; field, 2026-11-28: "said 39
   /// left but would not let me type anymore").
   final bool Function(String text)? fits;
@@ -116,11 +116,10 @@ class ByteCountedTextField extends StatelessWidget {
                 ...extraFormatters,
                 if (fits != null)
                   _FitLimitingFormatter(
-                    fits!,
-                    Utf8LengthLimitingTextInputFormatter(
-                      maxBytes,
-                      encoder: encoder,
-                    ),
+                    (text) =>
+                        fits!(text) ||
+                        utf8.encode(encoder?.call(text) ?? text).length <=
+                            maxBytes,
                   )
                 else
                   Utf8LengthLimitingTextInputFormatter(
@@ -164,51 +163,29 @@ class ByteCountedTextField extends StatelessWidget {
   }
 }
 
-/// Limits the text to what [fits], the way [Utf8LengthLimitingTextInputFormatter]
-/// limits it to a count of bytes, which is [standard] here.
+/// Limits the text to what [accepted] takes, by the one rule of
+/// [Utf8LengthLimitingTextInputFormatter]: a text that is taken stands, the
+/// word being composed is left alone, and anything else is cut from the end
+/// to the longest start that is taken.
 class _FitLimitingFormatter extends TextInputFormatter {
-  _FitLimitingFormatter(this.fits, this.standard);
+  _FitLimitingFormatter(this.accepted);
 
-  final bool Function(String text) fits;
-  final TextInputFormatter standard;
+  final bool Function(String text) accepted;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (fits(newValue.text)) return newValue;
-    // The word being composed is left alone and cut once it ends: a text
-    // rewritten under an Android keyboard's composing region flashes,
-    // doubles or throws the cursor (#115).
+    if (accepted(newValue.text)) return newValue;
+    // A text rewritten under an Android keyboard's composing region
+    // flashes, doubles or throws the cursor (#115): cut once it ends.
     if (newValue.composing.isValid) return newValue;
-    // What stood before the word just composed, when one was: whether the
-    // text was past the room already is asked of that, not of the word.
-    final composed = oldValue.composing;
-    final before = composed.isValid && composed.end <= oldValue.text.length
-        ? oldValue.text.replaceRange(composed.start, composed.end, '')
-        : oldValue.text;
-    // The text was already too long for this way of sending (the way
-    // changed with it typed): it goes as a standard message, so that is
-    // its limit. Refusing every further letter froze the box.
-    if (!fits(before)) return standard.formatEditUpdate(oldValue, newValue);
-    // Made no longer and still too long, with no word just composed: the
-    // user is cutting it down.
-    if (!composed.isValid &&
-        newValue.text.length <= oldValue.text.length) {
-      // Within the standard limit all the same: a text replaced by one no
-      // longer but of more bytes escaped both (fourth review).
-      return standard.formatEditUpdate(oldValue, newValue);
-    }
-    // A paste too long, or a word composed past the room and now ended:
-    // as much as fits, cut from the end.
     final runes = newValue.text.runes.toList();
-    bool fitsFirst(int count) =>
-        fits(String.fromCharCodes(runes.take(count)));
     var low = 0, high = runes.length;
     while (low < high) {
       final mid = (low + high + 1) ~/ 2;
-      if (fitsFirst(mid)) {
+      if (accepted(String.fromCharCodes(runes.take(mid)))) {
         low = mid;
       } else {
         high = mid - 1;

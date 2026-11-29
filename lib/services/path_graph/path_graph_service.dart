@@ -361,6 +361,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           : connector.setContactPath(contact,
               Uint8List.fromList(route.pathBytes), route.hopCount,
               hashSize: route.hashSize),
+      // The same gates as [_syncPlace], less the fix itself.
+      placePending: () =>
+          connector.isConnected &&
+          connector.hasGps &&
+          connector.gpsOn &&
+          (connector.firmwareVerCode ?? 0) >= 6 &&
+          _graph?.currentCell == null,
     );
     connector.onContactMessageCopy = keeper.onCopy;
     connector.onSendLadderEnded = keeper.onLadderEnded;
