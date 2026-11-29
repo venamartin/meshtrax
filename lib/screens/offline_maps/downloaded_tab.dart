@@ -6,6 +6,7 @@ import 'package:traxmap/traxmap.dart';
 import '../../helpers/date_time_helper.dart';
 import '../../l10n/l10n.dart';
 import '../../services/map_packs_service.dart';
+import '../../services/map_storage.dart';
 import '../../services/poi_service.dart';
 import '../../services/routing_service.dart';
 import '../../services/water_routing_service.dart';
@@ -97,7 +98,9 @@ class DownloadedTab extends StatelessWidget {
         _Empty(onFindMaps: onFindMaps)
       else ...[
         Text(
-          l10n.offlineMaps_storageUsed(formatBytes(storage)),
+          MapStorage.instance?.onCard ?? false
+              ? l10n.offlineMaps_storageUsedCard(formatBytes(storage))
+              : l10n.offlineMaps_storageUsed(formatBytes(storage)),
           style: theme.textTheme.titleMedium,
         ),
         if (updates.isNotEmpty) ...[

@@ -65,6 +65,7 @@ import '../utils/platform_info.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_map.dart';
 import '../widgets/line_of_sight_sheet.dart';
+import '../widgets/map_storage_notice.dart';
 import '../widgets/path_trace_sheet.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
@@ -1477,6 +1478,13 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                             ),
                         ],
+                      ),
+                      // The SD card holding the maps is out, or back.
+                      const Positioned(
+                        top: 16,
+                        left: 16,
+                        right: 80,
+                        child: MapStorageNotice(floating: true),
                       ),
                       if (!_isBuildingPathTrace && _nodesShown(settings))
                         Positioned(

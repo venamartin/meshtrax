@@ -35,6 +35,23 @@ class BackgroundPackDownloader implements PackDownloader {
   static const _group = 'packs';
   static const _suffix = '.download';
 
+  /// Whether a download in [scope] is queued, running, paused or finished
+  /// but not yet installed: each writes to the folder it was queued with,
+  /// so the app's folders must not move under it. Failed and cancelled ones
+  /// start again from scratch, in the folders of the day.
+  static Future<bool> busy({String scope = 'traxmap'}) async {
+    final records = await FileDownloader.scoped(
+      scope,
+    ).database.allRecords(group: _group);
+    return records.any(
+      (r) => switch (r.status) {
+        TaskStatus.failed || TaskStatus.canceled || TaskStatus.notFound =>
+          false,
+        _ => true,
+      },
+    );
+  }
+
   final PackManager manager;
 
   /// Where the app's own files wait until it installs them: beside the

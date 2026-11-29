@@ -13,6 +13,7 @@ import 'package:traxpix_litert/traxpix_litert.dart';
 
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
+import 'map_storage.dart';
 
 /// The ft8 model's LiteRT files in [dir], and the face models in
 /// [facesDir] when given.
@@ -159,7 +160,8 @@ class PhotoStore extends ChangeNotifier {
     final docs = (await getApplicationDocumentsDirectory()).path;
     final cache = '${(await getApplicationCacheDirectory()).path}/photos';
     _dir = '$docs/photos';
-    _models = '$docs/ft8';
+    // The model may be on the SD card; the photos stay on the phone.
+    _models = MapStorage.instance?.modelDir.path ?? '$docs/ft8';
     Directory(_dir).createSync(recursive: true);
     Directory(cache).createSync(recursive: true);
     for (final f in Directory(_dir).listSync().whereType<File>()) {
