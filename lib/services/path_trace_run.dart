@@ -29,6 +29,9 @@ class PathTraceWay {
 
 /// A trace that came back.
 class PathTraceAnswer {
+  /// The way of the try it answers, which need not be the last one tried.
+  final PathTraceWay way;
+
   /// The repeaters it passed, in order.
   final List<String> hops;
 
@@ -50,6 +53,7 @@ class PathTraceAnswer {
   final bool late;
 
   const PathTraceAnswer({
+    required this.way,
     required this.hops,
     required this.width,
     required this.levels,
@@ -59,7 +63,26 @@ class PathTraceAnswer {
   });
 }
 
-enum PathTraceRunState { trying, reached, noAnswer }
+enum PathTraceRunState {
+  trying,
+  reached,
+  noAnswer,
+
+  /// No try went out at all: see [PathTraceRun.notSent].
+  notSent,
+}
+
+/// Why no try of a trace went out.
+enum PathTraceNotSent {
+  /// A trace has no way to write codes of this width (three bytes).
+  width,
+
+  /// The radio could not be handed it: not connected.
+  offline,
+
+  /// The radio said no to every try.
+  refused,
+}
 
 /// One trace asked for by the user: sent, sent again when no answer comes,
 /// and listened for after it is given up.
@@ -83,6 +106,7 @@ class PathTraceRun extends ChangeNotifier {
     this.onTag,
     this.lateFor = const Duration(minutes: 1),
     this.unansweredSendWait = const Duration(seconds: 30),
+    this.refusalGrace = const Duration(milliseconds: 500),
     Random? random,
     this.clock = DateTime.now,
   })  : assert(ways.isNotEmpty),
@@ -91,8 +115,8 @@ class PathTraceRun extends ChangeNotifier {
     _next();
   }
 
-  /// Hands a frame to the radio.
-  final void Function(Uint8List frame) send;
+  /// Hands a frame to the radio. It may fail later (not connected).
+  final FutureOr<void> Function(Uint8List frame) send;
 
   /// The way each try goes, in order: as many tries as ways.
   final List<PathTraceWay> ways;
@@ -107,17 +131,26 @@ class PathTraceRun extends ChangeNotifier {
   /// How long a try waits when the radio never says it took it.
   final Duration unansweredSendWait;
 
-  final Random _random;
+  /// How long after an error from the radio its "taken" may still come.
+  /// The radio answers commands in order, and the error may be the answer
+  /// to one the app sent just before the trace.
+  final Duration refusalGrace;
+
   /// The time, for how long an answer took.
   final DateTime Function() clock;
+
+  final Random _random;
   late final StreamSubscription<Uint8List> _frames;
   Timer? _wait;
   Timer? _lateEnd;
+  Timer? _refusal;
   bool _disposed = false;
 
   // By tag: which try, and when it was handed over.
-  final Map<int, ({int tryNumber, DateTime at})> _tags = {};
+  final Map<int, ({int tryNumber, DateTime at, PathTraceWay way})> _tags = {};
   int? _awaitingSent;
+  int _taken = 0;
+  PathTraceNotSent? _why;
 
   PathTraceRunState _state = PathTraceRunState.trying;
   int _tryNumber = 0;
@@ -134,35 +167,61 @@ class PathTraceRun extends ChangeNotifier {
 
   PathTraceAnswer? get answer => _answer;
 
+  /// Why nothing went out, while [state] is [PathTraceRunState.notSent].
+  PathTraceNotSent? get notSent =>
+      _state == PathTraceRunState.notSent ? _why : null;
+
+  bool get _over =>
+      _disposed ||
+      _state == PathTraceRunState.reached ||
+      _state == PathTraceRunState.notSent;
+
   void _next() {
     _wait?.cancel();
-    if (_disposed || _state == PathTraceRunState.reached) return;
+    _refusal?.cancel();
+    _refusal = null;
+    if (_over) return;
     if (_tryNumber >= ways.length) {
       _awaitingSent = null;
-      _state = PathTraceRunState.noAnswer;
-      // An answer may still be on its way.
-      _lateEnd = Timer(lateFor, () => unawaited(_frames.cancel()));
+      if (_taken == 0) {
+        // Not one try reached the air: there is no answer to wait for.
+        _why ??= PathTraceNotSent.refused;
+        _state = PathTraceRunState.notSent;
+        unawaited(_frames.cancel());
+      } else {
+        _state = PathTraceRunState.noAnswer;
+        // An answer may still be on its way.
+        _lateEnd = Timer(lateFor, () => unawaited(_frames.cancel()));
+      }
       notifyListeners();
       return;
     }
     final next = ways[_tryNumber];
-    _tryNumber++;
     final flags = PathHelper.traceFlags(next.width);
     if (flags == null) {
-      // No trace is written at this width: nothing to try.
       _tryNumber = ways.length;
+      _why = PathTraceNotSent.width;
       return _next();
     }
+    _tryNumber++;
     var tag = 0;
     while (tag == 0 || _tags.containsKey(tag)) {
       tag = _random.nextInt(0xFFFFFFFF);
     }
-    _tags[tag] = (tryNumber: _tryNumber, at: clock());
+    _tags[tag] = (tryNumber: _tryNumber, at: clock(), way: next);
     _awaitingSent = tag;
     onTag?.call(tag);
     _wait = Timer(unansweredSendWait, _next);
-    send(buildTraceReq(tag, 0, flags, payload: next.path));
     notifyListeners();
+    // After the state is set: the radio may fail the hand-over at once.
+    Future.sync(() => send(buildTraceReq(tag, 0, flags, payload: next.path)))
+        .catchError((Object _) {
+      if (_awaitingSent != tag || _over) return;
+      // Not connected: the next try would fail the same way.
+      _why = PathTraceNotSent.offline;
+      _tryNumber = ways.length;
+      _next();
+    });
   }
 
   void _onFrame(Uint8List frame) {
@@ -174,25 +233,38 @@ class PathTraceRun extends ChangeNotifier {
       final tag = data.getUint32(2, Endian.little);
       if (tag != _awaitingSent) return;
       _awaitingSent = null;
+      _taken++;
+      _refusal?.cancel();
+      _refusal = null;
       _wait?.cancel();
       _wait = Timer(
         Duration(milliseconds: data.getUint32(6, Endian.little)),
         _next,
       );
     } else if (code == respCodeErr && _awaitingSent != null) {
-      // The radio refused the try.
-      _awaitingSent = null;
-      _next();
+      // Perhaps the radio refusing this try (a path too long, no room:
+      // companion MyMesh.cpp:1817-1818, :1836); perhaps its answer to a
+      // command sent just before. It is this try's only if "taken" does
+      // not follow.
+      final tag = _awaitingSent;
+      _refusal ??= Timer(refusalGrace, () {
+        _refusal = null;
+        if (_awaitingSent != tag || _over) return;
+        _awaitingSent = null;
+        _next();
+      });
     } else if (code == pushCodeTraceData && frame.length >= 12) {
       final tag = ByteData.sublistView(frame).getUint32(4, Endian.little);
       final sent = _tags[tag];
-      if (sent == null) return;
+      if (sent == null || _state == PathTraceRunState.notSent) return;
       final width = 1 << (frame[3] & 0x03);
       final parsed = parseTraceResponse(frame, width);
       if (parsed == null) return;
       _wait?.cancel();
       _lateEnd?.cancel();
+      _refusal?.cancel();
       _answer = PathTraceAnswer(
+        way: sent.way,
         hops: parsed.hops,
         width: width,
         levels: parsed.snrs,
@@ -211,6 +283,7 @@ class PathTraceRun extends ChangeNotifier {
     _disposed = true;
     _wait?.cancel();
     _lateEnd?.cancel();
+    _refusal?.cancel();
     unawaited(_frames.cancel());
     super.dispose();
   }

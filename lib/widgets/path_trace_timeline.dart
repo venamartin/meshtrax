@@ -11,13 +11,16 @@ int pathTraceLevelTier(double db, int? spreadingFactor) {
   final levels = spreadingFactor == null ? const <double>[] : getSNRfromSF(spreadingFactor);
   // No table for it: SF 7's, the mesh's usual.
   final t = levels.length == 4 ? levels : const [4.0, -2.0, -4.0, -6.0];
-  return db >= t[0]
+  // Graded as it is shown, in whole decibels: -2.25 dB reads "-2 dB" and
+  // must not be a grade below a link that reads the same.
+  final shown = db.roundToDouble();
+  return shown >= t[0]
       ? 0
-      : db >= t[1]
+      : shown >= t[1]
       ? 1
-      : db >= t[2]
+      : shown >= t[2]
       ? 2
-      : db >= t[3]
+      : shown >= t[3]
       ? 3
       : 4;
 }
@@ -244,14 +247,17 @@ class _LevelPill extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final color = signalUiForStrengthTier(tier).color;
-    final lit = 4 - tier.clamp(0, 3);
+    // Four bars for the best, none for the worst.
+    final lit = 4 - tier.clamp(0, 4);
+    // Wider with larger type, so the word is not cut.
+    final scaled = MediaQuery.textScalerOf(context).scale(width);
     return Semantics(
       label: '${pathTraceLevelWord(context.l10n, tier)}, ${pathTraceDb(level)}',
       excludeSemantics: true,
       child: Container(
-        width: width,
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        width: scaled.clamp(width, 240),
+        constraints: const BoxConstraints(minHeight: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(999),

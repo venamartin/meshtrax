@@ -7819,8 +7819,38 @@ abstract class AppLocalizations {
   /// No description provided for @pathTrace_levelVeryWeak.
   ///
   /// In en, this message translates to:
-  /// **'Very weak'**
+  /// **'Poor'**
   String get pathTrace_levelVeryWeak;
+
+  /// No description provided for @pathTrace_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Waiting for it to come back.'**
+  String get pathTrace_waiting;
+
+  /// No description provided for @pathTrace_notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get pathTrace_notSent;
+
+  /// No description provided for @pathTrace_notSentWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'A trace needs 1-byte or 2-byte repeater codes. This way is written in {width}-byte codes.'**
+  String pathTrace_notSentWidth(int width);
+
+  /// No description provided for @pathTrace_notSentRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio did not take the trace.'**
+  String get pathTrace_notSentRefused;
+
+  /// No description provided for @pathTrace_notSentOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected to the radio.'**
+  String get pathTrace_notSentOffline;
 
   /// No description provided for @pathTrace_tracing.
   ///

@@ -4607,7 +4607,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pathTrace_levelWeak => 'Weak';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Very weak';
+  String get pathTrace_levelVeryWeak => 'Poor';
+
+  @override
+  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+
+  @override
+  String get pathTrace_notSent => 'Not sent';
+
+  @override
+  String pathTrace_notSentWidth(int width) {
+    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+  }
+
+  @override
+  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+
+  @override
+  String get pathTrace_notSentOffline => 'Not connected to the radio.';
 
   @override
   String get pathTrace_tracing => 'Tracing…';

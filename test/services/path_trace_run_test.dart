@@ -202,13 +202,88 @@ void main() {
     });
   });
 
-  test('the radio refuses the try: the next goes at once', () {
+  test('an error, then "taken": the error was not this try\'s', () {
     fakeAsync((async) {
       final radio = _Radio();
       final r = run(radio, async, ways: [_best, _best]);
       radio.frames.add(Uint8List.fromList([respCodeErr, 2]));
+      radio.took(0);
+      async.elapse(const Duration(seconds: 1));
+      expect(radio.sent, hasLength(1));
+      expect(r.tryNumber, 1);
+      r.dispose();
+    });
+  });
+
+  test('an error and no "taken": the next try goes after a moment', () {
+    fakeAsync((async) {
+      final radio = _Radio();
+      final r = run(radio, async, ways: [_best, _best]);
+      radio.frames.add(Uint8List.fromList([respCodeErr, 2]));
+      expect(radio.sent, hasLength(1), reason: 'its "taken" may follow');
+      async.elapse(const Duration(milliseconds: 600));
       expect(radio.sent, hasLength(2));
       expect(r.tryNumber, 2);
+      r.dispose();
+    });
+  });
+
+  test('every try refused: not sent, and no answer waited for', () {
+    fakeAsync((async) {
+      final radio = _Radio();
+      final r = run(radio, async, ways: [_best, _best]);
+      for (var i = 0; i < 2; i++) {
+        radio.frames.add(Uint8List.fromList([respCodeErr, 2]));
+        async.elapse(const Duration(milliseconds: 600));
+      }
+      expect(r.state, PathTraceRunState.notSent);
+      expect(r.notSent, PathTraceNotSent.refused);
+      expect(radio.frames.hasListener, isFalse);
+      r.dispose();
+    });
+  });
+
+  test('3-byte codes: a trace cannot carry them, nothing is sent', () {
+    fakeAsync((async) {
+      final radio = _Radio();
+      final wide = PathTraceWay(Uint8List.fromList([1, 2, 3]), 3);
+      final r = run(radio, async, ways: [wide, wide, wide]);
+      expect(radio.sent, isEmpty);
+      expect(r.state, PathTraceRunState.notSent);
+      expect(r.notSent, PathTraceNotSent.width);
+      r.dispose();
+    });
+  });
+
+  test('not connected: not sent, said at once', () {
+    fakeAsync((async) {
+      final radio = _Radio();
+      final r = PathTraceRun(
+        frames: radio.frames.stream,
+        send: (_) async => throw StateError('not connected'),
+        ways: [_best, _best, _next],
+        random: Random(7),
+      );
+      async.flushMicrotasks();
+      expect(r.state, PathTraceRunState.notSent);
+      expect(r.notSent, PathTraceNotSent.offline);
+      r.dispose();
+    });
+  });
+
+  test('the answer carries the way of its own try, not of the last', () {
+    fakeAsync((async) {
+      final radio = _Radio();
+      final r = run(radio, async);
+      radio.took(0);
+      async.elapse(const Duration(seconds: 6));
+      radio.took(1);
+      async.elapse(const Duration(seconds: 6));
+      expect(r.tryNumber, 3);
+      expect(r.way.path, _next.path);
+      radio.answer(0);
+      expect(r.answer!.tryNumber, 1);
+      expect(r.answer!.way.path, _best.path);
       r.dispose();
     });
   });

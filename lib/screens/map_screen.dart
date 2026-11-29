@@ -4955,6 +4955,8 @@ class _MapScreenState extends State<MapScreen> {
   /// not, and none is shown while the sheet is open.
   void _addToPath(BuildContext context, Contact contact, {LatLng? position}) {
     if (contact.type == advTypeChat) return;
+    // While a trace is out the sheet shows how it goes, not the way.
+    if (_traceRun != null) return;
     _trace?.tap(contact, guessed: position);
   }
 
@@ -4975,6 +4977,8 @@ class _MapScreenState extends State<MapScreen> {
     final l10n = context.l10n;
     if (graph == null) return;
     final width = graph.hashWidthBytes;
+    // One trace at a time: this one answers on a screen of its own.
+    if (_traceRun != null) _changeTraceWay();
 
     final result = graph.findRouteVia(
       _graphHash(graph, a),
@@ -5159,8 +5163,21 @@ class _MapScreenState extends State<MapScreen> {
     }
 
     final plan = s.plan;
+    final run = _traceRun;
     final List<LatLng> out, back;
-    if (plan != null) {
+    if (run != null) {
+      // The way of the try that is out, or of the one that was answered.
+      final way = run.answer?.way ?? run.way;
+      final hops = way.hops;
+      final turn = way.outHops ?? hops.length;
+      out = placed([me, for (final h in hops.take(turn)) at(h, way.width)]);
+      back = turn < hops.length || way.outHops != null
+          ? placed([
+              for (final h in hops.skip(turn - 1)) at(h, way.width),
+              me,
+            ])
+          : const [];
+    } else if (plan != null) {
       // Where the trace goes is the node tapped, not whichever contact
       // has its code first.
       final to = s.picked.single.position;

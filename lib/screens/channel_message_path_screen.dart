@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:meshtrax/screens/path_trace_map.dart';
+import 'package:meshtrax/screens/path_trace_map.dart' show formatDistance;
 import 'package:provider/provider.dart';
 import 'package:traxmap/latlong2.dart';
 import 'package:traxmap/traxmap.dart' hide LatLng, LatLngBounds;
@@ -74,23 +74,6 @@ class ChannelMessagePathScreen extends StatelessWidget {
             title: AdaptiveAppBarTitle(l10n.channelPath_title),
             centerTitle: true,
             actions: [
-              IconButton(
-                icon: const Icon(Icons.radar_outlined),
-                tooltip: l10n.channelPath_viewMap,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PathTraceMapScreen(
-                      title: context.l10n.contacts_repeaterPathTrace,
-                      path: primaryPath,
-                      flipPathAround: true,
-                      reversePathAround:
-                          !(!channelMessage && !message.isOutgoing),
-                      pathHashByteWidth: message.pathHashSize,
-                    ),
-                  ),
-                ),
-              ),
               IconButton(
                 icon: const Icon(Icons.map_outlined),
                 tooltip: l10n.channelPath_viewMap,

@@ -365,6 +365,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         Colors.red,
         l10n.pathTrace_triesCount(run.tries),
       ),
+      PathTraceRunState.notSent => (l10n.pathTrace_notSent, Colors.red, ''),
       PathTraceRunState.trying => (
         run.tryNumber <= 1
             ? l10n.pathTrace_tracing
@@ -410,9 +411,15 @@ class PathTraceSheetState extends State<PathTraceSheet> {
   String _runSentence(PathTraceRun run) {
     final l10n = context.l10n;
     switch (run.state) {
+      case PathTraceRunState.notSent:
+        return switch (run.notSent) {
+          PathTraceNotSent.width => l10n.pathTrace_notSentWidth(run.way.width),
+          PathTraceNotSent.offline => l10n.pathTrace_notSentOffline,
+          _ => l10n.pathTrace_notSentRefused,
+        };
       case PathTraceRunState.trying:
         return run.tryNumber <= 1
-            ? l10n.pathTrace_tracing
+            ? l10n.pathTrace_waiting
             : l10n.pathTrace_noAnswerSoFar;
       case PathTraceRunState.noAnswer:
         final other = run.ways.any((w) => !listEquals(w.path, run.ways.first.path));
@@ -422,7 +429,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
       case PathTraceRunState.reached:
         final a = run.answer!;
         final parts = <String>[
-          if (run.way.outHops != null) l10n.pathTrace_thereAndBack,
+          if (a.way.outHops != null) l10n.pathTrace_thereAndBack,
         ];
         if (a.levels.length == a.hops.length + 1 && a.hops.isNotEmpty) {
           var worst = 0;
@@ -443,7 +450,8 @@ class PathTraceSheetState extends State<PathTraceSheet> {
   Widget _runBody(PathTraceRun run) {
     final l10n = context.l10n;
     final answer = run.answer;
-    final way = run.way;
+    // The way of the try that was answered, which need not be the last.
+    final way = answer?.way ?? run.way;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(

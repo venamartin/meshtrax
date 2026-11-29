@@ -1269,16 +1269,21 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// three times, each with its own tag, and the answer to an earlier try
   /// can come during a later one or after all were given up
   /// ([PathTraceRun]). Each is forgotten after five minutes.
-  Set<int> get pendingTraceTags => _pendingTraceTags.keys.toSet();
+  Set<int> get pendingTraceTags => _recentTraceTags;
+  final Set<int> _recentTraceTags = {};
   final Map<int, Timer> _pendingTraceTags = {};
 
   set pendingTraceTag(int? tag) {
     _pendingTraceTag = tag;
     if (tag != null) {
       _pendingTraceTags[tag]?.cancel();
+      _recentTraceTags.add(tag);
       _pendingTraceTags[tag] = Timer(
         const Duration(minutes: 5),
-        () => _pendingTraceTags.remove(tag),
+        () {
+          _pendingTraceTags.remove(tag);
+          _recentTraceTags.remove(tag);
+        },
       );
     }
     _traceTagTimer?.cancel();
@@ -4531,6 +4536,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       timer.cancel();
     }
     _pendingTraceTags.clear();
+    _recentTraceTags.clear();
     _forgetFloodedTexts();
     _forgetPassingCopies();
 

@@ -197,12 +197,26 @@ void main() {
         findsOneWidget);
   });
 
+  testWidgets('not sent: it says why, and offers the way again', (
+    tester,
+  ) async {
+    final wide = PathTraceWay(Uint8List.fromList([1, 2, 3]), 3);
+    await pump(tester, ways: [wide]);
+    await tester.pump();
+    expect(find.text('Not sent'), findsOneWidget);
+    expect(find.textContaining('3-byte codes'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Change the way'), findsOneWidget);
+  });
+
   test('a level is graded as the rest of the app grades it', () {
     expect(pathTraceLevelTier(6, 7), 0);
     expect(pathTraceLevelTier(0, 7), 1);
     expect(pathTraceLevelTier(-3, 7), 2);
     expect(pathTraceLevelTier(-5, 7), 3);
     expect(pathTraceLevelTier(-9, 7), 4);
+    expect(pathTraceLevelTier(-2.25, 7), 1,
+        reason: 'graded as shown: it reads -2 dB');
     expect(pathTraceLevelTier(-9, 12), 1, reason: 'SF 12 hears far lower');
     expect(pathTraceDb(-2.4), '−2 dB');
     expect(pathTraceDb(0.2), '0 dB');
