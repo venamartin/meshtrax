@@ -266,4 +266,66 @@ void main() {
         isNotEmpty,
         reason: 'BEEF heard me');
   });
+
+  // Review, 2026-11-29: nothing checked that a routed MeshTrax packet
+  // reaches Pathfinder as one addressed to its first repeater alone.
+  test('a routed MeshTrax packet of theirs leaves their other doorsteps as '
+      'they were', () async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    AppDatabase.useInMemoryForTesting();
+    final settings = AppSettingsService();
+    await settings.setPathGraphEnabled(true);
+    final retry = MessageRetryService();
+    addTearDown(retry.dispose);
+    final c = _Connector()
+      ..initialize(retryService: retry, appSettingsService: settings);
+    c.handleFrameForTest(_deviceInfo());
+    c.handleFrameForTest(_selfInfo());
+    final service = PathGraphService();
+    await service.start(c, openDatabase: (_) => NativeDatabase.memory());
+    addTearDown(service.stop);
+    for (var i = 0; i < 100 && service.graph?.selfPubkey == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    final graph = service.graph!;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await c.getContacts();
+    c.handleFrameForTest(Uint8List.fromList([respCodeContactsStart, 1, 0, 0, 0]));
+    c.handleFrameForTest(_contactFrame(route: false));
+    c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
+    final key = c.contacts.single.publicKeyHex;
+    await c.preparePassingCopiesForTest();
+
+    // Two floods of theirs, heard first by A277.
+    c.handleFrameForTest(_ackFromA(number: 5));
+    c.handleFrameForTest(_ackFromA(number: 6));
+    await settle();
+    double weight(String hash) => graph
+        .ingressCandidates(key)
+        .firstWhere((x) => x.repeaterHash == hash)
+        .weight;
+    final before = weight('A277');
+
+    // A routed packet of theirs, at the end of its route C0DE, 1000.
+    c.handleFrameForTest(_rxLog([
+      (payloadTypeGRPDATA << 2) | 0x02,
+      0x40,
+      ...MeshTraxPacket.seal(
+        secret,
+        toByte: bPub[0],
+        fromByte: aPub[0],
+        dataType: dataTypeMeshTraxAck,
+        blob: frameDirect(
+          DirectAck(number: 7, route: _hex('C0DE1000')).encode(),
+          senderSortsAbove: false,
+        ),
+      ),
+    ]));
+    await settle();
+    expect(weight('C0DE'), greaterThan(0), reason: 'C0DE heard them');
+    expect(weight('A277'), closeTo(before, 1e-6),
+        reason: 'A277 was not asked to carry it');
+  });
 }

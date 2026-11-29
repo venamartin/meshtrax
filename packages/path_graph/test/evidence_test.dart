@@ -506,6 +506,48 @@ void main() {
           greaterThan(graph.doorstepConfidence(rows['A277']!)));
     });
 
+    // Review, 2026-11-29: the same must hold when the repeater they are now
+    // heard through was proven once long before, and a routed packet, which
+    // asks one repeater only, must age nothing.
+    test('a contact heard elsewhere by a flood, through a repeater proven '
+        'long before: the level reported at home is old all the same', () {
+      graph.reportSendResult(path([0xBE, 0xEF]), true, contactPubkey: bobPk);
+      nowMillis += 24 * 60 * 60 * 1000;
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      nowMillis += 24 * 60 * 60 * 1000;
+      for (var i = 0; i < 3; i++) {
+        graph.observeContactSender(bobPk, path([0xBE, 0xEF]), 2,
+            confirmed: true, messageId: 'far$i');
+        nowMillis += 60 * 1000;
+      }
+      final rows = {
+        for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c
+      };
+      expect(graph.doorstepConfidence(rows['BEEF']!),
+          greaterThan(graph.doorstepConfidence(rows['A277']!)));
+    });
+
+    test('a routed packet of theirs by another repeater ages no level', () {
+      for (var i = 0; i < 40; i++) {
+        graph.observeContactHears(bobPk, 'A277', snr: 10);
+        nowMillis += 60 * 1000;
+      }
+      nowMillis += 24 * 60 * 60 * 1000;
+      double home() => graph.doorstepConfidence(graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'A277'));
+      final before = home();
+      graph.observeContactSender(bobPk, path([0xC0, 0xDE]), 2,
+          confirmed: true, addressed: true);
+      expect(home(), closeTo(before, 1e-9));
+      // Nor does hearing them with no repeater between us.
+      graph.observeContactSender(bobPk, Uint8List(0), 2, confirmed: true);
+      expect(home(), closeTo(before, 1e-9));
+    });
+
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
 
     // first 40 km away.

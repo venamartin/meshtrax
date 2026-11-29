@@ -606,6 +606,32 @@ void main() {
       expect(c.meshTraxDmTextRoomFor(a), before);
     });
 
+    // Review, 2026-11-29: the same for a flooded ACK or hello of theirs.
+    test('a later copy of a flooded ACK, by a longer way, is not how far '
+        'away they are', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      final before = c.meshTraxDmTextRoomFor(a);
+      final ack = MeshTraxPacket.seal(
+        secret,
+        toByte: bPub[0],
+        fromByte: aPub[0],
+        dataType: dataTypeMeshTraxAck,
+        blob: frameDirect(DirectAck(level: 3).encode(),
+            senderSortsAbove: false),
+      );
+      c.handleFrameForTest(_rxLog(_flooded(ack, 'A277')));
+      final longWay = List.generate(14, (i) => [0x10 + i, 0x00])
+          .expand((b) => b)
+          .toList();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 14, ...longWay, ...ack,
+      ])));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(c.runsMeshTrax(a.publicKeyHex), isTrue, reason: 'it was read');
+      expect(c.meshTraxDmTextRoomFor(a), before);
+    });
+
     // Owner's review, 2026-11-28: the distance their own floods showed is
     // remembered, so a later flood to them is still sized for it.
     test('how far their flood came is remembered for the room of mine',

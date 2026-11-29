@@ -125,17 +125,20 @@ class Candidate {
       newestProofAt: at);
 
   /// [rows], one owner's doorsteps, each told the newest proof among them.
-  /// Of my own doorsteps a proof is a proof that one hears me, and hearing
-  /// a repeater is none. Of a contact's, being heard by way of a repeater
-  /// is the evidence of where they are now, so there the newest sighting
-  /// counts too ([isSelf] false): or a level they once reported at home
-  /// outranks the repeater they were just heard through (review of the
-  /// audit's fix, 2026-11-28).
+  /// Of my own doorsteps that is the newest proof that one hears me.
+  /// [floodSeenAt], for a contact: when a flood of theirs was last heard
+  /// first by a repeater. That is evidence of where they are, since every
+  /// repeater near them was asked, and it ages a level reported elsewhere.
+  /// A routed packet is not: it was addressed to one repeater and says
+  /// nothing of the others (owner, 2026-11-28), and neither is the time a
+  /// row was last seen, which a routed packet moves too (review,
+  /// 2026-11-29: one routed packet by another repeater took a measured
+  /// doorstep from 99% to 30%).
   static List<Candidate> withNewestProof(List<Candidate> rows,
-      {required bool isSelf}) {
-    int? newest;
+      {int? floodSeenAt}) {
+    var newest = floodSeenAt;
     for (final c in rows) {
-      final at = isSelf ? c.provenAt : c.provenAt ?? c.lastSeen;
+      final at = c.provenAt;
       if (at != null && (newest == null || at > newest)) newest = at;
     }
     if (newest == null) return rows;
@@ -200,6 +203,14 @@ class EvidenceStore {
   /// 2026-11-28: three first tries sent with no repeater to a radio 9 km
   /// away, two messages lost). Direct now waits to be heard again.
   final Set<String> _directThisRun = {};
+
+  /// By contact: when a flood of theirs was last heard first by a repeater
+  /// ([Candidate.withNewestProof]). This run only: until their next flood
+  /// a level ages by proofs alone.
+  final Map<String, int> _floodSeenAt = {};
+
+  void noteFloodSighting(String contactPubkey, int arrival) =>
+      _floodSeenAt[contactPubkey] = arrival;
 
   /// Arrival millis of the last packets that showed my own end is alive
   /// (a repeater heard as my last hop, or a proof). The silence gate asks
@@ -322,7 +333,8 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out, isSelf: isSelf);
+    return Candidate.withNewestProof(out,
+        floodSeenAt: isSelf ? null : _floodSeenAt[owner]);
   }
 
   /// A fresh sighting of the contact through one repeater makes every
@@ -602,7 +614,8 @@ class EvidenceStore {
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return Candidate.withNewestProof(out, isSelf: isSelf);
+    return Candidate.withNewestProof(out,
+        floodSeenAt: isSelf ? null : _floodSeenAt[owner]);
   }
 
   /// Fresh direct-reception evidence for this contact? With
@@ -674,6 +687,7 @@ class EvidenceStore {
     _lastSelfSupersedeMillis.clear();
     _slashedThisEpoch.clear();
     _directThisRun.clear();
+    _floodSeenAt.clear();
     _selfProofTimes.clear();
     lastNewSelfRowAt = null;
     await _db.delete(_db.contactIngress).go();

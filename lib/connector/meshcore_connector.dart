@@ -10917,7 +10917,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       blob = framed();
     }
     if (blob.length > room) {
-      final cut = MeshTraxRouteEnds.of(ack.cameBy, width);
+      // In the codes of the flood it names ([door] is one of them), not of
+      // this ACK's own route.
+      final cut = MeshTraxRouteEnds.of(ack.cameBy, door?.length ?? width);
       ack
         ..cameBy = cut.bytes
         ..cameByHops = cut.hops;
@@ -11069,7 +11071,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           ack.codeBytes == 0 ? 2 : ack.codeBytes);
     }
     onMeshTraxAckHeard?.call(contact, ack);
-    if (packet.isFlood) _noteFloodHopsFrom(key, packet.hopCount);
+    // By its first copy, as for a DM ([_meshTraxHandedOver]): a later copy
+    // came a longer way.
+    if (packet.isFlood &&
+        _remember(_meshTraxHandedOver, String.fromCharCodes(packet.payload))) {
+      _noteFloodHopsFrom(key, packet.hopCount);
+    }
     // The other tries of this message that reached them, whose own ACKs
     // never came: said before this delivery is, so a route given up as
     // failed is not held against their doorstep by it.
@@ -11089,10 +11096,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // out with, whatever codes their ACK's own route uses ([codeBytes]):
     // read at another width it names repeaters that do not exist.
     final floodWidth = sent.width;
+    final asEnds =
+        MeshTraxRouteEnds.isEnds(ack.cameBy, ack.cameByHops, floodWidth);
     if (sent.route.useFlood &&
         ack.cameBy.isNotEmpty &&
-        ack.cameBy.length % floodWidth == 0) {
-      if (MeshTraxRouteEnds.isEnds(ack.cameBy, ack.cameByHops, floodWidth)) {
+        ack.cameBy.length % floodWidth == 0 &&
+        // Cut to its ends at another width (a build before this one): the
+        // two ends spliced are not a way anything took.
+        (asEnds || ack.cameByHops == 0)) {
+      if (asEnds) {
         // Too far for the whole path: the two ends are what is certain.
         onMeshTraxFloodEnds?.call(
           contact,

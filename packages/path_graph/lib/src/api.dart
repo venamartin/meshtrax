@@ -1022,12 +1022,15 @@ class PathGraph {
         _ownPackets[pk]?.packet == messageId;
     if (confirmed && addressed) {
       // Only its first repeater was asked: it heard them, and that is all.
+      // Not one of "the doorsteps that heard their latest packet", which
+      // are a flood's and are set aside by the next flood only: added
+      // there it would stay for good in a conversation of routed packets.
       final own = _ownPackets.putIfAbsent(pk, _OwnPackets.new);
-      own.heard.add(hash);
       own.missed.remove(hash);
       own.relayed.remove(hash);
     } else if (confirmed) {
       _noteOwnPacket(pk, hops, copy: copy, messageId: messageId);
+      _evidence.noteFloodSighting(pk, arrival);
     }
     if (!copy && !addressed) {
       _evidence.supersedeContact(pk,
