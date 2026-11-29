@@ -83,6 +83,7 @@ import 'chat_screen.dart';
 import 'chats_screen.dart';
 import '../widgets/path_selection_dialog.dart';
 import '../widgets/repeater_login_dialog.dart';
+import '../widgets/repeater_ping_dialog.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/routing_dialog.dart';
 import '../widgets/thing_sheet.dart';
@@ -2624,6 +2625,23 @@ class _MapScreenState extends State<MapScreen> {
           () => go(() => _traceTo(contact, guessed: guessed)),
           iconColor: amber,
         ),
+      // Beside the trace (owner, 2026-11-29).
+      if (contact.type == advTypeRepeater)
+        SheetAction(
+          Icons.radar,
+          l10n.contacts_ping,
+          connector.isConnected
+              ? () => go(
+                  () => showDialog<void>(
+                    context: this.context,
+                    builder: (_) => RepeaterPingDialog(
+                      connector: connector,
+                      repeater: contact,
+                    ),
+                  ),
+                )
+              : null,
+        ),
       if (graph != null)
         SheetAction(
           RoutingIcon.icon,
@@ -5037,15 +5055,20 @@ class _MapScreenState extends State<MapScreen> {
     if (mounted) setState(() {});
   }
 
-  /// A repeater by the code Pathfinder knows it by.
+  /// A repeater by the code Pathfinder knows it by. Two can share a code,
+  /// so one picked on the map, by its whole key, comes first.
   Contact? _repeaterWithCode(String code, int width) {
     final want = code.toUpperCase();
+    bool coded(Contact c) =>
+        c.publicKey.length >= width &&
+        PathHelper.hopHex(PathHelper.pubKeyPrefix(c.publicKey, stride: width))
+                .toUpperCase() ==
+            want;
+    for (final stop in _trace?.picked ?? const <PathTraceStop>[]) {
+      if (coded(stop.contact)) return stop.contact;
+    }
     for (final c in _connector.allContacts) {
-      if (c.type != advTypeRepeater || c.publicKey.length < width) continue;
-      final has = PathHelper.hopHex(
-        PathHelper.pubKeyPrefix(c.publicKey, stride: width),
-      ).toUpperCase();
-      if (has == want) return c;
+      if (c.type == advTypeRepeater && coded(c)) return c;
     }
     return null;
   }

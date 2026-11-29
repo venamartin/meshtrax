@@ -42,6 +42,8 @@ import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/map_controls.dart';
 import 'package:meshtrax/widgets/map_layers_sheet.dart';
 import 'package:meshtrax/widgets/node_marker.dart';
+import 'package:meshtrax/widgets/path_trace_sheet.dart';
+import 'package:meshtrax/widgets/repeater_ping_dialog.dart';
 import 'package:meshtrax/widgets/quick_switch_bar.dart';
 import 'package:meshtrax/widgets/room_login_dialog.dart';
 import 'package:meshtrax/widgets/route_sheet.dart';
@@ -191,6 +193,14 @@ class _RadioConnector extends _FakeConnector {
 
   @override
   set pendingTraceTag(int? tag) {} // the real one starts a timer
+}
+
+/// A radio that is connected.
+class _ConnectedRadio extends _RadioConnector {
+  _ConnectedRadio({required super.nodes});
+
+  @override
+  bool get isConnected => true;
 }
 
 /// A radio that answers an add with [saves].
@@ -425,12 +435,32 @@ void main() {
       expect(button<FilledButton>('Line of sight'), findsOneWidget);
       expect(button<OutlinedButton>('Radio reach'), findsOneWidget);
       expect(button<OutlinedButton>('Manage Repeater'), findsOneWidget);
+      expect(
+        tester.widget<OutlinedButton>(button<OutlinedButton>('Ping')).onPressed,
+        isNull,
+        reason: 'no radio to ping with',
+      );
       expect(find.text('Close'), findsNothing);
 
       expect(find.text(hill.shortPubKeyHex), findsOneWidget);
       await tester.tap(find.byTooltip('Copy key'));
       await settle(tester);
       expect(copied, [hill.publicKeyHex]);
+    });
+
+    testWidgets('a repeater is pinged from its sheet', (tester) async {
+      final hill = _node('Hill', advTypeRepeater, 4, 41.82, -71.41);
+      final radio = _ConnectedRadio(nodes: [hill]);
+      await pumpMap(tester, radio);
+      overlay<MapMarker>(tester, 'node:${hill.publicKeyHex}').onTap!();
+      await settle(tester);
+
+      await tester.tap(button<OutlinedButton>('Ping'));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(RepeaterPingDialog), findsOneWidget);
+      expect(radio.traces.single.sublist(10), hill.publicKey.sublist(0, 1));
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('a pin from a message: who sent it and when, another app, '
@@ -2153,6 +2183,49 @@ void main() {
       final r = repeater.publicKey.sublist(0, 1);
       expect(connector.traces.single.sublist(10), [...a, ...r, ...a],
           reason: 'out, and back over the same repeaters');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    // 2026-11-29 on a phone: two repeaters both coded BEEF, the trace's
+    // sheet named the other one. The one tapped has its full key.
+    testWidgets('of two repeaters with one code, the one tapped is named '
+        'and drawn', (tester) async {
+      Contact coded(String name, int seed, double lat) => Contact(
+        publicKey: Uint8List.fromList([0xBE, ...List.filled(31, seed)]),
+        name: name,
+        type: advTypeRepeater,
+        pathLength: 0,
+        path: Uint8List(0),
+        pathHashSize: 1,
+        latitude: lat,
+        longitude: -71.4,
+        lastSeen: DateTime.now(),
+      );
+      final meadows = coded('Meadows', 1, 41.81);
+      final toro = coded('Toro', 2, 41.79);
+      await pumpMap(
+        tester,
+        _RadioConnector(nodes: [meadows, toro])
+          ..self = const ll.LatLng(41.8, -71.41),
+      );
+      await _startPathTrace(tester);
+      await tester.pump();
+      overlay<MapMarker>(tester, 'node:${toro.publicKeyHex}').onTap!();
+      await tester.pump();
+      await _tapTrace(tester);
+      await tester.pump();
+
+      // While it is out, by its code.
+      expect(
+        overlay<MapLine>(tester, 'path-trace').points.last,
+        const LatLng(41.79, -71.4),
+      );
+      Finder inSheet(String text) => find.descendant(
+        of: find.byType(PathTraceSheet),
+        matching: find.textContaining(text, findRichText: true),
+      );
+      expect(inSheet('Toro'), findsWidgets);
+      expect(inSheet('Meadows'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
