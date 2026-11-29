@@ -3086,6 +3086,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get map_guessedLocation => 'Tippolt hely';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Utoljára megjelent idő';
 
   @override

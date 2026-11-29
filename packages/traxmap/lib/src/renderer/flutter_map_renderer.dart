@@ -579,7 +579,11 @@ class _Overlays {
       child: o.receivesGestures
           ? GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: o.onTap,
+              onTap: o.onTapAt == null ? o.onTap : null,
+              onTapUp: switch (o.onTapAt) {
+                final at? => (d) => at(d.globalPosition),
+                null => null,
+              },
               onLongPress: o.onLongPress,
               onSecondaryTap: o.onLongPress,
               child: body,

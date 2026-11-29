@@ -3104,6 +3104,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get map_guessedLocation => 'Предполагано местоположение';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Последна видяна дата';
 
   @override

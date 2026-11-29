@@ -3056,6 +3056,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get map_guessedLocation => 'Gissad plats';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Senaste Visats Tid';
 
   @override

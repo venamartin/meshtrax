@@ -3109,6 +3109,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get map_guessedLocation => 'Угаданное место';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Время последнего появления';
 
   @override

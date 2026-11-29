@@ -3076,6 +3076,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get map_guessedLocation => 'Ubicación estimada';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Última vez que se vio';
 
   @override

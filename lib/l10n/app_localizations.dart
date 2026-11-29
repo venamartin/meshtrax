@@ -5249,6 +5249,12 @@ abstract class AppLocalizations {
   /// **'Guessed location'**
   String get map_guessedLocation;
 
+  /// No description provided for @map_whichOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one?'**
+  String get map_whichOne;
+
   /// No description provided for @map_lastSeenTime.
   ///
   /// In en, this message translates to:

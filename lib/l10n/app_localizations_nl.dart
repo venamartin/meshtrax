@@ -3068,6 +3068,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get map_guessedLocation => 'Geroerde locatie';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Laatste Bekeken Tijd';
 
   @override

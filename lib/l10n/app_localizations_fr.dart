@@ -3092,6 +3092,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get map_guessedLocation => 'Lieu deviné';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => 'Dernière fois vu';
 
   @override

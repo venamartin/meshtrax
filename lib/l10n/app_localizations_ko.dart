@@ -2962,6 +2962,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get map_guessedLocation => '추측된 위치';
 
   @override
+  String get map_whichOne => 'Which one?';
+
+  @override
   String get map_lastSeenTime => '마지막으로 확인된 시간';
 
   @override

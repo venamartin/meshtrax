@@ -41,6 +41,7 @@ import 'package:meshtrax/widgets/app_map.dart';
 import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/map_controls.dart';
 import 'package:meshtrax/widgets/map_layers_sheet.dart';
+import 'package:meshtrax/widgets/node_marker.dart';
 import 'package:meshtrax/widgets/quick_switch_bar.dart';
 import 'package:meshtrax/widgets/room_login_dialog.dart';
 import 'package:meshtrax/widgets/route_sheet.dart';
@@ -126,6 +127,32 @@ class _PinConnector extends _FakeConnector {
   Future<Map<String, List<Message>>> loadPossiblePinMessages(
     Iterable<Contact> contacts,
   ) async => pins;
+}
+
+/// A radio that messaged some people lately and heard some repeaters
+/// directly.
+class _KnownConnector extends _FakeConnector {
+  _KnownConnector({
+    required super.nodes,
+    required this.messaged,
+    required List<Contact> heard,
+  }) : heard = [
+         for (final c in heard)
+           DirectRepeater(
+             pubkeyPrefix: c.publicKey.sublist(0, 1),
+             publicKey: c.publicKey,
+             snr: 5,
+           ),
+       ];
+
+  final Set<String> messaged;
+  final List<DirectRepeater> heard;
+
+  @override
+  Future<Set<String>> contactsWithMessagesSince(DateTime since) async =>
+      messaged;
+  @override
+  List<DirectRepeater> get directRepeaters => heard;
 }
 
 class _RadioConnector extends _FakeConnector {
@@ -448,6 +475,168 @@ void main() {
       await settle(tester);
       expect(find.byType(BottomSheet), findsNothing);
       expect(pin(), isNull);
+    });
+  });
+
+  // 2026-11-29: nodes sized by the zoom and by how much they matter, and a
+  // list when a tap covers more than one.
+  group('node markers', () {
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> zoomTo(WidgetTester tester, double zoom) async {
+      tester
+          .widget<AppMap>(find.byType(AppMap))
+          .controller!
+          .move(const LatLng(41.81, -71.41), zoom: zoom);
+      await settle(tester);
+    }
+
+    NodeMarker look(WidgetTester tester, Contact c) =>
+        overlay<MapMarker>(tester, 'node:${c.publicKeyHex}').child!
+            as NodeMarker;
+
+    /// Where [c]'s marker is on the screen.
+    Offset at(WidgetTester tester, Contact c) {
+      final map = tester.widget<AppMap>(find.byType(AppMap));
+      return tester.getTopLeft(find.byType(AppMap)) +
+          map.controller!.toScreen(LatLng(c.latitude!, c.longitude!))!;
+    }
+
+    final hill = _node('Hill', advTypeRepeater, 4, 41.8, -71.4);
+    final peak = _node('Peak', advTypeRepeater, 5, 41.80005, -71.40005);
+    final room = _node('Den', advTypeRoom, 6, 41.803, -71.403);
+    // Close in: offline with nothing downloaded, the map goes no closer than
+    // it opened.
+    const onHill = MapScreen(focus: MapFocusPoint(ll.LatLng(41.8, -71.4)));
+
+    testWidgets('a dot far out, a small badge, then a full one; a repeater '
+        'square, a room a diamond', (tester) async {
+      await pumpMap(
+        tester,
+        _FakeConnector(nodes: [hill, room]),
+        screen: onHill,
+      );
+      await zoomTo(tester, 7);
+      expect(look(tester, hill).size, NodeMarker.dotSize);
+      expect(look(tester, hill).shape, NodeShape.square);
+      expect(look(tester, room).shape, NodeShape.diamond);
+      // A finger's width to tap, whatever the size drawn.
+      expect(
+        overlay<MapMarker>(tester, 'node:${hill.publicKeyHex}').size,
+        const Size(28, 28),
+      );
+
+      await zoomTo(tester, 10);
+      expect(look(tester, hill).size, 22);
+      await zoomTo(tester, 13);
+      expect(look(tester, hill).size, 35);
+      expect(
+        overlay<MapMarker>(tester, 'node:${hill.publicKeyHex}').labelMinZoom,
+        13,
+      );
+    });
+
+    testWidgets('a favourite in full with its name, drawn on top; a repeater '
+        'heard directly and a person messaged one size up', (tester) async {
+      final fav = _node(
+        'Fav',
+        advTypeChat,
+        7,
+        41.81,
+        -71.41,
+      ).copyWith(flags: contactFlagFavorite);
+      final ana = _node('Ana', advTypeChat, 8, 41.815, -71.415);
+      final bo = _node('Bo', advTypeChat, 9, 41.816, -71.416);
+      final radio = _KnownConnector(
+        nodes: [fav, ana, bo, hill, room],
+        messaged: {ana.publicKeyHex},
+        heard: [hill],
+      );
+      await pumpMap(tester, radio, screen: onHill);
+      await zoomTo(tester, 7);
+
+      expect(look(tester, fav).size, 35);
+      expect(
+        overlay<MapMarker>(tester, 'node:${fav.publicKeyHex}').labelMinZoom,
+        isNull,
+      );
+      expect(look(tester, ana).size, 22);
+      expect(look(tester, hill).size, 22);
+      expect(look(tester, bo).size, NodeMarker.dotSize);
+      expect(look(tester, room).size, NodeMarker.dotSize);
+      final ids = [
+        for (final o in overlays(tester).whereType<MapMarker>())
+          if (o.id.startsWith('node:')) o.id,
+      ];
+      expect(ids.last, 'node:${fav.publicKeyHex}');
+      expect(
+        ids.indexOf('node:${bo.publicKeyHex}'),
+        lessThan(ids.indexOf('node:${ana.publicKeyHex}')),
+      );
+    });
+
+    testWidgets('a tap on one node opens it; on two at once, a list that '
+        'opens the one picked', (tester) async {
+      await pumpMap(
+        tester,
+        _FakeConnector(nodes: [hill, peak, room]),
+        screen: onHill,
+      );
+      await zoomTo(tester, 13);
+
+      await tester.tapAt(at(tester, room));
+      await settle(tester);
+      expect(find.text('Which one?'), findsNothing);
+      expect(find.text('Den'), findsWidgets);
+      await tester.tapAt(const Offset(20, 20));
+      await settle(tester);
+      expect(find.byType(BottomSheet), findsNothing);
+
+      await tester.tapAt(at(tester, hill));
+      await settle(tester);
+      expect(find.text('Which one?'), findsOneWidget);
+      expect(find.text('Repeater · Just now'), findsNWidgets(2));
+      expect(
+        tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isTrue,
+      );
+      await tester.tap(find.widgetWithText(ListTile, 'Peak'));
+      await settle(tester);
+      expect(find.text('Which one?'), findsNothing);
+      expect(find.text('Line of sight'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Peak'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('in a trace, the one picked from the list goes into the way', (
+      tester,
+    ) async {
+      await pumpMap(
+        tester,
+        _RadioConnector(nodes: [hill, peak])
+          ..self = const ll.LatLng(41.805, -71.405),
+        screen: onHill,
+      );
+      await _startPathTrace(tester);
+      await zoomTo(tester, 13);
+
+      await tester.tapAt(at(tester, hill));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(ListTile, 'Hill'));
+      await settle(tester);
+      expect(find.text('Which one?'), findsNothing);
+      final line = overlay<MapLine>(tester, 'path-trace');
+      expect(line.points.last, const LatLng(41.8, -71.4));
+      await tester.pumpWidget(const SizedBox());
     });
   });
 
