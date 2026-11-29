@@ -1090,13 +1090,14 @@ class PathGraph {
       }
     }
     // A late copy of an earlier packet says nothing of who heard the
-    // latest one.
-    if (!copy || own.packet == messageId) own.heard.add(hops.first);
+    // latest one, or of who only passed that one on.
+    final latest = !copy || own.packet == messageId;
+    if (latest) own.heard.add(hops.first);
     own.missed.remove(hops.first);
     own.relayed.remove(hops.first);
     // By a name alone no doorstep is overruled for passing it on: a
     // namesake's packet passes through their repeater too.
-    if (byName) return;
+    if (byName || !latest) return;
     for (final hop in hops.skip(1)) {
       if (!own.heard.contains(hop) &&
           _evidence.entries.containsKey((pk, hop))) {
