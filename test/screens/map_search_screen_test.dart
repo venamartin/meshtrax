@@ -173,6 +173,55 @@ void main() {
     );
   });
 
+  // Staging check 2026-11-30: with an old county file and its region both
+  // installed, a row read "Winchester" with no county.
+  testWidgets('a place in two files is shown from the one that names its '
+      'area', (tester) async {
+    final oldDir = Directory.systemTemp.createTempSync('map_search_old');
+    final newDir = Directory.systemTemp.createTempSync('map_search_new');
+    final county = (await tester.runAsync(() => _region(oldDir)))!;
+    final region = (await tester.runAsync(
+      () => _region(newDir, pitToiletArea: 'Hampshire'),
+    ))!;
+    addTearDown(() async {
+      await tester.runAsync(county.close);
+      await tester.runAsync(region.close);
+      oldDir.deleteSync(recursive: true);
+      newDir.deleteSync(recursive: true);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MapSearchScreen(
+          regions: [county, region],
+          near: _here,
+          units: UnitSystem.imperial,
+          areaOf: (r) => identical(r, region) ? 'South East' : null,
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Pit Toilet');
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 200 && find.byType(ListTile).evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+
+    final rows = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+    final subtitles = [
+      for (final r in rows)
+        if ((r.title! as Text).data == 'Pit Toilet')
+          ((r.subtitle! as Text).data ??
+                  (r.subtitle! as Text).textSpan!.toPlainText())
+              .split('\n')
+              .first,
+    ];
+    expect(subtitles, ['Ouray, Hampshire']);
+  });
+
   testWidgets('a spring says it may be dry or unsafe, in the list and on '
       'its sheet', (tester) async {
     final dir = Directory.systemTemp.createTempSync('map_search');
