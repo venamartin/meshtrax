@@ -82,7 +82,6 @@ import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
 import 'chat_screen.dart';
 import 'chats_screen.dart';
-import '../widgets/path_selection_dialog.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../widgets/repeater_ping_dialog.dart';
 import '../widgets/room_login_dialog.dart';
@@ -217,6 +216,7 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusPoint(:final position) ||
     MapFocusRoute(:final position) => position,
     MapFocusMember(:final place) => place,
+    MapFocusPickTrace(:final place) => place,
     MapFocusTrace() => null,
     null => widget.pickAround,
   };
@@ -477,7 +477,7 @@ class _MapScreenState extends State<MapScreen> {
       position,
       label: label,
     ),
-    MapFocusMember() || MapFocusTrace() => null,
+    MapFocusMember() || MapFocusTrace() || MapFocusPickTrace() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -495,6 +495,12 @@ class _MapScreenState extends State<MapScreen> {
       _traceWays = [way, way, way];
       setState(() => _traceRun = PathTraceRun.answered(answer));
       _fitTrace();
+      return;
+    }
+    if (focus case MapFocusPickTrace(:final place)) {
+      _startPath();
+      _trace!.chooseOwnWay();
+      if (place != null) unawaited(_moveTo(place, _focusZoom));
       return;
     }
     setState(() {
@@ -548,7 +554,7 @@ class _MapScreenState extends State<MapScreen> {
           _followedAt = place;
         });
         unawaited(_moveTo(place, _focusZoom));
-      case MapFocusTrace():
+      case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }
   }
@@ -5084,7 +5090,7 @@ class _MapScreenState extends State<MapScreen> {
                 .toUpperCase() ==
             want;
     for (final stop in _trace?.picked ?? const <PathTraceStop>[]) {
-      if (coded(stop.contact)) return stop.contact;
+      if (stop.contact case final c? when coded(c)) return c;
     }
     final contacts = _connector.allContacts;
     for (final c in contacts) {
@@ -5127,7 +5133,7 @@ class _MapScreenState extends State<MapScreen> {
     side: side,
     onClose: _closeTrace,
     onTrace: _runTrace,
-    onTypePath: _typeTracePath,
+    nodes: _traceNodes,
     run: _traceRun,
     onTraceAgain: _traceAgain,
     // A way that came from another screen has no stops to change here.
@@ -5176,26 +5182,12 @@ class _MapScreenState extends State<MapScreen> {
     setState(() => _traceRun = null);
   }
 
-  /// The box for a path typed by hand, with the way tapped so far in it.
-  /// The path is traced as typed, three times at most.
-  Future<void> _typeTracePath() async {
-    final s = _trace;
-    final connector = context.read<MeshCoreConnector>();
-    final width = connector.pathHashByteWidth;
-    final result = await PathSelectionDialog.show(
-      context,
-      availableContacts: connector.allContacts,
-      initialPath: s != null && s.ownWay && s.picked.isNotEmpty
-          ? PathHelper.formatPathHex(s.ownPath, stride: s.radioWidth)
-          : null,
-      pathHashByteWidth: width,
-    );
-    if (result == null || result.isEmpty || !mounted || _trace == null) {
-      return;
-    }
-    final way = PathTraceWay(result, width);
-    _sendTrace([way, way, way]);
-  }
+  /// The nodes that pass a trace on ([_addToPath]): for one typed by its
+  /// code or name.
+  List<Contact> _traceNodes() => [
+    for (final c in _connector.allContacts)
+      if (c.type != advTypeChat) c,
+  ];
 
   /// The way of the trace on the map: out as a line, back as a dashed one.
   /// A repeater with no known place is left out of the line.
@@ -5209,7 +5201,7 @@ class _MapScreenState extends State<MapScreen> {
       final c = _repeaterWithCode(code, width);
       if (c == null) return _advertOf(code, width)?.place;
       for (final stop in s.picked) {
-        if (stop.contact.publicKeyHex == c.publicKeyHex) return stop.position;
+        if (stop.contact?.publicKeyHex == c.publicKeyHex) return stop.position;
       }
       return c.latitude != null && c.longitude != null
           ? LatLng(c.latitude!, c.longitude!)
@@ -5245,7 +5237,8 @@ class _MapScreenState extends State<MapScreen> {
     } else if (plan != null) {
       // Where the trace goes is the node tapped, not whichever contact
       // has its code first.
-      final to = s.picked.single.position;
+      final stop = s.picked.single;
+      final to = stop.position ?? at(stop.code, s.radioWidth);
       out = placed([
         me,
         for (final h in plan.outHops.take(plan.outHops.length - 1))
@@ -5258,7 +5251,12 @@ class _MapScreenState extends State<MapScreen> {
         me,
       ]);
     } else {
-      out = placed([me, for (final stop in s.picked) stop.position]);
+      // A code typed is placed as the map places a code Pathfinder heard.
+      out = placed([
+        me,
+        for (final stop in s.picked)
+          stop.contact == null ? at(stop.code, s.radioWidth) : stop.position,
+      ]);
       back = const [];
     }
     return [

@@ -4568,11 +4568,15 @@ class AppLocalizationsHu extends AppLocalizations {
       'Pathfinder picked the way. Tap Trace to test it.';
 
   @override
-  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
 
   @override
-  String pathTrace_noWayTo(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  String get pathTrace_pickNext =>
+      'Tap or type the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayToPick(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
   }
 
   @override
@@ -4603,7 +4607,20 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_typePath => 'Type a path';
+  String get pathTrace_addByCodeOrName => 'Add by code or name';
+
+  @override
+  String pathTrace_codeLength(int chars) {
+    return 'Each code is $chars characters.';
+  }
+
+  @override
+  String get pathTrace_noSuchName => 'No repeater has that name.';
+
+  @override
+  String pathTrace_codeUnknown(String code) {
+    return 'No contact has $code. + adds it all the same.';
+  }
 
   @override
   String get pathTrace_backSameWay => 'Come back the same way';
