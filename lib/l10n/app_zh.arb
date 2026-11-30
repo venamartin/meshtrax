@@ -1014,25 +1014,9 @@
   "login_failedMessage": "登录失败。可能是密码错误或无法连接到服务器。",
   "common_reload": "重新加载",
   "common_clear": "清除",
-  "path_enterCustomPath": "输入自定义路径",
-  "path_currentPathLabel": "当前路径",
   "path_hexPrefixInstructions": "请输入每个中继节点的2字符十六进制前缀，用逗号分隔。",
   "path_hexPrefixExample": "例如：A1, F2, 3C（每个节点使用其公钥的第一字节）",
-  "path_labelHexPrefixes": "路径（十六进制前缀）",
   "path_helperMaxHops": "最多 64 跳。每个前缀由 2 个十六进制字符（1 字节）组成。",
-  "path_selectFromContacts": "或从联系人列表中选择：",
-  "path_noRepeatersFound": "未找到任何转发节点或房间服务器。",
-  "path_customPathsRequire": "自定义路径需要中间节点转发消息。",
-  "path_invalidHexPrefixes": "无效的十六进制前缀：{prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "路径过长，最多允许 64 跳。",
-  "path_setPath": "设置路径",
   "repeater_management": "转发节点管理",
   "room_management": "房间服务器管理",
   "repeater_managementTools": "管理工具",

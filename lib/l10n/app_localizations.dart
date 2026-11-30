@@ -5489,18 +5489,6 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get common_clear;
 
-  /// No description provided for @path_enterCustomPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter Custom Path'**
-  String get path_enterCustomPath;
-
-  /// No description provided for @path_currentPathLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Current path'**
-  String get path_currentPathLabel;
-
   /// No description provided for @path_hexPrefixInstructions.
   ///
   /// In en, this message translates to:
@@ -5513,53 +5501,11 @@ abstract class AppLocalizations {
   /// **'Example: A1,F2,3C (each node uses first byte of its public key)'**
   String get path_hexPrefixExample;
 
-  /// No description provided for @path_labelHexPrefixes.
-  ///
-  /// In en, this message translates to:
-  /// **'Path (hex prefixes)'**
-  String get path_labelHexPrefixes;
-
   /// No description provided for @path_helperMaxHops.
   ///
   /// In en, this message translates to:
   /// **'Max 64 hops. Each prefix is 2 hex characters (1 byte)'**
   String get path_helperMaxHops;
-
-  /// No description provided for @path_selectFromContacts.
-  ///
-  /// In en, this message translates to:
-  /// **'Or select from contacts:'**
-  String get path_selectFromContacts;
-
-  /// No description provided for @path_noRepeatersFound.
-  ///
-  /// In en, this message translates to:
-  /// **'No repeaters or room servers found.'**
-  String get path_noRepeatersFound;
-
-  /// No description provided for @path_customPathsRequire.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom paths require intermediate hops that can relay messages.'**
-  String get path_customPathsRequire;
-
-  /// No description provided for @path_invalidHexPrefixes.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid hex prefixes: {prefixes}'**
-  String path_invalidHexPrefixes(String prefixes);
-
-  /// No description provided for @path_tooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Path too long. Maximum 64 hops allowed.'**
-  String get path_tooLong;
-
-  /// No description provided for @path_setPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Set Path'**
-  String get path_setPath;
 
   /// No description provided for @repeater_management.
   ///
@@ -7792,29 +7738,41 @@ abstract class AppLocalizations {
   /// **'Pathfinder knows no way to {name} yet.'**
   String pathTrace_noWayShort(String name);
 
-  /// No description provided for @pathTrace_addByCodeOrName.
+  /// No description provided for @customPath_to.
+  ///
+  /// In en, this message translates to:
+  /// **'To {name}'**
+  String customPath_to(String name);
+
+  /// No description provided for @customPath_full.
+  ///
+  /// In en, this message translates to:
+  /// **'A path holds at most {n} repeaters.'**
+  String customPath_full(int n);
+
+  /// No description provided for @repeaterBox_label.
   ///
   /// In en, this message translates to:
   /// **'Add by code or name'**
-  String get pathTrace_addByCodeOrName;
+  String get repeaterBox_label;
 
-  /// No description provided for @pathTrace_codeLength.
+  /// No description provided for @repeaterBox_codeLength.
   ///
   /// In en, this message translates to:
   /// **'Each code is {chars} characters.'**
-  String pathTrace_codeLength(int chars);
+  String repeaterBox_codeLength(int chars);
 
-  /// No description provided for @pathTrace_noSuchName.
+  /// No description provided for @repeaterBox_noSuchName.
   ///
   /// In en, this message translates to:
   /// **'No repeater has that name.'**
-  String get pathTrace_noSuchName;
+  String get repeaterBox_noSuchName;
 
-  /// No description provided for @pathTrace_codeUnknown.
+  /// No description provided for @repeaterBox_codeUnknown.
   ///
   /// In en, this message translates to:
   /// **'No contact has {code}. + adds it all the same.'**
-  String pathTrace_codeUnknown(String code);
+  String repeaterBox_codeUnknown(String code);
 
   /// No description provided for @pathTrace_backSameWay.
   ///

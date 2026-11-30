@@ -1146,25 +1146,9 @@
   "login_failedMessage": "Belépés sikertelen. Vagy a jelszó helytelen, vagy a hálózati kapcsolat nem létesül.",
   "common_reload": "Újra töltés",
   "common_clear": "Egyértelmű",
-  "path_enterCustomPath": "Adja meg a saját elérési útvonalat",
-  "path_currentPathLabel": "Jelenlegi útvonal",
   "path_hexPrefixInstructions": "Adja meg a 2 karakteres hexadecimális előtagokat minden lépéshez, tagolva kommával.",
   "path_hexPrefixExample": "Példa: A1, F2, 3C (minden csomó az első részét használja a nyilvános kulcsából)",
-  "path_labelHexPrefixes": "Út (hex-prefixek)",
   "path_helperMaxHops": "A maximális hossz 64 karakter. Minden előző rész 2 hatos számjegyből áll (1 bájt).",
-  "path_selectFromContacts": "Válasszon a kontaktlista elembek közül:",
-  "path_noRepeatersFound": "Nincs megtalálva semmilyen ismétlődő vagy helyiség-szolgáltató szervert.",
-  "path_customPathsRequire": "Az egyedi útvonalaknak szükségük van átjáró pontokra, amelyek képesek üzeneteket továbbítani.",
-  "path_invalidHexPrefixes": "Érvénytelen hexadecimális előtagok: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Az út túl hosszú. A maximális engedélyezett lépések száma 64.",
-  "path_setPath": "Útvonal meghatározása",
   "repeater_management": "Adatkapcsolás kezelése",
   "room_management": "Szoba-szerver kezelés",
   "repeater_managementTools": "Menedzsmentes eszközök",

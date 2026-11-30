@@ -994,25 +994,9 @@
   "login_failedMessage": "Prijava je bila neuspešna. Geslo je napačno ali pa je repetitor nedosegljiv.",
   "common_reload": "Ponovno naloži",
   "common_clear": "Ponoviti",
-  "path_enterCustomPath": "Vnesite prilagojeno pot",
-  "path_currentPathLabel": "Trenutna pot",
   "path_hexPrefixInstructions": "Vnesite 2-karakterne heksadecimalne prefixe za vsako skopo, ločeno z zvezekami.",
   "path_hexPrefixExample": "Primer: A1,F2,3C (vsak notranji element uporablja prvi bajt svojega javnega ključa)",
-  "path_labelHexPrefixes": "Pot (heksafixne skrajšave)",
   "path_helperMaxHops": "Maksimalno 64 skokov. Vsak prefiks je 2 heksadecimalna znamenja (1 bajt).",
-  "path_selectFromContacts": "Izberi iz kontaktov:",
-  "path_noRepeatersFound": "Ne najdenih ponoviteljev ali strežnikov sob.",
-  "path_customPathsRequire": "Prilojene poti zahtevajo medhodne prenose, ki lahko prenašajo sporočila.",
-  "path_invalidHexPrefixes": "Neveljačni šesteročlenski prefiksi: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Pot je prevelika. Dovoljeno največ 64 skokov.",
-  "path_setPath": "Nastavi Pot",
   "repeater_management": "Upravljanje ponovitve",
   "repeater_managementTools": "Upravne orodje",
   "repeater_status": "Status",

@@ -994,25 +994,9 @@
   "login_failedMessage": "Falha no login. A senha está incorreta ou o repetidor está inacessível.",
   "common_reload": "Recarregar",
   "common_clear": "Limpar",
-  "path_enterCustomPath": "Insira Caminho Personalizado",
-  "path_currentPathLabel": "Caminho atual",
   "path_hexPrefixInstructions": "Insira os prefixos hexadecimais de 2 caracteres para cada salto, separados por vírgulas.",
   "path_hexPrefixExample": "A1,F2,3C (cada nó usa o primeiro byte de sua chave pública)",
-  "path_labelHexPrefixes": "Prefixo Hexadecimal",
   "path_helperMaxHops": "Máximo de 64 saltos. Cada prefixo tem 2 caracteres hexadecimais (1 byte)",
-  "path_selectFromContacts": "Ou selecione de contatos:",
-  "path_noRepeatersFound": "Não foram encontrados repetidores ou servidores de sala.",
-  "path_customPathsRequire": "Caminhos personalizados exigem saltos intermediários que podem transmitir mensagens.",
-  "path_invalidHexPrefixes": "Prefixos hexadecimais inválidos: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Caminho muito longo. Máximo de 64 saltos permitidos.",
-  "path_setPath": "Definir Caminho",
   "repeater_management": "Gerenciamento de Repetidor",
   "repeater_managementTools": "Ferramentas de Gerenciamento",
   "repeater_status": "Status",

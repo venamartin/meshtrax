@@ -994,25 +994,9 @@
   "login_failedMessage": "Prihlásenie zlyhalo. Heslo je nesprávne alebo je opakovač nedostupný.",
   "common_reload": "Načítať",
   "common_clear": "Zmazať",
-  "path_enterCustomPath": "Zadajte vlastný priebeh",
-  "path_currentPathLabel": "Aktuálny priebeh",
   "path_hexPrefixInstructions": "Zadajte 2-miestne hexové predpony pre každú fázu, oddelené čiarkami.",
   "path_hexPrefixExample": "A1,F2,3C (každý uzel používa prvý bajt svojho verejného kľúča)",
-  "path_labelHexPrefixes": "Cesty (hexové predpony)",
   "path_helperMaxHops": "Max 64 skokov. Každý prefix je 2 hexadecimálne znaky (1 bajt).",
-  "path_selectFromContacts": "Vyberte sa z kontaktov:",
-  "path_noRepeatersFound": "Nenašli sa žiadne opakovače ani serverové miestnosti.",
-  "path_customPathsRequire": "Vlastné cesty vyžadujú medziletoch, ktoré môžu prenášať správky.",
-  "path_invalidHexPrefixes": "Neplatné hexové predpony: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Cesta je príliš dlhá. Umožnené je maximum 64 skokov.",
-  "path_setPath": "Nastaviť cestu",
   "repeater_management": "Správa opakérov",
   "repeater_managementTools": "Nástroje na správu",
   "repeater_status": "Status",

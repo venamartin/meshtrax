@@ -3211,12 +3211,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get common_clear => 'Borrar';
 
   @override
-  String get path_enterCustomPath => 'Introducir Ruta Personalizada';
-
-  @override
-  String get path_currentPathLabel => 'Ruta actual';
-
-  @override
   String get path_hexPrefixInstructions =>
       'Introduzca los prefijos hexadecimales de 2 caracteres para cada salto, separados por comas.';
 
@@ -3225,34 +3219,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ejemplo: A1,F2,3C (cada nodo utiliza el primer byte de su clave pública).';
 
   @override
-  String get path_labelHexPrefixes => 'Prefijos hexadecimales';
-
-  @override
   String get path_helperMaxHops =>
       'Máximo 64 saltos. Cada prefijo tiene 2 caracteres hexadecimales (1 byte).';
-
-  @override
-  String get path_selectFromContacts => 'O seleccionar de contactos:';
-
-  @override
-  String get path_noRepeatersFound =>
-      'No se encontraron repetidores ni servidores de sala.';
-
-  @override
-  String get path_customPathsRequire =>
-      'Las rutas personalizadas requieren saltos intermedios que pueden transmitir mensajes.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return 'Prefijos hexadecimales inválidos: $prefixes';
-  }
-
-  @override
-  String get path_tooLong =>
-      'La ruta es demasiado larga. Se permiten un máximo de 64 saltos.';
-
-  @override
-  String get path_setPath => 'Establecer Ruta';
 
   @override
   String get repeater_management => 'Gestión de Repetidores';
@@ -4596,18 +4564,28 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_addByCodeOrName => 'Add by code or name';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
 
   @override
-  String pathTrace_codeLength(int chars) {
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
     return 'Each code is $chars characters.';
   }
 
   @override
-  String get pathTrace_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
 
   @override
-  String pathTrace_codeUnknown(String code) {
+  String repeaterBox_codeUnknown(String code) {
     return 'No contact has $code. + adds it all the same.';
   }
 

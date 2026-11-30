@@ -1146,25 +1146,9 @@
   "login_failedMessage": "로그인에 실패했습니다. 비밀번호가 잘못되었거나, 연결이 되지 않는 것 같습니다.",
   "common_reload": "다시 로드",
   "common_clear": "명확하게",
-  "path_enterCustomPath": "사용자 지정 경로 입력",
-  "path_currentPathLabel": "현재 경로",
   "path_hexPrefixInstructions": "각 단계에 대한 2자리 헥사데진 접두사를 쉼표로 구분하여 입력하세요.",
   "path_hexPrefixExample": "예시: A1, F2, 3C (각 노드는 자신의 공개 키의 첫 번째 바이트를 사용)",
-  "path_labelHexPrefixes": "경로 (헥스 접두사)",
   "path_helperMaxHops": "최대 64개의 홉. 각 접두사는 2개의 16진수 문자(1바이트)로 구성됩니다.",
-  "path_selectFromContacts": "또 연락처 목록에서 선택:",
-  "path_noRepeatersFound": "반복 장치 또는 서버는 찾을 수 없습니다.",
-  "path_customPathsRequire": "사용자 정의 경로에는 메시지를 전달할 수 있는 중간 경로가 필요합니다.",
-  "path_invalidHexPrefixes": "유효하지 않은 16진수 접두사: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "경로가 너무 길어. 최대 64개의 연결만 허용됩니다.",
-  "path_setPath": "경로 설정",
   "repeater_management": "리피터 관리",
   "room_management": "방 서버 관리",
   "repeater_managementTools": "관리 도구",
