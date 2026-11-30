@@ -12802,6 +12802,12 @@ abstract class AppLocalizations {
   /// **'TRAX'**
   String get chats_traxLabel;
 
+  /// No description provided for @chats_muted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get chats_muted;
+
   /// No description provided for @contact_teleBlockedTitle.
   ///
   /// In en, this message translates to:
