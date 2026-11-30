@@ -401,7 +401,7 @@ void main() {
     });
     tearDown(() => appLogger.initialize(AppDebugLogService()));
 
-    test('is dropped: the position stays and ages into no fix', () {
+    test('is dropped: the position stays, as no fix from that moment', () {
       fakeAsync((async) {
         radio(verCode: 9, gps: '1');
         reading(34.3);
@@ -411,9 +411,40 @@ void main() {
         reading(-1169, lat: 41.8240, lon: -71.4070);
         expect(c.selfGps.value?.altitude, closeTo(34.5, 1e-9));
         expect(c.selfLatitude, closeTo(41.8301, 1e-9));
-        async.elapse(MeshCoreConnector.selfGpsFreshFor);
         expect(c.selfGpsIsFresh, isFalse);
+        expect(c.selfPositionMayBeOld, isTrue);
         async.elapse(MeshCoreConnector.gpsRestartOffFor);
+      });
+    });
+
+    // The radio keeps the refused position, also over its own restart, and
+    // reports it at the next connect.
+    test('is not taken at a reconnect to the same radio either', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(40, lat: 45.9301);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+
+        c.handleFrameForTest(_selfInfo(selfKey, 45.9301, -71.4012));
+        async.elapse(const Duration(milliseconds: 100));
+        expect(c.selfLatitude, closeTo(41.8301, 1e-9));
+        reading(40, lat: 45.9301);
+        expect(c.selfLatitude, closeTo(41.8301, 1e-9));
+        expect(c.selfGps.value?.latitude, closeTo(41.8301, 1e-9));
+      });
+    });
+
+    test('another radio starts with nothing held against it', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(40, lat: 45.9301);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+
+        c.handleFrameForTest(_selfInfo(peerKey, 45.9301, -71.4012));
+        async.elapse(const Duration(milliseconds: 100));
+        expect(c.selfLatitude, closeTo(45.9301, 1e-9));
       });
     });
 

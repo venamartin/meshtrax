@@ -45,6 +45,12 @@ class GpsReadingCheck {
   _Reading? _doubted;
   int _settled = 0;
 
+  /// Where the last reading taken was.
+  ({double latitude, double longitude})? get taken {
+    final t = _taken;
+    return t == null ? null : (latitude: t.latitude, longitude: t.longitude);
+  }
+
   /// How many readings in a row were refused; 0 while they are taken.
   int get refused => _refused;
   int _refused = 0;

@@ -745,8 +745,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _selfGpsFreshTimer;
 
   /// Drops a reading that cannot be true as if it never came: the position
-  /// stays where it was and ages into "no fix".
+  /// stays where it was, as "no fix". Kept while the app stays on one
+  /// radio ([_selfGpsCheckKey]), also over a reconnect: the radio holds a
+  /// refused position until its chip has a fix again, and over a restart.
   GpsReadingCheck _selfGpsCheck = GpsReadingCheck();
+  String? _selfGpsCheckKey;
 
   /// A GPS chip that has run away gets its power off and on: first at once,
   /// then after this wait, doubled each time up to [gpsRestartWaitMax]
@@ -7111,6 +7114,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // A typed position is no fix, and the radio may report it next: that
     // change must not count as one either.
     _forgetSelfGpsChanges();
+    _selfGpsCheck = GpsReadingCheck();
     notifyListeners();
   }
 
@@ -7213,6 +7217,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _gpsRestarts = 0;
       return true;
     }
+    if (selfGpsIsFresh) {
+      // No fix from now, not after the 3 minutes.
+      _selfGpsFreshTimer!.cancel();
+      notifyListeners();
+    }
     if (refusedBefore == 0) {
       appLogger.warn('GPS reading refused: $fault', tag: 'GPS');
     } else if ((refusedBefore + 1) % 10 == 0) {
@@ -7258,7 +7267,6 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   void _forgetSelfGpsChanges() {
     _selfGpsLast = null;
-    _selfGpsCheck = GpsReadingCheck();
     _selfGpsChangedAt = null;
     _selfGpsFreshTimer?.cancel();
     _selfGpsFreshTimer = null;
@@ -8372,6 +8380,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       _selfLatitude = reader.readInt32LE() / 1000000.0;
       _selfLongitude = reader.readInt32LE() / 1000000.0;
+      if (_selfGpsCheckKey != selfPublicKeyHex) {
+        _selfGpsCheckKey = selfPublicKeyHex;
+        _selfGpsCheck = GpsReadingCheck();
+      } else if (_selfGpsCheck.refused > 0) {
+        // The position here is the refused one, or may be.
+        final taken = _selfGpsCheck.taken;
+        _selfLatitude = taken?.latitude;
+        _selfLongitude = taken?.longitude;
+      }
       _selfPositionLive = false;
       _multiAcks = reader.readByte();
       _advertLocPolicy = reader.readByte();
