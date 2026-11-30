@@ -10724,6 +10724,37 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
   }
 
+  /// This phone's way back to a contact as their own packet shows it: the
+  /// repeaters this copy had passed ([travelled]), turned round. With none
+  /// passed, no repeater at all.
+  ///
+  /// Null when the packet does not say: codes of one byte, which name too
+  /// many repeaters, and a routed packet whose route is carried as its ends
+  /// only ([MeshTraxRouteEnds]), whose middle is not in it.
+  static PathSelection? _meshTraxWayBack(
+    _RawPacket packet,
+    ({Uint8List start, Uint8List? end})? travelled,
+    Uint8List carried,
+    int carriedHops,
+    int carriedWidth,
+  ) {
+    if (travelled == null) return null;
+    final width = packet.isFlood ? packet.hashSize : carriedWidth;
+    if (width < 2) return null;
+    if (!packet.isFlood &&
+        MeshTraxRouteEnds.isEnds(carried, carriedHops, carriedWidth)) {
+      return null;
+    }
+    final passed = travelled.start;
+    if (passed.length % width != 0 || passed.length > maxPathSize) return null;
+    return PathSelection(
+      pathBytes: PathHelper.reverseHops(passed, stride: width),
+      hopCount: passed.length ~/ width,
+      hashSize: width,
+      useFlood: false,
+    );
+  }
+
   /// Pathfinder is told what a MeshTrax packet from [contact] shows: the
   /// first repeater on [travelled] heard them, and with none on it they
   /// reached this radio with no repeater between. A flood as a flooded DM
@@ -10877,6 +10908,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       ),
       TimeoutHelper.ackDelayMs,
       message: message,
+      back: _meshTraxWayBack(
+          packet, travelled, dm.route, dm.routeHops, codeBytes),
       door: packet.isFlood &&
               travelled != null &&
               travelled.start.length >= codeBytes
@@ -10903,9 +10936,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// after they move it leads to where they are no longer, with nothing
   /// to say so (owner, 2026-11-27: "if we do not know the way back, we
   /// send an ACK flood"). The tries of one [message] are answered on
-  /// different ways: Pathfinder's best, then its next for each further
-  /// try, then by flood, so a way that lost one ACK is not given the next.
-  /// With no route from Pathfinder it is a flood at once.
+  /// different ways, so a way that lost one ACK is not given the next:
+  /// first the way their packet itself came, turned round ([back]), then
+  /// Pathfinder's best, then its next for each further try, then by flood.
+  ///
+  /// [back] goes first because the packet is the newest thing known of
+  /// where they are, and it is theirs for certain: Pathfinder's records
+  /// were made where they were (owner, 2026-11-29, his DM answered on the
+  /// repeater he had left: "my DM was the new MeshTrax one and it says
+  /// where I came from").
   ///
   /// A route the user pinned, or Pathfinder not running: the route the
   /// radio holds is all there is, else a flood.
@@ -10915,6 +10954,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     DirectAck ack,
     int delayMs, {
     String? message,
+    PathSelection? back,
     List<int>? door,
   }) {
     final me = _selfPublicKey!;
@@ -10936,10 +10976,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           : _meshTraxAckWays[message] ??= <String>{};
       _cap(_meshTraxAckWays);
       final untried = pathfinder.where((r) => !tried.contains(_ackRouteKey(r)));
-      // Their DM came as a flood: the repeater that heard it first is where
-      // they are now, whatever the records say of where they were. The ACK
-      // goes by a route that ends there, else by flood.
-      route = door == null
+      // The way their packet came, turned round, before any record. Then,
+      // when their DM came as a flood: the repeater that heard it first is
+      // where they are now, whatever the records say of where they were,
+      // and the ACK goes by a route that ends there, else by flood.
+      route = back != null && !tried.contains(_ackRouteKey(back))
+          ? back
+          : door == null
           ? untried.firstOrNull
           : untried
               .where((r) =>

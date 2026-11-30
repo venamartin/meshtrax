@@ -423,18 +423,66 @@ void main() {
           .toUpperCase();
     }
 
-    test('no route from Pathfinder: a flood, not the route the radio holds',
-        () async {
+    test('no route from Pathfinder: the way their flood came, turned round, '
+        'then a flood, never the route the radio holds', () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
       c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
-      final frame = (await rawPackets(1)).single;
-      expect(wayOf(frame), 'flood',
+      expect(wayOf((await rawPackets(1)).single), '10007777',
           reason: 'the stored route BEEF,AD77,A277 leads to where they were');
+      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
+      final frame = (await rawPackets(2))[1];
+      expect(wayOf(frame), 'flood', reason: 'that way lost the first ACK');
       final ack = DirectAck.decode(unframeDirect(
               MeshTraxPacket.open(secret, frame.sublist(4))!.blob)!
           .message)!;
       expect(ack.route, isEmpty);
+    });
+
+    // Field, 2026-11-29: he drove across town and his DM came on a route
+    // through A377, A477 and A277. Pathfinder's best was still A277 alone,
+    // proven all afternoon, and the ACK went there. Owner: "my DM was the
+    // new MeshTrax one and it says where I came from."
+    test('a routed DM is answered the way it came, turned round, before '
+        "Pathfinder's best", () async {
+      await connect();
+      c.graphRouteCandidates =
+          (_) => [way('A277', 0.95), way('A277A377', 0.5)];
+      Uint8List arrived(int tryNumber) => _rxLog(Uint8List.fromList([
+            (payloadTypeGRPDATA << 2) | 0x02,
+            0x40,
+            ..._dm(tryNumber: tryNumber, route: _hex('A377A477A277')),
+          ]));
+      c.handleFrameForTest(arrived(0));
+      expect(wayOf((await rawPackets(1)).single), 'A277A477A377');
+      // That ACK did not reach them: Pathfinder's ways, best first.
+      c.handleFrameForTest(arrived(1));
+      c.handleFrameForTest(arrived(2));
+      expect([for (final f in await rawPackets(3)) wayOf(f)],
+          ['A277A477A377', 'A277', 'A277A377']);
+    });
+
+    test('a routed DM picked up on its way is answered by the repeaters it '
+        'had passed, turned round', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
+      // As AD77 passes it on: BEEF still to go.
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02, 0x41, 0xBE, 0xEF,
+        ..._dm(route: _hex('A277AD77BEEF')),
+      ])));
+      expect(wayOf((await rawPackets(1)).single), 'AD77A277');
+    });
+
+    test('a route carried as its ends only does not say the way back', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
+      // Six repeaters, carried as the first two and the last two.
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02, 0x40,
+        ..._dm(route: _hex('A277AD7710007777'), routeHops: 6),
+      ])));
+      expect(wayOf((await rawPackets(1)).single), '10007777');
     });
 
     test('each try of a message is answered another way, then by flood',
@@ -534,10 +582,16 @@ void main() {
       final path = List.generate(30, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      c.handleFrameForTest(_rxLog(Uint8List.fromList([
-        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 30, ...path, ..._dm(),
-      ])));
-      final frame = (await rawPackets(1)).single;
+      // The first ACK goes the way the flood came, turned round; the next
+      // try's, with no route from Pathfinder, is the flood.
+      for (final t in [0, 1]) {
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 30, ...path,
+          ..._dm(tryNumber: t),
+        ])));
+        await rawPackets(t + 1);
+      }
+      final frame = c.rawPackets[1];
       expect(wayOf(frame), 'flood');
       // A flood back over 32 repeaters adds 64 bytes of codes.
       expect(frame.length - 2 + 64, lessThanOrEqualTo(heardPacketMaxBytes));
@@ -570,10 +624,18 @@ void main() {
       final path = List.generate(32, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      c.handleFrameForTest(_rxLog(Uint8List.fromList([
-        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path, ..._dm(),
-      ])));
-      final frame = (await rawPackets(1)).single;
+      // The first ACK goes the way the flood came, turned round; the next
+      // try's on Pathfinder's route.
+      for (final t in [0, 1]) {
+        c.handleFrameForTest(_rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path,
+          ..._dm(tryNumber: t),
+        ])));
+        await rawPackets(t + 1);
+      }
+      expect(c.rawPackets[0].length - 2, lessThanOrEqualTo(heardPacketMaxBytes),
+          reason: 'the ACK on the 32 repeaters turned round can be heard too');
+      final frame = c.rawPackets[1];
       expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes));
       final ack = DirectAck.decode(unframeDirect(
               MeshTraxPacket.open(secret, frame.sublist(4 + back.length))!
@@ -668,9 +730,13 @@ void main() {
           (_) => [way('A277', 0.95), way('A277AA77', 0.4)];
       c.handleFrameForTest(_rxLog(_flooded(_dm(), 'AA77A277')));
       expect(wayOf((await rawPackets(1)).single), 'A277AA77');
-      // No route ends where they are now: a flood, not the old favourite.
+      // No route of Pathfinder's ends where they are now: the way the flood
+      // came, turned round, then a flood, and never the old favourite.
       c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), 'BEEFA277')));
-      expect(wayOf((await rawPackets(2))[1]), 'flood');
+      expect(wayOf((await rawPackets(2))[1]), 'A277BEEF');
+      c.handleFrameForTest(
+          _rxLog(_flooded(_dm(number: 8, tryNumber: 1), 'BEEFA277')));
+      expect(wayOf((await rawPackets(3))[2]), 'flood');
     });
 
     test('a route the user pinned is used as the radio holds it', () async {
