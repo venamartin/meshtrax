@@ -10887,7 +10887,24 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_meshTraxTriesArrived.length > 64) {
       _meshTraxTriesArrived.remove(_meshTraxTriesArrived.keys.first);
     }
-    if (!_remember(_meshTraxAcked, '$message:${dm.tryNumber}')) return;
+    // A flooded try comes as several copies. In a test build its ACK
+    // waits a moment and goes back the way of the copy heard best: the
+    // first copy came the shortest way, often over the weakest link, and
+    // an ACK sent while the flood is still on the air around the last
+    // repeater is lost (field, 2026-11-30: six ACKs of flooded DMs sent
+    // the instant the first copy came, none arrived).
+    final tryKey = '$message:${dm.tryNumber}';
+    final waiting = _meshTraxFloodCopies[tryKey];
+    if (waiting != null) {
+      if (packet.isFlood && snrByte.toSigned(8) > waiting.snrByte.toSigned(8)) {
+        waiting
+          ..packet = packet
+          ..travelled = travelled
+          ..snrByte = snrByte;
+      }
+      return;
+    }
+    if (!_remember(_meshTraxAcked, tryKey)) return;
     // They sent it again: the ACK of the try before did not reach them in
     // time. Said before this ACK's route is chosen.
     final lost = _meshTraxAckRoute.remove(message);
@@ -10901,37 +10918,67 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       onMeshTraxAckLost?.call(contact, lost);
     }
 
-    final way = _sendMeshTraxAck(
-      contact,
-      secret,
-      DirectAck(
-        number: dm.number,
-        tryNumber: dm.tryNumber,
-        triesArrived: arrived,
-        cameBy: travelled?.start,
-        level: (snrByte.toSigned(8) / 4).round(),
-      ),
-      TimeoutHelper.ackDelayMs,
-      message: message,
-      back: _meshTraxWayBack(
-          packet, travelled, dm.route, dm.routeHops, codeBytes),
-      door: packet.isFlood &&
-              travelled != null &&
-              travelled.start.length >= codeBytes
-          ? travelled.start.sublist(0, codeBytes)
-          : null,
-    );
-    final ackRoute = _meshTraxAckRoute[message];
-    if (ackRoute != null) {
-      _meshTraxAckRouteByTry['$message:${dm.tryNumber}'] = ackRoute;
-      _cap(_meshTraxAckRouteByTry);
+    void answer(
+      _RawPacket packet,
+      ({Uint8List start, Uint8List? end})? travelled,
+      int snrByte,
+    ) {
+      final way = _sendMeshTraxAck(
+        contact,
+        secret,
+        DirectAck(
+          number: dm.number,
+          tryNumber: dm.tryNumber,
+          triesArrived: _meshTraxTriesArrived[message] ?? arrived,
+          cameBy: travelled?.start,
+          level: (snrByte.toSigned(8) / 4).round(),
+        ),
+        TimeoutHelper.ackDelayMs,
+        message: message,
+        back: _meshTraxWayBack(
+            packet, travelled, dm.route, dm.routeHops, codeBytes),
+        door: packet.isFlood &&
+                travelled != null &&
+                travelled.start.length >= codeBytes
+            ? travelled.start.sublist(0, codeBytes)
+            : null,
+      );
+      final ackRoute = _meshTraxAckRoute[message];
+      if (ackRoute != null) {
+        _meshTraxAckRouteByTry[tryKey] = ackRoute;
+        _cap(_meshTraxAckRouteByTry);
+      }
+      _appDebugLogService?.info(
+        'MeshTrax DM ${dm.number} from ${contact.name}, try ${dm.tryNumber}: '
+        'its ACK goes $way',
+        tag: 'Connector',
+      );
     }
-    _appDebugLogService?.info(
-      'MeshTrax DM ${dm.number} from ${contact.name}, try ${dm.tryNumber}: '
-      'its ACK goes $way',
-      tag: 'Connector',
-    );
+
+    if (!packet.isFlood || _meshTraxFloodAnswerWaitMs <= 0) {
+      answer(packet, travelled, snrByte);
+      return;
+    }
+    final copy = _MeshTraxFloodCopy(packet, travelled, snrByte);
+    _meshTraxFloodCopies[tryKey] = copy;
+    Timer(const Duration(milliseconds: _meshTraxFloodAnswerWaitMs), () {
+      _meshTraxFloodCopies.remove(tryKey);
+      if (!isConnected || _selfPublicKey == null) return;
+      appLogger.info(
+        'MeshTrax DM from ${contact.name} came as a flood: answered by the '
+        'copy heard best, ${copy.snrByte.toSigned(8) / 4} dB',
+        tag: 'Connector',
+      );
+      answer(copy.packet, copy.travelled, copy.snrByte);
+    });
   }
+
+  /// How long the ACK of a flooded MeshTrax DM waits for the flood's other
+  /// copies (`--dart-define=MESHTRAX_FLOOD_ANSWER_WAIT_MS=2000`, a test
+  /// build). 0: answered at once on the first copy, as before.
+  static const _meshTraxFloodAnswerWaitMs =
+      int.fromEnvironment('MESHTRAX_FLOOD_ANSWER_WAIT_MS');
+  final _meshTraxFloodCopies = <String, _MeshTraxFloodCopy>{};
 
   /// Sends [ack] to [contact] on this phone's own way to them, written
   /// into the ACK. Returns how it went, for the log.
@@ -16757,4 +16804,13 @@ class _ChannelPacket {
   void settle() {
     if (!done.isCompleted) done.complete();
   }
+}
+
+/// The copy of a flooded MeshTrax DM heard best so far, while its ACK waits.
+class _MeshTraxFloodCopy {
+  _MeshTraxFloodCopy(this.packet, this.travelled, this.snrByte);
+
+  _RawPacket packet;
+  ({Uint8List start, Uint8List? end})? travelled;
+  int snrByte;
 }
