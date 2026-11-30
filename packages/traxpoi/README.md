@@ -108,9 +108,10 @@ after running the schema file:
 
 An area in England is its county, named as the picker writes it
 ("Hampshire", "Greater London"). Elsewhere it is the country: "Wales",
-"Scotland" or "Northern Ireland", also for rows in the band a file takes
-past a border. Where none of them holds the row (at sea) it is NULL,
-never `''`. Other files leave the column out.
+"Scotland", "Northern Ireland" or "France", also for rows in the band a
+file takes past a border or across the sea (the coast by Calais). Where
+none of them holds the row (at sea) it is NULL, never `''`. Other files
+leave the column out.
 
 A row without an area takes its file's, as before: the state for a split
 state, Scotland, Wales, none for Ireland. The column doesn't change the
