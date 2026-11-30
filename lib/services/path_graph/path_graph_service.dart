@@ -363,6 +363,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
               hashSize: route.hashSize),
       // The same gates as [_syncPlace], less the fix itself.
       placePending: () =>
+          _placeFromGps &&
           connector.isConnected &&
           connector.hasGps &&
           connector.gpsOn &&
@@ -753,6 +754,12 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     // never a false one.
   }
 
+  /// A test build can keep the radio's position out of Pathfinder
+  /// (`--dart-define=MESHTRAX_PLACE_FROM_GPS=false`): the GPS stays on and
+  /// is still read, the graph runs as on a radio without one.
+  static const _placeFromGps =
+      bool.fromEnvironment('MESHTRAX_PLACE_FROM_GPS', defaultValue: true);
+
   /// A reading far from the area the graph holds, waiting for the next
   /// reading to agree with it ([_syncPlace]).
   ({PlaceCell cell, DateTime at, int count})? _farFix;
@@ -775,7 +782,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final c = _connector;
     if (graph == null || c == null) return;
     final fix = c.selfGps.value;
-    final live = c.isConnected &&
+    final live = _placeFromGps &&
+        c.isConnected &&
         c.hasGps &&
         c.gpsOn &&
         (c.firmwareVerCode ?? 0) >= 6 &&
