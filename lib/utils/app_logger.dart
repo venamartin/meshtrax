@@ -24,8 +24,13 @@ class AppLogger {
   /// Check if logging is currently enabled
   bool get isEnabled => _enabled;
 
+  /// The remote bench's ear (dev builds only, DevRemoteService): every
+  /// line, whether the debug log is on or off.
+  static void Function(String level, String tag, String message)? tap;
+
   /// Log an info message
   void info(String message, {String tag = 'App', bool noNotify = false}) {
+    tap?.call('info', tag, message);
     if (_enabled && _service != null) {
       _service!.info(message, tag: tag, noNotify: noNotify);
     } else {
@@ -35,6 +40,7 @@ class AppLogger {
 
   /// Log a warning message
   void warn(String message, {String tag = 'App', bool noNotify = false}) {
+    tap?.call('warn', tag, message);
     if (_enabled && _service != null) {
       _service!.warn(message, tag: tag, noNotify: noNotify);
     } else {
@@ -44,6 +50,7 @@ class AppLogger {
 
   /// Log an error message
   void error(String message, {String tag = 'App', bool noNotify = false}) {
+    tap?.call('error', tag, message);
     if (_enabled && _service != null) {
       _service!.error(message, tag: tag, noNotify: noNotify);
     } else {

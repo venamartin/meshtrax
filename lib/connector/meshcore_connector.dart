@@ -4760,6 +4760,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         sessionWasEstablished;
   }
 
+  /// The remote bench's ear (dev builds only, DevRemoteService): every
+  /// frame as it is written to the radio.
+  void Function(Uint8List frame)? devFrameTap;
+
   Future<void> sendFrame(
     Uint8List data, {
     String? channelSendQueueId,
@@ -4899,6 +4903,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     Completer<Uint8List>? reply,
   }) async {
     _bleDebugLogService?.logFrame(data, outgoing: true);
+    devFrameTap?.call(data);
 
     // Register the pending ack BEFORE writing, with no await in between. On fast
     // transports (USB serial) the device's RESP_CODE_OK can arrive within ~1ms
