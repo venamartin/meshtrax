@@ -90,8 +90,8 @@ File buildPoints(Directory dir, String name) {
   return file;
 }
 
-File buildAddresses(Directory dir) {
-  final file = File('${dir.path}/addresses.sqlite');
+File buildAddresses(Directory dir, [String name = 'addresses.sqlite']) {
+  final file = File('${dir.path}/$name');
   final db = sqlite3.open(file.path);
   db.execute(File('lib/src/db/addresses_schema.drift').readAsStringSync());
   for (final (id, name, city, zip) in [
@@ -373,6 +373,21 @@ void main() {
     addTearDown(other.close);
     final r = await searchRegions([region, other], 'Camp Bird Mine');
     expect(r.where((x) => x.name == 'Camp Bird Mine'), hasLength(1));
+  });
+
+  test('one address in two regions appears once', () async {
+    final file = buildAddresses(dir, 'other-addresses.sqlite');
+    final db = sqlite3.open(file.path);
+    db.execute('UPDATE address SET id = id + 100');
+    db.close();
+    final other = PoiRegion.open(addresses: file);
+    addTearDown(other.close);
+    final r = await searchRegions([region, other], '612 Main St Ouray');
+    expect(r.where((x) => x.name == '612 Main Street'), hasLength(2));
+    expect(
+      r.where((x) => x.name == '612 Main Street').map((x) => x.town),
+      unorderedEquals(['Ouray', 'Telluride']),
+    );
   });
 
   // Owner, 2026-11-29: England's files cover regions now, and a row still

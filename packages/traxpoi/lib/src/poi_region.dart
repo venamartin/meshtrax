@@ -463,7 +463,9 @@ class PoiRegion {
               nameWords: s.norm.split(' ').length,
               km: km,
             ),
-            key: 'address:${a.id}',
+            key:
+                'address:${a.number}/${a.unit ?? ''} ${s.norm}'
+                '@${a.lat.toStringAsFixed(4)},${a.lon.toStringAsFixed(4)}',
             town: s.city,
             postcode: s.zip,
           ),

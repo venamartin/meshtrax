@@ -151,3 +151,7 @@ both sides must pass.
    kind nearest to you, named or not. They rank by distance, and a name that
    only repeats the kind's word ("Toilets") gets no lift for being typed in
    full.
+6. **Two files:** a row in the band two neighbouring regions' files share
+   shows once: a place by its source id (else its name and point), a
+   feature by its kind, name and point, an address by its number, unit,
+   street and point to 4 decimals.
