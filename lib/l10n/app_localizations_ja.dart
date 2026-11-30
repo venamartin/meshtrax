@@ -4516,6 +4516,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contacts_ping => 'パング';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'リピーターまでの経路を追跡する';
 
   @override

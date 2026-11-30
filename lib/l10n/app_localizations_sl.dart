@@ -4695,6 +4695,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get contacts_ping => 'Pingati';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Sledi poti do ponavljalnika';
 
   @override

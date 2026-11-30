@@ -4743,6 +4743,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get contacts_ping => 'Пінгувати';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Трасування шляху до повторювача';
 
   @override

@@ -4433,6 +4433,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Trace 转发节点';
 
   @override

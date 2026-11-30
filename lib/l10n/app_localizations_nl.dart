@@ -4696,6 +4696,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contacts_ping => 'Pingen';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Pad traceren naar repeater';
 
   @override

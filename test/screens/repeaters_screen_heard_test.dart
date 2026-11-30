@@ -47,7 +47,7 @@ class _Radio extends MeshCoreConnector {
   }
 }
 
-Uint8List _heardRepeater(String name) {
+Uint8List _heardRepeater(String name, {double lat = 0, double lon = 0}) {
   final w = BytesBuilder();
   w.addByte(pushCodeNewAdvert);
   w.add(Uint8List.fromList(List.generate(32, (i) => 0x70 + i)));
@@ -59,7 +59,13 @@ Uint8List _heardRepeater(String name) {
   nameBytes.setRange(0, name.length, name.codeUnits);
   w.add(nameBytes);
   w.add([1, 0, 0, 0]);
-  w.add(Uint8List(8));
+  w.add(
+    (ByteData(8)
+          ..setInt32(0, (lat * 1e6).round(), Endian.little)
+          ..setInt32(4, (lon * 1e6).round(), Endian.little))
+        .buffer
+        .asUint8List(),
+  );
   return w.toBytes();
 }
 
@@ -129,7 +135,22 @@ void main() {
     await tester.longPress(find.text('Hilltop'));
     await settle(tester);
     expect(find.text('Ping'), findsOneWidget);
+    expect(find.text('Show on map'), findsNothing, reason: 'no place known');
     expectNotSaved();
+  });
+
+  // Owner, 2026-11-30: "Long press in manage repeaters needs a ping and a
+  // find on map if known."
+  testWidgets('one whose place is known can be shown on the map', (
+    tester,
+  ) async {
+    radio = _Radio()
+      ..handleFrameForTest(_heardRepeater('Hilltop', lat: 37.3, lon: -122.0));
+    await open(tester);
+    await tester.longPress(find.text('Hilltop'));
+    await settle(tester);
+    expect(find.text('Ping'), findsOneWidget);
+    expect(find.text('Show on map'), findsOneWidget);
   });
 
   testWidgets('making one a favorite saves it, and it is listed once', (

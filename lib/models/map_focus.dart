@@ -57,3 +57,12 @@ class MapFocusPickTrace extends MapFocus {
 
   const MapFocusPickTrace({this.place});
 }
+
+/// A node's sheet on the map, by its whole key, at its [place]: Show on map
+/// from a repeater's long-press menu or its login.
+class MapFocusNode extends MapFocus {
+  final String key;
+  final LatLng place;
+
+  const MapFocusNode(this.key, this.place);
+}

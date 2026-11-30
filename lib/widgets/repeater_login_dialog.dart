@@ -1,5 +1,6 @@
 import '../utils/platform_info.dart';
 
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart';
@@ -10,7 +11,10 @@ import '../services/storage_service.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../utils/app_logger.dart';
+import '../models/map_focus.dart';
+import '../screens/map_screen.dart';
 import 'app_map.dart';
+import 'repeater_ping_dialog.dart';
 import 'routing_dialog.dart';
 
 class RepeaterLoginDialog extends StatefulWidget {
@@ -211,6 +215,10 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
     final connector = context.watch<MeshCoreConnector>();
     final repeater = _resolveRepeater(connector);
     final isSavedContact = _resolveRepeaterIndex != -1;
+    // Two side by side on a phone: one line each.
+    final halfWidth = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    );
     return AlertDialog(
       title: Row(
         children: [
@@ -260,7 +268,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                   // Web has no map packs service, so no map.
                   if (repeater.hasLocation && !PlatformInfo.isWeb) ...[
                     SizedBox(
-                      height: 180,
+                      height: 150,
                       child: ExcludeSemantics(
                         child: AppMap(
                           compact: true,
@@ -284,13 +292,60 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                   ],
+                  // Under the map (owner, 2026-11-30): where it is, and
+                  // whether it hears this radio, before logging in.
+                  Row(
+                    children: [
+                      if (repeater.hasLocation) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => MapScreen.show(
+                              context,
+                              MapFocusNode(
+                                repeater.publicKeyHex,
+                                ll.LatLng(
+                                  repeater.latitude!,
+                                  repeater.longitude!,
+                                ),
+                              ),
+                            ),
+                            style: halfWidth,
+                            icon: const Icon(Icons.map_outlined),
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(l10n.contacts_showOnMap),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => RepeaterPingDialog(
+                              connector: connector,
+                              repeater: repeater,
+                            ),
+                          ),
+                          style: halfWidth,
+                          icon: const Icon(Icons.radar),
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(l10n.contacts_ping),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     l10n.login_repeaterDescription,
                     style: const TextStyle(fontSize: 14),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   if (_loginError != null) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,8 +402,9 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                         !PlatformInfo.isMobile &&
                         _passwordController.text.isEmpty,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 4),
                   CheckboxListTile(
+                    dense: true,
                     value: _savePassword,
                     onChanged: (value) {
                       setState(() {
