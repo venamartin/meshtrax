@@ -8266,12 +8266,6 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String channelLoad_minutes(int minutes);
 
-  /// No description provided for @channelLoad_hour.
-  ///
-  /// In en, this message translates to:
-  /// **'1 hour'**
-  String get channelLoad_hour;
-
   /// No description provided for @nearbyHelp_tooltip.
   ///
   /// In en, this message translates to:
@@ -8367,6 +8361,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Busy is how much of the time this radio hears the channel in use.'**
   String get channelLoad_helpBusy;
+
+  /// No description provided for @channelLoad_helpTick.
+  ///
+  /// In en, this message translates to:
+  /// **'The bar shows the last 5 minutes. The tick across it shows the last hour.'**
+  String get channelLoad_helpTick;
 
   /// No description provided for @channelLoad_helpLimit.
   ///
