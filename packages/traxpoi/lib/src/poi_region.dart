@@ -46,8 +46,8 @@ class SearchResult {
   /// An address's ZIP or postcode.
   final String? postcode;
 
-  /// The county it is in, from its file's `area` column ([PoiRegion.areaOf]);
-  /// null where the file has none.
+  /// The county or country it is in, from its file's `area` column
+  /// ([PoiRegion.areaOf]); null where the file has none.
   final String? area;
 
   const SearchResult({
@@ -137,7 +137,7 @@ class PoiRegion {
 
   final _hasArea = <String, Future<bool>>{};
 
-  /// The county [r] is in: its row's `area` (a street's, for an address).
+  /// The county or country [r] is in: its row's `area` (a street's, for an address).
   /// Null where the file has none, and in files built before the column.
   Future<String?> areaOf(SearchResult r) async {
     final (GeneratedDatabase? db, table, sql) = switch (r.type) {
@@ -553,7 +553,7 @@ class PoiRegion {
 /// street in case the house isn't mapped, are searched when [query] starts
 /// with a house number. With [near], the places of the [kinds] the query
 /// names ([kindsNamed]) are searched too. Each comes with its town
-/// ([PoiRegion.townNear]) and county ([PoiRegion.areaOf]).
+/// ([PoiRegion.townNear]) and area ([PoiRegion.areaOf]).
 Future<List<SearchResult>> searchRegions(
   Iterable<PoiRegion> regions,
   String query, {

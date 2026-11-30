@@ -59,7 +59,7 @@ class PoiService extends ChangeNotifier {
   PoiRegion? regionFor(String path) => _open[path];
 
   /// The area [region]'s file covers, by its catalogue name, for after a
-  /// result's town when the result has no county of its own
+  /// result's town when the result has no area of its own
   /// ([SearchResult.area]): a state (California for NorCal's), an English
   /// region, Scotland or Wales.
   String? areaOf(PoiRegion region) {

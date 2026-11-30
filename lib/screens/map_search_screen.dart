@@ -223,8 +223,8 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
 
   /// Where [r] is: its town and state or county ("Ouray, Colorado",
   /// "Winchester, Hampshire"), with an address's ZIP or postcode after
-  /// them. The county is the row's own where its file has one, else the
-  /// file's area. An area named as its town ("Bristol") is said once.
+  /// them. The area is the row's own where its file has one, else the
+  /// file's. An area named as its town ("Bristol") is said once.
   String? _where(SearchResult r, PoiRegion region) {
     final area = r.area ?? widget.areaOf?.call(region);
     final place = [?r.town, if (area != r.town) ?area].join(', ');
