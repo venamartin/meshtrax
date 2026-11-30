@@ -661,7 +661,13 @@ void main() {
         screen: onHill,
       );
       await _startPathTrace(tester);
-      await zoomTo(tester, 13);
+      // On the hill: the trace sheet, with its box, covers the map's lower
+      // part.
+      tester
+          .widget<AppMap>(find.byType(AppMap))
+          .controller!
+          .move(const LatLng(41.8, -71.4), zoom: 13);
+      await settle(tester);
 
       await tester.tapAt(at(tester, hill));
       await settle(tester);
@@ -3027,7 +3033,11 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
-    expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
+    expect(
+      find.text('Tap or type the repeaters in order.'),
+      findsOneWidget,
+      reason: 'without Pathfinder the way is picked by hand',
+    );
   });
 
   // Owner, 2026-11-29: "In Pathfinder, with Show on map".

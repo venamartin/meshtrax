@@ -113,6 +113,11 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(find.text('Moving repeaters (1)'), findsOneWidget);
+    // Owner, 2026-11-30: "move the Find a Route above Moving Repeaters".
+    expect(
+      tester.getTopLeft(find.text('Find a route')).dy,
+      lessThan(tester.getTopLeft(find.text('Moving repeaters (1)')).dy),
+    );
     await tester.tap(find.text('WHITE_WHALE'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Does it move?'));
