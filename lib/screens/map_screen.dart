@@ -216,6 +216,7 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusPoint(:final position) ||
     MapFocusRoute(:final position) => position,
     MapFocusMember(:final place) => place,
+    MapFocusPickTrace(:final place) => place,
     MapFocusTrace() => null,
     null => widget.pickAround,
   };
@@ -476,7 +477,7 @@ class _MapScreenState extends State<MapScreen> {
       position,
       label: label,
     ),
-    MapFocusMember() || MapFocusTrace() => null,
+    MapFocusMember() || MapFocusTrace() || MapFocusPickTrace() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -494,6 +495,12 @@ class _MapScreenState extends State<MapScreen> {
       _traceWays = [way, way, way];
       setState(() => _traceRun = PathTraceRun.answered(answer));
       _fitTrace();
+      return;
+    }
+    if (focus case MapFocusPickTrace(:final place)) {
+      _startPath();
+      _trace!.chooseOwnWay();
+      if (place != null) unawaited(_moveTo(place, _focusZoom));
       return;
     }
     setState(() {
@@ -547,7 +554,7 @@ class _MapScreenState extends State<MapScreen> {
           _followedAt = place;
         });
         unawaited(_moveTo(place, _focusZoom));
-      case MapFocusTrace():
+      case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }
   }

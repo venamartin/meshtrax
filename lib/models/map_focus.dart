@@ -48,3 +48,12 @@ class MapFocusTrace extends MapFocus {
 
   const MapFocusTrace(this.answer, {this.chosenKey});
 }
+
+/// A path trace to be picked by hand (Pathfinder's button for a repeater it
+/// knows no route to): the Map's trace sheet with the way the user's to
+/// pick, the map on the repeater at [place] when it is known.
+class MapFocusPickTrace extends MapFocus {
+  final LatLng? place;
+
+  const MapFocusPickTrace({this.place});
+}

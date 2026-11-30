@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_graph/path_graph.dart';
 import 'package:provider/provider.dart';
@@ -20,7 +21,6 @@ import '../services/path_graph/graph_book.dart';
 import '../services/path_graph/path_graph_service.dart';
 import '../utils/contact_search.dart';
 import '../widgets/mention_composer.dart';
-import '../widgets/path_selection_dialog.dart';
 import '../widgets/pathfinder_help_dialog.dart';
 import '../widgets/pathfinder_mesh_banner.dart';
 import '../widgets/routing_dialog.dart';
@@ -1326,7 +1326,8 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
   /// back on its best route back from there, or the same way reversed
   /// when none is known, as for a contact ([_probeButtons]). With no route
   /// to it a trace cannot go, a trace being routed: the button then opens
-  /// the box for a path typed by hand.
+  /// the Map's trace sheet to pick the way by hand (owner, 2026-11-30: the
+  /// old box for a path typed was "clunky"; typing belongs in the sheet).
   Widget _repeaterTrace(
     PathGraph graph,
     String hash,
@@ -1334,62 +1335,63 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
     String? chosenKey,
   }) {
     final width = graph.hashWidthBytes;
-    final connector = context.read<MeshCoreConnector>();
     final out = graph.findPathToRepeater(hash);
-    final Widget icon;
-    final String label, note;
-    final FutureOr<PathTraceWay?> Function() wayOf;
-    if (out is RouteResult) {
-      final back = graph.findReturnPathFromRepeater(hash);
-      final backBytes = back is RouteResult ? back.pathBytes : null;
-      icon = const Icon(Icons.radar);
-      label = 'Trace';
-      wayOf = () => PathTraceWay(
-            PathHelper.outAndBackPath(out.pathBytes, backBytes, stride: width),
-            width,
-            outHops: out.pathBytes.length ~/ width,
-          );
-      note = backBytes == null
-          ? "Trace goes out on Pathfinder's best route "
+    final small = Theme.of(context).textTheme.bodySmall;
+    if (out is! RouteResult) {
+      final node = graph.snapshot().nodes[hash.toUpperCase()];
+      final place = node?.lat != null && node?.lon != null
+          ? LatLng(node!.lat!, node.lon!)
+          : null;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () =>
+                MapScreen.show(context, MapFocusPickTrace(place: place)),
+            icon: const Icon(Icons.edit_road),
+            label: const Text('Pick the way on the map'),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Pathfinder has no route to $hash'
+              '${out is FloodResult ? " (${floodReasonText(out.reason)})" : ""}. '
+              'Tap or type the repeaters in order on the map.',
+              style: small,
+            ),
+          ),
+        ],
+      );
+    }
+    final back = graph.findReturnPathFromRepeater(hash);
+    final backBytes = back is RouteResult ? back.pathBytes : null;
+    final note = backBytes == null
+        ? "Trace goes out on Pathfinder's best route "
               '${_fmtPath(out.pathBytes, width)} and back the same way '
               'reversed. No way back from $hash is known yet, so the way '
               'back is a guess.'
-          : "Trace goes out on Pathfinder's best route "
+        : "Trace goes out on Pathfinder's best route "
               '${_fmtPath(out.pathBytes, width)} and back on its best '
               'route back ${_fmtPath(backBytes, width)}.';
-    } else {
-      icon = const Icon(Icons.edit_road);
-      label = 'Trace a path I type';
-      wayOf = () async {
-        final typed = await PathSelectionDialog.show(
-          context,
-          availableContacts: connector.allContacts,
-          initialPath: hash,
-          pathHashByteWidth: width,
-        );
-        return typed == null || typed.isEmpty
-            ? null
-            : PathTraceWay(typed, width);
-      };
-      note = 'Pathfinder has no route to $hash'
-          '${out is FloodResult ? " (${floodReasonText(out.reason)})" : ""}. '
-          'Type the whole way, out and back, and it is traced as typed.';
-    }
     // The answer shows here, under the button (owner, 2026-11-29: "In
     // Pathfinder, with Show on map").
     return PathTraceInline(
       key: ValueKey('trace:$hash'),
-      connector: connector,
-      icon: icon,
-      label: label,
-      wayOf: wayOf,
+      connector: context.read<MeshCoreConnector>(),
+      icon: const Icon(Icons.radar),
+      label: 'Trace',
+      wayOf: () => PathTraceWay(
+        PathHelper.outAndBackPath(out.pathBytes, backBytes, stride: width),
+        width,
+        outHops: out.pathBytes.length ~/ width,
+      ),
       chosenKey: chosenKey,
       graph: graph,
       onShowOnMap: (answer) => _showTraceOnMap(answer, chosenKey: chosenKey),
       notes: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(note, style: Theme.of(context).textTheme.bodySmall),
+          child: Text(note, style: small),
         ),
       ],
     );

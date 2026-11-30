@@ -22,7 +22,8 @@ import 'package:meshtrax/widgets/path_trace_inline.dart';
 // Owner, 2026-11-29: "In Pathfinder, when a repeater is chosen, can we add
 // a trace route button for it. Then we use our own information to create
 // the route." Out on Pathfinder's best route to the repeater, back on its
-// best route back; with no route, a path typed by hand.
+// best route back; with no route, the way picked by hand on the map
+// (owner, 2026-11-30: the old box for a typed path was "clunky").
 class _Connector extends MeshCoreConnector {
   _Connector(this.list);
   final List<Contact> list;
@@ -146,7 +147,7 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('no contact record'), findsOneWidget,
         reason: 'known only as a hop, and traced all the same');
-    expect(find.text('Trace a path I type'), findsNothing);
+    expect(find.text('Pick the way on the map'), findsNothing);
     await stop(tester);
   });
 
@@ -317,16 +318,14 @@ void main() {
     await stop(tester);
   });
 
-  testWidgets('no route to it: a path typed by hand, starting with its code',
+  testWidgets('no route to it: the way is picked by hand on the map',
       (tester) async {
     await pump(tester, 'C0DE');
     expect(find.widgetWithText(OutlinedButton, 'Trace'), findsNothing);
     expect(find.textContaining('Pathfinder has no route to C0DE'),
         findsOneWidget);
-    await tester.tap(find.text('Trace a path I type'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, 'C0DE'), findsOneWidget,
-        reason: 'the box for a path, with the repeater in it');
+    expect(find.widgetWithText(OutlinedButton, 'Pick the way on the map'),
+        findsOneWidget);
     await stop(tester);
   });
 
@@ -344,7 +343,7 @@ void main() {
       (tester) async {
     await pump(tester, '3F77');
     expect(find.widgetWithText(OutlinedButton, 'Trace'), findsNothing);
-    expect(find.text('Trace a path I type'), findsNothing);
+    expect(find.text('Pick the way on the map'), findsNothing);
     await stop(tester);
   });
 }

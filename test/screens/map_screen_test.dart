@@ -25,6 +25,7 @@ import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/map_focus.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
@@ -3065,6 +3066,38 @@ void main() {
     await tester.tap(find.text('Trace again'));
     await tester.pump();
     expect(connector.traces.single.sublist(10), [0x01]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Owner, 2026-11-30: Pathfinder's "Trace a path I type" opened the old
+  // box, "clunky"; the way is picked in the trace sheet instead.
+  testWidgets('a trace to pick by hand opens the sheet with the box, and '
+      'a code typed is traced', (tester) async {
+    final connector = _RadioConnector(
+      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+    );
+    await pumpMap(
+      tester,
+      connector,
+      screen: const MapScreen(overScreen: true, focus: MapFocusPickTrace()),
+    );
+    await tester.pump();
+    expect(find.text('Tap or type the repeaters in order.'), findsOneWidget);
+    expect(find.text('Add by code or name'), findsOneWidget);
+    final code = PathHelper.hopHex(
+      PathHelper.pubKeyPrefix(
+        connector.allContacts.single.publicKey,
+        stride: connector.pathHashByteWidth,
+      ),
+    );
+    await tester.enterText(find.byType(TextField), code);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.byTooltip('Remove'), findsOneWidget, reason: 'one stop');
+    expect(find.textContaining('Hilltop', findRichText: true), findsOneWidget);
+    await _tapTrace(tester);
+    await tester.pump();
+    expect(PathHelper.hopHex(connector.traces.single.sublist(10)), code);
     await tester.pumpWidget(const SizedBox());
   });
 
