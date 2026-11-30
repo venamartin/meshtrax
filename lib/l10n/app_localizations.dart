@@ -7726,17 +7726,23 @@ abstract class AppLocalizations {
   /// **'Pathfinder picked the way. Tap Trace to test it.'**
   String get pathTrace_pathfinderPicked;
 
-  /// No description provided for @pathTrace_tapNext.
+  /// No description provided for @pathTrace_pickWay.
   ///
   /// In en, this message translates to:
-  /// **'Tap the next repeater, or tap Trace.'**
-  String get pathTrace_tapNext;
+  /// **'Tap or type the repeaters in order.'**
+  String get pathTrace_pickWay;
 
-  /// No description provided for @pathTrace_noWayTo.
+  /// No description provided for @pathTrace_pickNext.
   ///
   /// In en, this message translates to:
-  /// **'Pathfinder knows no way to {name} yet. Tap the repeaters in order.'**
-  String pathTrace_noWayTo(String name);
+  /// **'Tap or type the next repeater, or tap Trace.'**
+  String get pathTrace_pickNext;
+
+  /// No description provided for @pathTrace_noWayToPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet. Tap or type the repeaters in order.'**
+  String pathTrace_noWayToPick(String name);
 
   /// No description provided for @pathTrace_to.
   ///
@@ -7786,11 +7792,29 @@ abstract class AppLocalizations {
   /// **'Pathfinder knows no way to {name} yet.'**
   String pathTrace_noWayShort(String name);
 
-  /// No description provided for @pathTrace_typePath.
+  /// No description provided for @pathTrace_addByCodeOrName.
   ///
   /// In en, this message translates to:
-  /// **'Type a path'**
-  String get pathTrace_typePath;
+  /// **'Add by code or name'**
+  String get pathTrace_addByCodeOrName;
+
+  /// No description provided for @pathTrace_codeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Each code is {chars} characters.'**
+  String pathTrace_codeLength(int chars);
+
+  /// No description provided for @pathTrace_noSuchName.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater has that name.'**
+  String get pathTrace_noSuchName;
+
+  /// No description provided for @pathTrace_codeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact has {code}. + adds it all the same.'**
+  String pathTrace_codeUnknown(String code);
 
   /// No description provided for @pathTrace_backSameWay.
   ///

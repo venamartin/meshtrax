@@ -91,7 +91,7 @@ void main() {
           spreadingFactor: 7,
           onClose: () {},
           onTrace: () {},
-          onTypePath: () {},
+          nodes: () => const [],
           onTraceAgain: () => again++,
           onChangeWay: () => change++,
           nameOf: nameOf,

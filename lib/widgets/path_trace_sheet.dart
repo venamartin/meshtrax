@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../connector/meshcore_protocol.dart';
 import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
+import '../models/contact.dart';
 import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
 import 'path_trace_timeline.dart';
@@ -24,8 +26,9 @@ class PathTraceSheet extends StatefulWidget {
   /// Sends the trace the session describes.
   final VoidCallback onTrace;
 
-  /// Opens the box for a path typed by hand.
-  final VoidCallback onTypePath;
+  /// The nodes that pass a trace on: for a repeater typed by its code or
+  /// name.
+  final List<Contact> Function() nodes;
 
   /// A repeater's name by its code ([width] bytes, hex), or null when no
   /// contact has it.
@@ -54,7 +57,7 @@ class PathTraceSheet extends StatefulWidget {
     required this.session,
     required this.onClose,
     required this.onTrace,
-    required this.onTypePath,
+    required this.nodes,
     required this.nameOf,
     this.side = false,
     this.bottomInset = 0,
@@ -263,13 +266,13 @@ class PathTraceSheetState extends State<PathTraceSheet> {
   String _sentence() {
     final l10n = context.l10n;
     final s = _s;
-    if (s.picked.isEmpty) return l10n.pathTrace_tapDestination;
     if (s.plan != null) return l10n.pathTrace_pathfinderPicked;
+    if (!s.ownWay) return l10n.pathTrace_tapDestination;
     // The tap went to a node Pathfinder has no way to.
     if (s.noWayTo case final node?) {
-      return l10n.pathTrace_noWayTo(node.name);
+      return l10n.pathTrace_noWayToPick(node.name);
     }
-    return l10n.pathTrace_tapNext;
+    return s.picked.isEmpty ? l10n.pathTrace_pickWay : l10n.pathTrace_pickNext;
   }
 
   Widget _header() {
@@ -512,10 +515,16 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     );
   }
 
-  /// The two-byte code of a picked repeater.
-  String _codeOf(PathTraceStop stop) => PathHelper.hopHex(
-    PathHelper.pubKeyPrefix(stop.contact.publicKey, stride: 2),
-  );
+  /// The two-byte code of a picked repeater, or its code as typed.
+  String _codeOf(PathTraceStop stop) => switch (stop.contact) {
+    final c? => PathHelper.hopHex(
+      PathHelper.pubKeyPrefix(c.publicKey, stride: 2),
+    ),
+    null => stop.code,
+  };
+
+  String? _nameOf(PathTraceStop stop) =>
+      stop.contact?.name ?? widget.nameOf(stop.code, _s.radioWidth);
 
   /// A way in names and codes: [before], the repeaters, [after].
   InlineSpan _way(
@@ -562,7 +571,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
       children = [
         _Row(
           label: l10n.pathTrace_to,
-          text: _repeater(to.contact.name, _codeOf(to)),
+          text: _repeater(_nameOf(to), _codeOf(to)),
         ),
         _Row(
           label: l10n.pathTrace_out,
@@ -584,14 +593,14 @@ class PathTraceSheetState extends State<PathTraceSheet> {
           ),
         ),
       ];
-    } else if (s.picked.isEmpty) {
+    } else if (!s.ownWay) {
       children = [
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             style: link,
-            onPressed: widget.onTypePath,
-            child: Text(l10n.pathTrace_typePath),
+            onPressed: s.chooseOwnWay,
+            child: Text(l10n.pathTrace_chooseMyself),
           ),
         ),
       ];
@@ -600,7 +609,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         for (var i = 0; i < s.picked.length; i++)
           _Row(
             label: '${i + 1}',
-            text: _repeater(s.picked[i].contact.name, _codeOf(s.picked[i])),
+            text: _repeater(_nameOf(s.picked[i]), _codeOf(s.picked[i])),
             trailing: IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 18),
@@ -608,6 +617,11 @@ class PathTraceSheetState extends State<PathTraceSheet> {
               onPressed: () => s.removeAt(i),
             ),
           ),
+        _CodeField(
+          width: s.radioWidth,
+          nodes: widget.nodes,
+          onAdd: (code, contact) => s.addCode(code, contact: contact),
+        ),
         // One row to tap and to read out, the switch with its words.
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -620,28 +634,23 @@ class PathTraceSheetState extends State<PathTraceSheet> {
           onChanged: (value) => s.backSameWay = value,
         ),
         trace,
-        Wrap(
-          children: [
-            if (s.pathfinderRuns)
-              TextButton(
-                style: link,
-                onPressed: () {
-                  final name = s.picked.last.contact.name;
-                  if (!s.letPathfinderChoose()) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.pathTrace_noWayShort(name))),
-                    );
-                  }
-                },
-                child: Text(l10n.pathTrace_letPathfinder),
-              ),
-            TextButton(
+        if (s.pathfinderRuns)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
               style: link,
-              onPressed: widget.onTypePath,
-              child: Text(l10n.pathTrace_typePath),
+              onPressed: () {
+                final last = s.picked.lastOrNull;
+                if (!s.letPathfinderChoose()) {
+                  final name = _nameOf(last!) ?? last.code;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.pathTrace_noWayShort(name))),
+                  );
+                }
+              },
+              child: Text(l10n.pathTrace_letPathfinder),
             ),
-          ],
-        ),
+          ),
       ];
     }
 
@@ -713,6 +722,206 @@ class _Row extends StatelessWidget {
             ),
           ),
           ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// The box a repeater is added by: its code or name typed, and one of the
+/// nodes that fit tapped. Several codes may be pasted at once.
+class _CodeField extends StatefulWidget {
+  /// The radio's code width, in bytes.
+  final int width;
+  final List<Contact> Function() nodes;
+  final void Function(String code, Contact? contact) onAdd;
+
+  const _CodeField({
+    required this.width,
+    required this.nodes,
+    required this.onAdd,
+  });
+
+  @override
+  State<_CodeField> createState() => _CodeFieldState();
+}
+
+enum _Wrong { none, codeLength, noName }
+
+class _CodeFieldState extends State<_CodeField> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+  var _wrong = _Wrong.none;
+
+  static final _hex = RegExp(r'^[0-9A-Fa-f ,]+$');
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  int get _chars => widget.width * 2;
+
+  String get _typed => _text.text.trim();
+
+  /// The codes typed, or null when the text is not whole codes.
+  List<String>? get _codes {
+    if (!_hex.hasMatch(_typed)) return null;
+    final codes = <String>[];
+    for (final token in _typed.split(RegExp('[ ,]+'))) {
+      if (token.isEmpty) continue;
+      if (token.length % _chars != 0) return null;
+      for (var i = 0; i < token.length; i += _chars) {
+        codes.add(token.substring(i, i + _chars).toUpperCase());
+      }
+    }
+    return codes.isEmpty ? null : codes;
+  }
+
+  String _codeOf(Contact c) => PathHelper.hopHex(
+    PathHelper.pubKeyPrefix(c.publicKey, stride: widget.width),
+  );
+
+  List<Contact> _withCode(String code) => [
+    for (final c in widget.nodes())
+      if (_codeOf(c) == code) c,
+  ];
+
+  /// The nodes the text fits: a code that begins so first, then a name
+  /// that begins so, then one that has it anywhere.
+  List<Contact> _found() {
+    final want = _typed.toLowerCase();
+    if (want.isEmpty || (_codes?.length ?? 0) > 1) return const [];
+    final byCode = <Contact>[], byStart = <Contact>[], byPart = <Contact>[];
+    for (final c in widget.nodes()) {
+      final name = c.name.toLowerCase();
+      if (_codeOf(c).toLowerCase().startsWith(want)) {
+        byCode.add(c);
+      } else if (name.startsWith(want)) {
+        byStart.add(c);
+      } else if (name.contains(want)) {
+        byPart.add(c);
+      }
+    }
+    int byName(Contact a, Contact b) =>
+        a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    return [
+      ...byCode..sort(byName),
+      ...byStart..sort(byName),
+      ...byPart..sort(byName),
+    ];
+  }
+
+  void _clear() {
+    _text.clear();
+    _focus.requestFocus();
+    setState(() => _wrong = _Wrong.none);
+  }
+
+  void _addTyped() {
+    if (_typed.isEmpty) return;
+    if (_codes case final codes?) {
+      for (final code in codes) {
+        // Named when only one node has it; else the map names it as it
+        // names a code Pathfinder heard.
+        final having = _withCode(code);
+        widget.onAdd(code, having.length == 1 ? having.single : null);
+      }
+      _clear();
+      return;
+    }
+    final found = _found();
+    if (found.length == 1) return _addContact(found.single);
+    if (found.isEmpty) {
+      setState(
+        () =>
+            _wrong = _hex.hasMatch(_typed) ? _Wrong.codeLength : _Wrong.noName,
+      );
+    }
+  }
+
+  void _addContact(Contact c) {
+    widget.onAdd(_codeOf(c), c);
+    _clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final codes = _codes;
+    final found = _found();
+    final unknown =
+        codes != null && codes.length == 1 && _withCode(codes.single).isEmpty
+        ? codes.single
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _text,
+            focusNode: _focus,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              isDense: true,
+              border: const OutlineInputBorder(),
+              labelText: l10n.pathTrace_addByCodeOrName,
+              hintText: widget.width == 1 ? 'A2' : 'A277',
+              errorText: switch (_wrong) {
+                _Wrong.codeLength => l10n.pathTrace_codeLength(_chars),
+                _Wrong.noName => l10n.pathTrace_noSuchName,
+                _Wrong.none => null,
+              },
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.add),
+                tooltip: l10n.common_add,
+                onPressed: codes != null || found.length == 1
+                    ? _addTyped
+                    : null,
+              ),
+            ),
+            onChanged: (_) => setState(() => _wrong = _Wrong.none),
+            onSubmitted: (_) => _addTyped(),
+          ),
+          for (final c in found.take(4))
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              // As the map draws it.
+              leading: Icon(switch (c.type) {
+                advTypeRoom => Icons.meeting_room,
+                advTypeSensor => Icons.sensors,
+                _ => Icons.router,
+              }),
+              title: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '${c.name} '),
+                    TextSpan(text: _codeOf(c), style: quiet),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.add_circle_outline),
+              onTap: () => _addContact(c),
+            ),
+          if (unknown != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 12),
+              child: Text(l10n.pathTrace_codeUnknown(unknown), style: quiet),
+            ),
         ],
       ),
     );

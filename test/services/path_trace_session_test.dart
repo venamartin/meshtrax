@@ -168,6 +168,56 @@ void main() {
     expect(s.noWayTo, isNull);
   });
 
+  // Owner, 2026-11-30: repeaters picked by hand, by a tap or by their code.
+  test('a code typed goes into the way after the taps, at the radio width', () {
+    final s = session(pathfinder: false);
+    expect(s.ownWay, isTrue, reason: 'without Pathfinder the way is mine');
+    s.tap(hill);
+    s.addCode('beef', contact: beef);
+    s.addCode('7F2E');
+    expect(s.picked.map((p) => p.code), ['A277', 'BEEF', '7F2E']);
+    expect(s.picked.last.contact, isNull);
+    expect(s.picked.last.position, isNull);
+    expect(s.ownPath, [0xA2, 0x77, 0xBE, 0xEF, 0x7F, 0x2E]);
+    expect(s.ready, isTrue);
+  });
+
+  test("a code is not typed into Pathfinder's way", () {
+    final s = session();
+    s.addCode('BEEF');
+    expect(s.picked, isEmpty, reason: 'the first pick is where it goes');
+    s.tap(hill);
+    s.addCode('BEEF');
+    expect(s.picked.single.contact, hill);
+  });
+
+  test('a way the user chose to pick stays theirs with every stop removed, '
+      'until Pathfinder is asked', () {
+    final s = session();
+    s.chooseOwnWay();
+    expect(s.ownWay, isTrue);
+    expect(s.ready, isFalse);
+    s.addCode('BEEF', contact: beef);
+    s.removeAt(0);
+    expect(s.ownWay, isTrue);
+    s.tap(hill);
+    expect(s.plan, isNull, reason: 'a tap adds to the way, as before');
+    s.removeAt(0);
+    expect(s.letPathfinderChoose(), isTrue);
+    expect(s.ownWay, isFalse);
+    s.tap(hill);
+    expect(s.plan, isNotNull);
+  });
+
+  test("Pathfinder can take over a way ending in a code typed", () {
+    final s = session();
+    s.chooseOwnWay();
+    s.addCode('A277');
+    expect(s.letPathfinderChoose(), isTrue);
+    expect(s.plan!.outHops, ['A277']);
+    expect(s.picked.single.code, 'A277');
+  });
+
   test('removing the stop Pathfinder had no way to stops saying so', () {
     final s = session();
     s.tap(lost);
