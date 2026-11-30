@@ -31,8 +31,15 @@ class _Connector extends MeshCoreConnector {
   @override
   bool get selfPositionIsLive => live;
 
-  void fix(double lat, double lon) => selfGps.value =
-      (latitude: lat, longitude: lon, altitude: 0, at: DateTime.now());
+  void fix(double lat, double lon, {DateTime? at}) => selfGps.value =
+      (latitude: lat, longitude: lon, altitude: 0, at: at ?? DateTime.now());
+
+  /// Two readings, a minute apart, at one position: what a move takes.
+  void moveTo(double lat, double lon) {
+    final now = DateTime.now();
+    fix(lat, lon, at: now);
+    fix(lat, lon, at: now.add(const Duration(minutes: 1)));
+  }
 }
 
 void main() {
@@ -59,7 +66,7 @@ void main() {
     expect(graph.currentCell, cell.key);
     expect(graph.nearCells, {cell.key, ...cell.near});
 
-    c.fix(lat + 0.05, lon); // a few kilometres: another cell
+    c.moveTo(lat + 0.05, lon); // a few kilometres: another cell
     expect(graph.currentCell, PlaceCell.of(lat + 0.05, lon).key);
 
     c.selfGps.value = null;
@@ -93,6 +100,103 @@ void main() {
     }
     await service.stop();
   });
+  // Field, 2026-11-29: a radio on a desk, its GPS indoors, "moved to
+  // another area" 20 times in an afternoon, eight of them a minute apart.
+  // Each move far enough wiped the way to every contact: their DMs were
+  // answered by flood for hours.
+  test('one reading far away is not a move: the next must agree with it',
+      () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    final home = PlaceCell.of(lat, lon).key;
+    final t = DateTime(2026, 11, 29, 15);
+    Duration m(int n) => Duration(minutes: n);
+
+    c.fix(lat, lon, at: t);
+    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
+    expect(graph.startsRoutesNow('A277'), isTrue);
+
+    // A GPS that wanders: far one way, back, far another way, back.
+    c.fix(lat + 0.05, lon, at: t.add(m(1)));
+    expect(graph.currentCell, home);
+    c.fix(lat, lon, at: t.add(m(2)));
+    c.fix(lat - 0.07, lon + 0.03, at: t.add(m(3)));
+    c.fix(lat + 0.05, lon, at: t.add(m(4)));
+    expect(graph.currentCell, home, reason: 'no two readings agreed');
+    expect(graph.startsRoutesNow('A277'), isTrue,
+        reason: 'what was proven here still holds');
+
+    // A move: two readings a minute apart in one place.
+    c.fix(lat + 0.05, lon, at: t.add(m(5)));
+    expect(graph.currentCell, PlaceCell.of(lat + 0.05, lon).key);
+    expect(graph.startsRoutesNow('A277'), isFalse);
+    await service.stop();
+  });
+
+  test('the same reading told twice is one reading', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    final home = PlaceCell.of(lat, lon).key;
+    final t = DateTime(2026, 11, 29, 15);
+    c.fix(lat, lon, at: t);
+    c.fix(lat + 0.05, lon, at: t.add(const Duration(minutes: 1)));
+    c.fix(lat + 0.05, lon,
+        at: t.add(const Duration(minutes: 1, seconds: 2)));
+    expect(graph.currentCell, home);
+    await service.stop();
+  });
+
+  test('the cell beside the one the radio is in needs no second reading',
+      () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    c.fix(lat, lon);
+    c.fix(lat + 0.0045, lon); // about 500 m north
+    expect(graph.currentCell, PlaceCell.of(lat + 0.0045, lon).key);
+    await service.stop();
+  });
+
+  test('driving: each reading agrees with the one before it', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    final t = DateTime(2026, 11, 29, 15);
+    c.fix(lat, lon, at: t);
+    // About 700 m a minute, north: a far reading, then each next one in
+    // the cell beside it.
+    c.fix(lat + 0.0100, lon, at: t.add(const Duration(minutes: 1)));
+    c.fix(lat + 0.0163, lon, at: t.add(const Duration(minutes: 2)));
+    expect(graph.currentCell, PlaceCell.of(lat + 0.0163, lon).key);
+    c.fix(lat + 0.0226, lon, at: t.add(const Duration(minutes: 3)));
+    expect(graph.currentCell, PlaceCell.of(lat + 0.0226, lon).key);
+    await service.stop();
+  });
+
+  test('on a fast road no two readings are side by side: the third in a row '
+      'far away is a move', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    final home = PlaceCell.of(lat, lon).key;
+    final t = DateTime(2026, 11, 29, 15);
+    c.fix(lat, lon, at: t);
+    // About 1.7 km a minute, north.
+    c.fix(lat + 0.015, lon, at: t.add(const Duration(minutes: 1)));
+    c.fix(lat + 0.030, lon, at: t.add(const Duration(minutes: 2)));
+    expect(graph.currentCell, home);
+    c.fix(lat + 0.045, lon, at: t.add(const Duration(minutes: 3)));
+    expect(graph.currentCell, PlaceCell.of(lat + 0.045, lon).key);
+    await service.stop();
+  });
+
   // Audit, 2026-11-28: the list of repeaters that hear me, sent in every
   // MeshTrax DM and ACK, skipped the place rule my own routes obey; the
   // home doorstep went out to the other phone from another place (the
@@ -108,7 +212,7 @@ void main() {
     expect(graph.startsRoutesNow('A277'), isTrue);
     expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xA2, 0x77]);
 
-    c.fix(lat + 0.5, lon); // some 55 km on
+    c.moveTo(lat + 0.5, lon); // some 55 km on
     expect(graph.startsRoutesNow('A277'), isFalse);
     expect(c.meshTraxEnds!(2).heardBy, isEmpty,
         reason: 'not proven here: not told to them either');

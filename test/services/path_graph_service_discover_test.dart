@@ -53,8 +53,15 @@ class _Connector extends MeshCoreConnector {
     lastAutomatic = automatic;
   }
 
-  void fix(double lat, double lon) => selfGps.value =
-      (latitude: lat, longitude: lon, altitude: 0, at: DateTime.now());
+  void fix(double lat, double lon, {DateTime? at}) => selfGps.value =
+      (latitude: lat, longitude: lon, altitude: 0, at: at ?? DateTime.now());
+
+  /// Two readings, a minute apart, at one position: what a move takes.
+  void moveTo(double lat, double lon) {
+    final now = DateTime.now();
+    fix(lat, lon, at: now);
+    fix(lat, lon, at: now.add(const Duration(minutes: 1)));
+  }
 }
 
 final _bob = Contact(
@@ -101,7 +108,7 @@ void main() {
     service.graph!.reportSendResult(
         Uint8List.fromList(_viaA277.pathBytes), true,
         contactPubkey: _bob.publicKeyHex);
-    c.fix(36.9712 + 0.05, -121.7334); // a few kilometres: a move
+    c.moveTo(36.9712 + 0.05, -121.7334); // a few kilometres: a move
     return (service, c);
   }
 
@@ -235,7 +242,7 @@ void main() {
     }
     expect(service.roomNeedsRelearnAfterMove(room), isFalse);
     // Two kilometres on: only F5EE hears me here.
-    c.fix(36.9712 + 0.02, -121.7334);
+    c.moveTo(36.9712 + 0.02, -121.7334);
     graph.observeDiscoverResults(
         [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
         failureEpisode: false);

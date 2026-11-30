@@ -753,6 +753,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     // never a false one.
   }
 
+  /// A reading far from the area the graph holds, waiting for the next
+  /// reading to agree with it ([_syncPlace]).
+  ({PlaceCell cell, DateTime at, int count})? _farFix;
+
+  /// How much later than a far reading the one that confirms it must be:
+  /// the same reading told twice is one reading. The radio's position is
+  /// read once a minute.
+  @visibleForTesting
+  Duration placeConfirmGap = const Duration(seconds: 30);
+
   /// The radio's position reaches the graph only as a cell about 500 m
   /// across ([PlaceCell]), and only while it is a live fix: a GPS the
   /// radio has and has on, firmware that reports it, and a reading that
@@ -772,6 +782,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         c.selfPositionIsLive &&
         fix != null;
     if (!live) {
+      _farFix = null;
       if (graph.currentCell == null) return;
       graph.setPlace(null, const {});
       appLogger.info('Pathfinder no longer knows the area the radio is in',
@@ -780,8 +791,38 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     final cell = PlaceCell.of(fix.latitude, fix.longitude);
-    if (cell.key == graph.currentCell) return;
+    if (cell.key == graph.currentCell) {
+      _farFix = null;
+      return;
+    }
     final first = graph.currentCell == null;
+    // One reading far from the area the graph holds is not a move: a GPS
+    // indoors wanders by more than a cell, and a move wipes what is known
+    // of the way to every contact (field, 2026-11-29: a radio on a desk
+    // "moved" 20 times in an afternoon, eight of them a minute apart, and
+    // answered every DM by flood for hours). The next reading must agree,
+    // by falling in the same cell or one beside it; or three in a row are
+    // far, each somewhere else, which is a radio on the road.
+    if (!first && !graph.nearCells.contains(cell.key)) {
+      final held = _farFix;
+      if (held == null) {
+        _farFix = (cell: cell, at: fix.at, count: 1);
+        appLogger.info(
+            'Pathfinder: one position far from the area the radio is in; '
+            'a move needs the next one to agree',
+            tag: 'PathGraph');
+        return;
+      }
+      // The same reading told twice is one reading.
+      if (fix.at.difference(held.at) < placeConfirmGap) return;
+      final beside =
+          held.cell.key == cell.key || held.cell.near.contains(cell.key);
+      if (!beside && held.count < 2) {
+        _farFix = (cell: cell, at: fix.at, count: held.count + 1);
+        return;
+      }
+    }
+    _farFix = null;
     graph.setPlace(cell.key, cell.near);
     appLogger.info(
         first
