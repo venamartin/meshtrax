@@ -27,6 +27,7 @@ import '../helpers/advert_signature.dart';
 import '../helpers/cayenne_lpp.dart';
 import '../helpers/channel_packet.dart';
 import '../helpers/gif_helper.dart';
+import '../helpers/gps_reading_check.dart';
 import '../helpers/structured_message.dart';
 import '../helpers/meshtrax_dm.dart';
 import '../helpers/meshtrax_packet.dart';
@@ -742,6 +743,20 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   ({double latitude, double longitude, double altitude})? _selfGpsLast;
   DateTime? _selfGpsChangedAt;
   Timer? _selfGpsFreshTimer;
+
+  /// Drops a reading that cannot be true as if it never came: the position
+  /// stays where it was and ages into "no fix".
+  GpsReadingCheck _selfGpsCheck = GpsReadingCheck();
+
+  /// A GPS chip that has run away gets its power off and on: first at once,
+  /// then after this wait, doubled each time up to [gpsRestartWaitMax]
+  /// while no reading is taken. A cold start takes about 10 minutes.
+  static const gpsRestartWait = Duration(minutes: 15);
+  static const gpsRestartWaitMax = Duration(hours: 2);
+  static const gpsRestartOffFor = Duration(seconds: 5);
+  DateTime? _gpsRestartedAt;
+  Duration _gpsRestartWait = gpsRestartWait;
+  int _gpsRestarts = 0;
 
   /// When the GPS reading last changed this connection: "Last known 14:02".
   DateTime? get selfGpsChangedAt => _selfGpsChangedAt;
@@ -7130,6 +7145,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       final lat = gps['latitude'] as double;
       final lon = gps['longitude'] as double;
       final alt = gps['altitude'] as double;
+      if (!_selfGpsCanBeTrue(lat, lon, alt)) return;
       selfGps.value = (
         latitude: lat,
         longitude: lon,
@@ -7174,8 +7190,75 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Whether the radio's GPS reading can be true ([GpsReadingCheck]). One
+  /// that cannot is noted in the log, and the GPS chip's power goes off and
+  /// on: its false run of 2026-11-30 never ended by itself. The log tells
+  /// whether that cures it.
+  bool _selfGpsCanBeTrue(double lat, double lon, double alt) {
+    // No position yet is nothing to check, or to measure the next from.
+    if (!hasValidLocation(lat, lon)) return true;
+    final now = DateTime.now();
+    final refusedBefore = _selfGpsCheck.refused;
+    final fault = _selfGpsCheck.fault(lat, lon, alt, now);
+    final restarted = _gpsRestartedAt;
+    if (fault == null) {
+      if (refusedBefore > 0) {
+        appLogger.info(
+          'GPS readings taken again after $refusedBefore refused'
+          '${restarted == null ? '' : ', ${now.difference(restarted).inMinutes} min after GPS off and on number $_gpsRestarts'}',
+          tag: 'GPS',
+        );
+      }
+      _gpsRestartWait = gpsRestartWait;
+      _gpsRestarts = 0;
+      return true;
+    }
+    if (refusedBefore == 0) {
+      appLogger.warn('GPS reading refused: $fault', tag: 'GPS');
+    } else if ((refusedBefore + 1) % 10 == 0) {
+      appLogger.warn(
+        'GPS readings still refused, ${refusedBefore + 1} so far: $fault',
+        tag: 'GPS',
+      );
+    }
+    if (restarted == null || now.difference(restarted) >= _gpsRestartWait) {
+      if (_gpsRestarts > 0) {
+        final doubled = _gpsRestartWait * 2;
+        _gpsRestartWait = doubled > gpsRestartWaitMax
+            ? gpsRestartWaitMax
+            : doubled;
+      }
+      _gpsRestartedAt = now;
+      _gpsRestarts++;
+      appLogger.warn(
+        'GPS off and on number $_gpsRestarts; '
+        'the next after ${_gpsRestartWait.inMinutes} min if still refused',
+        tag: 'GPS',
+      );
+      unawaited(_restartGps());
+    }
+    return false;
+  }
+
+  /// Off and on at the radio only: the app's own GPS setting stays on, so
+  /// the screen does not flicker and the position is still asked for.
+  Future<void> _restartGps() async {
+    await sendFrame(buildSetCustomVarFrame('gps:0'));
+    await Future<void>.delayed(gpsRestartOffFor);
+    if (!isConnected) {
+      appLogger.warn(
+        'Radio gone while its GPS was off: turn GPS on again',
+        tag: 'GPS',
+      );
+      return;
+    }
+    await sendFrame(buildSetCustomVarFrame('gps:1'));
+    appLogger.info('GPS is on again', tag: 'GPS');
+  }
+
   void _forgetSelfGpsChanges() {
     _selfGpsLast = null;
+    _selfGpsCheck = GpsReadingCheck();
     _selfGpsChangedAt = null;
     _selfGpsFreshTimer?.cancel();
     _selfGpsFreshTimer = null;
