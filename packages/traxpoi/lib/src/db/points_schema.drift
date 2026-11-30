@@ -10,6 +10,9 @@ CREATE TABLE meta (
 );
 
 -- A point of interest: a map icon, a search result and a routing target.
+-- place and feature may also have an `area TEXT` column, the county the
+-- row is in (README.md, "area"). It is added after this file runs, and
+-- the app reads it only where it is there.
 -- lat/lon is the routing point.
 CREATE TABLE place (
   id INTEGER NOT NULL PRIMARY KEY,

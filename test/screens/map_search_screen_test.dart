@@ -16,8 +16,9 @@ const _here = GeoPoint(38.0228, -107.6714);
 
 /// A places file the way the build makes one, around Ouray: an unnamed
 /// toilet about 0.1 mi north-east of [_here] by a picnic area, and a named
-/// one 7 mi west.
-Future<PoiRegion> _region(Directory dir) async {
+/// one 7 mi west. With [pitToiletArea], the file has the `area` column and
+/// the named toilet's row has it.
+Future<PoiRegion> _region(Directory dir, {String? pitToiletArea}) async {
   final file = File('${dir.path}/points-of-interest.sqlite');
   final build = PointsDatabase(
     NativeDatabase(
@@ -58,6 +59,10 @@ Future<PoiRegion> _region(Directory dir) async {
           "INSERT INTO name (place_id, name, norm, role) "
           "VALUES (4, 'Cold Spring', 'cold spring', 'main')",
         );
+        if (pitToiletArea != null) {
+          db.execute('ALTER TABLE place ADD COLUMN area TEXT');
+          db.execute('UPDATE place SET area = ? WHERE id = 2', [pitToiletArea]);
+        }
         db.execute("INSERT INTO name_search (name_search) VALUES ('rebuild')");
         db.execute('PRAGMA user_version = 1');
       },
@@ -115,6 +120,56 @@ void main() {
         ('Toilets', 'Ouray, Colorado\nnear Cascade Picnic Area · 0.1 mi NE'),
         ('Pit Toilet', 'Ouray, Colorado\nToilets · 7.2 mi W'),
       ],
+    );
+  });
+
+  // Owner, 2026-11-29: England's files cover regions now, and a row still
+  // names its county ("Winchester, Hampshire").
+  testWidgets("a row's own county goes after its town, else the file's area", (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('map_search');
+    final region = (await tester.runAsync(
+      () => _region(dir, pitToiletArea: 'Hampshire'),
+    ))!;
+    addTearDown(() async {
+      await tester.runAsync(region.close);
+      dir.deleteSync(recursive: true);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MapSearchScreen(
+          regions: [region],
+          near: _here,
+          units: UnitSystem.imperial,
+          areaOf: (_) => 'South East',
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'toilet');
+    await tester.pump(const Duration(milliseconds: 200));
+    for (
+      var i = 0;
+      i < 200 && find.byType(ListTile).evaluate().length < 2;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+
+    final rows = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+    String text(Widget? w) {
+      final t = w! as Text;
+      return t.data ?? t.textSpan!.toPlainText();
+    }
+
+    expect(
+      [for (final r in rows) text(r.subtitle).split('\n').first],
+      ['Ouray, South East', 'Ouray, Hampshire'],
     );
   });
 

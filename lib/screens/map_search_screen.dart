@@ -221,11 +221,12 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
     );
   }
 
-  /// Where [r] is: its town and state ("Ouray, Colorado"), with an
-  /// address's ZIP or postcode after them. An area named as its town
-  /// ("Bristol") is said once.
+  /// Where [r] is: its town and state or county ("Ouray, Colorado",
+  /// "Winchester, Hampshire"), with an address's ZIP or postcode after
+  /// them. The county is the row's own where its file has one, else the
+  /// file's area. An area named as its town ("Bristol") is said once.
   String? _where(SearchResult r, PoiRegion region) {
-    final area = widget.areaOf?.call(region);
+    final area = r.area ?? widget.areaOf?.call(region);
     final place = [?r.town, if (area != r.town) ?area].join(', ');
     final where = [if (place.isNotEmpty) place, ?r.postcode].join(' ');
     return where.isEmpty ? null : where;

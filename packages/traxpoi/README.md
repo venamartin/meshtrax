@@ -94,6 +94,28 @@ WebP, at most 320 px on the long side, quality 75. `file` is the Commons
 file name. `author` and `licence` are plain text, e.g. "LCGS Russ" and
 "CC BY 3.0".
 
+### area (a column some files have)
+
+A search row names where it is after its town: "Winchester, Hampshire".
+A file for an English region (several counties) gives each row its county
+in a nullable `area TEXT` column. The build adds it after running the
+schema file:
+
+- `ALTER TABLE place ADD COLUMN area TEXT` and the same on `feature`: the
+  county that holds the row's `lat`/`lon`.
+- `ALTER TABLE street ADD COLUMN area TEXT` in the addresses file: the
+  county that holds most of the street's addresses.
+
+The value is the county's name as the picker writes it ("Hampshire",
+"Greater London"). A row past England's border, in the strip a region's
+file takes beyond it, is named for its country: "Wales" or "Scotland".
+Where none of them holds the row (offshore) it is NULL, never `''`. Files
+of regions without counties leave the column out.
+
+A row without an area takes its file's, as before: the state for a split
+state, Scotland, Wales, none for Ireland. The column doesn't change the
+schema version: an app that doesn't know it ignores it.
+
 ## Name normalization
 
 Both sides normalize names the same way. The build stores normalized names

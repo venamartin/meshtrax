@@ -375,6 +375,48 @@ void main() {
     expect(r.where((x) => x.name == 'Camp Bird Mine'), hasLength(1));
   });
 
+  // Owner, 2026-11-29: England's files cover regions now, and a row still
+  // names its county ("Winchester, Hampshire"), from its own `area`.
+  test("a row's county is its file's area, in files that have one", () async {
+    final built = Directory('${dir.path}/area')..createSync();
+    final points = buildPoints(built, 'points.sqlite');
+    final addresses = buildAddresses(built);
+    for (final (file, statements) in [
+      (
+        points,
+        [
+          'ALTER TABLE place ADD COLUMN area TEXT',
+          'ALTER TABLE feature ADD COLUMN area TEXT',
+          "UPDATE place SET area = 'Hampshire' WHERE id = 1",
+          "UPDATE feature SET area = 'Wiltshire' WHERE id = 1",
+        ],
+      ),
+      (
+        addresses,
+        [
+          'ALTER TABLE street ADD COLUMN area TEXT',
+          "UPDATE street SET area = 'Greater London' WHERE id = 8",
+        ],
+      ),
+    ]) {
+      final db = sqlite3.open(file.path);
+      statements.forEach(db.execute);
+      db.close();
+    }
+    final counties = PoiRegion.open(points: points, addresses: addresses);
+    addTearDown(counties.close);
+    Future<String?> areaOf(PoiRegion r, String query) async =>
+        (await searchRegions([r], query)).first.area;
+
+    expect(await areaOf(counties, 'Camp Bird Mine'), 'Hampshire');
+    expect(await areaOf(counties, 'Ouray'), 'Wiltshire', reason: 'a town');
+    expect(await areaOf(counties, '137 High Road'), 'Greater London');
+    expect(await areaOf(counties, 'Mount Sneffels'), isNull, reason: 'NULL');
+    // A file built before the column.
+    expect(await areaOf(region, 'Camp Bird Mine'), isNull);
+    expect(await areaOf(region, '137 High Road'), isNull);
+  });
+
   group('kinds', () {
     const names = {
       'amenity=toilets': ['Toilets', 'toilet', 'restroom'],
