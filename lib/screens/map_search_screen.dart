@@ -97,9 +97,18 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
         }
       }
     }
+    // One place in two files ranks the same in each. The copy that can name
+    // its area wins: an old county's file can't once the picker has dropped
+    // the county.
+    bool named((SearchResult, PoiRegion) e) =>
+        (e.$1.area ?? widget.areaOf?.call(e.$2)) != null;
     final seen = <String>{};
     found
-      ..sort((a, b) => b.$1.score.compareTo(a.$1.score))
+      ..sort((a, b) {
+        final byScore = b.$1.score.compareTo(a.$1.score);
+        if (byScore != 0) return byScore;
+        return (named(b) ? 1 : 0) - (named(a) ? 1 : 0);
+      })
       ..retainWhere((e) => seen.add(e.$1.key));
     if (mounted && generation == _generation) {
       setState(() => _results = found.take(30).toList());
