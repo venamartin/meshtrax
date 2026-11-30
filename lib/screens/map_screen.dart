@@ -5073,7 +5073,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// A repeater by the code Pathfinder knows it by. Two can share a code,
   /// so one chosen, by its whole key, comes first: picked on the map, or
-  /// in Pathfinder ([_traceChosenKey]).
+  /// in Pathfinder ([_traceChosenKey]). Then the one Pathfinder heard
+  /// advertise with the code ([_advertOf]); only a code it has no key for
+  /// takes the first repeater with it.
   Contact? _repeaterWithCode(String code, int width) {
     final want = code.toUpperCase();
     bool coded(Contact c) =>
@@ -5088,10 +5090,35 @@ class _MapScreenState extends State<MapScreen> {
     for (final c in contacts) {
       if (c.publicKeyHex == _traceChosenKey && coded(c)) return c;
     }
+    if (_advertOf(code, width)?.key case final key?) {
+      for (final c in contacts) {
+        if (c.publicKeyHex == key) return c;
+      }
+      return null;
+    }
     for (final c in contacts) {
       if (c.type == advTypeRepeater && coded(c)) return c;
     }
     return null;
+  }
+
+  /// What Pathfinder, while it runs, heard [code] advertise as: its key,
+  /// name and place.
+  ({String? key, String? name, LatLng? place})? _advertOf(
+    String code,
+    int width,
+  ) {
+    final graph = _trace?.graphOf();
+    if (graph == null || graph.hashWidthBytes != width) return null;
+    final node = graph.snapshot().nodes[code.toUpperCase()];
+    if (node == null) return null;
+    return (
+      key: node.pubkey?.toLowerCase(),
+      name: node.name,
+      place: node.lat != null && node.lon != null
+          ? LatLng(node.lat!, node.lon!)
+          : null,
+    );
   }
 
   Widget _buildTraceSheet({required bool side}) => PathTraceSheet(
@@ -5106,7 +5133,8 @@ class _MapScreenState extends State<MapScreen> {
     // A way that came from another screen has no stops to change here.
     onChangeWay: _trace!.picked.isEmpty ? null : _changeTraceWay,
     spreadingFactor: _connector.currentSf,
-    nameOf: (code, width) => _repeaterWithCode(code, width)?.name,
+    nameOf: (code, width) =>
+        _repeaterWithCode(code, width)?.name ?? _advertOf(code, width)?.name,
     onHeight: side ? null : (height) => _losCovered.value = height,
     bottomInset: side || !_overScreen
         ? 0
@@ -5179,7 +5207,7 @@ class _MapScreenState extends State<MapScreen> {
     ];
     LatLng? at(String code, int width) {
       final c = _repeaterWithCode(code, width);
-      if (c == null) return null;
+      if (c == null) return _advertOf(code, width)?.place;
       for (final stop in s.picked) {
         if (stop.contact.publicKeyHex == c.publicKeyHex) return stop.position;
       }

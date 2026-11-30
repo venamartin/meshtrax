@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path_graph/path_graph.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
@@ -37,6 +38,10 @@ class PathTraceInline extends StatefulWidget {
   /// for its code before another repeater with the same code.
   final String? chosenKey;
 
+  /// Pathfinder's graph: a code on the way is named for the repeater it
+  /// heard advertise with it.
+  final PathGraph? graph;
+
   const PathTraceInline({
     super.key,
     required this.connector,
@@ -47,6 +52,7 @@ class PathTraceInline extends StatefulWidget {
     this.before = const [],
     this.notes = const [],
     this.chosenKey,
+    this.graph,
   });
 
   @override
@@ -97,6 +103,17 @@ class _PathTraceInlineState extends State<PathTraceInline>
     final chosen = widget.chosenKey?.toLowerCase();
     for (final c in contacts) {
       if (c.publicKeyHex == chosen && coded(c)) return c.name;
+    }
+    final graph = widget.graph;
+    final node = graph != null && graph.hashWidthBytes == width
+        ? graph.snapshot().nodes[want]
+        : null;
+    if (node?.pubkey case final key?) {
+      final heard = key.toLowerCase();
+      for (final c in contacts) {
+        if (c.publicKeyHex == heard) return c.name;
+      }
+      return node!.name;
     }
     for (final c in contacts) {
       if (c.type == advTypeRepeater && coded(c)) return c.name;

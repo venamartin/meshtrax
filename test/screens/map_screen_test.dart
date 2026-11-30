@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
@@ -338,6 +339,7 @@ void main() {
     String mapType = 'osm',
     Size view = const Size(800, 900),
     UiViewStateService? viewState,
+    PathGraphService? pathGraph,
   }) async {
     tester.view.physicalSize = view;
     tester.view.devicePixelRatio = 1;
@@ -360,7 +362,7 @@ void main() {
           else
             ChangeNotifierProvider(create: (_) => UiViewStateService()),
           ChangeNotifierProvider<MapPacksService>.value(value: maps),
-          ChangeNotifierProvider.value(value: PathGraphService()),
+          ChangeNotifierProvider.value(value: pathGraph ?? PathGraphService()),
           if (routing != null) ChangeNotifierProvider.value(value: routing),
           if (water != null) ChangeNotifierProvider.value(value: water),
         ],
@@ -3155,6 +3157,69 @@ void main() {
     expect([
       for (final c in chips) (c.child! as TraceLevelChip).level,
     ], [6, -3]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // 2026-11-29 on a phone: Pathfinder's way went through BEEF and the sheet
+  // named the other repeater coded BEEF. Pathfinder heard Toro advertise
+  // with it.
+  testWidgets('a code nobody chose is named and drawn as the repeater '
+      'Pathfinder heard with it', (tester) async {
+    Contact coded(String name, int seed, double lat) => Contact(
+      publicKey: Uint8List.fromList([0xBE, 0xEF, ...List.filled(30, seed)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: 0,
+      path: Uint8List(0),
+      pathHashSize: 1,
+      latitude: lat,
+      longitude: -71.4,
+      lastSeen: DateTime.now(),
+    );
+    final meadows = coded('Meadows', 1, 41.81);
+    final toro = coded('Toro', 2, 41.79);
+    final connector = _RadioConnector(nodes: [meadows, toro])
+      ..self = const ll.LatLng(41.8, -71.41);
+    final pathGraph = PathGraphService();
+    await tester.runAsync(
+      () => pathGraph.start(connector, database: NativeDatabase.memory()),
+    );
+    addTearDown(() => tester.runAsync(pathGraph.stop));
+    final graph = pathGraph.graph!;
+    final width = graph.hashWidthBytes;
+    final code = toro.publicKeyHex.substring(0, width * 2).toUpperCase();
+    graph.ingestNode(code, name: 'Toro', pubkey: toro.publicKeyHex);
+    await pumpMap(
+      tester,
+      connector,
+      pathGraph: pathGraph,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceAnswer(
+            way: PathTraceWay(toro.publicKey.sublist(0, width), width),
+            hops: [code],
+            width: width,
+            levels: const [6, -3],
+            tryNumber: 1,
+            took: const Duration(milliseconds: 900),
+            late: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(PathTraceSheet),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inSheet('Toro'), findsWidgets);
+    expect(inSheet('Meadows'), findsNothing);
+    expect(
+      overlay<MapLine>(tester, 'path-trace').points,
+      contains(const LatLng(41.79, -71.4)),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
