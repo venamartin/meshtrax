@@ -89,6 +89,7 @@ void main() {
         // parks. (Heard within the last minute, it would go out again
         // first.)
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.elapse(const Duration(minutes: 2));
         for (final (contact, text)
             in carolFirst
@@ -110,6 +111,7 @@ void main() {
 
         // Bob's path return is relayed: one packet wakes both.
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         final bobAck = r.ackOf('Bob', 0);
         expect(r.ackOf('Bob', 4), bobAck, reason: 'a resend keeps its ACK');

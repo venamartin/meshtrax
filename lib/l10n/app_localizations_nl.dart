@@ -1887,6 +1887,23 @@ class AppLocalizationsNl extends AppLocalizations {
       'Verzendpogingen voordat een direct bericht of een bericht in een ruimte als mislukt wordt gemarkeerd. Bekende routes krijgen de eerste pogingen; de rest gaat als flood.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Max. herhaalpogingen kanaalberichten';
 

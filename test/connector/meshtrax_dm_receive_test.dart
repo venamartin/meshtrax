@@ -152,8 +152,8 @@ Uint8List _contactFrame(Uint8List pubKey, String name) {
 }
 
 // Heard at +12 dB.
-Uint8List _rxLog(Uint8List packet) =>
-    Uint8List.fromList([pushCodeLogRxData, 0x30, 0xEC, ...packet]);
+Uint8List _rxLog(Uint8List packet, {int snr = 0x30}) =>
+    Uint8List.fromList([pushCodeLogRxData, snr & 0xFF, 0xEC, ...packet]);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -162,7 +162,7 @@ void main() {
   late Contact a;
 
   Future<void> connect({bool keyExport = true, int verCode = 14}) async {
-    c = _Connector(keyExport: keyExport);
+    c = _Connector(keyExport: keyExport)..meshTraxFloodAnswerWaitMs = 0;
     c.handleFrameForTest(_deviceInfo(verCode));
     c.handleFrameForTest(_selfInfo(bPub));
     // SELF_INFO loads the contact cache, which replaces the list a moment
@@ -485,8 +485,11 @@ void main() {
       expect(wayOf((await rawPackets(1)).single), '10007777');
     });
 
-    test('each try of a message is answered another way, then by flood',
-        () async {
+    // Owner, 2026-11-30, after a drive where 2 of 16 routed ACKs of flooded
+    // DMs arrived and each loss cost three to seven floods of the sender's:
+    // one routed ACK for a flooded message, then by flood.
+    test('a message flooded again is answered by flood: the routed ACK of '
+        'the try before did not reach them', () async {
       await connect();
       c.graphRouteCandidates =
           (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
@@ -495,7 +498,54 @@ void main() {
         await rawPackets(t + 1);
       }
       expect([for (final f in c.rawPackets) wayOf(f)],
-          ['10007777', '1000C4197777', 'flood', 'flood']);
+          ['10007777', 'flood', 'flood', 'flood']);
+    });
+
+    test('the next flooded message gets its one routed ACK again', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 7), '77771000')));
+      await rawPackets(1);
+      c.handleFrameForTest(
+          _rxLog(_flooded(_dm(number: 7, tryNumber: 1), '77771000')));
+      await rawPackets(2);
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), '77771000')));
+      await rawPackets(3);
+      expect([for (final f in c.rawPackets) wayOf(f)],
+          ['10007777', 'flood', '10007777']);
+    });
+
+    test('the ACK of a flooded DM waits for the other copies and goes back '
+        'the way of the copy heard best', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.meshTraxFloodAnswerWaitMs = 60;
+      // First the short way over a weak link, then the same try by a way
+      // heard well, then a weaker one again.
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF'), snr: -32));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEFA277'), snr: 47));
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF1000'), snr: -4));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(c.rawPackets, isEmpty, reason: 'it waits for the copies');
+      final acks = await rawPackets(1);
+      expect(acks, hasLength(1));
+      expect(wayOf(acks.single), 'A277BEEF');
+      final ack = DirectAck.decode(unframeDirect(
+              MeshTraxPacket.open(secret, acks.single.sublist(8))!.blob)!
+          .message)!;
+      expect(ack.cameBy, _hex('BEEFA277'));
+      expect(ack.level, 12, reason: 'how well that copy was heard');
+    });
+
+    test('a routed DM is answered at once, with no wait', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.meshTraxFloodAnswerWaitMs = 60000;
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02, 0x40,
+        ..._dm(route: _hex('AA77A277')),
+      ])));
+      expect(wayOf((await rawPackets(1)).single), 'A277AA77');
     });
 
     test('the next message starts from the best way again', () async {
@@ -527,13 +577,11 @@ void main() {
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
       expect(lost, ['A:1000,7777']);
-      // The third try's ACK went by 1000,C419,7777; the fourth's is a flood, and
-      // a flood has no route to hold anything against.
+      // The second try's ACK went by flood, and a flood has no route to
+      // hold anything against.
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 2), '77771000')));
       await rawPackets(3);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 3), '77771000')));
-      await rawPackets(4);
-      expect(lost, ['A:1000,7777', 'A:1000,C419,7777']);
+      expect(lost, ['A:1000,7777']);
     });
 
     test('their next DM says my ACK reached them: Pathfinder is told the '
@@ -546,30 +594,31 @@ void main() {
           PathHelper.formatPathHex(r.pathBytes, stride: 2);
       c.onMeshTraxAckArrived = (_, route) => arrived.add(hops(route));
       c.onMeshTraxAckLost = (_, route) => lost.add(hops(route));
-      // Message 7: try 0 answered by 1000,7777, try 1 by 1000,C419.
+      // Message 7: try 0 answered by 1000,7777, try 1 by flood.
       c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       await rawPackets(1);
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
       expect(lost, ['1000,7777']);
-      // Message 8 says the ACK of message 7, try 1, was heard.
+      // Message 8 says the ACK of message 7, try 1, was heard: it went by
+      // flood, which is no route to tell Pathfinder of.
       c.handleFrameForTest(_rxLog(_flooded(
           _dm(number: 8, ackHeard: DirectMessage.ackHeardFor(8, 7, 1)),
           '1000')));
-      expect(arrived, ['1000,C419,7777']);
-      // Said again on its next try: told once.
-      c.handleFrameForTest(_rxLog(_flooded(
-          _dm(
-              number: 8,
-              tryNumber: 1,
-              ackHeard: DirectMessage.ackHeardFor(8, 7, 1)),
-          '1000')));
-      expect(arrived, hasLength(1));
+      expect(arrived, isEmpty);
       // The ACK that was late, not lost: it is told when they say so.
       c.handleFrameForTest(_rxLog(_flooded(
           _dm(number: 9, ackHeard: DirectMessage.ackHeardFor(9, 7, 0)),
           '1000')));
-      expect(arrived, ['1000,C419,7777', '1000,7777']);
+      expect(arrived, ['1000,7777']);
+      // Said again on its next try: told once.
+      c.handleFrameForTest(_rxLog(_flooded(
+          _dm(
+              number: 9,
+              tryNumber: 1,
+              ackHeard: DirectMessage.ackHeardFor(9, 7, 0)),
+          '1000')));
+      expect(arrived, hasLength(1));
     });
 
     // Owner, 2026-11-28: "I don't care about the ack. It can contain as
@@ -605,38 +654,20 @@ void main() {
     test('when the whole would not be heard, the path is cut to its ends',
         () async {
       await connect();
-      // The ACK goes on a route of 20 repeaters, written out in full.
-      // It ends at the repeater that heard their flood first.
-      final back = [
-        ...List.generate(19, (i) => [0x60 + i, 0x01]).expand((b) => b),
-        0x10, 0x00,
-      ];
-      c.graphRouteCandidates = (_) => [
-            PathSelection(
-              pathBytes: back,
-              hopCount: 20,
-              hashSize: 2,
-              useFlood: false,
-              source: RouteSource.graph,
-              estDelivery: 0.5,
-            ),
-          ];
+      c.graphRouteCandidates = (_) => const [];
       final path = List.generate(32, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // The first ACK goes the way the flood came, turned round; the next
-      // try's on Pathfinder's route.
-      for (final t in [0, 1]) {
-        c.handleFrameForTest(_rxLog(Uint8List.fromList([
-          (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path,
-          ..._dm(tryNumber: t),
-        ])));
-        await rawPackets(t + 1);
-      }
-      expect(c.rawPackets[0].length - 2, lessThanOrEqualTo(heardPacketMaxBytes),
+      // The ACK goes the way the flood came, turned round: 32 repeaters,
+      // written out in full.
+      final back = PathHelper.reverseHops(Uint8List.fromList(path), stride: 2);
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path,
+        ..._dm(),
+      ])));
+      final frame = (await rawPackets(1)).single;
+      expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes),
           reason: 'the ACK on the 32 repeaters turned round can be heard too');
-      final frame = c.rawPackets[1];
-      expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes));
       final ack = DirectAck.decode(unframeDirect(
               MeshTraxPacket.open(secret, frame.sublist(4 + back.length))!
                   .blob)!

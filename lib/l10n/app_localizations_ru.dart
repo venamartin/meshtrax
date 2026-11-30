@@ -1922,6 +1922,23 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сколько раз пытаться отправить, прежде чем личное сообщение или публикация в комнате будут отмечены как недоставленные. Первые попытки идут известными маршрутами, остальные — рассылкой.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Макс. повторов сообщений в канале';
 

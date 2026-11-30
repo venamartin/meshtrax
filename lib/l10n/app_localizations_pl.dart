@@ -1903,6 +1903,23 @@ class AppLocalizationsPl extends AppLocalizations {
       'Liczba prób wysłania, po których wiadomość bezpośrednia lub wpis w pokoju zostaje oznaczony jako nieudany. Pierwsze próby idą znanymi trasami, reszta zalewem.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Maks. ponowień wiadomości na kanale';
 

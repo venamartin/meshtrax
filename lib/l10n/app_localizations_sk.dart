@@ -1890,6 +1890,23 @@ class AppLocalizationsSk extends AppLocalizations {
       'Počet pokusov o odoslanie, po ktorých sa priama správa alebo príspevok v miestnosti označí ako neúspešný. Prvé pokusy idú známymi trasami, ostatné záplavou.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Max. počet opakovaní správ v kanáli';
 

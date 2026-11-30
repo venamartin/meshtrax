@@ -78,6 +78,19 @@ void main() {
     await tester.pump();
 
     expect(settings.settings.maxMessageRetries, 1);
+
+    // Owner, 2026-11-30: how long a DM waits for a repeater is a setting,
+    // an hour unless changed.
+    final wait = find.widgetWithText(ListTile, 'Wait for a repeater');
+    expect(settings.settings.messageWaitLimitMinutes, 60);
+    expect(find.descendant(of: wait, matching: find.text('1 h')), findsOne);
+    await tester.drag(
+      find.descendant(of: wait, matching: find.byType(Slider)),
+      const Offset(-1000, 0),
+    );
+    await tester.pump();
+    expect(settings.settings.messageWaitLimitMinutes, 10);
+    expect(find.descendant(of: wait, matching: find.text('10 min')), findsOne);
     expect(find.descendant(of: direct, matching: find.text('1')), findsOne);
   });
 }

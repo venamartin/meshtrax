@@ -1890,6 +1890,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Intentos de envío antes de marcar como fallido un mensaje directo o una publicación en una sala. Las rutas conocidas reciben los primeros intentos; el resto va por inundación.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Reintentos máx. de mensajes de canal';
 

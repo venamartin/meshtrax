@@ -150,6 +150,7 @@ void main() {
   /// echoes to wait for one, not so lately that it just goes out again.
   void heardAWhileAgo() {
     retry.noteRepeaterHeard();
+    retry.noteHeardByRepeater();
     sinceHeard += const Duration(minutes: 2);
   }
 
@@ -239,6 +240,7 @@ void main() {
         ),
       );
       retry.noteRepeaterHeard();
+      retry.noteHeardByRepeater();
       async.elapse(const Duration(seconds: 1));
       expect(c.dms, hasLength(1), reason: 'the resend is waiting');
       if (ackDuringWait) c.handleFrameForTest(_confirmed(bobAck));
@@ -290,6 +292,7 @@ void main() {
           const Duration(milliseconds: MessageRetryService.repeaterCooldownMs),
         );
         retry.noteRepeaterHeard();
+        retry.noteHeardByRepeater();
         async.flushMicrotasks();
         expect(c.dms.map((f) => f[2]), [0, 4], reason: 'sent again');
         expect(row(async)!.waitingForRepeater, isFalse);

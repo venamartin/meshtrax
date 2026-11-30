@@ -1809,6 +1809,23 @@ class AppLocalizationsJa extends AppLocalizations {
       'ダイレクトメッセージやルームへの投稿を失敗とするまでの送信回数です。最初の数回は既知のルートで送り、残りはフラッドで送ります。';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries => 'チャンネルメッセージの最大再試行回数';
 
   @override

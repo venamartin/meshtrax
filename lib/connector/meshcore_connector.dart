@@ -2098,6 +2098,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
                 contact, selection, delivered, tripMs, hopsHeard),
         beforeFirstAttempt: (contact) => beforeFirstDmAttempt?.call(contact),
         hearsPassOnBy: _hearsPassOnBy,
+        askWhoHearsMe: () =>
+            unawaited(sendRepeaterDiscovery(automatic: true)),
         onPassedOn: (contact, selection) =>
             onOwnCopyPassedOn?.call(contact, selection),
         onAttemptStarted: (contact, selection, attempt) =>
@@ -10887,12 +10889,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_meshTraxTriesArrived.length > 64) {
       _meshTraxTriesArrived.remove(_meshTraxTriesArrived.keys.first);
     }
-    // A flooded try comes as several copies. In a test build its ACK
-    // waits a moment and goes back the way of the copy heard best: the
-    // first copy came the shortest way, often over the weakest link, and
-    // an ACK sent while the flood is still on the air around the last
-    // repeater is lost (field, 2026-11-30: six ACKs of flooded DMs sent
-    // the instant the first copy came, none arrived).
+    // A flooded try comes as several copies. Its ACK waits a moment
+    // ([meshTraxFloodAnswerWaitMs]) and goes back the way of the copy
+    // heard best: the first copy came the shortest way, often over the
+    // weakest link (field, 2026-11-30: answered the instant the first copy
+    // came, 2 of 16 such ACKs arrived).
     final tryKey = '$message:${dm.tryNumber}';
     final waiting = _meshTraxFloodCopies[tryKey];
     if (waiting != null) {
@@ -10935,6 +10936,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         ),
         TimeoutHelper.ackDelayMs,
         message: message,
+        // One routed ACK for a flooded message. They flooded it again:
+        // that ACK did not reach them, and each further one goes by flood
+        // (owner, 2026-11-30; one flood of mine in place of theirs, three
+        // to seven a message that day).
+        byFlood:
+            packet.isFlood && !_remember(_meshTraxFloodAnswered, message),
         back: _meshTraxWayBack(
             packet, travelled, dm.route, dm.routeHops, codeBytes),
         door: packet.isFlood &&
@@ -10955,13 +10962,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       );
     }
 
-    if (!packet.isFlood || _meshTraxFloodAnswerWaitMs <= 0) {
+    if (!packet.isFlood || meshTraxFloodAnswerWaitMs <= 0) {
       answer(packet, travelled, snrByte);
       return;
     }
     final copy = _MeshTraxFloodCopy(packet, travelled, snrByte);
     _meshTraxFloodCopies[tryKey] = copy;
-    Timer(const Duration(milliseconds: _meshTraxFloodAnswerWaitMs), () {
+    Timer(Duration(milliseconds: meshTraxFloodAnswerWaitMs), () {
       _meshTraxFloodCopies.remove(tryKey);
       if (!isConnected || _selfPublicKey == null) return;
       appLogger.info(
@@ -10974,11 +10981,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }
 
   /// How long the ACK of a flooded MeshTrax DM waits for the flood's other
-  /// copies (`--dart-define=MESHTRAX_FLOOD_ANSWER_WAIT_MS=2000`, a test
-  /// build). 0: answered at once on the first copy, as before.
-  static const _meshTraxFloodAnswerWaitMs =
-      int.fromEnvironment('MESHTRAX_FLOOD_ANSWER_WAIT_MS');
+  /// copies. 0, in a test: answered at once on the first copy.
+  @visibleForTesting
+  int meshTraxFloodAnswerWaitMs = TimeoutHelper.floodAnswerWaitMs;
   final _meshTraxFloodCopies = <String, _MeshTraxFloodCopy>{};
+  // Messages whose flooded copy has been answered once.
+  final _meshTraxFloodAnswered = <String>{};
 
   /// Sends [ack] to [contact] on this phone's own way to them, written
   /// into the ACK. Returns how it went, for the log.
@@ -11008,12 +11016,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     String? message,
     PathSelection? back,
     List<int>? door,
+    bool byFlood = false,
   }) {
     final me = _selfPublicKey!;
     final pathfinder =
         contact.pathOverride != null ? null : _ackRoutes(contact);
     PathSelection? route;
-    if (pathfinder == null) {
+    // Only with Pathfinder running: a route the user pinned, or the one
+    // the radio holds with Pathfinder off, is all there is.
+    if (byFlood && pathfinder != null) {
+      if (message != null) _meshTraxAckRoute.remove(message);
+    } else if (pathfinder == null) {
       route = contact.pathLength >= 0
           ? PathSelection(
               pathBytes: contact.path,
@@ -12287,6 +12300,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _foreignDiscoverHeardAt = DateTime.now();
           return;
         }
+        // It answered my request: it hears this radio.
+        _retryService?.noteHeardByRepeater();
 
         // A repeater's NODE_DISCOVER_RESP is [type][snr][tag x4][pub_key x32]
         // — the full key, and no name at all (simple_repeater/MyMesh.cpp). We
@@ -14637,6 +14652,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (existing.isOutgoing && incoming.packetHash != null) {
       onOwnChannelEcho?.call(existing.messageId, incoming.packetHash!);
     }
+    // A repeater's copy of my own channel message: it hears this radio.
+    if (existing.isOutgoing) _retryService?.noteHeardByRepeater();
     if (existing.isOutgoing &&
         _waitForSecondRepeater(
           existing.messageId,

@@ -75,6 +75,9 @@ class AppSettings {
   final bool notifyOnMention;
   final bool notifyOnNewAdvert;
   final int maxMessageRetries;
+  // How long a direct message waits for a repeater that hears this radio
+  // before it fails.
+  final int messageWaitLimitMinutes;
   final int maxChannelMessageRetries;
   final String themeMode;
   final String? languageOverride; // null = system default
@@ -189,6 +192,7 @@ class AppSettings {
     this.notifyOnMention = true,
     this.notifyOnNewAdvert = false,
     this.maxMessageRetries = 4,
+    this.messageWaitLimitMinutes = 60,
     this.maxChannelMessageRetries = 1,
     this.themeMode = 'dark',
     this.languageOverride,
@@ -279,6 +283,7 @@ class AppSettings {
       'notify_on_mention': notifyOnMention,
       'notify_on_new_advert': notifyOnNewAdvert,
       'max_message_retries': maxMessageRetries,
+      'message_wait_limit_minutes': messageWaitLimitMinutes,
       'max_channel_message_retries': maxChannelMessageRetries,
       'theme_mode': themeMode,
       'language_override': languageOverride,
@@ -367,6 +372,8 @@ class AppSettings {
       notifyOnMention: json['notify_on_mention'] as bool? ?? true,
       notifyOnNewAdvert: json['notify_on_new_advert'] as bool? ?? false,
       maxMessageRetries: json['max_message_retries'] as int? ?? 3,
+      messageWaitLimitMinutes:
+          json['message_wait_limit_minutes'] as int? ?? 60,
       maxChannelMessageRetries:
           json['max_channel_message_retries'] as int? ?? 1,
       themeMode: json['theme_mode'] as String? ?? 'dark',
@@ -472,6 +479,7 @@ class AppSettings {
     bool? notifyOnMention,
     bool? notifyOnNewAdvert,
     int? maxMessageRetries,
+    int? messageWaitLimitMinutes,
     int? maxChannelMessageRetries,
     String? themeMode,
     Object? languageOverride = _unset,
@@ -540,6 +548,8 @@ class AppSettings {
       notifyOnMention: notifyOnMention ?? this.notifyOnMention,
       notifyOnNewAdvert: notifyOnNewAdvert ?? this.notifyOnNewAdvert,
       maxMessageRetries: maxMessageRetries ?? this.maxMessageRetries,
+      messageWaitLimitMinutes:
+          messageWaitLimitMinutes ?? this.messageWaitLimitMinutes,
       maxChannelMessageRetries:
           maxChannelMessageRetries ?? this.maxChannelMessageRetries,
       themeMode: themeMode ?? this.themeMode,

@@ -614,6 +614,33 @@ class AppSettingsScreen extends StatelessWidget {
           ListTile(
             title: Row(
               children: [
+                Expanded(child: Text(context.l10n.appSettings_messageWaitLimit)),
+                Text(_waitLimitLabel(
+                    context, settingsService.settings.messageWaitLimitMinutes)),
+              ],
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.l10n.appSettings_messageWaitLimitSubtitle),
+                Slider(
+                  value: _waitLimitIndex(
+                          settingsService.settings.messageWaitLimitMinutes)
+                      .toDouble(),
+                  max: (_waitLimits.length - 1).toDouble(),
+                  divisions: _waitLimits.length - 1,
+                  label: _waitLimitLabel(context,
+                      settingsService.settings.messageWaitLimitMinutes),
+                  onChanged: (value) => settingsService
+                      .setMessageWaitLimitMinutes(_waitLimits[value.toInt()]),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            title: Row(
+              children: [
                 Expanded(
                   child: Text(context.l10n.appSettings_maxChannelMessageRetries),
                 ),
@@ -1403,3 +1430,15 @@ class _OfflineMapsTile extends StatelessWidget {
     );
   }
 }
+
+// The choices for how long a direct message waits for a repeater, in minutes.
+const _waitLimits = [10, 30, 60, 120, 360, 1440];
+
+int _waitLimitIndex(int minutes) {
+  final at = _waitLimits.indexWhere((m) => m >= minutes);
+  return at < 0 ? _waitLimits.length - 1 : at;
+}
+
+String _waitLimitLabel(BuildContext context, int minutes) => minutes < 60
+    ? context.l10n.appSettings_waitMinutes(minutes)
+    : context.l10n.appSettings_waitHours(minutes ~/ 60);
