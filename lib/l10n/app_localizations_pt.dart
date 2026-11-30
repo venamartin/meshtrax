@@ -4904,9 +4904,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get channelLoad_hour => '1 hour';
-
-  @override
   String get nearbyHelp_tooltip => 'About this list';
 
   @override
@@ -4963,6 +4960,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get channelLoad_helpBusy =>
       'Busy is how much of the time this radio hears the channel in use.';
+
+  @override
+  String get channelLoad_helpTick =>
+      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
 
   @override
   String get channelLoad_helpLimit =>

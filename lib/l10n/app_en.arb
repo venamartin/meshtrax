@@ -2510,7 +2510,6 @@
       "minutes": {"type": "int"}
     }
   },
-  "channelLoad_hour": "1 hour",
   "nearbyHelp_tooltip": "About this list",
   "nearbyHelp_intro": "The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.",
   "nearbyHelp_discoverHead": "Discover",
@@ -2527,6 +2526,7 @@
   "nearbyHelp_tap": "Tap a repeater to log in to it.",
   "channelLoad_helpTitle": "Channel load",
   "channelLoad_helpBusy": "Busy is how much of the time this radio hears the channel in use.",
+  "channelLoad_helpTick": "The bar shows the last 5 minutes. The tick across it shows the last hour.",
   "channelLoad_helpLimit": "Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.",
   "channelLoad_helpErrors": "Errors are packets this radio heard but could not read, mostly from collisions or weak signals.",
   "channelLoad_helpHere": "All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.",

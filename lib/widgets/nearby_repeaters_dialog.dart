@@ -11,7 +11,6 @@ import '../helpers/region_helper.dart';
 import '../helpers/repeater_identity.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
-import '../models/channel_load.dart';
 import '../models/contact.dart';
 import '../services/app_settings_service.dart';
 import '../services/region_service.dart';
@@ -149,72 +148,60 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
     );
   }
 
-  /// The channel as this radio hears it, not any one repeater: 5 minutes,
-  /// and the hour once it covers more than those. Until a window has
-  /// filled, its label is the time it really covers.
+  /// The channel as this radio hears it, not any one repeater: one bar for
+  /// the last 5 minutes, with a tick for the hour once that covers more.
+  /// Until the 5 minutes have filled, the label is the time they cover.
   List<Widget> _channelLoad(BuildContext context, TextStyle? small) {
     final l10n = context.l10n;
-    const short = Duration(minutes: 5);
-    const long = Duration(hours: 1);
-    final now = connector.channelLoad.over(short);
-    final hour = connector.channelLoad.over(long);
-    if (hour == null &&
-        !(connector.isConnected && connector.supportsCompanionRadioStats)) {
-      return const [];
-    }
+    const window = Duration(minutes: 5);
+    final now = connector.channelLoad.over(window);
+    final hour = connector.channelLoad.over(const Duration(hours: 1));
+    final measuring =
+        connector.isConnected && connector.supportsCompanionRadioStats;
+    if (now == null && !measuring) return const [];
 
     final light = small?.copyWith(fontWeight: FontWeight.normal);
-
-    Widget line(ChannelLoadFigure f, Duration window) {
-      final busy = (f.busy * 100).round();
-      final full = f.covered.inSeconds >= window.inSeconds * 0.9;
-      final label = full && window == long
-          ? l10n.channelLoad_hour
-          : l10n.channelLoad_minutes(
-              full ? window.inMinutes : (f.covered.inSeconds / 60).round(),
-            );
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _loadBar(
-              busy,
-              busy >= _jammedAt
-                  ? Colors.red
-                  : busy >= _heavyAt
-                      ? Colors.orange
-                      : Colors.green,
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.channelLoad_figure(busy, (f.errors * 100).round()),
-                    style: light,
-                  ),
-                ),
-                Text(label, style: light),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
     return [
       const Divider(height: 24),
       Text(l10n.channelLoad_title, style: small),
-      if (hour == null) Text(l10n.channelLoad_measuring),
-      if (now != null) line(now, short),
-      if (hour != null && (now == null || hour.covered > now.covered))
-        line(hour, long),
+      if (now == null)
+        Text(l10n.channelLoad_measuring)
+      else ...[
+        const SizedBox(height: 2),
+        _loadBar(
+          context,
+          (now.busy * 100).round(),
+          hour != null && hour.covered > now.covered
+              ? (hour.busy * 100).round()
+              : null,
+        ),
+        const SizedBox(height: 2),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.channelLoad_figure(
+                  (now.busy * 100).round(),
+                  (now.errors * 100).round(),
+                ),
+                style: light,
+              ),
+            ),
+            Text(
+              l10n.channelLoad_minutes(
+                now.covered.inSeconds >= window.inSeconds * 0.9
+                    ? window.inMinutes
+                    : (now.covered.inSeconds / 60).round(),
+              ),
+              style: light,
+            ),
+          ],
+        ),
+      ],
     ];
   }
 
-  /// Where the mesh slows down and where it loses messages, in % busy
-  /// (Meshtastic's marks for the same measure).
+  /// Where the mesh slows down and where it loses messages, in % busy.
   static const _heavyAt = 25;
   static const _jammedAt = 40;
 
@@ -222,12 +209,16 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
   /// without taking turns is full long before that.
   static const _barEnd = 50;
 
-  static Widget _loadBar(int busy, Color color) {
+  static const _hourTickKey = ValueKey('channelLoad.hourTick');
+
+  /// [busy] fills the bar in its zone's colour; [hour], when there is one,
+  /// is a tick across it.
+  static Widget _loadBar(BuildContext context, int busy, int? hour) {
     Widget zone(int width, Color c) => Expanded(
           flex: width,
           child: ColoredBox(color: c.withValues(alpha: 0.25)),
         );
-    return ClipRRect(
+    final bar = ClipRRect(
       borderRadius: BorderRadius.circular(4),
       child: SizedBox(
         height: 8,
@@ -245,10 +236,45 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
             FractionallySizedBox(
               alignment: AlignmentDirectional.centerStart,
               widthFactor: (busy / _barEnd).clamp(0.0, 1.0),
-              child: ColoredBox(color: color),
+              child: ColoredBox(
+                color: busy >= _jammedAt
+                    ? Colors.red
+                    : busy >= _heavyAt
+                    ? Colors.orange
+                    : Colors.green,
+              ),
             ),
           ],
         ),
+      ),
+    );
+    return SizedBox(
+      height: 16,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          const tick = 3.0;
+          final x = (box.maxWidth - tick) * (hour ?? 0) / _barEnd;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PositionedDirectional(start: 0, end: 0, top: 4, child: bar),
+              if (hour != null)
+                PositionedDirectional(
+                  start: x.clamp(0.0, box.maxWidth - tick),
+                  top: 0,
+                  child: Container(
+                    key: _hourTickKey,
+                    width: tick,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      borderRadius: BorderRadius.circular(tick / 2),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -740,6 +766,7 @@ class _NearbyHelp extends StatelessWidget {
                     Text(
                       [
                         l10n.channelLoad_helpBusy,
+                        l10n.channelLoad_helpTick,
                         l10n.channelLoad_helpLimit,
                         l10n.channelLoad_helpErrors,
                         l10n.channelLoad_helpHere,
