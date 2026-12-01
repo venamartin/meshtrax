@@ -14,12 +14,13 @@ import '../services/app_settings_service.dart';
 import '../services/path_graph/path_graph_service.dart';
 import 'custom_path_sheet.dart';
 
-enum RoutingMode { auto, flood, custom }
+enum RoutingMode { auto, flood, direct, custom }
 
 RoutingMode routingModeOf(Contact contact) {
   final override = contact.pathOverride;
   if (override == null) return RoutingMode.auto;
   if (override < 0) return RoutingMode.flood;
+  if (override == 0) return RoutingMode.direct;
   return RoutingMode.custom;
 }
 
@@ -57,8 +58,8 @@ class RoutingIcon extends StatelessWidget {
     final glyph = switch (mode) {
       RoutingMode.auto => icon,
       RoutingMode.flood => Icons.waves,
-      RoutingMode.custom =>
-        live!.pathOverride == 0 ? Icons.settings_ethernet : Icons.route,
+      RoutingMode.direct => Icons.settings_ethernet,
+      RoutingMode.custom => Icons.route,
     };
     final amber = mode == RoutingMode.auto && _pathfinderOn(context);
     return Icon(glyph,
@@ -134,9 +135,7 @@ class _RoutingDialog extends StatelessWidget {
   String? _customLabel(BuildContext context, Contact c) {
     if (routingModeOf(c) != RoutingMode.custom) return null;
     final bytes = c.pathOverrideBytes;
-    if (c.pathOverride == 0 || bytes == null || bytes.isEmpty) {
-      return context.l10n.chat_direct;
-    }
+    if (bytes == null || bytes.isEmpty) return null;
     return PathHelper.wrapBetweenHops(
       PathHelper.formatPathHex(
         bytes,
@@ -241,6 +240,13 @@ class _RoutingDialog extends StatelessWidget {
             case RoutingMode.flood:
               if (!await _ensureSaved(context, connector, c)) return;
               await connector.setPathOverride(c, pathLen: -1);
+            case RoutingMode.direct:
+              if (!await _ensureSaved(context, connector, c)) return;
+              await connector.setPathOverride(
+                c,
+                pathLen: 0,
+                pathBytes: Uint8List(0),
+              );
             case RoutingMode.custom:
               await _pickCustomPath(context, connector, c);
             case null:
@@ -304,6 +310,11 @@ class _RoutingDialog extends StatelessWidget {
                         value: RoutingMode.flood,
                         title: Text(l10n.routing_flood),
                         subtitle: Text(l10n.routing_floodSubtitle),
+                      ),
+                      RadioListTile<RoutingMode>(
+                        value: RoutingMode.direct,
+                        title: Text(l10n.chat_direct),
+                        subtitle: Text(l10n.path_directSubtitle),
                       ),
                       RadioListTile<RoutingMode>(
                         value: RoutingMode.custom,
