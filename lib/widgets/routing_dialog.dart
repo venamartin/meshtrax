@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../helpers/path_helper.dart';
@@ -11,7 +12,7 @@ import '../helpers/snack_bar_builder.dart';
 import '../screens/path_graph_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/path_graph/path_graph_service.dart';
-import 'path_selection_dialog.dart';
+import 'custom_path_sheet.dart';
 
 enum RoutingMode { auto, flood, custom }
 
@@ -193,24 +194,24 @@ class _RoutingDialog extends StatelessWidget {
     if (c.pathLength > 0 && c.path.isEmpty && connector.isConnected) {
       connector.getContacts();
     }
-    // The editor works at the connector's width; a saved path is only a
-    // usable seed when its own width agrees — regrouping it at a different
+    // The path is picked at the connector's width; a saved path is only a
+    // usable start when its own width agrees: regrouping it at a different
     // stride fabricates hops.
     final width = connector.pathHashByteWidth;
     final current = c.pathOverrideBytes != null
         ? (c.overrideHashSize(width) == width
-            ? PathHelper.formatPathHex(c.pathOverrideBytes!, stride: width)
-            : '')
-        : (c.pathHashSize == width ? c.pathIdList : '');
-    final result = await PathSelectionDialog.show(
+              ? c.pathOverrideBytes!
+              : Uint8List(0))
+        : (c.pathHashSize == width ? c.path : Uint8List(0));
+    final result = await CustomPathSheet.show(
       context,
-      availableContacts: connector.allContacts
-          .where((x) => x.publicKeyHex != c.publicKeyHex)
-          .toList(),
-      initialPath: current.isEmpty ? null : current,
-      currentPathLabel: c.pathLabel,
-      onRefresh: connector.isConnected ? connector.getContacts : null,
-      pathHashByteWidth: connector.pathHashByteWidth,
+      name: c.name,
+      width: width,
+      initial: current,
+      nodes: () => [
+        for (final x in connector.allContacts)
+          if (x.type != advTypeChat && x.publicKeyHex != c.publicKeyHex) x,
+      ],
     );
     if (result == null) return;
     if (!context.mounted || !await _ensureSaved(context, connector, c)) return;

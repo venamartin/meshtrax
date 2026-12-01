@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -5,15 +6,19 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
+import '../models/map_focus.dart';
 import '../services/ui_view_state_service.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_tile.dart';
 import '../widgets/list_filter_widget.dart';
 import '../widgets/repeater_login_dialog.dart';
+import '../helpers/path_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
 import '../widgets/repeater_ping_dialog.dart';
+import '../widgets/thing_sheet.dart';
+import 'map_screen.dart';
 import 'repeater_hub_screen.dart';
 
 class RepeatersScreen extends StatefulWidget {
@@ -82,122 +87,141 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
     );
   }
 
+  /// The long-press menu: the repeater at its top, what can be done with
+  /// it, and Delete last, after a divider in red.
   void _showRepeaterOptions(BuildContext context, MeshCoreConnector connector, Contact contact) {
+    final l10n = context.l10n;
     showModalBottomSheet(
       context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.radar, color: Colors.green),
-              title: Text(context.l10n.contacts_ping),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showDialog<void>(
-                  context: context,
-                  builder: (_) => RepeaterPingDialog(
-                    connector: connector,
-                    repeater: contact,
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.cell_tower, color: Colors.orange),
-              title: Text(context.l10n.contacts_manageRepeater),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showDialog(
-                  context: context,
-                  builder: (context) => RepeaterLoginDialog(
-                    repeater: contact,
-                    onLogin: (password, isAdmin) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => RepeaterHubScreen(
-                            repeater: contact,
-                            password: password,
-                            isAdmin: isAdmin,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                contact.isFavorite ? Icons.star : Icons.star_border,
-                color: Colors.amber[700],
-              ),
-              title: Text(
-                contact.isFavorite
-                    ? context.l10n.listFilter_removeFromFavorites
-                    : context.l10n.listFilter_addToFavorites,
-              ),
-              onTap: () async {
-                Navigator.pop(sheetContext);
-                // A repeater only heard has to be saved to become a favorite.
-                if (!contact.isActive &&
-                    !await connector.importDiscoveredContact(contact)) {
-                  if (context.mounted) {
-                    showDismissibleSnackBar(
-                      context,
-                      content: Text(context.l10n.contacts_contactImportFailed),
-                    );
-                  }
-                  return;
-                }
-                await connector.setContactFlags(
-                  contact,
-                  isFavorite: !contact.isFavorite,
-                );
-              },
-            ),
-            if (!contact.isFavorite)
-              ListTile(
-                leading: const Icon(Icons.delete, color: Colors.red),
-                title: Text(
-                  context.l10n.contacts_deleteContact,
-                  style: const TextStyle(color: Colors.red),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: SheetHeader(
+                  // As the map draws it.
+                  color: Colors.green,
+                  icon: Icons.router,
+                  name: contact.name,
+                  facts: [
+                    PathHelper.hopHex(
+                      PathHelper.pubKeyPrefix(contact.publicKey, stride: 2),
+                    ),
+                  ],
                 ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.radar),
+                title: Text(l10n.contacts_ping),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _confirmDelete(context, connector, contact);
-                },
-              ),
-            ...contactCopyTiles(
-              context,
-              name: contact.name,
-              keyHex: contact.publicKeyHex,
-              type: contact.type,
-              close: () => Navigator.pop(sheetContext),
-            ),
-            // The radio only keeps adverts of contacts it has saved.
-            if (contact.isActive)
-              ListTile(
-                leading: const Icon(Icons.connect_without_contact),
-                title: Text(context.l10n.contacts_ShareContactZeroHop),
-                onTap: () async {
-                  Navigator.pop(sheetContext);
-                  final shared = await connector.shareContactZeroHop(
-                    contact.publicKey,
-                  );
-                  if (!context.mounted) return;
-                  showDismissibleSnackBar(
-                    context,
-                    content: Text(
-                      shared
-                          ? context.l10n.settings_advertisementSent
-                          : context.l10n.contacts_shareByAdvertFailed,
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => RepeaterPingDialog(
+                      connector: connector,
+                      repeater: contact,
                     ),
                   );
                 },
               ),
-          ],
+              if (contact.hasLocation)
+                ListTile(
+                  leading: const Icon(Icons.map_outlined),
+                  title: Text(l10n.contacts_showOnMap),
+                  onTap: () => MapScreen.show(
+                    context,
+                    MapFocusNode(
+                      contact.publicKeyHex,
+                      LatLng(contact.latitude!, contact.longitude!),
+                    ),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.cell_tower),
+                title: Text(l10n.contacts_manageRepeater),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _manageRepeater(context, connector, contact);
+                },
+              ),
+              ListTile(
+                leading: Icon(
+                  contact.isFavorite ? Icons.star : Icons.star_border,
+                  color: Colors.amber[700],
+                ),
+                title: Text(
+                  contact.isFavorite
+                      ? l10n.listFilter_removeFromFavorites
+                      : l10n.listFilter_addToFavorites,
+                ),
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  // A repeater only heard has to be saved to become a favorite.
+                  if (!contact.isActive &&
+                      !await connector.importDiscoveredContact(contact)) {
+                    if (context.mounted) {
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(l10n.contacts_contactImportFailed),
+                      );
+                    }
+                    return;
+                  }
+                  await connector.setContactFlags(
+                    contact,
+                    isFavorite: !contact.isFavorite,
+                  );
+                },
+              ),
+              ...contactCopyTiles(
+                context,
+                name: contact.name,
+                keyHex: contact.publicKeyHex,
+                type: contact.type,
+                close: () => Navigator.pop(sheetContext),
+              ),
+              // The radio only keeps adverts of contacts it has saved.
+              if (contact.isActive)
+                ListTile(
+                  leading: const Icon(Icons.connect_without_contact),
+                  title: Text(l10n.contacts_ShareContactZeroHop),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    final shared = await connector.shareContactZeroHop(
+                      contact.publicKey,
+                    );
+                    if (!context.mounted) return;
+                    showDismissibleSnackBar(
+                      context,
+                      content: Text(
+                        shared
+                            ? l10n.settings_advertisementSent
+                            : l10n.contacts_shareByAdvertFailed,
+                      ),
+                    );
+                  },
+                ),
+              if (!contact.isFavorite) ...[
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.delete, color: Colors.red),
+                  title: Text(
+                    l10n.contacts_deleteContact,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _confirmDelete(context, connector, contact);
+                  },
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

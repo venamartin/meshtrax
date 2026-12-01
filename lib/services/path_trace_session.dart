@@ -9,17 +9,22 @@ import 'path_trace_run.dart';
 
 /// One repeater picked for a trace, and where the map shows it.
 class PathTraceStop {
-  final Contact contact;
+  /// The repeater tapped or chosen, or null for a code typed that no one
+  /// contact has.
+  final Contact? contact;
+
+  /// Its code at the radio's width, in hex: what the trace carries.
+  final String code;
 
   /// Where it was tapped, when its place on the map is a guess.
   final LatLng? guessed;
 
-  const PathTraceStop(this.contact, {this.guessed});
+  const PathTraceStop(this.contact, this.code, {this.guessed});
 
   LatLng? get position =>
       guessed ??
-      (contact.latitude != null && contact.longitude != null
-          ? LatLng(contact.latitude!, contact.longitude!)
+      (contact?.latitude != null && contact?.longitude != null
+          ? LatLng(contact!.latitude!, contact!.longitude!)
           : null);
 }
 
@@ -77,6 +82,9 @@ class PathTraceSession extends ChangeNotifier {
 
   final List<PathTraceStop> _picked = [];
   bool _ownWay = false;
+
+  // The user chose to pick the way, rather than Pathfinder having none.
+  bool _chosen = false;
   bool _backSameWay = true;
   PathTracePlan? _plan;
   PathTracePlan? _nextBest;
@@ -86,8 +94,9 @@ class PathTraceSession extends ChangeNotifier {
   /// one: where the trace goes.
   List<PathTraceStop> get picked => List.unmodifiable(_picked);
 
-  /// The taps are the way; Pathfinder's is not used.
-  bool get ownWay => _ownWay;
+  /// The user picks the way, by taps and typed codes; Pathfinder's is not
+  /// used. Always so while Pathfinder isn't running.
+  bool get ownWay => _ownWay || (_plan == null && !pathfinderRuns);
 
   /// A way the user chose comes back over the same repeaters.
   bool get backSameWay => _backSameWay;
@@ -114,7 +123,7 @@ class PathTraceSession extends ChangeNotifier {
       final best = way(plan);
       return [best, best, _nextBest == null ? best : way(_nextBest!)];
     }
-    if (!_ownWay || _picked.isEmpty) return const [];
+    if (!ownWay || _picked.isEmpty) return const [];
     final out = ownPath;
     // Back over the same repeaters, unless it is one repeater or the way
     // tapped comes back already.
@@ -134,13 +143,23 @@ class PathTraceSession extends ChangeNotifier {
   /// taps are the way now. Null once the user has gone on from there.
   Contact? get noWayTo => _noWayTo;
 
-  PathTracePlan? _planFor(Contact node) {
+  /// [stop]'s code at [width]: from its key, or as typed when that is
+  /// the width it was typed at.
+  String? _codeAt(PathTraceStop stop, int width) {
+    if (stop.contact case final c?) {
+      return PathHelper.hopHex(
+        PathHelper.pubKeyPrefix(c.publicKey, stride: width),
+      );
+    }
+    return width == radioWidth ? stop.code : null;
+  }
+
+  PathTracePlan? _planFor(PathTraceStop stop) {
     final graph = graphOf();
     if (graph == null) return null;
     final width = graph.hashWidthBytes;
-    final hash = PathHelper.hopHex(
-      PathHelper.pubKeyPrefix(node.publicKey, stride: width),
-    );
+    final hash = _codeAt(stop, width);
+    if (hash == null) return null;
     final out = graph.findPathToRepeater(hash);
     if (out is! RouteResult || out.pathBytes.isEmpty) return null;
     final back = graph.findReturnPathFromRepeater(hash);
@@ -151,14 +170,13 @@ class PathTraceSession extends ChangeNotifier {
     );
   }
 
-  /// Pathfinder's next best way out to [node], with the same way back as
+  /// Pathfinder's next best way out to [stop], with the same way back as
   /// [best], or null when it has no other.
-  PathTracePlan? _nextBestFor(Contact node, PathTracePlan best) {
+  PathTracePlan? _nextBestFor(PathTraceStop stop, PathTracePlan best) {
     final graph = graphOf();
     if (graph == null) return null;
-    final hash = PathHelper.hopHex(
-      PathHelper.pubKeyPrefix(node.publicKey, stride: best.width),
-    );
+    final hash = _codeAt(stop, best.width);
+    if (hash == null) return null;
     for (final other in graph.findAlternativesToRepeater(hash, count: 2)) {
       if (other.pathBytes.isNotEmpty &&
           !listEquals(other.pathBytes, best.out)) {
@@ -172,36 +190,54 @@ class PathTraceSession extends ChangeNotifier {
   /// where the trace goes, in place of the one before: by Pathfinder's
   /// way when it has one, else as the first of a way tapped by hand.
   void tap(Contact node, {LatLng? guessed}) {
-    final stop = PathTraceStop(node, guessed: guessed);
-    if (_ownWay && _noWayTo == null) {
-      _picked.add(stop);
-    } else if (_ownWay) {
-      // The second tap of a way begun because Pathfinder had none.
-      _noWayTo = null;
-      _picked.add(stop);
-    } else {
-      _picked
-        ..clear()
-        ..add(stop);
-      _plan = _planFor(node);
-      _nextBest = _plan == null ? null : _nextBestFor(node, _plan!);
-      if (_plan == null) {
-        _ownWay = true;
-        _noWayTo = pathfinderRuns ? node : null;
-      }
+    final stop = PathTraceStop(
+      node,
+      PathHelper.hopHex(
+        PathHelper.pubKeyPrefix(node.publicKey, stride: radioWidth),
+      ),
+      guessed: guessed,
+    );
+    if (ownWay) {
+      _add(stop);
+      return;
     }
+    _picked
+      ..clear()
+      ..add(stop);
+    _plan = _planFor(stop);
+    _nextBest = _plan == null ? null : _nextBestFor(stop, _plan!);
+    if (_plan == null) {
+      _ownWay = true;
+      _noWayTo = pathfinderRuns ? node : null;
+    }
+    notifyListeners();
+  }
+
+  /// A repeater typed by its [code], at the radio's width, as the next of
+  /// the way: [contact] when the user chose which one has it.
+  void addCode(String code, {Contact? contact}) {
+    if (!ownWay) return;
+    _add(PathTraceStop(contact, code.toUpperCase()));
+  }
+
+  void _add(PathTraceStop stop) {
+    // Gone on from the one Pathfinder had no way to.
+    _noWayTo = null;
+    _picked.add(stop);
     notifyListeners();
   }
 
   void removeAt(int index) {
     if (index < 0 || index >= _picked.length) return;
     final removed = _picked.removeAt(index);
-    if (_noWayTo?.publicKeyHex == removed.contact.publicKeyHex) {
+    if (_noWayTo != null &&
+        _noWayTo!.publicKeyHex == removed.contact?.publicKeyHex) {
       _noWayTo = null;
     }
-    // Nothing left: as when the sheet opened.
+    // Nothing left: as when the sheet opened, unless the user chose to
+    // pick the way.
     if (_picked.isEmpty) {
-      _ownWay = false;
+      _ownWay = _chosen;
       _plan = null;
       _nextBest = null;
       _noWayTo = null;
@@ -209,30 +245,36 @@ class PathTraceSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// From Pathfinder's way to one tapped by hand, starting with the node
-  /// already picked.
+  /// From Pathfinder's way to one picked by hand, starting with the node
+  /// already picked, if any.
   void chooseOwnWay() {
     if (_ownWay) return;
     _ownWay = true;
+    _chosen = true;
     _plan = null;
     _nextBest = null;
     _noWayTo = null;
     notifyListeners();
   }
 
-  /// Back to Pathfinder's way, to the last node tapped. False, and nothing
-  /// changes, when Pathfinder has no way to it.
+  /// Back to Pathfinder's way, to the last node picked, or to tapping
+  /// where the trace goes when none is. False, and nothing changes, when
+  /// Pathfinder has no way to it.
   bool letPathfinderChoose() {
-    if (_picked.isEmpty) return false;
+    if (_picked.isEmpty) {
+      _ownWay = _chosen = false;
+      notifyListeners();
+      return true;
+    }
     final to = _picked.last;
-    final plan = _planFor(to.contact);
+    final plan = _planFor(to);
     if (plan == null) return false;
     _picked
       ..clear()
       ..add(to);
     _plan = plan;
-    _nextBest = _nextBestFor(to.contact, plan);
-    _ownWay = false;
+    _nextBest = _nextBestFor(to, plan);
+    _ownWay = _chosen = false;
     _noWayTo = null;
     notifyListeners();
     return true;
@@ -244,19 +286,19 @@ class PathTraceSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The way the user tapped, as the codes a trace carries.
-  Uint8List get ownPath => Uint8List.fromList([
-        for (final stop in _picked)
-          ...PathHelper.pubKeyPrefix(stop.contact.publicKey,
-              stride: radioWidth),
-      ]);
+  /// The way the user picked, as the codes a trace carries.
+  Uint8List get ownPath => PathHelper.parsePathHex(
+    _picked.map((s) => s.code).join(','),
+    stride: radioWidth,
+  ).path;
 
   /// Whether there is a trace to send.
-  bool get ready => _plan != null || (_ownWay && _picked.isNotEmpty);
+  bool get ready => _plan != null || (ownWay && _picked.isNotEmpty);
 
   /// Guessed places of the picked nodes, by public key.
   Map<String, LatLng> get guesses => {
-        for (final stop in _picked)
-          if (stop.guessed != null) stop.contact.publicKeyHex: stop.guessed!,
-      };
+    for (final stop in _picked)
+      if (stop.guessed != null && stop.contact != null)
+        stop.contact!.publicKeyHex: stop.guessed!,
+  };
 }

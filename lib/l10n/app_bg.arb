@@ -994,25 +994,9 @@
   "login_failedMessage": "Входът не беше успешен. Или паролата е грешна, или повторителят е недостъпен.",
   "common_reload": "Презареди",
   "common_clear": "Изчисти",
-  "path_enterCustomPath": "Въведете персонализиран път",
-  "path_currentPathLabel": "Текущ път",
   "path_hexPrefixInstructions": "Въведете 2-символни шестнадесетични префикси за всеки хоп, разделени с кама.",
   "path_hexPrefixExample": "A1,F2,3C (всяка нода използва първия байт от публичния си ключ)",
-  "path_labelHexPrefixes": "Пътеки (шестнадесетични префикси)",
   "path_helperMaxHops": "Максимум 64 скока. Всеки префикс е 2 шестнадесетични знака (1 байт).",
-  "path_selectFromContacts": "Изберете от контакти:",
-  "path_noRepeatersFound": "Няма намерени репетитори или сървъри на стаи.",
-  "path_customPathsRequire": "Персонализираните пътища изискват междинни скокове, които могат да препращат съобщения.",
-  "path_invalidHexPrefixes": "Невалидни шестнадесетични префикси: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Пътят е твърде дълъг. Максимум 64 скока са разрешени.",
-  "path_setPath": "Задайте път",
   "repeater_management": "Управление на повторители",
   "repeater_managementTools": "Инструменти за управление",
   "repeater_status": "Статус",

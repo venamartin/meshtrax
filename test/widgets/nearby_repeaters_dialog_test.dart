@@ -307,6 +307,7 @@ void main() {
   });
 
   group('channel load', () {
+    final tick = find.byKey(const ValueKey('channelLoad.hourTick'));
     ChannelLoadReading reading(int secondsAgo, {int rx = 0, int errors = 0}) =>
         ChannelLoadReading(
           at: DateTime.now().subtract(Duration(seconds: secondsAgo)),
@@ -337,7 +338,7 @@ void main() {
       // 12 s heard plus 2 failed packets of 0.5 s each, over 120 s.
       expect(find.text('11% busy · 8% errors'), findsOneWidget);
       expect(find.text('2 min'), findsOneWidget);
-      expect(find.text('1 hour'), findsNothing);
+      expect(tick, findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -356,25 +357,37 @@ void main() {
           (w) => w is ColoredBox && w.color == color,
         );
 
-    testWidgets('5 minutes and the hour, each with its own figure and bar; '
-        'from 25% busy the bar is orange', (tester) async {
+    // Where the tick stands on the bar, 0 at its start and 1 at its end
+    // (50% busy).
+    double tickAt(WidgetTester tester) {
+      final track = tester.getRect(
+        find.ancestor(of: tick, matching: find.byType(LayoutBuilder)).first,
+      );
+      final t = tester.getRect(tick);
+      return (t.left - track.left) / (track.width - t.width);
+    }
+
+    testWidgets('one bar for 5 minutes, from 25% busy orange; the hour is '
+        'only a tick on it', (tester) async {
       await _open(tester, loaded(busy: 18));
       expect(find.text('30% busy · 0% errors'), findsOneWidget);
       expect(find.text('5 min'), findsOneWidget);
-      expect(find.text('8% busy · 0% errors'), findsOneWidget);
-      expect(find.text('1 hour'), findsOneWidget);
+      expect(find.textContaining('8% busy'), findsNothing);
+      expect(find.text('1 hour'), findsNothing);
       expect(bar(Colors.orange), findsOneWidget);
-      expect(bar(Colors.green), findsOneWidget);
-      expect(bar(Colors.red), findsNothing);
+      expect(bar(Colors.green), findsNothing);
+      expect(tick, findsOneWidget);
+      expect(tickAt(tester), closeTo(8 / 50, 0.01));
       await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('from 40% busy the bar is red', (tester) async {
       await _open(tester, loaded(quiet: 6, busy: 27));
       expect(find.text('45% busy · 0% errors'), findsOneWidget);
-      expect(find.text('14% busy · 0% errors'), findsOneWidget);
+      expect(find.textContaining('14% busy'), findsNothing);
       expect(bar(Colors.red), findsOneWidget);
-      expect(bar(Colors.green), findsOneWidget);
+      expect(bar(Colors.green), findsNothing);
+      expect(tickAt(tester), closeTo(14 / 50, 0.01));
       await tester.pumpWidget(const SizedBox());
     });
   });
@@ -395,8 +408,20 @@ void main() {
     expect(find.byIcon(Icons.hearing), findsNWidgets(2));
     expect(find.byIcon(Icons.question_mark), findsOneWidget);
     expect(find.byIcon(Icons.hexagon_outlined), findsOneWidget);
-    expect(find.textContaining('Over 40% many messages are lost',
-        skipOffstage: false), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Over 40% many messages are lost',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'The tick across it shows the last hour',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byIcon(Icons.close));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));

@@ -43,6 +43,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxmap/traxmap.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 import '../helpers/map_fakes.dart';
@@ -301,7 +302,7 @@ TraxReport _report(
 ChannelDatagram _datagram(
   TraxReport report, {
   Channel? channel,
-  int dataType = traxshareDataType,
+  int dataType = meshTraxDataType,
   DateTime? receivedAt,
   bool fromBacklog = false,
 }) => ChannelDatagram(
@@ -312,25 +313,27 @@ ChannelDatagram _datagram(
   fromBacklog: fromBacklog,
 );
 
-/// A packet of a later TRAX version from [b]: the 9-byte header every
-/// later version starts with, then [rest].
-Uint8List _later(int b, {DateTime? sentAt, List<int> rest = const []}) {
-  final out = Uint8List(TraxHeader.size + rest.length)
-    ..[0] = 0x31
-    ..setRange(1, 5, _key(b))
-    ..setRange(TraxHeader.size, TraxHeader.size + rest.length, rest);
-  final seconds = (sentAt ?? _t0).millisecondsSinceEpoch ~/ 1000;
-  ByteData.sublistView(out).setUint32(5, seconds, Endian.little);
-  return out;
-}
+/// A packet of a later TRAX version from [b]: the header every later
+/// version starts with, then [rest].
+Uint8List _later(int b, {DateTime? sentAt, List<int> rest = const []}) =>
+    Uint8List.fromList([
+      ...TraxHeader(
+        version: 1,
+        kind: TraxReport.kind,
+        senderPrefix: _key(b).sublist(0, 4),
+        sentAt: sentAt ?? _t0,
+      ).encode(),
+      ...rest,
+    ]);
 
 ChannelDatagram _bytes(
   Uint8List payload, {
   Channel? channel,
+  int dataType = meshTraxDataType,
   DateTime? receivedAt,
 }) => ChannelDatagram(
   channel: channel ?? _trip,
-  dataType: traxshareDataType,
+  dataType: dataType,
   payload: payload,
   receivedAt: receivedAt ?? _t0,
   fromBacklog: false,
@@ -437,9 +440,37 @@ void main() {
       expect(positions.newer, {'22222222': _t0});
     });
 
+    // Owner, 2026-11-30: MeshTrax has one data type, 0170, so photos and
+    // requests share the trip channel's packets with TRAX.
+    test('a photo or a request on the trip channel, of any version, puts no '
+        'one on the map and says nothing', () {
+      radio.datagrams
+        ..add(_bytes(_later(0x22)..[0] = 0x33))
+        ..add(_bytes(_later(0x22)..[0] = 0x34))
+        ..add(_bytes(_later(0x22)..[0] = 0x03))
+        ..add(_bytes(_later(0x22)..[0] = 0x04));
+
+      expect(positions.all, isEmpty);
+      expect(positions.newer, isEmpty);
+    });
+
+    // Owner, 2026-12-01: 1.12.0 and today's ignore each other's packets.
+    test('a MeshTrax 1.12.0 photo on the trip channel, whatever its first '
+        'byte, puts no one on the map and says nothing', () {
+      // 1.12.0: sender prefix(2), img_id, idx<<4 | total, then the body.
+      for (final first in [0x01, 0x02, 0x11, 0x12, 0xF1]) {
+        radio.datagrams.add(
+          _bytes(Uint8List.fromList([first, 0x22, 0x07, 0x13, ..._key(0x22)])),
+        );
+      }
+
+      expect(positions.all, isEmpty);
+      expect(positions.newer, isEmpty);
+    });
+
     test('an ask, and MeshTrax 1.12.0\'s reports and asks, put no one on the '
         'map and say nothing', () {
-      // Version 1, with a 12-byte header of its own.
+      // 1.12.0's TRAX, as 0x0171 with a 12-byte header of its own.
       Uint8List v1(int first) => Uint8List(29)
         ..[0] = first
         ..setRange(2, 6, _key(0x22));
@@ -449,8 +480,8 @@ void main() {
         target: _key(0x22).sublist(0, 4),
       );
       radio.datagrams
-        ..add(_bytes(v1(0x12)))
-        ..add(_bytes(v1(0x13)))
+        ..add(_bytes(v1(0x12), dataType: 0x0171))
+        ..add(_bytes(v1(0x13), dataType: 0x0171))
         ..add(_bytes(ask.encode()));
 
       expect(positions.all, isEmpty);
@@ -692,7 +723,7 @@ void main() {
       expect(positions.canAskTrack, isTrue);
       expect(await positions.askTrack('11111111'), isTrue);
       final (channel, type, payload) = radio.sends.single;
-      expect((channel, type), (_trip, traxshareDataType));
+      expect((channel, type), (_trip, meshTraxDataType));
       final ask = TraxAsk.decode(payload)!;
       expect(ask.target, _key(0x11).sublist(0, 4));
       expect(ask.senderPrefix, _key(0xAB).sublist(0, 4));
@@ -839,7 +870,7 @@ void main() {
 
         final (channel, type, payload) = radio.sends.single;
         expect(channel, _trip);
-        expect(type, traxshareDataType);
+        expect(type, meshTraxDataType);
         final r = TraxReport.decode(payload)!;
         expect(r.senderPrefix, _key(0xAB).sublist(0, 4));
         expect(r.lat, closeTo(36.4570, _halfStepLat));
@@ -1049,7 +1080,7 @@ void main() {
             radio.datagrams.add(
               ChannelDatagram(
                 channel: _trip,
-                dataType: traxshareDataType,
+                dataType: meshTraxDataType,
                 payload: TraxAsk(
                   senderPrefix: _key(0x11).sublist(0, 4),
                   sentAt: fake(),

@@ -3208,12 +3208,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get common_clear => 'Rensa';
 
   @override
-  String get path_enterCustomPath => 'Ange anpassad sökväg';
-
-  @override
-  String get path_currentPathLabel => 'Nuvarande sökväg';
-
-  @override
   String get path_hexPrefixInstructions =>
       'Ange 2-tecknets hex-prefett för varje hopp, åtskilda med komma.';
 
@@ -3222,33 +3216,8 @@ class AppLocalizationsSv extends AppLocalizations {
       'Exempel: A1,F2,3C (varje nod använder det första bytet av sitt publika nyckel)';
 
   @override
-  String get path_labelHexPrefixes => 'Hexprefixer';
-
-  @override
   String get path_helperMaxHops =>
       'Max 64 hopp. Varje prefix är 2 hex-tecken (1 byte)';
-
-  @override
-  String get path_selectFromContacts => 'Välj istället från kontakter:';
-
-  @override
-  String get path_noRepeatersFound =>
-      'Inga återuppspelare eller rumsservrar hittades.';
-
-  @override
-  String get path_customPathsRequire =>
-      'Anpassade sökvägar kräver mellansteg som kan vidarebefordra meddelanden.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return 'Ogiltiga hex-prefikser: $prefixes';
-  }
-
-  @override
-  String get path_tooLong => 'Sökvägen är för lång. Max 64 hopp tillåtna.';
-
-  @override
-  String get path_setPath => 'Ange Sökväg';
 
   @override
   String get repeater_management => 'Återuppspelarens Hantering';
@@ -4539,11 +4508,15 @@ class AppLocalizationsSv extends AppLocalizations {
       'Pathfinder picked the way. Tap Trace to test it.';
 
   @override
-  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
 
   @override
-  String pathTrace_noWayTo(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  String get pathTrace_pickNext =>
+      'Tap or type the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayToPick(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
   }
 
   @override
@@ -4574,7 +4547,30 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_typePath => 'Type a path';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
+    return 'Each code is $chars characters.';
+  }
+
+  @override
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
+
+  @override
+  String repeaterBox_codeUnknown(String code) {
+    return 'No contact has $code. + adds it all the same.';
+  }
 
   @override
   String get pathTrace_backSameWay => 'Come back the same way';
@@ -4692,6 +4688,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get contacts_ping => 'Ping';
+
+  @override
+  String get contacts_showOnMap => 'Show on map';
 
   @override
   String get contacts_repeaterPathTrace => 'Vägspårning till repeater';
@@ -4881,9 +4880,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get channelLoad_hour => '1 hour';
-
-  @override
   String get nearbyHelp_tooltip => 'About this list';
 
   @override
@@ -4940,6 +4936,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get channelLoad_helpBusy =>
       'Busy is how much of the time this radio hears the channel in use.';
+
+  @override
+  String get channelLoad_helpTick =>
+      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
 
   @override
   String get channelLoad_helpLimit =>

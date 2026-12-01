@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/drift.dart'
+    show GeneratedDatabase, QueryExecutor, Variable;
 import 'package:drift/native.dart';
 
 import 'db/addresses_database.dart';
@@ -45,6 +46,10 @@ class SearchResult {
   /// An address's ZIP or postcode.
   final String? postcode;
 
+  /// The county or country it is in, from its file's `area` column
+  /// ([PoiRegion.areaOf]); null where the file has none.
+  final String? area;
+
   const SearchResult({
     required this.type,
     required this.id,
@@ -58,26 +63,31 @@ class SearchResult {
     this.near,
     this.town,
     this.postcode,
+    this.area,
   });
 
   SearchResult withScore(double score) => _copy(score: score);
 
   SearchResult withTown(String? town) => _copy(town: town);
 
-  SearchResult _copy({double? score, String? town}) => SearchResult(
-    type: type,
-    id: id,
-    name: name,
-    kind: kind,
-    point: point,
-    match: match,
-    km: km,
-    score: score ?? this.score,
-    key: key,
-    near: near,
-    town: town ?? this.town,
-    postcode: postcode,
-  );
+  SearchResult withArea(String? area) => _copy(area: area);
+
+  SearchResult _copy({double? score, String? town, String? area}) =>
+      SearchResult(
+        type: type,
+        id: id,
+        name: name,
+        kind: kind,
+        point: point,
+        match: match,
+        km: km,
+        score: score ?? this.score,
+        key: key,
+        near: near,
+        town: town ?? this.town,
+        postcode: postcode,
+        area: area ?? this.area,
+      );
 }
 
 /// A place with its article and photo, for the place sheet.
@@ -123,6 +133,43 @@ class PoiRegion {
     }
 
     return nearest(true) ?? nearest(false);
+  }
+
+  final _hasArea = <String, Future<bool>>{};
+
+  /// The county or country [r] is in: its row's `area` (a street's, for an address).
+  /// Null where the file has none, and in files built before the column.
+  Future<String?> areaOf(SearchResult r) async {
+    final (GeneratedDatabase? db, table, sql) = switch (r.type) {
+      ResultType.place => (
+        points,
+        'place',
+        'SELECT area FROM place WHERE id = ?1',
+      ),
+      ResultType.feature => (
+        points,
+        'feature',
+        'SELECT area FROM feature WHERE id = ?1',
+      ),
+      ResultType.address => (
+        addresses,
+        'street',
+        'SELECT s.area FROM address a INNER JOIN street s ON s.id = a.street_id '
+            'WHERE a.id = ?1',
+      ),
+    };
+    if (db == null) return null;
+    final has = await (_hasArea[table] ??= db
+        .customSelect(
+          "SELECT 1 FROM pragma_table_info('$table') WHERE name = 'area'",
+        )
+        .get()
+        .then((rows) => rows.isNotEmpty));
+    if (!has) return null;
+    final row = await db
+        .customSelect(sql, variables: [Variable<int>(r.id)])
+        .getSingleOrNull();
+    return row?.readNullable<String>('area');
   }
 
   /// Opens the files on a background isolate, without writing to them.
@@ -416,7 +463,9 @@ class PoiRegion {
               nameWords: s.norm.split(' ').length,
               km: km,
             ),
-            key: 'address:${a.id}',
+            key:
+                'address:${a.number}/${a.unit ?? ''} ${s.norm}'
+                '@${a.lat.toStringAsFixed(4)},${a.lon.toStringAsFixed(4)}',
             town: s.city,
             postcode: s.zip,
           ),
@@ -504,7 +553,7 @@ class PoiRegion {
 /// street in case the house isn't mapped, are searched when [query] starts
 /// with a house number. With [near], the places of the [kinds] the query
 /// names ([kindsNamed]) are searched too. Each comes with its town
-/// ([PoiRegion.townNear]).
+/// ([PoiRegion.townNear]) and area ([PoiRegion.areaOf]).
 Future<List<SearchResult>> searchRegions(
   Iterable<PoiRegion> regions,
   String query, {
@@ -535,9 +584,10 @@ Future<List<SearchResult>> searchRegions(
   return [
     for (final (r, region) in merged.take(limit))
       // A town is shown with its own name only.
-      r.town != null || _townKinds.contains(r.kind)
-          ? r
-          : r.withTown(await region.townNear(r.point)),
+      (r.town != null || _townKinds.contains(r.kind)
+              ? r
+              : r.withTown(await region.townNear(r.point)))
+          .withArea(await region.areaOf(r)),
   ];
 }
 

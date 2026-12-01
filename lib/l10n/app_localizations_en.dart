@@ -3194,12 +3194,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_clear => 'Clear';
 
   @override
-  String get path_enterCustomPath => 'Enter Custom Path';
-
-  @override
-  String get path_currentPathLabel => 'Current path';
-
-  @override
   String get path_hexPrefixInstructions =>
       'Enter 2-character hex prefixes for each hop, separated by commas.';
 
@@ -3208,32 +3202,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Example: A1,F2,3C (each node uses first byte of its public key)';
 
   @override
-  String get path_labelHexPrefixes => 'Path (hex prefixes)';
-
-  @override
   String get path_helperMaxHops =>
       'Max 64 hops. Each prefix is 2 hex characters (1 byte)';
-
-  @override
-  String get path_selectFromContacts => 'Or select from contacts:';
-
-  @override
-  String get path_noRepeatersFound => 'No repeaters or room servers found.';
-
-  @override
-  String get path_customPathsRequire =>
-      'Custom paths require intermediate hops that can relay messages.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return 'Invalid hex prefixes: $prefixes';
-  }
-
-  @override
-  String get path_tooLong => 'Path too long. Maximum 64 hops allowed.';
-
-  @override
-  String get path_setPath => 'Set Path';
 
   @override
   String get repeater_management => 'Repeater Management';
@@ -4518,11 +4488,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pathfinder picked the way. Tap Trace to test it.';
 
   @override
-  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
 
   @override
-  String pathTrace_noWayTo(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  String get pathTrace_pickNext =>
+      'Tap or type the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayToPick(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
   }
 
   @override
@@ -4553,7 +4527,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_typePath => 'Type a path';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
+    return 'Each code is $chars characters.';
+  }
+
+  @override
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
+
+  @override
+  String repeaterBox_codeUnknown(String code) {
+    return 'No contact has $code. + adds it all the same.';
+  }
 
   @override
   String get pathTrace_backSameWay => 'Come back the same way';
@@ -4671,6 +4668,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contacts_ping => 'Ping';
+
+  @override
+  String get contacts_showOnMap => 'Show on map';
 
   @override
   String get contacts_repeaterPathTrace => 'Path trace to repeater';
@@ -4856,9 +4856,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get channelLoad_hour => '1 hour';
-
-  @override
   String get nearbyHelp_tooltip => 'About this list';
 
   @override
@@ -4915,6 +4912,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get channelLoad_helpBusy =>
       'Busy is how much of the time this radio hears the channel in use.';
+
+  @override
+  String get channelLoad_helpTick =>
+      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
 
   @override
   String get channelLoad_helpLimit =>

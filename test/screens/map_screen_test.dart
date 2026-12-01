@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
@@ -24,7 +25,9 @@ import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/map_focus.dart';
+import 'package:meshtrax/widgets/thing_sheet.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/screens/chat_screen.dart';
@@ -338,6 +341,7 @@ void main() {
     String mapType = 'osm',
     Size view = const Size(800, 900),
     UiViewStateService? viewState,
+    PathGraphService? pathGraph,
   }) async {
     tester.view.physicalSize = view;
     tester.view.devicePixelRatio = 1;
@@ -360,7 +364,7 @@ void main() {
           else
             ChangeNotifierProvider(create: (_) => UiViewStateService()),
           ChangeNotifierProvider<MapPacksService>.value(value: maps),
-          ChangeNotifierProvider.value(value: PathGraphService()),
+          ChangeNotifierProvider.value(value: pathGraph ?? PathGraphService()),
           if (routing != null) ChangeNotifierProvider.value(value: routing),
           if (water != null) ChangeNotifierProvider.value(value: water),
         ],
@@ -658,7 +662,13 @@ void main() {
         screen: onHill,
       );
       await _startPathTrace(tester);
-      await zoomTo(tester, 13);
+      // On the hill: the trace sheet, with its box, covers the map's lower
+      // part.
+      tester
+          .widget<AppMap>(find.byType(AppMap))
+          .controller!
+          .move(const LatLng(41.8, -71.4), zoom: 13);
+      await settle(tester);
 
       await tester.tapAt(at(tester, hill));
       await settle(tester);
@@ -3024,7 +3034,36 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('Path Trace'), findsOneWidget);
-    expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
+    expect(
+      find.text('Tap or type the repeaters in order.'),
+      findsOneWidget,
+      reason: 'without Pathfinder the way is picked by hand',
+    );
+  });
+
+  // Owner, 2026-11-30: Show on map from a repeater's long-press menu or
+  // its login.
+  testWidgets('a node asked for opens with its sheet', (tester) async {
+    final hill = _node('Hilltop', advTypeRepeater, 1, 41.8, -71.4);
+    await pumpMap(
+      tester,
+      _RadioConnector(nodes: [hill]),
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusNode(hill.publicKeyHex, const ll.LatLng(41.8, -71.4)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ThingSheet), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ThingSheet),
+        matching: find.text('Hilltop'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
   // Owner, 2026-11-29: "In Pathfinder, with Show on map".
@@ -3063,6 +3102,38 @@ void main() {
     await tester.tap(find.text('Trace again'));
     await tester.pump();
     expect(connector.traces.single.sublist(10), [0x01]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Owner, 2026-11-30: Pathfinder's "Trace a path I type" opened the old
+  // box, "clunky"; the way is picked in the trace sheet instead.
+  testWidgets('a trace to pick by hand opens the sheet with the box, and '
+      'a code typed is traced', (tester) async {
+    final connector = _RadioConnector(
+      nodes: [_node('Hilltop', advTypeRepeater, 1, 41.8, -71.4)],
+    );
+    await pumpMap(
+      tester,
+      connector,
+      screen: const MapScreen(overScreen: true, focus: MapFocusPickTrace()),
+    );
+    await tester.pump();
+    expect(find.text('Tap or type the repeaters in order.'), findsOneWidget);
+    expect(find.text('Add by code or name'), findsOneWidget);
+    final code = PathHelper.hopHex(
+      PathHelper.pubKeyPrefix(
+        connector.allContacts.single.publicKey,
+        stride: connector.pathHashByteWidth,
+      ),
+    );
+    await tester.enterText(find.byType(TextField), code);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.byTooltip('Remove'), findsOneWidget, reason: 'one stop');
+    expect(find.textContaining('Hilltop', findRichText: true), findsOneWidget);
+    await _tapTrace(tester);
+    await tester.pump();
+    expect(PathHelper.hopHex(connector.traces.single.sublist(10)), code);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -3155,6 +3226,69 @@ void main() {
     expect([
       for (final c in chips) (c.child! as TraceLevelChip).level,
     ], [6, -3]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // 2026-11-29 on a phone: Pathfinder's way went through BEEF and the sheet
+  // named the other repeater coded BEEF. Pathfinder heard Toro advertise
+  // with it.
+  testWidgets('a code nobody chose is named and drawn as the repeater '
+      'Pathfinder heard with it', (tester) async {
+    Contact coded(String name, int seed, double lat) => Contact(
+      publicKey: Uint8List.fromList([0xBE, 0xEF, ...List.filled(30, seed)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: 0,
+      path: Uint8List(0),
+      pathHashSize: 1,
+      latitude: lat,
+      longitude: -71.4,
+      lastSeen: DateTime.now(),
+    );
+    final meadows = coded('Meadows', 1, 41.81);
+    final toro = coded('Toro', 2, 41.79);
+    final connector = _RadioConnector(nodes: [meadows, toro])
+      ..self = const ll.LatLng(41.8, -71.41);
+    final pathGraph = PathGraphService();
+    await tester.runAsync(
+      () => pathGraph.start(connector, database: NativeDatabase.memory()),
+    );
+    addTearDown(() => tester.runAsync(pathGraph.stop));
+    final graph = pathGraph.graph!;
+    final width = graph.hashWidthBytes;
+    final code = toro.publicKeyHex.substring(0, width * 2).toUpperCase();
+    graph.ingestNode(code, name: 'Toro', pubkey: toro.publicKeyHex);
+    await pumpMap(
+      tester,
+      connector,
+      pathGraph: pathGraph,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusTrace(
+          PathTraceAnswer(
+            way: PathTraceWay(toro.publicKey.sublist(0, width), width),
+            hops: [code],
+            width: width,
+            levels: const [6, -3],
+            tryNumber: 1,
+            took: const Duration(milliseconds: 900),
+            late: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(PathTraceSheet),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inSheet('Toro'), findsWidgets);
+    expect(inSheet('Meadows'), findsNothing);
+    expect(
+      overlay<MapLine>(tester, 'path-trace').points,
+      contains(const LatLng(41.79, -71.4)),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

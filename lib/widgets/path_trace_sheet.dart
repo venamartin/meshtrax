@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
+import '../models/contact.dart';
 import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
 import 'path_trace_timeline.dart';
+import 'repeater_box.dart';
 
 /// A path trace put together on the map, in a sheet over the bottom of the
 /// map that slides between a bar (what to do next) and open (the way, and
@@ -24,8 +26,9 @@ class PathTraceSheet extends StatefulWidget {
   /// Sends the trace the session describes.
   final VoidCallback onTrace;
 
-  /// Opens the box for a path typed by hand.
-  final VoidCallback onTypePath;
+  /// The nodes that pass a trace on: for a repeater typed by its code or
+  /// name.
+  final List<Contact> Function() nodes;
 
   /// A repeater's name by its code ([width] bytes, hex), or null when no
   /// contact has it.
@@ -54,7 +57,7 @@ class PathTraceSheet extends StatefulWidget {
     required this.session,
     required this.onClose,
     required this.onTrace,
-    required this.onTypePath,
+    required this.nodes,
     required this.nameOf,
     this.side = false,
     this.bottomInset = 0,
@@ -263,13 +266,13 @@ class PathTraceSheetState extends State<PathTraceSheet> {
   String _sentence() {
     final l10n = context.l10n;
     final s = _s;
-    if (s.picked.isEmpty) return l10n.pathTrace_tapDestination;
     if (s.plan != null) return l10n.pathTrace_pathfinderPicked;
+    if (!s.ownWay) return l10n.pathTrace_tapDestination;
     // The tap went to a node Pathfinder has no way to.
     if (s.noWayTo case final node?) {
-      return l10n.pathTrace_noWayTo(node.name);
+      return l10n.pathTrace_noWayToPick(node.name);
     }
-    return l10n.pathTrace_tapNext;
+    return s.picked.isEmpty ? l10n.pathTrace_pickWay : l10n.pathTrace_pickNext;
   }
 
   Widget _header() {
@@ -512,10 +515,16 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     );
   }
 
-  /// The two-byte code of a picked repeater.
-  String _codeOf(PathTraceStop stop) => PathHelper.hopHex(
-    PathHelper.pubKeyPrefix(stop.contact.publicKey, stride: 2),
-  );
+  /// The two-byte code of a picked repeater, or its code as typed.
+  String _codeOf(PathTraceStop stop) => switch (stop.contact) {
+    final c? => PathHelper.hopHex(
+      PathHelper.pubKeyPrefix(c.publicKey, stride: 2),
+    ),
+    null => stop.code,
+  };
+
+  String? _nameOf(PathTraceStop stop) =>
+      stop.contact?.name ?? widget.nameOf(stop.code, _s.radioWidth);
 
   /// A way in names and codes: [before], the repeaters, [after].
   InlineSpan _way(
@@ -562,7 +571,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
       children = [
         _Row(
           label: l10n.pathTrace_to,
-          text: _repeater(to.contact.name, _codeOf(to)),
+          text: _repeater(_nameOf(to), _codeOf(to)),
         ),
         _Row(
           label: l10n.pathTrace_out,
@@ -584,14 +593,14 @@ class PathTraceSheetState extends State<PathTraceSheet> {
           ),
         ),
       ];
-    } else if (s.picked.isEmpty) {
+    } else if (!s.ownWay) {
       children = [
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             style: link,
-            onPressed: widget.onTypePath,
-            child: Text(l10n.pathTrace_typePath),
+            onPressed: s.chooseOwnWay,
+            child: Text(l10n.pathTrace_chooseMyself),
           ),
         ),
       ];
@@ -600,7 +609,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         for (var i = 0; i < s.picked.length; i++)
           _Row(
             label: '${i + 1}',
-            text: _repeater(s.picked[i].contact.name, _codeOf(s.picked[i])),
+            text: _repeater(_nameOf(s.picked[i]), _codeOf(s.picked[i])),
             trailing: IconButton(
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 18),
@@ -608,6 +617,11 @@ class PathTraceSheetState extends State<PathTraceSheet> {
               onPressed: () => s.removeAt(i),
             ),
           ),
+        RepeaterBox(
+          width: s.radioWidth,
+          nodes: widget.nodes,
+          onAdd: (code, contact) => s.addCode(code, contact: contact),
+        ),
         // One row to tap and to read out, the switch with its words.
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -620,28 +634,23 @@ class PathTraceSheetState extends State<PathTraceSheet> {
           onChanged: (value) => s.backSameWay = value,
         ),
         trace,
-        Wrap(
-          children: [
-            if (s.pathfinderRuns)
-              TextButton(
-                style: link,
-                onPressed: () {
-                  final name = s.picked.last.contact.name;
-                  if (!s.letPathfinderChoose()) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.pathTrace_noWayShort(name))),
-                    );
-                  }
-                },
-                child: Text(l10n.pathTrace_letPathfinder),
-              ),
-            TextButton(
+        if (s.pathfinderRuns)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
               style: link,
-              onPressed: widget.onTypePath,
-              child: Text(l10n.pathTrace_typePath),
+              onPressed: () {
+                final last = s.picked.lastOrNull;
+                if (!s.letPathfinderChoose()) {
+                  final name = _nameOf(last!) ?? last.code;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.pathTrace_noWayShort(name))),
+                  );
+                }
+              },
+              child: Text(l10n.pathTrace_letPathfinder),
             ),
-          ],
-        ),
+          ),
       ];
     }
 

@@ -994,25 +994,9 @@
   "login_failedMessage": "Accesso fallito. La password non è corretta oppure il ripetitore non è raggiungibile.",
   "common_reload": "Ricaricare",
   "common_clear": "Cancella",
-  "path_enterCustomPath": "Inserisci percorso personalizzato",
-  "path_currentPathLabel": "Percorso corrente",
   "path_hexPrefixInstructions": "Inserire i prefissi esadecimali a 2 caratteri per ogni salto, separati da virgole.",
   "path_hexPrefixExample": "Esempio: A1,F2,3C (ogni nodo utilizza il primo byte della sua chiave pubblica)",
-  "path_labelHexPrefixes": "Prefisso esadecimale (percorso)",
   "path_helperMaxHops": "Massimo 64 salti. Ogni prefisso è composto da 2 caratteri esadecimali (1 byte)",
-  "path_selectFromContacts": "Seleziona da contatti:",
-  "path_noRepeatersFound": "Non sono stati trovati ripetitori o server di stanza.",
-  "path_customPathsRequire": "I percorsi personalizzati richiedono salti intermedi che possono inoltrare messaggi.",
-  "path_invalidHexPrefixes": "Prefissi esadecimali non validi: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Il percorso è troppo lungo. Massimo 64 salti consentiti.",
-  "path_setPath": "Imposta Percorso",
   "repeater_management": "Gestione Ripetitori",
   "repeater_managementTools": "Strumenti di Gestione",
   "repeater_status": "Stato",

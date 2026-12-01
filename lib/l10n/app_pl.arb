@@ -1004,25 +1004,9 @@
   "login_failedMessage": "Logowanie nie powiodło się. Hasło jest nieprawidłowe albo przekaźnik jest nieosiągalny.",
   "common_reload": "Odśwież",
   "common_clear": "Wyczyść",
-  "path_enterCustomPath": "Wprowadź własną ścieżkę",
-  "path_currentPathLabel": "Aktualna ścieżka",
   "path_hexPrefixInstructions": "Wprowadź 2-znakowe prefiksy szesnastkowe dla każdego skoku, oddzielone przecinkami.",
   "path_hexPrefixExample": "A1,F2,3C (każdy węzeł używa pierwszego bajtu swojego klucza publicznego)",
-  "path_labelHexPrefixes": "Ścieżka (prefiksy hex)",
   "path_helperMaxHops": "Maksymalnie 64 skoki. Każdy prefiks ma 2 znaki szesnastkowe (1 bajt).",
-  "path_selectFromContacts": "Albo wybierz z kontaktów:",
-  "path_noRepeatersFound": "Nie znaleziono przekaźników ani serwerów pokoi.",
-  "path_customPathsRequire": "Dostosowane ścieżki wymagają pośrednich skoków, które mogą przekazywać wiadomości.",
-  "path_invalidHexPrefixes": "Nieprawidłowe prefiksy szesnastkowe: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Ścieżka jest zbyt długa. Dozwolonych skoków wynosi 64.",
-  "path_setPath": "Ustaw Ścieżkę",
   "repeater_management": "Zarządzanie przekaźnikami",
   "repeater_managementTools": "Narzędzia Zarządzania",
   "repeater_status": "Status",

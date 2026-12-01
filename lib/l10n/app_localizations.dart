@@ -5513,18 +5513,6 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get common_clear;
 
-  /// No description provided for @path_enterCustomPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter Custom Path'**
-  String get path_enterCustomPath;
-
-  /// No description provided for @path_currentPathLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Current path'**
-  String get path_currentPathLabel;
-
   /// No description provided for @path_hexPrefixInstructions.
   ///
   /// In en, this message translates to:
@@ -5537,53 +5525,11 @@ abstract class AppLocalizations {
   /// **'Example: A1,F2,3C (each node uses first byte of its public key)'**
   String get path_hexPrefixExample;
 
-  /// No description provided for @path_labelHexPrefixes.
-  ///
-  /// In en, this message translates to:
-  /// **'Path (hex prefixes)'**
-  String get path_labelHexPrefixes;
-
   /// No description provided for @path_helperMaxHops.
   ///
   /// In en, this message translates to:
   /// **'Max 64 hops. Each prefix is 2 hex characters (1 byte)'**
   String get path_helperMaxHops;
-
-  /// No description provided for @path_selectFromContacts.
-  ///
-  /// In en, this message translates to:
-  /// **'Or select from contacts:'**
-  String get path_selectFromContacts;
-
-  /// No description provided for @path_noRepeatersFound.
-  ///
-  /// In en, this message translates to:
-  /// **'No repeaters or room servers found.'**
-  String get path_noRepeatersFound;
-
-  /// No description provided for @path_customPathsRequire.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom paths require intermediate hops that can relay messages.'**
-  String get path_customPathsRequire;
-
-  /// No description provided for @path_invalidHexPrefixes.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid hex prefixes: {prefixes}'**
-  String path_invalidHexPrefixes(String prefixes);
-
-  /// No description provided for @path_tooLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Path too long. Maximum 64 hops allowed.'**
-  String get path_tooLong;
-
-  /// No description provided for @path_setPath.
-  ///
-  /// In en, this message translates to:
-  /// **'Set Path'**
-  String get path_setPath;
 
   /// No description provided for @repeater_management.
   ///
@@ -7750,17 +7696,23 @@ abstract class AppLocalizations {
   /// **'Pathfinder picked the way. Tap Trace to test it.'**
   String get pathTrace_pathfinderPicked;
 
-  /// No description provided for @pathTrace_tapNext.
+  /// No description provided for @pathTrace_pickWay.
   ///
   /// In en, this message translates to:
-  /// **'Tap the next repeater, or tap Trace.'**
-  String get pathTrace_tapNext;
+  /// **'Tap or type the repeaters in order.'**
+  String get pathTrace_pickWay;
 
-  /// No description provided for @pathTrace_noWayTo.
+  /// No description provided for @pathTrace_pickNext.
   ///
   /// In en, this message translates to:
-  /// **'Pathfinder knows no way to {name} yet. Tap the repeaters in order.'**
-  String pathTrace_noWayTo(String name);
+  /// **'Tap or type the next repeater, or tap Trace.'**
+  String get pathTrace_pickNext;
+
+  /// No description provided for @pathTrace_noWayToPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder knows no way to {name} yet. Tap or type the repeaters in order.'**
+  String pathTrace_noWayToPick(String name);
 
   /// No description provided for @pathTrace_to.
   ///
@@ -7810,11 +7762,41 @@ abstract class AppLocalizations {
   /// **'Pathfinder knows no way to {name} yet.'**
   String pathTrace_noWayShort(String name);
 
-  /// No description provided for @pathTrace_typePath.
+  /// No description provided for @customPath_to.
   ///
   /// In en, this message translates to:
-  /// **'Type a path'**
-  String get pathTrace_typePath;
+  /// **'To {name}'**
+  String customPath_to(String name);
+
+  /// No description provided for @customPath_full.
+  ///
+  /// In en, this message translates to:
+  /// **'A path holds at most {n} repeaters.'**
+  String customPath_full(int n);
+
+  /// No description provided for @repeaterBox_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by code or name'**
+  String get repeaterBox_label;
+
+  /// No description provided for @repeaterBox_codeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Each code is {chars} characters.'**
+  String repeaterBox_codeLength(int chars);
+
+  /// No description provided for @repeaterBox_noSuchName.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater has that name.'**
+  String get repeaterBox_noSuchName;
+
+  /// No description provided for @repeaterBox_codeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact has {code}. + adds it all the same.'**
+  String repeaterBox_codeUnknown(String code);
 
   /// No description provided for @pathTrace_backSameWay.
   ///
@@ -8007,6 +7989,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ping'**
   String get contacts_ping;
+
+  /// No description provided for @contacts_showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get contacts_showOnMap;
 
   /// No description provided for @contacts_repeaterPathTrace.
   ///
@@ -8290,12 +8278,6 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String channelLoad_minutes(int minutes);
 
-  /// No description provided for @channelLoad_hour.
-  ///
-  /// In en, this message translates to:
-  /// **'1 hour'**
-  String get channelLoad_hour;
-
   /// No description provided for @nearbyHelp_tooltip.
   ///
   /// In en, this message translates to:
@@ -8391,6 +8373,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Busy is how much of the time this radio hears the channel in use.'**
   String get channelLoad_helpBusy;
+
+  /// No description provided for @channelLoad_helpTick.
+  ///
+  /// In en, this message translates to:
+  /// **'The bar shows the last 5 minutes. The tick across it shows the last hour.'**
+  String get channelLoad_helpTick;
 
   /// No description provided for @channelLoad_helpLimit.
   ///

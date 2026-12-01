@@ -1,6 +1,6 @@
 # Channel requests
 
-> **What this is:** The one packet MeshTrax nodes use to ask each other for something on a channel: data type `0x0173`, its layout, how a node decides a request is for it, and the room left for later. Each kind of request says what it asks and how it is answered; the first kind asks for the lost packets of a photo ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)).
+> **What this is:** The one packet MeshTrax nodes use to ask each other for something on a channel: kind 4 of MeshTrax's data type `0x0170`, its layout, how a node decides a request is for it, and the room left for later. Each kind of request says what it asks and how it is answered; the first kind asks for the lost packets of a photo ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)).
 >
 > **Who it's for:** developers and the AI-assisted sessions working on MeshTrax, and anyone writing another kind of request.
 >
@@ -10,20 +10,21 @@
 
 ## The packet
 
-A request is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0173`, one of the block 0170–017F that MeshTrax asked for in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925). It's generic: nothing in it is about photos but its kind. `0x0174` is kept free for a reply of the same shape, should a kind ever need one.
+A request is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the one number MeshTrax has in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925). Every MeshTrax packet under it starts with the same 4 bytes: byte 0 says what it is (the kind in the low 4 bits, that kind's version in the high 4; `MeshTraxKind` in packages/traxproto), bytes 1 and 2 are the first 2 bytes of the sender's public key, and byte 3's high 4 bits are the kind's own while its low 4 bits are always 0. MeshTrax 1.12.0 sent its photos as `0x0170` in an older layout and reads a `0x0170` packet only when those low 4 bits aren't 0, so 1.12.0 and today's ignore each other's packets. A request is kind 4, version 0. It's generic: nothing in it is about photos but what it asks.
 
 ```
   off  size  field
-  0    1     kind: what is asked; 0 reserved, 1 the packets of a photo
-  1    1     version (high 4 bits, 0) and flags (low 4 bits, 0 so far)
-  2    2     build: the asker's MeshTrax build, the number after the + in
+  0    1     0x04: version 0 << 4 | kind 4, a request
+  1    2     asker: the first 2 bytes of the asker's public key
+  3    1     what is asked << 4: 0 reserved, 1 the packets of a photo; the
+             low 4 bits are 0
+  4    2     build: the asker's MeshTrax build, the number after the + in
              its version (252 in 1.12.1+252), low byte first; 0 unknown
-  4    1     id: the asker's own number for this request, so an answer can
+  6    1     id: the asker's own number for this request, so an answer can
              name it
-  5    2     asker: the first 2 bytes of the asker's public key
   7    2     asked: the first 2 bytes of the public key of the node asked;
              0000 is anyone who can answer
-  9    ..    the kind's own bytes
+  9    ..    the bytes of what is asked
 ```
 
 The code is `lib/models/channel_request.dart` (the layout) and `lib/services/channel_requests.dart` (sending, and handing each request to the part of the app that registered for its kind).
@@ -40,7 +41,7 @@ A node takes a request only when:
 - its version is one the node reads (0);
 - some part of the app registered for its kind.
 
-Anything else it ignores, quietly. Flags it doesn't know, it ignores too. A kind reads the bytes it knows and ignores any after them.
+Anything else it ignores, quietly. A kind reads the bytes it knows and ignores any after them.
 
 A request asked of another node can still be overheard: a part of the app that overhears its kind (`ChannelRequests.overhear`) gets it, so it needn't ask for what someone else already did. Photos use this so that receivers missing the same packets don't all ask ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)). A node's own requests heard back go to no one.
 
@@ -65,11 +66,10 @@ A kind's body can grow up to 4 bytes before its request takes a second block; ki
 
 ## Room for later
 
-- **Kinds:** 2 to 255 are free.
-- **Flags:** the low 4 bits of byte 1, which an older node ignores.
-- **Version:** the high 4 bits of byte 1. An older node drops a version it doesn't read, so a new version is for a change it must not misread.
+- **What is asked:** 2 to 15 are free.
+- **Version:** the high 4 bits of byte 0. An older node drops a version it doesn't read, so a new version is for a change it must not misread.
 - **Bodies:** a kind's body can grow, as older nodes ignore the bytes past the ones they know.
-- **Replies:** data type `0x0174`, not built.
+- **Replies:** not built. A reply would take a MeshTrax kind of its own (5 to 15 are free).
 
 ## Kinds
 

@@ -94,6 +94,29 @@ WebP, at most 320 px on the long side, quality 75. `file` is the Commons
 file name. `author` and `licence` are plain text, e.g. "LCGS Russ" and
 "CC BY 3.0".
 
+### area (a column some files have)
+
+A search row names where it is after its town: "Winchester, Hampshire".
+The files of Britain's regions (England's nine, Wales and Scotland) give
+each row its own area in a nullable `area TEXT` column. The build adds it
+after running the schema file:
+
+- `ALTER TABLE place ADD COLUMN area TEXT` and the same on `feature`: the
+  area that holds the row's `lat`/`lon`.
+- `ALTER TABLE street ADD COLUMN area TEXT` in the addresses file: the
+  area that holds most of the street's addresses.
+
+An area in England is its county, named as the picker writes it
+("Hampshire", "Greater London"). Elsewhere it is the country: "Wales",
+"Scotland", "Northern Ireland" or "France", also for rows in the band a
+file takes past a border or across the sea (the coast by Calais). Where
+none of them holds the row (at sea) it is NULL, never `''`. Other files
+leave the column out.
+
+A row without an area takes its file's, as before: the state for a split
+state, Scotland, Wales, none for Ireland. The column doesn't change the
+schema version: an app that doesn't know it ignores it.
+
 ## Name normalization
 
 Both sides normalize names the same way. The build stores normalized names
@@ -129,3 +152,7 @@ both sides must pass.
    kind nearest to you, named or not. They rank by distance, and a name that
    only repeats the kind's word ("Toilets") gets no lift for being typed in
    full.
+6. **Two files:** a row in the band two neighbouring regions' files share
+   shows once: a place by its source id (else its name and point), a
+   feature by its kind, name and point, an address by its number, unit,
+   street and point to 4 decimals.

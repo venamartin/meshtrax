@@ -3110,12 +3110,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get common_clear => '명확하게';
 
   @override
-  String get path_enterCustomPath => '사용자 지정 경로 입력';
-
-  @override
-  String get path_currentPathLabel => '현재 경로';
-
-  @override
   String get path_hexPrefixInstructions =>
       '각 단계에 대한 2자리 헥사데진 접두사를 쉼표로 구분하여 입력하세요.';
 
@@ -3124,32 +3118,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '예시: A1, F2, 3C (각 노드는 자신의 공개 키의 첫 번째 바이트를 사용)';
 
   @override
-  String get path_labelHexPrefixes => '경로 (헥스 접두사)';
-
-  @override
   String get path_helperMaxHops =>
       '최대 64개의 홉. 각 접두사는 2개의 16진수 문자(1바이트)로 구성됩니다.';
-
-  @override
-  String get path_selectFromContacts => '또 연락처 목록에서 선택:';
-
-  @override
-  String get path_noRepeatersFound => '반복 장치 또는 서버는 찾을 수 없습니다.';
-
-  @override
-  String get path_customPathsRequire =>
-      '사용자 정의 경로에는 메시지를 전달할 수 있는 중간 경로가 필요합니다.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return '유효하지 않은 16진수 접두사: $prefixes';
-  }
-
-  @override
-  String get path_tooLong => '경로가 너무 길어. 최대 64개의 연결만 허용됩니다.';
-
-  @override
-  String get path_setPath => '경로 설정';
 
   @override
   String get repeater_management => '리피터 관리';
@@ -4390,11 +4360,15 @@ class AppLocalizationsKo extends AppLocalizations {
       'Pathfinder picked the way. Tap Trace to test it.';
 
   @override
-  String get pathTrace_tapNext => 'Tap the next repeater, or tap Trace.';
+  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
 
   @override
-  String pathTrace_noWayTo(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap the repeaters in order.';
+  String get pathTrace_pickNext =>
+      'Tap or type the next repeater, or tap Trace.';
+
+  @override
+  String pathTrace_noWayToPick(String name) {
+    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
   }
 
   @override
@@ -4425,7 +4399,30 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_typePath => 'Type a path';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
+
+  @override
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
+    return 'Each code is $chars characters.';
+  }
+
+  @override
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
+
+  @override
+  String repeaterBox_codeUnknown(String code) {
+    return 'No contact has $code. + adds it all the same.';
+  }
 
   @override
   String get pathTrace_backSameWay => 'Come back the same way';
@@ -4543,6 +4540,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get contacts_ping => '핑';
+
+  @override
+  String get contacts_showOnMap => 'Show on map';
 
   @override
   String get contacts_repeaterPathTrace => '리피터로 가는 경로';
@@ -4724,9 +4724,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get channelLoad_hour => '1 hour';
-
-  @override
   String get nearbyHelp_tooltip => 'About this list';
 
   @override
@@ -4783,6 +4780,10 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get channelLoad_helpBusy =>
       'Busy is how much of the time this radio hears the channel in use.';
+
+  @override
+  String get channelLoad_helpTick =>
+      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
 
   @override
   String get channelLoad_helpLimit =>

@@ -22,7 +22,8 @@ import 'package:meshtrax/widgets/path_trace_inline.dart';
 // Owner, 2026-11-29: "In Pathfinder, when a repeater is chosen, can we add
 // a trace route button for it. Then we use our own information to create
 // the route." Out on Pathfinder's best route to the repeater, back on its
-// best route back; with no route, a path typed by hand.
+// best route back; with no route, the way picked by hand on the map
+// (owner, 2026-11-30: the old box for a typed path was "clunky").
 class _Connector extends MeshCoreConnector {
   _Connector(this.list);
   final List<Contact> list;
@@ -146,7 +147,7 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('no contact record'), findsOneWidget,
         reason: 'known only as a hop, and traced all the same');
-    expect(find.text('Trace a path I type'), findsNothing);
+    expect(find.text('Pick the way on the map'), findsNothing);
     await stop(tester);
   });
 
@@ -250,6 +251,65 @@ void main() {
     await stop(tester);
   });
 
+  // 2026-11-29 on a phone: Pathfinder's way to Madonna went through BEEF,
+  // and the answer named the other repeater coded BEEF. Pathfinder heard
+  // Toro advertise with it.
+  testWidgets('a repeater on the way is named for the key Pathfinder heard '
+      'with its code', (tester) async {
+    Contact beef(String name, int fill) => Contact(
+      publicKey: Uint8List.fromList([0xBE, 0xEF, ...List.filled(30, fill)]),
+      name: name,
+      type: advTypeRepeater,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 10, 14),
+    );
+    final meadows = beef('MEADOWS', 0x01);
+    final toro = beef('TORO', 0x02);
+    final way = [0xA2, 0x77, 0xBE, 0xEF, 0xCA, 0xFE];
+    await pump(
+      tester,
+      'CAFE',
+      more: [meadows, toro],
+      learn: (graph) {
+        graph.ingestNode('BEEF', name: 'TORO', pubkey: toro.publicKeyHex);
+        graph.ingestNode('CAFE', name: 'FAR PEAK');
+        graph.reportSendResult(Uint8List.fromList(way), true);
+      },
+    );
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Trace'));
+    await tester.pump();
+    final frame = connector.sent.single;
+    final path = frame.sublist(10);
+    expect(path.sublist(0, 6), way);
+    connector.frames.add(
+      Uint8List.fromList([
+        pushCodeTraceData,
+        0,
+        path.length,
+        1,
+        ...frame.sublist(1, 5),
+        0,
+        0,
+        0,
+        0,
+        ...path,
+        ...List.filled(path.length ~/ 2 + 1, 24),
+      ]),
+    );
+    await tester.pump();
+    expect(find.textContaining('Reached'), findsOneWidget);
+    Finder inAnswer(String text) => find.descendant(
+      of: find.byType(PathTraceInline),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(inAnswer('TORO'), findsWidgets);
+    expect(inAnswer('MEADOWS'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await stop(tester);
+  });
+
   testWidgets('a repeater that is a contact gets the button too', (
     tester,
   ) async {
@@ -258,16 +318,14 @@ void main() {
     await stop(tester);
   });
 
-  testWidgets('no route to it: a path typed by hand, starting with its code',
+  testWidgets('no route to it: the way is picked by hand on the map',
       (tester) async {
     await pump(tester, 'C0DE');
     expect(find.widgetWithText(OutlinedButton, 'Trace'), findsNothing);
     expect(find.textContaining('Pathfinder has no route to C0DE'),
         findsOneWidget);
-    await tester.tap(find.text('Trace a path I type'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextField, 'C0DE'), findsOneWidget,
-        reason: 'the box for a path, with the repeater in it');
+    expect(find.widgetWithText(OutlinedButton, 'Pick the way on the map'),
+        findsOneWidget);
     await stop(tester);
   });
 
@@ -285,7 +343,7 @@ void main() {
       (tester) async {
     await pump(tester, '3F77');
     expect(find.widgetWithText(OutlinedButton, 'Trace'), findsNothing);
-    expect(find.text('Trace a path I type'), findsNothing);
+    expect(find.text('Pick the way on the map'), findsNothing);
     await stop(tester);
   });
 }

@@ -10,6 +10,8 @@ CREATE TABLE meta (
 );
 
 -- Each street once, so a million addresses don't repeat their street.
+-- It may also have an `area TEXT` column, the county or country most of
+-- its addresses are in (README.md, "area").
 -- norm is the street name normalized with the address rules.
 CREATE TABLE street (
   id INTEGER NOT NULL PRIMARY KEY,

@@ -11,16 +11,22 @@
 //   change to that layout takes a new field number.
 // - A packet is never encoded again by anyone who passes it on.
 //
-// MeshTrax's data types, the one list of them (the block 0x0170 to 0x017F,
-// meshcore-dev/MeshCore#3925):
-//   0x0170  photos as MeshTrax 1.12.0 sent them; retired
-//   0x0171  TRAX            TraxReportGrowth, TraxAskGrowth below
-//   0x0172  photos          docs/technical/photos.md, PhotoExtras below
-//   0x0173  requests        docs/technical/channel-requests.md
-//   0x0174  kept for replies to requests; not built
-//   0x0175  direct message  DirectMessage below
-//   0x0176  its answer      DirectAck below
-//   0x0177 to 0x017F  free
+// MeshTrax's one MeshCore data type is 0x0170 (meshcore-dev/MeshCore#3925,
+// lib/src/data_type.dart). Every packet starts with the same 4 bytes: byte 0
+// says what it is, the kind in the low 4 bits and that kind's version in the
+// high 4; bytes 1 and 2 are the first 2 bytes of the sender's key; byte 3's
+// high 4 bits are the kind's own, its low 4 bits always 0, so MeshTrax
+// 1.12.0 (whose photos went as 0x0170 with those bits set) and today's
+// ignore each other's packets. The one list of kinds:
+//   1  TRAX report   TraxReportGrowth below
+//   2  TRAX ask      TraxAskGrowth below
+//   3  photo packet  docs/technical/photos.md, PhotoExtras below
+//   4  request       docs/technical/channel-requests.md
+//   5 to 15  free; 0 is never sent
+// A direct message and its answer are not channel packets: they go sealed
+// with the two radios' shared secret (lib/helpers/meshtrax_packet.dart),
+// where only MeshTrax opens them, under the app's own numbers 0x0175 and
+// 0x0176.
 syntax = "proto3";
 
 package meshtrax;
@@ -118,22 +124,22 @@ message DirectAck {
   uint32 route_hops = 12;
 }
 
-// TRAX: data type 0x0171, on a trip's private channel, what a member's
-// MeshTrax sends in TRAX mode (docs/technical/trax-mode.md). Every packet
-// from version 2 on starts with the same 9 bytes: byte 0 is the version << 4
-// | the kind, bytes 1 to 4 the first 4 bytes of the sender's key, bytes 5 to
-// 8 when it was sent, in seconds since 1970. Of a later version, a reader
-// reads only these, to say whose location it can't show. This is version
-// 2. Each kind's fixed bytes follow, then its message below; a
-// message that doesn't parse drops the packet. Every number is
-// little-endian.
+// TRAX: kinds 1 and 2 of 0x0170, on a trip's private channel, what a
+// member's MeshTrax sends in TRAX mode (docs/technical/trax-mode.md). Every
+// packet, of every version, starts with the same 10 bytes: byte 0 is the
+// version << 4 | the kind, bytes 1, 2, 4 and 5 the first 4 bytes of the
+// sender's key, byte 3 the kind's flags << 4, bytes 6 to 9 when it was sent,
+// in seconds since 1970. Of a later version, a reader reads only these, to
+// say whose location it can't show. This is version 0. Each kind's fixed
+// bytes follow, then its message below; a message that doesn't parse drops
+// the packet. Every number is little-endian.
 
-// After a REPORT's (kind 1) fixed bytes 9 to 22: flags (bit 0 moving, bit 1
-// still, bit 2 may be an old position; bits 3 to 7 spare), latitude and
-// longitude in 2^24ths of their range (u24 each, from -90 and -180), seq,
-// heading in 256ths of a turn, speed in 0.5 m/s while moving or minutes
-// still, altitude in metres (i16, -32768 not known), the radio's battery in
-// % (255 not known), the icon.
+// After a REPORT's (kind 1) fixed bytes 10 to 22, its header's flags being
+// bit 0 moving, bit 1 still, bit 2 may be an old position, bit 3 spare:
+// latitude and longitude in 2^24ths of their range (u24 each, from -90 and
+// -180), seq, heading in 256ths of a turn, speed in 0.5 m/s while moving or
+// minutes still, altitude in metres (i16, -32768 not known), the radio's
+// battery in % (255 not known), the icon.
 message TraxReportGrowth {
   // The sender's radio name: UTF-8, at most 20 bytes, cut at a character.
   // In the first report, then every 30 minutes.
@@ -153,13 +159,13 @@ message TraxReportGrowth {
   bytes track = 3;
 }
 
-// After an ASK's (kind 2) fixed bytes from 9: flags (all 8 spare), the first
-// 4 bytes of the key of the member asked, the number of their track's pieces
-// the asker holds, then each one's minute (its low 16 bits, u16). Nothing in
-// it yet.
+// After an ASK's (kind 2) fixed bytes from 10, its header's 4 flags spare:
+// the first 4 bytes of the key of the member asked, the number of their
+// track's pieces the asker holds, then each one's minute (its low 16 bits,
+// u16). Nothing in it yet.
 message TraxAskGrowth {}
 
-// What a photo carries besides its picture: data type 0x0172. Packet 0's
+// What a photo carries besides its picture: kind 3 of 0x0170. Packet 0's
 // body opens with the photo byte; when its extras bit is set, this message
 // follows, its length first as a varint, then the picture's bitstream. Every
 // other packet of a photo, and its repair packet, is picture under its own

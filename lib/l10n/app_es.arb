@@ -994,25 +994,9 @@
   "login_failedMessage": "Inicio fallido. La contraseña es incorrecta o el repetidor no está disponible.",
   "common_reload": "Recargar",
   "common_clear": "Borrar",
-  "path_enterCustomPath": "Introducir Ruta Personalizada",
-  "path_currentPathLabel": "Ruta actual",
   "path_hexPrefixInstructions": "Introduzca los prefijos hexadecimales de 2 caracteres para cada salto, separados por comas.",
   "path_hexPrefixExample": "Ejemplo: A1,F2,3C (cada nodo utiliza el primer byte de su clave pública).",
-  "path_labelHexPrefixes": "Prefijos hexadecimales",
   "path_helperMaxHops": "Máximo 64 saltos. Cada prefijo tiene 2 caracteres hexadecimales (1 byte).",
-  "path_selectFromContacts": "O seleccionar de contactos:",
-  "path_noRepeatersFound": "No se encontraron repetidores ni servidores de sala.",
-  "path_customPathsRequire": "Las rutas personalizadas requieren saltos intermedios que pueden transmitir mensajes.",
-  "path_invalidHexPrefixes": "Prefijos hexadecimales inválidos: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "La ruta es demasiado larga. Se permiten un máximo de 64 saltos.",
-  "path_setPath": "Establecer Ruta",
   "repeater_management": "Gestión de Repetidores",
   "repeater_managementTools": "Herramientas de Gestión",
   "repeater_status": "Estado",

@@ -7,6 +7,7 @@ import 'package:trax_sim/ble.dart';
 import 'package:trax_sim/companion.dart';
 import 'package:trax_sim/movers.dart';
 import 'package:trax_sim/sim_person.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 const usage = '''
@@ -380,9 +381,7 @@ Future<void> _report(
         final m = await radio.nextMessage();
         if (m == null) break;
         final d = parseChannelData(m);
-        if (d == null ||
-            d.channel != index ||
-            d.dataType != traxshareDataType) {
+        if (d == null || d.channel != index || d.dataType != meshTraxDataType) {
           otherMessages++;
           continue;
         }
@@ -438,7 +437,7 @@ Future<void> _report(
       if (report == null) continue;
       final line = _describe(p, report, now, origin);
       radio
-          .sendChannelData(index, traxshareDataType, report.encode())
+          .sendChannelData(index, meshTraxDataType, report.encode())
           .then(
             (ok) => stdout.writeln('$line  ${ok ? 'sent' : 'REFUSED'}'),
             onError: (Object e) => stdout.writeln('$line  FAILED: $e'),

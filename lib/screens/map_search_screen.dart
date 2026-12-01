@@ -97,9 +97,18 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
         }
       }
     }
+    // One place in two files ranks the same in each. The copy that can name
+    // its area wins: an old county's file can't once the picker has dropped
+    // the county.
+    bool named((SearchResult, PoiRegion) e) =>
+        (e.$1.area ?? widget.areaOf?.call(e.$2)) != null;
     final seen = <String>{};
     found
-      ..sort((a, b) => b.$1.score.compareTo(a.$1.score))
+      ..sort((a, b) {
+        final byScore = b.$1.score.compareTo(a.$1.score);
+        if (byScore != 0) return byScore;
+        return (named(b) ? 1 : 0) - (named(a) ? 1 : 0);
+      })
       ..retainWhere((e) => seen.add(e.$1.key));
     if (mounted && generation == _generation) {
       setState(() => _results = found.take(30).toList());
@@ -221,11 +230,12 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
     );
   }
 
-  /// Where [r] is: its town and state ("Ouray, Colorado"), with an
-  /// address's ZIP or postcode after them. An area named as its town
-  /// ("Bristol") is said once.
+  /// Where [r] is: its town and state or county ("Ouray, Colorado",
+  /// "Winchester, Hampshire"), with an address's ZIP or postcode after
+  /// them. The area is the row's own where its file has one, else the
+  /// file's. An area named as its town ("Bristol") is said once.
   String? _where(SearchResult r, PoiRegion region) {
-    final area = widget.areaOf?.call(region);
+    final area = r.area ?? widget.areaOf?.call(region);
     final place = [?r.town, if (area != r.town) ?area].join(', ');
     final where = [if (place.isNotEmpty) place, ?r.postcode].join(' ');
     return where.isEmpty ? null : where;

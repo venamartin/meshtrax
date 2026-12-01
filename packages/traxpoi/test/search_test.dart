@@ -90,8 +90,8 @@ File buildPoints(Directory dir, String name) {
   return file;
 }
 
-File buildAddresses(Directory dir) {
-  final file = File('${dir.path}/addresses.sqlite');
+File buildAddresses(Directory dir, [String name = 'addresses.sqlite']) {
+  final file = File('${dir.path}/$name');
   final db = sqlite3.open(file.path);
   db.execute(File('lib/src/db/addresses_schema.drift').readAsStringSync());
   for (final (id, name, city, zip) in [
@@ -373,6 +373,63 @@ void main() {
     addTearDown(other.close);
     final r = await searchRegions([region, other], 'Camp Bird Mine');
     expect(r.where((x) => x.name == 'Camp Bird Mine'), hasLength(1));
+  });
+
+  test('one address in two regions appears once', () async {
+    final file = buildAddresses(dir, 'other-addresses.sqlite');
+    final db = sqlite3.open(file.path);
+    db.execute('UPDATE address SET id = id + 100');
+    db.close();
+    final other = PoiRegion.open(addresses: file);
+    addTearDown(other.close);
+    final r = await searchRegions([region, other], '612 Main St Ouray');
+    expect(r.where((x) => x.name == '612 Main Street'), hasLength(2));
+    expect(
+      r.where((x) => x.name == '612 Main Street').map((x) => x.town),
+      unorderedEquals(['Ouray', 'Telluride']),
+    );
+  });
+
+  // Owner, 2026-11-29: England's files cover regions now, and a row still
+  // names its county ("Winchester, Hampshire"), from its own `area`.
+  test("a row's county is its file's area, in files that have one", () async {
+    final built = Directory('${dir.path}/area')..createSync();
+    final points = buildPoints(built, 'points.sqlite');
+    final addresses = buildAddresses(built);
+    for (final (file, statements) in [
+      (
+        points,
+        [
+          'ALTER TABLE place ADD COLUMN area TEXT',
+          'ALTER TABLE feature ADD COLUMN area TEXT',
+          "UPDATE place SET area = 'Hampshire' WHERE id = 1",
+          "UPDATE feature SET area = 'Wiltshire' WHERE id = 1",
+        ],
+      ),
+      (
+        addresses,
+        [
+          'ALTER TABLE street ADD COLUMN area TEXT',
+          "UPDATE street SET area = 'Greater London' WHERE id = 8",
+        ],
+      ),
+    ]) {
+      final db = sqlite3.open(file.path);
+      statements.forEach(db.execute);
+      db.close();
+    }
+    final counties = PoiRegion.open(points: points, addresses: addresses);
+    addTearDown(counties.close);
+    Future<String?> areaOf(PoiRegion r, String query) async =>
+        (await searchRegions([r], query)).first.area;
+
+    expect(await areaOf(counties, 'Camp Bird Mine'), 'Hampshire');
+    expect(await areaOf(counties, 'Ouray'), 'Wiltshire', reason: 'a town');
+    expect(await areaOf(counties, '137 High Road'), 'Greater London');
+    expect(await areaOf(counties, 'Mount Sneffels'), isNull, reason: 'NULL');
+    // A file built before the column.
+    expect(await areaOf(region, 'Camp Bird Mine'), isNull);
+    expect(await areaOf(region, '137 High Road'), isNull);
   });
 
   group('kinds', () {

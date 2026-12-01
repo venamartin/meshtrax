@@ -4,8 +4,9 @@ import '../connector/meshcore_protocol.dart';
 import 'passing_copy.dart';
 import 'path_helper.dart';
 
-/// MeshTrax's own DM and its ACK, in MeshTrax's block of data types
-/// (0x0170 to 0x017F, docs/technical/photos.md).
+/// MeshTrax's own DM and its ACK: the app's own numbers inside a sealed
+/// [MeshTraxPacket], which only MeshTrax opens, so not MeshCore data types
+/// (traxproto's meshtrax.proto).
 const int dataTypeMeshTraxDm = 0x0175;
 const int dataTypeMeshTraxAck = 0x0176;
 

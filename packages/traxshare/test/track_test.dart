@@ -361,10 +361,11 @@ void main() {
         have: const [0x12345, 0x10001],
       );
       expect(ask.encode(), [
-        0x22, // version 2, kind 2
-        9, 8, 7, 6, // asker
+        0x02, // version 0, kind 2
+        9, 8, // asker, first 2 bytes
+        0, // flags << 4
+        7, 6, // asker, next 2 bytes
         0x2D, 0xE3, 0x01, 0x6B, // sent at
-        0, // flags
         1, 2, 3, 4, // the member asked
         2, // pieces held
         0x45, 0x23, 0x01, 0x00, // their minutes, low 16 bits
@@ -379,7 +380,7 @@ void main() {
         have: [_now - 5],
       ).encode();
       final later = Uint8List.fromList([...bytes, 0x78, 0x2A, 0xA2, 0x01, 0])
-        ..[9] = 0xFF;
+        ..[3] = 0xF0;
       final back = TraxAsk.decode(later)!;
       expect(back.target, [1, 2, 3, 4]);
       expect(back.have, [_now - 5]);
@@ -404,7 +405,7 @@ void main() {
         isNull,
         reason: 'a tail that doesn\'t parse',
       );
-      final v1 = Uint8List.fromList(bytes)..[0] = 0x13;
+      final v1 = Uint8List.fromList(bytes)..[0] = 0x12;
       expect(TraxAsk.decode(v1), isNull, reason: 'version 1');
     });
   });
