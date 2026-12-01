@@ -3053,42 +3053,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get common_clear => '清除';
 
   @override
-  String get path_enterCustomPath => '输入自定义路径';
-
-  @override
-  String get path_currentPathLabel => '当前路径';
-
-  @override
   String get path_hexPrefixInstructions => '请输入每个中继节点的2字符十六进制前缀，用逗号分隔。';
 
   @override
   String get path_hexPrefixExample => '例如：A1, F2, 3C（每个节点使用其公钥的第一字节）';
 
   @override
-  String get path_labelHexPrefixes => '路径（十六进制前缀）';
-
-  @override
   String get path_helperMaxHops => '最多 64 跳。每个前缀由 2 个十六进制字符（1 字节）组成。';
-
-  @override
-  String get path_selectFromContacts => '或从联系人列表中选择：';
-
-  @override
-  String get path_noRepeatersFound => '未找到任何转发节点或房间服务器。';
-
-  @override
-  String get path_customPathsRequire => '自定义路径需要中间节点转发消息。';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return '无效的十六进制前缀：$prefixes';
-  }
-
-  @override
-  String get path_tooLong => '路径过长，最多允许 64 跳。';
-
-  @override
-  String get path_setPath => '设置路径';
 
   @override
   String get repeater_management => '转发节点管理';
@@ -4319,18 +4290,28 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_addByCodeOrName => 'Add by code or name';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
 
   @override
-  String pathTrace_codeLength(int chars) {
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
     return 'Each code is $chars characters.';
   }
 
   @override
-  String get pathTrace_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
 
   @override
-  String pathTrace_codeUnknown(String code) {
+  String repeaterBox_codeUnknown(String code) {
     return 'No contact has $code. + adds it all the same.';
   }
 

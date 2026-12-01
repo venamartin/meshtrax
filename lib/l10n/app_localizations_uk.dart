@@ -3242,12 +3242,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get common_clear => 'Очистити';
 
   @override
-  String get path_enterCustomPath => 'Ввести власний шлях';
-
-  @override
-  String get path_currentPathLabel => 'Поточний шлях';
-
-  @override
   String get path_hexPrefixInstructions =>
       'Введіть 2-символьні hex-префікси для кожного стрибка, розділені комами.';
 
@@ -3256,33 +3250,8 @@ class AppLocalizationsUk extends AppLocalizations {
       'Приклад: A1,F2,3C (кожен вузол використовує перший байт свого відкритого ключа).';
 
   @override
-  String get path_labelHexPrefixes => 'Hex-префікси';
-
-  @override
   String get path_helperMaxHops =>
       'Макс. 64 стрибки. Кожен префікс - 2 шістнадцяткові символи (1 байт)';
-
-  @override
-  String get path_selectFromContacts => 'Вибрати з контактів:';
-
-  @override
-  String get path_noRepeatersFound =>
-      'Ретрансляторів або серверів кімнат не знайдено.';
-
-  @override
-  String get path_customPathsRequire =>
-      'Власні шляхи вимагають проміжних вузлів, які можуть передавати повідомлення.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return 'Некоректні hex-префікси: $prefixes';
-  }
-
-  @override
-  String get path_tooLong => 'Шлях занадто довгий. Максимум 64 стрибки.';
-
-  @override
-  String get path_setPath => 'Встановити шлях';
 
   @override
   String get repeater_management => 'Керування ретранслятором';
@@ -4631,18 +4600,28 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_addByCodeOrName => 'Add by code or name';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
 
   @override
-  String pathTrace_codeLength(int chars) {
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
     return 'Each code is $chars characters.';
   }
 
   @override
-  String get pathTrace_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
 
   @override
-  String pathTrace_codeUnknown(String code) {
+  String repeaterBox_codeUnknown(String code) {
     return 'No contact has $code. + adds it all the same.';
   }
 

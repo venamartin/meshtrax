@@ -3222,12 +3222,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get common_clear => 'Egyértelmű';
 
   @override
-  String get path_enterCustomPath => 'Adja meg a saját elérési útvonalat';
-
-  @override
-  String get path_currentPathLabel => 'Jelenlegi útvonal';
-
-  @override
   String get path_hexPrefixInstructions =>
       'Adja meg a 2 karakteres hexadecimális előtagokat minden lépéshez, tagolva kommával.';
 
@@ -3236,35 +3230,8 @@ class AppLocalizationsHu extends AppLocalizations {
       'Példa: A1, F2, 3C (minden csomó az első részét használja a nyilvános kulcsából)';
 
   @override
-  String get path_labelHexPrefixes => 'Út (hex-prefixek)';
-
-  @override
   String get path_helperMaxHops =>
       'A maximális hossz 64 karakter. Minden előző rész 2 hatos számjegyből áll (1 bájt).';
-
-  @override
-  String get path_selectFromContacts =>
-      'Válasszon a kontaktlista elembek közül:';
-
-  @override
-  String get path_noRepeatersFound =>
-      'Nincs megtalálva semmilyen ismétlődő vagy helyiség-szolgáltató szervert.';
-
-  @override
-  String get path_customPathsRequire =>
-      'Az egyedi útvonalaknak szükségük van átjáró pontokra, amelyek képesek üzeneteket továbbítani.';
-
-  @override
-  String path_invalidHexPrefixes(String prefixes) {
-    return 'Érvénytelen hexadecimális előtagok: $prefixes';
-  }
-
-  @override
-  String get path_tooLong =>
-      'Az út túl hosszú. A maximális engedélyezett lépések száma 64.';
-
-  @override
-  String get path_setPath => 'Útvonal meghatározása';
 
   @override
   String get repeater_management => 'Adatkapcsolás kezelése';
@@ -4607,18 +4574,28 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get pathTrace_addByCodeOrName => 'Add by code or name';
+  String customPath_to(String name) {
+    return 'To $name';
+  }
 
   @override
-  String pathTrace_codeLength(int chars) {
+  String customPath_full(int n) {
+    return 'A path holds at most $n repeaters.';
+  }
+
+  @override
+  String get repeaterBox_label => 'Add by code or name';
+
+  @override
+  String repeaterBox_codeLength(int chars) {
     return 'Each code is $chars characters.';
   }
 
   @override
-  String get pathTrace_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'No repeater has that name.';
 
   @override
-  String pathTrace_codeUnknown(String code) {
+  String repeaterBox_codeUnknown(String code) {
     return 'No contact has $code. + adds it all the same.';
   }
 

@@ -994,25 +994,9 @@
   "login_failedMessage": "Inloggning misslyckades. Antingen är lösenordet fel eller så går det inte att nå repeatern.",
   "common_reload": "Ladda om",
   "common_clear": "Rensa",
-  "path_enterCustomPath": "Ange anpassad sökväg",
-  "path_currentPathLabel": "Nuvarande sökväg",
   "path_hexPrefixInstructions": "Ange 2-tecknets hex-prefett för varje hopp, åtskilda med komma.",
   "path_hexPrefixExample": "Exempel: A1,F2,3C (varje nod använder det första bytet av sitt publika nyckel)",
-  "path_labelHexPrefixes": "Hexprefixer",
   "path_helperMaxHops": "Max 64 hopp. Varje prefix är 2 hex-tecken (1 byte)",
-  "path_selectFromContacts": "Välj istället från kontakter:",
-  "path_noRepeatersFound": "Inga återuppspelare eller rumsservrar hittades.",
-  "path_customPathsRequire": "Anpassade sökvägar kräver mellansteg som kan vidarebefordra meddelanden.",
-  "path_invalidHexPrefixes": "Ogiltiga hex-prefikser: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Sökvägen är för lång. Max 64 hopp tillåtna.",
-  "path_setPath": "Ange Sökväg",
   "repeater_management": "Återuppspelarens Hantering",
   "repeater_managementTools": "Administrationsverktyg",
   "repeater_status": "Status",

@@ -8,6 +8,7 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/widgets/custom_path_sheet.dart';
 import 'package:meshtrax/widgets/routing_dialog.dart';
 
 class _FakeMeshCoreConnector extends MeshCoreConnector {
@@ -123,43 +124,91 @@ Future<void> _openCustomPathDialog(WidgetTester tester) async {
 
   await tester.tap(find.text('Custom path'));
   await tester.pumpAndSettle();
-  expect(find.text('Enter Custom Path'), findsOneWidget);
+  expect(find.byType(CustomPathSheet), findsOneWidget);
+}
+
+/// Closes the custom path sheet by a tap outside it.
+Future<void> _tapOutside(WidgetTester tester) async {
+  await tester.tapAt(const Offset(20, 20));
+  await tester.pumpAndSettle();
+}
+
+/// Removes the path's [n]th repeater, from 0.
+Future<void> _remove(WidgetTester tester, int n) async {
+  await tester.tap(find.byTooltip('Remove').at(n));
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('custom path dialog: Set Path applies and closes', (
-    tester,
-  ) async {
+  // Owner, 2026-11-30: the old box for a typed path was "clunky"; a path
+  // is picked as the trace sheet picks one, repeater by repeater.
+  testWidgets('custom path sheet: the route so far, one row each; Save '
+      'applies and closes', (tester) async {
     final contact = _repeater();
     final connector = _FakeMeshCoreConnector(contact: contact);
     await tester.pumpWidget(_host(connector, contact));
 
     await _openCustomPathDialog(tester);
+    expect(find.text('To MADONNA'), findsOneWidget);
+    expect(find.byTooltip('Remove'), findsNWidgets(2));
+    expect(find.text('BEEF', findRichText: true), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'A277');
+    await _remove(tester, 1);
+    expect(find.text('BEEF', findRichText: true), findsNothing);
+
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Set Path'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Enter Custom Path'), findsNothing,
-        reason: 'Set Path must close the dialog');
+    expect(find.byType(CustomPathSheet), findsNothing,
+        reason: 'Save must close the sheet');
     expect(connector.setPathOverrideCalls, 1);
     expect(connector.lastPathBytes, [0xA2, 0x77]);
   });
 
-  testWidgets('custom path dialog: Cancel closes', (tester) async {
+  testWidgets('custom path sheet: a code typed is added after the others',
+      (tester) async {
     final contact = _repeater();
     final connector = _FakeMeshCoreConnector(contact: contact);
     await tester.pumpWidget(_host(connector, contact));
 
     await _openCustomPathDialog(tester);
-
-    await tester.tap(find.text('Cancel'));
+    await tester.enterText(find.byType(TextField), 'c0de');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    expect(find.text('3'), findsOneWidget);
 
-    expect(find.text('Enter Custom Path'), findsNothing,
-        reason: 'Cancel must close the dialog');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(connector.lastPathBytes, [0xA2, 0x77, 0xBE, 0xEF, 0xC0, 0xDE]);
+  });
+
+  testWidgets('custom path sheet: no repeaters is Direct', (tester) async {
+    final contact = _repeater();
+    final connector = _FakeMeshCoreConnector(contact: contact);
+    await tester.pumpWidget(_host(connector, contact));
+
+    await _openCustomPathDialog(tester);
+    await _remove(tester, 1);
+    await _remove(tester, 0);
+    expect(find.text('Direct — no repeaters'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(connector.lastPathLen, 0);
+    expect(connector.lastPathBytes, isEmpty);
+  });
+
+  testWidgets('custom path sheet: closed without Save, nothing changes',
+      (tester) async {
+    final contact = _repeater();
+    final connector = _FakeMeshCoreConnector(contact: contact);
+    await tester.pumpWidget(_host(connector, contact));
+
+    await _openCustomPathDialog(tester);
+    await _remove(tester, 0);
+    await _tapOutside(tester);
+
+    expect(find.byType(CustomPathSheet), findsNothing);
     expect(connector.setPathOverrideCalls, 0);
   });
 
@@ -176,11 +225,11 @@ void main() {
 
       await _openCustomPathDialog(tester);
 
-      await tester.enterText(find.byType(TextField), 'A277');
-      await tester.tap(find.text('Set Path'));
+      await _remove(tester, 1);
+      await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter Custom Path'), findsNothing);
+      expect(find.byType(CustomPathSheet), findsNothing);
       expect(connector.importCalls, 1,
           reason: 'repeater must be saved before the override can stick');
       expect(connector.setPathOverrideCalls, 1);
@@ -212,7 +261,7 @@ void main() {
   );
 
   testWidgets(
-    'custom path dialog survives connector rebuilds while open (connected)',
+    'custom path sheet survives connector rebuilds while open (connected)',
     (tester) async {
       final contact = _repeater();
       final connector = _FakeMeshCoreConnector(contact: contact, connected: true);
@@ -224,12 +273,11 @@ void main() {
       connector.notifyListeners();
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter Custom Path'), findsOneWidget,
-          reason: 'exactly one dialog instance expected');
+      expect(find.byType(CustomPathSheet), findsOneWidget,
+          reason: 'exactly one sheet expected');
 
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Enter Custom Path'), findsNothing);
+      await _tapOutside(tester);
+      expect(find.byType(CustomPathSheet), findsNothing);
     },
   );
 }

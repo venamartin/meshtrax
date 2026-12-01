@@ -995,25 +995,9 @@
   "login_failedMessage": "Вхід не вдався. Або пароль неправильний, або ретранслятор недосяжний.",
   "common_reload": "Перезавантажити",
   "common_clear": "Очистити",
-  "path_enterCustomPath": "Ввести власний шлях",
-  "path_currentPathLabel": "Поточний шлях",
   "path_hexPrefixInstructions": "Введіть 2-символьні hex-префікси для кожного стрибка, розділені комами.",
   "path_hexPrefixExample": "Приклад: A1,F2,3C (кожен вузол використовує перший байт свого відкритого ключа).",
-  "path_labelHexPrefixes": "Hex-префікси",
   "path_helperMaxHops": "Макс. 64 стрибки. Кожен префікс - 2 шістнадцяткові символи (1 байт)",
-  "path_selectFromContacts": "Вибрати з контактів:",
-  "path_noRepeatersFound": "Ретрансляторів або серверів кімнат не знайдено.",
-  "path_customPathsRequire": "Власні шляхи вимагають проміжних вузлів, які можуть передавати повідомлення.",
-  "path_invalidHexPrefixes": "Некоректні hex-префікси: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Шлях занадто довгий. Максимум 64 стрибки.",
-  "path_setPath": "Встановити шлях",
   "repeater_management": "Керування ретранслятором",
   "repeater_managementTools": "Інструменти керування",
   "repeater_status": "Статус",

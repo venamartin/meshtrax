@@ -994,25 +994,9 @@
   "login_failedMessage": "Inloggen mislukt. Het wachtwoord is onjuist of de repeater is niet bereikbaar.",
   "common_reload": "Opnieuw laden",
   "common_clear": "Schoonmaken",
-  "path_enterCustomPath": "Voer aangepaste pad in",
-  "path_currentPathLabel": "Huidige pad",
   "path_hexPrefixInstructions": "Voer 2-letter hex-voorgiffen voor elke hop in, gescheiden door komma's.",
   "path_hexPrefixExample": "Voorbeeld: A1,F2,3C (elke node gebruikt het eerste byte van zijn openbare sleutel)",
-  "path_labelHexPrefixes": "Pad (hex-voorkeursletters)",
   "path_helperMaxHops": "Maximaal 64 sprongen. Elke prefix is 2 hexadecimale tekens (1 byte)",
-  "path_selectFromContacts": "Of select contacten:",
-  "path_noRepeatersFound": "Geen repeaters of roomservers gevonden.",
-  "path_customPathsRequire": "Aangepaste paden vereisen tussentse overstappen die berichten kunnen doorgeven.",
-  "path_invalidHexPrefixes": "Ongeldige hex-voorkeursletters: {prefixes}",
-  "@path_invalidHexPrefixes": {
-    "placeholders": {
-      "prefixes": {
-        "type": "String"
-      }
-    }
-  },
-  "path_tooLong": "Pad is te lang. Maximaal 64 sprongen zijn toegestaan.",
-  "path_setPath": "Stel Pad in",
   "repeater_management": "Beheer Repeaters",
   "repeater_managementTools": "Beheerfuncties",
   "repeater_status": "Status",
