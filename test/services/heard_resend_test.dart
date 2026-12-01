@@ -50,9 +50,11 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'heard_check_enabled': enabled,
       'heard_check_server': 'https://corescope.stonekitty.net',
+      // Kept per mesh: the radio's 910.525 MHz, 62.5 kHz, SF7, CR5.
       'heard_check_last_ear': jsonEncode({
         for (final MapEntry(:key, :value) in lastEar.entries)
-          pubKeyToHex(key): now.subtract(value).millisecondsSinceEpoch,
+          '${pubKeyToHex(key)}@m910525_62500_7_5':
+              now.subtract(value).millisecondsSinceEpoch,
       }),
     });
     PrefsManager.reset();
