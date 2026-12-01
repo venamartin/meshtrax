@@ -10,9 +10,88 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  // The window's last unmaximized size and position, saved on quit.
+  gint x, y, width, height;
+  gboolean maximized;
+  gboolean have_geometry;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+static gchar* window_state_path() {
+  return g_build_filename(g_get_user_data_dir(), APPLICATION_ID,
+                          "window_state.ini", nullptr);
+}
+
+static gboolean on_some_monitor(GdkDisplay* display, gint x, gint y, gint width) {
+  // The middle of the title bar has to be on a monitor, so the window can be
+  // grabbed and moved.
+  gint px = x + width / 2, py = y + 20;
+  for (gint i = 0; i < gdk_display_get_n_monitors(display); i++) {
+    GdkRectangle r;
+    gdk_monitor_get_geometry(gdk_display_get_monitor(display, i), &r);
+    if (px >= r.x && px < r.x + r.width && py >= r.y && py < r.y + r.height) {
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
+
+static void restore_window_state(GtkWindow* window) {
+  g_autofree gchar* path = window_state_path();
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  if (!g_key_file_load_from_file(file, path, G_KEY_FILE_NONE, nullptr)) return;
+
+  g_autoptr(GError) error = nullptr;
+  gint width = g_key_file_get_integer(file, "window", "width", &error);
+  gint height = error ? 0 : g_key_file_get_integer(file, "window", "height", &error);
+  if (error || width < 200 || height < 200) return;
+  gtk_window_set_default_size(window, width, height);
+
+  gint x = g_key_file_get_integer(file, "window", "x", &error);
+  gint y = error ? 0 : g_key_file_get_integer(file, "window", "y", &error);
+  if (!error && on_some_monitor(gtk_widget_get_display(GTK_WIDGET(window)), x, y, width)) {
+    gtk_window_move(window, x, y);
+  }
+
+  if (g_key_file_get_boolean(file, "window", "maximized", nullptr)) {
+    gtk_window_maximize(window);
+  }
+}
+
+static void save_window_state(MyApplication* self) {
+  if (!self->have_geometry) return;
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  g_key_file_set_integer(file, "window", "x", self->x);
+  g_key_file_set_integer(file, "window", "y", self->y);
+  g_key_file_set_integer(file, "window", "width", self->width);
+  g_key_file_set_integer(file, "window", "height", self->height);
+  g_key_file_set_boolean(file, "window", "maximized", self->maximized);
+
+  g_autofree gchar* path = window_state_path();
+  g_autofree gchar* dir = g_path_get_dirname(path);
+  g_mkdir_with_parents(dir, 0700);
+  g_autoptr(GError) error = nullptr;
+  if (!g_key_file_save_to_file(file, path, &error)) {
+    g_warning("Could not save the window state: %s", error->message);
+  }
+}
+
+static gboolean window_configure_cb(GtkWindow* window, GdkEvent* event,
+                                    MyApplication* self) {
+  if (!gtk_window_is_maximized(window)) {
+    gtk_window_get_position(window, &self->x, &self->y);
+    gtk_window_get_size(window, &self->width, &self->height);
+    self->have_geometry = TRUE;
+  }
+  return FALSE;
+}
+
+static gboolean window_state_cb(GtkWindow* window, GdkEventWindowState* event,
+                                MyApplication* self) {
+  self->maximized = (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
+  return FALSE;
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView *view)
@@ -54,6 +133,9 @@ static void my_application_activate(GApplication* application) {
   }
 
   gtk_window_set_default_size(window, 1280, 720);
+  restore_window_state(window);
+  g_signal_connect(window, "configure-event", G_CALLBACK(window_configure_cb), self);
+  g_signal_connect(window, "window-state-event", G_CALLBACK(window_state_cb), self);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
@@ -118,10 +200,7 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  //MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
-
+  save_window_state(MY_APPLICATION(application));
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 

@@ -3695,6 +3695,7 @@
   "chats_nothingUnread": "No unread messages",
   "chats_draft": "Draft",
   "chats_traxLabel": "TRAX",
+  "chats_muted": "Muted",
   "@chats_traxLabel": {
     "description": "After the trip channel's name in Chats while TRAX mode is on: the active TRAX channel."
   },

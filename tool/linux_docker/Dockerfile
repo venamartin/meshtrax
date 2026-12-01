@@ -7,7 +7,10 @@
 # host's architecture decides the bundle: x86-64 gives x64, arm64 gives arm64.
 FROM ubuntu:22.04
 
-ARG FLUTTER_VERSION=3.50.0
+# 3.50.1 or newer: 3.50.0 draws the app shifted into a corner of the window
+# on drivers without glBlitFramebuffer, as seen under XWayland on Ubuntu 26.04
+# (flutter/flutter#195885).
+ARG FLUTTER_VERSION=3.50.1
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

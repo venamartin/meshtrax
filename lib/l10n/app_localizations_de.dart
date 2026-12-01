@@ -7664,6 +7664,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
+  String get chats_muted => 'Muted';
+
+  @override
   String get contact_teleBlockedTitle => 'Von Ihrem Funkgerät gesperrt';
 
   @override

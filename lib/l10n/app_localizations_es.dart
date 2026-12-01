@@ -7645,6 +7645,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
+  String get chats_muted => 'Muted';
+
+  @override
   String get contact_teleBlockedTitle => 'Bloqueado por tu radio';
 
   @override

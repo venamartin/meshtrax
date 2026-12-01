@@ -7312,6 +7312,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
+  String get chats_muted => 'Muted';
+
+  @override
   String get contact_teleBlockedTitle => '無線機の設定でブロックされています';
 
   @override
