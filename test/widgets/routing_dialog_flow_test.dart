@@ -139,6 +139,11 @@ Future<void> _remove(WidgetTester tester, int n) async {
   await tester.pumpAndSettle();
 }
 
+/// The routing choice the popup shows as chosen.
+RoutingMode? _chosen(WidgetTester tester) => tester
+    .widget<RadioGroup<RoutingMode>>(find.byType(RadioGroup<RoutingMode>))
+    .groupValue;
+
 void main() {
   // Owner, 2026-11-30: the old box for a typed path was "clunky"; a path
   // is picked as the trace sheet picks one, repeater by repeater.
@@ -278,6 +283,69 @@ void main() {
 
       await _tapOutside(tester);
       expect(find.byType(CustomPathSheet), findsNothing);
+    },
+  );
+
+  // Owner, 2026-12-01: Direct was hard to set, every repeater removed or
+  // typed; it is one tap in the Routing popup, like Always flood.
+  testWidgets('Direct is one tap: no repeaters, and it shows as chosen', (
+    tester,
+  ) async {
+    final contact = _repeater();
+    final connector = _FakeMeshCoreConnector(contact: contact);
+    await tester.pumpWidget(_host(connector, contact));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(_chosen(tester), RoutingMode.auto);
+
+    await tester.tap(find.text('Direct'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CustomPathSheet), findsNothing);
+    expect(connector.setPathOverrideCalls, 1);
+    expect(connector.lastPathLen, 0);
+    expect(connector.lastPathBytes, isEmpty);
+    expect(_chosen(tester), RoutingMode.direct);
+    expect(find.text('Choose the repeaters yourself'), findsOneWidget);
+  });
+
+  testWidgets('a saved Direct path shows as Direct, not as a custom path', (
+    tester,
+  ) async {
+    final contact = _repeater().copyWith(
+      pathOverride: 0,
+      pathOverrideBytes: Uint8List(0),
+    );
+    final connector = _FakeMeshCoreConnector(contact: contact);
+    await tester.pumpWidget(_host(connector, contact));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(_chosen(tester), RoutingMode.direct);
+    expect(find.byTooltip('Custom path'), findsNothing);
+  });
+
+  testWidgets(
+    'unsaved discovered repeater: Direct imports it first, then applies',
+    (tester) async {
+      final contact = _repeater();
+      final connector = _FakeMeshCoreConnector(
+        contact: contact,
+        connected: true,
+        saved: false,
+      );
+      await tester.pumpWidget(_host(connector, contact));
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Direct'));
+      await tester.pumpAndSettle();
+
+      expect(connector.importCalls, 1);
+      expect(connector.setPathOverrideCalls, 1);
+      expect(connector.lastPathLen, 0);
     },
   );
 }
