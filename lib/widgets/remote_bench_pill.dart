@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'quick_switch_bar.dart';
 
 /// Marks a developer's build with the remote bench built in
 /// (DevRemoteService): such a build must never reach anyone else, and this
@@ -32,8 +33,10 @@ class RemoteBenchPill extends StatelessWidget {
   }
 }
 
-/// [child] with the [RemoteBenchPill] in its bottom-left corner, above
-/// Android's navigation bar. Taps go through the pill to what is under it.
+/// [child] with the [RemoteBenchPill] near its bottom-left corner, above
+/// Android's navigation bar and the height of the app's bottom navigation
+/// bar, whose labels it covered (owner, 2026-12-01: raised). Taps go
+/// through the pill to what is under it.
 class RemoteBenchCorner extends StatelessWidget {
   const RemoteBenchCorner({super.key, required this.child});
 
@@ -46,7 +49,9 @@ class RemoteBenchCorner extends StatelessWidget {
         child,
         Positioned(
           left: 8,
-          bottom: MediaQuery.paddingOf(context).bottom + 4,
+          bottom: MediaQuery.paddingOf(context).bottom +
+              QuickSwitchBar.height +
+              4,
           // Over every route, so above any Material: give it the theme's text.
           child: const IgnorePointer(
             child: Material(
