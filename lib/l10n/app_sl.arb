@@ -3095,7 +3095,7 @@
   "channelRegion_nearbyHelp": "Slišijo ga samo radii v dosegu. Pošlje se enkrat, brez ponovitev.",
   "nearbyRegions_withPlain": "Regije: {names} in sporočila brez regije",
   "nearbyRegions_only": "Regije: samo {names}, ne sporočila brez regije",
-  "nearbyRegions_noneButPlain": "Brez regij; ponavlja sporočila brez regije",
+  "nearbyRegions_noneButPlain": "Brez regij",
   "nearbyRegions_nothing": "Ne ponavlja ničesar: ne regij ne sporočil brez regije",
   "channelRegion_carriers": "{count, plural, =1{1 repetitor v bližini} two{{count} repetitorja v bližini} few{{count} repetitorji v bližini} other{{count} repetitorjev v bližini}}",
   "channelRegion_noCarrier": "Noben repetitor v bližini je ne nosi",

@@ -3123,7 +3123,7 @@
   "channelRegion_nearbyHelp": "Nur Funkgeräte in Reichweite hören es. Einmal gesendet, ohne Wiederholungen.",
   "nearbyRegions_withPlain": "Regionen: {names} und Nachrichten ohne Region",
   "nearbyRegions_only": "Regionen: nur {names}, keine Nachrichten ohne Region",
-  "nearbyRegions_noneButPlain": "Keine Regionen; wiederholt Nachrichten ohne Region",
+  "nearbyRegions_noneButPlain": "Keine Regionen",
   "nearbyRegions_nothing": "Wiederholt nichts: keine Regionen und keine Nachrichten ohne Region",
   "channelRegion_carriers": "{count, plural, =1{1 Repeater in der Nähe} other{{count} Repeater in der Nähe}}",
   "channelRegion_noCarrier": "Kein Repeater in der Nähe trägt sie",

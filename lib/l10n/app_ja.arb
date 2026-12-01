@@ -3133,7 +3133,7 @@
   "channelRegion_nearbyHelp": "届く範囲の無線機だけが受け取ります。1回だけ送信し、再試行しません。",
   "nearbyRegions_withPlain": "リージョン: {names}、リージョンなしのメッセージも",
   "nearbyRegions_only": "リージョン: {names} のみ、リージョンなしのメッセージは中継しない",
-  "nearbyRegions_noneButPlain": "リージョンなし。リージョンなしのメッセージを中継",
+  "nearbyRegions_noneButPlain": "リージョンなし",
   "nearbyRegions_nothing": "何も中継しない: リージョンも、リージョンなしのメッセージも",
   "channelRegion_carriers": "{count, plural, other{近くのリピーター {count} 台}}",
   "channelRegion_noCarrier": "これを中継する近くのリピーターはありません",

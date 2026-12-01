@@ -3133,7 +3133,7 @@
   "channelRegion_nearbyHelp": "Słyszą to tylko radia w zasięgu. Wysłane raz, bez ponowień.",
   "nearbyRegions_withPlain": "Regiony: {names} oraz wiadomości bez regionu",
   "nearbyRegions_only": "Regiony: tylko {names}, bez wiadomości bez regionu",
-  "nearbyRegions_noneButPlain": "Brak regionów; powtarza wiadomości bez regionu",
+  "nearbyRegions_noneButPlain": "Brak regionów",
   "nearbyRegions_nothing": "Nic nie powtarza: ani regionów, ani wiadomości bez regionu",
   "channelRegion_carriers": "{count, plural, =1{1 przekaźnik w pobliżu} few{{count} przekaźniki w pobliżu} many{{count} przekaźników w pobliżu} other{{count} przekaźnika w pobliżu}}",
   "channelRegion_noCarrier": "Żaden przekaźnik w pobliżu go nie obsługuje",

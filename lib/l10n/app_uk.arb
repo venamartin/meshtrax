@@ -3095,7 +3095,7 @@
   "channelRegion_nearbyHelp": "Чують лише радіо в зоні досяжності. Надсилається один раз, без повторів.",
   "nearbyRegions_withPlain": "Регіони: {names} і повідомлення без регіону",
   "nearbyRegions_only": "Регіони: лише {names}, без повідомлень без регіону",
-  "nearbyRegions_noneButPlain": "Регіонів немає; повторює повідомлення без регіону",
+  "nearbyRegions_noneButPlain": "Регіонів немає",
   "nearbyRegions_nothing": "Нічого не повторює: ні регіонів, ні повідомлень без регіону",
   "channelRegion_carriers": "{count, plural, one{{count} ретранслятор поблизу} few{{count} ретранслятори поблизу} many{{count} ретрансляторів поблизу} other{{count} ретранслятора поблизу}}",
   "channelRegion_noCarrier": "Жоден ретранслятор поблизу його не передає",

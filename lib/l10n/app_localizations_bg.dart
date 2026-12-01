@@ -9190,8 +9190,7 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Без региони; повтаря съобщения без регион';
+  String get nearbyRegions_noneButPlain => 'Без региони';
 
   @override
   String get nearbyRegions_nothing =>

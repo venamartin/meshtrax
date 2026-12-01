@@ -9153,8 +9153,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Geen regio\'s; herhaalt berichten zonder regio';
+  String get nearbyRegions_noneButPlain => 'Geen regio\'s';
 
   @override
   String get nearbyRegions_nothing =>

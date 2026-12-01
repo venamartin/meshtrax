@@ -4297,7 +4297,7 @@
   "@nearbyRegions_withPlain": {"placeholders": {"names": {"type": "String"}}},
   "nearbyRegions_only": "Regions: {names} only, not messages with no region",
   "@nearbyRegions_only": {"placeholders": {"names": {"type": "String"}}},
-  "nearbyRegions_noneButPlain": "No regions; repeats messages with no region",
+  "nearbyRegions_noneButPlain": "No regions",
   "nearbyRegions_nothing": "Repeats nothing: no regions, and not messages with no region",
   "nearbyRegions_old": "{line} · {ago} ago",
   "@nearbyRegions_old": {"placeholders": {"line": {"type": "String"}, "ago": {"type": "String"}}},

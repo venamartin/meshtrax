@@ -9207,8 +9207,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Keine Regionen; wiederholt Nachrichten ohne Region';
+  String get nearbyRegions_noneButPlain => 'Keine Regionen';
 
   @override
   String get nearbyRegions_nothing =>

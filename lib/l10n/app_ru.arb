@@ -2470,7 +2470,7 @@
   "channelRegion_nearbyHelp": "Слышат только радио в зоне досягаемости. Отправляется один раз, без повторов.",
   "nearbyRegions_withPlain": "Регионы: {names} и сообщения без региона",
   "nearbyRegions_only": "Регионы: только {names}, без сообщений без региона",
-  "nearbyRegions_noneButPlain": "Регионов нет; повторяет сообщения без региона",
+  "nearbyRegions_noneButPlain": "Регионов нет",
   "nearbyRegions_nothing": "Ничего не повторяет: ни регионов, ни сообщений без региона",
   "channelRegion_carriers": "{count, plural, one{{count} ретранслятор рядом} few{{count} ретранслятора рядом} many{{count} ретрансляторов рядом} other{{count} ретранслятора рядом}}",
   "channelRegion_noCarrier": "Ни один ретранслятор рядом его не передаёт",

@@ -9193,8 +9193,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Nincs régió; a régió nélküli üzeneteket ismétli';
+  String get nearbyRegions_noneButPlain => 'Nincs régió';
 
   @override
   String get nearbyRegions_nothing =>

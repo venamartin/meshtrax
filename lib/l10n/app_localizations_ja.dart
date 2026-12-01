@@ -8764,7 +8764,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain => 'リージョンなし。リージョンなしのメッセージを中継';
+  String get nearbyRegions_noneButPlain => 'リージョンなし';
 
   @override
   String get nearbyRegions_nothing => '何も中継しない: リージョンも、リージョンなしのメッセージも';

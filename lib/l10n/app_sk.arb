@@ -3095,7 +3095,7 @@
   "channelRegion_nearbyHelp": "Počujú to len rádiá v dosahu. Odošle sa raz, bez opakovaní.",
   "nearbyRegions_withPlain": "Regióny: {names} a správy bez regiónu",
   "nearbyRegions_only": "Regióny: len {names}, nie správy bez regiónu",
-  "nearbyRegions_noneButPlain": "Žiadne regióny; opakuje správy bez regiónu",
+  "nearbyRegions_noneButPlain": "Žiadne regióny",
   "nearbyRegions_nothing": "Neopakuje nič: ani regióny, ani správy bez regiónu",
   "channelRegion_carriers": "{count, plural, =1{1 opakovač v blízkosti} few{{count} opakovače v blízkosti} many{{count} opakovača v blízkosti} other{{count} opakovačov v blízkosti}}",
   "channelRegion_noCarrier": "Žiadny opakovač v blízkosti ho nenesie",
