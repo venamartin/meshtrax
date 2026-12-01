@@ -42,6 +42,17 @@ if [ "$BUILD_APK" = false ] && [ "$BUILD_WINDOWS" = false ] && [ "$BUILD_LINUX" 
     exit 1
 fi
 
+# Guard: no release with the remote bench built in (lib/services/
+# dev_remote_service.dart). A bench build script reads REMOTE_KEY and passes
+# it as the MESHTRAX_REMOTE_KEY define; refuse while either is set.
+for remote_var in REMOTE_KEY MESHTRAX_REMOTE_KEY; do
+    if [ -n "${!remote_var:-}" ]; then
+        echo "ERROR: $remote_var is set in this shell, and a release must never have the remote bench."
+        echo "       Run: unset $remote_var   (then start again)"
+        exit 1
+    fi
+done
+
 # Guard: without android/key.properties, Gradle quietly signs a release APK
 # with the debug key, and that APK won't install over the app from Play or an
 # earlier release. A wrong key.properties already fails the build.
