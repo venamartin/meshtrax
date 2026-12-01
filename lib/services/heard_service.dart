@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:path_graph/path_graph.dart' show MeshId;
 import 'package:traxheard/traxheard.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -69,14 +70,28 @@ class HeardService extends ChangeNotifier {
   ObserverServer? _observerServer;
   final _heard = <String, List<Sighting>>{};
 
-  /// When an observer last heard a channel message of each radio, by its
-  /// public key; for a message sent in a region, by key|region.
+  /// When an observer last heard a channel message of each radio on each
+  /// mesh, by key@mesh; for a message sent in a region, by key@mesh|region.
+  /// A mesh is the radio's frequency, bandwidth, SF and CR, as Pathfinder
+  /// keeps its graphs: observers that hear the home mesh say nothing about
+  /// another frequency (owner, 2026-12-01: "No observer on 920, no point
+  /// to check").
   final _lastEar = <String, DateTime>{};
-  int _misses = 0;
+
+  /// Unheard resends after one repeater in a row, by mesh.
+  final _misses = <String, int>{};
   final _missTimers = <String, Timer>{};
 
   /// The region each recent send of mine went out in.
   final _sendRegion = <String, String>{};
+
+  /// The mesh each recent send of mine went out on.
+  final _sendMesh = <String, String>{};
+
+  /// What each recent send of mine counts towards for [_regions]: its
+  /// mesh|region, or mesh| for a send on a mesh where no observer heard
+  /// this radio lately ([_areaFor]).
+  final _sendArea = <String, String>{};
 
   /// Photos of mine asked about packet by packet: each packet's id to its
   /// photo and index, and per photo its packets' ids and those heard.
@@ -84,8 +99,8 @@ class HeardService extends ChangeNotifier {
   final _photoPackets = <String, List<String>>{};
   final _photoPacketsHeard = <String, Set<int>>{};
 
-  /// Per region: unheard sends in a row, and until when it counts as
-  /// having no observer.
+  /// Per mesh|region (mesh| for a whole mesh): unheard sends in a row, and
+  /// until when it counts as having no observer.
   final _regions = <String, ({int misses, DateTime? quietUntil})>{};
   final _learnTimers = <String, Timer>{};
 
@@ -162,7 +177,7 @@ class HeardService extends ChangeNotifier {
     _observerServer = observerServer(ObserverServerKind.coreScope, _server);
     // What the old server's observers heard says nothing about the new one.
     _lastEar.clear();
-    _misses = 0;
+    _misses.clear();
     _regions.clear();
     notifyListeners();
     await PrefsManager.instance.setString(_keyServer, _server);
@@ -197,20 +212,7 @@ class HeardService extends ChangeNotifier {
     }) send,
   ) {
     if (!_enabled || _observerServer == null) return;
-    final region = send.region;
-    if (region != null) {
-      _sendRegion.remove(send.messageId);
-      _sendRegion[send.messageId] = region;
-      while (_sendRegion.length > _keptMessages) {
-        _sendRegion.remove(_sendRegion.keys.first);
-      }
-      if (_regionQuiet(region)) return;
-      _learnTimers.remove(send.messageId)?.cancel();
-      _learnTimers[send.messageId] = Timer(
-        _checker.askAfter.last + const Duration(seconds: 30),
-        () => _regionMissed(send.messageId, region),
-      );
-    }
+    if (!_noteSend(send.messageId, send.region, learn: true)) return;
     _checker.track(
       send.messageId,
       channelTextPacketHash(
@@ -256,14 +258,7 @@ class HeardService extends ChangeNotifier {
   /// when the check is off, or the region has no observer.
   bool startPhoto(String messageId, {String? region}) {
     if (!_enabled || _observerServer == null) return false;
-    if (region != null) {
-      if (_regionQuiet(region)) return false;
-      _sendRegion.remove(messageId);
-      _sendRegion[messageId] = region;
-      while (_sendRegion.length > _keptMessages) {
-        _sendRegion.remove(_sendRegion.keys.first);
-      }
-    }
+    if (!_noteSend(messageId, region, learn: false)) return false;
     _photoPackets[messageId] = [];
     _photoPacketsHeard[messageId] = {};
     while (_photoPackets.length > _keptMessages) {
@@ -336,36 +331,106 @@ class HeardService extends ChangeNotifier {
     return key == null ? null : pubKeyToHex(key);
   }
 
-  /// Where an ear on [messageId] proves observers hear this radio: the
-  /// radio itself, or the radio in that message's region.
-  String? _laneOf(String messageId) {
-    final radio = _radioKey;
-    final region = _sendRegion[messageId];
-    return radio == null || region == null ? radio : '$radio|$region';
+  /// The mesh the radio is on now, as Pathfinder names its graphs.
+  String? get _meshKey {
+    final c = _connector;
+    final f = c?.currentFreqHz, b = c?.currentBwHz, sf = c?.currentSf;
+    final cr = c?.currentCr;
+    if (f == null || b == null || sf == null || cr == null) return null;
+    return MeshId(freqKHz: f, bwHz: b, sf: sf, cr: cr).key;
   }
 
-  bool _regionQuiet(String region) {
-    final until = _regions[region]?.quietUntil;
+  /// An observer heard this radio on [mesh] within [proofWindow].
+  bool _meshHeardLately(String mesh) {
+    final radio = _radioKey;
+    if (radio == null) return false;
+    final lane = '$radio@$mesh';
+    final since = DateTime.now().subtract(proofWindow);
+    return _lastEar.entries.any(
+      (e) =>
+          (e.key == lane || e.key.startsWith('$lane|')) &&
+          e.value.isAfter(since),
+    );
+  }
+
+  /// What a send on [mesh], in [region] if any, counts towards for
+  /// [_regions]: mesh|region; for no region, the whole mesh (mesh|) while
+  /// no observer heard this radio there lately, so a frequency no observer
+  /// hears goes quiet after a few sends. A mesh observers do hear never
+  /// goes quiet as a whole: a few sends from a dead spot must not stop the
+  /// checks at home.
+  String? _areaFor(String? mesh, String? region) {
+    if (mesh == null) return region;
+    if (region != null) return '$mesh|$region';
+    return _meshHeardLately(mesh) ? null : '$mesh|';
+  }
+
+  static void _keep(Map<String, String> map, String messageId, String value) {
+    map.remove(messageId);
+    map[messageId] = value;
+    while (map.length > _keptMessages) {
+      map.remove(map.keys.first);
+    }
+  }
+
+  /// Files send [messageId], in [region] if any, under the mesh the radio
+  /// is on now. False when its area has no observer for now: no check.
+  /// [learn]: the send counts towards its area going quiet when unheard.
+  bool _noteSend(String messageId, String? region, {required bool learn}) {
+    final mesh = _meshKey;
+    final area = _areaFor(mesh, region);
+    if (mesh != null) _keep(_sendMesh, messageId, mesh);
+    if (region != null) _keep(_sendRegion, messageId, region);
+    if (area == null) return true;
+    _keep(_sendArea, messageId, area);
+    if (_regionQuiet(area)) return false;
+    if (learn) {
+      _learnTimers.remove(messageId)?.cancel();
+      _learnTimers[messageId] = Timer(
+        _checker.askAfter.last + const Duration(seconds: 30),
+        () => _regionMissed(messageId, area),
+      );
+    }
+    return true;
+  }
+
+  /// Where an ear on [messageId] proves observers hear this radio: the
+  /// radio on that message's mesh, and in its region if it had one.
+  String? _laneOf(String messageId) {
+    final radio = _radioKey;
+    final mesh = _sendMesh[messageId] ?? _meshKey;
+    if (radio == null || mesh == null) return null;
+    final region = _sendRegion[messageId];
+    return region == null ? '$radio@$mesh' : '$radio@$mesh|$region';
+  }
+
+  bool _regionQuiet(String area) {
+    final until = _regions[area]?.quietUntil;
     return until != null && now().isBefore(until);
   }
 
-  /// No observer heard [messageId], sent in [region], by its last ask.
-  void _regionMissed(String messageId, String region) {
+  /// No observer heard [messageId], sent in [area], by its last ask.
+  void _regionMissed(String messageId, String area) {
     _learnTimers.remove(messageId);
-    final misses = (_regions[region]?.misses ?? 0) + 1;
+    final misses = (_regions[area]?.misses ?? 0) + 1;
     if (misses >= regionMissesBeforeQuiet) {
+      final cut = area.indexOf('|');
+      final region = cut < 0 ? area : area.substring(cut + 1);
       appLogger.info(
-        'No observer heard $misses sends in a row in region $region: no '
-        'observer checks there for a day',
+        region.isEmpty
+            ? 'No observer heard $misses sends in a row on this frequency: '
+                'no observer checks on it for a day'
+            : 'No observer heard $misses sends in a row in region $region: '
+                'no observer checks there for a day',
         tag: 'Heard',
       );
       // After the day, one unheard send is enough to stay quiet.
-      _regions[region] = (
+      _regions[area] = (
         misses: regionMissesBeforeQuiet - 1,
         quietUntil: now().add(regionQuietFor),
       );
     } else {
-      _regions[region] = (misses: misses, quietUntil: null);
+      _regions[area] = (misses: misses, quietUntil: null);
     }
     _saveRegions();
   }
@@ -384,7 +449,12 @@ class HeardService extends ChangeNotifier {
   );
 
   @visibleForTesting
-  bool regionQuietForTest(String region) => _regionQuiet(region);
+  bool regionQuietForTest(String region) =>
+      _regionQuiet(_areaFor(_meshKey, region) ?? region);
+
+  /// The whole of the mesh the radio is on now has no observer for now.
+  @visibleForTesting
+  bool meshQuietForTest() => _regionQuiet('${_meshKey ?? ''}|');
 
   @visibleForTesting
   bool checkingForTest(String messageId) =>
@@ -397,34 +467,40 @@ class HeardService extends ChangeNotifier {
     return {for (final id in ids) ...?_checker.hashesOf(id)};
   }
 
+  String _meshOfSend(String messageId) =>
+      _sendMesh[messageId] ?? _meshKey ?? '';
+
   /// Whether channel message [messageId], which only one repeater carried,
-  /// may go out once more: an observer heard this radio, in that message's
-  /// region, within [proofWindow]; the region isn't quiet; and fewer than
-  /// [missesBeforeBackOff] such resends in a row went unheard.
+  /// may go out once more: an observer heard this radio on that message's
+  /// mesh, in its region, within [proofWindow]; its area isn't quiet; and
+  /// fewer than [missesBeforeBackOff] such resends in a row on that mesh
+  /// went unheard.
   bool _mayResendAfterOneRepeater(String messageId) {
     if (!_enabled || _observerServer == null) return false;
-    if (_misses >= missesBeforeBackOff) return false;
-    final region = _sendRegion[messageId];
-    if (region != null && _regionQuiet(region)) return false;
+    final mesh = _meshOfSend(messageId);
+    if ((_misses[mesh] ?? 0) >= missesBeforeBackOff) return false;
+    final area = _sendArea[messageId];
+    if (area != null && _regionQuiet(area)) return false;
     final heardAt = _lastEar[_laneOf(messageId)];
     return heardAt != null && DateTime.now().difference(heardAt) < proofWindow;
   }
 
-  /// A miss unless an observer hears the message, or its resend, by the
-  /// resend's last ask.
+  /// A miss on its mesh unless an observer hears the message, or its
+  /// resend, by the resend's last ask.
   void _onResentAfterOneRepeater(String messageId) {
+    final mesh = _meshOfSend(messageId);
     _missTimers.remove(messageId)?.cancel();
     _missTimers[messageId] = Timer(
       _checker.askAfter.last + const Duration(seconds: 30),
       () {
         _missTimers.remove(messageId);
-        _misses++;
+        final misses = _misses[mesh] = (_misses[mesh] ?? 0) + 1;
         appLogger.info(
           'Sent $messageId once more and no observer heard it '
-          '($_misses in a row)',
+          '($misses in a row)',
           tag: 'Heard',
         );
-        if (_misses == missesBeforeBackOff) {
+        if (misses == missesBeforeBackOff) {
           appLogger.info(
             'No more sends after one repeater until an observer hears this '
             'radio again',
@@ -459,17 +535,19 @@ class HeardService extends ChangeNotifier {
       '${heardNow.map((s) => s.observer).join(', ')}',
       tag: 'Heard',
     );
-    // An ear starts the row again: a resend still waiting on its own ear
-    // isn't a miss after it.
-    _misses = 0;
-    for (final timer in _missTimers.values) {
+    // An ear starts the row on its mesh again: a resend there still
+    // waiting on its own ear isn't a miss after it.
+    final mesh = _meshOfSend(messageId);
+    _misses.remove(mesh);
+    _missTimers.removeWhere((id, timer) {
+      if (_meshOfSend(id) != mesh) return false;
       timer.cancel();
-    }
-    _missTimers.clear();
-    final region = _sendRegion[messageId];
-    if (region != null) {
+      return true;
+    });
+    final area = _sendArea[messageId];
+    if (area != null) {
       _learnTimers.remove(messageId)?.cancel();
-      if (_regions.remove(region) != null) _saveRegions();
+      if (_regions.remove(area) != null) _saveRegions();
     }
     final lane = _laneOf(messageId);
     if (lane != null) {
