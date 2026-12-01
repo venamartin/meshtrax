@@ -1876,6 +1876,23 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sändförsök innan ett direktmeddelande eller ett inlägg i ett rum markeras som misslyckat. Kända rutter får de första försöken; resten skickas som översvämning.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Max antal nya försök för kanalmeddelanden';
 

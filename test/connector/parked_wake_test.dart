@@ -9,18 +9,39 @@ import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// A parked message (no repeater echoed its flood) wakes when a repeater
-// is heard: a relayed packet, a Discover answer, or a repeater's own
-// zero-hop advert.
+// A waiting message (no repeater passed its packet on) is told of every
+// repeater heard: a relayed packet, a Discover answer, or a repeater's own
+// zero-hop advert. It wakes only on a repeater that hears this radio: its
+// answer to this radio's own Discover (owner, 2026-11-30).
 class _Retry extends MessageRetryService {
   int heard = 0;
+  int heardBy = 0;
   @override
   void noteRepeaterHeard() => heard++;
+  @override
+  void noteHeardByRepeater() => heardBy++;
 }
 
 class _Connector extends MeshCoreConnector {
   @override
   bool get isConnected => true;
+
+  @override
+  Future<void> sendFrame(
+    Uint8List data, {
+    String? channelSendQueueId,
+    bool expectsGenericAck = false,
+  }) async {}
+}
+
+/// A repeater's answer to the Discover tagged [tag].
+Uint8List _answer(int tag) {
+  final w = BytesBuilder();
+  w.add([pushCodeControlData, 35, 0xA0, 0]);
+  w.add([ctlTypeNodeDiscoverResp | advTypeRepeater, 26]);
+  w.add((ByteData(4)..setUint32(0, tag, Endian.little)).buffer.asUint8List());
+  w.add(_key(0x20));
+  return w.toBytes();
 }
 
 Uint8List _key(int seed) =>
@@ -72,5 +93,27 @@ void main() {
     final c = _Connector()..initialize(retryService: retry);
     c.handleFrameForTest(_advert(advTypeRepeater, shared: true));
     expect(retry.heard, 0);
+  });
+
+  test('a repeater answering my Discover hears this radio; one answering '
+      "somebody else's is only heard", () async {
+    final retry = _Retry();
+    final c = _Connector()..initialize(retryService: retry);
+    await c.sendRepeaterDiscovery(automatic: true);
+    c.handleFrameForTest(_answer(c.pendingDiscoverTag! ^ 1));
+    expect(retry.heard, 1);
+    expect(retry.heardBy, 0, reason: 'it answered another radio');
+    c.handleFrameForTest(_answer(c.pendingDiscoverTag!));
+    expect(retry.heard, 2);
+    expect(retry.heardBy, 1);
+  });
+
+  test("a repeater's advert, however well heard, says nothing of who hears "
+      'this radio', () {
+    final retry = _Retry();
+    final c = _Connector()..initialize(retryService: retry);
+    c.handleFrameForTest(_advert(advTypeRepeater));
+    expect(retry.heard, 1);
+    expect(retry.heardBy, 0);
   });
 }

@@ -3257,6 +3257,30 @@ abstract class AppLocalizations {
   /// **'Send attempts before a direct message or room post is marked failed. Known routes get the first tries; the rest flood.'**
   String get appSettings_maxDirectMessageTriesSubtitle;
 
+  /// No description provided for @appSettings_messageWaitLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for a repeater'**
+  String get appSettings_messageWaitLimit;
+
+  /// No description provided for @appSettings_messageWaitLimitSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How long a direct message waits for a repeater that hears your radio before it fails.'**
+  String get appSettings_messageWaitLimitSubtitle;
+
+  /// No description provided for @appSettings_waitMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String appSettings_waitMinutes(int count);
+
+  /// No description provided for @appSettings_waitHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h'**
+  String appSettings_waitHours(int count);
+
   /// No description provided for @appSettings_maxChannelMessageRetries.
   ///
   /// In en, this message translates to:

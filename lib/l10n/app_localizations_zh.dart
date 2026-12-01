@@ -1786,6 +1786,23 @@ class AppLocalizationsZh extends AppLocalizations {
       '私信或房间帖子被标记为失败之前的发送尝试次数。前几次使用已知路由，其余泛洪发送。';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries => '频道消息最大重试次数';
 
   @override

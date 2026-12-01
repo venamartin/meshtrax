@@ -373,7 +373,7 @@ class PathLabAdapter {
   int? lastFloodHopsFor(String contactPubkeyHex,
       {Duration within = const Duration(hours: 1)}) {
     final last = _lastFloodHops[contactPubkeyHex.toLowerCase()];
-    if (last == null || DateTime.now().difference(last.at) > within) {
+    if (last == null || _now().difference(last.at) > within) {
       return null;
     }
     return last.hops;
@@ -429,7 +429,7 @@ class PathLabAdapter {
   /// whose first key byte is [contactByte]. Only floods come back as
   /// echoes; a direct send never opens a window.
   void noteAttempt(int contactByte, int attemptIndex) {
-    final now = DateTime.now();
+    final now = _now();
     _attempts.removeWhere((a) => now.difference(a.at) > _attemptWindow);
     _closeAttempts(contactByte);
     _attempts.add(_Attempt(now, contactByte, attemptIndex));
@@ -448,7 +448,7 @@ class PathLabAdapter {
   /// of counting it again.
   bool echoAlreadyProved(String contactPubkeyHex, String hop) {
     final hopHex = hop.toUpperCase();
-    final now = DateTime.now();
+    final now = _now();
     final byte = int.parse(contactPubkeyHex.substring(0, 2), radix: 16);
     final login = _loginEchoCredited[hopHex];
     if (login != null && now.difference(login) <= _attemptWindow) return true;
@@ -482,7 +482,7 @@ class PathLabAdapter {
     final firstHop = _firstHopId(packet.pathBytes, packet.stride);
     if (firstHop == null) return;
     final myByte = int.parse(self.substring(0, 2), radix: 16);
-    final now = DateTime.now();
+    final now = _now();
 
     if (packet.payloadType == _payloadTypeAnonReq) {
       if (packet.payload.length < 33) return;
@@ -509,7 +509,7 @@ class PathLabAdapter {
   /// [contactByte]: its first hop heard me, once per attempt in flight.
   void _creditDmEcho(
       int contactByte, Uint8List pathBytes, int stride, String firstHop) {
-    final now = DateTime.now();
+    final now = _now();
     _attempts.removeWhere((a) => now.difference(a.at) > _attemptWindow);
     final attempt = _attempts
         .where((a) => a.contactByte == contactByte && !a.closed)
@@ -538,7 +538,7 @@ class PathLabAdapter {
     packetLog.insert(
         0,
         PacketLogEntry(
-            at: DateTime.now(),
+            at: _now(),
             kind: kind,
             path: path,
             verdict: verdict,
@@ -575,7 +575,7 @@ class PathLabAdapter {
 
   _PendingDiscovery? _liveDiscovery() {
     final p = _pendingDiscovery;
-    if (p != null && DateTime.now().isAfter(p.expiresAt)) {
+    if (p != null && _now().isAfter(p.expiresAt)) {
       _pendingDiscovery = null;
       if (discoveryStatus[p.pubkey]?.startsWith('asking') == true ||
           discoveryStatus[p.pubkey]?.startsWith('accepted') == true) {
@@ -590,7 +590,7 @@ class PathLabAdapter {
   void beginDiscovery(String pubkey, String status) {
     final pk = pubkey.toLowerCase();
     _pendingDiscovery =
-        _PendingDiscovery(pk, DateTime.now().add(_discoveryAckWait));
+        _PendingDiscovery(pk, _now().add(_discoveryAckWait));
     discoveryStatus[pk] = status;
   }
 
@@ -614,7 +614,7 @@ class PathLabAdapter {
         pending.ackSeen = true;
         final estTimeout =
             ByteData.sublistView(frame, 6, 10).getUint32(0, Endian.little);
-        pending.expiresAt = DateTime.now()
+        pending.expiresAt = _now()
             .add(Duration(milliseconds: estTimeout) + const Duration(seconds: 5));
         discoveryStatus[pending.pubkey] =
             'accepted — waiting up to ${(estTimeout / 1000).round()}s for '
@@ -787,7 +787,7 @@ class PathLabAdapter {
     if (self == null || !_isFlood(packet)) return;
     if (packet.payloadType == _payloadTypeAck) {
       if (packet.payload.length < 4) return;
-      final now = DateTime.now();
+      final now = _now();
       _floodAcks.removeWhere((a) => now.difference(a.at) > _floodMessageWindow);
       _floodAcks.add(_FloodAck(
           now,
@@ -807,7 +807,7 @@ class PathLabAdapter {
     // From a contact sharing my first byte it looks exactly like my own
     // echo to them: it says nothing about whose doorstep it crossed.
     if (packet.payload[1] == myByte) return;
-    final now = DateTime.now();
+    final now = _now();
     if (packet.payloadType == _payloadTypePath) {
       final consumed = _consumedPathReplies[packet.payload[1]];
       if (consumed != null && now.isBefore(consumed.until)) {
@@ -836,7 +836,7 @@ class PathLabAdapter {
         packet.payload[0] != int.parse(self.substring(0, 2), radix: 16)) {
       return;
     }
-    final now = DateTime.now();
+    final now = _now();
     _directPaths.removeWhere((p) => now.difference(p.at) > _pathReplyWindow);
     _directPaths.add((
       at: now,
@@ -945,7 +945,7 @@ class PathLabAdapter {
   /// leaves no flood to find.
   void attributeAck(String contactPubkeyHex, int ackHash) {
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
-    final now = DateTime.now();
+    final now = _now();
     // Delivered: later floods matching these bytes are not this send.
     _closeAttempts(int.parse(contactPubkeyHex.substring(0, 2), radix: 16));
     _floodAcks.removeWhere((a) => now.difference(a.at) > _floodMessageWindow);
@@ -994,7 +994,7 @@ class PathLabAdapter {
   void attributePathReply(String contactPubkeyHex) {
     final srcHash = int.parse(contactPubkeyHex.substring(0, 2), radix: 16);
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
-    final now = DateTime.now();
+    final now = _now();
     final matches = _floodMessages
         .where((m) =>
             m.payloadType == _payloadTypePath &&
@@ -1091,7 +1091,10 @@ class PathLabAdapter {
             self.substring(0, 2).toLowerCase()) {
       return;
     }
-    final now = DateTime.now();
+    final now = _now();
+    // Every copy: the one heard best is the way back ([PathGraph.findPath]).
+    graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
+        snr: snrByte.toSigned(8) / 4.0);
     _openedCopies
         .removeWhere((_, at) => now.difference(at) > _floodMessageWindow);
     final fingerprint = payloadFingerprint(payload);
@@ -1136,12 +1139,12 @@ class PathLabAdapter {
     if (hops < 0) return;
     if (hops > 0) {
       _lastFloodHops[contactPubkeyHex.toLowerCase()] =
-          (hops: hops, at: DateTime.now());
+          (hops: hops, at: _now());
     }
     final width = PathHelper.pathLenWidth(pathLenRaw);
     final srcHash = int.parse(contactPubkeyHex.substring(0, 2), radix: 16);
     final who = contactPubkeyHex.substring(0, 12).toUpperCase();
-    final now = DateTime.now();
+    final now = _now();
     _floodMessages.removeWhere(
         (m) => now.difference(m.at) > _floodMessageWindow);
     final matches = _floodMessages
@@ -1178,6 +1181,10 @@ class PathLabAdapter {
       return;
     }
     _floodMessages.removeWhere(matches.contains);
+    for (final m in matches) {
+      graph.observeTheirWay(contactPubkeyHex, m.pathBytes, m.stride,
+          snr: m.snrByte.toSigned(8) / 4.0);
+    }
     if (!graph.observeContactSender(
         contactPubkeyHex, first.pathBytes, first.stride,
         confirmed: true)) {
@@ -1261,7 +1268,7 @@ class PathLabAdapter {
 
   void _holdAdvert(ParsedAdvert advert, RawPacket packet) {
     final key = advert.pubkeyHex;
-    final now = DateTime.now();
+    final now = _now();
     final verified = _verifiedAdverts[key];
     if (verified != null &&
         now.difference(verified.at) <= _advertCopyWindow &&
@@ -1281,7 +1288,7 @@ class PathLabAdapter {
     final key = _hex(frame.sublist(1, 33)).toLowerCase();
     final held = _heldAdverts.remove(key);
     if (held == null) return;
-    final now = DateTime.now();
+    final now = _now();
     final fresh =
         held.where((h) => now.difference(h.at) <= _advertVerifyWindow).toList();
     if (fresh.isEmpty) return;

@@ -73,6 +73,7 @@ class _Rig {
   /// quick resend, below).
   void heardAWhileAgo(FakeAsync async) {
     svc.noteRepeaterHeard();
+    svc.noteHeardByRepeater();
     async.elapse(const Duration(minutes: 2));
   }
 }
@@ -155,6 +156,7 @@ void main() {
       expect(r.last.waitingForRepeater, isTrue);
 
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
       expect(r.sends, hasLength(1), reason: 'inside the cooldown: nothing');
 
@@ -162,6 +164,7 @@ void main() {
         async.elapse(const Duration(
             milliseconds: MessageRetryService.repeaterCooldownMs + 1));
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         expect(r.sends, hasLength(1 + resend));
         expect(r.sends.last.attempt, 4 * resend,
@@ -179,6 +182,7 @@ void main() {
       async.elapse(const Duration(
           milliseconds: MessageRetryService.repeaterCooldownMs + 1));
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       async.elapse(const Duration(
           milliseconds: MessageRetryService.retryBackoffMs + 1));
       async.flushMicrotasks();
@@ -196,6 +200,7 @@ void main() {
     async.elapse(
         const Duration(milliseconds: MessageRetryService.repeaterCooldownMs + 1));
     r.svc.noteRepeaterHeard();
+    r.svc.noteHeardByRepeater();
     async.flushMicrotasks();
   }
 
@@ -360,6 +365,7 @@ void main() {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
         r.sentLast();
@@ -386,6 +392,7 @@ void main() {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
         r.sentLast();
@@ -417,6 +424,7 @@ void main() {
         async.elapse(const Duration(
             milliseconds: MessageRetryService.repeaterCooldownMs + 1));
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         r.sentLast();
         async.elapse(Duration(milliseconds: _echoWait + 1));
@@ -436,6 +444,7 @@ void main() {
           final r = _Rig(async, budget: 3, graph: const []);
           if (heardAgo != null) {
             r.svc.noteRepeaterHeard();
+            r.svc.noteHeardByRepeater();
             async.elapse(heardAgo);
           }
           r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
@@ -469,6 +478,7 @@ void main() {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.elapse(const Duration(minutes: 5));
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
@@ -513,7 +523,7 @@ void main() {
     });
 
     test('a repeater heard after the cooldown sends it again and ends that '
-        'park; parked again, it gets a fresh 10 minutes', () {
+        'park; parked again, it gets the whole wait limit afresh', () {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.heardAWhileAgo(async);
@@ -523,8 +533,10 @@ void main() {
         async.elapse(Duration(milliseconds: _echoWait + 1));
         expect(r.last.waitingForRepeater, isTrue);
 
-        async.elapse(const Duration(minutes: 9));
+        async.elapse(
+            MessageRetryService.parkLimit - const Duration(minutes: 1));
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         expect(r.sends.map((s) => s.attempt), [0, 4]);
         expect(r.last.status, MessageStatus.pending);
@@ -537,7 +549,8 @@ void main() {
             reason: 'the first park\'s limit ended with it');
         expect(r.last.waitingForRepeater, isTrue, reason: 'parked again');
 
-        async.elapse(const Duration(minutes: 9));
+        async.elapse(
+            MessageRetryService.parkLimit - const Duration(minutes: 1));
         expect(r.last.status, MessageStatus.failed);
         expect(r.last.waitingForRepeater, isFalse);
         expect(r.sends, hasLength(2));
@@ -615,6 +628,7 @@ void main() {
         async.elapse(const Duration(
             milliseconds: MessageRetryService.repeaterCooldownMs + 1));
         r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         expect(r.routeWrites, 3);
         final one = r.lastOf('one');

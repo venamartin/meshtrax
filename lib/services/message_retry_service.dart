@@ -75,6 +75,10 @@ class RetryServiceConfig {
   // routed DM of mine on: the app can read its own packets in the radio's
   // RX log, and that repeater was heard lately.
   final bool Function(List<int> hop, int width)? hearsPassOnBy;
+  // Asks which repeaters hear this radio (a Discover: zero hop, no flood).
+  // A message waiting for a repeater asks when one is heard
+  // ([MessageRetryService.noteRepeaterHeard]).
+  final void Function()? askWhoHearsMe;
   // A repeater was heard passing a routed attempt on, for the first time:
   // the first repeater of its route heard this radio.
   final void Function(Contact, PathSelection)? onPassedOn;
@@ -121,6 +125,7 @@ class RetryServiceConfig {
     this.onAttemptResult,
     this.beforeFirstAttempt,
     this.hearsPassOnBy,
+    this.askWhoHearsMe,
     this.onPassedOn,
     this.onAttemptStarted,
     this.onAckMatched,
@@ -247,9 +252,15 @@ class MessageRetryService extends ChangeNotifier {
   static bool _blindAttemptByte(int wire, int textBytes) =>
       wire <= 3 && (5 + textBytes) % 16 == 0;
 
-  /// Sends a parked message gets on repeaters coming into range, outside
-  /// Max Message Retries; after that its ladder moves on.
-  static const int maxAutoResends = 3;
+  /// Sends a waiting message gets on a repeater being heard hearing this
+  /// radio, outside Max Message Retries; after that its ladder moves on.
+  /// Each is a new packet on a route planned afresh.
+  static const int maxAutoResends = 10;
+
+  /// While a message waits, how often this radio may ask which repeaters
+  /// hear it (owner, 2026-11-30: once a minute at most).
+  static const Duration askPace = Duration(minutes: 1);
+  DateTime? _askedAt;
 
   /// Floor between one parked send and the next, on top of the echo wait.
   static const int repeaterCooldownMs = 30000;
@@ -260,9 +271,18 @@ class MessageRetryService extends ChangeNotifier {
   /// goes on up its ladder like any other and fails if no ACK comes.
   static const Duration repeaterHeardWindow = Duration(minutes: 10);
 
-  /// A parked message that has heard no repeater for this long fails,
-  /// so the messages queued behind it to the same contact can go.
-  static const Duration parkLimit = Duration(minutes: 10);
+  /// A waiting message that no repeater has heard for this long fails,
+  /// so the messages queued behind it to the same contact can go. The
+  /// default of the setting (owner, 2026-11-30: "a setting and default to
+  /// 1 hr").
+  static const Duration parkLimit = Duration(hours: 1);
+
+  /// The limit as set.
+  Duration get waitLimit {
+    final minutes =
+        _config?.appSettingsService?.settings.messageWaitLimitMinutes;
+    return minutes == null ? parkLimit : Duration(minutes: minutes);
+  }
   final Map<String, Timer> _parkLimitTimers = {};
   final DateTime Function() _now;
   DateTime? _repeaterHeardAt;
@@ -1239,16 +1259,21 @@ class MessageRetryService extends ChangeNotifier {
       _send(messageId, same: true);
       return;
     }
-    // The last attempt keeps its whole wait: nothing follows that could
-    // use the time, and its ACK may still come.
-    if (rung >= _attemptBudget(messageId) - 1) return;
+    // Nothing heard this radio, twice: the mesh never carried the try, so
+    // it is not one of the message's tries (owner, 2026-11-29: "It
+    // shouldn't count as a retry over the mesh. Since the mesh never heard
+    // it"). The message waits until a repeater is heard hearing this radio
+    // and then goes again on a route planned afresh.
     _config?.debugLogService?.warn(
       '$hop was not heard passing "${_short(message.text)}" to '
-      '${contact.name} on, twice: attempt ${rung + 1} is over',
+      '${contact.name} on, twice: the try does not count, waiting for a '
+      'repeater that hears this radio',
       tag: 'AckHash',
     );
-    _timeoutTimers.remove(messageId)?.cancel();
-    _handleTimeout(messageId);
+    // Pathfinder is told now that this repeater did not hear the try: the
+    // route the message wakes on is planned with it.
+    _routedResult(messageId, rung, contact, selection, delivered: false);
+    _wait(messageId, message, cooldownMs: repeaterCooldownMs);
   }
 
   /// Whether attempt [rung] of [messageId] never left my doorstep, as far
@@ -1335,6 +1360,7 @@ class MessageRetryService extends ChangeNotifier {
         'a': config.measureLog?.area(),
       });
       if (before == 0) config.onPassedOn?.call(contact, selection);
+      noteHeardByRepeater();
       return;
     }
   }
@@ -1382,6 +1408,7 @@ class MessageRetryService extends ChangeNotifier {
       _echoHeard.add(id);
       _echoTimers.remove(id)?.cancel();
     }
+    noteHeardByRepeater();
   }
 
   void _park(String messageId) {
@@ -1433,21 +1460,9 @@ class MessageRetryService extends ChangeNotifier {
       _send(messageId, same: true);
       return;
     }
-    // The ACK wait is cancelled, not the ACK itself: a copy I failed to
-    // hear can still be delivered, and its ACK flips the message as usual.
-    _timeoutTimers.remove(messageId)?.cancel();
-    final parked = message.copyWith(waitingForRepeater: true);
-    _pendingMessages[messageId] = parked;
-    _parkedReady[messageId] = false;
-    final cooldown = math.max(_echoWaitMs[messageId] ?? 0, repeaterCooldownMs);
-    _cooldownTimers[messageId]?.cancel();
-    _cooldownTimers[messageId] = Timer(Duration(milliseconds: cooldown), () {
-      _cooldownTimers.remove(messageId);
-      if (_parkedReady.containsKey(messageId)) _parkedReady[messageId] = true;
-    });
-    _parkLimitTimers[messageId]?.cancel();
-    _parkLimitTimers[messageId] =
-        Timer(parkLimit, () => _parkLimitReached(messageId));
+    _wait(messageId, message,
+        cooldownMs:
+            math.max(_echoWaitMs[messageId] ?? 0, repeaterCooldownMs));
     final shortText = message.text.length > 20
         ? '${message.text.substring(0, 20)}...'
         : message.text;
@@ -1457,12 +1472,31 @@ class MessageRetryService extends ChangeNotifier {
       'waiting for one to be in range',
       tag: 'AckHash',
     );
-    config.updateMessage(parked);
-    notifyListeners();
     // A flood nobody echoed is a flood that ended without delivery for
-    // now: Pathfinder may answer it with one Discover, whose answers are
-    // repeater transmissions that resume the parked message.
+    // now: Pathfinder may answer it with one Discover, whose answers
+    // resume the waiting message.
     config.onFloodAttemptEnded?.call(contact, delivered: false);
+  }
+
+  /// [message] waits for a repeater that hears this radio
+  /// ([noteHeardByRepeater]), at most [waitLimit]. The ACK wait is
+  /// cancelled, not the ACK itself: a copy I failed to hear can still be
+  /// delivered, and its ACK flips the message as usual.
+  void _wait(String messageId, Message message, {required int cooldownMs}) {
+    _timeoutTimers.remove(messageId)?.cancel();
+    final parked = message.copyWith(waitingForRepeater: true);
+    _pendingMessages[messageId] = parked;
+    _parkedReady[messageId] = false;
+    _cooldownTimers[messageId]?.cancel();
+    _cooldownTimers[messageId] = Timer(Duration(milliseconds: cooldownMs), () {
+      _cooldownTimers.remove(messageId);
+      if (_parkedReady.containsKey(messageId)) _parkedReady[messageId] = true;
+    });
+    _parkLimitTimers[messageId]?.cancel();
+    _parkLimitTimers[messageId] =
+        Timer(waitLimit, () => _parkLimitReached(messageId));
+    _config?.updateMessage(parked);
+    notifyListeners();
   }
 
   /// No repeater came into range in [parkLimit]: the parked message fails.
@@ -1479,18 +1513,37 @@ class MessageRetryService extends ChangeNotifier {
       return;
     }
     _config?.debugLogService?.warn(
-      'No repeater in range for ${parkLimit.inMinutes} min: '
+      'No repeater heard this radio for ${waitLimit.inMinutes} min: '
       '"${_short(message.text)}" to ${contact.name} failed',
       tag: 'AckHash',
     );
     _fail(messageId, message, contact);
   }
 
-  /// A repeater's transmission reached this radio: every parked message
-  /// past its cooldown is sent again on the same rung (up to
-  /// [maxAutoResends] times), then its ladder moves on.
+  /// A repeater's transmission reached this radio. That it is heard says
+  /// nothing of whether it hears this radio (field, 2026-11-30: inside a
+  /// store the phone heard a repeater at 10 dB that never heard it, and a
+  /// waiting message went out again and again). So a waiting message is
+  /// not sent: this radio asks which repeaters hear it, at most once in
+  /// [askPace], and their answer wakes it ([noteHeardByRepeater]).
   void noteRepeaterHeard() {
     _repeaterHeardAt = _now();
+    if (_parkedReady.isEmpty) return;
+    final asked = _askedAt;
+    if (asked != null) {
+      final since = _now().difference(asked);
+      if (!since.isNegative && since < askPace) return;
+    }
+    _askedAt = _now();
+    _config?.askWhoHearsMe?.call();
+  }
+
+  /// A repeater was heard hearing this radio: its answer to this radio's
+  /// Discover, or its copy of a packet this radio sent. Every waiting
+  /// message past its cooldown goes again as a new packet, on a route
+  /// planned afresh for the try it was on (up to [maxAutoResends] times),
+  /// then its ladder moves on.
+  void noteHeardByRepeater() {
     for (final id in _parkedReady.keys.toList()) {
       final message = _pendingMessages[id];
       final contact = _pendingContacts[id];
@@ -1514,10 +1567,14 @@ class MessageRetryService extends ChangeNotifier {
       if (n < maxAutoResends) {
         _autoResends[id] = n + 1;
         _config?.debugLogService?.info(
-          'A repeater is in range: sending "$shortText" to ${contact.name} '
-          'again (${n + 1}/$maxAutoResends)',
+          'A repeater hears this radio: sending "$shortText" to '
+          '${contact.name} again (${n + 1}/$maxAutoResends)',
           tag: 'AckHash',
         );
+        // What was learned while it waited decides the route.
+        _passedOn[id]?.remove(resumed.retryCount);
+        _secondCopy[id]?.remove(resumed.retryCount);
+        _plan(id, contact, keep: resumed.retryCount);
         _send(id, resend: true);
       } else {
         _handleTimeout(id);

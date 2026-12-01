@@ -48,7 +48,7 @@ class _Rig {
         sends.add((text: text, attempt: attempt, ts: ts));
       },
       addMessage: (_, _) {},
-      updateMessage: (_) {},
+      updateMessage: (m) => updates.add(m.waitingForRepeater),
       clearContactPath: (_) => kinds.add('flood'),
       setContactPath: (_, bytes, _, _) {
         written.add(_hex(bytes));
@@ -63,6 +63,7 @@ class _Rig {
         asked.add(_hex(hop));
         return hears;
       },
+      askWhoHearsMe: () => discovers++,
       onPassedOn: (_, sel) => proofs.add(_hex(sel.pathBytes)),
       onAttemptResult: (_, sel, delivered, _, hopsHeard) => reported.add((
         route: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
@@ -75,6 +76,8 @@ class _Rig {
 
   final selfKey = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
   bool hears = true;
+  int discovers = 0;
+  final updates = <bool>[];
   Duration quietWait = Duration.zero;
   int skipped = 0;
   List<PathSelection> routes = [_home];
@@ -112,6 +115,15 @@ final _bob = Contact(
   pathHashSize: 2,
   lastSeen: DateTime(2026, 11, 24),
 );
+
+/// The waiting message's cooldown runs out and a repeater is heard hearing
+/// this radio.
+void _wake(_Rig r, FakeAsync async) {
+  async.elapse(
+      const Duration(milliseconds: MessageRetryService.repeaterCooldownMs + 1));
+  r.svc.noteHeardByRepeater();
+  async.flushMicrotasks();
+}
 
 void main() {
   _Rig start(FakeAsync async, {bool hears = true, int budget = 5}) {
@@ -172,8 +184,13 @@ void main() {
     });
   });
 
-  test('not heard twice: the try is over at once, and the next goes out after '
-      'the usual pause', () {
+  // Owner, 2026-11-29: "On the first guess if we are wrong about where we
+  // are ... we hear nothing repeated. ... It shouldn't count as a retry
+  // over the mesh. Since the mesh never heard it." Field, 2026-11-30: in a
+  // store a DM spent three routed tries and seven flood sends in two
+  // minutes, and nothing had heard any of them.
+  test('not heard twice: the try does not count, and the message waits for '
+      'a repeater that hears this radio', () {
     fakeAsync((async) {
       final r = start(async);
       async.elapse(_wait);
@@ -182,19 +199,77 @@ void main() {
       async.elapse(_wait);
       expect(r.reported, [
         (route: _hex(_home.pathBytes), delivered: false, hopsHeard: 0),
-      ]);
+      ], reason: 'Pathfinder hears of the repeater that did not hear');
+      expect(r.sends, hasLength(2));
+      expect(r.updates.last, isTrue, reason: 'shown as waiting');
+
+      // No next try by itself, however long.
+      async.elapse(const Duration(minutes: 5));
+      async.flushMicrotasks();
       expect(r.sends, hasLength(2));
 
-      async.elapse(
-          const Duration(milliseconds: MessageRetryService.retryBackoffMs));
+      r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
       expect(r.sends, hasLength(3));
-      expect(r.sends[2].attempt, 1, reason: 'a new try, a new packet');
+      expect(r.sends[2].attempt, 8,
+          reason: 'the same try as a new packet, numbered above the '
+              "ladder's five: none of its tries is used");
+      expect(r.updates.last, isFalse);
     });
   });
 
-  test('the last try keeps its whole wait, heard or not: nothing follows '
-      'that could use the time', () {
+  // Field, 2026-11-30: inside a store the phone heard a repeater at 10 dB
+  // that never heard the phone, and a waiting message went out again and
+  // again.
+  test('hearing a repeater does not wake a waiting message: this radio asks '
+      'who hears it, once a minute at most', () {
+    fakeAsync((async) {
+      var now = DateTime(2026, 11, 30, 10);
+      final r = _Rig(clock: () => now);
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      r.svc.noteRepeaterHeard();
+      expect(r.discovers, 0, reason: 'nothing waits');
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+
+      r.svc.noteRepeaterHeard();
+      r.svc.noteRepeaterHeard();
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2), reason: 'heard is not heard by');
+      expect(r.discovers, 1);
+      now = now.add(const Duration(seconds: 59));
+      r.svc.noteRepeaterHeard();
+      expect(r.discovers, 1);
+      now = now.add(const Duration(seconds: 2));
+      r.svc.noteRepeaterHeard();
+      expect(r.discovers, 2);
+    });
+  });
+
+  test('no repeater hears this radio for the wait limit: the message fails',
+      () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+      async.elapse(MessageRetryService.parkLimit - const Duration(minutes: 1));
+      expect(r.svc.hasPendingMessages, isTrue);
+      async.elapse(const Duration(minutes: 2));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2));
+      r.svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2), reason: 'failed: not sent again');
+    });
+  });
+
+  test('the last try waits too when nothing heard it', () {
     fakeAsync((async) {
       final r = start(async, budget: 1);
       async.elapse(_wait);
@@ -202,10 +277,10 @@ void main() {
       r.sentLast();
       async.elapse(_wait);
       expect(r.sends, hasLength(2), reason: 'the same packet once more');
-      expect(r.reported, isEmpty, reason: 'still waiting for its ACK');
-
-      async.elapse(const Duration(milliseconds: _timeoutMs));
       expect(r.reported.single.hopsHeard, 0);
+      expect(r.updates.last, isTrue);
+      _wake(r, async);
+      expect(r.sends, hasLength(3));
     });
   });
 
@@ -287,7 +362,7 @@ void main() {
     });
 
     test('not heard passing on either copy: nothing of the route was tried, '
-        'so it is next again', () {
+        'so it is next again when the message wakes', () {
       fakeAsync((async) {
         final r = begin(async);
         async.elapse(_wait);
@@ -295,8 +370,25 @@ void main() {
         r.sentLast();
         async.elapse(_wait);
         nextTry(async);
+        expect(r.sends, hasLength(2), reason: 'it waits');
+        _wake(r, async);
         expect(r.sends, hasLength(3));
         expect(r.written.last, _hex(_home.pathBytes));
+      });
+    });
+
+    test('woken, the route is planned afresh from what Pathfinder knows now',
+        () {
+      fakeAsync((async) {
+        final r = begin(async);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(_wait);
+        // While it waited Pathfinder came to rank the other way first.
+        r.routes = [elsewhere, _home];
+        _wake(r, async);
+        expect(r.written.last, _hex(elsewhere.pathBytes));
       });
     });
   });
@@ -511,12 +603,11 @@ void main() {
           async.flushMicrotasks();
           r.sentLast();
           async.elapse(_wait);
-          async.elapse(
-              const Duration(milliseconds: MessageRetryService.retryBackoffMs));
-          async.flushMicrotasks();
+          if (i < 2) _wake(r, async);
         }
-        deliver(r, async, flood: true);
-        expect(r.kinds.last, 'flood');
+        // Nothing ever heard it: it fails at the wait limit.
+        async.elapse(MessageRetryService.parkLimit + const Duration(minutes: 1));
+        async.flushMicrotasks();
 
         r
           ..hears = false

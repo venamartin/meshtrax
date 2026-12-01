@@ -73,6 +73,7 @@ void main() {
 
       // A repeater was heard two minutes ago: no quick resend, a park.
       svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
       async.elapse(const Duration(minutes: 2));
       svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
@@ -90,6 +91,7 @@ void main() {
       async.elapse(
           const Duration(milliseconds: MessageRetryService.repeaterCooldownMs));
       svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
       async.flushMicrotasks();
       expect(sends, hasLength(2));
       final resend = sends[1];

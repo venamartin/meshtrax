@@ -491,8 +491,7 @@ void main() {
           .map((d) => '${d.repeaterHash} w=${d.weight.toStringAsFixed(2)} '
               '${d.tier.name} '
               'conf=${(graph.doorstepConfidence(d) * 100).toStringAsFixed(0)}% '
-              'fails=${d.failedSinceProof}'
-              '${graph.doorstepFailsThem(d) ? ' GATED' : ''}')
+              'fails=${d.failedSinceProof}')
           .join(' | ');
     }
 

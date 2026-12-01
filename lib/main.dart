@@ -48,6 +48,8 @@ import 'services/nearby_regions_asker.dart';
 import 'services/region_service.dart';
 import 'services/sos_service.dart';
 import 'services/chat_text_scale_service.dart';
+import 'services/dev_remote_service_web.dart'
+    if (dart.library.io) 'services/dev_remote_service.dart';
 import 'services/ui_view_state_service.dart';
 import 'services/water_routing_service.dart';
 import 'storage/app_debug_log_store.dart';
@@ -80,6 +82,9 @@ void main() async {
   }
   final pathGraphService = PathGraphService();
   final retryService = MessageRetryService();
+  // A developer's build only (--dart-define=MESHTRAX_REMOTE_KEY): see
+  // DevRemoteService.
+  if (DevRemoteService.builtIn) unawaited(DevRemoteService(connector).start());
   final appSettingsService = AppSettingsService();
   final bleDebugLogService = BleDebugLogService();
   final appDebugLogService = AppDebugLogService(

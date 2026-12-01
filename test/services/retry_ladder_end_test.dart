@@ -115,6 +115,7 @@ void main() {
       // Parks only with a repeater near; one heard within the last minute
       // would have the flood go out again first.
       withEcho.noteRepeaterHeard();
+      withEcho.noteHeardByRepeater();
       async.elapse(const Duration(minutes: 2));
       withEcho.sendMessageWithRetry(contact: bob, text: 'anyone?', floodFirst: true);
       async.flushMicrotasks();

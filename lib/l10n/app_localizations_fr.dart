@@ -1900,6 +1900,23 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tentatives d\'envoi avant qu\'un message privé ou un message de room soit marqué comme échoué. Les itinéraires connus ont les premiers essais ; les suivants partent vers tout le réseau.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Nouveaux essais max. (canal)';
 

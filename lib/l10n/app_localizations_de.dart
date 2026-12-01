@@ -1894,6 +1894,23 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sendeversuche, bevor eine Direktnachricht oder ein Raumbeitrag als fehlgeschlagen gilt. Bekannte Routen bekommen die ersten Versuche; der Rest wird geflutet.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Max. Wiederholungen für Kanalnachrichten';
 

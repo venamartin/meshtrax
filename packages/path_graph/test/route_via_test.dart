@@ -68,11 +68,19 @@ void main() {
   });
 
   test('no proven doorstep floods before any leg is tried', () async {
+    var nowMillis = 1000000000;
     final g = PathGraph(NativeDatabase.memory(),
+        now: () => DateTime.fromMillisecondsSinceEpoch(nowMillis),
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await g.init();
     g.setRadioIdentity(selfPk, 2);
     g.observePath(path([0xA2, 0x77]), 2, const ObservationOrigin.anonymous());
+    // Heard this minute, A277 may start a route unproven: the legs are
+    // tried, and there are none.
+    expect((g.findRouteVia('A277', '1312') as FloodResult).reason,
+        FloodReason.noCorridor);
+    // Not heard for longer than heardNowMinutes, a start must be proven.
+    nowMillis += 3 * 60 * 1000;
     expect((g.findRouteVia('A277', '1312') as FloodResult).reason,
         FloodReason.noProvenEndpoint);
     await g.dispose();

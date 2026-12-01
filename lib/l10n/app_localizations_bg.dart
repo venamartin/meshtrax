@@ -1917,6 +1917,23 @@ class AppLocalizationsBg extends AppLocalizations {
       'Опити за изпращане, преди лично съобщение или публикация в стая да се отбележи като неуспешно. Първите опити минават по известни маршрути, останалите — до цялата мрежа.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Макс. повторни опити за съобщения в канал';
 

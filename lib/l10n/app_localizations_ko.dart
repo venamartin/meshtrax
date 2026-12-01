@@ -1815,6 +1815,23 @@ class AppLocalizationsKo extends AppLocalizations {
       '다이렉트 메시지나 룸 게시물을 실패로 표시하기 전까지의 전송 시도 횟수입니다. 처음 몇 번은 알려진 경로로 보내고, 나머지는 플러드로 보냅니다.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries => '채널 메시지 최대 재시도 횟수';
 
   @override

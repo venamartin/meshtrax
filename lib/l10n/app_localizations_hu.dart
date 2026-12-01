@@ -1895,6 +1895,23 @@ class AppLocalizationsHu extends AppLocalizations {
       'Küldési kísérletek, mielőtt egy közvetlen üzenet vagy szobabejegyzés sikertelennek minősül. Az első kísérletek az ismert útvonalakon mennek; a többi elárasztással.';
 
   @override
+  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+
+  @override
+  String get appSettings_messageWaitLimitSubtitle =>
+      'How long a direct message waits for a repeater that hears your radio before it fails.';
+
+  @override
+  String appSettings_waitMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String appSettings_waitHours(int count) {
+    return '$count h';
+  }
+
+  @override
   String get appSettings_maxChannelMessageRetries =>
       'Csatornaüzenet max. újraküldése';
 

@@ -45,29 +45,42 @@ void main() {
     expect(graph.egressCandidates().single.proven, isTrue);
   });
 
-  test('my doorstep must be proven: a heard-only egress floods', () {
+  test('a heard-only doorstep of mine starts a route while it is heard, '
+      'and floods after', () {
     // Heard Bob through A277 and heard 1312 last: Bob's end is good
     // (A277 heard him), mine is a guess (I hear 1312; does it hear me?).
     graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous());
+    // Heard this minute, the guess is where this radio is: it may start.
+    final guess = graph.findPath(bobPk) as RouteResult;
+    expect(guess.pathBytes, [0xA2, 0x77]);
+    expect(guess.egressProven, isFalse);
+
+    // Not heard for longer than heardNowMinutes, a start must be proven.
+    nowMillis += 3 * 60 * 1000;
     expect((graph.findPath(bobPk) as FloodResult).reason,
         FloodReason.noProvenEndpoint);
     expect(graph.findAlternatives(bobPk), isEmpty);
 
-    // One flood exchange proves my end (A277 hears me). A277 also heard
-    // Bob, so the shared doorstep is the whole route.
+    // One flood exchange proves my end (A277 hears me) and his (1312
+    // reached him). A repeater a send was delivered through ends a route
+    // before one that only heard him: A277 also heard Bob, and the shared
+    // doorstep alone is the next try.
     graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true,
         contactPubkey: bobPk);
     graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
-    final route = graph.findPath(bobPk);
-    expect(route, isA<RouteResult>());
-    expect((route as RouteResult).pathBytes, [0xA2, 0x77]);
+    final routes = graph.findRoutes(bobPk);
+    final route = routes.best as RouteResult;
+    expect(route.pathBytes, [0xA2, 0x77, 0x13, 0x12]);
     expect(route.egressProven, isTrue);
-    expect(route.ingressProven, isFalse, reason: 'A277 heard Bob, no delivery yet');
-    expect(route.hopProbabilities, isEmpty);
+    expect(route.ingressProven, isTrue);
+    final next = routes.alternatives.first;
+    expect(next.pathBytes, [0xA2, 0x77]);
+    expect(next.ingressProven, isFalse, reason: 'A277 heard Bob, no delivery yet');
+    expect(next.hopProbabilities, isEmpty);
   });
 
   test('a heard-from contact doorstep ends a route once mine is proven',
@@ -154,8 +167,11 @@ void main() {
         [0xA2, 0x77, 0xA3, 0x77]);
   });
 
-  test('two channel messages in a row that their old repeater missed put '
-      'the new one first', () {
+  // Owner, 2026-12-01: their own packets no longer overrule a repeater a
+  // send was delivered through; the one that heard them is what a message
+  // tries next.
+  test('two channel messages in a row that their old repeater missed: it '
+      'still leads, and the new one is the next try', () {
     graph.ingestContact(bobPk, 'Bob');
     graph.reportSendResult(path([0xA2, 0x77]), true);
     for (var i = 0; i < 20; i++) {
@@ -174,8 +190,9 @@ void main() {
       graph.observeChannelSender('Bob', path([0xA3, 0x77, 0xA2, 0x77]), 2,
           messageId: id);
     }
-    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [0xA2, 0x77, 0xA3, 0x77]);
+    final routes = graph.findRoutes(bobPk);
+    expect((routes.best as RouteResult).pathBytes, [0xA2, 0x77, 0xAA, 0x77]);
+    expect(routes.alternatives.first.pathBytes, [0xA2, 0x77, 0xA3, 0x77]);
   });
 
   test('a channel message with no repeater says nothing: a name is not a '
@@ -226,15 +243,6 @@ void main() {
             messageId: id);
       }
       expect(end(), [0xA2, 0x77, 0xAA, 0x77]);
-    });
-
-    test('two messages in a row their repeater missed: the one that heard '
-        'them leads, twenty deliveries or not', () {
-      for (final id in ['channel:1', 'channel:2']) {
-        graph.observeChannelSender('Bob', path([0xA3, 0x77, 0xA2, 0x77]), 2,
-            messageId: id);
-      }
-      expect(end(), [0xA2, 0x77, 0xA3, 0x77]);
     });
   });
 

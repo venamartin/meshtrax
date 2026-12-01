@@ -24,17 +24,20 @@ const f4d5 = [0xF4, 0xD5];
 /// newest sighting first and erased the records sent a contact who had not
 /// moved to one-off repeaters, then to floods. The owner: use the repeater
 /// that heard them, and use what is stored before flooding.
+///
+/// As it stands (owner, 2026-12-01): a message tries the repeaters a send
+/// was delivered through first, then each repeater only heard carrying
+/// their packets, the newest heard first, and last the ones that failed.
+/// Their own packets overrule no delivery record.
 void main() {
   late PathGraph graph;
   var nowMillis = 1000000000;
 
-  Future<void> open({bool newestBeforeRecord = false}) async {
+  Future<void> open() async {
     nowMillis = 1000000000;
     graph = PathGraph(NativeDatabase.memory(),
         now: () => DateTime.fromMillisecondsSinceEpoch(nowMillis),
-        config: PathGraphConfig(
-            newCodeConfirmMinutes: 0,
-            newestBeforeRecord: newestBeforeRecord));
+        config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await graph.init();
     graph.setRadioIdentity(selfPk, 2);
     // A277 hears me, proven; the corridors heard going out from it.
@@ -100,13 +103,16 @@ void main() {
     expect((routes.best as RouteResult).pathBytes, [...a277, ...aa77]);
     expect(routes.alternatives.map((r) => r.pathBytes), [
       [...a277, ...f5ee], // their other doorstep first
-      [...a277, ...aa77], // the best one again, as before
       [...a277, ...f5ee, ...aa77], // then another corridor to AA77
-    ]);
+    ], reason: 'and the best one is not tried twice');
   });
 
-  test('a doorstep that only passed their packet on comes last, record kept',
-      () async {
+  // Field, 2026-11-21: a contact 35 km from home was sent to through the
+  // home repeater on every try, while it stood fourth in the path of both
+  // of their DMs. A repeater forwards the first copy it hears, so it did
+  // not hear them.
+  test('a doorstep that only passed their packet on comes after the '
+      'repeater that heard them, record kept', () async {
     await open();
     atHome();
     final before = weightOf('AA77');
@@ -130,41 +136,6 @@ void main() {
     atHome();
     heard([...c0de, ...f5ee, ...a277]);
     expect(ladder(), [aa77, c0de]);
-  });
-
-  test('while their latest packet came through the doorstep ranked first, '
-      'the next attempt is another way to it, not an old one-off', () async {
-    await open();
-    atHome();
-    heard([...c0de, ...f5ee, ...a277]);
-    nowMillis += 60 * 1000;
-    heard([...aa77, ...a277]);
-    final routes = graph.findRoutes(contactPk);
-    expect((routes.best as RouteResult).pathBytes, [...a277, ...aa77]);
-    expect(routes.alternatives.take(2).map((r) => r.pathBytes), [
-      [...a277, ...aa77],
-      [...a277, ...f5ee, ...aa77],
-    ], reason: 'a first attempt can fail by bad luck');
-  });
-
-  test('a doorstep their packet overruled keeps the last route attempt when '
-      'it has a delivery record', () async {
-    await open();
-    // Three corridors to F4D5.
-    for (final hops in [
-      [...a277, ...f5ee, ...f4d5],
-      [...a277, ...f5ee, ...c0de, ...f4d5],
-    ]) {
-      graph.observePath(path(hops), 2, const ObservationOrigin.anonymous(),
-          lastHopHeard: false, messageId: 'z$hops');
-    }
-    atHome();
-    heard([...f4d5, ...r036e, ...r4000, ...aa77, ...a277]);
-    final routes = graph.findRoutes(contactPk);
-    expect(doorstepOf(routes.best as RouteResult), f4d5);
-    expect(routes.alternatives, hasLength(3));
-    expect(routes.alternatives.last.pathBytes, [...a277, ...aa77],
-        reason: 'one packet that overruled it can be a fluke');
   });
 
   // Simulator 2026-11-22: with one doorstep on my end, two failed route
@@ -209,13 +180,14 @@ void main() {
         reason: 'another way to the record, with my doorstep still open');
   });
 
-  test('two of their packets in a row without it, and it comes last',
-      () async {
+  test('their own packets do not overrule a repeater a send was delivered '
+      'through, however many come another way', () async {
     await open();
     atHome();
     heard([...c0de, ...f5ee, ...a277]);
     heard([...c0de, ...f5ee, ...a277]);
-    expect(ladder(), [c0de, aa77]);
+    heard([...c0de, ...f5ee, ...a277]);
+    expect(ladder(), [aa77, c0de]);
   });
 
   test('one packet heard first far from their doorstep moves nothing: a '
@@ -231,9 +203,6 @@ void main() {
         reason: 'the record first, the repeater that heard them next');
     expect(weightOf('AA77'), closeTo(before * 0.5, 0.01),
         reason: 'halved as by any sighting elsewhere, never wiped');
-
-    heard([...c0de, ...f5ee, ...a277]);
-    expect(ladder(), [c0de, aa77], reason: 'two in a row without it');
   });
 
   test('copies of one packet are one sighting', () async {
@@ -246,30 +215,28 @@ void main() {
     expect(weightOf('AA77'), closeTo(afterFirst, 0.01),
         reason: 'the second copy pushes nothing down');
     expect(ladder(), [aa77, c0de]);
-
-    // The next packet through C0DE alone is AA77's first miss, not its
-    // second.
-    heard([...c0de, ...f5ee, ...a277]);
-    expect(ladder(), [aa77, c0de]);
   });
 
-  test('newestBeforeRecord: who heard their latest packet goes first',
-      () async {
-    await open(newestBeforeRecord: true);
-    atHome();
+  test('repeaters only heard carrying their packets are tried one at a '
+      'time, the newest heard first', () async {
+    await open();
     heard([...c0de, ...f5ee, ...a277]);
-    expect(ladder(), [c0de, aa77]);
-    heard([...aa77, ...a277]);
-    expect(ladder().first, aa77);
+    nowMillis += 60 * 1000;
+    heard([...f5ee, ...a277]);
+    expect(ladder(), [f5ee, c0de]);
+
+    nowMillis += 60 * 1000;
+    heard([...c0de, ...f5ee, ...a277]);
+    expect(ladder(), [c0de, f5ee]);
   });
 
-  test('with one doorstep, the next attempts are other corridors to it',
+  test('with one doorstep, the next attempt is another corridor to it',
       () async {
     await open();
     atHome();
     final routes = graph.findRoutes(contactPk);
+    expect((routes.best as RouteResult).pathBytes, [...a277, ...aa77]);
     expect(routes.alternatives.map((r) => r.pathBytes), [
-      [...a277, ...aa77],
       [...a277, ...f5ee, ...aa77],
     ]);
   });
@@ -277,8 +244,8 @@ void main() {
   // Audit, 2026-11-28. A routed packet is addressed to its first repeater,
   // and no other forwards it (Mesh.cpp:89): their other doorsteps were not
   // asked. Fed as floods, two routed MeshTrax packets (a DM and an ACK,
-  // say) by another repeater overruled the doorstep with the record and
-  // quartered its weight.
+  // say) by another repeater quartered the weight of the doorstep with the
+  // record.
   group('a routed packet of theirs', () {
     void routed(List<int> hops) => graph.observeContactSender(
         contactPk, path(hops), 2,
@@ -300,12 +267,13 @@ void main() {
           reason: 'the record still leads; C0DE is tried after it');
     });
 
-    test('the same packets as floods still overrule the record', () async {
+    test('the same packets as floods push the record\x27s weight down', () async {
       await open();
       atHome();
+      final record = weightOf('AA77');
       heard([...c0de, ...f5ee, ...a277]);
       heard([...c0de, ...f5ee, ...a277]);
-      expect(ladder().first, c0de, reason: 'two in a row without AA77');
+      expect(weightOf('AA77'), closeTo(record * 0.25, 0.01));
     });
 
     test('does not end a flood\x27s copies being one sighting', () async {

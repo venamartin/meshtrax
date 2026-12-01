@@ -185,6 +185,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(maxMessageRetries: value));
   }
 
+  Future<void> setMessageWaitLimitMinutes(int value) async {
+    await updateSettings(_settings.copyWith(messageWaitLimitMinutes: value));
+  }
+
   Future<void> setMaxChannelMessageRetries(int value) async {
     await updateSettings(_settings.copyWith(maxChannelMessageRetries: value));
   }

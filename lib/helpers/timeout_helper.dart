@@ -95,6 +95,12 @@ class TimeoutHelper {
   /// it sends the ACK for a message it opened.
   static const int ackDelayMs = 200;
 
+  /// How long the ACK of a MeshTrax DM that came as a flood waits for the
+  /// flood's other copies, so it can go back the way of the copy heard
+  /// best (owner, 2026-11-30: 2 seconds). Field, the same day: most copies
+  /// that mattered came within 1 to 2 s of the first.
+  static const int floodAnswerWaitMs = 2000;
+
   /// BaseChatMesh::sendAckTo sends its extra MULTIPART ACK first and the
   /// plain ACK this much later.
   static const int extraAckGapMs = 300;

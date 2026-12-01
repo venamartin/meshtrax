@@ -98,6 +98,7 @@ void main() {
           budget: 3,
           holdFor: (n) => n == 1 ? const Duration(seconds: 12) : Duration.zero);
       r.svc.noteRepeaterHeard(); // a repeater was heard just now
+      r.svc.noteHeardByRepeater();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       expect(r.sends, hasLength(1));
@@ -128,6 +129,7 @@ void main() {
           budget: 3,
           holdFor: (n) => n == 1 ? const Duration(seconds: 5) : Duration.zero);
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
@@ -147,6 +149,7 @@ void main() {
           budget: 1,
           holdFor: (n) => n == 1 ? const Duration(seconds: 12) : Duration.zero);
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
@@ -176,6 +179,7 @@ void main() {
           budget: 1,
           holdFor: (n) => n == 1 ? const Duration(seconds: 40) : Duration.zero);
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
@@ -212,6 +216,7 @@ void main() {
           budget: 1,
           holdFor: (n) => n == 1 ? const Duration(seconds: 12) : Duration.zero);
       r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'one');
       r.svc.sendMessageWithRetry(contact: _bob, text: 'two');
       async.flushMicrotasks();

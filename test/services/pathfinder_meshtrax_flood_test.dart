@@ -186,7 +186,8 @@ void main() {
     c.handleFrameForTest(_ackFromA());
     await settle();
 
-    await c.sendMessage(a, 'which way');
+    // Their hello's way, turned round, would lead: this one is flooded.
+    await c.sendMessage(a, 'which way', floodFirst: true);
     for (var i = 0; i < 150 && c.ours.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
@@ -247,7 +248,7 @@ void main() {
     c.handleFrameForTest(_ackFromA());
     await settle();
 
-    await c.sendMessage(a, 'anyone there');
+    await c.sendMessage(a, 'anyone there', floodFirst: true);
     for (var i = 0; i < 150 && c.ours.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
