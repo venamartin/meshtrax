@@ -1487,10 +1487,19 @@ class MessageRetryService extends ChangeNotifier {
     final parked = message.copyWith(waitingForRepeater: true);
     _pendingMessages[messageId] = parked;
     _parkedReady[messageId] = false;
+    _heardInCooldown.remove(messageId);
     _cooldownTimers[messageId]?.cancel();
     _cooldownTimers[messageId] = Timer(Duration(milliseconds: cooldownMs), () {
       _cooldownTimers.remove(messageId);
-      if (_parkedReady.containsKey(messageId)) _parkedReady[messageId] = true;
+      if (!_parkedReady.containsKey(messageId)) {
+        _heardInCooldown.remove(messageId);
+        return;
+      }
+      _parkedReady[messageId] = true;
+      // A repeater said it hears this radio while the message cooled down:
+      // it goes now, not after the next ask a minute on (field 2026-12-01:
+      // A277 answered 7 s into the cooldown, and the DM waited 61 s more).
+      if (_heardInCooldown.remove(messageId)) _resumeParked(messageId);
     });
     _parkLimitTimers[messageId]?.cancel();
     _parkLimitTimers[messageId] =
@@ -1542,43 +1551,55 @@ class MessageRetryService extends ChangeNotifier {
   /// Discover, or its copy of a packet this radio sent. Every waiting
   /// message past its cooldown goes again as a new packet, on a route
   /// planned afresh for the try it was on (up to [maxAutoResends] times),
-  /// then its ladder moves on.
+  /// then its ladder moves on. One still in its cooldown goes when the
+  /// cooldown ends.
   void noteHeardByRepeater() {
     for (final id in _parkedReady.keys.toList()) {
-      final message = _pendingMessages[id];
-      final contact = _pendingContacts[id];
-      if (message == null || contact == null) {
-        _parkedReady.remove(id);
-        _cooldownTimers.remove(id)?.cancel();
-        _parkLimitTimers.remove(id)?.cancel();
-        continue;
+      if (_parkedReady[id] == true) {
+        _resumeParked(id);
+      } else if (_pendingMessages.containsKey(id)) {
+        _heardInCooldown.add(id);
       }
-      if (_parkedReady[id] != true) continue;
+    }
+  }
+
+  /// Waiting messages a repeater was heard hearing this radio for while
+  /// they cooled down ([noteHeardByRepeater]).
+  final Set<String> _heardInCooldown = {};
+
+  void _resumeParked(String id) {
+    final message = _pendingMessages[id];
+    final contact = _pendingContacts[id];
+    if (message == null || contact == null) {
       _parkedReady.remove(id);
+      _cooldownTimers.remove(id)?.cancel();
       _parkLimitTimers.remove(id)?.cancel();
-      final resumed = message.copyWith(
-          status: MessageStatus.pending, waitingForRepeater: false);
-      _pendingMessages[id] = resumed;
-      _config?.updateMessage(resumed);
-      final shortText = message.text.length > 20
-          ? '${message.text.substring(0, 20)}...'
-          : message.text;
-      final n = _autoResends[id] ?? 0;
-      if (n < maxAutoResends) {
-        _autoResends[id] = n + 1;
-        _config?.debugLogService?.info(
-          'A repeater hears this radio: sending "$shortText" to '
-          '${contact.name} again (${n + 1}/$maxAutoResends)',
-          tag: 'AckHash',
-        );
-        // What was learned while it waited decides the route.
-        _passedOn[id]?.remove(resumed.retryCount);
-        _secondCopy[id]?.remove(resumed.retryCount);
-        _plan(id, contact, keep: resumed.retryCount);
-        _send(id, resend: true);
-      } else {
-        _handleTimeout(id);
-      }
+      return;
+    }
+    _parkedReady.remove(id);
+    _parkLimitTimers.remove(id)?.cancel();
+    final resumed = message.copyWith(
+        status: MessageStatus.pending, waitingForRepeater: false);
+    _pendingMessages[id] = resumed;
+    _config?.updateMessage(resumed);
+    final shortText = message.text.length > 20
+        ? '${message.text.substring(0, 20)}...'
+        : message.text;
+    final n = _autoResends[id] ?? 0;
+    if (n < maxAutoResends) {
+      _autoResends[id] = n + 1;
+      _config?.debugLogService?.info(
+        'A repeater hears this radio: sending "$shortText" to '
+        '${contact.name} again (${n + 1}/$maxAutoResends)',
+        tag: 'AckHash',
+      );
+      // What was learned while it waited decides the route.
+      _passedOn[id]?.remove(resumed.retryCount);
+      _secondCopy[id]?.remove(resumed.retryCount);
+      _plan(id, contact, keep: resumed.retryCount);
+      _send(id, resend: true);
+    } else {
+      _handleTimeout(id);
     }
   }
 
