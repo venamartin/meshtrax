@@ -10,7 +10,7 @@ import 'graph_store.dart';
 /// graph of 15,024 links and 878 routed contacts was replayed with each
 /// rule switched off in turn. KEEP: it changed routes for the better.
 /// NEEDS FIELD TEST: the replay could not judge it, with the reason; the
-/// app's log says `rule[name]` whenever one decides a send
+/// app's log says `choice[rule]` for every way it picks
 /// (PathGraphService), which is what a field log is read for.
 class PathGraphConfig {
   const PathGraphConfig({
@@ -172,8 +172,7 @@ class PathGraphConfig {
   /// repeater that heard them almost always reaches them: the heard-from
   /// row is a route end. What moves a contact is hearing them somewhere
   /// else, not time: every fresh sighting slashes the others
-  /// ([contactSupersedeFactor]), and their own packets overrule a doorstep
-  /// that stopped hearing them ([contactMissesBeforeLast]). It was 12
+  /// ([contactSupersedeFactor]). It was 12
   /// hours, after which a contact not heard since yesterday had no known
   /// end and was flooded to.
   final double ingressHalfLifeHours;
@@ -228,7 +227,7 @@ class PathGraphConfig {
   /// half an hour while their DMs arrived over 2-5 hops).
   ///
   /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: no contact was in direct range
-  /// in the replay. Log: rule[direct].
+  /// in the replay. Log: choice[direct].
   final double directFreshMinutes;
 
   /// A measured level (trace, Discover answer) belongs to the place it was
@@ -253,7 +252,7 @@ class PathGraphConfig {
   /// within milliseconds, and the ACKs that followed were lost).
   ///
   /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: a live route is kept in memory
-  /// only. Log: rule[live-route].
+  /// only. Log: choice[their-word].
   final double liveRouteMinutes;
 
   /// A link heard on the air that touches a repeater code the graph never
@@ -280,7 +279,7 @@ class PathGraphConfig {
   /// row; its links still expire.
   ///
   /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 1 of 878 routes changed with it
-  /// off. Log: rule[moving-window].
+  /// off.
   final double mobileFreshMinutes;
 
   /// Watching-only detector ("keeps meeting new repeaters"): this many

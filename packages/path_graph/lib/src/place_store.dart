@@ -12,9 +12,9 @@ class PlaceRow {
   int seenCount;
   int lastSeenDay;
 
-  /// This repeater was held for failing my sends here
-  /// ([PathGraphConfig.selfFailGate]) and has not proved since that it
-  /// hears me here: the row no longer makes it eligible.
+  /// Set by builds before 2026-12-01, when a repeater held for failing my
+  /// sends lost its place here. Read from old rows and backups; nothing
+  /// sets it or acts on it now.
   bool failedHere;
 }
 
@@ -53,14 +53,6 @@ class PlaceStore {
     }
     _dirty.add(key);
     _deleted.remove(key);
-  }
-
-  void markFailed(String self, String cell, String repeater) {
-    final key = (self, cell, repeater);
-    final row = rows[key];
-    if (row == null || row.failedHere) return;
-    row.failedHere = true;
-    _dirty.add(key);
   }
 
   /// The row for [repeater] in any of [cells], newest first and a

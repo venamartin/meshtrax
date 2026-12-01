@@ -1896,9 +1896,8 @@ class PathGraph {
     return heard > proven ? heard : proven;
   }
 
-  /// Whether a route may start at [repeaterHash] right now: it is proven
-  /// to hear this radio and nothing holds it ([doorstepHold], and where the
-  /// radio's area is known, it was heard hearing the radio there).
+  /// Whether a route may start at [repeaterHash] right now
+  /// ([_egressCandidates]).
   bool startsRoutesNow(String repeaterHash) {
     final self = _selfPubkey;
     if (self == null) return false;

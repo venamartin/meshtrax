@@ -205,21 +205,6 @@ class EvidenceStore {
   /// away, two messages lost). Direct now waits to be heard again.
   final Set<String> _directThisRun = {};
 
-  /// Arrival millis of the last packets that showed my own end is alive
-  /// (a repeater heard as my last hop, or a proof). The silence gate asks
-  /// "have I heard enough lately for a doorstep's silence to mean
-  /// anything?" — one stray packet after a quiet night says nothing.
-  /// Memory only, newest last, capped.
-  final List<int> _selfAliveEvents = [];
-
-  void _noteSelfAlive(int arrival) {
-    _selfAliveEvents.add(arrival);
-    if (_selfAliveEvents.length > 64) _selfAliveEvents.removeAt(0);
-  }
-
-  int selfAliveEventsSince(int sinceMillis) =>
-      _selfAliveEvents.where((t) => t >= sinceMillis).length;
-
   /// Arrival millis of the last time a repeater I had not had for a day
   /// heard me or was heard by me: the position-free sign that I moved (a
   /// radio at home meets nobody new). Memory only.
@@ -388,7 +373,6 @@ class EvidenceStore {
     e
       ..finalCount += 1
       ..lastHeardAt = arrival;
-    _noteSelfAlive(arrival);
     if (downlinkSnr != null) e.downlinkSnr = _blend(e.downlinkSnr, downlinkSnr);
   }
 
@@ -454,7 +438,6 @@ class EvidenceStore {
           ..failedSinceProof = 0;
     if (firstProof) e.weight = weight;
     _capSelf(e);
-    _noteSelfAlive(arrival);
     return e;
   }
 
