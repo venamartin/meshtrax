@@ -59,6 +59,7 @@ import 'utils/app_logger.dart';
 import 'utils/app_theme.dart';
 import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
+import 'widgets/remote_bench_pill.dart';
 import 'widgets/trax_dialogs.dart';
 
 void main() async {
@@ -561,7 +562,9 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
                 failed: l10n.offlineMaps_notificationFailed,
               );
               if (child == null) return const SizedBox.shrink();
-              final app = LegacyMaterialBridge(child: child);
+              final Widget app = DevRemoteService.builtIn
+                  ? RemoteBenchCorner(child: LegacyMaterialBridge(child: child))
+                  : LegacyMaterialBridge(child: child);
               return AppLogger.perfEnabled
                   ? ScrollJankReporter.instance.wrap(app)
                   : app;

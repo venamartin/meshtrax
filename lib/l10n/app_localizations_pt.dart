@@ -1666,6 +1666,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_about => 'Sobre';
 
   @override
+  String get remoteBench_pill => 'Remote bench';
+
+  @override
   String settings_aboutVersion(String version) {
     return 'MeshTrax v$version';
   }

@@ -1588,6 +1588,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_about => '概要';
 
   @override
+  String get remoteBench_pill => 'Remote bench';
+
+  @override
   String settings_aboutVersion(String version) {
     return 'MeshTrax $version版';
   }
