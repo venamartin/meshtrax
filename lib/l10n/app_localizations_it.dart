@@ -4720,6 +4720,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Traccia percorso al ripetitore';
 
   @override

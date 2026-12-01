@@ -4707,6 +4707,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Rastrear ruta al repetidor';
 
   @override

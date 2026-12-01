@@ -4740,6 +4740,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get contacts_ping => 'Пинговать';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Отследить путь к ретранслятору';
 
   @override

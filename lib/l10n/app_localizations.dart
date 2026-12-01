@@ -7966,6 +7966,12 @@ abstract class AppLocalizations {
   /// **'Ping'**
   String get contacts_ping;
 
+  /// No description provided for @contacts_showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get contacts_showOnMap;
+
   /// No description provided for @contacts_repeaterPathTrace.
   ///
   /// In en, this message translates to:

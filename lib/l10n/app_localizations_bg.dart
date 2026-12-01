@@ -4733,6 +4733,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get contacts_ping => 'Пинг';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => 'Трасировка до повторител';
 
   @override

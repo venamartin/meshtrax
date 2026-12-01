@@ -2406,6 +2406,7 @@
   "pathTrace_changeWay": "Change the way",
   "contacts_pathTrace": "Path Trace",
   "contacts_ping": "Ping",
+  "contacts_showOnMap": "Show on map",
   "contacts_repeaterPathTrace": "Path trace to repeater",
   "contacts_repeaterPing": "Ping repeater",
   "contacts_roomPathTrace": "Path trace to room server",

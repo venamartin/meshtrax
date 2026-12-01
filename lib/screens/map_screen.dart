@@ -215,7 +215,7 @@ class _MapScreenState extends State<MapScreen> {
   late final LatLng? _openedOn = switch (widget.focus) {
     MapFocusPoint(:final position) ||
     MapFocusRoute(:final position) => position,
-    MapFocusMember(:final place) => place,
+    MapFocusMember(:final place) || MapFocusNode(:final place) => place,
     MapFocusPickTrace(:final place) => place,
     MapFocusTrace() => null,
     null => widget.pickAround,
@@ -477,7 +477,10 @@ class _MapScreenState extends State<MapScreen> {
       position,
       label: label,
     ),
-    MapFocusMember() || MapFocusTrace() || MapFocusPickTrace() => null,
+    MapFocusMember() ||
+    MapFocusTrace() ||
+    MapFocusPickTrace() ||
+    MapFocusNode() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -554,6 +557,12 @@ class _MapScreenState extends State<MapScreen> {
           _followedAt = place;
         });
         unawaited(_moveTo(place, _focusZoom));
+      case MapFocusNode(:final key, :final place):
+        _mapController.move(place.toOvm(), zoom: _focusZoom);
+        final node = _connector.allContacts
+            .where((c) => c.publicKeyHex == key)
+            .firstOrNull;
+        if (node != null) _showNodeInfo(context, node);
       case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }

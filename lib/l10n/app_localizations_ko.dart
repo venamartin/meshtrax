@@ -4525,6 +4525,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contacts_ping => '핑';
 
   @override
+  String get contacts_showOnMap => 'Show on map';
+
+  @override
   String get contacts_repeaterPathTrace => '리피터로 가는 경로';
 
   @override

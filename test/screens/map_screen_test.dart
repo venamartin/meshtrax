@@ -27,6 +27,7 @@ import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/map_focus.dart';
+import 'package:meshtrax/widgets/thing_sheet.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/screens/chat_screen.dart';
@@ -3038,6 +3039,31 @@ void main() {
       findsOneWidget,
       reason: 'without Pathfinder the way is picked by hand',
     );
+  });
+
+  // Owner, 2026-11-30: Show on map from a repeater's long-press menu or
+  // its login.
+  testWidgets('a node asked for opens with its sheet', (tester) async {
+    final hill = _node('Hilltop', advTypeRepeater, 1, 41.8, -71.4);
+    await pumpMap(
+      tester,
+      _RadioConnector(nodes: [hill]),
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusNode(hill.publicKeyHex, const ll.LatLng(41.8, -71.4)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ThingSheet), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ThingSheet),
+        matching: find.text('Hilltop'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
   });
 
   // Owner, 2026-11-29: "In Pathfinder, with Show on map".
