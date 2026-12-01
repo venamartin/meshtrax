@@ -20,6 +20,9 @@ class QuickSwitchBar extends StatelessWidget {
     required this.onDestinationSelected,
   });
 
+  /// The bar's height, above Android's navigation bar.
+  static const height = 60.0;
+
   /// Unread messages in the chats that are not muted. A muted chat, such as
   /// Public by default, would keep the count up all the time.
   static int _unmutedUnread(
@@ -75,7 +78,7 @@ class QuickSwitchBar extends StatelessWidget {
         }),
       ),
       child: NavigationBar(
-        height: 60,
+        height: height,
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
         destinations: [
