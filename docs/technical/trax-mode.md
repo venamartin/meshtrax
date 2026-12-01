@@ -221,6 +221,7 @@ This app reads version 2. From a later version it reads only these 9 bytes, neve
 - That member's row in the TRAX group and the TRAX sheet says "Update MeshTrax to see Ana", with when they were heard.
 - A sender with no contact or name here shows as "Update MeshTrax to see someone on this trip".
 - The notice goes once a report this app reads comes from that radio, or a day after the last later-version packet.
+- A later-version packet sent more than a day before or after it is heard says nothing. A 1.12.0 photo starts with its sender's key, so 26 keys in 256 read as a later version, and its "time" is image bytes.
 
 A kind this version doesn't know is dropped: a new kind never carries what an existing one does.
 

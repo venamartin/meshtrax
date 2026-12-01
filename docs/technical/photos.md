@@ -80,7 +80,7 @@ Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the
   6    ...   body
 ```
 
-- **MeshTrax 1.12.0** sent photos as `0x0170` too, in an older layout: no first byte and no retry byte. Later releases don't read them, and 1.12.0 doesn't read today's. One sent by a radio whose key starts with `03` reads as a photo packet and is misread; the owner accepted that rather than spend a byte on every packet (2026-11-30).
+- **MeshTrax 1.12.0** sent photos as `0x0170` too, in an older layout: no first byte and no retry byte. Later releases don't read them, and 1.12.0 doesn't read today's. One sent by a radio whose key starts with `03` reads as a photo packet and is misread; the owner accepted that rather than spend a byte on every packet (2026-11-30). One whose key starts with a byte that reads as a later TRAX version would show an "Update MeshTrax" row on the trip channel, so TRAX shows that only when the packet's time is within a day of now (see trax-mode.md).
 - **The first byte** costs one byte of picture per packet.
 - **The retry byte** costs one more. Its spare bits are room for per-packet flags a receiver may ignore; anything a receiver must understand goes in the version bits of packet 0's metadata byte instead, so an older phone says "needs a newer MeshTrax" rather than misreading the photo.
 - **Chunk 0's body** starts with the metadata byte, `extras(1) | version(3) | resolution(2) | rate(2)`. Rate code 2 is `ft8`, the only quality; codes 0, 1 and 3 are refused, never guessed at. Resolution code 0 is 512. The format version is 0, and any other is refused: it's kept for a change no earlier release could skip. The extras bit says the payload starts with extras. Chunk 0 then carries 149 bytes of payload, the others 150.

@@ -452,6 +452,20 @@ void main() {
       expect(positions.newer, isEmpty);
     });
 
+    // A 1.12.0 photo starts with the sender's key, so 26 of 256 read as a
+    // later TRAX version; its time (bytes 5-8) is image bytes.
+    test('a later version sent more than a day from when it is heard, as a '
+        '1.12.0 photo reads, says nothing', () {
+      radio.datagrams
+        ..add(_bytes(_later(0x22, sentAt: DateTime.utc(1994, 3, 9))))
+        ..add(_bytes(_later(0x33, sentAt: _t0.add(const Duration(hours: 25)))))
+        ..add(
+          _bytes(_later(0x44, sentAt: _t0.subtract(const Duration(hours: 23)))),
+        );
+
+      expect(positions.newer.keys, ['44444444']);
+    });
+
     test('an ask, and MeshTrax 1.12.0\'s reports and asks, put no one on the '
         'map and say nothing', () {
       // Version 1, with a 12-byte header of its own.
