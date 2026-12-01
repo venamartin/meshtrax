@@ -152,15 +152,23 @@ void main() {
     // An hour later, 20 miles away: 8802 echoes my sends, A277 is silent.
     nowMillis += 60 * minute;
     heardEcho([0x88, 0x02], 9.7);
-    expect(firstHop(), 'a277',
-        reason: 'one echo is not yet a move: the measured corridor wins');
-
-    nowMillis += 3 * minute;
-    heardEcho([0x88, 0x02], 9.7);
-    nowMillis += 3 * minute;
-    heardEcho([0x88, 0x02], 9.7);
+    // Bob's radio still sends its ACK by the way back that ends at A277,
+    // which has not been heard for an hour while 8802 is: a flood goes
+    // first and teaches it the new way (owner, 2026-12-01).
+    expect((graph.findPath(bobPk) as FloodResult).reason,
+        FloodReason.wayBackLeftBehind);
+    // A contact whose phone picks the way back needs no flood: the route
+    // starts at once where this radio is heard from now, measured corridor
+    // from A277 or not.
+    graph.setPicksOwnWayBack(bobPk, true);
     expect(firstHop(), '8802',
-        reason: 'A277 has proved nothing for an hour while 8802 keeps proving');
+        reason: 'A277 has proved nothing for an hour while 8802 just did');
+    graph.setPicksOwnWayBack(bobPk, false);
+
+    // The flood reached Bob through 8802: his radio knows the new way back.
+    graph.reportSendResult(path([0x88, 0x02, 0xEC, 0x34, 0xAA, 0x77]), true,
+        contactPubkey: bobPk, tally: false);
+    expect(firstHop(), '8802');
     expect(graph.egressCandidates().first.repeaterHash, '8802');
   });
 

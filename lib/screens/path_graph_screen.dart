@@ -44,18 +44,12 @@ String floodReasonText(FloodReason reason,
       FloodReason.noCorridor =>
         'no chain of repeaters joins it to one this radio hears',
       FloodReason.overBudget => 'the way back is too long',
-      FloodReason.doorstepsFailing =>
-        'the repeaters that hear me have not answered my last sends',
-      FloodReason.doorstepsQuiet =>
-        'the repeaters that hear me have gone quiet',
+      FloodReason.notHeardNow =>
+        'the repeaters that hear me are not among the ones I hear now',
+      FloodReason.wayBackLeftBehind =>
+        'its way back ends at a repeater I no longer hear',
       FloodReason.doorstepsMoving =>
         'the repeaters that hear me are moving and none has answered me lately',
-      FloodReason.theirDoorstepsFailing =>
-        'the repeaters that hear it have not got my last sends through to it',
-      FloodReason.doorstepsNotHere =>
-        'no repeater has been heard hearing me around here yet',
-      FloodReason.movedSinceTheyReachedMe =>
-        'I have moved since it last got a packet of mine',
     };
   }
   if (back) {
@@ -68,18 +62,12 @@ String floodReasonText(FloodReason reason,
         'a repeater hears them and one hears me, but no chain of repeaters '
             'joins them',
       FloodReason.overBudget => 'the way back is too long',
-      FloodReason.doorstepsFailing =>
-        'the repeaters that hear me have not answered my last sends',
-      FloodReason.doorstepsQuiet =>
-        'the repeaters that hear me have gone quiet',
+      FloodReason.notHeardNow =>
+        'the repeaters that hear me are not among the ones I hear now',
+      FloodReason.wayBackLeftBehind =>
+        'its way back ends at a repeater I no longer hear',
       FloodReason.doorstepsMoving =>
         'the repeaters that hear me are moving and none has answered me lately',
-      FloodReason.theirDoorstepsFailing =>
-        'the repeaters that hear it have not got my last sends through to it',
-      FloodReason.doorstepsNotHere =>
-        'no repeater has been heard hearing me around here yet',
-      FloodReason.movedSinceTheyReachedMe =>
-        'I have moved since they last got a packet of mine',
     };
   }
   return switch (reason) {
@@ -90,22 +78,14 @@ String floodReasonText(FloodReason reason,
     FloodReason.noCorridor =>
       'no chain of repeaters joins one that hears me to one that hears them',
     FloodReason.overBudget => 'route too long',
-    FloodReason.doorstepsFailing =>
-      'my repeaters have not answered my last sends — flooding so one can '
-          'prove itself again',
-    FloodReason.doorstepsQuiet =>
-      'every repeater that hears me has gone quiet — flooding to find one',
+    FloodReason.notHeardNow =>
+      'the repeaters that hear me are not among the ones I hear now',
+    FloodReason.wayBackLeftBehind =>
+      'their way back ends at a repeater I no longer hear — flooding so '
+          'their radio learns the new one',
     FloodReason.doorstepsMoving =>
       'the repeaters that hear me are moving and none has answered me lately '
           '— flooding to find one',
-    FloodReason.theirDoorstepsFailing =>
-      'the repeaters that hear them have not got my last sends through to them',
-    FloodReason.doorstepsNotHere =>
-      'no repeater has been heard hearing me around here yet — flooding so '
-          'one can',
-    FloodReason.movedSinceTheyReachedMe =>
-      'I have moved since they last got a packet of mine and their way back '
-          'ends where I was — flooding so their radio learns the new one',
   };
 }
 

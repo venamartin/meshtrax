@@ -14,7 +14,9 @@ const beef = [0xBE, 0xEF];
 const minute = 60 * 1000;
 
 /// selfAdvice: one Discover settles a doubt about MY side of the air.
-/// Never about theirs.
+/// Never about theirs. Three doubts: a doorstep not heard passing on a
+/// packet sent twice, no proven repeater to start a route at, and a whole
+/// ladder nobody answered or echoed.
 void main() {
   late PathGraph graph;
   var nowMillis = 1000000000;
@@ -41,56 +43,61 @@ void main() {
 
   test('nothing to say with no cell and nothing wrong', () {
     corridors();
-    expect(graph.selfAdvice(contactPubkey: bobPk), isNull);
+    expect(graph.selfAdvice(), isNull);
   });
 
-  test('in a known area nobody has been heard hearing me', () {
+  test('the area the radio is in raises no doubt', () {
     corridors();
     advance(4 * minute); // long enough ago that nothing is filed here
     graph.setPlace('c1_1', const {});
-    expect(graph.selfAdvice(), DiscoverReason.noDoorstepHere);
-    graph.observeOwnEcho(path(a277), 2);
     expect(graph.selfAdvice(), isNull);
-  });
-
-  test('moved since the last proof', () {
-    corridors();
-    graph.setPlace('c1_1', const {});
-    graph.observeOwnEcho(path(a277), 2);
     advance(minute);
     graph.setPlace('c9_9', const {});
-    expect(graph.selfAdvice(), DiscoverReason.movedSinceProof);
+    expect(graph.selfAdvice(), isNull);
   });
 
-  test('a doorstep failing toward two contacts is my side; one is not', () {
+  test('no repeater of mine proven: one Discover would find a start', () {
+    expect(graph.selfAdvice(), DiscoverReason.noProvenStart,
+        reason: 'nothing is known of my end');
+    // One I only hear may start a route, and proves nothing.
+    graph.observeRepeaterHeard('A277');
+    expect(graph.selfAdvice(), DiscoverReason.noProvenStart);
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
+        failureEpisode: false);
+    expect(graph.selfAdvice(), isNull);
+  });
+
+  test('my only proven repeater failed a send since its proof: the same '
+      'doubt, until it proves itself', () {
     corridors();
-    for (var i = 0; i < 2; i++) {
-      graph.reportSendResult(path([...a277, ...beef]), false, contactPubkey: bobPk);
-    }
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.doorstepsFailing);
-    expect(graph.selfAdvice(), isNull, reason: 'one contact: could be theirs');
-    graph.reportSendResult(path([...a277, ...beef]), false, contactPubkey: carolPk);
-    expect(graph.selfAdvice(), DiscoverReason.doorstepsFailingMe);
-    // A proof clears the record.
+    graph.reportSendResult(path([...a277, ...beef]), false,
+        contactPubkey: bobPk);
+    expect(graph.selfAdvice(), DiscoverReason.noProvenStart);
     graph.observeOwnEcho(path(a277), 2);
     expect(graph.selfAdvice(), isNull);
   });
 
-  test('never while their doorsteps are the ones failing', () {
+  test('a doorstep not heard passing on a packet sent twice, until it '
+      'proves itself', () {
     corridors();
-    // A277 fails twice toward Bob and once toward Carol: my side is in
-    // doubt (two contacts). But both of Bob's got through as a flood
-    // afterwards, which is held against BEEF, so for Bob the doubt is his
-    // end and no Discover can settle it.
-    for (var i = 0; i < 2; i++) {
-      graph.reportSendResult(path([...a277, ...beef]), false, contactPubkey: bobPk);
-      graph.reportFloodDelivered(bobPk);
-    }
-    graph.reportSendResult(path([...a277, ...beef]), false, contactPubkey: carolPk);
-    expect(graph.selfAdvice(contactPubkey: bobPk), isNull);
-    expect(graph.selfAdvice(contactPubkey: carolPk),
-        DiscoverReason.doorstepsFailingMe);
+    graph.reportSendResult(path([...a277, ...beef]), false,
+        contactPubkey: bobPk, hopsHeard: 0);
+    expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
+    // A proof ends the doubt.
+    graph.observeOwnEcho(path(a277), 2);
+    expect(graph.selfAdvice(), isNull);
+  });
+
+  test('a silent doorstep is a doubt for ten minutes', () {
+    corridors();
+    graph.reportSendResult(path([...a277, ...beef]), false,
+        contactPubkey: bobPk, hopsHeard: 0);
+    advance(9 * minute);
+    expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
+    advance(2 * minute);
+    expect(graph.selfAdvice(), DiscoverReason.noProvenStart,
+        reason: 'the doubt is over; the failed send is still held against it');
   });
 
   test('a whole ladder unanswered with no echo, for ten minutes', () {
@@ -105,79 +112,14 @@ void main() {
     expect(graph.selfAdvice(), isNull);
   });
 
-  group('after a move, their way back decides the first send', () {
-    void theirWayBackViaA277() {
-      // Bob's packets reach me BEEF → A277: his radio holds that route.
-      for (var i = 0; i < 2; i++) {
-        graph.observePath(path([...beef, ...a277]), 2,
-            const ObservationOrigin.pubkeyConfirmed(bobPk),
-            messageId: 'bob-$i');
-      }
-    }
-
-    test('their way back ends where I was: flood first', () {
-      corridors();
-      graph.setPlace('c1_1', const {});
-      graph.observeOwnEcho(path(a277), 2);
-      theirWayBackViaA277();
-      expect(graph.findPath(bobPk), isA<RouteResult>());
-
-      advance(minute);
-      graph.setPlace('c9_9', const {});
-      // Here only F5EE answers a Discover, and F5EE reaches BEEF: a route
-      // out exists, but Bob's radio would ACK on BEEF, A277 and A277 no
-      // longer hears me (the simulator's deaf-here run, 2026-10-25).
-      graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
-          failureEpisode: false);
-      graph.observePath(path([0xF5, 0xEE, ...beef]), 2,
-          const ObservationOrigin.anonymous(), lastHopHeard: false);
-      expect((graph.findPath(bobPk) as FloodResult).reason,
-          FloodReason.movedSinceTheyReachedMe);
-      // Carol never showed a way back: her radio holds one learned where
-      // I was, so she floods first too.
-      expect((graph.findPath(carolPk) as FloodResult).reason,
-          FloodReason.movedSinceTheyReachedMe);
-
-      // A flood got through: their radio knows the way back now.
-      graph.reportFloodDelivered(bobPk);
-      expect(graph.findPath(bobPk), isA<RouteResult>());
-    });
-
-    // A MeshTrax phone answers on its own Pathfinder's route, told who
-    // hears me now by the message itself: the way back its radio holds is
-    // not what the answer rides on.
-    test("a contact whose phone picks the way back itself is routed to",
-        () {
-      corridors();
-      graph.setPlace('c1_1', const {});
-      graph.observeOwnEcho(path(a277), 2);
-      theirWayBackViaA277();
-      advance(minute);
-      graph.setPlace('c9_9', const {});
-      graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
-          failureEpisode: false);
-      graph.observePath(path([0xF5, 0xEE, ...beef]), 2,
-          const ObservationOrigin.anonymous(), lastHopHeard: false);
-      expect(graph.findPath(bobPk), isA<FloodResult>());
-
-      graph.setPicksOwnWayBack(bobPk, true);
-      expect(graph.findPath(bobPk), isA<RouteResult>());
-      expect(graph.findPath(carolPk), isA<FloodResult>(),
-          reason: "nothing is known of Carol's phone");
-
-      graph.setPicksOwnWayBack(bobPk, false);
-      expect(graph.findPath(bobPk), isA<FloodResult>());
-    });
-
-    test('a step to the next cell is not a move', () {
-      corridors();
-      graph.setPlace('c1_1', {'c1_2'});
-      graph.observeOwnEcho(path(a277), 2);
-      theirWayBackViaA277();
-      graph.setPlace('c1_2', {'c1_1'});
-      expect(graph.findPath(bobPk), isA<RouteResult>());
-    });
+  test('a repeater proving it hears me ends the unanswered ladder\x27s doubt',
+      () {
+    corridors();
+    graph.reportLadderEnded(bobPk, delivered: false, echoHeard: false);
+    expect(graph.selfAdvice(), DiscoverReason.ladderUnanswered);
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
+        failureEpisode: false);
+    expect(graph.selfAdvice(), isNull);
   });
 }

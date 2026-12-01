@@ -13,11 +13,12 @@ const beef = [0xBE, 0xEF];
 const minute = 60 * 1000;
 const day = 24 * 60 * minute;
 
-/// The place table (owner, 2026-10-25): where the radio is known, a
-/// doorstep starts a route only if it was heard hearing me around here.
-/// A row is eligibility, never a proof; the level measured here replaces
-/// one measured elsewhere; rows fade after 30 days; they are never in an
-/// export and only in a checkpoint on request.
+/// The place table (owner, 2026-10-25): where the radio is known, which
+/// repeaters were heard hearing me around here is remembered. It decides
+/// nothing about a route (owner, 2026-12-01): what the radio hears now
+/// does. The level measured here replaces one measured elsewhere; rows
+/// fade after 30 days; they are never in an export and only in a
+/// checkpoint on request.
 void main() {
   late PathGraph graph;
   var nowMillis = 1000000000;
@@ -55,13 +56,13 @@ void main() {
     expect(graph.placesHere(), isEmpty);
   });
 
-  test('where the radio is known, only doorsteps heard here start routes',
-      () {
+  test('where the radio is known, a doorstep not heard here still starts a '
+      'route; one heard here gets a row', () {
     corridors(); // proven, but with no cell: no rows written
     advance(4 * minute); // long enough ago that nothing is filed here
     graph.setPlace('c1_1', {'c1_2'});
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.doorstepsNotHere);
+    expect(graph.placesHere(), isEmpty);
+    expect(graph.findPath(bobPk), isA<RouteResult>());
 
     // A277 echoes my flood here: a row, count only.
     graph.observeOwnEcho(path(a277), 2);
@@ -83,71 +84,53 @@ void main() {
     expect(firstHop(), 'BEEF');
   });
 
-  test('a row is not a proof: it never resets the fail gate', () {
+  test('a row is not a proof: it never clears a failed send', () {
     corridors();
     advance(4 * minute); // long enough ago that nothing is filed here
     graph.setPlace('c1_1', const {});
     graph.observeOwnEcho(path(a277), 2);
-    // Two failures from A277 trip D1 whatever the place rows say.
     graph.reportSendResult(path([...a277, ...a277]), false, contactPubkey: bobPk);
     graph.reportSendResult(path([...a277, ...a277]), false, contactPubkey: bobPk);
     graph.setPlace(null, const {});
     graph.setPlace('c1_1', const {});
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.doorstepsFailing);
+    expect(graph.placesHere().keys, ['A277']);
+    expect(
+        graph
+            .egressCandidates()
+            .firstWhere((c) => c.repeaterHash == 'A277')
+            .failedSinceProof,
+        2);
   });
 
-  test('one missed ACK here drops nothing; a doorstep held for its failures '
-      'is held for this area until it proves here again', () {
+  test('a failed send is not held against the area', () {
     corridors();
     advance(4 * minute); // long enough ago that nothing is filed here
     graph.setPlace('c1_1', const {});
     graph.observeOwnEcho(path(a277), 2);
-    graph.reportSendResult(path([...a277, ...a277]), false, contactPubkey: bobPk);
-    expect(firstHop(), 'A277',
-        reason: 'the radio has not moved: one missed ACK is chance');
+    for (var i = 0; i < 2; i++) {
+      graph.reportSendResult(path([...a277, ...a277]), false,
+          contactPubkey: bobPk, hopsHeard: 0);
+    }
     expect(graph.placesHere()['A277']!.failedHere, isFalse);
-
-    graph.reportSendResult(path([...a277, ...a277]), false, contactPubkey: bobPk);
-    expect(graph.findPath(bobPk), isA<FloodResult>());
-    expect(graph.placesHere()['A277']!.failedHere, isTrue);
-
-    graph.observeOwnEcho(path(a277), 2);
-    expect(firstHop(), 'A277');
-    expect(graph.placesHere()['A277']!.failedHere, isFalse);
+    expect(graph.findPath(bobPk), isA<RouteResult>());
   });
 
-  test('the block around the cell counts; leaving it holds, deletes nothing',
-      () {
+  test('the block around the cell counts; leaving it deletes nothing and '
+      'stops no route', () {
     corridors();
     graph.setPlace('c1_1', {'c1_2'});
     graph.observeOwnEcho(path(a277), 2);
     graph.setPlace('c1_2', {'c1_1'}); // next door: the row still matches
+    expect(graph.placesHere().keys, contains('A277'));
     expect(firstHop(), 'A277');
     graph.setPlace('c9_9', const {}); // a drive away
-    // Bob's way back is unknown, so the move rule speaks first; either
-    // way the send floods and A277's row at home is untouched.
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.movedSinceTheyReachedMe);
-    graph.reportFloodDelivered(bobPk);
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.doorstepsNotHere);
-    // Back home is a move too: one flood so Bob's radio relearns the way
-    // back, then the row from before is still there and routes.
+    expect(graph.placesHere(), isEmpty);
+    expect(firstHop(), 'A277',
+        reason: 'the area decides nothing: A277 is still heard');
+    // Back home the row from before is still there.
     graph.setPlace('c1_1', const {});
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.movedSinceTheyReachedMe);
-    graph.reportFloodDelivered(bobPk);
+    expect(graph.placesHere().keys, contains('A277'));
     expect(firstHop(), 'A277');
-  });
-
-  test('a direct reception from before the move no longer wins', () {
-    graph.setPlace('c1_1', const {});
-    graph.observePath(path([]), 2, const ObservationOrigin.pubkeyConfirmed(bobPk));
-    expect(graph.findPath(bobPk), isA<DirectResult>());
-    advance(minute);
-    graph.setPlace('c9_9', const {});
-    expect(graph.findPath(bobPk), isNot(isA<DirectResult>()));
   });
 
   test('proofs from the minutes before the first fix are filed under it',

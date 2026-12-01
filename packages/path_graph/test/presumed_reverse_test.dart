@@ -62,6 +62,11 @@ void main() {
     }
   }
 
+  /// Half an hour on, A277 has just proved again that it hears me. Without
+  /// it AD77, heard this minute, would start the route: a proof older than
+  /// provenStartMinutes starts none while another repeater is heard.
+  void stillHeardByA277() => graph.reportSendResult(path(a277), true);
+
   final wayToBob = [...a277, ...ad77, ...r1000, ...beef];
 
   /// The rating of the link [from]→[to] as the search prices it.
@@ -76,6 +81,7 @@ void main() {
   test('a path heard coming in is a route going out', () {
     myEnd();
     bobsFlood(times: 30);
+    stillHeardByA277();
 
     final route = graph.findPath(bobPk) as RouteResult;
     expect(route.pathBytes, wayToBob);
@@ -99,6 +105,7 @@ void main() {
       () {
     myEnd();
     bobsFlood(times: 30);
+    stillHeardByA277();
     // A277→1000→BEEF heard the way my packet goes: a repeater shorter.
     for (var i = 0; i < 30; i++) {
       graph.observePath(path([...a277, ...r1000, ...beef]), 2,

@@ -28,14 +28,6 @@ class _Connector extends MeshCoreConnector {
   @override
   bool get isConnected => true;
   @override
-  bool get hasGps => true;
-  @override
-  bool get gpsOn => true;
-  @override
-  int? get firmwareVerCode => 8;
-  @override
-  bool get selfPositionIsLive => true;
-  @override
   bool get isDiscovering => discovering;
   @override
   bool get hasDmSendsInFlight => dmInFlight;
@@ -51,16 +43,6 @@ class _Connector extends MeshCoreConnector {
   Future<void> sendRepeaterDiscovery({bool automatic = false}) async {
     discovers++;
     lastAutomatic = automatic;
-  }
-
-  void fix(double lat, double lon, {DateTime? at}) => selfGps.value =
-      (latitude: lat, longitude: lon, altitude: 0, at: at ?? DateTime.now());
-
-  /// Two readings, a minute apart, at one position: what a move takes.
-  void moveTo(double lat, double lon) {
-    final now = DateTime.now();
-    fix(lat, lon, at: now);
-    fix(lat, lon, at: now.add(const Duration(minutes: 1)));
   }
 }
 
@@ -98,17 +80,20 @@ void main() {
     }
   }
 
-  /// A radio whose doorstep A277 was proven at home, driven to an area
-  /// where nobody has been heard hearing it: Pathfinder's doubt.
+  /// A radio no repeater has proved it hears: Pathfinder's doubt.
   Future<(PathGraphService, _Connector)> doubtful() async {
     final c = _Connector();
     final service = PathGraphService()..autoDiscoverJitterMax = Duration.zero;
     await service.start(c, database: NativeDatabase.memory());
-    c.fix(36.9712, -121.7334);
+    return (service, c);
+  }
+
+  /// A radio whose repeater A277 has just delivered a send: no doubt.
+  Future<(PathGraphService, _Connector)> proven() async {
+    final (service, c) = await doubtful();
     service.graph!.reportSendResult(
         Uint8List.fromList(_viaA277.pathBytes), true,
         contactPubkey: _bob.publicKeyHex);
-    c.moveTo(36.9712 + 0.05, -121.7334); // a few kilometres: a move
     return (service, c);
   }
 
@@ -143,8 +128,8 @@ void main() {
   // can hear you. I thought we included a discover in the plan
   // automatically." Before, it went out only after a send had failed.
   group('before the first try of a DM', () {
-    test('where nobody has been heard hearing the radio: one Discover first, '
-        'and the try waits for its answers', () async {
+    test('where no repeater has proved it hears the radio: one Discover '
+        'first, and the try waits for its answers', () async {
       final (service, c) = await doubtful();
       final wait = c.beforeFirstDmAttempt!(_bob);
       expect(wait, isNotNull);
@@ -158,13 +143,7 @@ void main() {
     });
 
     test('where a repeater is on record, the DM goes at once', () async {
-      final c = _Connector();
-      final service = PathGraphService()..autoDiscoverJitterMax = Duration.zero;
-      await service.start(c, database: NativeDatabase.memory());
-      c.fix(36.9712, -121.7334);
-      service.graph!.reportSendResult(
-          Uint8List.fromList(_viaA277.pathBytes), true,
-          contactPubkey: _bob.publicKeyHex);
+      final (service, c) = await proven();
       expect(c.beforeFirstDmAttempt!(_bob), isNull);
       expect(c.discovers, 0);
       await service.stop();
@@ -191,12 +170,21 @@ void main() {
   });
 
   test('no doubt, no Discover', () async {
-    final c = _Connector();
-    final service = PathGraphService()..autoDiscoverJitterMax = Duration.zero;
-    await service.start(c, database: NativeDatabase.memory());
-    // No cell, nothing failing, no unanswered ladder: nothing to ask.
-    await failedStep(c);
+    final (service, c) = await proven();
+    // A277 was heard passing the DM on: it hears the radio, and the
+    // failure lies further on. Nothing to ask.
+    c.onSendAttemptResult!(_bob, _viaA277, false, null, 1);
+    await settle();
     expect(c.discovers, 0);
+    await service.stop();
+  });
+
+  test('the only proven repeater was not heard passing a DM on: one Discover',
+      () async {
+    final (service, c) = await proven();
+    c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+    await settle();
+    expect(c.discovers, 1);
     await service.stop();
   });
 
@@ -216,11 +204,15 @@ void main() {
     }
   });
 
+  // Owner, 2026-12-01: no position is asked. The radio has moved when the
+  // repeater a room's way back ends at has gone unheard for ten minutes
+  // while others are heard.
   test('a room whose way back ends where I was needs a flooded login first',
       () async {
     final c = _Connector();
     final service = PathGraphService();
-    await service.start(c, database: NativeDatabase.memory());
+    var now = DateTime(2026, 12, 1, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
     final graph = service.graph!;
     final room = Contact(
       publicKey: Uint8List.fromList([0x70, 0x70, ...List.filled(30, 0x22)]),
@@ -231,18 +223,19 @@ void main() {
       pathHashSize: 2,
       lastSeen: DateTime(2026, 10, 25),
     );
-    // Home: A277 hears me, the room reaches me BEEF -> A277.
-    c.fix(36.9712, -121.7334);
+    // Home: a post reached the room by A277, where its way back ends.
     graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0xBE, 0xEF]), true,
         contactPubkey: room.publicKeyHex);
-    for (var i = 0; i < 2; i++) {
-      graph.observePath(Uint8List.fromList([0xBE, 0xEF, 0xA2, 0x77]), 2,
-          ObservationOrigin.pubkeyConfirmed(room.publicKeyHex),
-          messageId: 'room-$i');
-    }
     expect(service.roomNeedsRelearnAfterMove(room), isFalse);
-    // Two kilometres on: only F5EE hears me here.
-    c.moveTo(36.9712 + 0.02, -121.7334);
+    // Five minutes on another repeater answers too: A277 was heard within
+    // the ten minutes, so the radio has not moved.
+    now = now.add(const Duration(minutes: 5));
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
+        failureEpisode: false);
+    expect(service.roomNeedsRelearnAfterMove(room), isFalse);
+    // Eleven minutes after A277 was last heard, only F5EE hears me.
+    now = now.add(const Duration(minutes: 6));
     graph.observeDiscoverResults(
         [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
         failureEpisode: false);

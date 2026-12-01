@@ -29,8 +29,11 @@ void main() {
     graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
 
-    expect(graph.findPath(bobPk), isA<FloodResult>(),
-        reason: 'nothing proven toward Bob');
+    // Heard this minute, 1312 may start the way out unproven.
+    final out = graph.findPath(bobPk) as RouteResult;
+    expect(out.pathBytes, [0x13, 0x12, 0xA2, 0x77]);
+    expect(out.egressProven, isFalse, reason: 'nothing proven toward Bob');
+    expect(out.ingressProven, isFalse);
     final back = graph.findReturnPath(bobPk);
     expect(back, isA<RouteResult>());
     expect((back as RouteResult).pathBytes, [0xA2, 0x77, 0x13, 0x12]);
@@ -81,7 +84,11 @@ void main() {
     // to be: the packet itself is the proof for this direction.
     graph.observePath(path([0x40, 0x00, 0xA2, 0x77]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    expect(graph.findPath(bobPk), isA<FloodResult>(),
+    // The way out is a guess on both counts: A277, heard this minute, may
+    // start unproven, and A277 → 4000 is presumed from the way heard.
+    final out = graph.findPath(bobPk) as RouteResult;
+    expect(out.pathBytes, [0xA2, 0x77, 0x40, 0x00]);
+    expect(out.egressProven, isFalse,
         reason: 'nothing proves any repeater hears me yet');
     final back = graph.findReturnPath(bobPk);
     expect(back, isA<RouteResult>());

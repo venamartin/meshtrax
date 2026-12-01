@@ -9,7 +9,8 @@ import 'package:test/test.dart';
 // route to every contact was dropped for ten minutes. The ACK was missed
 // because two radios sent at once, about one try in four. A failed try is
 // now charged by where it broke, and what tells is this radio hearing its
-// own packet passed on.
+// own packet passed on. A doorstep that is charged is tried after the ones
+// that are not, and never shut out (owner, 2026-12-01).
 
 Uint8List path(List<int> bytes) => Uint8List.fromList(bytes);
 
@@ -69,7 +70,7 @@ void main() {
       }
       expect(mine('A277').failedSinceProof, 0);
       expect(firstHop(), 'A277');
-      expect(graph.selfAdvice(contactPubkey: bobPk), isNull);
+      expect(graph.selfAdvice(), isNull);
     });
 
     test('it is a proof that it hears me, and pushes no other doorstep down',
@@ -87,7 +88,8 @@ void main() {
     test('where the radio knows its area, it is filed as heard here', () {
       nowMillis += 4 * minute;
       graph.setPlace('c1_1', const {});
-      expect(firstHop(), isNull, reason: 'nobody was heard hearing me here');
+      expect(graph.placesHere(), isEmpty,
+          reason: 'nobody was heard hearing me here');
       graph.observePassedOn(path(home), 2);
       expect(graph.placesHere().keys, ['A277']);
       expect(firstHop(), 'A277');
@@ -111,8 +113,7 @@ void main() {
     test('a doubt about my doorstep alone, which one Discover settles', () {
       final clean = estimate();
       missed(0);
-      expect(graph.selfAdvice(contactPubkey: bobPk),
-          DiscoverReason.doorstepSilent);
+      expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
       expect(mine('A277').failedSinceProof, 1);
       expect(firstHop(), 'A277', reason: 'one doubt drops nothing');
       expect(estimate(), clean, reason: 'no link was tried');
@@ -128,15 +129,12 @@ void main() {
       graph.observeDiscoverResults(
           [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 12)],
           failureEpisode: false);
-      expect(graph.selfAdvice(contactPubkey: bobPk), isNull);
+      expect(graph.selfAdvice(), isNull);
       expect(mine('A277').failedSinceProof, 0);
     });
 
-    // Simulator, 2026-11-24: a doorstep that heard 85% of my packets lost
-    // its place twice in ten messages to one that heard 60%, each time on
-    // one such miss and one Discover request it happened not to hear.
-    test('another repeater answers the Discover and it does not: it still '
-        'starts the routes; a second miss, and the other one does', () {
+    test('another repeater that hears me starts the routes after one miss, '
+        'until the doorstep proves itself again', () {
       // Bob is reachable from BEEF too.
       for (var i = 0; i < 5; i++) {
         graph.reportSendResult(path([...beef, ...aa77]), true,
@@ -148,15 +146,8 @@ void main() {
       expect(firstHop(), 'A277');
 
       missed(0);
-      nowMillis += 3000;
-      graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'BEEF', uplinkSnr: 2)],
-          failureEpisode: false);
-      expect(firstHop(), 'A277',
-          reason: 'one miss and one answer not heard are chance');
-
-      missed(0);
-      expect(firstHop(), 'BEEF');
+      expect(firstHop(), 'BEEF',
+          reason: 'one that has not failed since its proof goes first');
 
       nowMillis += 2000;
       graph.observeDiscoverResults(
@@ -168,32 +159,15 @@ void main() {
     test('a doubt is over after ten minutes', () {
       missed(0);
       nowMillis += 11 * minute;
-      expect(graph.selfAdvice(contactPubkey: bobPk), isNull);
-    });
-
-    test('twice in a row and it stops starting routes, here, until it proves '
-        'itself here', () {
-      nowMillis += 4 * minute;
-      graph.setPlace('c1_1', const {});
-      graph.observePassedOn(path(home), 2);
-      missed(0);
-      expect(firstHop(), 'A277');
-      missed(0);
-      expect(graph.findPath(bobPk), isA<FloodResult>());
-      expect(graph.placesHere()['A277']!.failedHere, isTrue);
-
-      graph.observePassedOn(path(home), 2);
-      expect(firstHop(), 'A277');
-      expect(graph.placesHere()['A277']!.failedHere, isFalse);
+      expect(graph.selfAdvice(), isNot(DiscoverReason.doorstepSilent));
     });
   });
 
-  test('nobody could be listened for: charged as before, two in a row hold '
-      'the doorstep', () {
+  test('nobody could be listened for: charged as a whole, and my only '
+      'doorstep still starts the route', () {
     missed(null);
+    missed(null);
+    expect(mine('A277').failedSinceProof, 2);
     expect(firstHop(), 'A277');
-    missed(null);
-    expect((graph.findPath(bobPk) as FloodResult).reason,
-        FloodReason.doorstepsFailing);
   });
 }

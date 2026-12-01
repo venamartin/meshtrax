@@ -29,17 +29,12 @@ class PathGraphConfig {
     this.egressProvenDecayFactor = 4,
     this.ingressHalfLifeHours = 24 * 30,
     this.contactSupersedeFactor = 0.5,
-    this.contactMissesBeforeLast = 2,
-    this.newestBeforeRecord = false,
     this.selfProofStaleMinutes = 15,
     this.selfSupersedeFactor = 0.5,
     this.selfWeightCap = 12,
     this.doorstepWeight = 3,
     this.directFreshMinutes = 30,
     this.measuredSnrHalfLifeMinutes = 45,
-    this.selfFailGate = 2,
-    this.selfSilenceMinutes = 30,
-    this.selfSilenceMinEvents = 3,
     this.relayedCopyGraceSeconds = 60,
     this.liveRouteMinutes = 10,
     this.newCodeConfirmMinutes = 10,
@@ -53,26 +48,19 @@ class PathGraphConfig {
     this.slashFactorProven = 0.3,
     this.slashFactorInferred = 0.2,
     this.allowInferredEndpoints = false,
-    this.contactFailGate = 2,
+    this.heardNowMinutes = 2,
+    this.provenStartMinutes = 10,
   });
 
-  /// A contact's doorstep is a repeater heard carrying their packets, which
-  /// proves it hears THEM; a route ending there assumes it also reaches
-  /// them. A missed ACK alone says little: two radios sending at once
-  /// explains it as well (owner, 2026-11-24). What counts is a send that
-  /// missed through it followed by a delivery that came another way: by a
-  /// route ending elsewhere, or by a flood whose path reply names another
-  /// repeater or none. After this many of those in a row since its last
-  /// proven delivery, the assumption is wrong for this pair (field
-  /// 2026-10-24: F5EE heard Monterey Bay and this radio, the room did not
-  /// hear F5EE, four posts failed on it) and it stops ending routes to that
-  /// contact. Only a delivery through it resets the count — hearing them via
-  /// it again proves the wrong direction. Negative-only, like
-  /// [selfFailGate].
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: 2 of 878 routes changed with it
-  /// off. Log: rule[contact-fail-gate].
-  final int contactFailGate;
+  /// A repeater this radio heard within this many minutes is one it is
+  /// heard from now. While there is any, a route starts at one of them and
+  /// nowhere else ([PathGraph.findPath], rule 3).
+  final double heardNowMinutes;
+
+  /// A repeater that has proved it hears this radio stays one it is heard
+  /// from for this many minutes after it was last heard: a quiet mesh must
+  /// not take the start from it.
+  final double provenStartMinutes;
 
   /// Let a route START at a doorstep I only ever heard (a reciprocity
   /// guess about MY end). Off by default: a repeater that hears me is
@@ -199,44 +187,6 @@ class PathGraphConfig {
   /// saved graph does not show.
   final double contactSupersedeFactor;
 
-  /// A contact's own packets can overrule a doorstep's record (owner,
-  /// 2026-11-22). A doorstep that passed one of their packets on from
-  /// another repeater did not hear them, and one that was not a first hop
-  /// of this many of their packets in a row has stopped hearing them: it is
-  /// tried only after their other doorsteps, until it hears them first
-  /// again. Its weight and proofs stay as they are. Field 2026-11-21: a
-  /// contact 35 km from home was sent to through the home doorstep on every
-  /// route attempt, while that doorstep stood fourth in the path of both of
-  /// their DMs.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route: what it reads
-  /// is kept in memory only, so a saved
-  /// graph has none of it.
-  final int contactMissesBeforeLast;
-
-  /// THE SWITCH between the two orders for a contact's doorsteps (owner,
-  /// 2026-11-22: "record first", and be able to swap).
-  ///
-  /// false, record first: doorsteps rank by their record (sightings and
-  /// deliveries, the weight), as they always have, so a one-off sighting
-  /// through another repeater changes nothing. The first reply after a move
-  /// can go to the old doorstep once, when their packet's path gives no
-  /// sign of the move.
-  ///
-  /// true, newest first: the doorsteps that heard their latest packet come
-  /// before any that missed it, whatever the records. A move costs nothing;
-  /// every one-off sighting costs one failed attempt.
-  ///
-  /// Either way nothing stored is changed, the doorsteps their own packets
-  /// overruled come last ([contactMissesBeforeLast]), and each route
-  /// attempt of one message ends at a different doorstep, so the other
-  /// order's choice is the very next attempt. To swap, set this to true.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: set to true it changed no route,
-  /// for the same reason as
-  /// [contactMissesBeforeLast].
-  final bool newestBeforeRecord;
-
   /// My own end's move rule, no position needed (field finding
   /// 2026-10-14: home doorstep A277 kept every route after a 20-mile
   /// move because nothing on my end forgot). When an echo of my flood or
@@ -290,33 +240,6 @@ class PathGraphConfig {
   ///
   /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: see [egressHalfLifeMinutes].
   final double measuredSnrHalfLifeMinutes;
-
-  /// The route-start gate on my own doorsteps (owner, 2026-10-17). A
-  /// failed one-hop route marks nothing down, Dijkstra never drops a
-  /// source by weight and the ladder always tries the best route, so a
-  /// stale home doorstep held every route 40 km away; only exclusion can
-  /// turn that into a flood, whose echo and PATH reply then teach the
-  /// graph where I am. Negative-only: nothing here mints a proof.
-  ///
-  /// [selfFailGate]: this many direct sends failed from a doorstep since
-  /// its last proof and it stops starting routes (replay of that drive:
-  /// at 2, 113 of 186 failed route attempts skipped, 2 of 7 deliveries
-  /// blocked). A send whose packet the doorstep was heard passing on is
-  /// not one of them: it heard me, and the failure lies further on
-  /// ([PathGraph.reportSendResult], hopsHeard). [selfSilenceMinutes]: a doorstep this much quieter than
-  /// the newest-heard of my doorsteps stops too — a repeater out-transmits
-  /// a handheld, so not hearing it for that long while hearing others is
-  /// as good as it not hearing me. Self-gated: the clock is my own
-  /// newest hearing, so a quiet mesh excludes nothing, and silence only
-  /// counts once [selfSilenceMinEvents] packets have been heard inside
-  /// the window.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: neither gate held the one
-  /// doorstep of mine in the replay. Log:
-  /// rule[self-fail-gate], rule[silence-gate].
-  final int selfFailGate;
-  final double selfSilenceMinutes;
-  final int selfSilenceMinEvents;
 
   /// Copies of one flood land within seconds of each other: a relayed
   /// copy this soon after a direct one is the same packet, not a move.
@@ -401,8 +324,7 @@ class PathGraphConfig {
           double? newCodeConfirmMinutes,
           double? mobileFreshMinutes,
           bool? mobileAutoTagsRoute,
-          bool? allowInferredEndpoints,
-          bool? newestBeforeRecord}) =>
+          bool? allowInferredEndpoints}) =>
       PathGraphConfig(
         beta: beta ?? this.beta,
         trafficHalfLifeHours: trafficHalfLifeHours,
@@ -419,17 +341,12 @@ class PathGraphConfig {
         egressProvenDecayFactor: egressProvenDecayFactor,
         ingressHalfLifeHours: ingressHalfLifeHours,
         contactSupersedeFactor: contactSupersedeFactor,
-        contactMissesBeforeLast: contactMissesBeforeLast,
-        newestBeforeRecord: newestBeforeRecord ?? this.newestBeforeRecord,
         selfProofStaleMinutes: selfProofStaleMinutes,
         selfSupersedeFactor: selfSupersedeFactor,
         selfWeightCap: selfWeightCap,
         doorstepWeight: doorstepWeight ?? this.doorstepWeight,
         directFreshMinutes: directFreshMinutes,
         measuredSnrHalfLifeMinutes: measuredSnrHalfLifeMinutes,
-        selfFailGate: selfFailGate,
-        selfSilenceMinutes: selfSilenceMinutes,
-        selfSilenceMinEvents: selfSilenceMinEvents,
         relayedCopyGraceSeconds: relayedCopyGraceSeconds,
         liveRouteMinutes: liveRouteMinutes,
         newCodeConfirmMinutes:
@@ -445,7 +362,8 @@ class PathGraphConfig {
         slashFactorInferred: slashFactorInferred,
         allowInferredEndpoints:
             allowInferredEndpoints ?? this.allowInferredEndpoints,
-        contactFailGate: contactFailGate,
+        heardNowMinutes: heardNowMinutes,
+        provenStartMinutes: provenStartMinutes,
       );
 }
 

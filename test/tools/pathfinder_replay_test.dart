@@ -148,6 +148,7 @@ Future<List<_Ask>> _replay(_Recording mine, _Recording theirs, int from) async {
   graph
     ..setRadioIdentity(mine.key, _width)
     ..ingestContact(theirs.key, theirs.name)
+    // The other phone runs MeshTrax: it picks its own way back.
     ..setPicksOwnWayBack(theirs.key, true);
   final me = int.parse(mine.key.substring(0, 2), radix: 16);
   final them = int.parse(theirs.key.substring(0, 2), radix: 16);

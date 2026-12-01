@@ -39,10 +39,11 @@ void main() {
     link([0xA2, 0x77], [0x5C, 0xBB]);
     link([0x5C, 0xBB], [0x13, 0x12]);
 
+    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
+        [0xA2, 0x77, 0x13, 0x12]);
+    // What a message tries after its best route: the best is not repeated.
     final alternatives = graph.findAlternatives(bobPk, count: 3);
-    expect(alternatives.length, 2);
-    expect(alternatives[0].pathBytes, [0xA2, 0x77, 0x13, 0x12]);
-    expect(alternatives[1].pathBytes,
+    expect(alternatives.single.pathBytes,
         [0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12]);
   });
 
@@ -70,6 +71,8 @@ void main() {
     expect(best.estDelivery, closeTo(alone.estDelivery, 1e-6));
     expect(both.alternatives.map((r) => r.pathBytes),
         graph.findAlternatives(bobPk, count: 3).map((r) => r.pathBytes));
-    expect(both.alternatives, hasLength(2));
+    expect(both.alternatives.single.pathBytes,
+        [0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12],
+        reason: 'the detour; the best route is not among them');
   });
 }

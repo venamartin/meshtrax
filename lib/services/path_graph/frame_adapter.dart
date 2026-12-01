@@ -1092,6 +1092,9 @@ class PathLabAdapter {
       return;
     }
     final now = _now();
+    // Every copy: the one heard best is the way back ([PathGraph.findPath]).
+    graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
+        snr: snrByte.toSigned(8) / 4.0);
     _openedCopies
         .removeWhere((_, at) => now.difference(at) > _floodMessageWindow);
     final fingerprint = payloadFingerprint(payload);
@@ -1178,6 +1181,10 @@ class PathLabAdapter {
       return;
     }
     _floodMessages.removeWhere(matches.contains);
+    for (final m in matches) {
+      graph.observeTheirWay(contactPubkeyHex, m.pathBytes, m.stride,
+          snr: m.snrByte.toSigned(8) / 4.0);
+    }
     if (!graph.observeContactSender(
         contactPubkeyHex, first.pathBytes, first.stride,
         confirmed: true)) {

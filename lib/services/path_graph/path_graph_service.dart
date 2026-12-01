@@ -82,6 +82,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   String? _databaseName;
   bool _ownsDatabase = false;
   QueryExecutor Function(String name)? _openDatabase;
+  DateTime Function()? _clock;
   static const _lastMeshPref = 'path_graph_last_mesh';
   static const legacyDatabaseName = 'path_graph';
 
@@ -227,11 +228,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// Pathfinder off with [lastError] set. The bench passes its own
   /// [database] (in memory) so a run starts from nothing, leaves nothing
   /// behind, and keeps its graph when it retunes the radio. Tests pass
-  /// [openDatabase] to see which file each mesh would get.
+  /// [openDatabase] to see which file each mesh would get, and [now] to
+  /// set Pathfinder's clock.
   Future<void> start(MeshCoreConnector connector,
-      {QueryExecutor? database, QueryExecutor Function(String name)? openDatabase}) {
+      {QueryExecutor? database,
+      QueryExecutor Function(String name)? openDatabase,
+      DateTime Function()? now}) {
     _wantRunning = true;
     _openDatabase = openDatabase;
+    _clock = now;
     return _op = _op.then((_) => _open(connector, database));
   }
 
@@ -259,6 +264,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       }
       graph = PathGraph(
           database ?? _openDatabase?.call(name!) ?? driftDatabase(name: name!),
+          now: _clock,
           mesh: mesh);
       await graph.init();
     } catch (e) {
@@ -311,7 +317,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
                       : 'Pathfinder thinks $who moves: it $counts$watching',
           tag: 'PathGraph');
     };
-    _adapter = PathLabAdapter(graph)
+    _adapter = PathLabAdapter(graph, now: _clock)
       ..onPathDiscovery = notifyListeners
       ..onRepeaterKeyHeard = _onRepeaterKeyHeard;
     _connector = connector;
@@ -322,8 +328,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onSendAttemptStarted = _onAttemptStarted;
     connector.onOwnCopyPassedOn = _onPassedOn;
     connector.onPathReplyHeard = _onPathReplyHeard;
-    connector.beforeFirstDmAttempt = _beforeFirstAttempt;
     connector.onAckHeard = _onAckHeard;
+    connector.beforeFirstDmAttempt = _beforeFirstAttempt;
     connector.graphRouteCandidates = candidatesFor;
     connector.isCarRepeater = isCarRepeater;
     connector.graphDistanceTo = distanceTo;
@@ -603,10 +609,10 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onSendAttemptResult = null;
     _connector?.onOwnCopyPassedOn = null;
     _connector?.onPathReplyHeard = null;
-    _connector?.beforeFirstDmAttempt = null;
     _pathReplies.clear();
     _connector?.onSendAttemptStarted = null;
     _connector?.onAckHeard = null;
+    _connector?.beforeFirstDmAttempt = null;
     _connector?.graphRouteCandidates = null;
     _connector?.isCarRepeater = null;
     _connector?.graphDistanceTo = null;
@@ -963,7 +969,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final graph = _graph;
     final c = _connector;
     if (graph == null || c == null) return;
-    final reason = graph.selfAdvice(contactPubkey: contactKey);
+    final reason = graph.selfAdvice();
     if (reason == null) return;
     final words = discoverReasonText(reason);
     final held = _discoverHold(c);
@@ -990,13 +996,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// sent before it ([_beforeFirstAttempt]).
   static const discoverFirstWait = Duration(seconds: 5);
 
-  /// Before a DM's first attempt to [contact] (owner, 2026-11-24). Where
-  /// the radio knows its area and no repeater has been heard hearing it
-  /// there, or it has moved since one was, Pathfinder would flood: one
-  /// Discover goes out first, and the attempt waits [discoverFirstWait]
-  /// for its answers, which then decide the route. Null when there is no
-  /// such doubt or an automatic Discover may not go out now: the DM goes
-  /// at once, as before.
+  /// Before a DM's first attempt to [contact] (owner, 2026-11-24: "a
+  /// discover is super valuable data on what repeaters can hear you").
+  /// Where no repeater this radio is heard from now has proved it hears
+  /// it, a route would start at one it only hears: one Discover goes out
+  /// first, and the attempt waits [discoverFirstWait] for its answers,
+  /// which then decide the route. Null when there is no such doubt or an
+  /// automatic Discover may not go out now: the DM goes at once.
   Future<void>? _beforeFirstAttempt(Contact contact) {
     final graph = _graph;
     final c = _connector;
@@ -1005,13 +1011,9 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       return null;
     }
     final reason = graph.selfAdvice();
-    if (reason == null ||
-        (reason != DiscoverReason.noDoorstepHere &&
-            reason != DiscoverReason.movedSinceProof)) {
-      return null;
-    }
+    if (reason != DiscoverReason.noProvenStart) return null;
     if (_discoverHold(c) != null) return null;
-    return _sendAutoDiscover(reason)
+    return _sendAutoDiscover(DiscoverReason.noProvenStart)
         .then((_) => Future<void>.delayed(discoverFirstWait));
   }
 
@@ -1057,17 +1059,17 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
-  /// Whether the radio has moved since [room] last got a packet of its
-  /// and the room's way back ends where the radio no longer is. A flooded
-  /// post would not fix that (the room ACKs on its stored route back and
-  /// sends no PATH); only a flooded login does, so the connector does one
-  /// before the post. Pure: nothing is sent from here.
+  /// Whether [room]'s way back ends where the radio no longer is
+  /// ([PathGraph.findPath]). A flooded post would not fix that (the room
+  /// ACKs on its stored route back and sends no PATH); only a flooded
+  /// login does, so the connector does one before the post. Pure: nothing
+  /// is sent from here.
   bool roomNeedsRelearnAfterMove(Contact room) {
     final graph = _graph;
     if (graph == null || room.type != advTypeRoom) return false;
     final result = graph.findPath(room.publicKeyHex);
     return result is FloodResult &&
-        result.reason == FloodReason.movedSinceTheyReachedMe;
+        result.reason == FloodReason.wayBackLeftBehind;
   }
 
   /// Why Pathfinder would like a Discover, in plain words.
@@ -1075,13 +1077,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         DiscoverReason.doorstepSilent =>
           'a repeater that hears this radio did not pass on a message '
               'sent to it twice',
-        DiscoverReason.noDoorstepHere =>
-          'no repeater has been heard hearing this radio around here',
-        DiscoverReason.movedSinceProof =>
-          'the radio has moved since a repeater last proved it hears it',
-        DiscoverReason.doorstepsFailingMe =>
-          'the repeaters that hear this radio keep failing its sends to '
-              'more than one contact',
+        DiscoverReason.noProvenStart =>
+          'no repeater heard now has proved it hears this radio',
         DiscoverReason.ladderUnanswered =>
           'a whole send went unanswered and no repeater echoed it',
       };
@@ -1337,7 +1334,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         connector.canSendMeshTraxDms &&
             connector.sendsMeshTrax(contact.publicKeyHex));
     final found = graph.findRoutes(contact.publicKeyHex, count: 3);
-    _sayRule(contact, found.best);
+    _sayChoice(contact, found.best, found.alternatives);
     return [
       switch (found.best) {
         DirectResult() => PathSelection(
@@ -1354,54 +1351,61 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // What was last said in the log about the way to each contact.
-  final Map<String, String> _ruleSaid = {};
+  final Map<String, String> _choiceSaid = {};
 
-  /// One log line when a special rule, not the weights, decides the way to
-  /// [contact], and again when that changes: `rule[name]`, the names the
-  /// RULE REVIEW lines in PathGraphConfig give. A field log is read for
-  /// these to judge each rule (owner, 2026-11-28). Routes are asked for
-  /// once a minute; the same answer is said once, and an answer no rule
-  /// had a hand in (a route by the weights, or nothing known of them) is
-  /// said only when it follows a rule's.
-  void _sayRule(Contact contact, PathResult best) {
+  /// One log line for each choice of a way to [contact]: `choice[rule]`,
+  /// the way, why, and what would be tried after it (owner, 2026-11-30: a
+  /// field log is read for these, to compare with what he would have
+  /// picked). Routes are asked for once a minute as well as for a send;
+  /// the same answer is said once.
+  void _sayChoice(
+      Contact contact, PathResult best, List<RouteResult> alternatives) {
+    final width = _graph?.hashWidthBytes ?? 2;
     final said = switch (best) {
-      DirectResult() => 'rule[direct] no repeater: they were heard with none '
-          'between us',
-      RouteResult(:final liveAgeMillis?) =>
-        'rule[live-route] the way a flood of mine took to them '
-            '${liveAgeMillis ~/ 60000} min ago leads',
-      RouteResult() => 'weights',
-      FloodResult(:final reason) => switch (reason) {
-          FloodReason.doorstepsFailing =>
-            'rule[self-fail-gate] flood: my doorsteps failed my last sends',
-          FloodReason.doorstepsQuiet =>
-            'rule[silence-gate] flood: my doorsteps have gone quiet',
-          FloodReason.doorstepsMoving =>
-            'rule[moving-window] flood: my doorsteps are moving repeaters '
-                'not heard lately',
-          FloodReason.doorstepsNotHere =>
-            'rule[place] flood: no doorstep of mine was proven where the '
-                'radio is now',
-          FloodReason.movedSinceTheyReachedMe =>
-            'rule[moved] flood: the radio moved and nothing of mine has '
-                'reached them since',
-          FloodReason.theirDoorstepsFailing =>
-            'rule[contact-fail-gate] flood: their doorsteps failed my last '
-                'sends to them',
-          _ => 'weights',
-        },
+      DirectResult() => 'choice[direct] no repeater: they were heard with '
+          'none between us',
+      RouteResult(:final liveAgeMillis?, :final pathBytes) =>
+        'choice[their-word] ${_hops(pathBytes, width)}: the way their newest '
+            'packet came, or a flood of mine took to them, '
+            '${liveAgeMillis ~/ 1000} s ago',
+      RouteResult(:final pathBytes, :final egressProven, :final ingressProven) =>
+        'choice[graph] ${_hops(pathBytes, width)}: starts at a repeater '
+            '${egressProven ? "that has heard this radio" : "this radio hears"}'
+            ', ends at one ${ingressProven ? "that has delivered to them" : "heard carrying their packets"}',
+      FloodResult(:final reason) =>
+        'choice[flood] ${floodReasonWords(reason)}',
     };
+    final then = alternatives.isEmpty
+        ? ''
+        : '; then ${alternatives.map((r) => _hops(r.pathBytes, width)).join(' / ')}';
     final key = contact.publicKeyHex;
-    final before = _ruleSaid[key];
-    if (before == said) return;
-    _ruleSaid[key] = said;
-    // The plain case is said only when it follows a rule.
-    if (said == 'weights' && before == null) return;
-    appLogger.info(
-        'way to ${contact.name}: '
-        '${said == 'weights' ? 'no rule decides it now' : said}',
-        tag: 'PathGraph');
+    // The age in the line changes every second: the same way is said once.
+    final same = switch (best) {
+      RouteResult(:final liveAgeMillis?, :final pathBytes) =>
+        'their-word ${pathBytes.join(',')} ${liveAgeMillis ~/ 600000}$then',
+      _ => '$said$then',
+    };
+    if (_choiceSaid[key] == same) return;
+    _choiceSaid[key] = same;
+    appLogger.info('way to ${contact.name}: $said$then', tag: 'PathGraph');
   }
+
+  /// Why the chooser floods, for the log.
+  static String floodReasonWords(FloodReason reason) => switch (reason) {
+        FloodReason.noEvidence => 'nothing is known of one end',
+        FloodReason.noProvenEndpoint =>
+          'no repeater is heard now and none has proved it hears this radio, '
+              'or none is known to reach them',
+        FloodReason.noCorridor =>
+          'no chain of repeaters joins my end to theirs',
+        FloodReason.overBudget => 'the route would be too long',
+        FloodReason.doorstepsMoving =>
+          'the repeaters that hear this radio are moving ones not heard lately',
+        FloodReason.notHeardNow => 'no repeater heard now starts a route',
+        FloodReason.wayBackLeftBehind =>
+          'their radio answers by a way back that ends at a repeater this '
+              'radio no longer hears: it has moved',
+      };
 
   /// The freshest distance to [contact] in hops: the route their last PATH
   /// reply named while it is live, else the hops their last flood took to

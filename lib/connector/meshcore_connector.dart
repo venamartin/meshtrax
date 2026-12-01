@@ -626,9 +626,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Pathfinder's word that this room's way back ends where the radio no
-  /// longer is (it moved since the room last got a packet of its): a post
-  /// would arrive and its ACK would die, so the room is logged in to by
-  /// flood first. Null while Pathfinder is off.
+  /// longer is: a post would arrive and its ACK would die, so the room is
+  /// logged in to by flood first. Null while Pathfinder is off.
   bool Function(Contact room)? graphRoomNeedsRelearn;
 
   // When a clock sync was last sent per room. The skew banner measures from

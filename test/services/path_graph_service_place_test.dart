@@ -7,6 +7,7 @@ import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/path_graph/place_cell.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:path_graph/path_graph.dart' show DiscoverResponse;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // The graph learns where the radio is only as a cell, and only from a
@@ -131,7 +132,8 @@ void main() {
     // A move: two readings a minute apart in one place.
     c.fix(lat + 0.05, lon, at: t.add(m(5)));
     expect(graph.currentCell, PlaceCell.of(lat + 0.05, lon).key);
-    expect(graph.startsRoutesNow('A277'), isFalse);
+    expect(graph.startsRoutesNow('A277'), isTrue,
+        reason: 'a position alone stops no route (owner, 2026-11-30)');
     await service.stop();
   });
 
@@ -205,17 +207,23 @@ void main() {
       'route of mine may start at here', () async {
     final c = _Connector();
     final service = PathGraphService();
-    await service.start(c, database: NativeDatabase.memory());
+    var now = DateTime(2026, 12, 1, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
     final graph = service.graph!;
-    c.fix(lat, lon);
     graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
     expect(graph.startsRoutesNow('A277'), isTrue);
     expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xA2, 0x77]);
 
-    c.moveTo(lat + 0.5, lon); // some 55 km on
+    // Eleven minutes on, another repeater hears me and A277 is not heard:
+    // the radio is somewhere else.
+    now = now.add(const Duration(minutes: 11));
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
+        failureEpisode: false);
     expect(graph.startsRoutesNow('A277'), isFalse);
-    expect(c.meshTraxEnds!(2).heardBy, isEmpty,
-        reason: 'not proven here: not told to them either');
+    expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xF5, 0xEE],
+        reason: 'not heard from here: not told to them either');
+    expect(c.meshTraxEnds!(2).heardBy, hasLength(3));
     await service.stop();
   });
 }
