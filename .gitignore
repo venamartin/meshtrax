@@ -60,6 +60,8 @@ app.*.map.json
 .flutter-plugins-dependencies
 
 # Environment and secrets
+# A machine's private data (recordings, notes): never in the public repo
+/private/
 .env
 *.env
 secrets.dart
