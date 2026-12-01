@@ -3,12 +3,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/cayenne_lpp.dart';
+import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/utils/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // The app keeps the radio's position current by asking a radio with its GPS
@@ -374,6 +377,165 @@ void main() {
         radio(verCode: 9, gps: '0');
         expect(c.selfGpsIsFresh, isFalse);
         expect(c.selfPositionMayBeOld, isFalse);
+      });
+    });
+  });
+
+  // 2026-11-30: a radio's GPS chip ran 4,000 km and 900 km up in two hours
+  // on a desk, calling every fix valid.
+  group('a reading that cannot be true', () {
+    late AppDebugLogService log;
+    void reading(double alt, {double lat = 41.8301, double lon = -71.4012}) =>
+        c.handleFrameForTest(_telemetry(selfKey, lat, lon, alt: alt));
+    List<String> gpsLog() => [
+      for (final e in log.entries)
+        if (e.tag == 'GPS') e.message,
+    ];
+    int gpsSets(String value) => c.sent
+        .where((f) => listEquals(f, buildSetCustomVarFrame(value)))
+        .length;
+
+    setUp(() {
+      log = AppDebugLogService();
+      appLogger.initialize(log, enabled: true);
+    });
+    tearDown(() => appLogger.initialize(AppDebugLogService()));
+
+    test('is dropped: the position stays, as no fix from that moment', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(34.5);
+        expect(c.selfGpsIsFresh, isTrue);
+
+        reading(-1169, lat: 41.8240, lon: -71.4070);
+        expect(c.selfGps.value?.altitude, closeTo(34.5, 1e-9));
+        expect(c.selfLatitude, closeTo(41.8301, 1e-9));
+        expect(c.selfGpsIsFresh, isFalse);
+        expect(c.selfPositionMayBeOld, isTrue);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+      });
+    });
+
+    // The radio keeps the refused position, also over its own restart, and
+    // reports it at the next connect.
+    test('is not taken at a reconnect to the same radio either', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(40, lat: 45.9301);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+
+        c.handleFrameForTest(_selfInfo(selfKey, 45.9301, -71.4012));
+        async.elapse(const Duration(milliseconds: 100));
+        expect(c.selfLatitude, closeTo(41.8301, 1e-9));
+        reading(40, lat: 45.9301);
+        expect(c.selfLatitude, closeTo(41.8301, 1e-9));
+        expect(c.selfGps.value?.latitude, closeTo(41.8301, 1e-9));
+      });
+    });
+
+    test('another radio starts with nothing held against it', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(40, lat: 45.9301);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+
+        c.handleFrameForTest(_selfInfo(peerKey, 45.9301, -71.4012));
+        async.elapse(const Duration(milliseconds: 100));
+        expect(c.selfLatitude, closeTo(45.9301, 1e-9));
+      });
+    });
+
+    test('turns the GPS off and on, and the log says so', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.flushMicrotasks();
+        expect(gpsSets('gps:0'), 1);
+        expect(gpsSets('gps:1'), 0);
+        expect(c.gpsOn, isTrue, reason: "the app's setting stays on");
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:1'), 1);
+        expect(gpsLog(), [
+          'GPS reading refused: altitude -1169 m',
+          'GPS off and on number 1; the next after 15 min if still refused',
+          'GPS is on again',
+        ]);
+      });
+    });
+
+    test('goes off and on once in 15 min, however many are refused', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        for (var i = 0; i < 12; i++) {
+          reading(-1169.0 - i);
+        }
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:0'), 1);
+        expect(
+          gpsLog(),
+          contains('GPS readings still refused, 10 so far: altitude -1178 m'),
+        );
+      });
+    });
+
+    test('a jump no aircraft makes is one too', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(40, lat: 41.9301);
+        expect(c.selfGps.value?.latitude, closeTo(41.8301, 1e-9));
+        expect(gpsLog().first, contains('11.1 km in 0 s'));
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+      });
+    });
+
+    // Parts of the false run looked like a flight.
+    test('after one, three in a row must agree, and the log says so', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        reading(35.1);
+        reading(35.2);
+        expect(c.selfGps.value?.altitude, closeTo(34.3, 1e-9));
+        reading(35.3);
+        expect(c.selfGps.value?.altitude, closeTo(35.3, 1e-9));
+        expect(
+          gpsLog().last,
+          'GPS readings taken again after 3 refused, '
+          '0 min after GPS off and on number 1',
+        );
+      });
+    });
+
+    test('a refused one repeated is the chip with no fix: never taken', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        for (var i = 0; i < 6; i++) {
+          reading(40, lat: 41.9301);
+        }
+        expect(c.selfGps.value?.latitude, closeTo(41.8301, 1e-9));
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+      });
+    });
+
+    test('indoor wander and no position yet are left alone', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(0, lat: 0, lon: 0);
+        reading(34.3);
+        reading(180, lat: 41.8310);
+        reading(40, lat: 41.8296, lon: -71.4020);
+        expect(c.selfGps.value?.altitude, closeTo(40, 1e-9));
+        expect(gpsLog(), isEmpty);
+        expect(gpsSets('gps:0'), 0);
       });
     });
   });
