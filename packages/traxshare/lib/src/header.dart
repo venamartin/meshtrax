@@ -6,8 +6,9 @@ import 'dart:typed_data';
 /// location it can't show. Version 1, MeshTrax 1.12.0's, had a layout of
 /// its own and isn't read.
 ///
-/// Byte 0 is version << 4 | kind. Bytes 1–4 are the first 4 bytes of the
-/// sender's key. Bytes 5–8 are when it was sent, in seconds since 1970
+/// Byte 0 is version << 4 | kind, as in every MeshTrax packet (traxproto's
+/// MeshTraxKind); TRAX's kinds are 1 and 2. Bytes 1–4 are the first 4 bytes
+/// of the sender's key. Bytes 5–8 are when it was sent, in seconds since 1970
 /// (UTC), little-endian.
 class TraxHeader {
   const TraxHeader({

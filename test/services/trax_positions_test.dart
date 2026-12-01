@@ -43,6 +43,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxmap/traxmap.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 import '../helpers/map_fakes.dart';
@@ -301,7 +302,7 @@ TraxReport _report(
 ChannelDatagram _datagram(
   TraxReport report, {
   Channel? channel,
-  int dataType = traxshareDataType,
+  int dataType = meshTraxDataType,
   DateTime? receivedAt,
   bool fromBacklog = false,
 }) => ChannelDatagram(
@@ -330,7 +331,7 @@ ChannelDatagram _bytes(
   DateTime? receivedAt,
 }) => ChannelDatagram(
   channel: channel ?? _trip,
-  dataType: traxshareDataType,
+  dataType: meshTraxDataType,
   payload: payload,
   receivedAt: receivedAt ?? _t0,
   fromBacklog: false,
@@ -435,6 +436,20 @@ void main() {
 
       expect(positions.all, isEmpty);
       expect(positions.newer, {'22222222': _t0});
+    });
+
+    // Owner, 2026-11-30: MeshTrax has one data type, 0170, so photos and
+    // requests share the trip channel's packets with TRAX.
+    test('a photo or a request on the trip channel, of any version, puts no '
+        'one on the map and says nothing', () {
+      radio.datagrams
+        ..add(_bytes(_later(0x22)..[0] = 0x33))
+        ..add(_bytes(_later(0x22)..[0] = 0x34))
+        ..add(_bytes(_later(0x22)..[0] = 0x03))
+        ..add(_bytes(_later(0x22)..[0] = 0x04));
+
+      expect(positions.all, isEmpty);
+      expect(positions.newer, isEmpty);
     });
 
     test('an ask, and MeshTrax 1.12.0\'s reports and asks, put no one on the '
@@ -692,7 +707,7 @@ void main() {
       expect(positions.canAskTrack, isTrue);
       expect(await positions.askTrack('11111111'), isTrue);
       final (channel, type, payload) = radio.sends.single;
-      expect((channel, type), (_trip, traxshareDataType));
+      expect((channel, type), (_trip, meshTraxDataType));
       final ask = TraxAsk.decode(payload)!;
       expect(ask.target, _key(0x11).sublist(0, 4));
       expect(ask.senderPrefix, _key(0xAB).sublist(0, 4));
@@ -839,7 +854,7 @@ void main() {
 
         final (channel, type, payload) = radio.sends.single;
         expect(channel, _trip);
-        expect(type, traxshareDataType);
+        expect(type, meshTraxDataType);
         final r = TraxReport.decode(payload)!;
         expect(r.senderPrefix, _key(0xAB).sublist(0, 4));
         expect(r.lat, closeTo(36.4570, _halfStepLat));
@@ -1049,7 +1064,7 @@ void main() {
             radio.datagrams.add(
               ChannelDatagram(
                 channel: _trip,
-                dataType: traxshareDataType,
+                dataType: meshTraxDataType,
                 payload: TraxAsk(
                   senderPrefix: _key(0x11).sublist(0, 4),
                   sentAt: fake(),

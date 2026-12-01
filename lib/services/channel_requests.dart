@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:traxproto/traxproto.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../models/channel.dart';
@@ -12,7 +13,7 @@ import '../utils/app_build.dart';
 import '../utils/app_logger.dart';
 
 /// Requests MeshTrax nodes make of each other on a channel
-/// ([dataTypeChannelRequest]): sends them through the chat, and hands each
+/// ([ChannelRequest]): sends them through the chat, and hands each
 /// one asked of this radio to whoever registered for its kind, and each one
 /// asked of another node to whoever overhears it. It knows no kind itself.
 /// One per app run.
@@ -95,7 +96,7 @@ class ChannelRequests {
     await connector.sendChannelPackets(
       channel: channel,
       groupId: 'request-${request.id}',
-      dataType: dataTypeChannelRequest,
+      dataType: meshTraxDataType,
       packets: [request.encode()],
       once: true,
       ahead: true,
@@ -104,7 +105,7 @@ class ChannelRequests {
   }
 
   void _onDatagram(ChannelDatagram d) {
-    if (d.dataType != dataTypeChannelRequest) return;
+    if (d.dataType != meshTraxDataType) return;
     final request = ChannelRequest.decode(d.payload);
     final self = selfPrefix;
     if (request == null || self == null || request.asker == self) return;

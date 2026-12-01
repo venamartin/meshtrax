@@ -23,7 +23,7 @@ class TraxAsk {
     this.have = const [],
   });
 
-  static const kind = 2;
+  static const kind = MeshTraxKind.traxAsk;
 
   /// As many pieces as one ask can say it holds; the member sends older
   /// ones again.

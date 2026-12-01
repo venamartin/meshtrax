@@ -52,42 +52,42 @@ void main() {
   group('whole photos', () {
     test('a photo completes, once, and its repair packet after it is a '
         'duplicate', () {
-      final set = photoOf(300);
+      final set = photoOf(290);
       final results = <ImageReassemblyResult>[];
       final r = ImageReassembler(selfPrefix: senderB, onImage: results.add);
       feed(r, set.blobs);
       expect(results, hasLength(1));
-      expect(results.single.data, payloadOf(300));
+      expect(results.single.data, payloadOf(290));
       expect(results.single.metadata, ft8Meta);
       expect(r.pendingCount, 0, reason: 'trailing repair must not linger');
     });
 
     test('duplicates are ignored and the repair packet rebuilds one lost',
         () {
-      final set = photoOf(300); // 2 data packets
+      final set = photoOf(290); // 2 data packets
       final r = ImageReassembler();
       expect(r.addChunk(set.blobs[0]).status, ImageChunkStatus.accepted);
       expect(r.addChunk(set.blobs[0]).status, ImageChunkStatus.duplicate);
       final done = r.addChunk(set.blobs[2]);
       expect(done.status, ImageChunkStatus.completed);
-      expect(done.result!.data, payloadOf(300));
+      expect(done.result!.data, payloadOf(290));
       expect(done.result!.recoveredWithParity, isTrue);
     });
 
     test('two senders interleaved on one channel do not mix', () {
-      final setA = photoOf(300, imgId: 5, seed: 1);
-      final setB = photoOf(300, imgId: 5, seed: 2, sender: senderB);
+      final setA = photoOf(290, imgId: 5, seed: 1);
+      final setB = photoOf(290, imgId: 5, seed: 2, sender: senderB);
       final got = <int, Uint8List>{};
       final r = ImageReassembler(
         onImage: (res) => got[res.key.senderPrefix] = res.data,
       );
       feed(r, [setA.blobs[0], setB.blobs[1], setA.blobs[1], setB.blobs[0]]);
-      expect(got[senderA], payloadOf(300, seed: 1));
-      expect(got[senderB], payloadOf(300, seed: 2));
+      expect(got[senderA], payloadOf(290, seed: 1));
+      expect(got[senderB], payloadOf(290, seed: 2));
     });
 
     test('the same img_id on different channels stays separate', () {
-      final set = photoOf(300, imgId: 8);
+      final set = photoOf(290, imgId: 8);
       final r = ImageReassembler();
       expect(
         r.addChunk(set.blobs[0], channelIndex: 0).status,
@@ -101,8 +101,8 @@ void main() {
     });
 
     test('clearChannel stops a reused slot finishing with old bytes', () {
-      final oldSet = photoOf(300, imgId: 9, seed: 1);
-      final newSet = photoOf(300, imgId: 9, seed: 2);
+      final oldSet = photoOf(290, imgId: 9, seed: 1);
+      final newSet = photoOf(290, imgId: 9, seed: 2);
       final failures = <ImageReassemblyFailure>[];
       final r = ImageReassembler(onFailed: failures.add);
       r.addChunk(oldSet.blobs[0], channelIndex: 3);
@@ -119,7 +119,10 @@ void main() {
       // Without the clear, these would complete with the old packet 0.
       final data = newSet.blobs.sublist(0, newSet.dataChunkCount);
       expect(feed(r, data.sublist(1), channelIndex: 3), isNull);
-      expect(feed(r, [data[0]], channelIndex: 3)!.data, payloadOf(300, seed: 2));
+      expect(
+        feed(r, [data[0]], channelIndex: 3)!.data,
+        payloadOf(290, seed: 2),
+      );
     });
   });
 
@@ -135,7 +138,7 @@ void main() {
     });
 
     test('after the photo is whole is a late copy, not a new photo', () {
-      final set = photoOf(300);
+      final set = photoOf(290);
       final failures = <ImageReassemblyFailure>[];
       final r = ImageReassembler(onFailed: failures.add);
       feed(r, set.blobs.sublist(0, 2));
@@ -157,7 +160,7 @@ void main() {
     test('is 20 minutes: a photo whose packets come 15 minutes apart still '
         'completes', () {
       expect(photoReceiveWindow, const Duration(minutes: 20));
-      final set = photoOf(300, parity: false);
+      final set = photoOf(290, parity: false);
       final start = DateTime(2026, 5, 6);
       final r = ImageReassembler();
       expect(r.ttl, photoReceiveWindow);
@@ -200,26 +203,28 @@ void main() {
       final r = ImageReassembler(onFailed: failures.add);
       r.addChunk(photoOf(440, imgId: 30).blobs[0], now: start);
       r.addChunk(
-        photoOf(300, imgId: 31, sender: senderB).blobs[0],
+        photoOf(290, imgId: 31, sender: senderB).blobs[0],
         now: start.add(photoReceiveWindow + const Duration(minutes: 1)),
       );
       expect(failures.single.key.imgId, 30);
       expect(r.pendingCount, 1);
     });
 
-    test('a packet after its photo expired doesn\'t bring the old data back',
-        () {
-      final set = photoOf(300, imgId: 40);
-      final start = DateTime(2026, 5, 5);
-      final r = ImageReassembler();
-      r.addChunk(set.blobs[0], now: start);
-      final late = r.addChunk(
-        set.blobs[1],
-        now: start.add(photoReceiveWindow + const Duration(minutes: 1)),
-      );
-      expect(late.status, ImageChunkStatus.accepted);
-      expect(late.result, isNull);
-    });
+    test(
+      'a packet after its photo expired doesn\'t bring the old data back',
+      () {
+        final set = photoOf(290, imgId: 40);
+        final start = DateTime(2026, 5, 5);
+        final r = ImageReassembler();
+        r.addChunk(set.blobs[0], now: start);
+        final late = r.addChunk(
+          set.blobs[1],
+          now: start.add(photoReceiveWindow + const Duration(minutes: 1)),
+        );
+        expect(late.status, ImageChunkStatus.accepted);
+        expect(late.result, isNull);
+      },
+    );
 
     test('too many photos at once drops the oldest', () {
       final start = DateTime(2026, 2, 2);
@@ -230,7 +235,7 @@ void main() {
       );
       for (var i = 0; i < 3; i++) {
         r.addChunk(
-          photoOf(300, imgId: 50 + i).blobs[0],
+          photoOf(290, imgId: 50 + i).blobs[0],
           now: start.add(Duration(seconds: i)),
         );
       }
@@ -243,7 +248,7 @@ void main() {
   group('odd packets', () {
     test('a wrapped img_id reusing a key starts the photo again', () {
       final first = photoOf(440, imgId: 77, seed: 1);
-      final second = photoOf(300, imgId: 77, seed: 2);
+      final second = photoOf(290, imgId: 77, seed: 2);
       final r = ImageReassembler();
       expect(r.addChunk(first.blobs[0]).status, ImageChunkStatus.accepted);
       expect(
@@ -252,13 +257,15 @@ void main() {
       );
       final done = r.addChunk(second.blobs[1]);
       expect(done.status, ImageChunkStatus.completed);
-      expect(done.result!.data, payloadOf(300, seed: 2));
+      expect(done.result!.data, payloadOf(290, seed: 2));
     });
 
     test('packets bearing our own prefix are ours, not received', () {
       final r = ImageReassembler(selfPrefix: senderA);
-      expect(r.addChunk(photoOf(300).blobs[0]).status,
-          ImageChunkStatus.fromSelf);
+      expect(
+        r.addChunk(photoOf(290).blobs[0]).status,
+        ImageChunkStatus.fromSelf,
+      );
       expect(r.pendingCount, 0);
     });
 
@@ -289,20 +296,20 @@ void main() {
         'overrun', () {
       final r = ImageReassembler();
       final oversized = Uint8List.fromList([
-        0x12, 0x34, 5, (0 << 4) | 2, 0, //
+        kImageFirstByte, 0x12, 0x34, 5, (0 << 4) | 2, 0, //
         ...List<int>.filled(kImageChunkBodyBytes + 1, 0xAA),
       ]);
       expect(oversized.length, kImageChunkBlobBytes);
       expect(r.addChunk(oversized).status, ImageChunkStatus.malformed);
       final parity = Uint8List.fromList([
-        0x12, 0x34, 5, (2 << 4) | 2, 0, //
+        kImageFirstByte, 0x12, 0x34, 5, (2 << 4) | 2, 0, //
         ...List<int>.filled(kImageChunkBodyBytes + 1, 0x55),
       ]);
       expect(() => r.addChunk(parity), returnsNormally);
     });
 
     test('a reserved rate code says so once every packet came', () {
-      final set = photoOf(300, imgId: 81);
+      final set = photoOf(290, imgId: 81);
       final bad = Uint8List.fromList(set.blobs[0]);
       bad[kImageChunkHeaderBytes] = (bad[kImageChunkHeaderBytes] & 0xFC) | 0x03;
       final failures = <ImageReassemblyFailure>[];
@@ -322,9 +329,9 @@ void main() {
       final failed = <ImageReassemblyFailure>[];
       final r = ImageReassembler(onImage: delivered.add, onFailed: failed.add);
       feed(r, photoOf(200, imgId: 42, seed: 1).blobs);
-      feed(r, photoOf(300, imgId: 42, seed: 99).blobs);
+      feed(r, photoOf(290, imgId: 42, seed: 99).blobs);
       expect(delivered, hasLength(2));
-      expect(delivered.last.data, payloadOf(300, seed: 99));
+      expect(delivered.last.data, payloadOf(290, seed: 99));
       expect(failed, isEmpty);
     });
 

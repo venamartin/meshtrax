@@ -11,16 +11,19 @@
 //   change to that layout takes a new field number.
 // - A packet is never encoded again by anyone who passes it on.
 //
-// MeshTrax's data types, the one list of them (the block 0x0170 to 0x017F,
-// meshcore-dev/MeshCore#3925):
-//   0x0170  photos as MeshTrax 1.12.0 sent them; retired
-//   0x0171  TRAX            TraxReportGrowth, TraxAskGrowth below
-//   0x0172  photos          docs/technical/photos.md, PhotoExtras below
-//   0x0173  requests        docs/technical/channel-requests.md
-//   0x0174  kept for replies to requests; not built
-//   0x0175  direct message  DirectMessage below
-//   0x0176  its answer      DirectAck below
-//   0x0177 to 0x017F  free
+// MeshTrax's one MeshCore data type is 0x0170 (meshcore-dev/MeshCore#3925,
+// lib/src/data_type.dart). A packet's first byte says what it is: the kind
+// in the low 4 bits, that kind's version in the high 4. The one list of
+// kinds:
+//   1  TRAX report   TraxReportGrowth below
+//   2  TRAX ask      TraxAskGrowth below
+//   3  photo packet  docs/technical/photos.md, PhotoExtras below
+//   4  request       docs/technical/channel-requests.md
+//   5 to 15  free; 0 is never sent
+// A direct message and its answer are not channel packets: they go sealed
+// with the two radios' shared secret (lib/helpers/meshtrax_packet.dart),
+// where only MeshTrax opens them, under the app's own numbers 0x0175 and
+// 0x0176.
 syntax = "proto3";
 
 package meshtrax;
@@ -118,14 +121,14 @@ message DirectAck {
   uint32 route_hops = 12;
 }
 
-// TRAX: data type 0x0171, on a trip's private channel, what a member's
-// MeshTrax sends in TRAX mode (docs/technical/trax-mode.md). Every packet
-// from version 2 on starts with the same 9 bytes: byte 0 is the version << 4
-// | the kind, bytes 1 to 4 the first 4 bytes of the sender's key, bytes 5 to
-// 8 when it was sent, in seconds since 1970. Of a later version, a reader
-// reads only these, to say whose location it can't show. This is version
-// 2. Each kind's fixed bytes follow, then its message below; a
-// message that doesn't parse drops the packet. Every number is
+// TRAX: kinds 1 and 2 of 0x0170, on a trip's private channel, what a
+// member's MeshTrax sends in TRAX mode (docs/technical/trax-mode.md). Every
+// packet from version 2 on starts with the same 9 bytes: byte 0 is the
+// version << 4 | the kind, bytes 1 to 4 the first 4 bytes of the sender's
+// key, bytes 5 to 8 when it was sent, in seconds since 1970. Of a later
+// version, a reader reads only these, to say whose location it can't show.
+// This is version 2. Each kind's fixed bytes follow, then its message below;
+// a message that doesn't parse drops the packet. Every number is
 // little-endian.
 
 // After a REPORT's (kind 1) fixed bytes 9 to 22: flags (bit 0 moving, bit 1
@@ -159,7 +162,7 @@ message TraxReportGrowth {
 // it yet.
 message TraxAskGrowth {}
 
-// What a photo carries besides its picture: data type 0x0172. Packet 0's
+// What a photo carries besides its picture: kind 3 of 0x0170. Packet 0's
 // body opens with the photo byte; when its extras bit is set, this message
 // follows, its length first as a varint, then the picture's bitstream. Every
 // other packet of a photo, and its repair packet, is picture under its own

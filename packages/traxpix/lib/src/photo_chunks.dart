@@ -14,22 +14,25 @@
 ///
 /// ## Wire format
 ///
-/// Photos travel as data type [dataTypeMeshTraxPhoto] (0x0172), one blob of
-/// at most [kImageChunkBlobBytes] bytes per packet:
+/// Photos travel as kind 3 of MeshTrax's data type (traxproto's
+/// [meshTraxDataType], 0x0170), one blob of at most [kImageChunkBlobBytes]
+/// bytes per packet:
 ///
 /// ```
 ///   off  size  field
-///   0    2     sender_prefix  selfPublicKey[0..1]: the firmware gives no
+///   0    1     version<<4 | 3 [kImageFirstByte]: version 0, kind 3 (photo),
+///                             as every MeshTrax packet starts
+///   1    2     sender_prefix  selfPublicKey[0..1]: the firmware gives no
 ///                             sender identity with channel data, so it is
 ///                             in EVERY packet (packet 0 may be lost).
-///   2    1     img_id         uint8, per photo
-///   3    1     idx<<4 | total idx 0..15, total 1..15.
+///   3    1     img_id         uint8, per photo
+///   4    1     idx<<4 | total idx 0..15, total 1..15.
 ///                             idx == total  =>  the repair packet.
-///   4    1     retry          low 4 bits: how many times the packet went
+///   5    1     retry          low 4 bits: how many times the packet went
 ///                             before this copy, 0 the first time. High 4
 ///                             bits: flags, 0 so far; a receiver ignores
 ///                             flags it doesn't know.
-///   5    ..    body           see below
+///   6    ..    body           see below
 /// ```
 ///
 /// The retry byte makes a packet sent again a new packet on the air: the
@@ -38,8 +41,9 @@
 /// repeats: copies match without it ([samePhotoPacket]), and only the body
 /// goes into the photo.
 ///
-/// MeshTrax 1.12.0 sent photos as 0x0170, without the retry byte. Later
-/// releases neither send nor read 0x0170.
+/// MeshTrax 1.12.0 sent photos as 0x0170 without the first byte or the retry
+/// byte. Later releases don't read them; one whose sender's key starts with
+/// [kImageFirstByte] can be misread.
 ///
 /// Data packet body:
 ///   * packet 0: `[meta]` + payload. `meta` is [ImageStreamMetadata] packed as
@@ -72,13 +76,15 @@
 /// every packet would cost a packet on many photos.
 ///
 /// ## Capacity against measured `ft8` output
-///   packet 0: 150 image bytes (151 body - 1 meta), later packets: 151.
+///   packet 0: 149 image bytes (150 body - 1 meta), later packets: 150.
 ///   Real photos are 208-796 bytes, mean about 410: 2 to 6 data packets, so 3
 ///   to 7 with the repair packet.
 library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'package:traxproto/traxproto.dart';
 
 import 'photo_extras.dart';
 import 'rate_point.dart';
@@ -87,10 +93,9 @@ import 'rate_point.dart';
 // Data types and geometry
 // ---------------------------------------------------------------------------
 
-/// The data type MeshTrax photos travel as: one of the block 0170–017F that
-/// MeshTrax asked for in MeshCore's `docs/number_allocations.md`
-/// (meshcore-dev/MeshCore#3925). Its packets carry the retry byte.
-const int dataTypeMeshTraxPhoto = 0x0172;
+/// A photo packet's first byte: version 0 of kind 3 (traxproto's
+/// [MeshTraxKind.photo]).
+const int kImageFirstByte = 0 << 4 | MeshTraxKind.photo;
 
 /// Maximum blob we will ever put in one GRP_DATA packet.
 ///
@@ -111,12 +116,12 @@ const int dataTypeMeshTraxPhoto = 0x0172;
 ///   * serial `MAX_CHANNEL_DATA_LENGTH` 176 - 9     = 167
 const int kImageChunkBlobBytes = 157;
 
-/// The header of a packet sent as [dataTypeMeshTraxPhoto]: sender_prefix(2)
-/// + img_id(1) + idx/total(1) + retry(1).
-const int kImageChunkHeaderBytes = 5;
+/// A photo packet's header: the first byte(1) + sender_prefix(2) + img_id(1)
+/// + idx/total(1) + retry(1).
+const int kImageChunkHeaderBytes = 6;
 
 /// Where the retry byte is in a packet.
-const int kImageRetryByteOffset = 4;
+const int kImageRetryByteOffset = 5;
 
 /// The retry byte's bits that count the sends before this one.
 const int kImageRetryCountMask = 0x0F;
@@ -325,18 +330,19 @@ int? senderPrefixFromKey(List<int>? publicKey) {
   return ((publicKey[0] & 0xFF) << 8) | (publicKey[1] & 0xFF);
 }
 
-/// Reads the header of [blob], a packet of [dataTypeMeshTraxPhoto], or null
-/// if it cannot be one.
+/// Reads the header of [blob], a packet of [meshTraxDataType], or null if
+/// it cannot be a photo packet.
 ImageChunkHeader? parseImageChunkHeader(Uint8List blob) {
   if (blob.length < kImageChunkHeaderBytes) return null;
   if (blob.length > kImageChunkBlobBytes) return null;
-  final total = blob[3] & 0x0F;
+  if (blob[0] != kImageFirstByte) return null;
+  final total = blob[4] & 0x0F;
   if (total == 0) return null;
-  final index = (blob[3] >> 4) & 0x0F;
+  final index = (blob[4] >> 4) & 0x0F;
   if (index > total) return null; // index == total is the repair packet
   return ImageChunkHeader(
-    senderPrefix: ((blob[0] & 0xFF) << 8) | (blob[1] & 0xFF),
-    imgId: blob[2] & 0xFF,
+    senderPrefix: ((blob[1] & 0xFF) << 8) | (blob[2] & 0xFF),
+    imgId: blob[3] & 0xFF,
     index: index,
     total: total,
     retry: blob[kImageRetryByteOffset] & kImageRetryCountMask,
@@ -384,8 +390,8 @@ class ImageChunkSet {
   int get totalBytes => blobs.fold<int>(0, (a, b) => a + b.length);
 }
 
-/// Splits an encoded image bitstream into the packets of
-/// [dataTypeMeshTraxPhoto], each with its retry byte at 0.
+/// Splits an encoded image bitstream into photo packets, each with its retry
+/// byte at 0.
 ///
 /// Packet 0's body opens with the metadata byte; the rest is image bytes.
 ///
@@ -427,6 +433,7 @@ ImageChunkSet buildImageChunks({
   }
 
   Uint8List header(int index) => Uint8List.fromList(<int>[
+    kImageFirstByte,
     (senderPrefix >> 8) & 0xFF,
     senderPrefix & 0xFF,
     imgId & 0xFF,
@@ -483,8 +490,8 @@ Uint8List photoPacketAgain(Uint8List blob, int retry) {
   return again;
 }
 
-/// Whether [a] and [b], packets of [dataTypeMeshTraxPhoto], are copies of one
-/// packet: the same bytes but for how many times it went before.
+/// Whether [a] and [b], photo packets, are copies of one packet: the same
+/// bytes but for how many times it went before.
 bool samePhotoPacket(Uint8List a, Uint8List b) {
   if (a.length != b.length || a.length <= kImageRetryByteOffset) return false;
   for (var i = 0; i < a.length; i++) {

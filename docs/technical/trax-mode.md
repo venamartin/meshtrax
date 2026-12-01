@@ -185,7 +185,7 @@ In TRAX mode, each member's MeshTrax sends its radio's location to the trip chan
   - bytes 17 and 18: heading, and speed or minutes still;
   - bytes 19 to 22: altitude (-32768 when not known), battery (255 when not known), icon;
   - then the protobuf fields: name (1), build (2), track (3). Fields a phone doesn't know are skipped. A tail that doesn't parse drops the report. Every number is little-endian.
-- **The data type** is `0x0171` (`71 01` on air), in MeshTrax's block `0x0170` to `0x017F`, requested in meshcore-dev/MeshCore#3925. Channel datagrams need companion firmware 1.15 (version code 11). On older firmware the sheet says "This radio's firmware can't send your location to the trip. Update it."
+- **The data type** is `0x0170` (`70 01` on air), MeshTrax's one number in MeshCore (meshcore-dev/MeshCore#3925). Photos and requests share it, so TRAX reads only its own kinds from the first byte (report 1, ask 2): a photo or a request on the trip channel never says "needs a newer MeshTrax". Channel datagrams need companion firmware 1.15 (version code 11). On older firmware the sheet says "This radio's firmware can't send your location to the trip. Update it."
 - **Your track** (`TraxTrack`): while TRAX mode is on, the radio is read every 10 s, and a point is kept every 25 m. It is kept in pieces (`TrackPiece`), for your own line on the map and for the reports; there is no list of saved tracks.
   - A piece closes once its points, thinned to 10 m on an 8 m grid, would take more than 108 bytes, or at 500 points. The next starts at its last point.
   - A break closes it too: 2 minutes without a live reading, or a jump faster than 60 m/s. Nothing is drawn or sent across a break.

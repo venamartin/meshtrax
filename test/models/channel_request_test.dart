@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/models/channel_request.dart';
+import 'package:traxproto/traxproto.dart';
 
 void main() {
   final asking = ChannelRequest(
@@ -13,12 +14,15 @@ void main() {
     body: Uint8List.fromList([0x3a, 4, 0x06, 0x00]),
   );
 
-  test('a request is its kind, version and flags, build, id, asker, asked '
-      'and body', () {
+  // Owner, 2026-11-30: MeshCore gives MeshTrax the one data type 0170;
+  // a packet's first byte says what it is.
+  test('a request is version 0 of kind 4, then what is asked and its flags, '
+      'build, id, asker, asked and body', () {
     expect(asking.encode(), [
-      1, 0x00, 0xFC, 0x00, 9, 0xBE, 0xEF, 0x77, 0x77, //
+      0x04, 0x10, 0xFC, 0x00, 9, 0xBE, 0xEF, 0x77, 0x77, //
       0x3a, 4, 0x06, 0x00,
     ]);
+    expect(MeshTraxKind.of(asking.encode()), MeshTraxKind.request);
   });
 
   test('a request for photo packets fills one AES block with the 3 bytes '
@@ -37,23 +41,29 @@ void main() {
     expect(read.body, [0x3a, 4, 0x06, 0x00]);
   });
 
-  test('too short, kind 0, or a version this build does not know: no '
-      'request', () {
+  test('too short, another kind of packet, a version this build does not '
+      'know, or nothing asked: no request', () {
     final bytes = asking.encode();
     expect(ChannelRequest.decode(Uint8List.sublistView(bytes, 0, 8)), null);
-    expect(ChannelRequest.decode(Uint8List.fromList([0, ...bytes.skip(1)])),
-        null);
+    for (final first in [0x00, 0x03, 0x21, 0x14]) {
+      expect(
+        ChannelRequest.decode(Uint8List.fromList([first, ...bytes.skip(1)])),
+        null,
+        reason: 'first byte 0x${first.toRadixString(16)}',
+      );
+    }
     expect(
       ChannelRequest.decode(
-        Uint8List.fromList([bytes[0], 0x10, ...bytes.skip(2)]),
+        Uint8List.fromList([bytes[0], 0x00, ...bytes.skip(2)]),
       ),
       null,
     );
   });
 
   test('flags it does not know are kept, not refused', () {
-    final bytes = asking.encode()..[1] = 0x0F;
+    final bytes = asking.encode()..[1] = 0x1F;
     expect(ChannelRequest.decode(bytes)?.flags, 0x0F);
+    expect(ChannelRequest.decode(bytes)?.kind, ChannelRequestKind.photoPackets);
   });
 
   test('it is for the node asked, or for anyone', () {
