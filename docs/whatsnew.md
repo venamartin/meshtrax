@@ -2,6 +2,25 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.12.1
+
+- **Update every phone in your group.** 1.12.0 and 1.12.1 can't read each other's TRAX locations, photos or requests.
+- Direct messages between MeshTrax phones go as MeshTrax's own messages, with their own receipts, and reach contacts far away. A contact on MeshTrax shows an MT pill.
+- Pathfinder picks each message's way by a short list of rules: straight to someone you hear directly, back the way their last message came, then its best route from a repeater you hear now, and a flood only last. A try no repeater heard doesn't count: the message waits until a repeater hears you. See [Pathfinder](pathfinder.md).
+- Path trace is a sheet on the map. Pick a trace's repeaters yourself, by tapping or typing, and see how well each link was heard on the trace lines.
+- Pick a custom path repeater by repeater, and choose Direct with one tap in the Routing popup.
+- Repeaters: Ping and Show on map in the long-press menu.
+- Nearby Repeaters shows how busy the radio channel is: the last 5 minutes, with the last hour as a tick.
+- Tap a node or pin on the map for its details. Nodes are sized by zoom and by how much they matter, and a tap that covers several gives a list.
+- Offline maps and the photo model can be kept on the SD card.
+- Search shows the town and state under each result and finds UK and Irish postcodes, English counties and regions.
+- Photos (experimental): phones that lost the same packets ask for them once between them.
+- TRAX (experimental): TRAX mode is in the Chats and Map menus too, and someone on a newer TRAX version shows as "Update MeshTrax to see".
+- A GPS reading that can't be true is refused, shown as no fix, and the radio's GPS is turned off and on.
+- A muted chat shows a bell, and its unread count turns grey.
+- Check sends with observers keeps track of which frequency the observers hear, and stops asking on one they don't.
+- On Linux the window opens where and as large as you left it.
+
 ## 1.12.0
 
 - TRAX mode (experimental): one tap takes your group's radios off the regular mesh for a trip, and one tap brings them back. Every member's location goes to the trip channel with the trail behind it, up to 48 hours back. Ask their radio finds a member even with their phone off. How TRAX works opens when you switch.
