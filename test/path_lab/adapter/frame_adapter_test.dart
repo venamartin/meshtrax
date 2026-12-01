@@ -129,6 +129,41 @@ void main() {
       expect(graph.snapshot().nodes['A277']!.name, 'Alpha');
     });
 
+    // Bench 2026-12-01: a neighbour heard only by its zero-hop adverts got a
+    // flood, never a direct send. The firmware sends a zero-hop advert
+    // direct with an empty path (Mesh.cpp sendZeroHop), with transport
+    // codes in a region.
+    final bobKey = [
+      for (final b in pubkey) b.toRadixString(16).padLeft(2, '0'),
+    ].join();
+    Uint8List zeroHop({int route = 0x02, List<int> path = const []}) => rxFrame(
+          payloadType: 0x04,
+          path: path,
+          payload: advertPayload(pubkey32: pubkey, advType: 1, name: 'Bob'),
+          routeType: route,
+        );
+
+    test('a verified zero-hop advert: they were heard directly', () {
+      for (final route in const [0x02, 0x03]) {
+        adapter.handleFrame(zeroHop(route: route));
+        adapter.handleFrame(verified);
+        expect(graph.findPath(bobKey), isA<DirectResult>(),
+            reason: 'route type $route');
+      }
+    });
+
+    test('a zero-hop advert the radio never verified proves nothing', () {
+      adapter.handleFrame(zeroHop());
+      expect(graph.findPath(bobKey), isNot(isA<DirectResult>()));
+    });
+
+    test('a direct advert with hops ahead is not heard directly', () {
+      adapter.handleFrame(zeroHop(path: [0x13, 0x12]));
+      adapter.handleFrame(verified);
+      expect(graph.findPath(bobKey), isNot(isA<DirectResult>()));
+      expect(graph.snapshot().edges, isEmpty);
+    });
+
     test('the firmware\'s rejects are rejected here too', () {
       final ok = Uint8List.fromList([(0x05 << 2) | 0x01, 0x41, 0xA2, 0x77, 9]);
       expect(parseRawPacket(ok), isNotNull);

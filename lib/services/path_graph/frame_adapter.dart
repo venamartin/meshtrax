@@ -758,6 +758,20 @@ class PathLabAdapter {
     // and the plan it carries is the originator's stored route — a guess
     // some app may have written. Only a later copy of it says more.
     if (!_isFlood(packet)) {
+      // Except a zero-hop advert: the firmware sends it direct with an
+      // empty path (Mesh.cpp sendZeroHop), and an advert is never routed,
+      // so it came straight from its sender: they were heard with no
+      // repeater between us (path-graph-design.md: "hearing them at zero
+      // hops is a fresh DIRECT"). Held like a flood advert until the radio
+      // verifies it (bench 2026-12-01: a neighbour known by its zero-hop
+      // adverts got a flood, never a direct send).
+      if (packet.payloadType == _payloadTypeAdvert &&
+          packet.pathBytes.isEmpty) {
+        final advert = parseAdvert(packet.payload);
+        if (advert != null && advert.pubkeyHex != graph.selfPubkey) {
+          _holdAdvert(advert, packet);
+        }
+      }
       _rememberDirectPath(packet);
       _log(
           kind,
