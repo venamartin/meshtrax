@@ -101,6 +101,13 @@ class TimeoutHelper {
   /// that mattered came within 1 to 2 s of the first.
   static const int floodAnswerWaitMs = 2000;
 
+  /// How long the ACK of a routed MeshTrax DM, heard straight from the
+  /// sender before its repeater passed it on, waits for that pass-on, so
+  /// it does not land on the repeat (owner, 2026-12-01: "wait for the
+  /// pass-on", 2 s at most). Repeaters passed DMs on 0.2 to 1.0 s after the
+  /// sender's radio took them (field, 2026-11-29 and 12-01).
+  static const int passOnAnswerWaitMs = 2000;
+
   /// BaseChatMesh::sendAckTo sends its extra MULTIPART ACK first and the
   /// plain ACK this much later.
   static const int extraAckGapMs = 300;

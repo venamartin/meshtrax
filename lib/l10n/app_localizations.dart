@@ -15380,7 +15380,7 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyRegions_noneButPlain.
   ///
   /// In en, this message translates to:
-  /// **'No regions; repeats messages with no region'**
+  /// **'No regions'**
   String get nearbyRegions_noneButPlain;
 
   /// No description provided for @nearbyRegions_nothing.

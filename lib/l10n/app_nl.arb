@@ -3095,7 +3095,7 @@
   "channelRegion_nearbyHelp": "Alleen radio's binnen bereik horen het. Eén keer verzonden, zonder herhaalpogingen.",
   "nearbyRegions_withPlain": "Regio's: {names}, en berichten zonder regio",
   "nearbyRegions_only": "Regio's: alleen {names}, geen berichten zonder regio",
-  "nearbyRegions_noneButPlain": "Geen regio's; herhaalt berichten zonder regio",
+  "nearbyRegions_noneButPlain": "Geen regio's",
   "nearbyRegions_nothing": "Herhaalt niets: geen regio's en geen berichten zonder regio",
   "channelRegion_carriers": "{count, plural, =1{1 repeater in de buurt} other{{count} repeaters in de buurt}}",
   "channelRegion_noCarrier": "Geen repeater in de buurt draagt hem",

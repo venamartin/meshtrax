@@ -9169,8 +9169,7 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Žiadne regióny; opakuje správy bez regiónu';
+  String get nearbyRegions_noneButPlain => 'Žiadne regióny';
 
   @override
   String get nearbyRegions_nothing =>

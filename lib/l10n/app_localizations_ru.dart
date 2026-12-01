@@ -9233,8 +9233,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Регионов нет; повторяет сообщения без региона';
+  String get nearbyRegions_noneButPlain => 'Регионов нет';
 
   @override
   String get nearbyRegions_nothing =>

@@ -9241,8 +9241,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Регіонів немає; повторює повідомлення без регіону';
+  String get nearbyRegions_noneButPlain => 'Регіонів немає';
 
   @override
   String get nearbyRegions_nothing =>

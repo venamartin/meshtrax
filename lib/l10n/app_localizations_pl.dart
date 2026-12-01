@@ -9224,8 +9224,7 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Brak regionów; powtarza wiadomości bez regionu';
+  String get nearbyRegions_noneButPlain => 'Brak regionów';
 
   @override
   String get nearbyRegions_nothing =>

@@ -10994,6 +10994,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // weakest link (field, 2026-11-30: answered the instant the first copy
     // came, 2 of 16 such ACKs arrived).
     final tryKey = '$message:${dm.tryNumber}';
+    // A routed try heard first straight from them: its repeater's copy has
+    // fewer hops ahead. Heard, the repeat is over and the ACK goes now.
+    final passOn = _meshTraxPassOnWaits[tryKey];
+    if (passOn != null) {
+      if (!packet.isFlood &&
+          packet.pathBytes.length < passOn.copy.packet.pathBytes.length) {
+        passOn.timer.cancel();
+        _meshTraxPassOnWaits.remove(tryKey);
+        passOn.answer(heard: true);
+      }
+      return;
+    }
     final waiting = _meshTraxFloodCopies[tryKey];
     if (waiting != null) {
       if (packet.isFlood && snrByte.toSigned(8) > waiting.snrByte.toSigned(8)) {
@@ -11061,6 +11073,34 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       );
     }
 
+    // Routed, and heard before its repeater passed it on: an ACK sent now
+    // lands on that repeat and both are lost at the sender (field
+    // 2026-12-01: answered 200 ms after the copy straight from them, lost,
+    // the DM delivered 79 s later; 2 of 2 on 11-29). It waits for the
+    // repeat to be heard, [meshTraxPassOnWaitMs] at most, then goes as it
+    // would have (owner, 2026-12-01: "wait for the pass-on").
+    if (!packet.isFlood &&
+        packet.pathBytes.isNotEmpty &&
+        meshTraxPassOnWaitMs > 0) {
+      final copy = _MeshTraxFloodCopy(packet, travelled, snrByte);
+      void go({required bool heard}) {
+        if (!isConnected || _selfPublicKey == null) return;
+        appLogger.info(
+          'MeshTrax DM from ${contact.name} heard before its repeater passed '
+          'it on: answered ${heard ? 'after the pass-on' : 'after ${meshTraxPassOnWaitMs ~/ 1000} s, pass-on not heard'}',
+          tag: 'Connector',
+        );
+        answer(copy.packet, copy.travelled, copy.snrByte);
+      }
+      _meshTraxPassOnWaits[tryKey] = (
+        copy: copy,
+        answer: go,
+        timer: Timer(Duration(milliseconds: meshTraxPassOnWaitMs), () {
+          if (_meshTraxPassOnWaits.remove(tryKey) != null) go(heard: false);
+        }),
+      );
+      return;
+    }
     if (!packet.isFlood || meshTraxFloodAnswerWaitMs <= 0) {
       answer(packet, travelled, snrByte);
       return;
@@ -11084,6 +11124,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   @visibleForTesting
   int meshTraxFloodAnswerWaitMs = TimeoutHelper.floodAnswerWaitMs;
   final _meshTraxFloodCopies = <String, _MeshTraxFloodCopy>{};
+
+  /// How long the ACK of a routed MeshTrax DM, heard before its repeater
+  /// passed it on, waits for that pass-on. 0, in a test: answered at once.
+  @visibleForTesting
+  int meshTraxPassOnWaitMs = TimeoutHelper.passOnAnswerWaitMs;
+  final _meshTraxPassOnWaits = <String,
+      ({
+        _MeshTraxFloodCopy copy,
+        void Function({required bool heard}) answer,
+        Timer timer,
+      })>{};
   // Messages whose flooded copy has been answered once.
   final _meshTraxFloodAnswered = <String>{};
 

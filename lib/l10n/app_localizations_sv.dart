@@ -9114,8 +9114,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Inga regioner; upprepar meddelanden utan region';
+  String get nearbyRegions_noneButPlain => 'Inga regioner';
 
   @override
   String get nearbyRegions_nothing =>

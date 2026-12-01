@@ -8795,7 +8795,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain => '지역 없음. 지역 없는 메시지를 반복';
+  String get nearbyRegions_noneButPlain => '지역 없음';
 
   @override
   String get nearbyRegions_nothing => '아무것도 반복 안 함: 지역도, 지역 없는 메시지도';

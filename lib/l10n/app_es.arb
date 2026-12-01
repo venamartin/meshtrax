@@ -3123,7 +3123,7 @@
   "channelRegion_nearbyHelp": "Solo lo oyen las radios al alcance. Se envía una vez, sin reintentos.",
   "nearbyRegions_withPlain": "Regiones: {names} y mensajes sin región",
   "nearbyRegions_only": "Regiones: solo {names}, no mensajes sin región",
-  "nearbyRegions_noneButPlain": "Sin regiones; repite mensajes sin región",
+  "nearbyRegions_noneButPlain": "Sin regiones",
   "nearbyRegions_nothing": "No repite nada: ni regiones ni mensajes sin región",
   "channelRegion_carriers": "{count, plural, =1{1 repetidor cercano} other{{count} repetidores cercanos}}",
   "channelRegion_noCarrier": "Ningún repetidor cercano la lleva",

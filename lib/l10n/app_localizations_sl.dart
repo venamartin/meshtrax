@@ -9176,8 +9176,7 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain =>
-      'Brez regij; ponavlja sporočila brez regije';
+  String get nearbyRegions_noneButPlain => 'Brez regij';
 
   @override
   String get nearbyRegions_nothing =>

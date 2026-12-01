@@ -171,7 +171,8 @@ void main() {
         Scaffold(body: NearbyRepeatersDialog(connector: radio)),
       );
       expect(
-        find.text('No regions; repeats messages with no region · 3h ago'),
+        // Owner, 2026-12-01: the usual case says only "No regions".
+        find.text('No regions · 3h ago'),
         findsOneWidget,
       );
     });

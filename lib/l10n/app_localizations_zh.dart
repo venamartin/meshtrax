@@ -8615,7 +8615,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get nearbyRegions_noneButPlain => '无区域;转发无区域的消息';
+  String get nearbyRegions_noneButPlain => '无区域';
 
   @override
   String get nearbyRegions_nothing => '什么都不转发:既无区域,也不转发无区域的消息';

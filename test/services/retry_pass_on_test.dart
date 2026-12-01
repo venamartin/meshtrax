@@ -218,6 +218,48 @@ void main() {
     });
   });
 
+  // Field 2026-12-01: a repeater answered the phone's Discover 7 s into the
+  // waiting message's cooldown; the answer was dropped and the message went
+  // only after the next ask, 61 s later. Delivered after 79 s in all.
+  test('a repeater heard hearing this radio during the cooldown: the message '
+      'goes when the cooldown ends', () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+      expect(r.sends, hasLength(2));
+      expect(r.updates.last, isTrue, reason: 'waiting');
+
+      async.elapse(const Duration(seconds: 7));
+      r.svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2), reason: 'the cooldown still holds it');
+
+      async.elapse(const Duration(
+          milliseconds: MessageRetryService.repeaterCooldownMs - 7000 + 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(3), reason: 'it goes when the cooldown ends');
+      expect(r.updates.last, isFalse);
+    });
+  });
+
+  test('nothing heard during the cooldown: the message keeps waiting', () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+      async.elapse(const Duration(
+          milliseconds: MessageRetryService.repeaterCooldownMs + 1000));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2));
+      expect(r.updates.last, isTrue);
+    });
+  });
+
   // Field, 2026-11-30: inside a store the phone heard a repeater at 10 dB
   // that never heard the phone, and a waiting message went out again and
   // again.

@@ -3095,7 +3095,7 @@
   "channelRegion_nearbyHelp": "Seules les radios à portée l'entendent. Envoyé une fois, sans nouvel essai.",
   "nearbyRegions_withPlain": "Régions : {names}, et les messages sans région",
   "nearbyRegions_only": "Régions : {names} seulement, pas les messages sans région",
-  "nearbyRegions_noneButPlain": "Aucune région ; répète les messages sans région",
+  "nearbyRegions_noneButPlain": "Aucune région",
   "nearbyRegions_nothing": "Ne répète rien : ni régions, ni messages sans région",
   "channelRegion_carriers": "{count, plural, =1{1 répéteur à proximité} other{{count} répéteurs à proximité}}",
   "channelRegion_noCarrier": "Aucun répéteur à proximité ne la porte",
