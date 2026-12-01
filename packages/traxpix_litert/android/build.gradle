@@ -2,7 +2,6 @@ group = "io.meshtrax.traxpix_litert"
 version = "1.0-SNAPSHOT"
 
 buildscript {
-    ext.kotlin_version = "2.1.0"
     repositories {
         google()
         mavenCentral()
@@ -10,7 +9,6 @@ buildscript {
 
     dependencies {
         classpath("com.android.tools.build:gradle:8.7.0")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
     }
 }
 
@@ -23,20 +21,10 @@ allprojects {
 
 apply plugin: "com.android.library"
 
-// The same Kotlin handling as tools/flutter_onnxruntime_patched: on AGP 9+
-// AGP compiles Kotlin itself, and applying KGP as well is fatal. The literal
-// `apply plugin: "kotlin-android"` must stay, because Flutter's tooling greps
-// plugin build files for it.
-def androidComponentsExt = project.extensions.findByName("androidComponents")
-def agpMajor = (androidComponentsExt != null
-        ? androidComponentsExt.pluginVersion.major
-        : com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize(".")[0] as int)
-def builtInKotlinProp = project.findProperty("android.builtInKotlin")
-def builtInKotlin = agpMajor >= 9 &&
-        (builtInKotlinProp == null || builtInKotlinProp.toString().equalsIgnoreCase("true"))
-if (!builtInKotlin) {
-    apply plugin: "kotlin-android"
-}
+// Built-in Kotlin: AGP 9+ compiles the Kotlin in src/main/kotlin itself, so
+// this file applies no Kotlin Gradle Plugin. Where built-in Kotlin is off,
+// Flutter's Gradle plugin applies kotlin-android to plugins whose build file
+// doesn't.
 
 // LiteRT 2.3.0's libLiteRt.so for arm64, taken out of Google's AAR (pinned by
 // its SHA-256). The AAR's Java classes are not used: Dart calls the C API
