@@ -200,48 +200,49 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String photo_askingObservers(int sent, int total) {
-    return 'Packet $sent of $total: asking observers';
+    return '$sent. csomag ($total közül): megfigyelők kérdezése';
   }
 
   @override
   String photo_waitTitle(int minutes) {
-    return 'Next photo through repeaters in $minutes min';
+    return 'Következő fotó repeatereken át $minutes perc múlva';
   }
 
   @override
   String photo_waitBody(int packets, int gap) {
-    return 'On MeshCore frequencies, photos share the air with everyone: after a photo of $packets packets through repeaters, the next waits $gap minutes. A zero hop photo reaches only the radios near you, and can go now.';
+    return 'MeshCore-frekvenciákon a fotók mindenkivel osztoznak az éteren: egy $packets csomagos, repeatereken át küldött fotó után a következő $gap percet vár. Az ugrás nélküli fotó csak a közeli rádiókhoz jut el, és most is mehet.';
   }
 
   @override
   String get photo_zeroHopWaiting =>
-      'Photos through repeaters wait after your last one';
+      'Repeatereken át az utolsó fotója után várni kell';
 
   @override
   String photo_getPhotosHint(String size) {
-    return 'To see it, this phone needs the photo model: $size.';
+    return 'A megtekintéséhez ennek a telefonnak kell a fotómodell: $size.';
   }
 
   @override
-  String get photo_photosOffHint => 'Photos are off on this phone.';
+  String get photo_photosOffHint =>
+      'A fotók ki vannak kapcsolva ezen a telefonon.';
 
   @override
-  String get photo_getPhotos => 'Turn on photos';
+  String get photo_getPhotos => 'Fotók bekapcsolása';
 
   @override
-  String get photo_getPhotosTitle => 'Turn on photos?';
+  String get photo_getPhotosTitle => 'Bekapcsolja a fotókat?';
 
   @override
   String photo_getPhotosBody(String size) {
-    return 'MeshTrax downloads the photo model, $size, so it can show the photos you receive. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Photos.';
+    return 'A MeshTrax letölti a fotómodellt ($size), hogy megjeleníthesse a kapott fotókat. Tartsa nyitva a MeshTraxot, amíg be nem fejeződik; az Alkalmazási beállítások, Üzenetek küldése, Fotók részben is látszik.';
   }
 
   @override
-  String get photo_getPhotosWifi => 'It waits for Wi‑Fi.';
+  String get photo_getPhotosWifi => 'A letöltés Wi‑Fi-re vár.';
 
   @override
   String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Photo $id from $name: $got of $total packets so far';
+    return '📷 Fotó $id ($name): eddig $got/$total csomag';
   }
 
   @override
@@ -252,34 +253,34 @@ class AppLocalizationsHu extends AppLocalizations {
     int total,
     int lost,
   ) {
-    return '📷 Photo $id from $name: $got of $total packets, $lost lost';
+    return '📷 Fotó $id ($name): $got/$total csomag, $lost elveszett';
   }
 
   @override
-  String get photo_askForRest => 'Ask for the rest';
+  String get photo_askForRest => 'A többi kérése';
 
   @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Asked for $count packets',
-      one: 'Asked for 1 packet',
+      other: '$count csomag kérve',
+      one: '1 csomag kérve',
     );
     return '$_temp0';
   }
 
   @override
-  String get photo_asking => 'Asking…';
+  String get photo_asking => 'Kérés…';
 
   @override
-  String get photo_othersAsked => 'Someone asked; waiting';
+  String get photo_othersAsked => 'Valaki már kérte; várakozás';
 
   @override
-  String get photo_askFailed => 'Couldn\'t ask for the rest';
+  String get photo_askFailed => 'Nem sikerült kérni a többit';
 
   @override
-  String get photo_waitingToSend => 'Waiting to send';
+  String get photo_waitingToSend => 'Küldésre vár';
 
   @override
   String photo_passedOnSome(int heard, int total) {
@@ -1397,12 +1398,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String trax_updateToSee(String name) {
-    return 'Update MeshTrax to see $name';
+    return 'Frissítse a MeshTraxot, hogy lássa: $name';
   }
 
   @override
   String get trax_updateToSeeSomeone =>
-      'Update MeshTrax to see someone on this trip';
+      'Frissítse a MeshTraxot, hogy lásson valakit ezen a túrán';
 
   @override
   String get trax_mayBeOld => 'lehet, hogy régi';
@@ -1665,7 +1666,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_about => 'Ról';
 
   @override
-  String get remoteBench_pill => 'Remote bench';
+  String get remoteBench_pill => 'Távoli tesztpad';
 
   @override
   String settings_aboutVersion(String version) {
@@ -1898,20 +1899,20 @@ class AppLocalizationsHu extends AppLocalizations {
       'Küldési kísérletek, mielőtt egy közvetlen üzenet vagy szobabejegyzés sikertelennek minősül. Az első kísérletek az ismert útvonalakon mennek; a többi elárasztással.';
 
   @override
-  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+  String get appSettings_messageWaitLimit => 'Várakozás repeaterre';
 
   @override
   String get appSettings_messageWaitLimitSubtitle =>
-      'How long a direct message waits for a repeater that hears your radio before it fails.';
+      'Mennyi ideig várjon egy közvetlen üzenet olyan repeaterre, amely hallja a rádióját, mielőtt sikertelen lesz.';
 
   @override
   String appSettings_waitMinutes(int count) {
-    return '$count min';
+    return '$count perc';
   }
 
   @override
   String appSettings_waitHours(int count) {
-    return '$count h';
+    return '$count óra';
   }
 
   @override
@@ -3106,7 +3107,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get map_guessedLocation => 'Tippolt hely';
 
   @override
-  String get map_whichOne => 'Which one?';
+  String get map_whichOne => 'Melyik?';
 
   @override
   String get map_lastSeenTime => 'Utoljára megjelent idő';
@@ -4240,24 +4241,26 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String chat_meshTraxBytesLeft(int count) {
-    return '$count left';
+    return '$count maradt';
   }
 
   @override
   String get chat_meshTraxTooLong =>
-      'Too long for MeshTrax: goes as a standard message';
+      'Túl hosszú a MeshTraxhoz: normál üzenetként megy';
 
   @override
-  String get chat_standardMode => 'Standard';
+  String get chat_standardMode => 'Normál';
 
   @override
-  String get chat_switchToStandard => 'Send standard messages to this contact';
+  String get chat_switchToStandard =>
+      'Normál üzenetek küldése ennek a kapcsolatnak';
 
   @override
-  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+  String get chat_switchToMeshTrax =>
+      'MeshTrax üzenetek küldése ennek a kapcsolatnak';
 
   @override
-  String get chat_sentStandard => 'Standard message';
+  String get chat_sentStandard => 'Normál üzenet';
 
   @override
   String channelPath_pickedUpOnItsWay(String hops) {
@@ -4548,187 +4551,189 @@ class AppLocalizationsHu extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Egyértelmű út.';
 
   @override
-  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+  String get pathTrace_tapDestination =>
+      'Koppintson arra a repeaterre, amelyet el szeretne érni.';
 
   @override
   String get pathTrace_pathfinderPicked =>
-      'Pathfinder picked the way. Tap Trace to test it.';
+      'A Pathfinder kiválasztotta az útvonalat. Koppintson a „Követés” gombra a kipróbálásához.';
 
   @override
-  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
+  String get pathTrace_pickWay =>
+      'Koppintson a repeaterekre, vagy írja be őket sorban.';
 
   @override
   String get pathTrace_pickNext =>
-      'Tap or type the next repeater, or tap Trace.';
+      'Koppintson a következő repeaterre vagy írja be, vagy koppintson a „Követés” gombra.';
 
   @override
   String pathTrace_noWayToPick(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
+    return 'A Pathfinder még nem ismer útvonalat ide: $name. Koppintson a repeaterekre, vagy írja be őket sorban.';
   }
 
   @override
-  String get pathTrace_to => 'To';
+  String get pathTrace_to => 'Cél';
 
   @override
-  String get pathTrace_out => 'Out';
+  String get pathTrace_out => 'Oda';
 
   @override
-  String get pathTrace_back => 'Back';
+  String get pathTrace_back => 'Vissza';
 
   @override
   String get pathTrace_backIsGuess =>
-      'The same way back: no way back is known yet.';
+      'Vissza ugyanazon az úton: visszafelé még nem ismert útvonal.';
 
   @override
-  String get pathTrace_trace => 'Trace';
+  String get pathTrace_trace => 'Követés';
 
   @override
-  String get pathTrace_chooseMyself => 'Choose the way myself';
+  String get pathTrace_chooseMyself => 'Magam választom az útvonalat';
 
   @override
-  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+  String get pathTrace_letPathfinder => 'A Pathfinder válasszon';
 
   @override
   String pathTrace_noWayShort(String name) {
-    return 'Pathfinder knows no way to $name yet.';
+    return 'A Pathfinder még nem ismer útvonalat ide: $name.';
   }
 
   @override
   String customPath_to(String name) {
-    return 'To $name';
+    return 'Cél: $name';
   }
 
   @override
   String customPath_full(int n) {
-    return 'A path holds at most $n repeaters.';
+    return 'Egy útvonalban legfeljebb $n repeater lehet.';
   }
 
   @override
-  String get repeaterBox_label => 'Add by code or name';
+  String get repeaterBox_label => 'Hozzáadás kód vagy név alapján';
 
   @override
   String repeaterBox_codeLength(int chars) {
-    return 'Each code is $chars characters.';
+    return 'Minden kód $chars karakteres.';
   }
 
   @override
-  String get repeaterBox_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'Nincs ilyen nevű repeater.';
 
   @override
   String repeaterBox_codeUnknown(String code) {
-    return 'No contact has $code. + adds it all the same.';
+    return 'Egyik kapcsolatnak sincs $code kódja. A + így is hozzáadja.';
   }
 
   @override
-  String get pathTrace_backSameWay => 'Come back the same way';
+  String get pathTrace_backSameWay => 'Vissza ugyanazon az úton';
 
   @override
-  String get pathTrace_levelStrong => 'Strong';
+  String get pathTrace_levelStrong => 'Erős';
 
   @override
-  String get pathTrace_levelGood => 'Good';
+  String get pathTrace_levelGood => 'Jó';
 
   @override
-  String get pathTrace_levelFair => 'Fair';
+  String get pathTrace_levelFair => 'Közepes';
 
   @override
-  String get pathTrace_levelWeak => 'Weak';
+  String get pathTrace_levelWeak => 'Gyenge';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Poor';
+  String get pathTrace_levelVeryWeak => 'Rossz';
 
   @override
-  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+  String get pathTrace_waiting => 'Elküldve. Várjuk, hogy visszaérjen.';
 
   @override
-  String get pathTrace_notSent => 'Not sent';
+  String get pathTrace_notSent => 'Nem ment el';
 
   @override
-  String get pathTrace_showOnMap => 'Show on map';
+  String get pathTrace_showOnMap => 'Megjelenítés a térképen';
 
   @override
-  String get repeaterPing_pinging => 'Pinging…';
+  String get repeaterPing_pinging => 'Pingelés…';
 
   @override
-  String get repeaterPing_again => 'Ping again';
+  String get repeaterPing_again => 'Pingelés újra';
 
   @override
   String pathTrace_notSentWidth(int width) {
-    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+    return 'A követéshez 1 vagy 2 bájtos repeaterkódok kellenek. Ez az útvonal $width bájtos kódokkal van megadva.';
   }
 
   @override
-  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+  String get pathTrace_notSentRefused => 'A rádió nem fogadta el a követést.';
 
   @override
-  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+  String get pathTrace_notSentOffline => 'Nincs kapcsolat a rádióval.';
 
   @override
-  String get pathTrace_tracing => 'Tracing…';
+  String get pathTrace_tracing => 'Követés…';
 
   @override
   String pathTrace_tryOf(int n, int total) {
-    return 'Try $n of $total';
+    return 'Kísérlet: $n/$total';
   }
 
   @override
-  String get pathTrace_tryingAgain => 'Trying again';
+  String get pathTrace_tryingAgain => 'Újrapróbálás';
 
   @override
   String get pathTrace_noAnswerSoFar =>
-      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+      'Még nincs válasz. A követést minden repeater csak egyszer küldi tovább, így egyetlen foglalt pillanat miatt elveszhet.';
 
   @override
-  String get pathTrace_reached => 'Reached';
+  String get pathTrace_reached => 'Célba ért';
 
   @override
-  String get pathTrace_noAnswer => 'No answer';
+  String get pathTrace_noAnswer => 'Nincs válasz';
 
   @override
   String pathTrace_tookFirstTry(String seconds) {
-    return '$seconds s · first try';
+    return '$seconds s · első kísérletre';
   }
 
   @override
   String pathTrace_tookTry(String seconds, int n) {
-    return '$seconds s · try $n';
+    return '$seconds s · $n. kísérlet';
   }
 
   @override
   String get pathTrace_cameLate =>
-      'It came back after the tries were given up.';
+      'Azután ért vissza, hogy a kísérletek leálltak.';
 
   @override
   String pathTrace_triesCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n tries',
-      one: '1 try',
+      other: '$n kísérlet',
+      one: '1 kísérlet',
     );
     return '$_temp0';
   }
 
   @override
-  String get pathTrace_thereAndBack => 'There and back.';
+  String get pathTrace_thereAndBack => 'Oda-vissza.';
 
   @override
   String pathTrace_weakestLink(String from, String to) {
-    return 'The weakest link is $from to $to.';
+    return 'A leggyengébb szakasz $from és $to között van.';
   }
 
   @override
-  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+  String get pathTrace_didNotComeBack => 'A követés nem ért vissza.';
 
   @override
   String get pathTrace_didNotComeBackEither =>
-      'The trace did not come back, by Pathfinder’s next best way either.';
+      'A követés a Pathfinder következő legjobb útvonalán sem ért vissza.';
 
   @override
-  String get pathTrace_again => 'Trace again';
+  String get pathTrace_again => 'Követés újra';
 
   @override
-  String get pathTrace_changeWay => 'Change the way';
+  String get pathTrace_changeWay => 'Útvonal módosítása';
 
   @override
   String get contacts_pathTrace => 'Útvonal követése';
@@ -4737,7 +4742,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
-  String get contacts_showOnMap => 'Show on map';
+  String get contacts_showOnMap => 'Megjelenítés a térképen';
 
   @override
   String get contacts_repeaterPathTrace => 'Az útvonal követése a repeaterig';
@@ -4917,94 +4922,94 @@ class AppLocalizationsHu extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => 'Helyszíni erősítők';
 
   @override
-  String get channelLoad_title => 'Channel load at this radio';
+  String get channelLoad_title => 'Csatornaterhelés ennél a rádiónál';
 
   @override
-  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+  String get channelLoad_measuring => 'Mérés, kb. 2 perc...';
 
   @override
   String channelLoad_figure(int busy, int errors) {
-    return '$busy% busy · $errors% errors';
+    return '$busy% foglalt · $errors% hiba';
   }
 
   @override
   String channelLoad_minutes(int minutes) {
-    return '$minutes min';
+    return '$minutes perc';
   }
 
   @override
-  String get nearbyHelp_tooltip => 'About this list';
+  String get nearbyHelp_tooltip => 'A listáról';
 
   @override
   String get nearbyHelp_intro =>
-      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
+      'A repeaterek, amelyeket a rádiója közvetlenül hall, és hogy közülük melyek hallják Önt. Az üzenetei ezek egyikén keresztül jutnak be a hálózatba.';
 
   @override
   String get nearbyHelp_discoverHead => 'Discover';
 
   @override
   String get nearbyHelp_discover =>
-      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
+      'Megkér minden hatótávon belüli repeatert, hogy válaszoljon. Amelyek válaszolnak, most hallják Önt. Egy repeater 2 percenként legfeljebb 4-szer válaszol.';
 
   @override
-  String get nearbyHelp_listHead => 'The list';
+  String get nearbyHelp_listHead => 'A lista';
 
   @override
   String get nearbyHelp_answered =>
-      'Answered the latest Discover: it hears you.';
+      'Válaszolt a legutóbbi Discoverre: hallja Önt.';
 
   @override
   String get nearbyHelp_answeredBefore =>
-      'Answered an earlier Discover, not the latest.';
+      'Egy korábbi Discoverre válaszolt, a legutóbbira nem.';
 
   @override
   String get nearbyHelp_heardOnly =>
-      'Heard only: your radio hears it, but it has not answered.';
+      'Csak hallható: a rádiója hallja, de nem válaszolt.';
 
   @override
   String get nearbyHelp_shared =>
-      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+      'Rövid kód alapján hallva, amelyen több kapcsolat osztozik. A dőlt betűs név a legközelebbi közülük. Koppintson a sorra, hogy mindet lássa.';
 
   @override
-  String get nearbyHelp_location => 'Its location is known.';
+  String get nearbyHelp_location => 'A helyzete ismert.';
 
   @override
   String get nearbyHelp_regions =>
-      'The regions it carries, asked after a Discover you start.';
+      'Az általa továbbított régiók, egy Ön által indított Discover után lekérdezve.';
 
   @override
   String get nearbyHelp_up =>
-      'Up: how well it heard you. SNR in dB, higher is better.';
+      'Fel: mennyire jól hallotta Önt. SNR dB-ben, a magasabb a jobb.';
 
   @override
   String get nearbyHelp_down =>
-      'Down: how well you hear it. SNR in dB, higher is better.';
+      'Le: mennyire jól hallja Ön. SNR dB-ben, a magasabb a jobb.';
 
   @override
-  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
+  String get nearbyHelp_tap => 'Koppintson egy repeaterre a bejelentkezéshez.';
 
   @override
-  String get channelLoad_helpTitle => 'Channel load';
+  String get channelLoad_helpTitle => 'Csatornaterhelés';
 
   @override
   String get channelLoad_helpBusy =>
-      'Busy is how much of the time this radio hears the channel in use.';
+      'A „foglalt” azt mutatja, az idő mekkora részében hallja ez a rádió a csatornát használatban.';
 
   @override
   String get channelLoad_helpTick =>
-      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
+      'A sáv az utolsó 5 percet mutatja. A rajta átmenő jel az utolsó órát.';
 
   @override
   String get channelLoad_helpLimit =>
-      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+      'A mesh hálózat rádiói nem várják ki egymást, ezért a csomagok már jóval a csatorna megtelte előtt ütközni kezdenek. 25% felett a hálózat lelassul. 40% felett sok üzenet elvész.';
 
   @override
   String get channelLoad_helpErrors =>
-      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+      'A hibák olyan csomagok, amelyeket ez a rádió hallott, de nem tudott elolvasni, többnyire ütközések vagy gyenge jel miatt.';
 
   @override
   String get channelLoad_helpHere =>
-      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
+      'Mindez a rádiója nézőpontja onnan, ahol most van. A hely számít: vigye máshová, és a lista meg a terhelés is változik. Egy dombon álló repeater többet hall a hálózatból, és sokkal leterheltebb lehet.';
 
   @override
   String get snrIndicator_lastSeen => 'Utoljára, amikor látták';
@@ -6022,73 +6027,73 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String offlineMaps_storageUsedCard(String size) {
-    return '$size of offline maps on the SD card';
+    return '$size offline térkép az SD-kártyán';
   }
 
   @override
-  String get offlineMaps_storeOn => 'Store maps on';
+  String get offlineMaps_storeOn => 'Térképek helye';
 
   @override
-  String get offlineMaps_storeOnCard => 'SD card';
+  String get offlineMaps_storeOnCard => 'SD-kártya';
 
   @override
-  String get offlineMaps_storeOnPhone => 'This phone';
+  String get offlineMaps_storeOnPhone => 'Ez a telefon';
 
   @override
   String offlineMaps_spaceFree(String size) {
-    return '$size free';
+    return '$size szabad';
   }
 
   @override
-  String get offlineMaps_cardNotIn => 'Not in the phone';
+  String get offlineMaps_cardNotIn => 'Nincs a telefonban';
 
   @override
   String offlineMaps_moveToCardProgress(String done, String total) {
-    return 'Moving maps to the SD card: $done of $total';
+    return 'Térképek áthelyezése az SD-kártyára: $done/$total';
   }
 
   @override
   String offlineMaps_moveToPhoneProgress(String done, String total) {
-    return 'Moving maps to this phone: $done of $total';
+    return 'Térképek áthelyezése erre a telefonra: $done/$total';
   }
 
   @override
   String get offlineMaps_moveCopied =>
-      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+      'A térképek átmásolva. Zárja be a MeshTraxot, és nyissa meg újra az áthelyezés befejezéséhez.';
 
   @override
   String get offlineMaps_moveWaiting =>
-      'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.';
+      'A térképek átmásolva. Az áthelyezés befejezéséhez várja meg, amíg a térképletöltések befejeződnek, vagy szakítsa meg őket, majd zárja be a MeshTraxot, és nyissa meg újra.';
 
   @override
   String get offlineMaps_moveReopen =>
-      'Close MeshTrax and open it again to store maps on this phone.';
+      'Zárja be a MeshTraxot, és nyissa meg újra, hogy a térképeket ezen a telefonon tárolja.';
 
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
-    return 'Not enough room to move the maps: $needed needed, $free free.';
+    return 'Nincs elég hely a térképek áthelyezéséhez: $needed kell, $free szabad.';
   }
 
   @override
   String offlineMaps_moveFailed(String error) {
-    return 'Moving the maps stopped: $error';
+    return 'A térképek áthelyezése leállt: $error';
   }
 
   @override
   String get offlineMaps_cardOut =>
-      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+      'A térképeit tartalmazó SD-kártya nincs a telefonban. Tegye vissza, és nyissa meg újra a MeshTraxot, vagy tárolja a térképeket ezen a telefonon.';
 
   @override
   String get offlineMaps_cardTakenOut =>
-      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+      'A térképeit tartalmazó SD-kártyát kivették. Tegye vissza, majd zárja be a MeshTraxot, és nyissa meg újra.';
 
   @override
   String get offlineMaps_cardBack =>
-      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+      'Az SD-kártya visszakerült. Zárja be a MeshTraxot, és nyissa meg újra a rajta lévő térképek használatához.';
 
   @override
   String get offlineMaps_downloadsWaitCard =>
-      'Downloads wait: the SD card with your maps is out.';
+      'A letöltések várnak: a térképeit tartalmazó SD-kártya nincs a helyén.';
 
   @override
   String offlineMaps_updates(int count) {
@@ -7659,7 +7664,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
-  String get chats_muted => 'Muted';
+  String get chats_muted => 'Némítva';
 
   @override
   String get contact_teleBlockedTitle => 'A rádiója letiltja';
@@ -8500,7 +8505,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get map_copyPosition => 'Pozíció másolása';
 
   @override
-  String get sheet_copyKey => 'Copy key';
+  String get sheet_copyKey => 'Kulcs másolása';
 
   @override
   String get poiKind_park => 'Park';
@@ -8756,7 +8761,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get los_reach => 'Radio reach';
+  String get los_reach => 'Rádiós hatótáv';
 
   @override
   String get los_clear => 'Szabad';
@@ -9197,7 +9202,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String nearbyRegions_old(String line, String ago) {
-    return '$line · $ago ago';
+    return '$line · $ago ezelőtt';
   }
 
   @override

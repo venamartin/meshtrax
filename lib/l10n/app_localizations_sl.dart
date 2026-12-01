@@ -209,48 +209,49 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String photo_askingObservers(int sent, int total) {
-    return 'Packet $sent of $total: asking observers';
+    return 'Paket $sent od $total: poizvedba pri opazovalcih';
   }
 
   @override
   String photo_waitTitle(int minutes) {
-    return 'Next photo through repeaters in $minutes min';
+    return 'Naslednja fotografija prek ponoviteljev čez $minutes min';
   }
 
   @override
   String photo_waitBody(int packets, int gap) {
-    return 'On MeshCore frequencies, photos share the air with everyone: after a photo of $packets packets through repeaters, the next waits $gap minutes. A zero hop photo reaches only the radios near you, and can go now.';
+    return 'Na frekvencah MeshCore si fotografije eter delijo z vsemi: po fotografiji iz $packets paketov prek ponoviteljev naslednja čaka $gap minut. Fotografija brez posrednikov doseže le radie v vaši bližini in lahko gre takoj.';
   }
 
   @override
   String get photo_zeroHopWaiting =>
-      'Photos through repeaters wait after your last one';
+      'Fotografije prek ponoviteljev po vaši zadnji čakajo';
 
   @override
   String photo_getPhotosHint(String size) {
-    return 'To see it, this phone needs the photo model: $size.';
+    return 'Za ogled potrebuje ta telefon model za fotografije: $size.';
   }
 
   @override
-  String get photo_photosOffHint => 'Photos are off on this phone.';
+  String get photo_photosOffHint =>
+      'Fotografije so v tem telefonu izklopljene.';
 
   @override
-  String get photo_getPhotos => 'Turn on photos';
+  String get photo_getPhotos => 'Vklopi fotografije';
 
   @override
-  String get photo_getPhotosTitle => 'Turn on photos?';
+  String get photo_getPhotosTitle => 'Želite vklopiti fotografije?';
 
   @override
   String photo_getPhotosBody(String size) {
-    return 'MeshTrax downloads the photo model, $size, so it can show the photos you receive. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Photos.';
+    return 'MeshTrax prenese model za fotografije, $size, da lahko prikaže fotografije, ki jih prejmete. Pustite MeshTrax odprt, dokler se prenos ne konča; viden je tudi v Nastavitvah aplikacije, v razdelku Komuniciranje, Fotografije.';
   }
 
   @override
-  String get photo_getPhotosWifi => 'It waits for Wi‑Fi.';
+  String get photo_getPhotosWifi => 'Prenos čaka na Wi‑Fi.';
 
   @override
   String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Photo $id from $name: $got of $total packets so far';
+    return '📷 Fotografija $id od $name: zaenkrat $got od $total paketov';
   }
 
   @override
@@ -261,34 +262,36 @@ class AppLocalizationsSl extends AppLocalizations {
     int total,
     int lost,
   ) {
-    return '📷 Photo $id from $name: $got of $total packets, $lost lost';
+    return '📷 Fotografija $id od $name: $got od $total paketov, izgubljeno: $lost';
   }
 
   @override
-  String get photo_askForRest => 'Ask for the rest';
+  String get photo_askForRest => 'Zahtevaj preostanek';
 
   @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Asked for $count packets',
-      one: 'Asked for 1 packet',
+      other: 'Zahtevanih $count paketov',
+      few: 'Zahtevani $count paketi',
+      two: 'Zahtevana $count paketa',
+      one: 'Zahtevan $count paket',
     );
     return '$_temp0';
   }
 
   @override
-  String get photo_asking => 'Asking…';
+  String get photo_asking => 'Zahtevanje…';
 
   @override
-  String get photo_othersAsked => 'Someone asked; waiting';
+  String get photo_othersAsked => 'Nekdo je že zahteval; čakanje';
 
   @override
-  String get photo_askFailed => 'Couldn\'t ask for the rest';
+  String get photo_askFailed => 'Preostanka ni bilo mogoče zahtevati';
 
   @override
-  String get photo_waitingToSend => 'Waiting to send';
+  String get photo_waitingToSend => 'Čaka na pošiljanje';
 
   @override
   String photo_passedOnSome(int heard, int total) {
@@ -1401,12 +1404,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String trax_updateToSee(String name) {
-    return 'Update MeshTrax to see $name';
+    return 'Posodobite MeshTrax, da vidite $name';
   }
 
   @override
   String get trax_updateToSeeSomeone =>
-      'Update MeshTrax to see someone on this trip';
+      'Posodobite MeshTrax, da vidite nekoga na tem izletu';
 
   @override
   String get trax_mayBeOld => 'morda je stara';
@@ -1663,7 +1666,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_about => 'Oglejte si';
 
   @override
-  String get remoteBench_pill => 'Remote bench';
+  String get remoteBench_pill => 'Oddaljeno testiranje';
 
   @override
   String settings_aboutVersion(String version) {
@@ -1891,11 +1894,11 @@ class AppLocalizationsSl extends AppLocalizations {
       'Število poskusov pošiljanja, preden je neposredno sporočilo ali objava v sobi označena kot neuspela. Prvi poskusi gredo po znanih poteh, ostali poplavno.';
 
   @override
-  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+  String get appSettings_messageWaitLimit => 'Čakanje na ponovitelj';
 
   @override
   String get appSettings_messageWaitLimitSubtitle =>
-      'How long a direct message waits for a repeater that hears your radio before it fails.';
+      'Kako dolgo neposredno sporočilo čaka na ponovitelj, ki sliši vaš radio, preden ne uspe.';
 
   @override
   String appSettings_waitMinutes(int count) {
@@ -3091,7 +3094,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get map_guessedLocation => 'Predpostavljena lokacija';
 
   @override
-  String get map_whichOne => 'Which one?';
+  String get map_whichOne => 'Kateri?';
 
   @override
   String get map_lastSeenTime => 'Datum zadnjega vpogleda';
@@ -4219,24 +4222,25 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String chat_meshTraxBytesLeft(int count) {
-    return '$count left';
+    return 'še $count';
   }
 
   @override
   String get chat_meshTraxTooLong =>
-      'Too long for MeshTrax: goes as a standard message';
+      'Predolgo za MeshTrax: gre kot standardno sporočilo';
 
   @override
-  String get chat_standardMode => 'Standard';
+  String get chat_standardMode => 'Standardno';
 
   @override
-  String get chat_switchToStandard => 'Send standard messages to this contact';
+  String get chat_switchToStandard =>
+      'Temu stiku pošiljaj standardna sporočila';
 
   @override
-  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+  String get chat_switchToMeshTrax => 'Temu stiku pošiljaj sporočila MeshTrax';
 
   @override
-  String get chat_sentStandard => 'Standard message';
+  String get chat_sentStandard => 'Standardno sporočilo';
 
   @override
   String channelPath_pickedUpOnItsWay(String hops) {
@@ -4526,187 +4530,190 @@ class AppLocalizationsSl extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Počisti pot';
 
   @override
-  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+  String get pathTrace_tapDestination =>
+      'Tapnite ponovitelj, ki ga želite doseči.';
 
   @override
   String get pathTrace_pathfinderPicked =>
-      'Pathfinder picked the way. Tap Trace to test it.';
+      'Pathfinder je izbral pot. Tapnite Sledi, da jo preizkusite.';
 
   @override
-  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
+  String get pathTrace_pickWay => 'Tapnite ali vnesite ponovitelje po vrsti.';
 
   @override
   String get pathTrace_pickNext =>
-      'Tap or type the next repeater, or tap Trace.';
+      'Tapnite ali vnesite naslednji ponovitelj ali tapnite Sledi.';
 
   @override
   String pathTrace_noWayToPick(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
+    return 'Pathfinder še ne pozna poti do $name. Tapnite ali vnesite ponovitelje po vrsti.';
   }
 
   @override
-  String get pathTrace_to => 'To';
+  String get pathTrace_to => 'Do';
 
   @override
-  String get pathTrace_out => 'Out';
+  String get pathTrace_out => 'Tja';
 
   @override
-  String get pathTrace_back => 'Back';
+  String get pathTrace_back => 'Nazaj';
 
   @override
   String get pathTrace_backIsGuess =>
-      'The same way back: no way back is known yet.';
+      'Nazaj po isti poti: povratna pot še ni znana.';
 
   @override
-  String get pathTrace_trace => 'Trace';
+  String get pathTrace_trace => 'Sledi';
 
   @override
-  String get pathTrace_chooseMyself => 'Choose the way myself';
+  String get pathTrace_chooseMyself => 'Izberi pot ročno';
 
   @override
-  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+  String get pathTrace_letPathfinder => 'Naj izbere Pathfinder';
 
   @override
   String pathTrace_noWayShort(String name) {
-    return 'Pathfinder knows no way to $name yet.';
+    return 'Pathfinder še ne pozna poti do $name.';
   }
 
   @override
   String customPath_to(String name) {
-    return 'To $name';
+    return 'Za $name';
   }
 
   @override
   String customPath_full(int n) {
-    return 'A path holds at most $n repeaters.';
+    return 'Pot ima lahko največ $n ponoviteljev.';
   }
 
   @override
-  String get repeaterBox_label => 'Add by code or name';
+  String get repeaterBox_label => 'Dodaj po kodi ali imenu';
 
   @override
   String repeaterBox_codeLength(int chars) {
-    return 'Each code is $chars characters.';
+    return 'Število znakov v kodi: $chars.';
   }
 
   @override
-  String get repeaterBox_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'Noben ponovitelj nima tega imena.';
 
   @override
   String repeaterBox_codeUnknown(String code) {
-    return 'No contact has $code. + adds it all the same.';
+    return 'Noben stik nima kode $code. + jo vseeno doda.';
   }
 
   @override
-  String get pathTrace_backSameWay => 'Come back the same way';
+  String get pathTrace_backSameWay => 'Nazaj po isti poti';
 
   @override
-  String get pathTrace_levelStrong => 'Strong';
+  String get pathTrace_levelStrong => 'Močan';
 
   @override
-  String get pathTrace_levelGood => 'Good';
+  String get pathTrace_levelGood => 'Dober';
 
   @override
-  String get pathTrace_levelFair => 'Fair';
+  String get pathTrace_levelFair => 'Zmeren';
 
   @override
-  String get pathTrace_levelWeak => 'Weak';
+  String get pathTrace_levelWeak => 'Šibek';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Poor';
+  String get pathTrace_levelVeryWeak => 'Slab';
 
   @override
-  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+  String get pathTrace_waiting => 'Poslano. Čakanje na vrnitev.';
 
   @override
-  String get pathTrace_notSent => 'Not sent';
+  String get pathTrace_notSent => 'Ni poslano';
 
   @override
-  String get pathTrace_showOnMap => 'Show on map';
+  String get pathTrace_showOnMap => 'Pokaži na zemljevidu';
 
   @override
-  String get repeaterPing_pinging => 'Pinging…';
+  String get repeaterPing_pinging => 'Pinganje…';
 
   @override
-  String get repeaterPing_again => 'Ping again';
+  String get repeaterPing_again => 'Pingaj znova';
 
   @override
   String pathTrace_notSentWidth(int width) {
-    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+    return 'Sledenje potrebuje 1- ali 2-bajtne kode ponoviteljev. Ta pot uporablja $width-bajtne kode.';
   }
 
   @override
-  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+  String get pathTrace_notSentRefused => 'Radio ni sprejel sledenja.';
 
   @override
-  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+  String get pathTrace_notSentOffline => 'Ni povezave z radiem.';
 
   @override
-  String get pathTrace_tracing => 'Tracing…';
+  String get pathTrace_tracing => 'Sledenje…';
 
   @override
   String pathTrace_tryOf(int n, int total) {
-    return 'Try $n of $total';
+    return 'Poskus $n od $total';
   }
 
   @override
-  String get pathTrace_tryingAgain => 'Trying again';
+  String get pathTrace_tryingAgain => 'Ponovni poskus';
 
   @override
   String get pathTrace_noAnswerSoFar =>
-      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+      'Še ni odgovora. Vsak ponovitelj sledenje pošlje le enkrat, zato ga lahko izgubi že en sam zaseden trenutek.';
 
   @override
-  String get pathTrace_reached => 'Reached';
+  String get pathTrace_reached => 'Doseženo';
 
   @override
-  String get pathTrace_noAnswer => 'No answer';
+  String get pathTrace_noAnswer => 'Ni odgovora';
 
   @override
   String pathTrace_tookFirstTry(String seconds) {
-    return '$seconds s · first try';
+    return '$seconds s · prvi poskus';
   }
 
   @override
   String pathTrace_tookTry(String seconds, int n) {
-    return '$seconds s · try $n';
+    return '$seconds s · poskus $n';
   }
 
   @override
   String get pathTrace_cameLate =>
-      'It came back after the tries were given up.';
+      'Vrnilo se je, ko so bili poskusi že opuščeni.';
 
   @override
   String pathTrace_triesCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n tries',
-      one: '1 try',
+      other: '$n poskusov',
+      few: '$n poskusi',
+      two: '$n poskusa',
+      one: '$n poskus',
     );
     return '$_temp0';
   }
 
   @override
-  String get pathTrace_thereAndBack => 'There and back.';
+  String get pathTrace_thereAndBack => 'Tja in nazaj.';
 
   @override
   String pathTrace_weakestLink(String from, String to) {
-    return 'The weakest link is $from to $to.';
+    return 'Najšibkejša povezava: $from – $to.';
   }
 
   @override
-  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+  String get pathTrace_didNotComeBack => 'Sledenje se ni vrnilo.';
 
   @override
   String get pathTrace_didNotComeBackEither =>
-      'The trace did not come back, by Pathfinder’s next best way either.';
+      'Sledenje se ni vrnilo niti po drugi najboljši poti Pathfinderja.';
 
   @override
-  String get pathTrace_again => 'Trace again';
+  String get pathTrace_again => 'Sledi znova';
 
   @override
-  String get pathTrace_changeWay => 'Change the way';
+  String get pathTrace_changeWay => 'Spremeni pot';
 
   @override
   String get contacts_pathTrace => 'Sledenje poti';
@@ -4715,7 +4722,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get contacts_ping => 'Pingati';
 
   @override
-  String get contacts_showOnMap => 'Show on map';
+  String get contacts_showOnMap => 'Pokaži na zemljevidu';
 
   @override
   String get contacts_repeaterPathTrace => 'Sledi poti do ponavljalnika';
@@ -4893,14 +4900,14 @@ class AppLocalizationsSl extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => 'Bližnji ponovitelji';
 
   @override
-  String get channelLoad_title => 'Channel load at this radio';
+  String get channelLoad_title => 'Obremenitev kanala pri tem radiu';
 
   @override
-  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+  String get channelLoad_measuring => 'Merjenje, približno 2 minuti...';
 
   @override
   String channelLoad_figure(int busy, int errors) {
-    return '$busy% busy · $errors% errors';
+    return '$busy% zasedenosti · $errors% napak';
   }
 
   @override
@@ -4909,78 +4916,78 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
-  String get nearbyHelp_tooltip => 'About this list';
+  String get nearbyHelp_tooltip => 'O tem seznamu';
 
   @override
   String get nearbyHelp_intro =>
-      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
+      'Ponovitelji, ki jih vaš radio sliši neposredno, in kateri od njih slišijo vas. Vaša sporočila vstopijo v omrežje prek enega od njih.';
 
   @override
   String get nearbyHelp_discoverHead => 'Discover';
 
   @override
   String get nearbyHelp_discover =>
-      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
+      'Prosi vsak ponovitelj v dosegu za odgovor. Tisti, ki odgovorijo, vas ta trenutek slišijo. Ponovitelj odgovori največ 4-krat na 2 minuti.';
 
   @override
-  String get nearbyHelp_listHead => 'The list';
+  String get nearbyHelp_listHead => 'Seznam';
 
   @override
   String get nearbyHelp_answered =>
-      'Answered the latest Discover: it hears you.';
+      'Odgovoril je na zadnji Discover: sliši vas.';
 
   @override
   String get nearbyHelp_answeredBefore =>
-      'Answered an earlier Discover, not the latest.';
+      'Odgovoril je na prejšnji Discover, ne na zadnji.';
 
   @override
   String get nearbyHelp_heardOnly =>
-      'Heard only: your radio hears it, but it has not answered.';
+      'Samo slišan: vaš radio ga sliši, a ni odgovoril.';
 
   @override
   String get nearbyHelp_shared =>
-      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+      'Slišan po kratki kodi, ki si jo deli več stikov. Ime v ležeči pisavi pripada najbližjemu med njimi. Tapnite vrstico, da vidite vse.';
 
   @override
-  String get nearbyHelp_location => 'Its location is known.';
+  String get nearbyHelp_location => 'Njegova lokacija je znana.';
 
   @override
   String get nearbyHelp_regions =>
-      'The regions it carries, asked after a Discover you start.';
+      'Regije, ki jih posreduje, poizvedene po Discover, ki ga zaženete.';
 
   @override
   String get nearbyHelp_up =>
-      'Up: how well it heard you. SNR in dB, higher is better.';
+      'Gor: kako dobro vas je slišal. SNR v dB, višje je bolje.';
 
   @override
   String get nearbyHelp_down =>
-      'Down: how well you hear it. SNR in dB, higher is better.';
+      'Dol: kako dobro ga slišite vi. SNR v dB, višje je bolje.';
 
   @override
-  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
+  String get nearbyHelp_tap => 'Tapnite ponovitelj, da se prijavite vanj.';
 
   @override
-  String get channelLoad_helpTitle => 'Channel load';
+  String get channelLoad_helpTitle => 'Obremenitev kanala';
 
   @override
   String get channelLoad_helpBusy =>
-      'Busy is how much of the time this radio hears the channel in use.';
+      'Zasedenost je delež časa, ko ta radio sliši, da je kanal v uporabi.';
 
   @override
   String get channelLoad_helpTick =>
-      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
+      'Trak prikazuje zadnjih 5 minut. Črtica prek njega prikazuje zadnjo uro.';
 
   @override
   String get channelLoad_helpLimit =>
-      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+      'Radii v omrežju mesh se ne izmenjujejo, zato paketi začnejo trkati že dolgo preden je kanal poln. Nad 25% se omrežje upočasni. Nad 40% se izgubi veliko sporočil.';
 
   @override
   String get channelLoad_helpErrors =>
-      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+      'Napake so paketi, ki jih je ta radio slišal, a jih ni mogel prebrati, večinoma zaradi trkov ali šibkih signalov.';
 
   @override
   String get channelLoad_helpHere =>
-      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
+      'Vse to je pogled z vašega radia, tam, kjer je zdaj. Lokacija je pomembna: premaknite ga in seznam ter obremenitev se spremenita. Ponovitelj na hribu sliši več omrežja in je lahko precej bolj obremenjen.';
 
   @override
   String get snrIndicator_lastSeen => 'Zadnjič videno';
@@ -6000,73 +6007,73 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String offlineMaps_storageUsedCard(String size) {
-    return '$size of offline maps on the SD card';
+    return '$size zemljevidov brez povezave na kartici SD';
   }
 
   @override
-  String get offlineMaps_storeOn => 'Store maps on';
+  String get offlineMaps_storeOn => 'Shramba zemljevidov';
 
   @override
-  String get offlineMaps_storeOnCard => 'SD card';
+  String get offlineMaps_storeOnCard => 'Kartica SD';
 
   @override
-  String get offlineMaps_storeOnPhone => 'This phone';
+  String get offlineMaps_storeOnPhone => 'Ta telefon';
 
   @override
   String offlineMaps_spaceFree(String size) {
-    return '$size free';
+    return 'Prosto: $size';
   }
 
   @override
-  String get offlineMaps_cardNotIn => 'Not in the phone';
+  String get offlineMaps_cardNotIn => 'Ni v telefonu';
 
   @override
   String offlineMaps_moveToCardProgress(String done, String total) {
-    return 'Moving maps to the SD card: $done of $total';
+    return 'Premikanje zemljevidov na kartico SD: $done od $total';
   }
 
   @override
   String offlineMaps_moveToPhoneProgress(String done, String total) {
-    return 'Moving maps to this phone: $done of $total';
+    return 'Premikanje zemljevidov v ta telefon: $done od $total';
   }
 
   @override
   String get offlineMaps_moveCopied =>
-      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+      'Zemljevidi so kopirani. Zaprite MeshTrax in ga znova odprite, da dokončate premik.';
 
   @override
   String get offlineMaps_moveWaiting =>
-      'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.';
+      'Zemljevidi so kopirani. Za dokončanje premika počakajte, da se prenosi zemljevidov končajo, ali jih prekličite, nato zaprite MeshTrax in ga znova odprite.';
 
   @override
   String get offlineMaps_moveReopen =>
-      'Close MeshTrax and open it again to store maps on this phone.';
+      'Zaprite MeshTrax in ga znova odprite, da boste zemljevide shranjevali v ta telefon.';
 
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
-    return 'Not enough room to move the maps: $needed needed, $free free.';
+    return 'Ni dovolj prostora za premik zemljevidov: potrebno $needed, prosto $free.';
   }
 
   @override
   String offlineMaps_moveFailed(String error) {
-    return 'Moving the maps stopped: $error';
+    return 'Premik zemljevidov se je ustavil: $error';
   }
 
   @override
   String get offlineMaps_cardOut =>
-      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+      'Kartice SD z vašimi zemljevidi ni v telefonu. Vstavite jo nazaj in znova odprite MeshTrax ali pa zemljevide shranjujte v ta telefon.';
 
   @override
   String get offlineMaps_cardTakenOut =>
-      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+      'Kartica SD z vašimi zemljevidi je bila odstranjena. Vstavite jo nazaj, nato zaprite MeshTrax in ga znova odprite.';
 
   @override
   String get offlineMaps_cardBack =>
-      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+      'Kartica SD je spet vstavljena. Zaprite MeshTrax in ga znova odprite, da boste uporabljali njene zemljevide.';
 
   @override
   String get offlineMaps_downloadsWaitCard =>
-      'Downloads wait: the SD card with your maps is out.';
+      'Prenosi čakajo: kartica SD z vašimi zemljevidi je odstranjena.';
 
   @override
   String offlineMaps_updates(int count) {
@@ -7636,7 +7643,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
-  String get chats_muted => 'Muted';
+  String get chats_muted => 'Utišan';
 
   @override
   String get contact_teleBlockedTitle => 'Blokira vaš radio';
@@ -8480,7 +8487,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get map_copyPosition => 'Kopiraj položaj';
 
   @override
-  String get sheet_copyKey => 'Copy key';
+  String get sheet_copyKey => 'Kopiraj ključ';
 
   @override
   String get poiKind_park => 'Park';
@@ -8738,7 +8745,7 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
-  String get los_reach => 'Radio reach';
+  String get los_reach => 'Doseg radia';
 
   @override
   String get los_clear => 'Prosto';
@@ -9178,7 +9185,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String nearbyRegions_old(String line, String ago) {
-    return '$line · $ago ago';
+    return '$line · pred $ago';
   }
 
   @override
