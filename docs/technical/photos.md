@@ -10,7 +10,7 @@
 
 ## In one paragraph
 
-The sender's phone blurs any faces in a 512 × 512 photo, then codes it with the AEIC-SE image codec at its `ft8` level: about 400 bytes. traxpix cuts that into 2 to 6 channel-data packets of up to 157 bytes and, if the sender turns on **Repair packet**, adds one XOR repair packet. The photo goes into the sender's chat at once, and the chat sends its packets one at a time as MeshCore channel data, type `0x0172`, as a flood like a channel message, or zero hop. Each packet follows a channel message's rules before the next goes: the chat waits for repeaters to pass it on, observers are asked about it where they are used, and one that wasn't carried goes again with its retry byte bumped, a new packet to every repeater. The receiving phone puts the packets back together, decodes the bitstream into the model's latents, and a decoder built on SD-Turbo draws a picture from them. A safety classifier checks every picture before it is shown. Full screen, the user can enlarge it 4× with a small Real-ESRGAN model. Everything runs on the phone, on the CPU, with Google's LiteRT 2.3.0.
+The sender's phone blurs any faces in a 512 × 512 photo, then codes it with the AEIC-SE image codec at its `ft8` level: about 400 bytes. traxpix cuts that into 2 to 6 channel-data packets of up to 157 bytes and, if the sender turns on **Repair packet**, adds one XOR repair packet. The photo goes into the sender's chat at once, and the chat sends its packets one at a time as MeshCore channel data, type `0x0170` (kind 3, see [The packet format](#the-packet-format)), as a flood like a channel message, or zero hop. Each packet follows a channel message's rules before the next goes: the chat waits for repeaters to pass it on, observers are asked about it where they are used, and one that wasn't carried goes again with its retry byte bumped, a new packet to every repeater. The receiving phone puts the packets back together, decodes the bitstream into the model's latents, and a decoder built on SD-Turbo draws a picture from them. A safety classifier checks every picture before it is shown. Full screen, the user can enlarge it 4× with a small Real-ESRGAN model. Everything runs on the phone, on the CPU, with Google's LiteRT 2.3.0.
 
 ## Where the code is
 
@@ -62,26 +62,27 @@ The firmware gives a channel datagram no ACK, but the sender can still tell whet
 
 ## The packet format
 
-Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0172`, one of the block 0170–017F that MeshTrax asked for in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925); `0x0171` is TRAX's. A blob is at most 157 bytes:
+Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the one number MeshTrax has in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925). Every MeshTrax packet under it starts with the same 4 bytes: byte 0 says what it is (the kind in the low 4 bits, that kind's version in the high 4; `MeshTraxKind` in packages/traxproto), bytes 1 and 2 are the first 2 bytes of the sender's public key, and byte 3's high 4 bits are the kind's own while its low 4 bits are always 0. MeshTrax 1.12.0 sent its photos as `0x0170` in an older layout and reads a `0x0170` packet only when those low 4 bits aren't 0, so 1.12.0 and today's ignore each other's packets. TRAX is kinds 1 and 2, requests kind 4. A photo packet is kind 3, version 0. A blob is at most 157 bytes:
 
 ```
   off  size  field
-  0    2     sender prefix: the first 2 bytes of the sender's public key,
+  0    1     0x03: version 0 << 4 | kind 3, a photo packet
+  1    2     sender prefix: the first 2 bytes of the sender's public key,
              in every packet, since the firmware gives no sender identity
              with channel data
-  2    1     image id, per photo
-  3    1     idx << 4 | total: packet index 0..15, data packets 1..15;
+  3    1     retry << 4: how many copies of the packet went before this
+             one (0 the first time), sent again by the chat or as asked
+             for; the low 4 bits are 0
+  4    1     image id, per photo
+  5    1     idx << 4 | total: packet index 0..15, data packets 1..15;
              idx == total is the repair packet
-  4    1     retry: low 4 bits, how many copies of the packet went before
-             this one (0 the first time), sent again by the chat or as
-             asked for; high 4 bits, flags, 0 so far, which a receiver
-             ignores when it doesn't know them
-  5    ...   body
+  6    ...   body
 ```
 
-- **MeshTrax 1.12.0** sent photos as `0x0170`: the same packets without the retry byte. Later releases neither send nor read `0x0170`, and 1.12.0 doesn't read `0x0172`, so neither shows the other's photos. `0x0170` can take another use a few weeks after the first release that stopped reading it.
-- **The retry byte** costs one byte of picture per packet. Its spare bits are room for per-packet flags a receiver may ignore; anything a receiver must understand goes in the version bits of packet 0's metadata byte instead, so an older phone says "needs a newer MeshTrax" rather than misreading the photo.
-- **Chunk 0's body** starts with the metadata byte, `extras(1) | version(3) | resolution(2) | rate(2)`. Rate code 2 is `ft8`, the only quality; codes 0, 1 and 3 are refused, never guessed at. Resolution code 0 is 512. The format version is 0, and any other is refused: it's kept for a change no earlier release could skip. The extras bit says the payload starts with extras. Chunk 0 then carries 150 bytes of payload, the others 151.
+- **MeshTrax 1.12.0** sent photos as `0x0170` too, in an older layout: sender prefix, image id, then idx << 4 | total at byte 3, whose low 4 bits are never 0. Today's packets keep them 0, so neither reads the other's (2026-12-01).
+- **The first byte** costs one byte of picture per packet.
+- **The retry byte** costs one more. Anything a receiver must understand goes in the version bits of packet 0's metadata byte, so an older phone says "needs a newer MeshTrax" rather than misreading the photo.
+- **Chunk 0's body** starts with the metadata byte, `extras(1) | version(3) | resolution(2) | rate(2)`. Rate code 2 is `ft8`, the only quality; codes 0, 1 and 3 are refused, never guessed at. Resolution code 0 is 512. The format version is 0, and any other is refused: it's kept for a change no earlier release could skip. The extras bit says the payload starts with extras. Chunk 0 then carries 149 bytes of payload, the others 150.
 - **Extras** are the protobuf message `PhotoExtras` in `packages/traxproto/proto/meshtrax.proto`, the shared format for everything MeshTrax phones send that grows. Its length comes first, as a varint, and the bitstream is everything after it.
   - Field 1 is the tag, a string.
   - Field 2 is the position: a geohash's bits packed in 3 to 6 bytes, so its length is its accuracy (5 bytes are exactly an 8-character geohash).
@@ -95,7 +96,7 @@ Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0172`, one
 
 ## Receiving
 
-1. **Packets in.** Channel data arrives as `RESP_CODE_CHANNEL_DATA_RECV` (27), which the connector hands out (`channelDatagrams`). `PhotoMesh` gives packets of `0x0172` to the `ImageReassembler` (`photo_reassembler.dart`), the raw log's copies too. It keys a photo by sender prefix, image id and channel, and keeps its packets for 20 minutes from the first (`photoReceiveWindow`), since a sender waits for each packet to be heard. traxpix makes the photo from them (`ImagePackets`). A packet sent again counts as the one it repeats, its body being the same, and one that comes after the photo is whole is dropped as a late copy. MeshTrax 1.12.0 kept a photo's packets for 60 seconds. Each copy says how many repeaters it came through: a frame in its path length (`PathHelper.pathLenHops`; 0xFF means it came direct, which a photo does only zero hop), a raw copy in its path. The reassembler keeps the fewest (`fewestHops`).
+1. **Packets in.** Channel data arrives as `RESP_CODE_CHANNEL_DATA_RECV` (27), which the connector hands out (`channelDatagrams`). `PhotoMesh` gives packets of `0x0170` that start with kind 3 to the `ImageReassembler` (`photo_reassembler.dart`), the raw log's copies too. It keys a photo by sender prefix, image id and channel, and keeps its packets for 20 minutes from the first (`photoReceiveWindow`), since a sender waits for each packet to be heard. traxpix makes the photo from them (`ImagePackets`). A packet sent again counts as the one it repeats, its body being the same, and one that comes after the photo is whole is dropped as a late copy. MeshTrax 1.12.0 kept a photo's packets for 60 seconds. Each copy says how many repeaters it came through: a frame in its path length (`PathHelper.pathLenHops`; 0xFF means it came direct, which a photo does only zero hop), a raw copy in its path. The reassembler keeps the fewest (`fewestHops`).
 2. **Whole, or not.** With all data chunks, or all but one plus the repair chunk, the photo is complete. Otherwise, 20 minutes after its first packet, the chat says "Photo incomplete: x of y packets". An item that runs past the end makes it "unreadable"; a format version or must-understand item this release doesn't know, "needs a newer MeshTrax". Until then, the user can ask the sender for the packets lost on the way ([Asking for lost packets](#asking-for-lost-packets)).
 3. **Filed.** The chat gets a line "📷 Photo #id" (with the tag if any), marked by its packet hash (`photo:…`), with the fewest hops as its hop count: **Direct** when a packet came from the sender's radio itself, as for a message heard direct. And `PhotoStore` keeps a record (bytes, packets, tag, position) and the coded bytes. A position shows under the photo in the reader's coordinate format, with **Map** and **Navigate** as on a location card. A blocked sender's photos are dropped, not kept.
 4. **Rebuilt** when the user taps the photo, or as it arrives if "Rebuild received photos automatically" is on and the phone has the memory:

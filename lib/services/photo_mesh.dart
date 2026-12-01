@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
     show ValueNotifier, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:traxpix/traxpix.dart';
+import 'package:traxproto/traxproto.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
@@ -316,9 +317,15 @@ class PhotoMesh {
   final Map<ImageStreamKey, List<({DateTime at, int packets})>> _othersAsks =
       {};
 
+  /// Whether channel data of [dataType] is a photo packet: TRAX and requests
+  /// share the data type.
+  static bool _isPhoto(int dataType, List<int> blob) =>
+      dataType == meshTraxDataType &&
+      MeshTraxKind.of(blob) == MeshTraxKind.photo;
+
   PhotoMesh._(this.connector) {
     _datagrams = connector.channelDatagrams.listen((d) {
-      if (d.dataType != dataTypeMeshTraxPhoto) return;
+      if (!_isPhoto(d.dataType, d.payload)) return;
       // Path length 0xFF: it came direct, which a photo does only zero hop.
       final hops = PathHelper.pathLenHops(d.pathLen);
       _ensureReassembler()?.addChunk(
@@ -333,7 +340,7 @@ class PhotoMesh {
     // arrive twice, which the reassembler ignores. The chat takes copies of
     // packets of mine it's still listening for before they get here.
     connector.onRawChannelData = (channelIndex, dataType, blob, path, width) {
-      if (dataType != dataTypeMeshTraxPhoto) return;
+      if (!_isPhoto(dataType, blob)) return;
       _ensureReassembler()?.addChunk(
         blob,
         channelIndex: channelIndex,
@@ -590,7 +597,7 @@ class PhotoMesh {
           .sendChannelPackets(
             channel: channel,
             groupId: '${photo.messageId}-asked${photo.rounds}',
-            dataType: dataTypeMeshTraxPhoto,
+            dataType: meshTraxDataType,
             packets: [for (final i in indexes) photo.blobs[i]],
             again: (packet, _) => photo.copy(packet),
             same: samePhotoPacket,
@@ -1003,7 +1010,7 @@ class PhotoMesh {
       await connector.sendChannelPackets(
         channel: channel,
         groupId: messageId,
-        dataType: dataTypeMeshTraxPhoto,
+        dataType: meshTraxDataType,
         packets: chunks.blobs,
         again: (packet, _) => photo.copy(packet),
         same: samePhotoPacket,

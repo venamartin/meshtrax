@@ -34,12 +34,12 @@ import 'package:traxpix/traxpix.dart'
         PhotoExtras,
         buildImageChunks,
         kImageRetryByteOffset,
-        kImageRetryCountMask,
         photoPacketAgain,
         photoPacketsRequest,
         photoPayload,
         readPhotoPacketsRequest,
         samePhotoPacket;
+import 'package:traxproto/traxproto.dart';
 
 // A photo goes into the chat at once; the chat then sends its packets one
 // at a time, each on a channel text's terms before the next goes. The radio
@@ -111,7 +111,7 @@ class _Radio extends MeshCoreConnector {
     final blob = Uint8List.fromList(data.sublist(5));
     final type = data[3] | data[4] << 8;
     final n = blobs.length;
-    final index = (blob[3] >> 4) & 0x0F;
+    final index = (blob[5] >> 4) & 0x0F;
     blobs.add(blob);
     paths.add(data[2]);
     types.add(type);
@@ -158,7 +158,7 @@ Uint8List _channelInfo() => Uint8List.fromList([
 Uint8List _repeated(
   List<int> blob, {
   List<int> path = _repeater,
-  int dataType = 0x0172,
+  int dataType = meshTraxDataType,
 }) {
   final plain = [dataType & 0xFF, dataType >> 8, blob.length, ...blob];
   final padded = Uint8List((plain.length + 15) ~/ 16 * 16)
@@ -185,19 +185,24 @@ Uint8List _repeated(
 /// [blob] as the radio hands over a channel datagram of [dataType] it
 /// received on Trip: frame 27, with the path length the radio reports
 /// (0xFF: it came direct).
-Uint8List _received(List<int> blob, int pathLen, {int dataType = 0x0172}) =>
-    Uint8List.fromList([
-      respCodeChannelDataRecv, 0x14, 0, 0, 1, pathLen, //
-      dataType & 0xFF, dataType >> 8, blob.length, ...blob,
-    ]);
+Uint8List _received(
+  List<int> blob,
+  int pathLen, {
+  int dataType = meshTraxDataType,
+}) => Uint8List.fromList([
+  respCodeChannelDataRecv, 0x14, 0, 0, 1, pathLen, //
+  dataType & 0xFF, dataType >> 8, blob.length, ...blob,
+]);
 
 /// The packet index of each packet handed over.
-List<int> _indexes(List<Uint8List> blobs) =>
-    [for (final b in blobs) (b[3] >> 4) & 0x0F];
+List<int> _indexes(List<Uint8List> blobs) => [
+  for (final b in blobs) (b[5] >> 4) & 0x0F,
+];
 
 /// How many times each packet handed over went before.
-List<int> _retries(List<Uint8List> blobs) =>
-    [for (final b in blobs) b[kImageRetryByteOffset]];
+List<int> _retries(List<Uint8List> blobs) => [
+  for (final b in blobs) b[kImageRetryByteOffset] >> 4,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -275,12 +280,12 @@ void main() {
     return rows.singleWhere(PhotoMesh.isPhotoMessage);
   }
 
-  /// Sends a photo of [bytes] (450: 3 packets, 600: 4, 100: 1) on Trip, and
+  /// Sends a photo of [bytes] (440: 3 packets, 590: 4, 100: 1) on Trip, and
   /// waits until it is done with ([settled]).
   Future<(ChannelMessage, PhotoRecord)> send(
     _Radio r, {
     bool zeroHop = false,
-    int bytes = 450,
+    int bytes = 440,
   }) async {
     final bitstream = Uint8List.fromList(List.generate(bytes, (i) => i * 7));
     await PhotoMesh.of(r).sendPhoto(
@@ -318,7 +323,7 @@ void main() {
     expect(_indexes(r.blobs), [0, 1, 1, 2]);
     expect(_retries(r.blobs), [0, 0, 1, 0]);
     expect(samePhotoPacket(r.blobs[2], r.blobs[1]), isTrue);
-    expect(r.types, everyElement(0x0172));
+    expect(r.types, everyElement(meshTraxDataType));
     expect(row.status, ChannelMessageStatus.delivered);
     expect(row.repeatCount, 3);
     expect(row.pathVariants.single, _repeater);
@@ -432,7 +437,7 @@ void main() {
   test('the photo is in the chat before its packets go, and shows as going '
       'until it is done with', () async {
     final r = await radio((n, index) => true);
-    final bitstream = Uint8List.fromList(List.generate(450, (i) => i * 7));
+    final bitstream = Uint8List.fromList(List.generate(440, (i) => i * 7));
     await PhotoMesh.of(r).sendPhoto(bitstream, 1, repairPacket: false);
     final row = await photoRow(r);
     expect(r.blobs.length, lessThan(3), reason: 'still going');
@@ -473,8 +478,8 @@ void main() {
 
   test('a second photo waits for the first to be done', () async {
     final r = await radio((n, index) => true);
-    final first = Uint8List.fromList(List.generate(450, (i) => i * 7));
-    final second = Uint8List.fromList(List.generate(300, (i) => i * 5));
+    final first = Uint8List.fromList(List.generate(440, (i) => i * 7));
+    final second = Uint8List.fromList(List.generate(290, (i) => i * 5));
     await PhotoMesh.of(r).sendPhoto(first, 1, repairPacket: false);
     await PhotoMesh.of(r).sendPhoto(second, 1, repairPacket: false);
     expect(
@@ -482,7 +487,7 @@ void main() {
       contains(PhotoSendStep.waiting),
     );
     await settled(r);
-    final ids = [for (final b in r.blobs) b[2]];
+    final ids = [for (final b in r.blobs) b[4]];
     expect(ids, hasLength(5));
     expect(ids.toSet(), hasLength(2));
     expect(ids.sublist(0, 3).toSet(), hasLength(1), reason: 'first all first');
@@ -493,7 +498,7 @@ void main() {
   test('copies of my own photo heard after it was done make no photo coming '
       'in', () async {
     final r = await radio((n, index) => true);
-    await send(r, bytes: 600);
+    await send(r, bytes: 590);
     for (final blob in List.of(r.blobs)) {
       r.handleFrameForTest(_repeated(blob));
       r.handleFrameForTest(_received(blob, 1));
@@ -625,7 +630,7 @@ void main() {
     test('that no repeater carried gives back its time, when one was heard '
         'in the last minute', () async {
       final r = await radio((n, index) => false, freqKhz: preset);
-      final bitstream = Uint8List.fromList(List.generate(450, (i) => i * 7));
+      final bitstream = Uint8List.fromList(List.generate(440, (i) => i * 7));
       await PhotoMesh.of(r).sendPhoto(bitstream, 1, repairPacket: false);
       for (var i = 0; i < 40 && r.blobs.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -669,35 +674,37 @@ void main() {
   });
 
   group('Subject only', () {
-    test('a photo sent so carries its mark, and keeps where its subject is',
-        () async {
-      final r = await radio((n, index) => false);
-      final bitstream = Uint8List.fromList(List.generate(300, (i) => i * 7));
-      await PhotoMesh.of(r).sendPhoto(
-        bitstream,
-        1,
-        subjectOnly: true,
-        subjectBox: [0.2, 0.3, 0.7, 0.8],
-        repairPacket: false,
-      );
-      await settled(r);
-      final first = r.blobs.first;
-      expect(first[5] & 0x80, isNot(0), reason: 'the photo byte has extras');
-      // 2 bytes of extras: field 3, Subject only, true.
-      expect(first.sublist(6, 9), [2, 0x18, 1]);
-      final record = PhotoStore.instance.recordFor(
-        (await photoRow(r)).messageId,
-      )!;
-      expect(record.subjectOnly, isTrue);
-      expect(record.subjectBox, [0.2, 0.3, 0.7, 0.8]);
-    });
+    test(
+      'a photo sent so carries its mark, and keeps where its subject is',
+      () async {
+        final r = await radio((n, index) => false);
+        final bitstream = Uint8List.fromList(List.generate(290, (i) => i * 7));
+        await PhotoMesh.of(r).sendPhoto(
+          bitstream,
+          1,
+          subjectOnly: true,
+          subjectBox: [0.2, 0.3, 0.7, 0.8],
+          repairPacket: false,
+        );
+        await settled(r);
+        final first = r.blobs.first;
+        expect(first[6] & 0x80, isNot(0), reason: 'the photo byte has extras');
+        // 2 bytes of extras: field 3, Subject only, true.
+        expect(first.sublist(7, 10), [2, 0x18, 1]);
+        final record = PhotoStore.instance.recordFor(
+          (await photoRow(r)).messageId,
+        )!;
+        expect(record.subjectOnly, isTrue);
+        expect(record.subjectBox, [0.2, 0.3, 0.7, 0.8]);
+      },
+    );
 
     test('a photo received so is marked so', () async {
       final r = await radio((n, index) => false);
       PhotoMesh.of(r);
       final blobs = buildImageChunks(
         payload: photoPayload(
-          Uint8List.fromList(List.generate(300, (i) => i * 3)),
+          Uint8List.fromList(List.generate(290, (i) => i * 3)),
           const PhotoExtras(subjectOnly: true),
         ),
         metadata: const ImageStreamMetadata(
@@ -781,7 +788,7 @@ void main() {
       final r = await radio((n, index) => false, retries: 3);
       await observe(r);
       r.onPacket = (n, index) {
-        if (r.blobs[n][kImageRetryByteOffset] != 1) return;
+        if (r.blobs[n][kImageRetryByteOffset] >> 4 != 1) return;
         Timer(const Duration(milliseconds: 15), () {
           HeardService.instance.heardForTest(
             HeardService.photoPacketId(PhotoMesh.sending.value.keys.single, 0),
@@ -845,16 +852,22 @@ void main() {
       expect(row.status, ChannelMessageStatus.delivered);
     });
 
-    test('a photo is asked about by all its packets, as the server files them',
-        () async {
-      final r = await radio((n, index) => true);
-      await observe(r);
-      final (row, _) = await send(r);
-      expect(HeardService.instance.hashesForTest(row.messageId), {
-        for (final blob in r.blobs)
-          channelDataPacketHash(channelKey: _psk, dataType: 0x0172, data: blob),
-      });
-    });
+    test(
+      'a photo is asked about by all its packets, as the server files them',
+      () async {
+        final r = await radio((n, index) => true);
+        await observe(r);
+        final (row, _) = await send(r);
+        expect(HeardService.instance.hashesForTest(row.messageId), {
+          for (final blob in r.blobs)
+            channelDataPacketHash(
+              channelKey: _psk,
+              dataType: meshTraxDataType,
+              data: blob,
+            ),
+        });
+      },
+    );
 
     test('a packet sent again is asked about under its own hash too',
         () async {
@@ -864,7 +877,11 @@ void main() {
       expect(_retries(r.blobs), [0, 1]);
       expect(HeardService.instance.hashesForTest(row.messageId), {
         for (final blob in r.blobs)
-          channelDataPacketHash(channelKey: _psk, dataType: 0x0172, data: blob),
+          channelDataPacketHash(
+            channelKey: _psk,
+            dataType: meshTraxDataType,
+            data: blob,
+          ),
       });
       expect(HeardService.instance.hashesForTest(row.messageId), hasLength(2));
     });
@@ -873,7 +890,7 @@ void main() {
         'minutes', () async {
       final r = await radio((n, index) => false, freqKhz: preset);
       await observe(r);
-      final bitstream = Uint8List.fromList(List.generate(450, (i) => i * 7));
+      final bitstream = Uint8List.fromList(List.generate(440, (i) => i * 7));
       await PhotoMesh.of(r).sendPhoto(bitstream, 1, repairPacket: false);
       HeardService.instance.heardForTest(
         (await photoRow(r)).messageId,
@@ -923,7 +940,7 @@ void main() {
 
     /// A photo of 4 data packets and the repair packet, from BEEF.
     ImageChunkSet theirs(int imgId) => buildImageChunks(
-      payload: Uint8List.fromList(List.generate(600, (i) => i * 3)),
+      payload: Uint8List.fromList(List.generate(590, (i) => i * 3)),
       metadata: const ImageStreamMetadata(rate: ImageCodecRatePoint.ft8),
       senderPrefix: 0xBEEF,
       imgId: imgId,
@@ -933,7 +950,7 @@ void main() {
     /// The photo packets [r] took, without its requests.
     List<Uint8List> photoPackets(_Radio r) => [
       for (var i = 0; i < r.blobs.length; i++)
-        if (r.types[i] == 0x0172) r.blobs[i],
+        if (MeshTraxKind.of(r.blobs[i]) == MeshTraxKind.photo) r.blobs[i],
     ];
 
     /// Waits until [r] took [count] photo packets, or 5 seconds.
@@ -962,13 +979,14 @@ void main() {
         build: 252,
         body: photoPacketsRequest(imgId: imgId, total: total, missing: missing),
       );
-      r.handleFrameForTest(_received(request.encode(), 1, dataType: 0x0173));
+      r.handleFrameForTest(_received(request.encode(), 1));
     }
 
     /// The requests [r] took.
     List<ChannelRequest> requests(_Radio r) => [
       for (var i = 0; i < r.blobs.length; i++)
-        if (r.types[i] == 0x0173) ChannelRequest.decode(r.blobs[i])!,
+        if (MeshTraxKind.of(r.blobs[i]) == MeshTraxKind.request)
+          ChannelRequest.decode(r.blobs[i])!,
     ];
 
     /// BEEF's photo 3a coming in with packets 1 and 4: 2 and 3 are lost.
@@ -1074,7 +1092,7 @@ void main() {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
-      final imgId = photoPackets(r)[0][2];
+      final imgId = photoPackets(r)[0][4];
       for (var round = 1; round <= PhotoMesh.askRounds; round++) {
         ask(r, imgId, 0x01, total: 1);
         await taken(r, 4 + round);
@@ -1085,7 +1103,7 @@ void main() {
       const mostCopies = 1 + 3 + 1 + PhotoMesh.askRounds;
       expect(
         mostCopies - 1,
-        lessThan(kImageRetryCountMask),
+        lessThan(15),
         reason: 'the last copy\'s retry byte',
       );
     });
@@ -1113,7 +1131,9 @@ void main() {
       expect((line.received, line.lost, line.canAsk), (2, 2, true));
 
       expect(await PhotoMesh.of(r).askForRest(line.key), isTrue);
-      final i = r.types.indexOf(0x0173);
+      final i = r.blobs.indexWhere(
+        (b) => MeshTraxKind.of(b) == MeshTraxKind.request,
+      );
       expect(r.paths[i], 0xFF);
       final request = ChannelRequest.decode(r.blobs[i])!;
       expect(request.kind, ChannelRequestKind.photoPackets);
@@ -1154,10 +1174,10 @@ void main() {
         'byte counting the copies before; asked again within the rest, not '
         'again', () async {
       final r = await radio((n, index) => true);
-      await send(r, bytes: 600);
+      await send(r, bytes: 590);
       final sent = photoPackets(r);
       expect(_indexes(sent), [0, 1, 2, 3]);
-      final imgId = sent[0][2];
+      final imgId = sent[0][4];
 
       ask(r, imgId, 0x06);
       await taken(r, 6);
@@ -1174,13 +1194,14 @@ void main() {
 
     // Martin, 2026-11-27: packets already sent to one asker don't go again
     // for another, unless asked again after a reasonable wait (askRest).
-    test('two people asking for the same packets get one answer; a third '
-        'asking for them within the rest gets none, and after it, again',
-        () async {
-      PhotoMesh.askRest = const Duration(seconds: 3);
-      final r = await radio((n, index) => true);
-      await send(r, bytes: 600);
-      final imgId = photoPackets(r)[0][2];
+    test(
+      'two people asking for the same packets get one answer; a third '
+      'asking for them within the rest gets none, and after it, again',
+      () async {
+        PhotoMesh.askRest = const Duration(seconds: 3);
+        final r = await radio((n, index) => true);
+        await send(r, bytes: 590);
+        final imgId = photoPackets(r)[0][4];
 
       ask(r, imgId, 0x06, asker: 0xBEEF);
       ask(r, imgId, 0x06, asker: 0xCAFE);
@@ -1201,8 +1222,8 @@ void main() {
         'in its retry byte', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => true);
-      await send(r, bytes: 600);
-      final imgId = photoPackets(r)[0][2];
+      await send(r, bytes: 590);
+      final imgId = photoPackets(r)[0][4];
       for (var round = 1; round <= 3; round++) {
         ask(r, imgId, 0x02);
         await taken(r, 4 + round);
@@ -1216,8 +1237,8 @@ void main() {
 
     test('a request the sender can\'t answer is left alone', () async {
       final r = await radio((n, index) => true);
-      await send(r, bytes: 600);
-      final imgId = photoPackets(r)[0][2];
+      await send(r, bytes: 590);
+      final imgId = photoPackets(r)[0][4];
       ask(r, imgId, 0x02, total: 5); // not this photo's count
       ask(r, (imgId + 1) & 0xFF, 0x02); // not a photo of mine
       ask(r, imgId, 0x02, asked: 0x1234); // asked of another node

@@ -8,19 +8,15 @@ import 'header.dart';
 import 'track.dart';
 import 'trail.dart';
 
-/// The channel datagram type, in MeshTrax's block 0170–017F of the
-/// firmware's docs/number_allocations.md (meshcore-dev/MeshCore#3925).
-const traxshareDataType = 0x0171;
-
 /// What a member goes by, as the trip sees them on the map: byte 22 of a
 /// report. One this build doesn't know is [hike]. New ones go at the end.
 enum TraxMapIcon { hike, vehicle, boat, motorcycle, bicycle, aircraft, camp }
 
-/// A member's location, as TRAX version 2's REPORT (kind 1) carries it. How
+/// A member's location, as TRAX version 0's REPORT (kind 1) carries it. How
 /// TRAX uses it: docs/technical/trax-mode.md.
 ///
-/// 23 fixed bytes: the [TraxHeader], the flags (bit 0 moving, bit 1 still,
-/// bit 2 may be old; bits 3–7 spare), latitude and longitude ([lat24],
+/// 23 fixed bytes: the [TraxHeader] with its flags (bit 0 moving, bit 1
+/// still, bit 2 may be old; bit 3 spare), latitude and longitude ([lat24],
 /// [lon24]), seq, heading, speed or minutes still, altitude, battery and
 /// icon. Multi-byte numbers are little-endian. Then [TraxReportGrowth]
 /// (meshtrax.proto): the sender's name and build, and pieces of their track
@@ -44,8 +40,8 @@ class TraxReport {
     this.track,
   });
 
-  static const version = 2;
-  static const kind = 1;
+  static const version = 0;
+  static const kind = MeshTraxKind.traxReport;
 
   /// The fixed bytes. With the channel's 3 bytes of framing they fill 2
   /// cipher blocks, with 6 to spare.
@@ -137,12 +133,12 @@ class TraxReport {
         kind: kind,
         senderPrefix: senderPrefix,
         sentAt: sentAt,
+        flags:
+            (moving ? _movingBit : 0) |
+            (still ? _stillBit : 0) |
+            (mayBeOld ? _mayBeOldBit : 0),
       ).encode(),
     );
-    out[9] =
-        (moving ? _movingBit : 0) |
-        (still ? _stillBit : 0) |
-        (mayBeOld ? _mayBeOldBit : 0);
     _put24(data, 10, lat24(lat));
     _put24(data, 13, lon24(lon));
     out[16] = seq & 0xFF;
@@ -160,7 +156,7 @@ class TraxReport {
     return out;
   }
 
-  /// A version 2 REPORT, or null for anything else or a malformed one: a
+  /// A version 0 REPORT, or null for anything else or a malformed one: a
   /// tail that doesn't parse, or a track that doesn't read to its end.
   static TraxReport? decode(Uint8List data) {
     final header = TraxHeader.decode(data);
@@ -180,7 +176,7 @@ class TraxReport {
       if (read == null || read.bytes != growth.track.length) return null;
       track = read.block;
     }
-    final flags = data[9];
+    final flags = header.flags;
     final moving = flags & _movingBit != 0;
     final altitude = d.getInt16(19, Endian.little);
     final battery = data[21];

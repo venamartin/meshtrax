@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -280,7 +281,7 @@ class TripPositions extends ChangeNotifier {
     );
     if (!await _connector.sendChannelData(
       trip,
-      traxshareDataType,
+      meshTraxDataType,
       ask.encode(),
     )) {
       return false;
@@ -320,11 +321,13 @@ class TripPositions extends ChangeNotifier {
   }
 
   void _onDatagram(ChannelDatagram d) {
-    if (d.dataType != traxshareDataType) return;
+    if (d.dataType != meshTraxDataType) return;
     final trip = _trax.tripChannel;
     if (trip == null || d.channel.idKey != trip.idKey) return;
     final header = TraxHeader.decode(d.payload);
-    if (header == null || _isMine(header.senderPrefix)) return;
+    // A photo or a request on the trip channel shares the data type.
+    if (header == null || !_isTrax(header.kind)) return;
+    if (_isMine(header.senderPrefix)) return;
     if (header.version > TraxReport.version) return _heardNewer(header, d);
     final report = TraxReport.decode(d.payload);
     if (report == null) return;
@@ -384,6 +387,9 @@ class TripPositions extends ChangeNotifier {
     _newer[prefix] = heardAt;
     notifyListeners();
   }
+
+  static bool _isTrax(int kind) =>
+      kind == TraxReport.kind || kind == TraxAsk.kind;
 
   bool _isMine(Uint8List prefix) {
     final self = _connector.selfPublicKey;

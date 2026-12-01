@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -138,7 +139,7 @@ class TraxBeaconService extends ChangeNotifier {
   /// they lack. One heard while this app was away isn't answered: they ask
   /// again.
   void _onDatagram(ChannelDatagram d) {
-    if (!_running || d.fromBacklog || d.dataType != traxshareDataType) return;
+    if (!_running || d.fromBacklog || d.dataType != meshTraxDataType) return;
     final trip = _trax.tripChannel;
     final key = _connector.selfPublicKey;
     if (trip == null || d.channel.idKey != trip.idKey || key == null) return;
@@ -247,7 +248,7 @@ class TraxBeaconService extends ChangeNotifier {
       track: block,
     );
     _seq = (_seq + 1) & 0xFF;
-    if (!await c.sendChannelData(channel, traxshareDataType, report.encode())) {
+    if (!await c.sendChannelData(channel, meshTraxDataType, report.encode())) {
       appLogger.warn('TRAX location: the radio did not take it', tag: 'Trax');
       return false;
     }

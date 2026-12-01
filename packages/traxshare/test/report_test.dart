@@ -43,13 +43,14 @@ Uint8List _hex(String s) => Uint8List.fromList([
     int.parse(s.substring(i, i + 2), radix: 16),
 ]);
 
-// Version 2's REPORT, byte by byte. These bytes must never change: a phone
+// Version 0's REPORT, byte by byte. These bytes must never change: a phone
 // on an older MeshTrax reads them.
 final _golden = _hex(
-  '21' // version 2, kind 1
-  'B4E1029C' // sender
+  '01' // version 0, kind 1
+  'B4E1' // sender, first 2 bytes
+  '00' // flags << 4
+  '029C' // sender, next 2 bytes
   '2DE3016B' // sent at 1795285805
-  '00' // flags
   '97D9B3' // latitude, 11786647 2^24ths from -90
   '32E52C' // longitude, 2942258 2^24ths from -180
   '07' // seq
@@ -115,7 +116,7 @@ void main() {
   test('heading and speed while moving, in the plan\'s steps', () {
     final bytes = _report(heading: 45, speed: 1.4).encode();
     expect(bytes.length, TraxReport.size);
-    expect(bytes[9], 0x01, reason: 'moving');
+    expect(bytes[3], 0x10, reason: 'moving');
     expect(bytes[17], 32, reason: '45 degrees in 1/256 turns');
     expect(bytes[18], 3, reason: '1.4 m/s in 0.5 m/s steps');
     final r = TraxReport.decode(bytes)!;
@@ -130,7 +131,7 @@ void main() {
 
   test('not moving: the minutes since the last move, in byte 18', () {
     final bytes = _report(stillFor: const Duration(minutes: 80)).encode();
-    expect(bytes[9], 0x02, reason: 'still');
+    expect(bytes[3], 0x20, reason: 'still');
     expect(bytes[18], 80);
     final r = TraxReport.decode(bytes)!;
     expect(r.stillFor, const Duration(minutes: 80));
@@ -158,7 +159,7 @@ void main() {
 
   test('may be old reads back', () {
     final bytes = _report(mayBeOld: true).encode();
-    expect(bytes[9], 0x04);
+    expect(bytes[3], 0x40);
     expect(TraxReport.decode(bytes)!.mayBeOld, isTrue);
   });
 
@@ -263,7 +264,7 @@ void main() {
     expect(TraxReport.decode(good.sublist(0, 22)), isNull);
     expect(TraxReport.decode(good.sublist(0, good.length - 1)), isNull);
     expect(TraxReport.decode(Uint8List(0)), isNull);
-    for (final first in [0x11, 0x12, 0x22, 0x31, 0x20]) {
+    for (final first in [0x00, 0x02, 0x03, 0x11, 0x21, 0x31]) {
       expect(
         TraxReport.decode(Uint8List.fromList([first, ...good.skip(1)])),
         isNull,
@@ -285,7 +286,7 @@ void main() {
       final junk = Uint8List.fromList(
         List.generate(random.nextInt(60), (_) => random.nextInt(256)),
       );
-      if (junk.isNotEmpty) junk[0] = 0x21;
+      if (junk.isNotEmpty) junk[0] = 0x01;
       TraxReport.decode(junk);
     }
   });
