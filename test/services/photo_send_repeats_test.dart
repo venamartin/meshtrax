@@ -34,7 +34,6 @@ import 'package:traxpix/traxpix.dart'
         PhotoExtras,
         buildImageChunks,
         kImageRetryByteOffset,
-        kImageRetryCountMask,
         photoPacketAgain,
         photoPacketsRequest,
         photoPayload,
@@ -112,7 +111,7 @@ class _Radio extends MeshCoreConnector {
     final blob = Uint8List.fromList(data.sublist(5));
     final type = data[3] | data[4] << 8;
     final n = blobs.length;
-    final index = (blob[4] >> 4) & 0x0F;
+    final index = (blob[5] >> 4) & 0x0F;
     blobs.add(blob);
     paths.add(data[2]);
     types.add(type);
@@ -197,12 +196,13 @@ Uint8List _received(
 
 /// The packet index of each packet handed over.
 List<int> _indexes(List<Uint8List> blobs) => [
-  for (final b in blobs) (b[4] >> 4) & 0x0F,
+  for (final b in blobs) (b[5] >> 4) & 0x0F,
 ];
 
 /// How many times each packet handed over went before.
-List<int> _retries(List<Uint8List> blobs) =>
-    [for (final b in blobs) b[kImageRetryByteOffset]];
+List<int> _retries(List<Uint8List> blobs) => [
+  for (final b in blobs) b[kImageRetryByteOffset] >> 4,
+];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -487,7 +487,7 @@ void main() {
       contains(PhotoSendStep.waiting),
     );
     await settled(r);
-    final ids = [for (final b in r.blobs) b[3]];
+    final ids = [for (final b in r.blobs) b[4]];
     expect(ids, hasLength(5));
     expect(ids.toSet(), hasLength(2));
     expect(ids.sublist(0, 3).toSet(), hasLength(1), reason: 'first all first');
@@ -788,7 +788,7 @@ void main() {
       final r = await radio((n, index) => false, retries: 3);
       await observe(r);
       r.onPacket = (n, index) {
-        if (r.blobs[n][kImageRetryByteOffset] != 1) return;
+        if (r.blobs[n][kImageRetryByteOffset] >> 4 != 1) return;
         Timer(const Duration(milliseconds: 15), () {
           HeardService.instance.heardForTest(
             HeardService.photoPacketId(PhotoMesh.sending.value.keys.single, 0),
@@ -1092,7 +1092,7 @@ void main() {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
-      final imgId = photoPackets(r)[0][3];
+      final imgId = photoPackets(r)[0][4];
       for (var round = 1; round <= PhotoMesh.askRounds; round++) {
         ask(r, imgId, 0x01, total: 1);
         await taken(r, 4 + round);
@@ -1103,7 +1103,7 @@ void main() {
       const mostCopies = 1 + 3 + 1 + PhotoMesh.askRounds;
       expect(
         mostCopies - 1,
-        lessThan(kImageRetryCountMask),
+        lessThan(15),
         reason: 'the last copy\'s retry byte',
       );
     });
@@ -1177,7 +1177,7 @@ void main() {
       await send(r, bytes: 590);
       final sent = photoPackets(r);
       expect(_indexes(sent), [0, 1, 2, 3]);
-      final imgId = sent[0][3];
+      final imgId = sent[0][4];
 
       ask(r, imgId, 0x06);
       await taken(r, 6);
@@ -1201,7 +1201,7 @@ void main() {
         PhotoMesh.askRest = const Duration(seconds: 3);
         final r = await radio((n, index) => true);
         await send(r, bytes: 590);
-        final imgId = photoPackets(r)[0][3];
+        final imgId = photoPackets(r)[0][4];
 
       ask(r, imgId, 0x06, asker: 0xBEEF);
       ask(r, imgId, 0x06, asker: 0xCAFE);
@@ -1223,7 +1223,7 @@ void main() {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
-      final imgId = photoPackets(r)[0][3];
+      final imgId = photoPackets(r)[0][4];
       for (var round = 1; round <= 3; round++) {
         ask(r, imgId, 0x02);
         await taken(r, 4 + round);
@@ -1238,7 +1238,7 @@ void main() {
     test('a request the sender can\'t answer is left alone', () async {
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
-      final imgId = photoPackets(r)[0][3];
+      final imgId = photoPackets(r)[0][4];
       ask(r, imgId, 0x02, total: 5); // not this photo's count
       ask(r, (imgId + 1) & 0xFF, 0x02); // not a photo of mine
       ask(r, imgId, 0x02, asked: 0x1234); // asked of another node

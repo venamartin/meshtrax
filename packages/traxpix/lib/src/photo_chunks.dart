@@ -25,25 +25,24 @@
 ///   1    2     sender_prefix  selfPublicKey[0..1]: the firmware gives no
 ///                             sender identity with channel data, so it is
 ///                             in EVERY packet (packet 0 may be lost).
-///   3    1     img_id         uint8, per photo
-///   4    1     idx<<4 | total idx 0..15, total 1..15.
+///   3    1     retry<<4       how many times the packet went before this
+///                             copy, 0 the first time. The low 4 bits are 0,
+///                             as in every MeshTrax packet.
+///   4    1     img_id         uint8, per photo
+///   5    1     idx<<4 | total idx 0..15, total 1..15.
 ///                             idx == total  =>  the repair packet.
-///   5    1     retry          low 4 bits: how many times the packet went
-///                             before this copy, 0 the first time. High 4
-///                             bits: flags, 0 so far; a receiver ignores
-///                             flags it doesn't know.
 ///   6    ..    body           see below
 /// ```
 ///
-/// The retry byte makes a packet sent again a new packet on the air: the
+/// The retry count makes a packet sent again a new packet on the air: the
 /// ciphertext differs, so every repeater passes it on, as it does a channel
 /// text sent again with a new timestamp. A receiver takes it as the packet it
 /// repeats: copies match without it ([samePhotoPacket]), and only the body
 /// goes into the photo.
 ///
-/// MeshTrax 1.12.0 sent photos as 0x0170 without the first byte or the retry
-/// byte. Later releases don't read them; one whose sender's key starts with
-/// [kImageFirstByte] can be misread.
+/// MeshTrax 1.12.0 sent photos as 0x0170 in an older layout, with the packet
+/// count where byte 3 is now. Neither reads the other's photos: see
+/// traxproto's [meshTraxDataType].
 ///
 /// Data packet body:
 ///   * packet 0: `[meta]` + payload. `meta` is [ImageStreamMetadata] packed as
@@ -116,15 +115,12 @@ const int kImageFirstByte = 0 << 4 | MeshTraxKind.photo;
 ///   * serial `MAX_CHANNEL_DATA_LENGTH` 176 - 9     = 167
 const int kImageChunkBlobBytes = 157;
 
-/// A photo packet's header: the first byte(1) + sender_prefix(2) + img_id(1)
-/// + idx/total(1) + retry(1).
+/// A photo packet's header: the first byte(1) + sender_prefix(2) +
+/// retry(1) + img_id(1) + idx/total(1).
 const int kImageChunkHeaderBytes = 6;
 
-/// Where the retry byte is in a packet.
-const int kImageRetryByteOffset = 5;
-
-/// The retry byte's bits that count the sends before this one.
-const int kImageRetryCountMask = 0x0F;
+/// Where the retry count is in a packet, in the high 4 bits.
+const int kImageRetryByteOffset = 3;
 
 /// The repair packet spends one body byte on the XOR of the data body
 /// lengths.
@@ -335,17 +331,17 @@ int? senderPrefixFromKey(List<int>? publicKey) {
 ImageChunkHeader? parseImageChunkHeader(Uint8List blob) {
   if (blob.length < kImageChunkHeaderBytes) return null;
   if (blob.length > kImageChunkBlobBytes) return null;
-  if (blob[0] != kImageFirstByte) return null;
-  final total = blob[4] & 0x0F;
+  if (blob[0] != kImageFirstByte || MeshTraxKind.of(blob) == 0) return null;
+  final total = blob[5] & 0x0F;
   if (total == 0) return null;
-  final index = (blob[4] >> 4) & 0x0F;
+  final index = (blob[5] >> 4) & 0x0F;
   if (index > total) return null; // index == total is the repair packet
   return ImageChunkHeader(
     senderPrefix: ((blob[1] & 0xFF) << 8) | (blob[2] & 0xFF),
-    imgId: blob[3] & 0xFF,
+    imgId: blob[4] & 0xFF,
     index: index,
     total: total,
-    retry: blob[kImageRetryByteOffset] & kImageRetryCountMask,
+    retry: blob[kImageRetryByteOffset] >> 4,
   );
 }
 
@@ -436,9 +432,9 @@ ImageChunkSet buildImageChunks({
     kImageFirstByte,
     (senderPrefix >> 8) & 0xFF,
     senderPrefix & 0xFF,
+    0, // retry: the first send
     imgId & 0xFF,
     ((index & 0x0F) << 4) | (total & 0x0F),
-    0, // retry byte: the first send, no flags
   ]);
 
   final blobs = <Uint8List>[
@@ -480,13 +476,11 @@ Uint8List _parityBody(Iterable<Uint8List> bodies, int bodyBytes) {
 }
 
 /// Packet [blob] as it goes the [retry]th time after its first (1 the first
-/// time again, up to 15): its retry count set, its flags kept. A new packet
-/// to every repeater, the same packet to a receiver ([samePhotoPacket]).
+/// time again, up to 15): its retry count set. A new packet to every
+/// repeater, the same packet to a receiver ([samePhotoPacket]).
 Uint8List photoPacketAgain(Uint8List blob, int retry) {
   final again = Uint8List.fromList(blob);
-  again[kImageRetryByteOffset] =
-      (blob[kImageRetryByteOffset] & ~kImageRetryCountMask & 0xFF) |
-      (retry.clamp(0, kImageRetryCountMask));
+  again[kImageRetryByteOffset] = retry.clamp(0, 15) << 4;
   return again;
 }
 
@@ -495,10 +489,7 @@ Uint8List photoPacketAgain(Uint8List blob, int retry) {
 bool samePhotoPacket(Uint8List a, Uint8List b) {
   if (a.length != b.length || a.length <= kImageRetryByteOffset) return false;
   for (var i = 0; i < a.length; i++) {
-    final differ = i == kImageRetryByteOffset
-        ? (a[i] ^ b[i]) & ~kImageRetryCountMask & 0xFF
-        : a[i] ^ b[i];
-    if (differ != 0) return false;
+    if (i != kImageRetryByteOffset && a[i] != b[i]) return false;
   }
   return true;
 }

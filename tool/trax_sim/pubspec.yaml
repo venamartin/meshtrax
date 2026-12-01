@@ -11,6 +11,8 @@ environment:
 
 dependencies:
   bluez: ^0.8.3
+  traxproto:
+    path: ../../packages/traxproto
   traxshare:
     path: ../../packages/traxshare
 

@@ -313,25 +313,27 @@ ChannelDatagram _datagram(
   fromBacklog: fromBacklog,
 );
 
-/// A packet of a later TRAX version from [b]: the 9-byte header every
-/// later version starts with, then [rest].
-Uint8List _later(int b, {DateTime? sentAt, List<int> rest = const []}) {
-  final out = Uint8List(TraxHeader.size + rest.length)
-    ..[0] = 0x31
-    ..setRange(1, 5, _key(b))
-    ..setRange(TraxHeader.size, TraxHeader.size + rest.length, rest);
-  final seconds = (sentAt ?? _t0).millisecondsSinceEpoch ~/ 1000;
-  ByteData.sublistView(out).setUint32(5, seconds, Endian.little);
-  return out;
-}
+/// A packet of a later TRAX version from [b]: the header every later
+/// version starts with, then [rest].
+Uint8List _later(int b, {DateTime? sentAt, List<int> rest = const []}) =>
+    Uint8List.fromList([
+      ...TraxHeader(
+        version: 1,
+        kind: TraxReport.kind,
+        senderPrefix: _key(b).sublist(0, 4),
+        sentAt: sentAt ?? _t0,
+      ).encode(),
+      ...rest,
+    ]);
 
 ChannelDatagram _bytes(
   Uint8List payload, {
   Channel? channel,
+  int dataType = meshTraxDataType,
   DateTime? receivedAt,
 }) => ChannelDatagram(
   channel: channel ?? _trip,
-  dataType: meshTraxDataType,
+  dataType: dataType,
   payload: payload,
   receivedAt: receivedAt ?? _t0,
   fromBacklog: false,
@@ -452,23 +454,23 @@ void main() {
       expect(positions.newer, isEmpty);
     });
 
-    // A 1.12.0 photo starts with the sender's key, so 26 of 256 read as a
-    // later TRAX version; its time (bytes 5-8) is image bytes.
-    test('a later version sent more than a day from when it is heard, as a '
-        '1.12.0 photo reads, says nothing', () {
-      radio.datagrams
-        ..add(_bytes(_later(0x22, sentAt: DateTime.utc(1994, 3, 9))))
-        ..add(_bytes(_later(0x33, sentAt: _t0.add(const Duration(hours: 25)))))
-        ..add(
-          _bytes(_later(0x44, sentAt: _t0.subtract(const Duration(hours: 23)))),
+    // Owner, 2026-12-01: 1.12.0 and today's ignore each other's packets.
+    test('a MeshTrax 1.12.0 photo on the trip channel, whatever its first '
+        'byte, puts no one on the map and says nothing', () {
+      // 1.12.0: sender prefix(2), img_id, idx<<4 | total, then the body.
+      for (final first in [0x01, 0x02, 0x11, 0x12, 0xF1]) {
+        radio.datagrams.add(
+          _bytes(Uint8List.fromList([first, 0x22, 0x07, 0x13, ..._key(0x22)])),
         );
+      }
 
-      expect(positions.newer.keys, ['44444444']);
+      expect(positions.all, isEmpty);
+      expect(positions.newer, isEmpty);
     });
 
     test('an ask, and MeshTrax 1.12.0\'s reports and asks, put no one on the '
         'map and say nothing', () {
-      // Version 1, with a 12-byte header of its own.
+      // 1.12.0's TRAX, as 0x0171 with a 12-byte header of its own.
       Uint8List v1(int first) => Uint8List(29)
         ..[0] = first
         ..setRange(2, 6, _key(0x22));
@@ -478,8 +480,8 @@ void main() {
         target: _key(0x22).sublist(0, 4),
       );
       radio.datagrams
-        ..add(_bytes(v1(0x12)))
-        ..add(_bytes(v1(0x13)))
+        ..add(_bytes(v1(0x12), dataType: 0x0171))
+        ..add(_bytes(v1(0x13), dataType: 0x0171))
         ..add(_bytes(ask.encode()));
 
       expect(positions.all, isEmpty);

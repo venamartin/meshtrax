@@ -173,10 +173,10 @@ void main() {
         expect(blob[0], 0x03, reason: 'version 0, kind 3: a photo packet');
         expect(blob[1], 0x12);
         expect(blob[2], 0x34);
-        expect(blob[3], 0x5A);
-        expect((blob[4] >> 4) & 0x0F, i);
-        expect(blob[4] & 0x0F, 3);
-        expect(blob[5], 0, reason: 'the retry byte: a first send, no flags');
+        expect(blob[3], 0, reason: 'the retry count: a first send');
+        expect(blob[4], 0x5A);
+        expect((blob[5] >> 4) & 0x0F, i);
+        expect(blob[5] & 0x0F, 3);
       }
       expect(parseImageChunkHeader(set.blobs.last)!.isParity, isTrue);
       // Packet 0's body opens with the metadata byte.
@@ -189,14 +189,13 @@ void main() {
   });
 
   group('a packet sent again', () {
-    test('counts its sends before in the retry byte, its flags kept', () {
+    test('counts its sends before in byte 3\'s high 4 bits', () {
       final blob = photo(300).blobs[1];
       final again = photoPacketAgain(blob, 2);
-      expect(again[kImageRetryByteOffset], 2);
+      expect(again[kImageRetryByteOffset], 0x20);
       expect(parseImageChunkHeader(again)!.retry, 2);
       expect(blob[kImageRetryByteOffset], 0, reason: 'the first is untouched');
-      final flagged = Uint8List.fromList(blob)..[kImageRetryByteOffset] = 0x50;
-      expect(photoPacketAgain(flagged, 3)[kImageRetryByteOffset], 0x53);
+      expect(photoPacketAgain(blob, 20)[kImageRetryByteOffset], 0xF0);
     });
 
     test('is the same packet to a receiver, and nothing else is', () {
@@ -208,8 +207,6 @@ void main() {
       expect(samePhotoPacket(set.blobs[1], blob), isFalse);
       final changed = Uint8List.fromList(blob)..[blob.length - 1] ^= 1;
       expect(samePhotoPacket(changed, blob), isFalse);
-      final flagged = Uint8List.fromList(blob)..[kImageRetryByteOffset] = 0x10;
-      expect(samePhotoPacket(flagged, blob), isFalse, reason: 'flags differ');
     });
 
     test('goes into the photo as the packet it repeats', () {
@@ -235,10 +232,32 @@ void main() {
       expect(parseImageChunkHeader(Uint8List(4)), isNull, reason: 'short');
       expect(parseImageChunkHeader(Uint8List(kImageChunkBlobBytes + 1)),
           isNull, reason: 'long');
-      final zeroTotal = Uint8List.fromList(photo(100).blobs[0])..[4] = 0x00;
+      final zeroTotal = Uint8List.fromList(photo(100).blobs[0])..[5] = 0x00;
       expect(parseImageChunkHeader(zeroTotal), isNull);
-      final pastTotal = Uint8List.fromList(photo(100).blobs[0])..[4] = 0x31;
+      final pastTotal = Uint8List.fromList(photo(100).blobs[0])..[5] = 0x31;
       expect(parseImageChunkHeader(pastTotal), isNull);
+    });
+
+    // Owner, 2026-12-01: 1.12.0 and today's ignore each other's packets.
+    test('a MeshTrax 1.12.0 photo packet is none, whatever its first byte, '
+        'and 1.12.0 reads none of today\'s', () {
+      // 1.12.0: sender prefix(2), img_id, idx<<4 | total, then the body.
+      for (final first in [0x03, 0x01, 0x02, 0x04, 0xB4]) {
+        final old = Uint8List.fromList([
+          first,
+          0xE1,
+          0x07,
+          0x03,
+          ...payloadOf(80),
+        ]);
+        expect(parseImageChunkHeader(old), isNull, reason: '$first');
+        expect(MeshTraxKind.of(old), 0);
+      }
+      // What 1.12.0 checks: total, the low 4 bits of byte 3, is never 0.
+      for (final blob in photo(440).blobs) {
+        expect(blob[3] & 0x0F, 0);
+        expect(photoPacketAgain(blob, 9)[3] & 0x0F, 0);
+      }
     });
 
     test('senderPrefixFromKey needs two bytes', () {

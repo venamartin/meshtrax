@@ -18,15 +18,14 @@ abstract final class ChannelRequestKind {
 ///   off  size  field
 ///   0    1     version << 4 | 4: version 0, kind 4 (request), as every
 ///              MeshTrax packet starts
-///   1    1     kind: what is asked (high 4 bits; 0 reserved), and flags
-///              (low 4 bits, 0 so far; a receiver ignores flags it doesn't
-///              know)
-///   2    2     build: the asker's MeshTrax build, the number after the +
+///   1    2     asker: the first 2 bytes of the asker's public key
+///   3    1     kind: what is asked (high 4 bits; 0 reserved); the low 4
+///              bits are 0, as in every MeshTrax packet
+///   4    2     build: the asker's MeshTrax build, the number after the +
 ///              in its version (252 in 1.12.1+252), low byte first; 0
 ///              unknown
-///   4    1     id: the asker's own number for this request, so an answer
+///   6    1     id: the asker's own number for this request, so an answer
 ///              can name it
-///   5    2     asker: the first 2 bytes of the asker's public key
 ///   7    2     asked: the first 2 bytes of the public key of the node
 ///              asked; 0000 is anyone who can answer
 ///   9    ..    the kind's own bytes; a receiver ignores bytes past the
@@ -41,7 +40,6 @@ class ChannelRequest {
     required this.id,
     required this.asker,
     this.asked = anyone,
-    this.flags = 0,
     this.build = 0,
     Uint8List? body,
   }) : body = body ?? Uint8List(0);
@@ -57,7 +55,6 @@ class ChannelRequest {
   static const int _headerBytes = 9;
 
   final int kind;
-  final int flags;
   final int build;
   final int id;
   final int asker;
@@ -69,12 +66,12 @@ class ChannelRequest {
 
   Uint8List encode() => Uint8List.fromList([
     _firstByte,
-    (kind & 0x0F) << 4 | (flags & 0x0F),
+    (asker >> 8) & 0xFF,
+    asker & 0xFF,
+    (kind & 0x0F) << 4,
     build & 0xFF,
     (build >> 8) & 0xFF,
     id & 0xFF,
-    (asker >> 8) & 0xFF,
-    asker & 0xFF,
     (asked >> 8) & 0xFF,
     asked & 0xFF,
     ...body,
@@ -83,14 +80,17 @@ class ChannelRequest {
   /// The request [bytes] are, or null when they are too short to be one,
   /// not a request, or of a version this build doesn't know.
   static ChannelRequest? decode(Uint8List bytes) {
-    if (bytes.length < _headerBytes || bytes[0] != _firstByte) return null;
-    if (bytes[1] >> 4 == 0) return null;
+    if (bytes.length < _headerBytes ||
+        bytes[0] != _firstByte ||
+        MeshTraxKind.of(bytes) == 0 ||
+        bytes[3] >> 4 == 0) {
+      return null;
+    }
     return ChannelRequest(
-      kind: bytes[1] >> 4,
-      flags: bytes[1] & 0x0F,
-      build: bytes[2] | (bytes[3] << 8),
-      id: bytes[4],
-      asker: (bytes[5] << 8) | bytes[6],
+      kind: bytes[3] >> 4,
+      build: bytes[4] | (bytes[5] << 8),
+      id: bytes[6],
+      asker: (bytes[1] << 8) | bytes[2],
       asked: (bytes[7] << 8) | bytes[8],
       body: Uint8List.fromList(bytes.sublist(_headerBytes)),
     );

@@ -296,13 +296,13 @@ void main() {
         'overrun', () {
       final r = ImageReassembler();
       final oversized = Uint8List.fromList([
-        kImageFirstByte, 0x12, 0x34, 5, (0 << 4) | 2, 0, //
+        kImageFirstByte, 0x12, 0x34, 0, 5, (0 << 4) | 2, //
         ...List<int>.filled(kImageChunkBodyBytes + 1, 0xAA),
       ]);
       expect(oversized.length, kImageChunkBlobBytes);
       expect(r.addChunk(oversized).status, ImageChunkStatus.malformed);
       final parity = Uint8List.fromList([
-        kImageFirstByte, 0x12, 0x34, 5, (2 << 4) | 2, 0, //
+        kImageFirstByte, 0x12, 0x34, 0, 5, (2 << 4) | 2, //
         ...List<int>.filled(kImageChunkBodyBytes + 1, 0x55),
       ]);
       expect(() => r.addChunk(parity), returnsNormally);

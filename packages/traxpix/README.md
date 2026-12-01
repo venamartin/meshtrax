@@ -12,12 +12,12 @@ app's. The package is pure Dart and has no screens; the model itself runs in
 - **Sending.** The sender crops a photo square. The AEIC-SE `ft8` model codes
   it to about 400 bytes, which is 3 to 7 packets with the repair packet
   (`buildImageChunks`). Each packet is channel data of MeshTrax's data type
-  `0x0170`, first byte `0x03` (kind 3, a photo packet), with a retry byte: a
-  packet sent again carries how many times it went before
+  `0x0170`, first byte `0x03` (kind 3, a photo packet), with a retry count:
+  a packet sent again carries how many times it went before
   (`photoPacketAgain`), so it is a new packet that repeaters pass on again,
   and a receiver takes it as the same packet (`samePhotoPacket`). MeshTrax
-  1.12.0 sent `0x0170` packets in an older layout, without either byte;
-  later releases don't read them.
+  1.12.0 sent `0x0170` packets in an older layout; it and later releases
+  ignore each other's (traxproto's `meshTraxDataType`).
 - **The app sends them.** It hands a photo's packets to its chat, which sends
   them one at a time under a channel text's rules, as a flood or zero hop.
 - **Receiving.** The app collects received packets for a while, and

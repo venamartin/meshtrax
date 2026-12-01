@@ -62,7 +62,7 @@ The firmware gives a channel datagram no ACK, but the sender can still tell whet
 
 ## The packet format
 
-Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the one number MeshTrax has in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925). Every MeshTrax packet under it starts with a byte that says what it is: the kind in the low 4 bits, that kind's version in the high 4 (`MeshTraxKind` in packages/traxproto; TRAX is kinds 1 and 2, requests kind 4). A photo packet is kind 3, version 0. A blob is at most 157 bytes:
+Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the one number MeshTrax has in MeshCore's `docs/number_allocations.md` (meshcore-dev/MeshCore#3925). Every MeshTrax packet under it starts with the same 4 bytes: byte 0 says what it is (the kind in the low 4 bits, that kind's version in the high 4; `MeshTraxKind` in packages/traxproto), bytes 1 and 2 are the first 2 bytes of the sender's public key, and byte 3's high 4 bits are the kind's own while its low 4 bits are always 0. MeshTrax 1.12.0 sent its photos as `0x0170` in an older layout and reads a `0x0170` packet only when those low 4 bits aren't 0, so 1.12.0 and today's ignore each other's packets. TRAX is kinds 1 and 2, requests kind 4. A photo packet is kind 3, version 0. A blob is at most 157 bytes:
 
 ```
   off  size  field
@@ -70,19 +70,18 @@ Each packet is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the
   1    2     sender prefix: the first 2 bytes of the sender's public key,
              in every packet, since the firmware gives no sender identity
              with channel data
-  3    1     image id, per photo
-  4    1     idx << 4 | total: packet index 0..15, data packets 1..15;
+  3    1     retry << 4: how many copies of the packet went before this
+             one (0 the first time), sent again by the chat or as asked
+             for; the low 4 bits are 0
+  4    1     image id, per photo
+  5    1     idx << 4 | total: packet index 0..15, data packets 1..15;
              idx == total is the repair packet
-  5    1     retry: low 4 bits, how many copies of the packet went before
-             this one (0 the first time), sent again by the chat or as
-             asked for; high 4 bits, flags, 0 so far, which a receiver
-             ignores when it doesn't know them
   6    ...   body
 ```
 
-- **MeshTrax 1.12.0** sent photos as `0x0170` too, in an older layout: no first byte and no retry byte. Later releases don't read them, and 1.12.0 doesn't read today's. One sent by a radio whose key starts with `03` reads as a photo packet and is misread; the owner accepted that rather than spend a byte on every packet (2026-11-30). One whose key starts with a byte that reads as a later TRAX version would show an "Update MeshTrax" row on the trip channel, so TRAX shows that only when the packet's time is within a day of now (see trax-mode.md).
+- **MeshTrax 1.12.0** sent photos as `0x0170` too, in an older layout: sender prefix, image id, then idx << 4 | total at byte 3, whose low 4 bits are never 0. Today's packets keep them 0, so neither reads the other's (2026-12-01).
 - **The first byte** costs one byte of picture per packet.
-- **The retry byte** costs one more. Its spare bits are room for per-packet flags a receiver may ignore; anything a receiver must understand goes in the version bits of packet 0's metadata byte instead, so an older phone says "needs a newer MeshTrax" rather than misreading the photo.
+- **The retry byte** costs one more. Anything a receiver must understand goes in the version bits of packet 0's metadata byte, so an older phone says "needs a newer MeshTrax" rather than misreading the photo.
 - **Chunk 0's body** starts with the metadata byte, `extras(1) | version(3) | resolution(2) | rate(2)`. Rate code 2 is `ft8`, the only quality; codes 0, 1 and 3 are refused, never guessed at. Resolution code 0 is 512. The format version is 0, and any other is refused: it's kept for a change no earlier release could skip. The extras bit says the payload starts with extras. Chunk 0 then carries 149 bytes of payload, the others 150.
 - **Extras** are the protobuf message `PhotoExtras` in `packages/traxproto/proto/meshtrax.proto`, the shared format for everything MeshTrax phones send that grows. Its length comes first, as a varint, and the bitstream is everything after it.
   - Field 1 is the tag, a string.

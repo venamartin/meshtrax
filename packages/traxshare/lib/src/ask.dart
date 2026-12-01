@@ -7,11 +7,11 @@ import 'report.dart';
 import 'track.dart';
 
 /// Asks a member's MeshTrax for the pieces of their track this phone lacks:
-/// TRAX version 2's ASK (kind 2), on the trip channel like the reports. The
+/// TRAX version 0's ASK (kind 2), on the trip channel like the reports. The
 /// member's phone answers with a report carrying its trail, then each piece
 /// not in [have], a few seconds apart.
 ///
-/// 15 fixed bytes and 2 per piece held: the [TraxHeader], the flags (all 8
+/// 15 fixed bytes and 2 per piece held: the [TraxHeader] (its 4 flags
 /// spare), the first 4 bytes of the member's key, the number held, then each
 /// one's minute (low 16 bits, little-endian). Then [TraxAskGrowth]
 /// (meshtrax.proto), with nothing in it yet.
@@ -69,7 +69,7 @@ class TraxAsk {
     return out;
   }
 
-  /// A version 2 ask, or null for anything else or a malformed one. Each
+  /// A version 0 ask, or null for anything else or a malformed one. Each
   /// minute held is the latest with its low 16 bits at or before [sentAt].
   static TraxAsk? decode(Uint8List data) {
     final header = TraxHeader.decode(data);

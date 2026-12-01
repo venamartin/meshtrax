@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 import 'package:trax_sim/companion.dart';
 import 'package:trax_sim/movers.dart';
 import 'package:trax_sim/sim_person.dart';
+import 'package:traxproto/traxproto.dart';
 import 'package:traxshare/traxshare.dart';
 
 import '../bin/trax_sim.dart' show Options;
@@ -214,7 +215,7 @@ void main() {
     test('a channel datagram out', () async {
       final sent = radio.sendChannelData(
         3,
-        traxshareDataType,
+        meshTraxDataType,
         Uint8List.fromList([9, 8]),
       );
       await pumpEventQueue();
@@ -222,7 +223,7 @@ void main() {
         cmdSendChannelData,
         3,
         0xFF,
-        0x71,
+        0x70,
         0x01,
         9,
         8,
@@ -253,12 +254,12 @@ void main() {
 
   test('a channel datagram in', () {
     final d = parseChannelData(
-      Uint8List.fromList([27, 0xF8, 0, 0, 2, 0xFF, 0x71, 0x01, 3, 7, 8, 9]),
+      Uint8List.fromList([27, 0xF8, 0, 0, 2, 0xFF, 0x70, 0x01, 3, 7, 8, 9]),
     );
     expect(d?.channel, 2);
-    expect(d?.dataType, traxshareDataType);
+    expect(d?.dataType, meshTraxDataType);
     expect(d?.data, [7, 8, 9]);
-    final cut = Uint8List.fromList([27, 0, 0, 0, 2, 0xFF, 0x71, 0x01, 5, 1]);
+    final cut = Uint8List.fromList([27, 0, 0, 0, 2, 0xFF, 0x70, 0x01, 5, 1]);
     expect(parseChannelData(cut), isNull);
   });
 

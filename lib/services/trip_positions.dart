@@ -379,9 +379,6 @@ class TripPositions extends ChangeNotifier {
   /// A TRAX version this app doesn't read: only who sent it and when, from
   /// the header every later version starts with.
   void _heardNewer(TraxHeader header, ChannelDatagram d) {
-    // A 1.12.0 photo can start with a byte that reads as a later version. Its
-    // time is image bytes, almost never within a day of now.
-    if (header.sentAt.difference(d.receivedAt).abs() > showFor) return;
     final heardAt = d.fromBacklog && header.sentAt.isBefore(d.receivedAt)
         ? header.sentAt.toLocal()
         : d.receivedAt;

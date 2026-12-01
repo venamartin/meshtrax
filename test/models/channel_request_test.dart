@@ -16,10 +16,10 @@ void main() {
 
   // Owner, 2026-11-30: MeshCore gives MeshTrax the one data type 0170;
   // a packet's first byte says what it is.
-  test('a request is version 0 of kind 4, then what is asked and its flags, '
-      'build, id, asker, asked and body', () {
+  test('a request is version 0 of kind 4, then asker, what is asked, build, '
+      'id, asked and body', () {
     expect(asking.encode(), [
-      0x04, 0x10, 0xFC, 0x00, 9, 0xBE, 0xEF, 0x77, 0x77, //
+      0x04, 0xBE, 0xEF, 0x10, 0xFC, 0x00, 9, 0x77, 0x77, //
       0x3a, 4, 0x06, 0x00,
     ]);
     expect(MeshTraxKind.of(asking.encode()), MeshTraxKind.request);
@@ -33,7 +33,6 @@ void main() {
   test('it reads back as written', () {
     final read = ChannelRequest.decode(asking.encode())!;
     expect(read.kind, ChannelRequestKind.photoPackets);
-    expect(read.flags, 0);
     expect(read.build, 252);
     expect(read.id, 9);
     expect(read.asker, 0xBEEF);
@@ -53,17 +52,22 @@ void main() {
       );
     }
     expect(
-      ChannelRequest.decode(
-        Uint8List.fromList([bytes[0], 0x00, ...bytes.skip(2)]),
-      ),
+      ChannelRequest.decode(Uint8List.fromList(bytes)..[3] = 0x00),
       null,
+      reason: 'nothing asked',
     );
   });
 
-  test('flags it does not know are kept, not refused', () {
-    final bytes = asking.encode()..[1] = 0x1F;
-    expect(ChannelRequest.decode(bytes)?.flags, 0x0F);
-    expect(ChannelRequest.decode(bytes)?.kind, ChannelRequestKind.photoPackets);
+  // Owner, 2026-12-01: 1.12.0 and today's ignore each other's packets.
+  test('byte 3 with its low 4 bits set, as a MeshTrax 1.12.0 photo has, is '
+      'no request', () {
+    for (final third in [0x11, 0x1F, 0x01]) {
+      expect(
+        ChannelRequest.decode(Uint8List.fromList(asking.encode())..[3] = third),
+        null,
+        reason: '0x${third.toRadixString(16)}',
+      );
+    }
   });
 
   test('it is for the node asked, or for anyone', () {
