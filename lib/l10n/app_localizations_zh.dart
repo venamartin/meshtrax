@@ -1570,6 +1570,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_about => '关于';
 
   @override
+  String get remoteBench_pill => 'Remote bench';
+
+  @override
   String settings_aboutVersion(String version) {
     return 'MeshTrax v$version';
   }

@@ -2843,6 +2843,12 @@ abstract class AppLocalizations {
   /// **'About'**
   String get settings_about;
 
+  /// A warning pill on every screen of a developer's build that has the remote bench (a test port) built in. Never shown in a normal build.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote bench'**
+  String get remoteBench_pill;
+
   /// No description provided for @settings_aboutVersion.
   ///
   /// In en, this message translates to:

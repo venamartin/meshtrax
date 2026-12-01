@@ -752,6 +752,10 @@
     }
   },
   "settings_about": "About",
+  "remoteBench_pill": "Remote bench",
+  "@remoteBench_pill": {
+    "description": "A warning pill on every screen of a developer's build that has the remote bench (a test port) built in. Never shown in a normal build."
+  },
   "settings_aboutVersion": "MeshTrax v{version}",
   "@settings_aboutVersion": {
     "placeholders": {

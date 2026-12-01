@@ -22,11 +22,14 @@ import '../models/radio_settings.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/app_settings_service.dart';
 import '../services/battery_sleep_service.dart';
+import '../services/dev_remote_service_web.dart'
+    if (dart.library.io) '../services/dev_remote_service.dart';
 import '../services/notification_service.dart';
 import '../storage/app_database.dart';
 import '../utils/app_logger.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/experimental_title.dart';
+import '../widgets/remote_bench_pill.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'app_settings_screen.dart';
 import 'app_debug_log_screen.dart';
@@ -695,6 +698,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.settings_about),
+            trailing: DevRemoteService.builtIn ? const RemoteBenchPill() : null,
             subtitle: Text(
               [
                 l10n.settings_aboutVersion(

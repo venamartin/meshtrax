@@ -1595,6 +1595,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_about => '소개';
 
   @override
+  String get remoteBench_pill => 'Remote bench';
+
+  @override
   String settings_aboutVersion(String version) {
     return 'MeshTrax $version 버전';
   }
