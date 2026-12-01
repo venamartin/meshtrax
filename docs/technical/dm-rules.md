@@ -4,7 +4,7 @@
 >
 > **Who it's for:** developers working on MeshTrax.
 >
-> **Status:** built on 2026-12-01, not yet field-tested. The numbers are first values; a drive decides them. The plain-language page [Pathfinder](../pathfinder.md) still describes the route rules as they were before this date.
+> **Status:** built on 2026-12-01; tested on a bench off the mesh frequency, not yet on a drive. The numbers are first values; a drive decides them. The plain-language page is [Pathfinder](../pathfinder.md).
 >
 > New to the terms? See the [glossary](../glossary.md).
 
@@ -24,7 +24,7 @@ For each try the first rule that applies decides.
 
 | # | Rule | When | Then |
 |---|---|---|---|
-| 1 | Direct | The contact was heard with no repeater between us in the last 30 minutes, and no direct send has failed since | No repeater |
+| 1 | Direct | The contact was heard with no repeater between us in the last 30 minutes (a zero-hop advert counts), and no direct send has failed since | No repeater |
 | 2 | Way back left behind | The contact's own radio answers (standard firmware, or a room), and the repeater its way back ends at has not been heard for 10 minutes while other repeaters are heard | Flood, so their radio learns the new way back. A room gets a flooded login first |
 | 3 | Their own word | A packet of theirs came in, or a flood of mine reached them, in the last 10 minutes | The way that packet came, turned round. Of a flood's copies, the one heard best. It leads until a send on it fails |
 | 4 | Graph route | Otherwise, when Pathfinder knows repeaters on both sides | The best route from a repeater that may start it to a repeater of theirs, in the orders below |

@@ -187,48 +187,47 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String photo_askingObservers(int sent, int total) {
-    return 'Packet $sent of $total: asking observers';
+    return '数据包 $sent/$total：正在询问观测站';
   }
 
   @override
   String photo_waitTitle(int minutes) {
-    return 'Next photo through repeaters in $minutes min';
+    return '$minutes 分钟后可再经转发节点发照片';
   }
 
   @override
   String photo_waitBody(int packets, int gap) {
-    return 'On MeshCore frequencies, photos share the air with everyone: after a photo of $packets packets through repeaters, the next waits $gap minutes. A zero hop photo reaches only the radios near you, and can go now.';
+    return '在 MeshCore 频率上，照片与所有人共用频率：经转发节点发送一张 $packets 个数据包的照片后，下一张需等待 $gap 分钟。零跳照片只能到达您附近的电台，可以现在发送。';
   }
 
   @override
-  String get photo_zeroHopWaiting =>
-      'Photos through repeaters wait after your last one';
+  String get photo_zeroHopWaiting => '经转发节点的照片需在上一张之后等待';
 
   @override
   String photo_getPhotosHint(String size) {
-    return 'To see it, this phone needs the photo model: $size.';
+    return '要查看它，这部手机需要照片模型：$size。';
   }
 
   @override
-  String get photo_photosOffHint => 'Photos are off on this phone.';
+  String get photo_photosOffHint => '这部手机上的照片功能已关闭。';
 
   @override
-  String get photo_getPhotos => 'Turn on photos';
+  String get photo_getPhotos => '开启照片';
 
   @override
-  String get photo_getPhotosTitle => 'Turn on photos?';
+  String get photo_getPhotosTitle => '开启照片？';
 
   @override
   String photo_getPhotosBody(String size) {
-    return 'MeshTrax downloads the photo model, $size, so it can show the photos you receive. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Photos.';
+    return 'MeshTrax 会下载照片模型（$size），以便显示您收到的照片。请保持 MeshTrax 打开，直到下载完成；进度也会显示在“应用设置”的“消息”中的“照片”里。';
   }
 
   @override
-  String get photo_getPhotosWifi => 'It waits for Wi‑Fi.';
+  String get photo_getPhotosWifi => '将等待 Wi‑Fi 连接。';
 
   @override
   String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Photo $id from $name: $got of $total packets so far';
+    return '📷 来自 $name 的照片 $id：已收到 $got/$total 个数据包';
   }
 
   @override
@@ -239,34 +238,34 @@ class AppLocalizationsZh extends AppLocalizations {
     int total,
     int lost,
   ) {
-    return '📷 Photo $id from $name: $got of $total packets, $lost lost';
+    return '📷 来自 $name 的照片 $id：$got/$total 个数据包，丢失 $lost 个';
   }
 
   @override
-  String get photo_askForRest => 'Ask for the rest';
+  String get photo_askForRest => '请求补发';
 
   @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Asked for $count packets',
-      one: 'Asked for 1 packet',
+      other: '已请求 $count 个数据包',
+      one: '已请求 1 个数据包',
     );
     return '$_temp0';
   }
 
   @override
-  String get photo_asking => 'Asking…';
+  String get photo_asking => '正在请求…';
 
   @override
-  String get photo_othersAsked => 'Someone asked; waiting';
+  String get photo_othersAsked => '已有人请求，等待中';
 
   @override
-  String get photo_askFailed => 'Couldn\'t ask for the rest';
+  String get photo_askFailed => '无法请求补发';
 
   @override
-  String get photo_waitingToSend => 'Waiting to send';
+  String get photo_waitingToSend => '等待发送';
 
   @override
   String photo_passedOnSome(int heard, int total) {
@@ -1324,12 +1323,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trax_updateToSee(String name) {
-    return 'Update MeshTrax to see $name';
+    return '更新 MeshTrax 以查看 $name';
   }
 
   @override
-  String get trax_updateToSeeSomeone =>
-      'Update MeshTrax to see someone on this trip';
+  String get trax_updateToSeeSomeone => '更新 MeshTrax 以查看此行程中的某位成员';
 
   @override
   String get trax_mayBeOld => '可能已过时';
@@ -1570,7 +1568,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_about => '关于';
 
   @override
-  String get remoteBench_pill => 'Remote bench';
+  String get remoteBench_pill => '远程测试台';
 
   @override
   String settings_aboutVersion(String version) {
@@ -1789,20 +1787,20 @@ class AppLocalizationsZh extends AppLocalizations {
       '私信或房间帖子被标记为失败之前的发送尝试次数。前几次使用已知路由，其余泛洪发送。';
 
   @override
-  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+  String get appSettings_messageWaitLimit => '等待转发节点';
 
   @override
   String get appSettings_messageWaitLimitSubtitle =>
-      'How long a direct message waits for a repeater that hears your radio before it fails.';
+      '私信在失败前等待能收到您电台信号的转发节点的时长。';
 
   @override
   String appSettings_waitMinutes(int count) {
-    return '$count min';
+    return '$count 分钟';
   }
 
   @override
   String appSettings_waitHours(int count) {
-    return '$count h';
+    return '$count 小时';
   }
 
   @override
@@ -2943,7 +2941,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_guessedLocation => '猜测的位置';
 
   @override
-  String get map_whichOne => 'Which one?';
+  String get map_whichOne => '哪一个？';
 
   @override
   String get map_lastSeenTime => '最后在线时间';
@@ -3968,24 +3966,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chat_meshTraxBytesLeft(int count) {
-    return '$count left';
+    return '剩余 $count';
   }
 
   @override
-  String get chat_meshTraxTooLong =>
-      'Too long for MeshTrax: goes as a standard message';
+  String get chat_meshTraxTooLong => '对 MeshTrax 来说太长：将作为标准消息发送';
 
   @override
-  String get chat_standardMode => 'Standard';
+  String get chat_standardMode => '标准';
 
   @override
-  String get chat_switchToStandard => 'Send standard messages to this contact';
+  String get chat_switchToStandard => '向此联系人发送标准消息';
 
   @override
-  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+  String get chat_switchToMeshTrax => '向此联系人发送 MeshTrax 消息';
 
   @override
-  String get chat_sentStandard => 'Standard message';
+  String get chat_sentStandard => '标准消息';
 
   @override
   String channelPath_pickedUpOnItsWay(String hops) {
@@ -4264,187 +4261,181 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pathTrace_clearTooltip => '清除路径';
 
   @override
-  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+  String get pathTrace_tapDestination => '点按您想到达的转发节点。';
 
   @override
-  String get pathTrace_pathfinderPicked =>
-      'Pathfinder picked the way. Tap Trace to test it.';
+  String get pathTrace_pathfinderPicked => 'Pathfinder 已选好路线。点按“追踪”进行测试。';
 
   @override
-  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
+  String get pathTrace_pickWay => '按顺序点按或输入转发节点。';
 
   @override
-  String get pathTrace_pickNext =>
-      'Tap or type the next repeater, or tap Trace.';
+  String get pathTrace_pickNext => '点按或输入下一个转发节点，或点按“追踪”。';
 
   @override
   String pathTrace_noWayToPick(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
+    return 'Pathfinder 还不知道到 $name 的路线。请按顺序点按或输入转发节点。';
   }
 
   @override
-  String get pathTrace_to => 'To';
+  String get pathTrace_to => '目标';
 
   @override
-  String get pathTrace_out => 'Out';
+  String get pathTrace_out => '去程';
 
   @override
-  String get pathTrace_back => 'Back';
+  String get pathTrace_back => '回程';
 
   @override
-  String get pathTrace_backIsGuess =>
-      'The same way back: no way back is known yet.';
+  String get pathTrace_backIsGuess => '原路返回：尚不知道回程路线。';
 
   @override
-  String get pathTrace_trace => 'Trace';
+  String get pathTrace_trace => '追踪';
 
   @override
-  String get pathTrace_chooseMyself => 'Choose the way myself';
+  String get pathTrace_chooseMyself => '自己选择路线';
 
   @override
-  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+  String get pathTrace_letPathfinder => '让 Pathfinder 选择';
 
   @override
   String pathTrace_noWayShort(String name) {
-    return 'Pathfinder knows no way to $name yet.';
+    return 'Pathfinder 还不知道到 $name 的路线。';
   }
 
   @override
   String customPath_to(String name) {
-    return 'To $name';
+    return '到 $name';
   }
 
   @override
   String customPath_full(int n) {
-    return 'A path holds at most $n repeaters.';
+    return '一条路径最多包含 $n 个转发节点。';
   }
 
   @override
-  String get repeaterBox_label => 'Add by code or name';
+  String get repeaterBox_label => '按代码或名称添加';
 
   @override
   String repeaterBox_codeLength(int chars) {
-    return 'Each code is $chars characters.';
+    return '每个代码为 $chars 个字符。';
   }
 
   @override
-  String get repeaterBox_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => '没有叫这个名称的转发节点。';
 
   @override
   String repeaterBox_codeUnknown(String code) {
-    return 'No contact has $code. + adds it all the same.';
+    return '没有联系人的代码是 $code。仍可用 + 添加。';
   }
 
   @override
-  String get pathTrace_backSameWay => 'Come back the same way';
+  String get pathTrace_backSameWay => '原路返回';
 
   @override
-  String get pathTrace_levelStrong => 'Strong';
+  String get pathTrace_levelStrong => '强';
 
   @override
-  String get pathTrace_levelGood => 'Good';
+  String get pathTrace_levelGood => '良好';
 
   @override
-  String get pathTrace_levelFair => 'Fair';
+  String get pathTrace_levelFair => '一般';
 
   @override
-  String get pathTrace_levelWeak => 'Weak';
+  String get pathTrace_levelWeak => '弱';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Poor';
+  String get pathTrace_levelVeryWeak => '差';
 
   @override
-  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+  String get pathTrace_waiting => '已发送。正在等待返回。';
 
   @override
-  String get pathTrace_notSent => 'Not sent';
+  String get pathTrace_notSent => '未发送';
 
   @override
-  String get pathTrace_showOnMap => 'Show on map';
+  String get pathTrace_showOnMap => '在地图上显示';
 
   @override
-  String get repeaterPing_pinging => 'Pinging…';
+  String get repeaterPing_pinging => '正在 Ping…';
 
   @override
-  String get repeaterPing_again => 'Ping again';
+  String get repeaterPing_again => '再次 Ping';
 
   @override
   String pathTrace_notSentWidth(int width) {
-    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+    return '追踪需要 1 字节或 2 字节的转发节点代码。此路线使用的是 $width 字节代码。';
   }
 
   @override
-  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+  String get pathTrace_notSentRefused => '电台未接受此追踪。';
 
   @override
-  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+  String get pathTrace_notSentOffline => '未连接电台。';
 
   @override
-  String get pathTrace_tracing => 'Tracing…';
+  String get pathTrace_tracing => '正在追踪…';
 
   @override
   String pathTrace_tryOf(int n, int total) {
-    return 'Try $n of $total';
+    return '尝试 $n/$total';
   }
 
   @override
-  String get pathTrace_tryingAgain => 'Trying again';
+  String get pathTrace_tryingAgain => '正在重试';
 
   @override
-  String get pathTrace_noAnswerSoFar =>
-      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+  String get pathTrace_noAnswerSoFar => '尚无应答。追踪在每个转发节点只发送一次，所以一时繁忙就会丢失。';
 
   @override
-  String get pathTrace_reached => 'Reached';
+  String get pathTrace_reached => '已到达';
 
   @override
-  String get pathTrace_noAnswer => 'No answer';
+  String get pathTrace_noAnswer => '无应答';
 
   @override
   String pathTrace_tookFirstTry(String seconds) {
-    return '$seconds s · first try';
+    return '$seconds 秒 · 首次尝试';
   }
 
   @override
   String pathTrace_tookTry(String seconds, int n) {
-    return '$seconds s · try $n';
+    return '$seconds 秒 · 第 $n 次尝试';
   }
 
   @override
-  String get pathTrace_cameLate =>
-      'It came back after the tries were given up.';
+  String get pathTrace_cameLate => '在停止尝试之后才返回。';
 
   @override
   String pathTrace_triesCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n tries',
-      one: '1 try',
+      other: '尝试 $n 次',
+      one: '尝试 1 次',
     );
     return '$_temp0';
   }
 
   @override
-  String get pathTrace_thereAndBack => 'There and back.';
+  String get pathTrace_thereAndBack => '往返。';
 
   @override
   String pathTrace_weakestLink(String from, String to) {
-    return 'The weakest link is $from to $to.';
+    return '最弱的链路是 $from 到 $to。';
   }
 
   @override
-  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+  String get pathTrace_didNotComeBack => '追踪没有返回。';
 
   @override
-  String get pathTrace_didNotComeBackEither =>
-      'The trace did not come back, by Pathfinder’s next best way either.';
+  String get pathTrace_didNotComeBackEither => '按 Pathfinder 的次优路线，追踪也没有返回。';
 
   @override
-  String get pathTrace_again => 'Trace again';
+  String get pathTrace_again => '再次追踪';
 
   @override
-  String get pathTrace_changeWay => 'Change the way';
+  String get pathTrace_changeWay => '更改路线';
 
   @override
   String get contacts_pathTrace => '路径追踪';
@@ -4453,7 +4444,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
-  String get contacts_showOnMap => 'Show on map';
+  String get contacts_showOnMap => '在地图上显示';
 
   @override
   String get contacts_repeaterPathTrace => 'Trace 转发节点';
@@ -4597,94 +4588,83 @@ class AppLocalizationsZh extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => '附近的重复器';
 
   @override
-  String get channelLoad_title => 'Channel load at this radio';
+  String get channelLoad_title => '此电台处的信道负载';
 
   @override
-  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+  String get channelLoad_measuring => '正在测量，约 2 分钟...';
 
   @override
   String channelLoad_figure(int busy, int errors) {
-    return '$busy% busy · $errors% errors';
+    return '占用 $busy% · 错误 $errors%';
   }
 
   @override
   String channelLoad_minutes(int minutes) {
-    return '$minutes min';
+    return '$minutes 分钟';
   }
 
   @override
-  String get nearbyHelp_tooltip => 'About this list';
+  String get nearbyHelp_tooltip => '关于此列表';
 
   @override
-  String get nearbyHelp_intro =>
-      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
+  String get nearbyHelp_intro => '您的电台能直接听到的转发节点，以及其中哪些能听到您。您的消息会经其中之一进入网络。';
 
   @override
   String get nearbyHelp_discoverHead => 'Discover';
 
   @override
   String get nearbyHelp_discover =>
-      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
+      '请求范围内的每个转发节点应答。应答的转发节点此刻能听到您。每个转发节点每 2 分钟最多应答 4 次。';
 
   @override
-  String get nearbyHelp_listHead => 'The list';
+  String get nearbyHelp_listHead => '列表';
 
   @override
-  String get nearbyHelp_answered =>
-      'Answered the latest Discover: it hears you.';
+  String get nearbyHelp_answered => '应答了最近一次 Discover：它能听到您。';
 
   @override
-  String get nearbyHelp_answeredBefore =>
-      'Answered an earlier Discover, not the latest.';
+  String get nearbyHelp_answeredBefore => '应答过较早的 Discover，但没有应答最近一次。';
 
   @override
-  String get nearbyHelp_heardOnly =>
-      'Heard only: your radio hears it, but it has not answered.';
+  String get nearbyHelp_heardOnly => '仅听到：您的电台能听到它，但它没有应答。';
 
   @override
-  String get nearbyHelp_shared =>
-      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+  String get nearbyHelp_shared => '通过多个联系人共用的短代码听到。斜体名称是其中最近的一个。点按该行可查看全部。';
 
   @override
-  String get nearbyHelp_location => 'Its location is known.';
+  String get nearbyHelp_location => '其位置已知。';
 
   @override
-  String get nearbyHelp_regions =>
-      'The regions it carries, asked after a Discover you start.';
+  String get nearbyHelp_regions => '它转发的区域，在您发起 Discover 后询问得知。';
 
   @override
-  String get nearbyHelp_up =>
-      'Up: how well it heard you. SNR in dB, higher is better.';
+  String get nearbyHelp_up => '上行：它收到您信号的好坏。SNR，单位 dB，越高越好。';
 
   @override
-  String get nearbyHelp_down =>
-      'Down: how well you hear it. SNR in dB, higher is better.';
+  String get nearbyHelp_down => '下行：您收到它信号的好坏。SNR，单位 dB，越高越好。';
 
   @override
-  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
+  String get nearbyHelp_tap => '点按转发节点即可登录。';
 
   @override
-  String get channelLoad_helpTitle => 'Channel load';
+  String get channelLoad_helpTitle => '信道负载';
 
   @override
-  String get channelLoad_helpBusy =>
-      'Busy is how much of the time this radio hears the channel in use.';
+  String get channelLoad_helpBusy => '“占用”指此电台听到信道正被使用的时间比例。';
 
   @override
-  String get channelLoad_helpTick =>
-      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
+  String get channelLoad_helpTick => '条形显示最近 5 分钟。横跨其上的刻度线显示最近 1 小时。';
 
   @override
   String get channelLoad_helpLimit =>
-      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+      '网络中的电台不会轮流发送，所以远在信道占满之前，数据包就会开始碰撞。超过 25% 时网络变慢。超过 40% 时会丢失很多消息。';
 
   @override
-  String get channelLoad_helpErrors =>
-      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+  String get channelLoad_helpErrors => '错误是此电台听到但无法读取的数据包，主要由碰撞或信号弱造成。';
 
   @override
   String get channelLoad_helpHere =>
-      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
+      '这些都是从您的电台当前所在位置看到的情况。位置很重要：移动它，列表和负载都会改变。山上的转发节点能听到更多网络，可能繁忙得多。';
 
   @override
   String get snrIndicator_lastSeen => '最近访问';
@@ -5623,73 +5603,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String offlineMaps_storageUsedCard(String size) {
-    return '$size of offline maps on the SD card';
+    return 'SD 卡上的离线地图占用 $size';
   }
 
   @override
-  String get offlineMaps_storeOn => 'Store maps on';
+  String get offlineMaps_storeOn => '地图存储位置';
 
   @override
-  String get offlineMaps_storeOnCard => 'SD card';
+  String get offlineMaps_storeOnCard => 'SD 卡';
 
   @override
-  String get offlineMaps_storeOnPhone => 'This phone';
+  String get offlineMaps_storeOnPhone => '这部手机';
 
   @override
   String offlineMaps_spaceFree(String size) {
-    return '$size free';
+    return '可用 $size';
   }
 
   @override
-  String get offlineMaps_cardNotIn => 'Not in the phone';
+  String get offlineMaps_cardNotIn => '未插入手机';
 
   @override
   String offlineMaps_moveToCardProgress(String done, String total) {
-    return 'Moving maps to the SD card: $done of $total';
+    return '正在把地图移到 SD 卡：$done / $total';
   }
 
   @override
   String offlineMaps_moveToPhoneProgress(String done, String total) {
-    return 'Moving maps to this phone: $done of $total';
+    return '正在把地图移到这部手机：$done / $total';
   }
 
   @override
-  String get offlineMaps_moveCopied =>
-      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+  String get offlineMaps_moveCopied => '地图已复制。关闭 MeshTrax 再重新打开，即可完成移动。';
 
   @override
   String get offlineMaps_moveWaiting =>
-      'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.';
+      '地图已复制。要完成移动，请等地图下载完成或取消下载，然后关闭 MeshTrax 再重新打开。';
 
   @override
-  String get offlineMaps_moveReopen =>
-      'Close MeshTrax and open it again to store maps on this phone.';
+  String get offlineMaps_moveReopen => '关闭 MeshTrax 再重新打开，即可把地图存储在这部手机上。';
 
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
-    return 'Not enough room to move the maps: $needed needed, $free free.';
+    return '空间不足，无法移动地图：需要 $needed，可用 $free。';
   }
 
   @override
   String offlineMaps_moveFailed(String error) {
-    return 'Moving the maps stopped: $error';
+    return '地图移动已中止：$error';
   }
 
   @override
   String get offlineMaps_cardOut =>
-      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+      '存有您地图的 SD 卡不在手机里。请把它插回去再重新打开 MeshTrax，或把地图存储在这部手机上。';
 
   @override
   String get offlineMaps_cardTakenOut =>
-      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+      '存有您地图的 SD 卡已被取出。请把它插回去，然后关闭 MeshTrax 再重新打开。';
 
   @override
-  String get offlineMaps_cardBack =>
-      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+  String get offlineMaps_cardBack => 'SD 卡已插回。关闭 MeshTrax 再重新打开，即可使用卡上的地图。';
 
   @override
-  String get offlineMaps_downloadsWaitCard =>
-      'Downloads wait: the SD card with your maps is out.';
+  String get offlineMaps_downloadsWaitCard => '下载等待中：存有您地图的 SD 卡已取出。';
 
   @override
   String offlineMaps_updates(int count) {
@@ -7188,7 +7164,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
-  String get chats_muted => 'Muted';
+  String get chats_muted => '已静音';
 
   @override
   String get contact_teleBlockedTitle => '已被您的电台阻止';
@@ -8001,7 +7977,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_copyPosition => '复制坐标';
 
   @override
-  String get sheet_copyKey => 'Copy key';
+  String get sheet_copyKey => '复制密钥';
 
   @override
   String get poiKind_park => '公园';
@@ -8240,7 +8216,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get los_reach => 'Radio reach';
+  String get los_reach => '信号覆盖范围';
 
   @override
   String get los_clear => '无遮挡';
@@ -8646,7 +8622,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String nearbyRegions_old(String line, String ago) {
-    return '$line · $ago ago';
+    return '$line · $ago前';
   }
 
   @override

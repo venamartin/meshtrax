@@ -200,48 +200,49 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String photo_askingObservers(int sent, int total) {
-    return 'Packet $sent of $total: asking observers';
+    return 'Paket $sent von $total: Beobachter werden gefragt';
   }
 
   @override
   String photo_waitTitle(int minutes) {
-    return 'Next photo through repeaters in $minutes min';
+    return 'Nächstes Foto über Repeater in $minutes Min.';
   }
 
   @override
   String photo_waitBody(int packets, int gap) {
-    return 'On MeshCore frequencies, photos share the air with everyone: after a photo of $packets packets through repeaters, the next waits $gap minutes. A zero hop photo reaches only the radios near you, and can go now.';
+    return 'Auf MeshCore-Frequenzen teilen sich Fotos den Funkkanal mit allen: Nach einem Foto mit $packets Paketen über Repeater wartet das nächste $gap Minuten. Ein Foto per Zero-Hop erreicht nur die Funkgeräte in Ihrer Nähe und kann sofort gesendet werden.';
   }
 
   @override
   String get photo_zeroHopWaiting =>
-      'Photos through repeaters wait after your last one';
+      'Fotos über Repeater warten nach Ihrem letzten Foto';
 
   @override
   String photo_getPhotosHint(String size) {
-    return 'To see it, this phone needs the photo model: $size.';
+    return 'Um es zu sehen, braucht dieses Handy das Bildmodell: $size.';
   }
 
   @override
-  String get photo_photosOffHint => 'Photos are off on this phone.';
+  String get photo_photosOffHint =>
+      'Fotos sind auf diesem Handy ausgeschaltet.';
 
   @override
-  String get photo_getPhotos => 'Turn on photos';
+  String get photo_getPhotos => 'Fotos einschalten';
 
   @override
-  String get photo_getPhotosTitle => 'Turn on photos?';
+  String get photo_getPhotosTitle => 'Fotos einschalten?';
 
   @override
   String photo_getPhotosBody(String size) {
-    return 'MeshTrax downloads the photo model, $size, so it can show the photos you receive. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Photos.';
+    return 'MeshTrax lädt das Bildmodell ($size) herunter, damit es empfangene Fotos anzeigen kann. Lassen Sie MeshTrax geöffnet, bis der Download fertig ist; der Fortschritt erscheint auch in den App-Einstellungen unter „Nachrichten“, „Fotos“.';
   }
 
   @override
-  String get photo_getPhotosWifi => 'It waits for Wi‑Fi.';
+  String get photo_getPhotosWifi => 'Der Download wartet auf WLAN.';
 
   @override
   String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Photo $id from $name: $got of $total packets so far';
+    return '📷 Foto $id von $name: bisher $got von $total Paketen';
   }
 
   @override
@@ -252,34 +253,34 @@ class AppLocalizationsDe extends AppLocalizations {
     int total,
     int lost,
   ) {
-    return '📷 Photo $id from $name: $got of $total packets, $lost lost';
+    return '📷 Foto $id von $name: $got von $total Paketen, $lost verloren';
   }
 
   @override
-  String get photo_askForRest => 'Ask for the rest';
+  String get photo_askForRest => 'Rest anfordern';
 
   @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Asked for $count packets',
-      one: 'Asked for 1 packet',
+      other: '$count Pakete angefordert',
+      one: '1 Paket angefordert',
     );
     return '$_temp0';
   }
 
   @override
-  String get photo_asking => 'Asking…';
+  String get photo_asking => 'Wird angefordert…';
 
   @override
-  String get photo_othersAsked => 'Someone asked; waiting';
+  String get photo_othersAsked => 'Jemand hat angefordert; wartet';
 
   @override
-  String get photo_askFailed => 'Couldn\'t ask for the rest';
+  String get photo_askFailed => 'Rest konnte nicht angefordert werden';
 
   @override
-  String get photo_waitingToSend => 'Waiting to send';
+  String get photo_waitingToSend => 'Wartet auf Versand';
 
   @override
   String photo_passedOnSome(int heard, int total) {
@@ -1401,12 +1402,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String trax_updateToSee(String name) {
-    return 'Update MeshTrax to see $name';
+    return 'Aktualisieren Sie MeshTrax, um $name zu sehen';
   }
 
   @override
   String get trax_updateToSeeSomeone =>
-      'Update MeshTrax to see someone on this trip';
+      'Aktualisieren Sie MeshTrax, um jemanden auf dieser Tour zu sehen';
 
   @override
   String get trax_mayBeOld => 'evtl. veraltet';
@@ -1897,20 +1898,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sendeversuche, bevor eine Direktnachricht oder ein Raumbeitrag als fehlgeschlagen gilt. Bekannte Routen bekommen die ersten Versuche; der Rest wird geflutet.';
 
   @override
-  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+  String get appSettings_messageWaitLimit => 'Auf einen Repeater warten';
 
   @override
   String get appSettings_messageWaitLimitSubtitle =>
-      'How long a direct message waits for a repeater that hears your radio before it fails.';
+      'Wie lange eine Direktnachricht auf einen Repeater wartet, der Ihr Funkgerät hört, bevor sie fehlschlägt.';
 
   @override
   String appSettings_waitMinutes(int count) {
-    return '$count min';
+    return '$count Min.';
   }
 
   @override
   String appSettings_waitHours(int count) {
-    return '$count h';
+    return '$count Std.';
   }
 
   @override
@@ -3101,7 +3102,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get map_guessedLocation => 'Geschätzter Ort';
 
   @override
-  String get map_whichOne => 'Which one?';
+  String get map_whichOne => 'Welcher?';
 
   @override
   String get map_lastSeenTime => 'Letzte Sichtung';
@@ -4238,24 +4239,26 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String chat_meshTraxBytesLeft(int count) {
-    return '$count left';
+    return 'noch $count';
   }
 
   @override
   String get chat_meshTraxTooLong =>
-      'Too long for MeshTrax: goes as a standard message';
+      'Zu lang für MeshTrax: wird als Standardnachricht gesendet';
 
   @override
   String get chat_standardMode => 'Standard';
 
   @override
-  String get chat_switchToStandard => 'Send standard messages to this contact';
+  String get chat_switchToStandard =>
+      'Diesem Kontakt Standardnachrichten senden';
 
   @override
-  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+  String get chat_switchToMeshTrax =>
+      'Diesem Kontakt MeshTrax-Nachrichten senden';
 
   @override
-  String get chat_sentStandard => 'Standard message';
+  String get chat_sentStandard => 'Standardnachricht';
 
   @override
   String channelPath_pickedUpOnItsWay(String hops) {
@@ -4547,187 +4550,190 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Pfad löschen';
 
   @override
-  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+  String get pathTrace_tapDestination =>
+      'Den Repeater antippen, den Sie erreichen möchten.';
 
   @override
   String get pathTrace_pathfinderPicked =>
-      'Pathfinder picked the way. Tap Trace to test it.';
+      'Pathfinder hat den Weg gewählt. Zum Testen auf „Verfolgen“ tippen.';
 
   @override
-  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
+  String get pathTrace_pickWay =>
+      'Repeater der Reihe nach antippen oder eingeben.';
 
   @override
   String get pathTrace_pickNext =>
-      'Tap or type the next repeater, or tap Trace.';
+      'Nächsten Repeater antippen oder eingeben, oder auf „Verfolgen“ tippen.';
 
   @override
   String pathTrace_noWayToPick(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
+    return 'Pathfinder kennt noch keinen Weg zu $name. Repeater der Reihe nach antippen oder eingeben.';
   }
 
   @override
-  String get pathTrace_to => 'To';
+  String get pathTrace_to => 'Ziel';
 
   @override
-  String get pathTrace_out => 'Out';
+  String get pathTrace_out => 'Hin';
 
   @override
-  String get pathTrace_back => 'Back';
+  String get pathTrace_back => 'Zurück';
 
   @override
   String get pathTrace_backIsGuess =>
-      'The same way back: no way back is known yet.';
+      'Derselbe Weg zurück: Ein Rückweg ist noch nicht bekannt.';
 
   @override
-  String get pathTrace_trace => 'Trace';
+  String get pathTrace_trace => 'Verfolgen';
 
   @override
-  String get pathTrace_chooseMyself => 'Choose the way myself';
+  String get pathTrace_chooseMyself => 'Weg selbst wählen';
 
   @override
-  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+  String get pathTrace_letPathfinder => 'Pathfinder wählen lassen';
 
   @override
   String pathTrace_noWayShort(String name) {
-    return 'Pathfinder knows no way to $name yet.';
+    return 'Pathfinder kennt noch keinen Weg zu $name.';
   }
 
   @override
   String customPath_to(String name) {
-    return 'To $name';
+    return 'Zu $name';
   }
 
   @override
   String customPath_full(int n) {
-    return 'A path holds at most $n repeaters.';
+    return 'Ein Pfad fasst höchstens $n Repeater.';
   }
 
   @override
-  String get repeaterBox_label => 'Add by code or name';
+  String get repeaterBox_label => 'Per Code oder Name hinzufügen';
 
   @override
   String repeaterBox_codeLength(int chars) {
-    return 'Each code is $chars characters.';
+    return 'Jeder Code hat $chars Zeichen.';
   }
 
   @override
-  String get repeaterBox_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'Kein Repeater hat diesen Namen.';
 
   @override
   String repeaterBox_codeUnknown(String code) {
-    return 'No contact has $code. + adds it all the same.';
+    return 'Kein Kontakt hat $code. + fügt ihn trotzdem hinzu.';
   }
 
   @override
-  String get pathTrace_backSameWay => 'Come back the same way';
+  String get pathTrace_backSameWay => 'Auf demselben Weg zurück';
 
   @override
-  String get pathTrace_levelStrong => 'Strong';
+  String get pathTrace_levelStrong => 'Stark';
 
   @override
-  String get pathTrace_levelGood => 'Good';
+  String get pathTrace_levelGood => 'Gut';
 
   @override
-  String get pathTrace_levelFair => 'Fair';
+  String get pathTrace_levelFair => 'Mittel';
 
   @override
-  String get pathTrace_levelWeak => 'Weak';
+  String get pathTrace_levelWeak => 'Schwach';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Poor';
+  String get pathTrace_levelVeryWeak => 'Schlecht';
 
   @override
-  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+  String get pathTrace_waiting => 'Gesendet. Warten, bis sie zurückkommt.';
 
   @override
-  String get pathTrace_notSent => 'Not sent';
+  String get pathTrace_notSent => 'Nicht gesendet';
 
   @override
-  String get pathTrace_showOnMap => 'Show on map';
+  String get pathTrace_showOnMap => 'Auf der Karte zeigen';
 
   @override
-  String get repeaterPing_pinging => 'Pinging…';
+  String get repeaterPing_pinging => 'Wird gepingt…';
 
   @override
-  String get repeaterPing_again => 'Ping again';
+  String get repeaterPing_again => 'Erneut pingen';
 
   @override
   String pathTrace_notSentWidth(int width) {
-    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+    return 'Eine Verfolgung braucht 1-Byte- oder 2-Byte-Repeater-Codes. Dieser Weg ist in $width-Byte-Codes geschrieben.';
   }
 
   @override
-  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+  String get pathTrace_notSentRefused =>
+      'Das Funkgerät hat die Verfolgung nicht angenommen.';
 
   @override
-  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+  String get pathTrace_notSentOffline => 'Nicht mit dem Funkgerät verbunden.';
 
   @override
-  String get pathTrace_tracing => 'Tracing…';
+  String get pathTrace_tracing => 'Wird verfolgt…';
 
   @override
   String pathTrace_tryOf(int n, int total) {
-    return 'Try $n of $total';
+    return 'Versuch $n von $total';
   }
 
   @override
-  String get pathTrace_tryingAgain => 'Trying again';
+  String get pathTrace_tryingAgain => 'Neuer Versuch';
 
   @override
   String get pathTrace_noAnswerSoFar =>
-      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+      'Noch keine Antwort. Jeder Repeater sendet eine Verfolgung nur einmal, ein kurzer Engpass genügt also, um sie zu verlieren.';
 
   @override
-  String get pathTrace_reached => 'Reached';
+  String get pathTrace_reached => 'Erreicht';
 
   @override
-  String get pathTrace_noAnswer => 'No answer';
+  String get pathTrace_noAnswer => 'Keine Antwort';
 
   @override
   String pathTrace_tookFirstTry(String seconds) {
-    return '$seconds s · first try';
+    return '$seconds s · erster Versuch';
   }
 
   @override
   String pathTrace_tookTry(String seconds, int n) {
-    return '$seconds s · try $n';
+    return '$seconds s · Versuch $n';
   }
 
   @override
   String get pathTrace_cameLate =>
-      'It came back after the tries were given up.';
+      'Sie kam zurück, nachdem die Versuche schon aufgegeben waren.';
 
   @override
   String pathTrace_triesCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n tries',
-      one: '1 try',
+      other: '$n Versuche',
+      one: '1 Versuch',
     );
     return '$_temp0';
   }
 
   @override
-  String get pathTrace_thereAndBack => 'There and back.';
+  String get pathTrace_thereAndBack => 'Hin und zurück.';
 
   @override
   String pathTrace_weakestLink(String from, String to) {
-    return 'The weakest link is $from to $to.';
+    return 'Die schwächste Verbindung ist von $from zu $to.';
   }
 
   @override
-  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+  String get pathTrace_didNotComeBack => 'Die Verfolgung kam nicht zurück.';
 
   @override
   String get pathTrace_didNotComeBackEither =>
-      'The trace did not come back, by Pathfinder’s next best way either.';
+      'Die Verfolgung kam auch über den zweitbesten Weg von Pathfinder nicht zurück.';
 
   @override
-  String get pathTrace_again => 'Trace again';
+  String get pathTrace_again => 'Erneut verfolgen';
 
   @override
-  String get pathTrace_changeWay => 'Change the way';
+  String get pathTrace_changeWay => 'Weg ändern';
 
   @override
   String get contacts_pathTrace => 'Pfadverfolgung';
@@ -4736,7 +4742,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get contacts_ping => 'Pingen';
 
   @override
-  String get contacts_showOnMap => 'Show on map';
+  String get contacts_showOnMap => 'Auf der Karte zeigen';
 
   @override
   String get contacts_repeaterPathTrace => 'Pfadverfolgung zum Repeater';
@@ -4914,94 +4920,95 @@ class AppLocalizationsDe extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => 'In der Nähe befindliche Repeater';
 
   @override
-  String get channelLoad_title => 'Channel load at this radio';
+  String get channelLoad_title => 'Kanalauslastung an diesem Funkgerät';
 
   @override
-  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+  String get channelLoad_measuring => 'Wird gemessen, etwa 2 Minuten...';
 
   @override
   String channelLoad_figure(int busy, int errors) {
-    return '$busy% busy · $errors% errors';
+    return '$busy% belegt · $errors% Fehler';
   }
 
   @override
   String channelLoad_minutes(int minutes) {
-    return '$minutes min';
+    return '$minutes Min.';
   }
 
   @override
-  String get nearbyHelp_tooltip => 'About this list';
+  String get nearbyHelp_tooltip => 'Über diese Liste';
 
   @override
   String get nearbyHelp_intro =>
-      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
+      'Die Repeater, die Ihr Funkgerät direkt hört, und welche davon Sie hören können. Ihre Nachrichten gelangen über einen davon ins Mesh.';
 
   @override
   String get nearbyHelp_discoverHead => 'Discover';
 
   @override
   String get nearbyHelp_discover =>
-      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
+      'Bittet jeden Repeater in Reichweite zu antworten. Wer antwortet, kann Sie gerade hören. Ein Repeater antwortet höchstens 4-mal alle 2 Minuten.';
 
   @override
-  String get nearbyHelp_listHead => 'The list';
+  String get nearbyHelp_listHead => 'Die Liste';
 
   @override
   String get nearbyHelp_answered =>
-      'Answered the latest Discover: it hears you.';
+      'Hat auf die letzte Discover-Anfrage geantwortet: Er hört Sie.';
 
   @override
   String get nearbyHelp_answeredBefore =>
-      'Answered an earlier Discover, not the latest.';
+      'Hat auf eine frühere Discover-Anfrage geantwortet, nicht auf die letzte.';
 
   @override
   String get nearbyHelp_heardOnly =>
-      'Heard only: your radio hears it, but it has not answered.';
+      'Nur gehört: Ihr Funkgerät hört ihn, aber er hat nicht geantwortet.';
 
   @override
   String get nearbyHelp_shared =>
-      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+      'Über einen kurzen Code gehört, den mehrere Kontakte teilen. Der kursive Name ist der nächstgelegene davon. Tippen Sie auf die Zeile, um alle zu sehen.';
 
   @override
-  String get nearbyHelp_location => 'Its location is known.';
+  String get nearbyHelp_location => 'Sein Standort ist bekannt.';
 
   @override
   String get nearbyHelp_regions =>
-      'The regions it carries, asked after a Discover you start.';
+      'Die Regionen, die er weiterleitet, abgefragt nach einer Discover-Anfrage, die Sie starten.';
 
   @override
   String get nearbyHelp_up =>
-      'Up: how well it heard you. SNR in dB, higher is better.';
+      'Aufwärts: wie gut er Sie gehört hat. SNR in dB, höher ist besser.';
 
   @override
   String get nearbyHelp_down =>
-      'Down: how well you hear it. SNR in dB, higher is better.';
+      'Abwärts: wie gut Sie ihn hören. SNR in dB, höher ist besser.';
 
   @override
-  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
+  String get nearbyHelp_tap =>
+      'Tippen Sie auf einen Repeater, um sich dort anzumelden.';
 
   @override
-  String get channelLoad_helpTitle => 'Channel load';
+  String get channelLoad_helpTitle => 'Kanalauslastung';
 
   @override
   String get channelLoad_helpBusy =>
-      'Busy is how much of the time this radio hears the channel in use.';
+      '„Belegt“ ist der Anteil der Zeit, in der dieses Funkgerät den Kanal belegt hört.';
 
   @override
   String get channelLoad_helpTick =>
-      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
+      'Der Balken zeigt die letzten 5 Minuten. Der Strich darauf zeigt die letzte Stunde.';
 
   @override
   String get channelLoad_helpLimit =>
-      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+      'Funkgeräte in einem Mesh wechseln sich nicht ab, daher stoßen Pakete schon lange vor einem vollen Kanal zusammen. Über 25% wird das Mesh langsamer. Über 40% gehen viele Nachrichten verloren.';
 
   @override
   String get channelLoad_helpErrors =>
-      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+      'Fehler sind Pakete, die dieses Funkgerät gehört, aber nicht lesen konnte, meist wegen Kollisionen oder schwacher Signale.';
 
   @override
   String get channelLoad_helpHere =>
-      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
+      'All das ist die Sicht Ihres eigenen Funkgeräts, dort, wo es gerade ist. Der Standort zählt: Bewegen Sie es, ändern sich Liste und Auslastung. Ein Repeater auf einem Hügel hört mehr vom Mesh und kann viel stärker belegt sein.';
 
   @override
   String get snrIndicator_lastSeen => 'Zuletzt gesehen';
@@ -6021,73 +6028,73 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String offlineMaps_storageUsedCard(String size) {
-    return '$size of offline maps on the SD card';
+    return '$size Offline-Karten auf der SD-Karte';
   }
 
   @override
-  String get offlineMaps_storeOn => 'Store maps on';
+  String get offlineMaps_storeOn => 'Karten speichern auf';
 
   @override
-  String get offlineMaps_storeOnCard => 'SD card';
+  String get offlineMaps_storeOnCard => 'SD-Karte';
 
   @override
-  String get offlineMaps_storeOnPhone => 'This phone';
+  String get offlineMaps_storeOnPhone => 'Dieses Handy';
 
   @override
   String offlineMaps_spaceFree(String size) {
-    return '$size free';
+    return '$size frei';
   }
 
   @override
-  String get offlineMaps_cardNotIn => 'Not in the phone';
+  String get offlineMaps_cardNotIn => 'Nicht im Handy';
 
   @override
   String offlineMaps_moveToCardProgress(String done, String total) {
-    return 'Moving maps to the SD card: $done of $total';
+    return 'Karten werden auf die SD-Karte verschoben: $done von $total';
   }
 
   @override
   String offlineMaps_moveToPhoneProgress(String done, String total) {
-    return 'Moving maps to this phone: $done of $total';
+    return 'Karten werden auf dieses Handy verschoben: $done von $total';
   }
 
   @override
   String get offlineMaps_moveCopied =>
-      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+      'Die Karten sind kopiert. Schließen Sie MeshTrax und öffnen Sie es erneut, um das Verschieben abzuschließen.';
 
   @override
   String get offlineMaps_moveWaiting =>
-      'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.';
+      'Die Karten sind kopiert. Um das Verschieben abzuschließen, lassen Sie die Karten-Downloads fertig werden oder brechen Sie sie ab, schließen Sie dann MeshTrax und öffnen Sie es erneut.';
 
   @override
   String get offlineMaps_moveReopen =>
-      'Close MeshTrax and open it again to store maps on this phone.';
+      'Schließen Sie MeshTrax und öffnen Sie es erneut, um Karten auf diesem Handy zu speichern.';
 
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
-    return 'Not enough room to move the maps: $needed needed, $free free.';
+    return 'Nicht genug Platz zum Verschieben der Karten: $needed nötig, $free frei.';
   }
 
   @override
   String offlineMaps_moveFailed(String error) {
-    return 'Moving the maps stopped: $error';
+    return 'Verschieben der Karten abgebrochen: $error';
   }
 
   @override
   String get offlineMaps_cardOut =>
-      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+      'Die SD-Karte mit Ihren Karten ist nicht im Handy. Setzen Sie sie wieder ein und öffnen Sie MeshTrax erneut, oder speichern Sie Karten auf diesem Handy.';
 
   @override
   String get offlineMaps_cardTakenOut =>
-      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+      'Die SD-Karte mit Ihren Karten wurde entfernt. Setzen Sie sie wieder ein, schließen Sie dann MeshTrax und öffnen Sie es erneut.';
 
   @override
   String get offlineMaps_cardBack =>
-      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+      'Die SD-Karte ist wieder da. Schließen Sie MeshTrax und öffnen Sie es erneut, um ihre Karten zu nutzen.';
 
   @override
   String get offlineMaps_downloadsWaitCard =>
-      'Downloads wait: the SD card with your maps is out.';
+      'Downloads warten: Die SD-Karte mit Ihren Karten ist nicht eingesetzt.';
 
   @override
   String offlineMaps_updates(int count) {
@@ -7667,7 +7674,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
-  String get chats_muted => 'Muted';
+  String get chats_muted => 'Stummgeschaltet';
 
   @override
   String get contact_teleBlockedTitle => 'Von Ihrem Funkgerät gesperrt';
@@ -8509,7 +8516,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get map_copyPosition => 'Position kopieren';
 
   @override
-  String get sheet_copyKey => 'Copy key';
+  String get sheet_copyKey => 'Schlüssel kopieren';
 
   @override
   String get poiKind_park => 'Park';
@@ -8766,7 +8773,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get los_reach => 'Radio reach';
+  String get los_reach => 'Funkreichweite';
 
   @override
   String get los_clear => 'Frei';
@@ -9209,7 +9216,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String nearbyRegions_old(String line, String ago) {
-    return '$line · $ago ago';
+    return '$line · vor $ago';
   }
 
   @override

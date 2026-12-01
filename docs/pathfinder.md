@@ -22,37 +22,40 @@ It's careful about what it believes. A repeater code it has never heard before o
 
 ## What happens when you send
 
-1. Pathfinder tries its best route.
-2. If no receipt comes, it tries that same route once more, when it is a route Pathfinder rates as likely to work (50% or better). A missing receipt on such a route usually means two radios sent at the same moment, not that the route is broken. A route it rates lower gets one try, and the next route follows.
-3. With five tries (Max Message Retries), another route follows: another way to the same repeater.
-4. It floods only as a last resort: the last two tries, or only the last one when you have three tries and the best route was tried twice.
+For every try, Pathfinder picks the way by a short list of rules. The first one that fits decides:
 
-One exception to step 2: if their latest message was first heard by a different repeater than the one Pathfinder ranks first, a route ending at that repeater goes second, and the best route gets its second try after it. And a route that is likely to work and ends at a repeater not tried yet is worth more than a repeat: it goes before another way to a repeater already tried, and, once a route to a different repeater has been tried, before the best route's second try.
+1. **Direct.** If you heard them with no repeater in between in the last 30 minutes (any message of theirs, or one of their adverts), the message goes straight to them. A direct try that gets no receipt ends this until you hear them directly again.
+2. **Their own way.** If something of theirs reached you in the last 10 minutes, or a flood of yours reached them, the message goes back the way that came, turned round. Of a flood's copies, the one your radio heard best. It keeps the lead until a send on it fails.
+3. **Pathfinder's map.** Otherwise it takes its best route on the map: one that starts at a repeater your radio hears now, and ends at a repeater that hears them.
+4. **Flood**, only when none of these gives a way.
 
-**Listening for your own message.** Your radio hears the first repeater pass your DM on, and MeshTrax recognises the message as yours. Then it knows the message left your side, whatever happens further along, and that repeater isn't blamed if no receipt comes. If MeshTrax doesn't hear it within a few seconds, the message most likely never reached the repeater, so your radio sends the very same packet once more. A repeater that did pass the first one on ignores the copy, so nothing travels across the mesh twice, and the other person never gets it twice. If the repeater stays silent the second time too, that try ends at once and the next begins after the usual short pause. The second copy waits for quiet air like any send, and the try's clock waits with it. MeshTrax only listens for a repeater your radio has heard in the last 10 minutes.
+One exception comes before rule 2, for a contact whose own radio answers (not MeshTrax, or a room): if the way back their radio has stored ends at a repeater you haven't heard for 10 minutes while others are heard, the message floods, so their radio learns the new way back.
 
-Which repeater hears them? The ones that were first to pass on their own messages, ranked by how often they did and how often a message through them was delivered. Their latest messages can overrule that record: a repeater that only passed their message on from another repeater, or missed their last two messages, is tried after the others until it hears them first again. Nothing is forgotten when that happens. And when a send through the top repeater fails while their latest message came in through another repeater, that other repeater goes first, until a send through it fails too.
+**Where a route starts.** A route starts at a repeater your radio has heard in the last 2 minutes, one that has proved it hears you first. A repeater that proved it hears you (a delivered message, passing your message on, a trace or an answer to a Discover call) stays a good start for 10 minutes after it was last heard. Only when no repeater is heard right now does a route start at any repeater that has ever proved it hears you.
 
-Every delivery and every failure teaches it more. A failure counts against that link for a while, then fades: a day later it counts half as much, and after a few days hardly at all. So one bad moment doesn't block a good link for good.
+**Where a route ends.** At a repeater a message of yours was delivered through, or one their phone says it hears, first; then one heard carrying their messages, the newest first. A repeater seen only passing their latest message on from another repeater comes after those, and one that failed a send comes last. Each try ends at another of their repeaters, or goes another way to one already tried.
 
-**One missing receipt never drops a route.** A failed try is counted against the part that failed:
+**How many tries.** The number of tries is the Max Message Retries setting. The best route goes first, then the best route again when Pathfinder rates it likely to work, then the next route, and the last tries are floods: two, or one when you have three tries or fewer.
 
-- *Your repeater* is set aside only when it twice in a row wasn't heard passing your message on. One such miss only makes MeshTrax ask which repeaters hear you (a Discover call). It comes back the moment it is heard passing something of yours on, or answers a Discover call.
-- *Their repeater* is set aside only when, twice in a row, a message missed through it and then got through another way. If the message got through by that same repeater in the end, nothing is held against it.
-- When MeshTrax can't listen for your repeater (it hasn't heard it lately), two failed tries in a row set it aside, as before.
+**Listening for your own message.** Your radio hears the first repeater pass your DM on, and MeshTrax recognises the message as yours. If it doesn't hear that within a few seconds, your radio sends the very same packet once more; a repeater that did pass the first one on ignores the copy, so nothing travels twice. If the repeater stays silent the second time too, nobody heard your message, so the try **doesn't count**: it's given back and the message waits.
 
-**When nobody answers on any route.** Someone who has moved and hasn't sent anything since still has the old way back to you stored in their radio. Their radio takes your routed message, but its receipt goes down that old way and never reaches you, so every route looks dead and only a flood gets an answer. After three routed tries in a row to one person got no receipt (tries that never left your own repeater don't count), MeshTrax tries only its best route to them before it floods. The first routed try that gets a receipt brings the full list of routes back, and after an hour without such a try it starts afresh.
+**Waiting.** A waiting message goes again as soon as a repeater is heard hearing you: one passing on something of yours, an echo of your own message, or an answer to a Discover call. While it waits, your radio asks who hears it, at most once a minute. A message that waits longer than the "Wait for a repeater" setting (1 hour unless you change it) shows Failed, so your later messages to the same person can go. A receipt that arrives up to 5 minutes after Failed still marks it delivered.
 
-When it isn't sure which repeaters can hear you where you are, Pathfinder sends one short **Discover** call, at most once every 10 minutes. It does this:
+**When nobody echoes a flood.** If no repeater passes your flood on but one was heard in the last minute, the same packet goes again at once, up to twice: two radios most likely sent at the same moment. Otherwise it waits like a try nobody heard. With no repeater heard for 10 minutes it doesn't wait: it uses its tries.
 
-- before your first DM from a place where it has no record of who hears you (your radio needs GPS for it to know the place). The DM waits about five seconds for the answers and then goes by the repeater that heard you best, where it would otherwise have flooded;
-- after a send has failed and it has a doubt about your side, such as a repeater that wasn't heard passing your message on.
+**When nobody answers on any route.** After three routed tries in a row to one person got no receipt, the next messages try only the best route before the flood, for an hour or until a routed try gets a receipt.
 
-**When no repeater hears you.** After a flood, MeshTrax listens for a repeater passing your message on. If none does, but your radio heard a repeater within the last minute, the same packet goes out again straight away, up to twice, and nothing is shown: two radios most likely sent at once. If still none does, or the last repeater was heard longer ago but within the last 10 minutes, the message waits, showing only its wait icon, and goes again when a repeater is next heard, up to three times. If no repeater is heard for 10 minutes while it waits, it shows Failed, so your later messages to the same person can go. With no repeater heard in the last 10 minutes it doesn't wait at all: it uses its remaining tries and shows Failed if no receipt comes. A receipt that arrives up to 5 minutes after Failed still marks it delivered. This works the same with Pathfinder on or off.
+**A Discover call before the first try.** If no repeater that could start a route has proved recently that it hears you, Pathfinder sends one short **Discover** call first and the message waits about five seconds for the answers. It does this at most once every 10 minutes on its own.
+
+**To a contact on MeshTrax.** Two phones that both run MeshTrax send each other MeshTrax's own DMs, which reach farther and carry more. If no try got a MeshTrax receipt, the last try goes as a standard DM, which their radio keeps.
 
 ## Delivery receipts
 
 When your DM arrives, the other radio sends back a short receipt, the **ACK**, and MeshTrax marks your message delivered. The way home for that receipt is chosen by the *receiving* radio, not by you. If your message came in on a route, the radio answers along the route it has stored for you, or floods the receipt if it has none. It does this a fifth of a second after the message arrives, before any app on that side has seen it. A message that arrived by flood is answered by flood, whatever is stored.
+
+**A MeshTrax DM is answered by the phone.** When a DM from another MeshTrax phone reaches you, MeshTrax itself sends the receipt, not your radio: at once and the way the message came, turned round, when it came on a route; after 2 seconds and the way of the copy heard best, when it came as a flood. If the same message arrives as a flood again, your receipt didn't get through, so the next one floods. With a route you picked yourself, or Pathfinder off, the receipt goes on your radio's stored route.
+
+The rest of this section is about standard DMs, which the radio answers itself.
 
 So a stale stored route loses receipts: your message got there, but you never learn that, and you resend for nothing. Nothing you do on your side can steer the receipt. What Pathfinder can do is make sure *your* radio answers well, for the people who write to you.
 
@@ -76,7 +79,7 @@ One thing this doesn't change: Pathfinder never uses the stored route for its ow
 
 ## Give it time
 
-A new map knows nothing, so at first your messages flood until Pathfinder learns a route. After some hours of listening in one place it starts to offer routes. Expect little on the first day, and again whenever you move somewhere new.
+A new map knows nothing, so at first your messages go direct to the people you hear directly and flood to the rest until Pathfinder learns a route. After some hours of listening in one place it starts to offer routes. Expect little on the first day, and again whenever you move somewhere new.
 
 ## More than one mesh
 

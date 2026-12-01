@@ -200,48 +200,48 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String photo_askingObservers(int sent, int total) {
-    return 'Packet $sent of $total: asking observers';
+    return 'Paket $sent av $total: frågar observatörer';
   }
 
   @override
   String photo_waitTitle(int minutes) {
-    return 'Next photo through repeaters in $minutes min';
+    return 'Nästa foto via repeatrar om $minutes min';
   }
 
   @override
   String photo_waitBody(int packets, int gap) {
-    return 'On MeshCore frequencies, photos share the air with everyone: after a photo of $packets packets through repeaters, the next waits $gap minutes. A zero hop photo reaches only the radios near you, and can go now.';
+    return 'På MeshCore-frekvenser delar foton etern med alla: efter ett foto på $packets paket via repeatrar väntar nästa $gap minuter. Ett foto med nollhopp når bara radioapparaterna nära dig och kan skickas nu.';
   }
 
   @override
   String get photo_zeroHopWaiting =>
-      'Photos through repeaters wait after your last one';
+      'Foton via repeatrar väntar efter ditt senaste';
 
   @override
   String photo_getPhotosHint(String size) {
-    return 'To see it, this phone needs the photo model: $size.';
+    return 'För att se det behöver den här telefonen fotomodellen: $size.';
   }
 
   @override
-  String get photo_photosOffHint => 'Photos are off on this phone.';
+  String get photo_photosOffHint => 'Foton är avstängda på den här telefonen.';
 
   @override
-  String get photo_getPhotos => 'Turn on photos';
+  String get photo_getPhotos => 'Slå på foton';
 
   @override
-  String get photo_getPhotosTitle => 'Turn on photos?';
+  String get photo_getPhotosTitle => 'Slå på foton?';
 
   @override
   String photo_getPhotosBody(String size) {
-    return 'MeshTrax downloads the photo model, $size, so it can show the photos you receive. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Photos.';
+    return 'MeshTrax laddar ner fotomodellen, $size, så att den kan visa fotona du tar emot. Håll MeshTrax öppet tills det är klart; nedladdningen visas också i Appinställningar, Meddelanden, Foton.';
   }
 
   @override
-  String get photo_getPhotosWifi => 'It waits for Wi‑Fi.';
+  String get photo_getPhotosWifi => 'Nedladdningen väntar på wifi.';
 
   @override
   String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Photo $id from $name: $got of $total packets so far';
+    return '📷 Foto $id från $name: hittills $got av $total paket';
   }
 
   @override
@@ -252,34 +252,34 @@ class AppLocalizationsSv extends AppLocalizations {
     int total,
     int lost,
   ) {
-    return '📷 Photo $id from $name: $got of $total packets, $lost lost';
+    return '📷 Foto $id från $name: $got av $total paket, $lost borta';
   }
 
   @override
-  String get photo_askForRest => 'Ask for the rest';
+  String get photo_askForRest => 'Be om resten';
 
   @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Asked for $count packets',
-      one: 'Asked for 1 packet',
+      other: 'Bad om $count paket',
+      one: 'Bad om 1 paket',
     );
     return '$_temp0';
   }
 
   @override
-  String get photo_asking => 'Asking…';
+  String get photo_asking => 'Frågar…';
 
   @override
-  String get photo_othersAsked => 'Someone asked; waiting';
+  String get photo_othersAsked => 'Någon har frågat; väntar';
 
   @override
-  String get photo_askFailed => 'Couldn\'t ask for the rest';
+  String get photo_askFailed => 'Kunde inte be om resten';
 
   @override
-  String get photo_waitingToSend => 'Waiting to send';
+  String get photo_waitingToSend => 'Väntar på att skickas';
 
   @override
   String photo_passedOnSome(int heard, int total) {
@@ -1392,12 +1392,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String trax_updateToSee(String name) {
-    return 'Update MeshTrax to see $name';
+    return 'Uppdatera MeshTrax för att se $name';
   }
 
   @override
   String get trax_updateToSeeSomeone =>
-      'Update MeshTrax to see someone on this trip';
+      'Uppdatera MeshTrax för att se någon på den här turen';
 
   @override
   String get trax_mayBeOld => 'kan vara gammal';
@@ -1652,7 +1652,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settings_about => 'Om';
 
   @override
-  String get remoteBench_pill => 'Remote bench';
+  String get remoteBench_pill => 'Fjärrtestbänk';
 
   @override
   String settings_aboutVersion(String version) {
@@ -1879,11 +1879,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sändförsök innan ett direktmeddelande eller ett inlägg i ett rum markeras som misslyckat. Kända rutter får de första försöken; resten skickas som översvämning.';
 
   @override
-  String get appSettings_messageWaitLimit => 'Wait for a repeater';
+  String get appSettings_messageWaitLimit => 'Vänta på en repeater';
 
   @override
   String get appSettings_messageWaitLimitSubtitle =>
-      'How long a direct message waits for a repeater that hears your radio before it fails.';
+      'Hur länge ett direktmeddelande väntar på en repeater som hör din radio innan det misslyckas.';
 
   @override
   String appSettings_waitMinutes(int count) {
@@ -3076,7 +3076,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get map_guessedLocation => 'Gissad plats';
 
   @override
-  String get map_whichOne => 'Which one?';
+  String get map_whichOne => 'Vilken?';
 
   @override
   String get map_lastSeenTime => 'Senaste Visats Tid';
@@ -4197,24 +4197,26 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String chat_meshTraxBytesLeft(int count) {
-    return '$count left';
+    return '$count kvar';
   }
 
   @override
   String get chat_meshTraxTooLong =>
-      'Too long for MeshTrax: goes as a standard message';
+      'För långt för MeshTrax: skickas som standardmeddelande';
 
   @override
   String get chat_standardMode => 'Standard';
 
   @override
-  String get chat_switchToStandard => 'Send standard messages to this contact';
+  String get chat_switchToStandard =>
+      'Skicka standardmeddelanden till den här kontakten';
 
   @override
-  String get chat_switchToMeshTrax => 'Send MeshTrax messages to this contact';
+  String get chat_switchToMeshTrax =>
+      'Skicka MeshTrax-meddelanden till den här kontakten';
 
   @override
-  String get chat_sentStandard => 'Standard message';
+  String get chat_sentStandard => 'Standardmeddelande';
 
   @override
   String channelPath_pickedUpOnItsWay(String hops) {
@@ -4504,187 +4506,187 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pathTrace_clearTooltip => 'Rensa väg';
 
   @override
-  String get pathTrace_tapDestination => 'Tap the repeater you want to reach.';
+  String get pathTrace_tapDestination => 'Tryck på repeatern du vill nå.';
 
   @override
   String get pathTrace_pathfinderPicked =>
-      'Pathfinder picked the way. Tap Trace to test it.';
+      'Pathfinder har valt vägen. Tryck på Spåra för att testa den.';
 
   @override
-  String get pathTrace_pickWay => 'Tap or type the repeaters in order.';
+  String get pathTrace_pickWay => 'Tryck på eller skriv repeatrarna i ordning.';
 
   @override
   String get pathTrace_pickNext =>
-      'Tap or type the next repeater, or tap Trace.';
+      'Tryck på eller skriv nästa repeater, eller tryck på Spåra.';
 
   @override
   String pathTrace_noWayToPick(String name) {
-    return 'Pathfinder knows no way to $name yet. Tap or type the repeaters in order.';
+    return 'Pathfinder känner inte till någon väg till $name än. Tryck på eller skriv repeatrarna i ordning.';
   }
 
   @override
-  String get pathTrace_to => 'To';
+  String get pathTrace_to => 'Till';
 
   @override
-  String get pathTrace_out => 'Out';
+  String get pathTrace_out => 'Dit';
 
   @override
-  String get pathTrace_back => 'Back';
+  String get pathTrace_back => 'Tillbaka';
 
   @override
   String get pathTrace_backIsGuess =>
-      'The same way back: no way back is known yet.';
+      'Samma väg tillbaka: ingen väg tillbaka är känd än.';
 
   @override
-  String get pathTrace_trace => 'Trace';
+  String get pathTrace_trace => 'Spåra';
 
   @override
-  String get pathTrace_chooseMyself => 'Choose the way myself';
+  String get pathTrace_chooseMyself => 'Välj vägen själv';
 
   @override
-  String get pathTrace_letPathfinder => 'Let Pathfinder choose';
+  String get pathTrace_letPathfinder => 'Låt Pathfinder välja';
 
   @override
   String pathTrace_noWayShort(String name) {
-    return 'Pathfinder knows no way to $name yet.';
+    return 'Pathfinder känner inte till någon väg till $name än.';
   }
 
   @override
   String customPath_to(String name) {
-    return 'To $name';
+    return 'Till $name';
   }
 
   @override
   String customPath_full(int n) {
-    return 'A path holds at most $n repeaters.';
+    return 'En sökväg rymmer högst $n repeatrar.';
   }
 
   @override
-  String get repeaterBox_label => 'Add by code or name';
+  String get repeaterBox_label => 'Lägg till med kod eller namn';
 
   @override
   String repeaterBox_codeLength(int chars) {
-    return 'Each code is $chars characters.';
+    return 'Varje kod är $chars tecken.';
   }
 
   @override
-  String get repeaterBox_noSuchName => 'No repeater has that name.';
+  String get repeaterBox_noSuchName => 'Ingen repeater har det namnet.';
 
   @override
   String repeaterBox_codeUnknown(String code) {
-    return 'No contact has $code. + adds it all the same.';
+    return 'Ingen kontakt har $code. + lägger till den ändå.';
   }
 
   @override
-  String get pathTrace_backSameWay => 'Come back the same way';
+  String get pathTrace_backSameWay => 'Tillbaka samma väg';
 
   @override
-  String get pathTrace_levelStrong => 'Strong';
+  String get pathTrace_levelStrong => 'Stark';
 
   @override
-  String get pathTrace_levelGood => 'Good';
+  String get pathTrace_levelGood => 'Bra';
 
   @override
-  String get pathTrace_levelFair => 'Fair';
+  String get pathTrace_levelFair => 'Hyfsad';
 
   @override
-  String get pathTrace_levelWeak => 'Weak';
+  String get pathTrace_levelWeak => 'Svag';
 
   @override
-  String get pathTrace_levelVeryWeak => 'Poor';
+  String get pathTrace_levelVeryWeak => 'Dålig';
 
   @override
-  String get pathTrace_waiting => 'Sent. Waiting for it to come back.';
+  String get pathTrace_waiting => 'Skickad. Väntar på att den kommer tillbaka.';
 
   @override
-  String get pathTrace_notSent => 'Not sent';
+  String get pathTrace_notSent => 'Inte skickad';
 
   @override
-  String get pathTrace_showOnMap => 'Show on map';
+  String get pathTrace_showOnMap => 'Visa på kartan';
 
   @override
-  String get repeaterPing_pinging => 'Pinging…';
+  String get repeaterPing_pinging => 'Pingar…';
 
   @override
-  String get repeaterPing_again => 'Ping again';
+  String get repeaterPing_again => 'Pinga igen';
 
   @override
   String pathTrace_notSentWidth(int width) {
-    return 'A trace needs 1-byte or 2-byte repeater codes. This way is written in $width-byte codes.';
+    return 'En spårning kräver repeaterkoder på 1 eller 2 byte. Den här vägen är skriven med koder på $width byte.';
   }
 
   @override
-  String get pathTrace_notSentRefused => 'The radio did not take the trace.';
+  String get pathTrace_notSentRefused => 'Radion tog inte emot spårningen.';
 
   @override
-  String get pathTrace_notSentOffline => 'Not connected to the radio.';
+  String get pathTrace_notSentOffline => 'Inte ansluten till radion.';
 
   @override
-  String get pathTrace_tracing => 'Tracing…';
+  String get pathTrace_tracing => 'Spårar…';
 
   @override
   String pathTrace_tryOf(int n, int total) {
-    return 'Try $n of $total';
+    return 'Försök $n av $total';
   }
 
   @override
-  String get pathTrace_tryingAgain => 'Trying again';
+  String get pathTrace_tryingAgain => 'Försöker igen';
 
   @override
   String get pathTrace_noAnswerSoFar =>
-      'No answer yet. A trace is sent once at each repeater, so one busy moment loses it.';
+      'Inget svar än. Varje repeater skickar en spårning bara en gång, så ett enda upptaget ögonblick kan göra att den försvinner.';
 
   @override
-  String get pathTrace_reached => 'Reached';
+  String get pathTrace_reached => 'Nådd';
 
   @override
-  String get pathTrace_noAnswer => 'No answer';
+  String get pathTrace_noAnswer => 'Inget svar';
 
   @override
   String pathTrace_tookFirstTry(String seconds) {
-    return '$seconds s · first try';
+    return '$seconds s · första försöket';
   }
 
   @override
   String pathTrace_tookTry(String seconds, int n) {
-    return '$seconds s · try $n';
+    return '$seconds s · försök $n';
   }
 
   @override
   String get pathTrace_cameLate =>
-      'It came back after the tries were given up.';
+      'Den kom tillbaka efter att försöken hade avbrutits.';
 
   @override
   String pathTrace_triesCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n tries',
-      one: '1 try',
+      other: '$n försök',
+      one: '1 försök',
     );
     return '$_temp0';
   }
 
   @override
-  String get pathTrace_thereAndBack => 'There and back.';
+  String get pathTrace_thereAndBack => 'Dit och tillbaka.';
 
   @override
   String pathTrace_weakestLink(String from, String to) {
-    return 'The weakest link is $from to $to.';
+    return 'Den svagaste länken: $from – $to.';
   }
 
   @override
-  String get pathTrace_didNotComeBack => 'The trace did not come back.';
+  String get pathTrace_didNotComeBack => 'Spårningen kom inte tillbaka.';
 
   @override
   String get pathTrace_didNotComeBackEither =>
-      'The trace did not come back, by Pathfinder’s next best way either.';
+      'Spårningen kom inte tillbaka, inte heller via Pathfinders näst bästa väg.';
 
   @override
-  String get pathTrace_again => 'Trace again';
+  String get pathTrace_again => 'Spåra igen';
 
   @override
-  String get pathTrace_changeWay => 'Change the way';
+  String get pathTrace_changeWay => 'Ändra vägen';
 
   @override
   String get contacts_pathTrace => 'Path Trace';
@@ -4693,7 +4695,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get contacts_ping => 'Ping';
 
   @override
-  String get contacts_showOnMap => 'Show on map';
+  String get contacts_showOnMap => 'Visa på kartan';
 
   @override
   String get contacts_repeaterPathTrace => 'Vägspårning till repeater';
@@ -4867,14 +4869,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get snrIndicator_nearByRepeaters => 'Närliggande uppreparstationer';
 
   @override
-  String get channelLoad_title => 'Channel load at this radio';
+  String get channelLoad_title => 'Kanalbelastning vid den här radion';
 
   @override
-  String get channelLoad_measuring => 'Measuring, about 2 minutes...';
+  String get channelLoad_measuring => 'Mäter, cirka 2 minuter...';
 
   @override
   String channelLoad_figure(int busy, int errors) {
-    return '$busy% busy · $errors% errors';
+    return '$busy% upptagen · $errors% fel';
   }
 
   @override
@@ -4883,78 +4885,78 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get nearbyHelp_tooltip => 'About this list';
+  String get nearbyHelp_tooltip => 'Om den här listan';
 
   @override
   String get nearbyHelp_intro =>
-      'The repeaters your radio hears directly, and which of them can hear you. Your messages enter the mesh through one of these.';
+      'Repeatrarna som din radio hör direkt, och vilka av dem som kan höra dig. Dina meddelanden kommer in i nätet via någon av dessa.';
 
   @override
   String get nearbyHelp_discoverHead => 'Discover';
 
   @override
   String get nearbyHelp_discover =>
-      'Asks every repeater in range to answer. The ones that answer can hear you right now. A repeater answers at most 4 times every 2 minutes.';
+      'Ber varje repeater inom räckvidd att svara. De som svarar kan höra dig just nu. En repeater svarar högst 4 gånger per 2 minuter.';
 
   @override
-  String get nearbyHelp_listHead => 'The list';
+  String get nearbyHelp_listHead => 'Listan';
 
   @override
   String get nearbyHelp_answered =>
-      'Answered the latest Discover: it hears you.';
+      'Svarade på den senaste Discover: den hör dig.';
 
   @override
   String get nearbyHelp_answeredBefore =>
-      'Answered an earlier Discover, not the latest.';
+      'Svarade på en tidigare Discover, inte den senaste.';
 
   @override
   String get nearbyHelp_heardOnly =>
-      'Heard only: your radio hears it, but it has not answered.';
+      'Bara hörd: din radio hör den, men den har inte svarat.';
 
   @override
   String get nearbyHelp_shared =>
-      'Heard by a short code several contacts share. The name in italics is the nearest of them. Tap the row to see them all.';
+      'Hörd via en kort kod som flera kontakter delar. Namnet i kursiv stil tillhör den närmaste. Tryck på raden för att se alla.';
 
   @override
-  String get nearbyHelp_location => 'Its location is known.';
+  String get nearbyHelp_location => 'Dess plats är känd.';
 
   @override
   String get nearbyHelp_regions =>
-      'The regions it carries, asked after a Discover you start.';
+      'Regionerna den skickar vidare, efterfrågade efter en Discover som du startar.';
 
   @override
   String get nearbyHelp_up =>
-      'Up: how well it heard you. SNR in dB, higher is better.';
+      'Upp: hur väl den hörde dig. SNR i dB, högre är bättre.';
 
   @override
   String get nearbyHelp_down =>
-      'Down: how well you hear it. SNR in dB, higher is better.';
+      'Ner: hur väl du hör den. SNR i dB, högre är bättre.';
 
   @override
-  String get nearbyHelp_tap => 'Tap a repeater to log in to it.';
+  String get nearbyHelp_tap => 'Tryck på en repeater för att logga in på den.';
 
   @override
-  String get channelLoad_helpTitle => 'Channel load';
+  String get channelLoad_helpTitle => 'Kanalbelastning';
 
   @override
   String get channelLoad_helpBusy =>
-      'Busy is how much of the time this radio hears the channel in use.';
+      'Upptagen är hur stor del av tiden den här radion hör att kanalen används.';
 
   @override
   String get channelLoad_helpTick =>
-      'The bar shows the last 5 minutes. The tick across it shows the last hour.';
+      'Stapeln visar de senaste 5 minuterna. Strecket tvärs över den visar den senaste timmen.';
 
   @override
   String get channelLoad_helpLimit =>
-      'Radios on a mesh do not take turns, so packets start to collide long before the channel is full. Over 25% the mesh slows down. Over 40% many messages are lost.';
+      'Radioapparater i ett mesh turas inte om, så paket börjar krocka långt innan kanalen är full. Över 25% blir nätet långsammare. Över 40% går många meddelanden förlorade.';
 
   @override
   String get channelLoad_helpErrors =>
-      'Errors are packets this radio heard but could not read, mostly from collisions or weak signals.';
+      'Fel är paket som den här radion hörde men inte kunde läsa, oftast på grund av krockar eller svaga signaler.';
 
   @override
   String get channelLoad_helpHere =>
-      'All of this is the view from your companion radio, where it is now. Location matters: move it and the list and the load change. A repeater on a hill hears more of the mesh and may be much busier.';
+      'Allt detta är vad din egen radio ser, där den är nu. Platsen spelar roll: flytta den så ändras listan och belastningen. En repeater på en kulle hör mer av nätet och kan vara mycket mer belastad.';
 
   @override
   String get snrIndicator_lastSeen => 'Senast sedd';
@@ -5965,73 +5967,73 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String offlineMaps_storageUsedCard(String size) {
-    return '$size of offline maps on the SD card';
+    return '$size offlinekartor på SD-kortet';
   }
 
   @override
-  String get offlineMaps_storeOn => 'Store maps on';
+  String get offlineMaps_storeOn => 'Spara kartor på';
 
   @override
-  String get offlineMaps_storeOnCard => 'SD card';
+  String get offlineMaps_storeOnCard => 'SD-kort';
 
   @override
-  String get offlineMaps_storeOnPhone => 'This phone';
+  String get offlineMaps_storeOnPhone => 'Den här telefonen';
 
   @override
   String offlineMaps_spaceFree(String size) {
-    return '$size free';
+    return '$size ledigt';
   }
 
   @override
-  String get offlineMaps_cardNotIn => 'Not in the phone';
+  String get offlineMaps_cardNotIn => 'Inte i telefonen';
 
   @override
   String offlineMaps_moveToCardProgress(String done, String total) {
-    return 'Moving maps to the SD card: $done of $total';
+    return 'Flyttar kartor till SD-kortet: $done av $total';
   }
 
   @override
   String offlineMaps_moveToPhoneProgress(String done, String total) {
-    return 'Moving maps to this phone: $done of $total';
+    return 'Flyttar kartor till den här telefonen: $done av $total';
   }
 
   @override
   String get offlineMaps_moveCopied =>
-      'The maps are copied. Close MeshTrax and open it again to finish moving them.';
+      'Kartorna är kopierade. Stäng MeshTrax och öppna det igen för att slutföra flytten.';
 
   @override
   String get offlineMaps_moveWaiting =>
-      'The maps are copied. To finish moving them, let the map downloads finish or cancel them, then close MeshTrax and open it again.';
+      'Kartorna är kopierade. För att slutföra flytten: låt kartnedladdningarna bli klara eller avbryt dem, stäng sedan MeshTrax och öppna det igen.';
 
   @override
   String get offlineMaps_moveReopen =>
-      'Close MeshTrax and open it again to store maps on this phone.';
+      'Stäng MeshTrax och öppna det igen för att spara kartor på den här telefonen.';
 
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
-    return 'Not enough room to move the maps: $needed needed, $free free.';
+    return 'Inte tillräckligt med utrymme för att flytta kartorna: $needed behövs, $free ledigt.';
   }
 
   @override
   String offlineMaps_moveFailed(String error) {
-    return 'Moving the maps stopped: $error';
+    return 'Flytten av kartorna stoppades: $error';
   }
 
   @override
   String get offlineMaps_cardOut =>
-      'The SD card with your maps is not in the phone. Put it back and open MeshTrax again, or store maps on this phone.';
+      'SD-kortet med dina kartor sitter inte i telefonen. Sätt tillbaka det och öppna MeshTrax igen, eller spara kartor på den här telefonen.';
 
   @override
   String get offlineMaps_cardTakenOut =>
-      'The SD card with your maps was taken out. Put it back, then close MeshTrax and open it again.';
+      'SD-kortet med dina kartor togs ut. Sätt tillbaka det, stäng sedan MeshTrax och öppna det igen.';
 
   @override
   String get offlineMaps_cardBack =>
-      'The SD card is back. Close MeshTrax and open it again to use its maps.';
+      'SD-kortet är tillbaka. Stäng MeshTrax och öppna det igen för att använda kartorna på det.';
 
   @override
   String get offlineMaps_downloadsWaitCard =>
-      'Downloads wait: the SD card with your maps is out.';
+      'Nedladdningar väntar: SD-kortet med dina kartor är uttaget.';
 
   @override
   String offlineMaps_updates(int count) {
@@ -7594,7 +7596,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
-  String get chats_muted => 'Muted';
+  String get chats_muted => 'Tystad';
 
   @override
   String get contact_teleBlockedTitle => 'Blockerat av din radio';
@@ -8433,7 +8435,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get map_copyPosition => 'Kopiera position';
 
   @override
-  String get sheet_copyKey => 'Copy key';
+  String get sheet_copyKey => 'Kopiera nyckel';
 
   @override
   String get poiKind_park => 'Park';
@@ -8683,7 +8685,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get los_reach => 'Radio reach';
+  String get los_reach => 'Radioräckvidd';
 
   @override
   String get los_clear => 'Fritt';
@@ -9121,7 +9123,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String nearbyRegions_old(String line, String ago) {
-    return '$line · $ago ago';
+    return '$line · för $ago sedan';
   }
 
   @override
