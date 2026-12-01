@@ -107,16 +107,20 @@ void main() {
     ], reason: 'and the best one is not tried twice');
   });
 
-  test('a doorstep that only passed their packet on keeps the first try, '
-      'record kept; the repeater that heard them is next', () async {
+  // Field, 2026-11-21: a contact 35 km from home was sent to through the
+  // home repeater on every try, while it stood fourth in the path of both
+  // of their DMs. A repeater forwards the first copy it hears, so it did
+  // not hear them.
+  test('a doorstep that only passed their packet on comes after the '
+      'repeater that heard them, record kept', () async {
     await open();
     atHome();
     final before = weightOf('AA77');
 
     // 35 km away: F4D5 heard them; AA77 passed it on fourth.
     heard([...f4d5, ...r036e, ...r4000, ...aa77, ...a277]);
-    expect(ladder(), [aa77, f4d5],
-        reason: 'the record, then the repeater that heard them');
+    expect(ladder(), [f4d5, aa77],
+        reason: 'the repeater that heard them, then the record');
     expect(weightOf('AA77'), closeTo(before * 0.5, 0.01),
         reason: 'halved as any sighting does, not erased');
 

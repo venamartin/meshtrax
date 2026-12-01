@@ -993,8 +993,11 @@ class PathGraph {
     // heard them, and that is all. It is not one of "the doorsteps that
     // heard their latest packet", which are a flood's and are set aside
     // by the next flood only.
-    if (confirmed && !addressed) {
-      _noteOwnPacket(pk, hops, copy: copy, messageId: messageId);
+    if (confirmed && addressed) {
+      _ownPackets[pk]?.relayed.remove(hash);
+    } else if (confirmed) {
+      _noteOwnPacket(pk, hops,
+          copy: copy, messageId: messageId, byName: byName);
     }
     if (!copy && !addressed) {
       _evidence.supersedeContact(pk,
@@ -1007,10 +1010,11 @@ class PathGraph {
     if (confirmed && !byName) _evidence.recordRelayedSighting(pk, arrival);
   }
 
-  /// A packet surely [pk]'s: its first hop heard them. Another [copy] of
+  /// A packet surely [pk]'s: its first hop heard them, and a repeater of
+  /// theirs further along its path only passed it on. Another [copy] of
   /// the packet before adds its first hop to the ones that heard it.
   void _noteOwnPacket(String pk, List<String> hops,
-      {required bool copy, String? messageId}) {
+      {required bool copy, String? messageId, bool byName = false}) {
     final own = _ownPackets.putIfAbsent(pk, _OwnPackets.new);
     if (!copy) {
       own.packet = messageId;
@@ -1021,32 +1025,53 @@ class PathGraph {
       own.heard.clear();
     }
     // A late copy of an earlier packet says nothing of who heard the
-    // latest one.
-    if (!copy || own.packet == messageId) own.heard.add(hops.first);
+    // latest one, or of who only passed that one on.
+    final latest = !copy || own.packet == messageId;
+    if (latest) own.heard.add(hops.first);
+    own.relayed.remove(hops.first);
+    // By a name alone no repeater is set back for passing it on: a
+    // namesake's packet passes through their repeater too.
+    if (byName || !latest) return;
+    for (final hop in hops.skip(1)) {
+      if (!own.heard.contains(hop) &&
+          _evidence.entries.containsKey((pk, hop))) {
+        own.relayed.add(hop);
+      }
+    }
   }
 
   /// [rows], a contact's repeaters that may end a route, in the lists they
   /// are tried in; a later list is used only where the ones before it give
   /// no route. First the ones a send of mine was delivered through; then
   /// the ones only heard carrying their packets, the newest heard first,
-  /// one at a time; last the ones that have failed a send since their last
-  /// delivery, or missed one the next delivery has yet to settle
+  /// one at a time; then the ones seen only passing their newest packet on
+  /// (a repeater forwards the first copy it hears, so it did not hear
+  /// them; field 2026-11-21: a contact 35 km from home was sent to through
+  /// the home repeater on every try, while it stood fourth in the path of
+  /// both of their DMs); last the ones that have failed a send since their
+  /// last delivery, or missed one the next delivery has yet to settle
   /// ([_settleMissedEnds]).
   List<List<Candidate>> _endTiers(String contactPubkey, List<Candidate> rows) {
     final missed = _missedEnds[contactPubkey];
     final cutoff = _arrivalMillis - _missedEndMinutes * 60 * 1000;
     bool failed(Candidate c) =>
         c.failedSinceProof > 0 || (missed?[c.repeaterHash] ?? 0) > cutoff;
+    final relayed = _ownPackets[contactPubkey]?.relayed ?? const <String>{};
+    bool passedOn(Candidate c) => relayed.contains(c.repeaterHash);
     final heard = [
       for (final c in rows)
-        if (!c.proven && !failed(c)) c
+        if (!c.proven && !failed(c) && !passedOn(c)) c
     ]..sort((a, b) => b.lastSeen.compareTo(a.lastSeen));
     return [
       [
         for (final c in rows)
-          if (c.proven && !failed(c)) c
+          if (c.proven && !failed(c) && !passedOn(c)) c
       ],
       for (final c in heard) [c],
+      [
+        for (final c in rows)
+          if (passedOn(c) && !failed(c)) c
+      ],
       [
         for (final c in rows)
           if (failed(c)) c
@@ -2672,5 +2697,9 @@ class _OwnPackets {
 
   /// The doorsteps that heard it first, over all its copies.
   final Set<String> heard = {};
+
+  /// Doorsteps seen passing a packet of theirs on since they last heard
+  /// them first.
+  final Set<String> relayed = {};
 
 }
