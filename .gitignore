@@ -86,6 +86,8 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 *.jks
 key.properties
 keystore.properties
+# A machine's own script for starting its Android emulator
+/startemu.sh
 
 # Generated files
 *.g.dart
