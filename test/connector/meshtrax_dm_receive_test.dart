@@ -162,7 +162,9 @@ void main() {
   late Contact a;
 
   Future<void> connect({bool keyExport = true, int verCode = 14}) async {
-    c = _Connector(keyExport: keyExport)..meshTraxFloodAnswerWaitMs = 0;
+    c = _Connector(keyExport: keyExport)
+      ..meshTraxFloodAnswerWaitMs = 0
+      ..meshTraxPassOnWaitMs = 0;
     c.handleFrameForTest(_deviceInfo(verCode));
     c.handleFrameForTest(_selfInfo(bPub));
     // SELF_INFO loads the contact cache, which replaces the list a moment
@@ -546,6 +548,50 @@ void main() {
         ..._dm(route: _hex('AA77A277')),
       ])));
       expect(wayOf((await rawPackets(1)).single), 'A277AA77');
+    });
+
+    // Field 2026-12-01: answered 200 ms after the copy straight from the
+    // sender, the ACK landed on A277 passing the DM on and both were lost
+    // at the sender. Owner: wait for the pass-on.
+    Uint8List routedCopy(List<int> hopsAhead, {int tryNumber = 0}) =>
+        _rxLog(Uint8List.fromList([
+          (payloadTypeGRPDATA << 2) | 0x02,
+          0x40 | (hopsAhead.length ~/ 2),
+          ...hopsAhead,
+          ..._dm(route: _hex('A277'), tryNumber: tryNumber),
+        ]));
+
+    test('a routed DM heard before its repeater passed it on is answered '
+        'once the pass-on is heard', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.meshTraxPassOnWaitMs = 60000;
+      c.handleFrameForTest(routedCopy(_hex('A277')));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(c.rawPackets, isEmpty, reason: 'A277 has yet to pass it on');
+      c.handleFrameForTest(routedCopy(const []));
+      expect(await rawPackets(1), hasLength(1),
+          reason: 'the repeat is over: the ACK goes');
+    });
+
+    test('the pass-on never heard: answered after the wait, once', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.meshTraxPassOnWaitMs = 60;
+      c.handleFrameForTest(routedCopy(_hex('A277')));
+      expect(await rawPackets(1), hasLength(1));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(c.rawPackets, hasLength(1));
+    });
+
+    test('another copy with as many hops ahead is not the pass-on', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => const [];
+      c.meshTraxPassOnWaitMs = 60000;
+      c.handleFrameForTest(routedCopy(_hex('A277')));
+      c.handleFrameForTest(routedCopy(_hex('A277')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(c.rawPackets, isEmpty);
     });
 
     test('the next message starts from the best way again', () async {

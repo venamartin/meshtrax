@@ -90,7 +90,7 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 
 | DM came | The ACK goes |
 |---|---|
-| Routed | At once, by the way the DM came, turned round |
+| Routed | At once, by the way the DM came, turned round. Heard straight from the sender before its repeater passed it on: after that pass-on is heard, 2 seconds at most, so the ACK does not land on the repeat |
 | As a flood, first time | After 2 seconds, by the way of the copy heard best, turned round |
 | As a flood again (the same message) | By flood: the routed ACK before it did not arrive |
 | With a route the user pinned, or Pathfinder off | By the radio's stored route |
@@ -105,6 +105,7 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 | Their own word leads for | 10 minutes | `PathGraphConfig.liveRouteMinutes` |
 | Copies of one packet come within | 3 seconds | `PathGraph._copiesWithinMs` |
 | Wait before the ACK of a flooded DM | 2 seconds | `TimeoutHelper.floodAnswerWaitMs` |
+| Wait for the pass-on before the ACK of a routed DM heard before it | 2 seconds at most | `TimeoutHelper.passOnAnswerWaitMs` |
 | Asking who hears this radio, while a message waits | once a minute | `MessageRetryService.askPace` |
 | Wait limit | 1 hour (a setting) | `AppSettings.messageWaitLimitMinutes` |
 | Automatic Discover calls | one in 10 minutes | `PathGraphService.autoDiscoverEvery` |
