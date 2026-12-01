@@ -756,6 +756,12 @@ class _ChatsScreenState extends State<ChatsScreen>
         final drafts = context.select<UiViewStateService, Map<String, String>>(
           (s) => s.drafts,
         );
+        final mutedChannels = context.select<AppSettingsService, Set<String>>(
+          (s) => s.settings.mutedChannels,
+        );
+        final mutedContacts = context.select<AppSettingsService, Set<String>>(
+          (s) => s.settings.mutedContacts,
+        );
 
         // Add Active Contacts (exclude repeaters) — "latest" comes from the
         // watched SQL query, so ordering can never disagree with the DB.
@@ -1116,6 +1122,15 @@ class _ChatsScreenState extends State<ChatsScreen>
                                   ? Colors.purple
                                   : Colors.green;
                               final bgColor = iconColor.withValues(alpha: 0.2);
+                              final isMuted = switch (item) {
+                                _ChatListItem(channel: final c?) =>
+                                  mutedChannels.contains(c.idKey) ||
+                                      mutedChannels.contains(c.name) ||
+                                      mutedChannels.contains(c.displayName),
+                                _ChatListItem(contact: final c?) =>
+                                  mutedContacts.contains(c.publicKeyHex),
+                                _ => false,
+                              };
                               IconData iconData = Icons.person;
                               String? emojiIcon;
   
@@ -1253,9 +1268,26 @@ class _ChatsScreenState extends State<ChatsScreen>
                                           const SizedBox(width: 8),
                                           const SharesPositionIcon(),
                                         ],
+                                        if (isMuted) ...[
+                                          const SizedBox(width: 8),
+                                          Tooltip(
+                                            message: context.l10n.chats_muted,
+                                            triggerMode: TooltipTriggerMode.tap,
+                                            child: Icon(
+                                              Icons.notifications_off_outlined,
+                                              size: 16,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
                                         if (item.unreadCount > 0) ...[
                                           const SizedBox(width: 8),
-                                          UnreadBadge(count: item.unreadCount),
+                                          UnreadBadge(
+                                            count: item.unreadCount,
+                                            muted: isMuted,
+                                          ),
                                         ],
                                       ],
                                     ),

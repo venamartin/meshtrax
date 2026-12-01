@@ -7168,6 +7168,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chats_traxLabel => 'TRAX';
 
   @override
+  String get chats_muted => 'Muted';
+
+  @override
   String get contact_teleBlockedTitle => '已被您的电台阻止';
 
   @override
