@@ -8,10 +8,12 @@ import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/channel_message.dart';
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/trax.dart';
 import '../services/app_settings_service.dart';
+import '../services/chat_icon_photos.dart';
 import '../services/notification_service.dart';
 import '../services/region_service.dart';
 import '../services/trax_service.dart';
@@ -27,6 +29,8 @@ import '../helpers/snack_bar_builder.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/battery_sleep_dialog.dart';
+import '../widgets/chat_avatar.dart';
+import '../widgets/chat_icon_sheet.dart';
 import '../widgets/clear_chat_dialog.dart';
 import '../widgets/connection_status_banner.dart';
 import '../widgets/contact_name.dart';
@@ -94,7 +98,8 @@ class _ChatListItem {
     this.draft = '',
   });
 
-  /// How [AppSettings.pinnedChats] names this chat.
+  /// How [AppSettings.pinnedChats] and [AppSettings.chatIcons] name this
+  /// chat.
   String get pinKey => channel != null
       ? 'channel:${channel!.idKey}'
       : 'contact:${contact!.publicKeyHex}';
@@ -102,6 +107,12 @@ class _ChatListItem {
 
 /// Up to three pins, as in the most used messaging apps (Martin, 2026-12-02).
 const _maxPins = 3;
+
+Color _chatColor(_ChatListItem item) => item.channel != null
+    ? Colors.blue
+    : item.contact?.type == advTypeRoom
+    ? Colors.purple
+    : Colors.green;
 
 IconData _chatIcon(_ChatListItem item) => switch (item) {
   _ChatListItem(channel: final c?) =>
@@ -392,14 +403,47 @@ class _ChatsScreenState extends State<ChatsScreen>
     return Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
+  /// The chat's round icon at [size]: the one chosen on this phone, or its
+  /// own.
+  Widget _avatar(
+    _ChatListItem item, {
+    required bool isTrip,
+    required ChatIcon? chosen,
+    required double size,
+  }) {
+    final color = isTrip ? const Color(Trax.orange) : _chatColor(item);
+    final emoji = item.contact != null && item.contact!.type != advTypeRoom
+        ? firstEmoji(item.contact!.name)
+        : null;
+    return ChatAvatar(
+      size: size,
+      color: color,
+      chosen: chosen,
+      badge: _chatIcon(item),
+      badgeColor: _chatColor(item),
+      child: isTrip
+          ? TraxIcon(size: size * 0.55, color: color)
+          : emoji != null
+          ? Text(emoji, style: TextStyle(fontSize: size * 0.48))
+          : Icon(_chatIcon(item), color: color, size: size * 0.55),
+    );
+  }
+
   /// Who the long-press menu is for, as the row draws it.
   Widget _sheetHeader(BuildContext context, _ChatListItem item, bool isTrip) {
     final l10n = context.l10n;
     final channel = item.channel;
     final isRoom = item.contact?.type == advTypeRoom;
+    final chosen = context
+        .read<AppSettingsService>()
+        .settings
+        .chatIcons[item.pinKey];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: SheetHeader(
+        avatar: chosen == null
+            ? null
+            : _avatar(item, isTrip: isTrip, chosen: chosen, size: 40),
         color: isTrip
             ? const Color(Trax.orange)
             : channel != null
@@ -451,6 +495,34 @@ class _ChatsScreenState extends State<ChatsScreen>
     );
   }
 
+  Widget _iconTile(
+    BuildContext context,
+    BuildContext sheetContext,
+    _ChatListItem item,
+    bool isTrip,
+  ) => ListTile(
+    leading: const Icon(Icons.add_photo_alternate_outlined),
+    title: Text(context.l10n.chatIcon_change),
+    onTap: () {
+      Navigator.pop(sheetContext);
+      showChatIconSheet(
+        context,
+        chatKey: item.pinKey,
+        name: item.title,
+        avatar: (chosen, size) =>
+            _avatar(item, isTrip: isTrip, chosen: chosen, size: size),
+      );
+    },
+  );
+
+  /// A deleted chat's icon goes with it.
+  Future<void> _forgetIcon(AppSettingsService settings, String key) async {
+    final icon = settings.settings.chatIcons[key];
+    if (icon == null) return;
+    await settings.setChatIcon(key, null);
+    if (icon.photo case final photo?) unawaited(ChatIconPhotos.delete(photo));
+  }
+
   void _showChatActions(
     BuildContext context,
     _ChatListItem item,
@@ -478,6 +550,7 @@ class _ChatsScreenState extends State<ChatsScreen>
             children: [
               _sheetHeader(context, item, isTrip),
               _pinTile(context, sheetContext, item, pins),
+              _iconTile(context, sheetContext, item, isTrip),
               ListTile(
                 leading: const Icon(Icons.qr_code_2),
                 title: Text(context.l10n.channels_shareChannel),
@@ -580,6 +653,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                       await connector.deleteChannel(channel.index);
                       connector.clearMessagesForChannel(channel.index);
                       await settingsService.unpinChat(item.pinKey);
+                      await _forgetIcon(settingsService, item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -623,6 +697,7 @@ class _ChatsScreenState extends State<ChatsScreen>
             children: [
               _sheetHeader(context, item, isTrip),
               _pinTile(context, sheetContext, item, pins),
+              _iconTile(context, sheetContext, item, isTrip),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(context.l10n.contact_info),
@@ -800,6 +875,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                         throw StateError('no answer from the radio');
                       }
                       await settingsService.unpinChat(item.pinKey);
+                      await _forgetIcon(settingsService, item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -873,6 +949,10 @@ class _ChatsScreenState extends State<ChatsScreen>
         final pinnedChats = context.select<AppSettingsService, List<String>>(
           (s) => s.settings.pinnedChats,
         );
+        final chatIcons = context
+            .select<AppSettingsService, Map<String, ChatIcon>>(
+              (s) => s.settings.chatIcons,
+            );
         // The pins whose chat this radio has, newest first. Pins made with
         // another radio can add up, so only the newest few count.
         final here = {
@@ -1239,19 +1319,9 @@ class _ChatsScreenState extends State<ChatsScreen>
                             itemCount: chatItems.length,
                             itemBuilder: (context, index) {
                               final item = chatItems[index];
-                              final isChannel = item.channel != null;
-                              final isRoom = item.contact?.type == advTypeRoom;
                               final isTrip =
                                   tripKey != null &&
                                   item.channel?.idKey == tripKey;
-                              final iconColor = isTrip
-                                  ? const Color(Trax.orange)
-                                  : isChannel
-                                  ? Colors.blue
-                                  : isRoom
-                                  ? Colors.purple
-                                  : Colors.green;
-                              final bgColor = iconColor.withValues(alpha: 0.2);
                               final isMuted = switch (item) {
                                 _ChatListItem(channel: final c?) =>
                                   mutedChannels.contains(c.idKey) ||
@@ -1262,10 +1332,6 @@ class _ChatsScreenState extends State<ChatsScreen>
                                 _ => false,
                               };
                               final isPinned = pins.contains(item.pinKey);
-                              final iconData = _chatIcon(item);
-                              final emojiIcon = !isChannel && !isRoom
-                                  ? firstEmoji(item.contact!.name)
-                                  : null;
   
                               return GestureDetector(
                                 onLongPress: () => _showChatActions(
@@ -1298,21 +1364,13 @@ class _ChatsScreenState extends State<ChatsScreen>
                                               .colorScheme
                                               .onSurfaceVariant,
                                         ),
-                                    leading: CircleAvatar(
-                                      backgroundColor: bgColor,
-                                      child: isTrip
-                                          ? const TraxIcon(
-                                              size: 24,
-                                              color: Color(Trax.orange),
-                                            )
-                                          : emojiIcon != null
-                                          ? Text(
-                                              emojiIcon,
-                                              style: const TextStyle(
-                                                fontSize: 20,
-                                              ),
-                                            )
-                                          : Icon(iconData, color: iconColor),
+                                    // As big as the most used messaging
+                                    // apps draw them (Martin, 2026-12-02).
+                                    leading: _avatar(
+                                      item,
+                                      isTrip: isTrip,
+                                      chosen: chatIcons[item.pinKey],
+                                      size: 52,
                                     ),
                                     title: Row(
                                       mainAxisAlignment:

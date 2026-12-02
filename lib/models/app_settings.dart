@@ -2,6 +2,7 @@ import 'package:traxroute/traxroute.dart' show PathType, RouteOptions;
 import 'package:traxwater/traxwater.dart' show WaterRouteOptions;
 
 import 'channel.dart';
+import 'chat_icon.dart';
 
 enum UnitSystem { metric, imperial }
 
@@ -170,6 +171,9 @@ class AppSettings {
   /// its chat is on another radio.
   final List<String> pinnedChats;
 
+  /// Icons chosen on this phone, by the keys [pinnedChats] uses.
+  final Map<String, ChatIcon> chatIcons;
+
   AppSettings({
     this.mapShowRepeaters = false,
     this.mapShowChatNodes = true,
@@ -237,6 +241,7 @@ class AppSettings {
     Set<String>? blockedSenderNames,
     this.recentReactions = const [],
     this.pinnedChats = const [],
+    this.chatIcons = const {},
   }) : batteryChemistryByDeviceId = batteryChemistryByDeviceId ?? {},
        batteryChemistryByRepeaterId = batteryChemistryByRepeaterId ?? {},
        mutedChannels = mutedChannels ?? {Channel.publicChannelPsk},
@@ -330,6 +335,9 @@ class AppSettings {
       'blocked_sender_names': blockedSenderNames.toList(),
       'recent_reactions': recentReactions,
       'pinned_chats': pinnedChats,
+      'chat_icons': {
+        for (final e in chatIcons.entries) e.key: e.value.toJson(),
+      },
     };
   }
 
@@ -462,6 +470,10 @@ class AppSettings {
       pinnedChats:
           (json['pinned_chats'] as List?)?.whereType<String>().toList() ??
           const [],
+      chatIcons: {
+        for (final e in ((json['chat_icons'] as Map?) ?? const {}).entries)
+          if (e.key is String) e.key as String: ?ChatIcon.fromJson(e.value),
+      },
     );
   }
 
@@ -532,6 +544,7 @@ class AppSettings {
     Set<String>? blockedSenderNames,
     List<String>? recentReactions,
     List<String>? pinnedChats,
+    Map<String, ChatIcon>? chatIcons,
   }) {
     return AppSettings(
       mapShowRepeaters: mapShowRepeaters ?? this.mapShowRepeaters,
@@ -616,6 +629,7 @@ class AppSettings {
       blockedSenderNames: blockedSenderNames ?? this.blockedSenderNames,
       recentReactions: recentReactions ?? this.recentReactions,
       pinnedChats: pinnedChats ?? this.pinnedChats,
+      chatIcons: chatIcons ?? this.chatIcons,
     );
   }
 }

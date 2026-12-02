@@ -3725,6 +3725,21 @@
   "chats_unpin": "Unpin",
   "chats_pinned": "Pinned",
   "chats_pinLimit": "{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}",
+  "chatIcon_change": "Change icon",
+  "chatIcon_onlyHere": "Only on this phone",
+  "chatIcon_emoji": "Emoji",
+  "chatIcon_icons": "Icons",
+  "chatIcon_photo": "Photo",
+  "chatIcon_moreEmoji": "More emoji",
+  "chatIcon_pickEmoji": "Pick an emoji",
+  "chatIcon_choosePhoto": "Choose photo",
+  "chatIcon_takePhoto": "Take photo",
+  "chatIcon_remove": "Remove icon",
+  "chatIcon_cropTitle": "Move and scale",
+  "chatIcon_usePhoto": "Use photo",
+  "@chatIcon_onlyHere": {
+    "description": "Under the chat's name in the Change icon sheet: the icon is kept on this phone and nobody else sees it."
+  },
   "@chats_pinLimit": {
     "description": "Snack bar when a user tries to pin a chat while the most allowed are pinned.",
     "placeholders": {

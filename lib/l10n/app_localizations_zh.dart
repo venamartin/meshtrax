@@ -7251,6 +7251,42 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get chatIcon_change => 'Change icon';
+
+  @override
+  String get chatIcon_onlyHere => 'Only on this phone';
+
+  @override
+  String get chatIcon_emoji => 'Emoji';
+
+  @override
+  String get chatIcon_icons => 'Icons';
+
+  @override
+  String get chatIcon_photo => 'Photo';
+
+  @override
+  String get chatIcon_moreEmoji => 'More emoji';
+
+  @override
+  String get chatIcon_pickEmoji => 'Pick an emoji';
+
+  @override
+  String get chatIcon_choosePhoto => 'Choose photo';
+
+  @override
+  String get chatIcon_takePhoto => 'Take photo';
+
+  @override
+  String get chatIcon_remove => 'Remove icon';
+
+  @override
+  String get chatIcon_cropTitle => 'Move and scale';
+
+  @override
+  String get chatIcon_usePhoto => 'Use photo';
+
+  @override
   String get contact_teleBlockedTitle => '已被您的电台阻止';
 
   @override

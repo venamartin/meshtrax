@@ -12988,6 +12988,78 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}'**
   String chats_pinLimit(int count);
 
+  /// No description provided for @chatIcon_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get chatIcon_change;
+
+  /// Under the chat's name in the Change icon sheet: the icon is kept on this phone and nobody else sees it.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone'**
+  String get chatIcon_onlyHere;
+
+  /// No description provided for @chatIcon_emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get chatIcon_emoji;
+
+  /// No description provided for @chatIcon_icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons'**
+  String get chatIcon_icons;
+
+  /// No description provided for @chatIcon_photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get chatIcon_photo;
+
+  /// No description provided for @chatIcon_moreEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'More emoji'**
+  String get chatIcon_moreEmoji;
+
+  /// No description provided for @chatIcon_pickEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an emoji'**
+  String get chatIcon_pickEmoji;
+
+  /// No description provided for @chatIcon_choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get chatIcon_choosePhoto;
+
+  /// No description provided for @chatIcon_takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get chatIcon_takePhoto;
+
+  /// No description provided for @chatIcon_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove icon'**
+  String get chatIcon_remove;
+
+  /// No description provided for @chatIcon_cropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and scale'**
+  String get chatIcon_cropTitle;
+
+  /// No description provided for @chatIcon_usePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get chatIcon_usePhoto;
+
   /// No description provided for @contact_teleBlockedTitle.
   ///
   /// In en, this message translates to:

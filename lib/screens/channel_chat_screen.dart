@@ -31,8 +31,10 @@ import '../widgets/message_text.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/channel_message.dart';
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/chat_avatar.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/heard_service.dart';
 import '../services/notification_service.dart';
@@ -1073,6 +1075,10 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     }
   }
 
+  IconData get _typeIcon => widget.channel.isPublicChannel
+      ? Icons.public
+      : (widget.channel.name.startsWith('#') ? Icons.tag : Icons.lock);
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -1100,12 +1106,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               )
             : Row(
           children: [
-            Icon(
-              widget.channel.isPublicChannel
-                  ? Icons.public
-                  : (widget.channel.name.startsWith('#') ? Icons.tag : Icons.lock),
-              size: 20,
-            ),
+            if (context.select<AppSettingsService, ChatIcon?>(
+              (s) => s.settings.chatIcons['channel:${widget.channel.idKey}'],
+            )
+                case final chosen?)
+              ChatAvatar(
+                size: 36,
+                color: Colors.blue,
+                chosen: chosen,
+                badge: _typeIcon,
+                badgeColor: Colors.blue,
+                child: const SizedBox(),
+              )
+            else
+              Icon(_typeIcon, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Column(

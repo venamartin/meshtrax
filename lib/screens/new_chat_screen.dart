@@ -18,6 +18,8 @@ import 'chat_screen.dart';
 import 'contact_share_screen.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/room_login_dialog.dart';
+import '../widgets/chat_avatar.dart';
+import '../models/chat_icon.dart';
 import '../widgets/thing_sheet.dart';
 import '../services/app_settings_service.dart';
 
@@ -46,9 +48,24 @@ class _NewChatScreenState extends State<NewChatScreen> {
   /// Who the long-press menu is for, as the row draws it.
   Widget _sheetHeader(Contact contact) {
     final l10n = context.l10n;
+    final color = ContactTile.typeColor(contact.type);
+    final chosen = context
+        .read<AppSettingsService>()
+        .settings
+        .chatIcons['contact:${contact.publicKeyHex}'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: SheetHeader(
+        avatar: chosen == null
+            ? null
+            : ChatAvatar(
+                size: 40,
+                color: color,
+                chosen: chosen,
+                badge: ContactTile.typeIcon(contact.type),
+                badgeColor: color,
+                child: const SizedBox(),
+              ),
         color: ContactTile.typeColor(contact.type),
         icon: ContactTile.typeIcon(contact.type),
         name: contact.name,
@@ -462,6 +479,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
             break;
         }
 
+        final chatIcons = context
+            .select<AppSettingsService, Map<String, ChatIcon>>(
+              (s) => s.settings.chatIcons,
+            );
+
         final totalCount =
             contacts.where((c) => c.publicKeyHex != selfPubKeyHex).length;
 
@@ -581,6 +603,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
                                 connector.positionVisibleTo(contact),
                             runsMeshTrax:
                                 connector.runsMeshTrax(contact.publicKeyHex),
+                            chosenIcon:
+                                chatIcons['contact:${contact.publicKeyHex}'],
                             onTap: () async {
                               if (!isDiscovered) {
                                 _openChat(contact);
