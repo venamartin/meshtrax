@@ -842,6 +842,41 @@ class PathGraph {
     return true;
   }
 
+  /// By contact: the repeaters their phone said it hears best, on its
+  /// latest MeshTrax DM or ACK, the best first, and when ([_arrivalMillis]).
+  /// Kept in memory only: it is fresh for
+  /// [PathGraphConfig.theirBestMinutes].
+  final Map<String, ({List<String> hashes, int at})> _theirBest = {};
+
+  /// [contactPubkey]'s phone said these are the repeaters it hears best,
+  /// the best first ([hashes]; each also told to [observeContactHears]).
+  /// While the list is fresh a route to them ends at one of them, the best
+  /// first ([_endTiers]), and their own word leads only when it ends at one
+  /// ([_findPath], rule 2): only their phone knows where a packet must
+  /// leave from to reach them (owner, 2026-12-01: "knowing what repeaters
+  /// the other hears best is very important").
+  void observeContactBest(String contactPubkey, List<String> hashes) {
+    contactPubkey = contactPubkey.toLowerCase();
+    final codes = [
+      for (final h in hashes)
+        if (h.length == hashWidthBytes * 2) h.toUpperCase()
+    ];
+    if (codes.isEmpty || contactPubkey == _selfPubkey) return;
+    _theirBest.remove(contactPubkey);
+    _theirBest[contactPubkey] = (hashes: codes, at: _arrivalMillis);
+    while (_theirBest.length > 256) {
+      _theirBest.remove(_theirBest.keys.first);
+    }
+  }
+
+  /// Their list from [observeContactBest] while it is fresh, else null.
+  List<String>? _freshBest(String contactPubkey, int now) {
+    final best = _theirBest[contactPubkey];
+    if (best == null) return null;
+    if (now - best.at > config.theirBestMinutes * 60 * 1000) return null;
+    return best.hashes;
+  }
+
   /// [contactPubkey]'s own phone says it hears the repeater [hash] where
   /// it is now, at [snr] dB when it gave a level (owner, 2026-11-27: "We
   /// know what we can hear and we know what can hear us. Pathfinder can
@@ -1042,7 +1077,10 @@ class PathGraph {
 
   /// [rows], a contact's repeaters that may end a route, in the lists they
   /// are tried in; a later list is used only where the ones before it give
-  /// no route. First the ones a send of mine was delivered through; then
+  /// no route. First, while their list is fresh, the repeaters their phone
+  /// said it hears best, the best first, one at a time
+  /// ([observeContactBest]); then the ones a send of mine was delivered
+  /// through; then
   /// the ones only heard carrying their packets, the newest heard first,
   /// one at a time; then the ones seen only passing their newest packet on
   /// (a repeater forwards the first copy it hears, so it did not hear
@@ -1056,6 +1094,32 @@ class PathGraph {
     final cutoff = _arrivalMillis - _missedEndMinutes * 60 * 1000;
     bool failed(Candidate c) =>
         c.failedSinceProof > 0 || (missed?[c.repeaterHash] ?? 0) > cutoff;
+    // The repeaters their phone said it hears best, while that is fresh:
+    // the best first, one at a time, ahead of every other end.
+    final best = _freshBest(contactPubkey, _arrivalMillis) ?? const [];
+    final firsts = [
+      for (final h in best)
+        for (final c in rows)
+          if (c.repeaterHash == h && !failed(c)) [c]
+    ];
+    if (firsts.isNotEmpty) {
+      final taken = {for (final t in firsts) t.single.repeaterHash};
+      return [
+        ...firsts,
+        ..._endTiersOf(
+            contactPubkey,
+            [
+              for (final c in rows)
+                if (!taken.contains(c.repeaterHash)) c
+            ],
+            failed),
+      ];
+    }
+    return _endTiersOf(contactPubkey, rows, failed);
+  }
+
+  List<List<Candidate>> _endTiersOf(String contactPubkey, List<Candidate> rows,
+      bool Function(Candidate) failed) {
     final relayed = _ownPackets[contactPubkey]?.relayed ?? const <String>{};
     bool passedOn(Candidate c) => relayed.contains(c.repeaterHash);
     final heard = [
@@ -1077,6 +1141,80 @@ class PathGraph {
           if (failed(c)) c
       ],
     ];
+  }
+
+  /// Whether a way to [contactPubkey] on [pathBytes] ends where they hear:
+  /// at a repeater on their fresh list ([observeContactBest]), or with no
+  /// repeater at all. With no fresh list, any way does.
+  bool _endsWhereTheyHear(String contactPubkey, Uint8List pathBytes, int now) {
+    final best = _freshBest(contactPubkey, now);
+    if (best == null || pathBytes.isEmpty) return true;
+    return best.contains(_bytesToHops(pathBytes).last);
+  }
+
+  /// [route] ends at one of the repeaters [contactPubkey]'s phone said it
+  /// hears best. A way to that same end whose repeater before it is
+  /// another of them goes instead, when it is rated at least
+  /// [PathGraphConfig.twoChancesShare] as likely to arrive, both chances
+  /// counted: their phone opens a MeshTrax packet from any repeater on its
+  /// route it hears, so it may hear it at the other one, or else at the end
+  /// (owner, 2026-12-01: "an extra bonus is if
+  /// pathfinder can find a path that hits more than one at a time (only if
+  /// possible) because of our sniffer").
+  RouteFound _twoChances(
+    String contactPubkey,
+    PathFinder finder,
+    RouteFound route,
+    List<Candidate> egress,
+    List<Candidate> rows,
+    Map<String, List<Step>> adjacency,
+    int now,
+  ) {
+    final best = _freshBest(contactPubkey, now);
+    if (best == null || best.length < 2) return route;
+    final hops = route.hops;
+    final end = hops.last;
+    if (!best.contains(end)) return route;
+    if (hops.length >= 2 && best.contains(hops[hops.length - 2])) return route;
+    final endRow = rows.where((c) => c.repeaterHash == end).firstOrNull;
+    if (endRow == null) return route;
+    for (final other in best) {
+      if (other == end ||
+          !(adjacency[other]?.any((step) => step.$1 == end) ?? false)) {
+        continue;
+      }
+      final otherRow = rows.where((c) => c.repeaterHash == other).firstOrNull;
+      if (otherRow == null) continue;
+      final toOther = finder.search(
+        egress: egress,
+        ingress: [otherRow],
+        edges: _store.edges,
+        nowMillis: now,
+        adjacency: adjacency,
+      );
+      if (toOther == null ||
+          toOther.hops.contains(end) ||
+          toOther.hops.length + 1 > config.maxHops) {
+        continue;
+      }
+      final both = finder.score(
+        [...toOther.hops, end],
+        egress: egress,
+        ingress: [endRow],
+        edges: _store.edges,
+        nowMillis: now,
+      );
+      // Heard at the other one, or else carried on and heard at the end.
+      final twice = toOther.estDelivery +
+          (1 - finder.candidateConfidence(otherRow, now)) * both.estDelivery;
+      if (twice >= route.estDelivery * config.twoChancesShare) {
+        return RouteFound(both.hops, twice.clamp(0.0, 1.0),
+            both.hopProbabilities,
+            egressProven: both.egressProven,
+            ingressProven: both.ingressProven);
+      }
+    }
+    return route;
   }
 
   /// Whether [hash] is a second opinion on [contactPubkey]'s end: a
@@ -2531,7 +2669,8 @@ class PathGraph {
         );
         if (route == null) continue;
         tried.add(route.hops.last);
-        return _toResult(route);
+        return _toResult(
+            _twoChances(key, finder, route, egress, rows, links(), now));
       }
       return null;
     }
@@ -2593,9 +2732,12 @@ class PathGraph {
       return const PathResult.flood(FloodReason.wayBackLeftBehind);
     }
 
-    // Rule 2.
+    // Rule 2. While their phone's list of the repeaters it hears best is
+    // fresh, only a way that ends at one of them.
     final live = _liveRoute(contactPubkey, now);
-    if (live != null) return live;
+    if (live != null && _endsWhereTheyHear(contactPubkey, live.pathBytes, now)) {
+      return live;
+    }
 
     // Rule 3.
     final ingress = _ingressCandidates(contactPubkey, now);
@@ -2621,7 +2763,10 @@ class PathGraph {
           nowMillis: now,
           adjacency: adjacency,
         );
-        if (route != null) return _toResult(route);
+        if (route != null) {
+          return _toResult(_twoChances(
+              contactPubkey, finder, route, egress, ingress, adjacency, now));
+        }
       }
     }
     // Rule 4.

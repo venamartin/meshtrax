@@ -50,7 +50,22 @@ class PathGraphConfig {
     this.allowInferredEndpoints = false,
     this.heardNowMinutes = 2,
     this.provenStartMinutes = 10,
+    this.theirBestMinutes = 30,
+    this.twoChancesShare = 0.9,
   });
+
+  /// The repeaters a contact's phone said it hears best, on its latest
+  /// MeshTrax DM or ACK, are where a route to them ends, the best first,
+  /// for this long ([PathGraph.observeContactBest]): what their phone
+  /// counts as heard now.
+  final double theirBestMinutes;
+
+  /// A route to one of a contact's best repeaters that passes another of
+  /// them on its way goes first when it is rated at least this share as
+  /// likely to arrive as the best route to that end: their phone opens a
+  /// MeshTrax packet from any repeater on its route it hears, so it has
+  /// two chances (owner, 2026-12-01).
+  final double twoChancesShare;
 
   /// A repeater this radio heard within this many minutes is one it is
   /// heard from now. While there is any, a route starts at one of them and
@@ -363,6 +378,8 @@ class PathGraphConfig {
             allowInferredEndpoints ?? this.allowInferredEndpoints,
         heardNowMinutes: heardNowMinutes,
         provenStartMinutes: provenStartMinutes,
+        theirBestMinutes: theirBestMinutes,
+        twoChancesShare: twoChancesShare,
       );
 }
 

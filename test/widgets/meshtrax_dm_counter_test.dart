@@ -9,8 +9,8 @@ import 'package:meshtrax/widgets/meshtrax_dm_counter.dart';
 import 'package:meshtrax/widgets/meshtrax_pill.dart';
 
 // Owner, 2026-11-27: in the DM composer, "show where I stand while typing,
-// and which way the message will go": bytes left of the packed text, live,
-// against 126, with a MeshTrax mark while it fits.
+// and which way the message will go": about how many more characters fit
+// in the 126 packed bytes, live, with a MeshTrax mark while it fits.
 void main() {
   const room = 126;
   late TextEditingController box;
@@ -34,7 +34,14 @@ void main() {
 
   int packed(String text) => MeshTraxDmText.pack(text).bytes.length;
 
-  testWidgets('bytes left of the packed text, with the MeshTrax mark',
+  /// What the counter shows for [text]: about how many more characters fit.
+  int shown(String text) => MeshTraxDmCounter.charactersLeft(text,
+      packed: packed(text), bytesLeft: room - packed(text));
+
+  // Owner, 2026-12-01: "Why so few characters in MeshTrax mode? It was a
+  // ton more before." The packed bytes left read as characters, and a
+  // MeshTrax DM holds about two thirds more characters than that.
+  testWidgets('about how many more characters fit, with the MeshTrax mark',
       (tester) async {
     await pump(tester);
     expect(find.byType(MeshTraxPill), findsNothing, reason: 'nothing typed');
@@ -43,17 +50,41 @@ void main() {
     box.text = text;
     await tester.pump();
     expect(find.byType(MeshTraxPill), findsOneWidget);
-    expect(find.text('${room - packed(text)} left'), findsOneWidget);
-    expect(room - packed(text), greaterThan(room - utf8.encode(text).length),
-        reason: 'packed bytes, not characters or plain bytes');
+    expect(find.text('${shown(text)} left'), findsOneWidget);
+    expect(shown(text), greaterThan(room - packed(text)),
+        reason: 'characters, not packed bytes');
   });
 
-  testWidgets('text Smaz cannot shrink counts as its UTF-8 bytes',
+  test('the estimate: what ordinary English holds, near the truth', () {
+    expect(MeshTraxDmCounter.charactersLeft('', packed: 0, bytesLeft: 114),
+        190, reason: 'two repeaters away, nothing typed');
+    // Typed out, this text runs out of room at its real length.
+    const long = 'Meet at the trailhead at 7:30 tomorrow morning. Bring '
+        'water, a jacket and the radio. Weather looks good but it might be '
+        'windy up top so dress warm and bring snacks for the kids as well. '
+        'We will drive back after lunch and stop at the store on the way.';
+    var fits = 0;
+    for (var i = 1; i <= long.length; i++) {
+      if (packed(long.substring(0, i)) <= room) fits = i;
+    }
+    expect(fits, lessThan(long.length), reason: 'the text outruns the room');
+    final half = long.substring(0, fits ~/ 2);
+    final guess = half.length + shown(half);
+    expect((guess - fits).abs(), lessThan(fits * 0.15),
+        reason: 'half way, near what really fits ($fits)');
+    expect(shown(long.substring(0, fits)), lessThan(10),
+        reason: 'it runs down as the room does');
+    expect(MeshTraxDmCounter.charactersLeft('x', packed: 1, bytesLeft: 0), 0);
+  });
+
+  testWidgets('text Smaz cannot shrink: its characters take more room',
       (tester) async {
     await pump(tester);
     box.text = 'Здравей';
     await tester.pump();
-    expect(find.text('${room - 14} left'), findsOneWidget);
+    expect(packed('Здравей'), 14);
+    expect(find.text('${shown('Здравей')} left'), findsOneWidget);
+    expect(shown('Здравей'), lessThan(shown('Hello there')));
   });
 
   testWidgets('it follows every change, down and up', (tester) async {
@@ -62,10 +93,10 @@ void main() {
     for (final text in ['th', 'the', 'the w', 'the', 'the weather']) {
       box.text = text;
       await tester.pump();
-      seen.add(room - packed(text));
+      seen.add(shown(text));
       expect(find.text('${seen.last} left'), findsOneWidget);
     }
-    expect(seen[3], seen[1], reason: 'deleting gives the bytes back');
+    expect(seen[3], seen[1], reason: 'deleting gives the room back');
   });
 
   testWidgets('past the line: a standard message, with that way\'s counter',
@@ -113,7 +144,7 @@ void main() {
       ),
     ));
     expect(find.text('MeshTrax'), findsOneWidget);
-    expect(find.text('${room - packed('On my way')} left'), findsOneWidget);
+    expect(find.text('${shown('On my way')} left'), findsOneWidget);
 
     await tester.tap(find.byType(MeshTraxPill));
     await tester.pump();
@@ -156,7 +187,7 @@ void main() {
     await tester.pump();
     expect(box.text, long);
     expect(utf8.encode(long).length, greaterThan(40));
-    expect(find.text('${room - packed(long)} left'), findsOneWidget);
+    expect(find.text('${shown(long)} left'), findsOneWidget);
 
     // Nothing Smaz can shrink, longer than the room: cut to what fits, as
     // the standard box cuts a paste (first audit: it was all or nothing).

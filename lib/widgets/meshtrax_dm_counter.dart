@@ -7,18 +7,41 @@ import 'meshtrax_pill.dart';
 /// Under the message box of a contact whose phone runs MeshTrax: where the
 /// text stands while it is typed, and which way it will go. The text is
 /// packed exactly as a MeshTrax DM packs it ([MeshTraxDmText.pack]) on
-/// every change, and the bytes left of [room] are shown beside a MeshTrax
-/// mark; packing can make the number go up as well as down. Past the line
-/// the message goes as a standard (firmware) one, and [standard], the
-/// counter that way has, is shown under the words that say so.
+/// every change, and about how many more characters fit in [room] is shown
+/// beside a MeshTrax mark ([charactersLeft]); packing can make the number
+/// go up as well as down. Past the line the message goes as a standard
+/// (firmware) one, and [standard], the counter that way has, is shown under
+/// the words that say so.
 ///
 /// The mark is also the button that chooses the way (owner, 2026-11-28:
 /// "they stay there until the user presses a button (we need a small one
 /// when typing a message)"): tapped, messages to this contact go as
 /// standard ones and it reads Standard, in grey, beside the standard
-/// counter; tapped again, or when a MeshTrax message or ACK of theirs
-/// arrives, it is MeshTrax again.
+/// counter; tapped again, or when a MeshTrax DM of theirs arrives, it is
+/// MeshTrax again.
 class MeshTraxDmCounter extends StatelessWidget {
+  /// About how many more characters fit in [bytesLeft] packed bytes, at the
+  /// rate [text] packs so far ([packed] bytes), starting from what ordinary
+  /// English packs to (owner, 2026-12-01: "Why so few characters in
+  /// MeshTrax mode? It was a ton more before"; the packed bytes left read
+  /// as about 60% of the characters that fit).
+  static int charactersLeft(
+    String text, {
+    required int packed,
+    required int bytesLeft,
+  }) {
+    if (bytesLeft <= 0) return 0;
+    final perCharacter = (packed + _englishBytesPerCharacter * _startWeight) /
+        (text.runes.length + _startWeight);
+    return (bytesLeft / perCharacter).floor();
+  }
+
+  /// Packed bytes a character of ordinary English takes (100 characters
+  /// packed to 57, 133 to 82), and how many characters of it the estimate
+  /// starts as if already typed.
+  static const double _englishBytesPerCharacter = 0.6;
+  static const int _startWeight = 40;
+
   const MeshTraxDmCounter({
     super.key,
     required this.text,
@@ -68,7 +91,8 @@ class MeshTraxDmCounter extends StatelessWidget {
         children: [_button(context), const SizedBox(width: 2), standard],
       );
     }
-    final left = room - MeshTraxDmText.pack(text).bytes.length;
+    final packed = MeshTraxDmText.pack(text).bytes.length;
+    final left = room - packed;
     final scheme = Theme.of(context).colorScheme;
     if (left < 0) {
       return Column(
@@ -89,7 +113,8 @@ class MeshTraxDmCounter extends StatelessWidget {
         _button(context),
         const SizedBox(width: 2),
         Text(
-          context.l10n.chat_meshTraxBytesLeft(left),
+          context.l10n.chat_meshTraxBytesLeft(
+              charactersLeft(text, packed: packed, bytesLeft: left)),
           style: TextStyle(
             fontSize: 11,
             color: left < room * 0.1 ? Colors.orange : scheme.onSurfaceVariant,

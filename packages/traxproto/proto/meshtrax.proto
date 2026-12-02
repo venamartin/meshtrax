@@ -41,8 +41,13 @@ enum TextPacking {
 
 // A direct message between two MeshTrax phones: data type 0x0175, sealed
 // with the two radios' shared secret. Before these bytes comes one fixed
-// byte: the version in the top 3 bits (0), then the side bit (1 when the
-// sender's key sorts above the receiver's), then 4 spare bits (0).
+// byte: the version in the top 3 bits, then the side bit (1 when the
+// sender's key sorts above the receiver's), then 4 spare bits. Version 0 is
+// the only one 1.12.1 reads; it skips any other unread and ignores the spare
+// bits. A phone that reads version 1 (1.12.2) sets the lowest spare bit on
+// each version-0 packet it sends. Version 1 is these same messages with less
+// of the way in them: no route, no heard_by, and came_by only for a DM that
+// came by flood (docs/technical/dm-rules.md, "Two versions").
 message DirectMessage {
   // The sender's count of messages to this contact. The same for every try
   // of one message, so the tries are one message to the receiver.

@@ -196,13 +196,45 @@ void main() {
     });
 
     test('spare bits set by a later MeshTrax change nothing', () {
-      final blob = [0x1F, ...dmBytes];
+      final blob = [0x1E, ...dmBytes];
       expect(unframeDirect(blob)!.senderSortsAbove, isTrue);
       expect(unframeDirect(blob)!.message, dmBytes);
+      expect(unframeDirect(blob)!.readsVersion1, isFalse);
+    });
+
+    // 1.12.1 reads a blob only when its top 3 bits are 0, and reads the
+    // side bit alone of the rest (master, unframeDirect).
+    bool readBy1121(List<int> blob) => blob.isNotEmpty && blob[0] >> 5 == 0;
+
+    test('version 0 of a phone that reads version 1: the lowest spare bit, '
+        'which 1.12.1 reads past', () {
+      final blob = frameDirect(dmBytes,
+          senderSortsAbove: true, readsVersion1: true);
+      expect(blob.first, 0x11);
+      expect(readBy1121(blob), isTrue);
+      expect(blob.first & 0x10, 0x10, reason: "1.12.1's side bit as it was");
+      final back = unframeDirect(blob)!;
+      expect(back.version, directVersion0);
+      expect(back.readsVersion1, isTrue);
+      expect(back.senderSortsAbove, isTrue);
+      expect(back.message, dmBytes);
+    });
+
+    test('version 1: read here, skipped unread by 1.12.1', () {
+      final blob =
+          frameDirect(dmBytes, senderSortsAbove: false, version: directVersion1);
+      expect(blob.first, 0x20);
+      expect(readBy1121(blob), isFalse);
+      final back = unframeDirect(blob)!;
+      expect(back.version, directVersion1);
+      expect(back.readsVersion1, isTrue);
+      expect(back.senderSortsAbove, isFalse);
+      expect(back.message, dmBytes);
     });
 
     test('a later version is not read', () {
-      expect(unframeDirect([0x20, ...dmBytes]), isNull);
+      expect(unframeDirect([0x40, ...dmBytes]), isNull);
+      expect(unframeDirect([0xF0, ...dmBytes]), isNull);
       expect(unframeDirect(const []), isNull);
     });
   });

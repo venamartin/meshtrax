@@ -7174,7 +7174,7 @@ abstract class AppLocalizations {
   /// **'Direct'**
   String get channelPath_directPath;
 
-  /// Under the message box of a contact whose phone runs MeshTrax, beside a MeshTrax mark: how many bytes of the message are left before it no longer fits a MeshTrax message
+  /// Under the message box of a contact whose phone runs MeshTrax, beside a MeshTrax mark: about how many more characters can be typed before the message no longer fits a MeshTrax message
   ///
   /// In en, this message translates to:
   /// **'{count} left'**

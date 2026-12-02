@@ -48,6 +48,8 @@ Uint8List _dm({
   List<int>? heardBy,
   int ackHeard = 0,
   int routeHops = 0,
+  int version = directVersion0,
+  bool readsVersion1 = false,
 }) {
   final text = MeshTraxDmText.pack(said);
   return MeshTraxPacket.seal(
@@ -69,6 +71,8 @@ Uint8List _dm({
         routeHops: routeHops,
       ).encode(),
       senderSortsAbove: false,
+      version: version,
+      readsVersion1: readsVersion1,
     ),
   );
 }
@@ -385,7 +389,7 @@ void main() {
         toByte: bPub[0],
         fromByte: aPub[0],
         dataType: dataTypeMeshTraxDm,
-        blob: [0x20, ...DirectMessage(number: 1, text: utf8.encode('x')).encode()]);
+        blob: [0x40, ...DirectMessage(number: 1, text: utf8.encode('x')).encode()]);
     final packed = MeshTraxPacket.seal(secret,
         toByte: bPub[0],
         fromByte: aPub[0],
@@ -824,6 +828,45 @@ void main() {
       c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
       expect(wayOf((await rawPackets(1)).single), 'BEEFAD77A277');
     });
+
+    // Owner, 2026-12-01: "the most important thing to know from whomever
+    // sends something ... is what repeaters the sender hears best".
+    test('their list fresh: the way their flood came, turned round, goes '
+        'first only when it ends at a repeater on it', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => [way('C0DE1000', 0.6)];
+      c.handleFrameForTest(_rxLog(_flooded(
+          _dm(number: 1, hears: _hex('100090'), version: directVersion1),
+          '77771000')));
+      expect(wayOf((await rawPackets(1)).single), 'C0DE1000',
+          reason: 'turned round it ends at 7777, which heard them; they '
+              'hear 1000');
+      c.handleFrameForTest(_rxLog(_flooded(
+          _dm(number: 2, hears: _hex('777790'), version: directVersion1),
+          '77771000')));
+      expect(wayOf((await rawPackets(2))[1]), '10007777',
+          reason: 'they hear 7777: the way their flood came leads');
+    });
+
+    test('a routed version-1 DM with no hops left is not taken as heard '
+        'straight from them', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => [way('A277', 0.9)];
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02,
+        0x40,
+        ..._dm(number: 1),
+      ])));
+      expect(wayOf((await rawPackets(1)).single), '',
+          reason: 'version 0 carries its route: none, so no repeater');
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02,
+        0x40,
+        ..._dm(number: 2, version: directVersion1),
+      ])));
+      expect(wayOf((await rawPackets(2))[1]), 'A277',
+          reason: "version 1 says nothing of the way: Pathfinder's");
+    });
   });
 
   // What Pathfinder is told: as of a flooded firmware DM the app opened,
@@ -1027,16 +1070,99 @@ void main() {
       expect(calls, 0);
     });
 
-    test("my lists go in the ACK", () async {
+    // Owner, 2026-12-01: "We keep track of the repeaters that hear us, we
+    // don't want anyone telling us that."
+    test('my best repeaters go in the ACK, and none that hear me', () async {
       await connect();
-      c.meshTraxEnds = (width) {
+      c.meshTraxBest = (width) {
         expect(width, 2);
-        return (hears: _hex('BEEF88'), heardBy: _hex('BEEF00A2777F'));
+        return _hex('BEEF88');
       };
       c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
       final ack = ackIn((await rawPackets(1)).single);
       expect(ack.hears, _hex('BEEF88'));
-      expect(ack.heardBy, _hex('BEEF00A2777F'));
+      expect(ack.heardBy, isEmpty);
+    });
+  });
+
+  // Owner, 2026-12-01: 1.12.2 talks version 0 to 1.12.1 "for a while
+  // (marked to delete in a few weeks)"; "1.12.1 will ignore a meshtrax
+  // 1.12.2 packet version 1"; "1.12.2 learns that the other is 1.12.1 and
+  // knows how to talk to them"; "1.12.2 knows when receiving version 1".
+  group('version 1, and version 0 for 1.12.1', () {
+    ({int version, bool readsVersion1, DirectAck ack}) sentAck(
+        Uint8List frame, int pathBytes) {
+      final opened =
+          MeshTraxPacket.open(secret, frame.sublist(4 + pathBytes))!;
+      final framed = unframeDirect(opened.blob)!;
+      return (
+        version: framed.version,
+        readsVersion1: framed.readsVersion1,
+        ack: DirectAck.decode(framed.message)!,
+      );
+    }
+
+    test('their packet says which version they read', () async {
+      await connect();
+      final key = a.publicKeyHex;
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 1), 'A277')));
+      expect(c.readsMeshTraxVersion1(key), isFalse, reason: '1.12.1');
+      c.handleFrameForTest(
+          _rxLog(_flooded(_dm(number: 2, readsVersion1: true), 'A277')));
+      expect(c.readsMeshTraxVersion1(key), isTrue,
+          reason: 'version 0 with the bit: 1.12.2');
+      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 3), 'A277')));
+      expect(c.readsMeshTraxVersion1(key), isFalse,
+          reason: 'the newest packet decides');
+      c.handleFrameForTest(_rxLog(
+          _flooded(_dm(number: 4, version: directVersion1), 'A277')));
+      expect(c.readsMeshTraxVersion1(key), isTrue);
+      expect(await rawPackets(4), hasLength(4),
+          reason: 'every one of them read and answered');
+    });
+
+    test('to 1.12.1, the ACK is version 0 with the bit, as 1.12.1 reads it: '
+        'its route inside, and the way their DM came', () async {
+      await connect();
+      c.meshTraxBest = (_) => _hex('BEEF88');
+      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
+      final sent = sentAck((await rawPackets(1)).single, routeBack.length);
+      expect(sent.version, directVersion0);
+      expect(sent.readsVersion1, isTrue);
+      expect(sent.ack.route, routeBack);
+      expect(sent.ack.cameBy, _hex('77771000'));
+      expect(sent.ack.hears, _hex('BEEF88'));
+      expect(sent.ack.heardBy, isEmpty);
+    });
+
+    test('to 1.12.2, the ACK is version 1: no route of its own, my best '
+        'repeaters, and the way their flood came', () async {
+      await connect();
+      c.meshTraxBest = (_) => _hex('BEEF88');
+      c.handleFrameForTest(_rxLog(
+          _flooded(_dm(version: directVersion1), '77771000AAAABBBBCCCC')));
+      final sent = sentAck((await rawPackets(1)).single, routeBack.length);
+      expect(sent.version, directVersion1);
+      expect(sent.ack.route, isEmpty);
+      expect(sent.ack.hears, _hex('BEEF88'));
+      expect(sent.ack.heardBy, isEmpty);
+      expect(sent.ack.cameBy, _hex('77771000BBBBCCCC'),
+          reason: 'five repeaters: its first two and last two');
+      expect(sent.ack.cameByHops, 5);
+    });
+
+    test('to 1.12.2, the ACK of a routed DM says nothing of the way',
+        () async {
+      await connect();
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02,
+        0x40,
+        ..._dm(version: directVersion1),
+      ])));
+      final sent = sentAck((await rawPackets(1)).single, routeBack.length);
+      expect(sent.version, directVersion1);
+      expect(sent.ack.cameBy, isEmpty);
+      expect(sent.ack.route, isEmpty);
     });
   });
 
