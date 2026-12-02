@@ -15940,6 +15940,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Don\'t show this again'**
   String get traxGuide_dontShowAgain;
+
+  /// In place of the message box in a channel the connected radio doesn't have, shown because another companion the phone used has it.
+  ///
+  /// In en, this message translates to:
+  /// **'On {companion} only'**
+  String channel_onlyOn(String companion);
+
+  /// As channel_onlyOn, when the connected radio has no free slot to add the channel to.
+  ///
+  /// In en, this message translates to:
+  /// **'On {companion} only. This radio has no free channel slot.'**
+  String channel_onlyOnNoSlot(String companion);
+
+  /// Button: put another companion's channel in a free slot of the connected radio.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to this radio'**
+  String get channel_addToRadio;
+
+  /// Snackbar after another companion's channel was put on the connected radio.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to this radio'**
+  String get channel_addedToRadio;
+
+  /// App settings switch: show every companion's messages in a channel as one conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show companions\' channels as one'**
+  String get settings_mergeCompanions;
+
+  /// Under the settings_mergeCompanions switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel shows the messages of every companion this phone has used, each once. Clearing or deleting applies to all of them.'**
+  String get settings_mergeCompanionsHint;
+
+  /// Button above the bottom bar with no radio connected: connect the last companion again.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect {name}'**
+  String connectBar_connect(String name);
+
+  /// Above the bottom bar while a radio is being connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get connectBar_connecting;
+
+  /// Above the bottom bar while the named companion is being connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {name}…'**
+  String connectBar_connectingTo(String name);
+
+  /// Above the bottom bar with no radio connected and none known.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get connectBar_notConnected;
+
+  /// Tooltip of the button that opens the radio scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect another radio'**
+  String get connectBar_otherRadio;
+
+  /// In place of a chat's message box while no radio is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to send'**
+  String get connectBar_connectToSend;
+
+  /// Button beside connectBar_connectToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectBar_connectShort;
 }
 
 class _AppLocalizationsDelegate

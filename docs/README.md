@@ -11,6 +11,7 @@ MeshTrax is an app for MeshCore LoRa radios: long-range radios that pass message
 | [Pathfinder](pathfinder.md) | How MeshTrax learns routes so your private messages get through |
 | [Offline maps](offline-maps.md) | Downloading maps that work with no signal |
 | [Photos](photos.md) | Sending photos over the mesh, and what a rebuilt photo is |
+| [More than one companion](companions.md) | Reading with no radio connected, and channels from several companions shown as one |
 | [Privacy policy](privacy.md) | What the app stores, what it sends, and to whom |
 | [Terms of use](terms.md) | The rules for using MeshTrax |
 

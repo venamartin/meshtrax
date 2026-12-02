@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +15,8 @@ import '../models/message.dart';
 import '../models/trax.dart';
 import '../services/app_settings_service.dart';
 import '../services/notification_service.dart';
+import '../helpers/terms_gate.dart';
+import '../utils/app_logger.dart';
 import '../services/region_service.dart';
 import '../services/trax_service.dart';
 import '../services/ui_view_state_service.dart';
@@ -24,6 +28,7 @@ import '../utils/telemetry_dialog.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/gif_helper.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../widgets/connect_bar.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/battery_sleep_dialog.dart';
@@ -54,7 +59,6 @@ import 'map_screen.dart';
 import 'new_chat_screen.dart';
 import 'path_graph_screen.dart';
 import 'repeaters_screen.dart';
-import 'scanner_screen.dart';
 import 'settings_screen.dart';
 
 class _ChatListItem {
@@ -74,6 +78,9 @@ class _ChatListItem {
   final Contact? contact;
   final Channel? channel;
 
+  /// The companion's name, for a channel this radio doesn't have.
+  final String? onlyOn;
+
   /// The half-typed message left in this chat, shown in place of the last.
   final String draft;
 
@@ -86,6 +93,7 @@ class _ChatListItem {
     required this.unreadCount,
     this.contact,
     this.channel,
+    this.onlyOn,
     this.draft = '',
   });
 }
@@ -93,7 +101,16 @@ class _ChatListItem {
 class ChatsScreen extends StatefulWidget {
   final bool hideBackButton;
 
-  const ChatsScreen({super.key, this.hideBackButton = false});
+  /// The app opened here, with no radio: this screen does what the scanner
+  /// does at launch (the content terms, the notification prompt, connecting
+  /// the last companion).
+  final bool atLaunch;
+
+  const ChatsScreen({
+    super.key,
+    this.hideBackButton = false,
+    this.atLaunch = false,
+  });
 
   @override
   State<ChatsScreen> createState() => _ChatsScreenState();
@@ -110,10 +127,13 @@ class _ChatsScreenState extends State<ChatsScreen>
   late UiViewStateService _viewState;
   ModalRoute<Object?>? _tabRoute;
 
+  StreamSubscription<BluetoothAdapterState>? _adapterSubscription;
+
   @override
   void initState() {
     super.initState();
     _connector = context.read<MeshCoreConnector>();
+    if (widget.atLaunch) _launchChecks();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _tableFullSubscription = _connector.contactTableFullEvents.listen((_) {
@@ -182,6 +202,7 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (_viewState.chatsTab == _tabRoute) _viewState.chatsTab = null;
     _connector.removeListener(_connectorListener);
     _tableFullSubscription?.cancel();
+    unawaited(_adapterSubscription?.cancel());
     super.dispose();
   }
 
@@ -244,15 +265,29 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (confirmed == true) connector.markAllRead();
   }
 
+  void _launchChecks() {
+    _adapterSubscription = FlutterBluePlus.adapterState.listen(
+      (state) {
+        if (state == BluetoothAdapterState.on) {
+          unawaited(_connector.autoConnectToLastDevice());
+        }
+      },
+      onError: (Object e) =>
+          appLogger.warn('Adapter state stream error: $e', tag: 'Chats'),
+    );
+    unawaited(_connector.autoConnectToLastDevice(includeBluetooth: false));
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await TermsGate.ensureAccepted(context);
+      await NotificationService().requestPermissions();
+    });
+  }
+
   Future<void> _disconnect(BuildContext context) async {
     final connector = context.read<MeshCoreConnector>();
-    final disconnected = await showDisconnectDialog(context, connector);
-    if (disconnected && context.mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const ScannerScreen()),
-        (route) => false,
-      );
-    }
+    // The chats stay readable with no radio; the connect bar takes the
+    // user to another one.
+    await showDisconnectDialog(context, connector);
   }
 
   void _handleQuickSwitch(int index, BuildContext context) {
@@ -358,6 +393,8 @@ class _ChatsScreenState extends State<ChatsScreen>
     MeshCoreConnector connector,
   ) {
     final settingsService = context.read<AppSettingsService>();
+    // Another companion's channel: its slot actions are that radio's.
+    if (item.onlyOn != null) return;
 
     if (item.channel != null) {
       final channel = item.channel!;
@@ -470,8 +507,8 @@ class _ChatsScreenState extends State<ChatsScreen>
 
                   if (confirmed) {
                     try {
+                      // deleteChannel decides what happens to its history.
                       await connector.deleteChannel(channel.index);
-                      connector.clearMessagesForChannel(channel.index);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -873,6 +910,34 @@ class _ChatsScreenState extends State<ChatsScreen>
           }
         }
 
+        // Channels another companion has and this radio doesn't, when the
+        // companions' channels show as one: read only, with whose they are.
+        for (final other in connector.otherCompanionChannels) {
+          final channel = other.channel;
+          final lastMessage = connector.newestUnreadChannelMessage(channel) ??
+              connector.latestChannelMessage(channel);
+          if (lastMessage == null) continue;
+          final preview = NotificationService.formatNotificationText(
+            lastMessage.text,
+            formatting: formatting,
+          );
+          chatItems.add(
+            _ChatListItem(
+              id: 'channel_on_${channel.idKey}',
+              title: channel.name.isEmpty ? channel.pskHex.substring(0, 8)
+                  : channel.name,
+              subtitle: lastMessage.isOutgoing
+                  ? 'You: $preview'
+                  : '${lastMessage.senderName}: $preview',
+              timestamp: lastMessage.timestamp,
+              sortKeyUs: connector.latestChannelSortUs(channel),
+              unreadCount: connector.getUnreadCountForChannel(channel),
+              channel: channel,
+              onlyOn: other.companion,
+            ),
+          );
+        }
+
         // Sort by most recent ARRIVAL, not the claimed send time — the whole
         // point of arrival ordering (v6).
         chatItems.sort((a, b) => b.sortKeyUs.compareTo(a.sortKeyUs));
@@ -1160,6 +1225,13 @@ class _ChatsScreenState extends State<ChatsScreen>
                                     vertical: 4,
                                   ),
                                   shape: isTrip ? _tripOutline : null,
+                                  // Read only: another companion's channel.
+                                  color: item.onlyOn != null
+                                      ? Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceContainerHigh
+                                      : null,
+                                  elevation: item.onlyOn != null ? 0 : null,
                                   child: ListTile(
                                     leading: CircleAvatar(
                                       backgroundColor: bgColor,
@@ -1218,6 +1290,11 @@ class _ChatsScreenState extends State<ChatsScreen>
                                                   ),
                                                 ),
                                               ),
+                                              if (item.onlyOn
+                                                  case final companion?) ...[
+                                                const SizedBox(width: 6),
+                                                _OnlyOnLabel(companion),
+                                              ],
                                               if (isTrip) ...[
                                                 const SizedBox(width: 6),
                                                 const _TraxLabel(),
@@ -1326,9 +1403,16 @@ class _ChatsScreenState extends State<ChatsScreen>
                                         }
                                       } else if (item.channel != null) {
                                         final unread = item.unreadCount;
-                                        connector.markChannelRead(
-                                          item.channel!.index,
-                                        );
+                                        if (item.onlyOn != null) {
+                                          connector
+                                              .markOtherCompanionChannelRead(
+                                                item.channel!,
+                                              );
+                                        } else {
+                                          connector.markChannelRead(
+                                            item.channel!.index,
+                                          );
+                                        }
                                         await Future.delayed(
                                           const Duration(milliseconds: 50),
                                         );
@@ -1340,6 +1424,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                                                   ChannelChatScreen(
                                                     channel: item.channel!,
                                                     unreadCount: unread,
+                                                    onlyOn: item.onlyOn,
                                                   ),
                                             ),
                                           );
@@ -1366,10 +1451,16 @@ class _ChatsScreenState extends State<ChatsScreen>
               },
               child: const Icon(Icons.add),
             ),
-            bottomNavigationBar: QuickSwitchBar(
-              selectedIndex: 0,
-              onDestinationSelected: (index) =>
-                  _handleQuickSwitch(index, context),
+            bottomNavigationBar: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ConnectBar(),
+                QuickSwitchBar(
+                  selectedIndex: 0,
+                  onDestinationSelected: (index) =>
+                      _handleQuickSwitch(index, context),
+                ),
+              ],
             ),
           ),
         );
@@ -1448,6 +1539,31 @@ const _tripOutline = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(12)),
   side: BorderSide(color: Color(Trax.orange), width: 1.5),
 );
+
+/// Beside a channel this radio doesn't have: the companion that has it.
+class _OnlyOnLabel extends StatelessWidget {
+  const _OnlyOnLabel(this.companion);
+
+  final String companion;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        companion,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
 
 /// "TRAX" after the trip channel's name while TRAX mode is on.
 class _TraxLabel extends StatelessWidget {

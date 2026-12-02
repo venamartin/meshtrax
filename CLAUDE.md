@@ -119,7 +119,7 @@ enum MeshCoreConnectionState {
 - Center app bar titles (`centerTitle: true`)
 - **Material widgets only** - no Cupertino or custom widgets
 - Import them from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`
-- Handle disconnection gracefully (auto-navigate back to scanner)
+- Handle disconnection gracefully: stay on the screen; chats, maps and contacts stay readable with no radio, and the connect bar (`ConnectBar`) connects one
 
 ### Look and feel
 The whole app has one look and feel:

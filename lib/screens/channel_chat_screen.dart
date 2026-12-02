@@ -22,6 +22,7 @@ import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
 import '../services/photo_store.dart';
+import '../widgets/connect_bar.dart';
 import '../widgets/photo_message_card.dart';
 import '../widgets/photo_receiving_strip.dart';
 import '../widgets/photo_report_dialog.dart';
@@ -86,12 +87,17 @@ class ChannelChatScreen extends StatefulWidget {
   /// chat says so instead.
   final bool gotIt;
 
+  /// The companion that has this channel, when the connected radio doesn't:
+  /// the chat is read only, with a way to add it here.
+  final String? onlyOn;
+
   const ChannelChatScreen({
     super.key,
     required this.channel,
     this.unreadCount,
     this.scrollToMessageId,
     this.gotIt = false,
+    this.onlyOn,
   });
 
   @override
@@ -1175,6 +1181,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               );
             },
           ),
+          if (widget.onlyOn == null)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
@@ -1331,7 +1338,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             Consumer<MeshCoreConnector>(
               key: const ValueKey('composer'),
               builder: (context, connector, _) =>
-                  _buildMessageComposer(connector),
+                  widget.onlyOn != null
+                      ? _buildOnlyOnBar(connector, widget.onlyOn!)
+                      : !connector.isConnected &&
+                            connector.state ==
+                                MeshCoreConnectionState.disconnected
+                      ? const ConnectToSendBar()
+                      : _buildMessageComposer(connector),
             ),
           ],
         ),
@@ -2020,7 +2033,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       ],
     );
 
-    if (!isOutgoing && !PlatformInfo.isDesktop) {
+    if (!isOutgoing && !PlatformInfo.isDesktop && widget.onlyOn == null) {
       return SwipeReplyBubble(
         maxSwipeOffset: maxSwipeOffset,
         replySwipeThreshold: replySwipeThreshold,
@@ -2841,6 +2854,47 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     );
   }
 
+  /// In place of the composer for another companion's channel: whose it is,
+  /// and adding it to this radio when it has a free slot.
+  Widget _buildOnlyOnBar(MeshCoreConnector connector, String companion) {
+    final l10n = context.l10n;
+    final free = connector.isConnected && connector.freeChannelSlot != null;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                connector.isConnected && !free
+                    ? l10n.channel_onlyOnNoSlot(companion)
+                    : l10n.channel_onlyOn(companion),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            if (free)
+              FilledButton.tonal(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final navigator = Navigator.of(context);
+                  final added = await connector.addOtherCompanionChannel(
+                    widget.channel,
+                  );
+                  if (!added) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.channel_addedToRadio)),
+                  );
+                  navigator.pop();
+                },
+                child: Text(l10n.channel_addToRadio),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMessageComposer(MeshCoreConnector connector) {
     // Reserve room for the reply prefix ("@[Name]\n><snippet>..\n") while a
     // reply is active, so the byte counter and typing limit account for it.
@@ -3125,17 +3179,23 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   void _showMessageActions(ChannelMessage message,
       {Offset? at, bool plainText = false}) {
     final l10n = context.l10n;
+    // Another companion's channel: nothing here can be sent or deleted.
+    final readOnly = widget.onlyOn != null;
     showMessageActions(context, position: at, [
-      MessageAction(Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
+      if (!readOnly)
+        MessageAction(
+            Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
       if (PlatformInfo.isDesktop)
         MessageAction(
             Icons.route, l10n.chat_path, () => _showMessagePathInfo(message)),
       // Can't react to (or mention) your own messages
       if (!message.isOutgoing) ...[
-        MessageAction(Icons.add_reaction_outlined, l10n.chat_addReaction,
-            () => _showEmojiPicker(message)),
-        MessageAction(Icons.alternate_email, l10n.chat_mention,
-            () => _insertMentionOf(message.senderName)),
+        if (!readOnly) ...[
+          MessageAction(Icons.add_reaction_outlined, l10n.chat_addReaction,
+              () => _showEmojiPicker(message)),
+          MessageAction(Icons.alternate_email, l10n.chat_mention,
+              () => _insertMentionOf(message.senderName)),
+        ],
         // No DM for unparsed senders: 'Unknown' is the parse fallback,
         // not a name anyone chose.
         if (message.senderName != 'Unknown')
@@ -3149,8 +3209,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
             () => showSelectTextDialog(context, message.text)),
-      MessageAction(Icons.delete_outline, l10n.common_delete,
-          () => _deleteMessage(message)),
+      if (!readOnly)
+        MessageAction(Icons.delete_outline, l10n.common_delete,
+            () => _deleteMessage(message)),
       if (!message.isOutgoing) ...[
         MessageAction(
           Icons.flag_outlined,

@@ -71,6 +71,32 @@ class ChannelStore {
     });
   }
 
+  /// The channels the other companions this phone has used hold, by the
+  /// scope of each, as their last connect left them.
+  Future<List<({String scope, Channel channel})>> loadOtherCompanionsChannels()
+      async {
+    final rows = await (_db.select(_db.cachedChannelRows)
+          ..where((r) => r.nodeScope.equals(publicKeyHex).not())
+          ..orderBy([
+            (r) => OrderingTerm.asc(r.nodeScope),
+            (r) => OrderingTerm.asc(r.slotIndex),
+          ]))
+        .get();
+    return [
+      for (final row in rows)
+        if (_tryFromJson(row.payload) case final channel?)
+          if (!channel.isEmpty) (scope: row.nodeScope, channel: channel),
+    ];
+  }
+
+  Channel? _tryFromJson(String payload) {
+    try {
+      return _fromJson(jsonDecode(payload) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// One-time import of the prefs JSON blobs (scoped first, then the
   /// ancient unscoped key); the keys are removed either way.
   Future<void> _importLegacyBlobs() async {

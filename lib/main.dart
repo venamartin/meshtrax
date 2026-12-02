@@ -23,6 +23,7 @@ import 'models/channel.dart';
 import 'models/contact.dart';
 import 'screens/chat_screen.dart';
 import 'screens/channel_chat_screen.dart';
+import 'screens/chats_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'services/storage_service.dart';
 import 'services/message_retry_service.dart';
@@ -54,6 +55,7 @@ import 'services/ui_view_state_service.dart';
 import 'services/water_routing_service.dart';
 import 'storage/app_debug_log_store.dart';
 import 'storage/channel_message_store.dart';
+import 'storage/history_record_store.dart';
 import 'storage/prefs_manager.dart';
 import 'utils/app_logger.dart';
 import 'utils/app_theme.dart';
@@ -229,7 +231,12 @@ void main() async {
       uiViewStateService.dismissedPins(chatId).contains(messageId);
 
   // Channel messages live in the database and reach the UI through watched
-  // queries — nothing to preload (Phase 3d).
+  // queries — nothing to preload (Phase 3d). The last companion's are
+  // readable before any radio connects.
+  final lastCompanion = PlatformInfo.isWeb
+      ? null
+      : await HistoryRecordStore.instance.lastCompanionKey();
+  if (lastCompanion != null) await connector.openWithoutRadio(lastCompanion);
 
   runApp(
     MeshTraxApp(
@@ -249,6 +256,7 @@ void main() async {
       uiViewStateService: uiViewStateService,
       sosService: sosService,
       regionService: regionService,
+      openOnChats: lastCompanion != null,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -316,6 +324,10 @@ class MeshTraxApp extends StatefulWidget {
   final SosService sosService;
   final RegionService regionService;
 
+  /// A companion was used before: the app opens on its chats, readable with
+  /// no radio, rather than on the scanner.
+  final bool openOnChats;
+
   const MeshTraxApp({
     super.key,
     required this.connector,
@@ -334,6 +346,7 @@ class MeshTraxApp extends StatefulWidget {
     required this.uiViewStateService,
     required this.sosService,
     required this.regionService,
+    this.openOnChats = false,
   });
 
   @override
@@ -571,6 +584,8 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
             },
             home: (PlatformInfo.isWeb && !PlatformInfo.isChrome)
                 ? const ChromeRequiredScreen()
+                : widget.openOnChats
+                ? const ChatsScreen(atLaunch: true)
                 : const ScannerScreen(),
           );
         },

@@ -53,7 +53,7 @@ void main() {
 
   const v8Indexes = ['idx_channel_arrival', 'idx_contact_arrival'];
   const v9Index = 'idx_channel_shown_order';
-  const current = 12;
+  const current = 13;
 
   test('a 1.7.x database gets the arrival and shown-order indexes', () async {
     await rewindTo(7, dropIndexes: [...v8Indexes, v9Index]);
@@ -165,6 +165,9 @@ void main() {
     for (final table in v12Tables) {
       await db.customStatement('DROP TABLE $table');
     }
+    // v13's indexes on them go first, as v12 had none.
+    await db.customStatement('DROP INDEX idx_channel_text_key');
+    await db.customStatement('DROP INDEX idx_channel_photo_key');
     for (final column in v12Columns) {
       await db.customStatement(
         'ALTER TABLE channel_message_rows DROP COLUMN $column',
@@ -212,5 +215,41 @@ void main() {
     } finally {
       PrefsManager.reset();
     }
+  });
+
+  const v13Indexes = [
+    'idx_channel_merged_order',
+    'idx_channel_merged_arrival',
+    'idx_channel_text_key',
+    'idx_channel_message_id',
+    'idx_channel_photo_key',
+  ];
+
+  test('a v12 database gets the merged indexes and a merged read mark '
+      'where the furthest-read companion was', () async {
+    final db = AppDatabase.instance;
+    for (final index in v13Indexes) {
+      await db.customStatement('DROP INDEX $index');
+    }
+    await db.customStatement(
+      'INSERT INTO channel_read_marks (node_scope, id_key, last_read_ms, '
+      "last_read_seq) VALUES ('aaaaaaaaaa', 'k', 5, 50), "
+      "('bbbbbbbbbb', 'k', 7, 70)",
+    );
+    await rewindTo(12);
+    expect(await reopenVersion(), current);
+    expect(await indexNames(), containsAll(v13Indexes));
+    final mark = await AppDatabase.instance
+        .customSelect(
+          "SELECT last_read_seq FROM channel_read_marks WHERE node_scope = '*'",
+        )
+        .getSingle();
+    expect(mark.read<int>('last_read_seq'), 70);
+  });
+
+  test('a half-finished v13 upgrade (indexes made, still v12) opens', () async {
+    await rewindTo(12);
+    expect(await reopenVersion(), current);
+    expect(await indexNames(), containsAll(v13Indexes));
   });
 }

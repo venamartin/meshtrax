@@ -18,6 +18,7 @@ import '../helpers/date_time_helper.dart';
 import '../helpers/link_handler.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/message_facts.dart';
+import '../widgets/connect_bar.dart';
 import '../widgets/meshtrax_dm_counter.dart';
 import '../widgets/share_contact_dialog.dart';
 import '../widgets/message_status_icon.dart';
@@ -1186,7 +1187,11 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                 ),
               if (_isRoom && _roomRole(connector) == 0)
                 _buildReadOnlyBanner(),
-              _buildInputBar(connector),
+              if (!connector.isConnected &&
+                  connector.state == MeshCoreConnectionState.disconnected)
+                const ConnectToSendBar()
+              else
+                _buildInputBar(connector),
             ],
           );
         },

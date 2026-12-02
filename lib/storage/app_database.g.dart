@@ -3866,6 +3866,21 @@ class $ConversationClearRowsTable extends ConversationClearRows
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _allCompanionsMeta = const VerificationMeta(
+    'allCompanions',
+  );
+  @override
+  late final GeneratedColumn<bool> allCompanions = GeneratedColumn<bool>(
+    'all_companions',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("all_companions" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3875,6 +3890,7 @@ class $ConversationClearRowsTable extends ConversationClearRows
     action,
     beforeUs,
     atUs,
+    allCompanions,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3939,6 +3955,15 @@ class $ConversationClearRowsTable extends ConversationClearRows
     } else if (isInserting) {
       context.missing(_atUsMeta);
     }
+    if (data.containsKey('all_companions')) {
+      context.handle(
+        _allCompanionsMeta,
+        allCompanions.isAcceptableOrUnknown(
+          data['all_companions']!,
+          _allCompanionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3976,6 +4001,10 @@ class $ConversationClearRowsTable extends ConversationClearRows
         DriftSqlType.int,
         data['${effectivePrefix}at_us'],
       )!,
+      allCompanions: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}all_companions'],
+      )!,
     );
   }
 
@@ -4002,6 +4031,10 @@ class ConversationClearRow extends DataClass
   /// Rows that arrived before this (received_at_us) are cleared.
   final int beforeUs;
   final int atUs;
+
+  /// v13: done with companions' channels shown as one, so it clears every
+  /// companion's copies, those that come in later too.
+  final bool allCompanions;
   const ConversationClearRow({
     required this.id,
     required this.kind,
@@ -4010,6 +4043,7 @@ class ConversationClearRow extends DataClass
     required this.action,
     required this.beforeUs,
     required this.atUs,
+    required this.allCompanions,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4021,6 +4055,7 @@ class ConversationClearRow extends DataClass
     map['action'] = Variable<String>(action);
     map['before_us'] = Variable<int>(beforeUs);
     map['at_us'] = Variable<int>(atUs);
+    map['all_companions'] = Variable<bool>(allCompanions);
     return map;
   }
 
@@ -4033,6 +4068,7 @@ class ConversationClearRow extends DataClass
       action: Value(action),
       beforeUs: Value(beforeUs),
       atUs: Value(atUs),
+      allCompanions: Value(allCompanions),
     );
   }
 
@@ -4049,6 +4085,7 @@ class ConversationClearRow extends DataClass
       action: serializer.fromJson<String>(json['action']),
       beforeUs: serializer.fromJson<int>(json['beforeUs']),
       atUs: serializer.fromJson<int>(json['atUs']),
+      allCompanions: serializer.fromJson<bool>(json['allCompanions']),
     );
   }
   @override
@@ -4062,6 +4099,7 @@ class ConversationClearRow extends DataClass
       'action': serializer.toJson<String>(action),
       'beforeUs': serializer.toJson<int>(beforeUs),
       'atUs': serializer.toJson<int>(atUs),
+      'allCompanions': serializer.toJson<bool>(allCompanions),
     };
   }
 
@@ -4073,6 +4111,7 @@ class ConversationClearRow extends DataClass
     String? action,
     int? beforeUs,
     int? atUs,
+    bool? allCompanions,
   }) => ConversationClearRow(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -4081,6 +4120,7 @@ class ConversationClearRow extends DataClass
     action: action ?? this.action,
     beforeUs: beforeUs ?? this.beforeUs,
     atUs: atUs ?? this.atUs,
+    allCompanions: allCompanions ?? this.allCompanions,
   );
   ConversationClearRow copyWithCompanion(ConversationClearRowsCompanion data) {
     return ConversationClearRow(
@@ -4091,6 +4131,9 @@ class ConversationClearRow extends DataClass
       action: data.action.present ? data.action.value : this.action,
       beforeUs: data.beforeUs.present ? data.beforeUs.value : this.beforeUs,
       atUs: data.atUs.present ? data.atUs.value : this.atUs,
+      allCompanions: data.allCompanions.present
+          ? data.allCompanions.value
+          : this.allCompanions,
     );
   }
 
@@ -4103,14 +4146,23 @@ class ConversationClearRow extends DataClass
           ..write('nodeScope: $nodeScope, ')
           ..write('action: $action, ')
           ..write('beforeUs: $beforeUs, ')
-          ..write('atUs: $atUs')
+          ..write('atUs: $atUs, ')
+          ..write('allCompanions: $allCompanions')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, convKey, nodeScope, action, beforeUs, atUs);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    convKey,
+    nodeScope,
+    action,
+    beforeUs,
+    atUs,
+    allCompanions,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4121,7 +4173,8 @@ class ConversationClearRow extends DataClass
           other.nodeScope == this.nodeScope &&
           other.action == this.action &&
           other.beforeUs == this.beforeUs &&
-          other.atUs == this.atUs);
+          other.atUs == this.atUs &&
+          other.allCompanions == this.allCompanions);
 }
 
 class ConversationClearRowsCompanion
@@ -4133,6 +4186,7 @@ class ConversationClearRowsCompanion
   final Value<String> action;
   final Value<int> beforeUs;
   final Value<int> atUs;
+  final Value<bool> allCompanions;
   const ConversationClearRowsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
@@ -4141,6 +4195,7 @@ class ConversationClearRowsCompanion
     this.action = const Value.absent(),
     this.beforeUs = const Value.absent(),
     this.atUs = const Value.absent(),
+    this.allCompanions = const Value.absent(),
   });
   ConversationClearRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -4150,6 +4205,7 @@ class ConversationClearRowsCompanion
     required String action,
     required int beforeUs,
     required int atUs,
+    this.allCompanions = const Value.absent(),
   }) : kind = Value(kind),
        convKey = Value(convKey),
        nodeScope = Value(nodeScope),
@@ -4164,6 +4220,7 @@ class ConversationClearRowsCompanion
     Expression<String>? action,
     Expression<int>? beforeUs,
     Expression<int>? atUs,
+    Expression<bool>? allCompanions,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4173,6 +4230,7 @@ class ConversationClearRowsCompanion
       if (action != null) 'action': action,
       if (beforeUs != null) 'before_us': beforeUs,
       if (atUs != null) 'at_us': atUs,
+      if (allCompanions != null) 'all_companions': allCompanions,
     });
   }
 
@@ -4184,6 +4242,7 @@ class ConversationClearRowsCompanion
     Value<String>? action,
     Value<int>? beforeUs,
     Value<int>? atUs,
+    Value<bool>? allCompanions,
   }) {
     return ConversationClearRowsCompanion(
       id: id ?? this.id,
@@ -4193,6 +4252,7 @@ class ConversationClearRowsCompanion
       action: action ?? this.action,
       beforeUs: beforeUs ?? this.beforeUs,
       atUs: atUs ?? this.atUs,
+      allCompanions: allCompanions ?? this.allCompanions,
     );
   }
 
@@ -4220,6 +4280,9 @@ class ConversationClearRowsCompanion
     if (atUs.present) {
       map['at_us'] = Variable<int>(atUs.value);
     }
+    if (allCompanions.present) {
+      map['all_companions'] = Variable<bool>(allCompanions.value);
+    }
     return map;
   }
 
@@ -4232,7 +4295,8 @@ class ConversationClearRowsCompanion
           ..write('nodeScope: $nodeScope, ')
           ..write('action: $action, ')
           ..write('beforeUs: $beforeUs, ')
-          ..write('atUs: $atUs')
+          ..write('atUs: $atUs, ')
+          ..write('allCompanions: $allCompanions')
           ..write(')'))
         .toString();
   }
@@ -4352,6 +4416,21 @@ class $MessageDeleteRowsTable extends MessageDeleteRows
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _allCompanionsMeta = const VerificationMeta(
+    'allCompanions',
+  );
+  @override
+  late final GeneratedColumn<bool> allCompanions = GeneratedColumn<bool>(
+    'all_companions',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("all_companions" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4364,6 +4443,7 @@ class $MessageDeleteRowsTable extends MessageDeleteRows
     textKey,
     photoKey,
     atUs,
+    allCompanions,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4444,6 +4524,15 @@ class $MessageDeleteRowsTable extends MessageDeleteRows
     } else if (isInserting) {
       context.missing(_atUsMeta);
     }
+    if (data.containsKey('all_companions')) {
+      context.handle(
+        _allCompanionsMeta,
+        allCompanions.isAcceptableOrUnknown(
+          data['all_companions']!,
+          _allCompanionsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4493,6 +4582,10 @@ class $MessageDeleteRowsTable extends MessageDeleteRows
         DriftSqlType.int,
         data['${effectivePrefix}at_us'],
       )!,
+      allCompanions: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}all_companions'],
+      )!,
     );
   }
 
@@ -4516,6 +4609,9 @@ class MessageDeleteRow extends DataClass
   final String? textKey;
   final String? photoKey;
   final int atUs;
+
+  /// v13: as [ConversationClearRows.allCompanions].
+  final bool allCompanions;
   const MessageDeleteRow({
     required this.id,
     required this.kind,
@@ -4527,6 +4623,7 @@ class MessageDeleteRow extends DataClass
     this.textKey,
     this.photoKey,
     required this.atUs,
+    required this.allCompanions,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4549,6 +4646,7 @@ class MessageDeleteRow extends DataClass
       map['photo_key'] = Variable<String>(photoKey);
     }
     map['at_us'] = Variable<int>(atUs);
+    map['all_companions'] = Variable<bool>(allCompanions);
     return map;
   }
 
@@ -4572,6 +4670,7 @@ class MessageDeleteRow extends DataClass
           ? const Value.absent()
           : Value(photoKey),
       atUs: Value(atUs),
+      allCompanions: Value(allCompanions),
     );
   }
 
@@ -4591,6 +4690,7 @@ class MessageDeleteRow extends DataClass
       textKey: serializer.fromJson<String?>(json['textKey']),
       photoKey: serializer.fromJson<String?>(json['photoKey']),
       atUs: serializer.fromJson<int>(json['atUs']),
+      allCompanions: serializer.fromJson<bool>(json['allCompanions']),
     );
   }
   @override
@@ -4607,6 +4707,7 @@ class MessageDeleteRow extends DataClass
       'textKey': serializer.toJson<String?>(textKey),
       'photoKey': serializer.toJson<String?>(photoKey),
       'atUs': serializer.toJson<int>(atUs),
+      'allCompanions': serializer.toJson<bool>(allCompanions),
     };
   }
 
@@ -4621,6 +4722,7 @@ class MessageDeleteRow extends DataClass
     Value<String?> textKey = const Value.absent(),
     Value<String?> photoKey = const Value.absent(),
     int? atUs,
+    bool? allCompanions,
   }) => MessageDeleteRow(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -4632,6 +4734,7 @@ class MessageDeleteRow extends DataClass
     textKey: textKey.present ? textKey.value : this.textKey,
     photoKey: photoKey.present ? photoKey.value : this.photoKey,
     atUs: atUs ?? this.atUs,
+    allCompanions: allCompanions ?? this.allCompanions,
   );
   MessageDeleteRow copyWithCompanion(MessageDeleteRowsCompanion data) {
     return MessageDeleteRow(
@@ -4647,6 +4750,9 @@ class MessageDeleteRow extends DataClass
       textKey: data.textKey.present ? data.textKey.value : this.textKey,
       photoKey: data.photoKey.present ? data.photoKey.value : this.photoKey,
       atUs: data.atUs.present ? data.atUs.value : this.atUs,
+      allCompanions: data.allCompanions.present
+          ? data.allCompanions.value
+          : this.allCompanions,
     );
   }
 
@@ -4662,7 +4768,8 @@ class MessageDeleteRow extends DataClass
           ..write('senderName: $senderName, ')
           ..write('textKey: $textKey, ')
           ..write('photoKey: $photoKey, ')
-          ..write('atUs: $atUs')
+          ..write('atUs: $atUs, ')
+          ..write('allCompanions: $allCompanions')
           ..write(')'))
         .toString();
   }
@@ -4679,6 +4786,7 @@ class MessageDeleteRow extends DataClass
     textKey,
     photoKey,
     atUs,
+    allCompanions,
   );
   @override
   bool operator ==(Object other) =>
@@ -4693,7 +4801,8 @@ class MessageDeleteRow extends DataClass
           other.senderName == this.senderName &&
           other.textKey == this.textKey &&
           other.photoKey == this.photoKey &&
-          other.atUs == this.atUs);
+          other.atUs == this.atUs &&
+          other.allCompanions == this.allCompanions);
 }
 
 class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
@@ -4707,6 +4816,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
   final Value<String?> textKey;
   final Value<String?> photoKey;
   final Value<int> atUs;
+  final Value<bool> allCompanions;
   const MessageDeleteRowsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
@@ -4718,6 +4828,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
     this.textKey = const Value.absent(),
     this.photoKey = const Value.absent(),
     this.atUs = const Value.absent(),
+    this.allCompanions = const Value.absent(),
   });
   MessageDeleteRowsCompanion.insert({
     this.id = const Value.absent(),
@@ -4730,6 +4841,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
     this.textKey = const Value.absent(),
     this.photoKey = const Value.absent(),
     required int atUs,
+    this.allCompanions = const Value.absent(),
   }) : kind = Value(kind),
        convKey = Value(convKey),
        nodeScope = Value(nodeScope),
@@ -4746,6 +4858,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
     Expression<String>? textKey,
     Expression<String>? photoKey,
     Expression<int>? atUs,
+    Expression<bool>? allCompanions,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4758,6 +4871,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
       if (textKey != null) 'text_key': textKey,
       if (photoKey != null) 'photo_key': photoKey,
       if (atUs != null) 'at_us': atUs,
+      if (allCompanions != null) 'all_companions': allCompanions,
     });
   }
 
@@ -4772,6 +4886,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
     Value<String?>? textKey,
     Value<String?>? photoKey,
     Value<int>? atUs,
+    Value<bool>? allCompanions,
   }) {
     return MessageDeleteRowsCompanion(
       id: id ?? this.id,
@@ -4784,6 +4899,7 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
       textKey: textKey ?? this.textKey,
       photoKey: photoKey ?? this.photoKey,
       atUs: atUs ?? this.atUs,
+      allCompanions: allCompanions ?? this.allCompanions,
     );
   }
 
@@ -4820,6 +4936,9 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
     if (atUs.present) {
       map['at_us'] = Variable<int>(atUs.value);
     }
+    if (allCompanions.present) {
+      map['all_companions'] = Variable<bool>(allCompanions.value);
+    }
     return map;
   }
 
@@ -4835,7 +4954,8 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
           ..write('senderName: $senderName, ')
           ..write('textKey: $textKey, ')
           ..write('photoKey: $photoKey, ')
-          ..write('atUs: $atUs')
+          ..write('atUs: $atUs, ')
+          ..write('allCompanions: $allCompanions')
           ..write(')'))
         .toString();
   }
@@ -4879,6 +4999,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_channel_shown_order',
     'CREATE INDEX idx_channel_shown_order ON channel_message_rows (node_scope, channel_id_key, timestamp_ms, received_at_us)',
   );
+  late final Index idxChannelMergedOrder = Index(
+    'idx_channel_merged_order',
+    'CREATE INDEX idx_channel_merged_order ON channel_message_rows (channel_id_key, timestamp_ms, received_at_us)',
+  );
+  late final Index idxChannelMergedArrival = Index(
+    'idx_channel_merged_arrival',
+    'CREATE INDEX idx_channel_merged_arrival ON channel_message_rows (channel_id_key, received_at_us)',
+  );
+  late final Index idxChannelTextKey = Index(
+    'idx_channel_text_key',
+    'CREATE INDEX idx_channel_text_key ON channel_message_rows (channel_id_key, text_key)',
+  );
+  late final Index idxChannelMessageId = Index(
+    'idx_channel_message_id',
+    'CREATE INDEX idx_channel_message_id ON channel_message_rows (channel_id_key, message_id)',
+  );
+  late final Index idxChannelPhotoKey = Index(
+    'idx_channel_photo_key',
+    'CREATE INDEX idx_channel_photo_key ON channel_message_rows (channel_id_key, photo_key)',
+  );
   late final Index idxContactArrival = Index(
     'idx_contact_arrival',
     'CREATE INDEX idx_contact_arrival ON contact_message_rows (node_scope, contact_key, received_at_us)',
@@ -4902,6 +5042,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxChannelPacketHash,
     idxChannelArrival,
     idxChannelShownOrder,
+    idxChannelMergedOrder,
+    idxChannelMergedArrival,
+    idxChannelTextKey,
+    idxChannelMessageId,
+    idxChannelPhotoKey,
     idxContactArrival,
   ];
 }
@@ -7046,6 +7191,7 @@ typedef $$ConversationClearRowsTableCreateCompanionBuilder =
       required String action,
       required int beforeUs,
       required int atUs,
+      Value<bool> allCompanions,
     });
 typedef $$ConversationClearRowsTableUpdateCompanionBuilder =
     ConversationClearRowsCompanion Function({
@@ -7056,6 +7202,7 @@ typedef $$ConversationClearRowsTableUpdateCompanionBuilder =
       Value<String> action,
       Value<int> beforeUs,
       Value<int> atUs,
+      Value<bool> allCompanions,
     });
 
 class $$ConversationClearRowsTableFilterComposer
@@ -7099,6 +7246,11 @@ class $$ConversationClearRowsTableFilterComposer
 
   ColumnFilters<int> get atUs => $composableBuilder(
     column: $table.atUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7146,6 +7298,11 @@ class $$ConversationClearRowsTableOrderingComposer
     column: $table.atUs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ConversationClearRowsTableAnnotationComposer
@@ -7177,6 +7334,11 @@ class $$ConversationClearRowsTableAnnotationComposer
 
   GeneratedColumn<int> get atUs =>
       $composableBuilder(column: $table.atUs, builder: (column) => column);
+
+  GeneratedColumn<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
+    builder: (column) => column,
+  );
 }
 
 class $$ConversationClearRowsTableTableManager
@@ -7232,6 +7394,7 @@ class $$ConversationClearRowsTableTableManager
                 Value<String> action = const Value.absent(),
                 Value<int> beforeUs = const Value.absent(),
                 Value<int> atUs = const Value.absent(),
+                Value<bool> allCompanions = const Value.absent(),
               }) => ConversationClearRowsCompanion(
                 id: id,
                 kind: kind,
@@ -7240,6 +7403,7 @@ class $$ConversationClearRowsTableTableManager
                 action: action,
                 beforeUs: beforeUs,
                 atUs: atUs,
+                allCompanions: allCompanions,
               ),
           createCompanionCallback:
               ({
@@ -7250,6 +7414,7 @@ class $$ConversationClearRowsTableTableManager
                 required String action,
                 required int beforeUs,
                 required int atUs,
+                Value<bool> allCompanions = const Value.absent(),
               }) => ConversationClearRowsCompanion.insert(
                 id: id,
                 kind: kind,
@@ -7258,6 +7423,7 @@ class $$ConversationClearRowsTableTableManager
                 action: action,
                 beforeUs: beforeUs,
                 atUs: atUs,
+                allCompanions: allCompanions,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7312,6 +7478,7 @@ typedef $$MessageDeleteRowsTableCreateCompanionBuilder =
       Value<String?> textKey,
       Value<String?> photoKey,
       required int atUs,
+      Value<bool> allCompanions,
     });
 typedef $$MessageDeleteRowsTableUpdateCompanionBuilder =
     MessageDeleteRowsCompanion Function({
@@ -7325,6 +7492,7 @@ typedef $$MessageDeleteRowsTableUpdateCompanionBuilder =
       Value<String?> textKey,
       Value<String?> photoKey,
       Value<int> atUs,
+      Value<bool> allCompanions,
     });
 
 class $$MessageDeleteRowsTableFilterComposer
@@ -7383,6 +7551,11 @@ class $$MessageDeleteRowsTableFilterComposer
 
   ColumnFilters<int> get atUs => $composableBuilder(
     column: $table.atUs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -7445,6 +7618,11 @@ class $$MessageDeleteRowsTableOrderingComposer
     column: $table.atUs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MessageDeleteRowsTableAnnotationComposer
@@ -7487,6 +7665,11 @@ class $$MessageDeleteRowsTableAnnotationComposer
 
   GeneratedColumn<int> get atUs =>
       $composableBuilder(column: $table.atUs, builder: (column) => column);
+
+  GeneratedColumn<bool> get allCompanions => $composableBuilder(
+    column: $table.allCompanions,
+    builder: (column) => column,
+  );
 }
 
 class $$MessageDeleteRowsTableTableManager
@@ -7539,6 +7722,7 @@ class $$MessageDeleteRowsTableTableManager
                 Value<String?> textKey = const Value.absent(),
                 Value<String?> photoKey = const Value.absent(),
                 Value<int> atUs = const Value.absent(),
+                Value<bool> allCompanions = const Value.absent(),
               }) => MessageDeleteRowsCompanion(
                 id: id,
                 kind: kind,
@@ -7550,6 +7734,7 @@ class $$MessageDeleteRowsTableTableManager
                 textKey: textKey,
                 photoKey: photoKey,
                 atUs: atUs,
+                allCompanions: allCompanions,
               ),
           createCompanionCallback:
               ({
@@ -7563,6 +7748,7 @@ class $$MessageDeleteRowsTableTableManager
                 Value<String?> textKey = const Value.absent(),
                 Value<String?> photoKey = const Value.absent(),
                 required int atUs,
+                Value<bool> allCompanions = const Value.absent(),
               }) => MessageDeleteRowsCompanion.insert(
                 id: id,
                 kind: kind,
@@ -7574,6 +7760,7 @@ class $$MessageDeleteRowsTableTableManager
                 textKey: textKey,
                 photoKey: photoKey,
                 atUs: atUs,
+                allCompanions: allCompanions,
               ),
           withReferenceMapper: (p0) => p0
               .map(

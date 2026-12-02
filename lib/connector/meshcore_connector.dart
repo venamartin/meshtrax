@@ -405,6 +405,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _channelLatestByIdKey = const {};
   StreamSubscription<Map<String, ({ChannelMessage message, int sortUs, ChannelMessage? unread})>>?
       _channelLatestSub;
+
+  /// What Chats shows per channel: [_channelLatestByIdKey], or every
+  /// companion's newest when their channels show as one. Only this
+  /// companion's own map may serve as its ingest floor.
+  Map<String, ({ChannelMessage message, int sortUs, ChannelMessage? unread})>
+      _channelShownLatestByIdKey = const {};
+  StreamSubscription<Map<String, ({ChannelMessage message, int sortUs, ChannelMessage? unread})>>?
+      _channelShownLatestSub;
+
+  /// Whether every companion's messages in a channel show as one.
+  bool get mergeCompanionChannels =>
+      _appSettingsService?.settings.mergeCompanionChannels ?? false;
+  bool? _mergeWasOn;
   Map<String, int> _contactUnreadByKey = const {};
   StreamSubscription<Map<String, int>>? _contactUnreadSub;
   Map<String, ({Message message, int arrivalUs})> _contactLatestByKey =
@@ -1197,8 +1210,78 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// D10). Display always sees the last SETTLED table; filing and sending
   /// keep using the live one via [_liveChannelByIdKey].
   List<Channel> get channels => List.unmodifiable(
-        _isSyncingChannels ? _previousChannelsCache : _channels,
+        _isSyncingChannels
+            ? _previousChannelsCache
+            // With no radio, the channels its last connect saved.
+            : _channels.isEmpty && !isConnected
+            ? _cachedChannels
+            : _channels,
       );
+
+  List<({Channel channel, String companion})> _otherCompanionChannels =
+      const [];
+
+  /// With companions' channels shown as one: the channels other companions
+  /// have that this radio doesn't, each once, with the name of a companion
+  /// that has it. Each has a slot of its own below 0, so nothing meant for a
+  /// slot of this radio reaches it.
+  List<({Channel channel, String companion})> get otherCompanionChannels {
+    if (!mergeCompanionChannels) return const [];
+    final here = {for (final c in channels) c.idKey};
+    return [
+      for (final o in _otherCompanionChannels)
+        if (!here.contains(o.channel.idKey)) o,
+    ];
+  }
+
+  Future<void> _loadOtherCompanionChannels() async {
+    if (!mergeCompanionChannels) {
+      _otherCompanionChannels = const [];
+      return;
+    }
+    final names = await HistoryRecordStore.instance.companionNames();
+    final seen = <String>{};
+    final found = <({Channel channel, String companion})>[];
+    for (final o in await _channelStore.loadOtherCompanionsChannels()) {
+      if (!seen.add(o.channel.idKey)) continue;
+      found.add((
+        channel: Channel(
+          index: -1 - found.length,
+          name: o.channel.name,
+          psk: o.channel.psk,
+        ),
+        companion: names[o.scope] ?? o.scope,
+      ));
+    }
+    _otherCompanionChannels = found;
+    notifyListeners();
+  }
+
+  /// The lowest slot this radio has free, or null when every slot is used.
+  int? get freeChannelSlot {
+    // Until the radio's slots are all read back, one not read yet looks free.
+    if (!_channelsVerified) return null;
+    final used = {for (final c in _channels) c.index};
+    for (var i = 0; i < _maxChannels; i++) {
+      if (!used.contains(i)) return i;
+    }
+    return null;
+  }
+
+  /// Puts [channel], another companion's, in this radio's free slot. False
+  /// when it couldn't.
+  Future<bool> addOtherCompanionChannel(Channel channel) async {
+    final slot = freeChannelSlot;
+    if (!isConnected || slot == null) return false;
+    if (_liveChannelByIdKey(channel.pskHex) != null) return false;
+    await setChannel(slot, channel.name, channel.psk);
+    return true;
+  }
+
+  /// Marks another companion's [channel] read in the merged view.
+  void markOtherCompanionChannelRead(Channel channel) {
+    unawaited(_channelMessageStore.markMergedRead(channel.idKey));
+  }
 
   /// True once this connection's slot map has been confirmed against the
   /// radio. Sends and slot-indexed filing stay blocked while false.
@@ -1724,8 +1807,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Stream<List<ChannelMessage>> watchChannelMessages(
     Channel channel, {
     int limit = 200,
-  }) =>
-      _channelMessageStore.watchChannelMessages(channel.idKey, limit: limit);
+  }) => mergeCompanionChannels
+      ? _channelMessageStore.watchMergedChannelMessages(
+          channel.idKey,
+          limit: limit,
+          channelIndex: channel.index,
+        )
+      : _channelMessageStore.watchChannelMessages(channel.idKey, limit: limit);
 
   /// One-shot read for non-reactive consumers (export, bench).
   Future<List<ChannelMessage>> loadChannelMessagesFor(Channel channel) =>
@@ -1736,13 +1824,20 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Future<ChannelMessage?> oldestUnreadChannelMessage(
     Channel channel,
     int count,
-  ) =>
-      _channelMessageStore.oldestUnread(channel.idKey, count);
+  ) => mergeCompanionChannels
+      ? _channelMessageStore.mergedOldestUnread(
+          channel.idKey,
+          count,
+          channelIndex: channel.index,
+        )
+      : _channelMessageStore.oldestUnread(channel.idKey, count);
 
   /// How many messages stand below [messageId] in the chat; null when it is
   /// not stored.
   Future<int?> channelMessageFromNewest(Channel channel, String messageId) =>
-      _channelMessageStore.fromNewest(channel.idKey, messageId);
+      mergeCompanionChannels
+      ? _channelMessageStore.mergedFromNewest(channel.idKey, messageId)
+      : _channelMessageStore.fromNewest(channel.idKey, messageId);
 
   /// The map's pin candidates, by channel identity key: messages that could
   /// carry a Location or SOS pin, in [loadChannelMessagesFor] order.
@@ -1756,23 +1851,32 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// and sender names case-insensitively without loading the history.
   Future<List<({ChannelMessage message, int fromNewest})>>
       searchChannelMessages(Channel channel, String query) =>
-          _channelMessageStore.searchChannelMessages(channel.idKey, query);
+          mergeCompanionChannels
+          ? _channelMessageStore.mergedSearchChannelMessages(
+              channel.idKey,
+              query,
+            )
+          : _channelMessageStore.searchChannelMessages(channel.idKey, query);
 
   /// The stored row [reply] quotes, and how far it sits from the newest row.
   Future<({ChannelMessage message, int fromNewest})?> findChannelReplyTarget(
     Channel channel,
     ChannelMessage reply,
-  ) =>
-      _channelMessageStore.findReplyTarget(channel.idKey, reply);
+  ) => mergeCompanionChannels
+      ? _channelMessageStore.mergedFindReplyTarget(channel.idKey, reply)
+      : _channelMessageStore.findReplyTarget(channel.idKey, reply);
 
   /// Watched unread counts per channel identity (chats-screen badges).
-  Stream<Map<String, int>> watchChannelUnreadCounts() =>
-      _channelMessageStore.watchUnreadCounts();
+  Stream<Map<String, int>> watchChannelUnreadCounts() => mergeCompanionChannels
+      ? _channelMessageStore.watchMergedUnreadCounts()
+      : _channelMessageStore.watchUnreadCounts();
 
   /// Watched newest message per channel identity, with its arrival stamp
   /// (subtitles + tile ordering).
   Stream<Map<String, ({ChannelMessage message, int sortUs, ChannelMessage? unread})>>
-      watchChannelLatest() => _channelMessageStore.watchLatestPerChannel();
+      watchChannelLatest() => mergeCompanionChannels
+          ? _channelMessageStore.watchMergedLatestPerChannel()
+          : _channelMessageStore.watchLatestPerChannel();
 
   // Messages received for a radio slot whose identity the app doesn't know
   // yet. Held until CHANNEL_INFO reveals the slot's channel, then filed by
@@ -1824,15 +1928,28 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (channelIndex == null) return;
     final channel = _findChannelByIndex(channelIndex);
     if (channel == null) return;
-    await _channelMessageStore.deleteMessage(channel.idKey, message.messageId);
+    // With companions' channels as one, the message goes from all of them.
+    final everywhere = mergeCompanionChannels;
+    final gone = everywhere
+        ? await _channelMessageStore.deleteMessageEverywhere(
+            channel.idKey,
+            message.messageId,
+          )
+        : [message.messageId];
+    if (!everywhere) {
+      await _channelMessageStore.deleteMessage(channel.idKey, message.messageId);
+    }
     unawaited(HistoryRecordStore.instance.noteChannelDelete(
       idKey: channel.idKey,
       scope: _channelMessageStore.publicKeyHex,
       message: message,
+      allCompanions: everywhere,
     ));
     _channelOrphanRows[channel.idKey]
-        ?.removeWhere((o) => o.messageId == message.messageId);
-    onChannelMessageDeleted?.call(message.messageId);
+        ?.removeWhere((o) => gone.contains(o.messageId));
+    for (final id in gone) {
+      onChannelMessageDeleted?.call(id);
+    }
     notifyListeners();
   }
 
@@ -2074,6 +2191,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _retryService = retryService;
     _appSettingsService = appSettingsService;
     _pathfinderWasOn = appSettingsService?.settings.pathGraphEnabled;
+    _mergeWasOn = appSettingsService?.settings.mergeCompanionChannels;
     appSettingsService?.addListener(_onAppSettingsChanged);
     _bleDebugLogService = bleDebugLogService;
     _appDebugLogService = appDebugLogService;
@@ -4204,6 +4322,26 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (PlatformInfo.isWeb) return;
     if (_appSettingsService?.settings.autoConnectLastDevice != true) return;
     if (_state != MeshCoreConnectionState.disconnected) return;
+    await _connectLastDevice(includeBluetooth: includeBluetooth);
+  }
+
+  /// Whether a last companion is known to connect to again.
+  bool get hasLastDevice =>
+      (_lastTransport == 'tcp' && _lastTcpHost != null) ||
+      _lastTransport == 'usb' ||
+      _lastDeviceId != null;
+
+  /// The last companion's name, as it last answered.
+  String? get lastDeviceName => _lastDeviceDisplayName;
+
+  /// The user asked to connect to the last companion again.
+  Future<void> connectLastDevice() async {
+    if (PlatformInfo.isWeb) return;
+    if (_state != MeshCoreConnectionState.disconnected) return;
+    await _connectLastDevice(includeBluetooth: true);
+  }
+
+  Future<void> _connectLastDevice({required bool includeBluetooth}) async {
 
     if (_lastTransport == 'tcp') {
       final host = _lastTcpHost;
@@ -7956,8 +8094,25 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // Delete by setting empty name and zero PSK
     await sendFrame(buildSetChannelFrame(index, '', Uint8List(16)));
     if (channel != null) {
-      await _channelMessageStore.clearChannelMessages(channel.idKey);
-      _noteHistoryClear('channel', channel.idKey, 'channel_deleted');
+      markChannelRead(index);
+      // With companions' channels as one, the history stays while another
+      // companion still has the channel (owner, 2026-11-28).
+      final kept = mergeCompanionChannels &&
+          (await _channelStore.loadOtherCompanionsChannels())
+              .any((o) => o.channel.idKey == channel.idKey);
+      if (!kept) {
+        if (mergeCompanionChannels) {
+          await _channelMessageStore.clearChannelEverywhere(channel.idKey);
+        } else {
+          await _channelMessageStore.clearChannelMessages(channel.idKey);
+        }
+      }
+      _noteHistoryClear(
+        'channel',
+        channel.idKey,
+        'channel_deleted',
+        allCompanions: mergeCompanionChannels && !kept,
+      );
     }
     // Refresh channels after deleting
     await getChannels(force: true);
@@ -8366,6 +8521,74 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
+  /// Points every store at the companion [keyHex] and loads what was saved
+  /// for it: on its SELF_INFO ([live]), or at launch with no radio, so its
+  /// messages, channels and contacts can be read. Completes with the contact
+  /// cache loaded.
+  Future<void> _loadNodeData(String keyHex, {required bool live}) {
+    //set all the stores' public key so they can load the correct data
+    _channelMessageStore.setPublicKeyHex = keyHex;
+    _messageStore.setPublicKeyHex = keyHex;
+    _channelOrderStore.setPublicKeyHex = keyHex;
+    _channelSettingsStore.setPublicKeyHex = keyHex;
+    _contactSettingsStore.setPublicKeyHex = keyHex;
+    _contactStore.setPublicKeyHex = keyHex;
+    // Connecting to a DIFFERENT node: none of the previous node's channel
+    // state may survive, or its messages merge into this node's stores
+    // (shared-PSK channels like Public are the everyday trigger).
+    if (_lastLoadedNodeKey != null && _lastLoadedNodeKey != keyHex) {
+      _channels.clear();
+      _cachedChannels = [];
+      _pendingUntrackedChannelMessages.clear();
+      _heldDatagrams.clear();
+      _queriedUntrackedChannels.clear();
+      _slotsToRequery.clear();
+      _processedChannelReactions.clear();
+      _channelSmazEnabled.clear();
+      // Orphan caches point at rows in the previous node's stores.
+      _channelOrphanRows.clear();
+      _channelOrphansScanned.clear();
+      _contactOrphanRows.clear();
+      _contactOrphansScanned.clear();
+      // The other node's latest-map must not serve as this node's causality
+      // floor while the scoped subscription re-emits.
+      _channelLatestByIdKey = const {};
+      if (!mergeCompanionChannels) _channelShownLatestByIdKey = const {};
+      _drainFloorByIdKey.clear();
+    }
+    _lastLoadedNodeKey = keyHex;
+    if (live) unawaited(_failPendingSendsFromEarlierRuns());
+
+    _channelStore.setPublicKeyHex = keyHex;
+    _resubscribeChannelUnreadWatch();
+
+    // Now that we have self info, we can load all the persisted data for this node
+    _loadChannelOrder();
+    // Awaited by the contact kick-off below: un-awaited, this clear-and-refill
+    // raced the first CONTACT frames of the download it precedes.
+    final cacheLoaded = loadContactCache();
+    // Settings and messages are keyed by channel identity, so the cached
+    // channel list must be in place first.
+    loadCachedChannels().then((_) async {
+      await loadChannelSettings();
+    });
+    _loadDiscoveredContactCache(cacheLoaded);
+    return cacheLoaded;
+  }
+
+  /// The companion whose saved data is loaded: the connected one, or the
+  /// last one when the app opened with no radio.
+  String get loadedNodeKeyHex => _lastLoadedNodeKey ?? '';
+
+  /// Opens the app on [publicKeyHex]'s saved data with no radio connected,
+  /// so its chats can be read. Does nothing once a radio has answered.
+  Future<void> openWithoutRadio(String publicKeyHex) async {
+    if (_lastLoadedNodeKey != null || publicKeyHex.length < 10) return;
+    await _loadNodeData(publicKeyHex, live: false);
+    await loadCachedChannels();
+    notifyListeners();
+  }
+
   void _handleSelfInfo(Uint8List frame) {
     // SELF_INFO format:
     // [0] = RESP_CODE_SELF_INFO
@@ -8482,52 +8705,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _contactPersistTimer = null;
     }
 
-    //set all the stores' public key so they can load the correct data
-    _channelMessageStore.setPublicKeyHex = selfPublicKeyHex;
-    _messageStore.setPublicKeyHex = selfPublicKeyHex;
-    _channelOrderStore.setPublicKeyHex = selfPublicKeyHex;
-    _channelSettingsStore.setPublicKeyHex = selfPublicKeyHex;
-    _contactSettingsStore.setPublicKeyHex = selfPublicKeyHex;
-    _contactStore.setPublicKeyHex = selfPublicKeyHex;
-    // Connecting to a DIFFERENT node: none of the previous node's channel
-    // state may survive, or its messages merge into this node's stores
-    // (shared-PSK channels like Public are the everyday trigger).
-    if (_lastLoadedNodeKey != null && _lastLoadedNodeKey != selfPublicKeyHex) {
-      _channels.clear();
-      _cachedChannels = [];
-      _pendingUntrackedChannelMessages.clear();
-      _heldDatagrams.clear();
-      _queriedUntrackedChannels.clear();
-      _slotsToRequery.clear();
-      _processedChannelReactions.clear();
-      _channelSmazEnabled.clear();
-      // Orphan caches point at rows in the previous node's stores.
-      _channelOrphanRows.clear();
-      _channelOrphansScanned.clear();
-      _contactOrphanRows.clear();
-      _contactOrphansScanned.clear();
-      // The other node's latest-map must not serve as this node's causality
-      // floor while the scoped subscription re-emits.
-      _channelLatestByIdKey = const {};
-      _drainFloorByIdKey.clear();
-    }
-    _lastLoadedNodeKey = selfPublicKeyHex;
-    unawaited(_failPendingSendsFromEarlierRuns());
-
-    _channelStore.setPublicKeyHex = selfPublicKeyHex;
-    _resubscribeChannelUnreadWatch();
-
-    // Now that we have self info, we can load all the persisted data for this node
-    _loadChannelOrder();
-    // Awaited by the contact kick-off below: un-awaited, this clear-and-refill
-    // raced the first CONTACT frames of the download it precedes.
-    final cacheLoaded = loadContactCache();
-    // Settings and messages are keyed by channel identity, so the cached
-    // channel list must be in place first.
-    loadCachedChannels().then((_) async {
-      await loadChannelSettings();
-    });
-    _loadDiscoveredContactCache(cacheLoaded);
+    final cacheLoaded = _loadNodeData(selfPublicKeyHex, live: true);
 
     _awaitingSelfInfo = false;
     _selfInfoRetryTimer?.cancel();
@@ -10025,7 +10203,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     final notificationText = structured?.summary ?? replyBody;
 
-    _notificationService.showChannelMessageNotification(
+    void show() => _notificationService.showChannelMessageNotification(
       channelName: label,
       senderName: message.senderName,
       message: notificationText,
@@ -10033,6 +10211,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       badgeCount: getTotalUnreadCount(),
       mentionMessageId: isMention ? message.messageId : null,
       traxAction: traxActionFor?.call(message, fromBacklog: fromBacklog),
+    );
+    // With companions' channels as one, a message another companion already
+    // brought in was seen then (an SOS alerts above whatever).
+    if (!mergeCompanionChannels || channel == null) {
+      show();
+      return;
+    }
+    unawaited(
+      _channelMessageStore
+          .hasCopyOnOtherCompanion(channel.idKey, message.messageId)
+          .then((seen) {
+            if (!seen) show();
+          }),
     );
   }
 
@@ -10306,6 +10497,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       graphRouteCandidates != null;
 
   void _onAppSettingsChanged() {
+    final merge = mergeCompanionChannels;
+    if (merge != _mergeWasOn) {
+      _mergeWasOn = merge;
+      if (_channelUnreadSub != null) _resubscribeChannelUnreadWatch();
+      notifyListeners();
+    }
     final on = _appSettingsService?.settings.pathGraphEnabled;
     if (on == _pathfinderWasOn) return;
     _pathfinderWasOn = on;
@@ -12825,8 +13022,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// counts and newest-message-per-channel. DB stays the single writer.
   void _resubscribeChannelUnreadWatch() {
     _channelUnreadSub?.cancel();
-    _channelUnreadSub =
-        _channelMessageStore.watchUnreadCounts().listen((counts) {
+    _channelUnreadSub = watchChannelUnreadCounts().listen((counts) {
       _channelUnreadByIdKey = counts;
       notifyListeners();
     });
@@ -12834,8 +13030,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _channelLatestSub =
         _channelMessageStore.watchLatestPerChannel().listen((latest) {
       _channelLatestByIdKey = latest;
+      if (!mergeCompanionChannels) _channelShownLatestByIdKey = latest;
       notifyListeners();
     });
+    _channelShownLatestSub?.cancel();
+    _channelShownLatestSub = null;
+    unawaited(_loadOtherCompanionChannels());
+    if (mergeCompanionChannels) {
+      _channelShownLatestSub =
+          _channelMessageStore.watchMergedLatestPerChannel().listen((latest) {
+        _channelShownLatestByIdKey = latest;
+        notifyListeners();
+      });
+    }
     _contactUnreadSub?.cancel();
     _contactUnreadSub = _messageStore.watchUnreadCounts().listen((counts) {
       _contactUnreadByKey = counts;
@@ -12852,17 +13059,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Newest message for a channel, from the watched query (chats screen
   /// subtitles).
   ChannelMessage? latestChannelMessage(Channel channel) =>
-      _channelLatestByIdKey[channel.idKey]?.message;
+      _channelShownLatestByIdKey[channel.idKey]?.message;
 
   /// That newest channel message's shown time, in microseconds — what
   /// conversation tiles sort by, the same order the chat shows.
   int latestChannelSortUs(Channel channel) =>
-      _channelLatestByIdKey[channel.idKey]?.sortUs ?? 0;
+      _channelShownLatestByIdKey[channel.idKey]?.sortUs ?? 0;
 
   /// The newest unread message of a channel, the one its badge counts; null
   /// when nothing in it is unread.
   ChannelMessage? newestUnreadChannelMessage(Channel channel) =>
-      _channelLatestByIdKey[channel.idKey]?.unread;
+      _channelShownLatestByIdKey[channel.idKey]?.unread;
 
   /// Newest message for a contact, from the watched query.
   Message? latestContactMessage(Contact contact) =>
@@ -16694,8 +16901,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     String convKey,
     String action, {
     int? beforeUs,
+    bool allCompanions = false,
   }) {
     unawaited(HistoryRecordStore.instance.noteClear(
+      allCompanions: allCompanions,
       kind: kind,
       convKey: convKey,
       scope: kind == 'channel'
@@ -16733,22 +16942,32 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // deleting the channel itself.
     final channel = _findChannelByIndex(channelIndex);
     if (channel == null) return;
+    // With companions' channels as one, a clear is of all of them.
+    final everywhere = mergeCompanionChannels;
     if (olderThan != null) {
       final cutoff = DateTime.now().subtract(olderThan);
-      unawaited(_channelMessageStore.clearChannelMessagesOlderThan(
-        channel.idKey,
-        cutoff,
-      ));
+      unawaited(everywhere
+          ? _channelMessageStore.clearChannelEverywhere(
+              channel.idKey,
+              cutoff: cutoff,
+            )
+          : _channelMessageStore.clearChannelMessagesOlderThan(
+              channel.idKey,
+              cutoff,
+            ));
       _noteHistoryClear(
         'channel',
         channel.idKey,
         'older_than',
         beforeUs: cutoff.microsecondsSinceEpoch,
+        allCompanions: everywhere,
       );
       return;
     }
-    unawaited(_channelMessageStore.clearChannelMessages(channel.idKey));
-    _noteHistoryClear('channel', channel.idKey, 'clear');
+    unawaited(everywhere
+        ? _channelMessageStore.clearChannelEverywhere(channel.idKey)
+        : _channelMessageStore.clearChannelMessages(channel.idKey));
+    _noteHistoryClear('channel', channel.idKey, 'clear', allCompanions: everywhere);
     markChannelRead(channelIndex);
     notifyListeners();
   }

@@ -101,6 +101,10 @@ class AppSettings {
   final bool autoFavoriteOnChat;
   final bool autoConnectLastDevice;
 
+  /// Show every companion's messages in a channel as one conversation. On
+  /// for new installs; an upgrade keeps them apart until its user chooses.
+  final bool mergeCompanionChannels;
+
   /// Ask the radio only for contacts that changed. Off = every connect
   /// downloads the whole list.
   final bool incrementalContactSync;
@@ -210,6 +214,7 @@ class AppSettings {
     this.jumpToOldestUnread = true,
     this.autoFavoriteOnChat = true,
     this.autoConnectLastDevice = true,
+    this.mergeCompanionChannels = true,
     this.incrementalContactSync = true,
     this.senderNameColors = true,
     this.showTextFormatting = true,
@@ -249,6 +254,7 @@ class AppSettings {
     pathGraphEnabled: false,
     incrementalContactSync: false,
     mutedChannels: {},
+    mergeCompanionChannels: false,
   );
 
   Map<String, dynamic> toJson() {
@@ -301,6 +307,7 @@ class AppSettings {
       'jump_to_oldest_unread': jumpToOldestUnread,
       'auto_favorite_on_chat': autoFavoriteOnChat,
       'auto_connect_last_device': autoConnectLastDevice,
+      'merge_companion_channels': mergeCompanionChannels,
       'incremental_contact_sync': incrementalContactSync,
       'sender_name_colors': senderNameColors,
       'show_text_formatting': showTextFormatting,
@@ -410,6 +417,9 @@ class AppSettings {
       jumpToOldestUnread: json['jump_to_oldest_unread'] as bool? ?? false,
       autoFavoriteOnChat: json['auto_favorite_on_chat'] as bool? ?? true,
       autoConnectLastDevice: json['auto_connect_last_device'] as bool? ?? true,
+      // Saved before this setting existed: an upgrade, so kept apart.
+      mergeCompanionChannels:
+          json['merge_companion_channels'] as bool? ?? false,
       incrementalContactSync: json['incremental_contact_sync'] as bool? ?? false,
       senderNameColors: json['sender_name_colors'] as bool? ?? true,
       showTextFormatting: json['show_text_formatting'] as bool? ?? true,
@@ -497,6 +507,7 @@ class AppSettings {
     bool? jumpToOldestUnread,
     bool? autoFavoriteOnChat,
     bool? autoConnectLastDevice,
+    bool? mergeCompanionChannels,
     bool? incrementalContactSync,
     bool? senderNameColors,
     bool? showTextFormatting,
@@ -574,6 +585,8 @@ class AppSettings {
       autoFavoriteOnChat: autoFavoriteOnChat ?? this.autoFavoriteOnChat,
       autoConnectLastDevice:
           autoConnectLastDevice ?? this.autoConnectLastDevice,
+      mergeCompanionChannels:
+          mergeCompanionChannels ?? this.mergeCompanionChannels,
       incrementalContactSync:
           incrementalContactSync ?? this.incrementalContactSync,
       senderNameColors: senderNameColors ?? this.senderNameColors,

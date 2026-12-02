@@ -174,6 +174,13 @@ class AppSettingsScreen extends StatelessWidget {
               settingsService.setAutoConnectLastDevice(value);
             },
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.merge_type),
+            title: Text(context.l10n.settings_mergeCompanions),
+            subtitle: Text(context.l10n.settings_mergeCompanionsHint),
+            value: settingsService.settings.mergeCompanionChannels,
+            onChanged: settingsService.setMergeCompanionChannels,
+          ),
         ],
       ),
     );
