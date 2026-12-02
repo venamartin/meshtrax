@@ -28,6 +28,7 @@ import '../services/notification_service.dart';
 import '../storage/app_database.dart';
 import '../utils/app_logger.dart';
 import '../widgets/app_bar.dart';
+import '../widgets/ble_pin_dialog.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/remote_bench_pill.dart';
 import '../helpers/snack_bar_builder.dart';
@@ -418,6 +419,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => _editNodeName(context, connector),
           ),
           const Divider(height: 1),
+          if (connector.supportsBlePin && connector.blePin != null) ...[
+            ListTile(
+              leading: const Icon(Icons.pin_outlined),
+              title: Text(l10n.blePin_title),
+              subtitle: Text(
+                connector.blePin == 0
+                    ? l10n.blePin_default
+                    : '${connector.blePin}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showBlePinDialog(context, connector),
+            ),
+            const Divider(height: 1),
+          ],
           ListTile(
             leading: const Icon(Icons.radio),
             title: Text(l10n.settings_radioSettings),
