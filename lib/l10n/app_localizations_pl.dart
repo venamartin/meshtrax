@@ -1491,6 +1491,34 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settings_nodeNameUpdated => 'Nazwa zaktualizowana';
 
   @override
+  String get blePin_title => 'Bluetooth PIN';
+
+  @override
+  String get blePin_default => 'Radio\'s default';
+
+  @override
+  String get blePin_defaultSubtitle =>
+      'Random on its screen, or 123456 if it has none';
+
+  @override
+  String get blePin_fixed => 'Fixed PIN';
+
+  @override
+  String get blePin_hint => '6 digits';
+
+  @override
+  String get blePin_noLeadingZero => 'Can\'t start with 0';
+
+  @override
+  String get blePin_rebootNote => 'The radio uses it after a reboot.';
+
+  @override
+  String get blePin_saved => 'PIN saved. The radio uses it after a reboot.';
+
+  @override
+  String get blePin_failed => 'Couldn\'t save the PIN';
+
+  @override
   String get settings_radioSettings => 'Ustawienia radia';
 
   @override

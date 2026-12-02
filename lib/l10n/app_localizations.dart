@@ -2519,6 +2519,60 @@ abstract class AppLocalizations {
   /// **'Name updated'**
   String get settings_nodeNameUpdated;
 
+  /// No description provided for @blePin_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth PIN'**
+  String get blePin_title;
+
+  /// No description provided for @blePin_default.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio\'s default'**
+  String get blePin_default;
+
+  /// No description provided for @blePin_defaultSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Random on its screen, or 123456 if it has none'**
+  String get blePin_defaultSubtitle;
+
+  /// No description provided for @blePin_fixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed PIN'**
+  String get blePin_fixed;
+
+  /// No description provided for @blePin_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'6 digits'**
+  String get blePin_hint;
+
+  /// No description provided for @blePin_noLeadingZero.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t start with 0'**
+  String get blePin_noLeadingZero;
+
+  /// No description provided for @blePin_rebootNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio uses it after a reboot.'**
+  String get blePin_rebootNote;
+
+  /// No description provided for @blePin_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN saved. The radio uses it after a reboot.'**
+  String get blePin_saved;
+
+  /// No description provided for @blePin_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the PIN'**
+  String get blePin_failed;
+
   /// No description provided for @settings_radioSettings.
   ///
   /// In en, this message translates to:

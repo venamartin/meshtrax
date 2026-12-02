@@ -824,6 +824,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool? _clientRepeat;
   MeshCoreRadioStateSnapshot? _rememberedNonRepeatRadioState;
   int? _firmwareVerCode;
+  int? _blePin;
   String? _firmwareVersion;
   int _pathHashByteWidth = 1;
   CompanionRadioStats? _latestRadioStats;
@@ -1323,6 +1324,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get supportsCompanionCli => (_firmwareVerCode ?? 0) >= 14;
 
+  /// CMD_SET_DEVICE_PIN and the PIN in the device info: firmware 1.4.0
+  /// (ver 3) and newer.
+  bool get supportsBlePin => (_firmwareVerCode ?? 0) >= 3;
+
   late final CompanionCliService companionCli = CompanionCliService(this);
 
   /// Null until probed. Only BLE+WiFi builds of firmware 1.18+ know the
@@ -1512,6 +1517,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   int? get firmwareVerCode => _firmwareVerCode;
+
+  /// The Bluetooth PIN saved on the radio; 0 = the radio's default.
+  int? get blePin => _blePin;
 
   /// The radio sends and passes on channel datagrams (companion v1.15,
   /// firmware ver code 11).
@@ -4671,6 +4679,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _clientRepeat = null;
     _rememberedNonRepeatRadioState = null;
     _firmwareVerCode = null;
+    _blePin = null;
     _radioDefaultRegion = null;
     _radioDefaultRegionKnown = false;
     _firmwareVersion = null;
@@ -8557,6 +8566,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // true, so every later queue drain and refetch painted a sync banner.
     _hasReceivedDeviceInfo = true;
     _firmwareVerCode = frame[1];
+    if (frame.length >= 8) {
+      _blePin = ByteData.sublistView(frame, 4, 8).getUint32(0, Endian.little);
+    }
 
     if (frame.length >= 80) {
       final chars = <int>[];
@@ -15743,6 +15755,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   /// Saves [name] as the radio's default region, null for none. False when
   /// the radio refused or didn't answer.
+  /// [pin]: 100000–999999, or 0 for the radio's default. The radio uses it
+  /// from its next restart.
+  Future<bool> setBlePin(int pin) async {
+    final ok = await _sendAndWaitForAck(
+      buildSetDevicePinFrame(pin),
+      expectsGenericAck: true,
+    );
+    if (ok) {
+      _blePin = pin;
+      notifyListeners();
+    }
+    return ok;
+  }
+
   Future<bool> setRadioDefaultRegion(String? name) async {
     final region = name == null ? null : RegionHelper.normalize(name);
     final ok = await _sendAndWaitForAck(
