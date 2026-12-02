@@ -9,6 +9,7 @@ import '../helpers/path_helper.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../services/path_trace_run.dart';
+import '../services/trace_stalls.dart';
 import 'path_trace_result.dart';
 
 /// A Trace button whose answer shows under it, on the screen it is on
@@ -80,6 +81,7 @@ class _PathTraceInlineState extends State<PathTraceInline>
         ways: [way, way, way],
         // So Pathfinder knows each answer for mine and learns from it.
         onTag: (tag) => connector.pendingTraceTag = tag,
+        stalls: TraceStalls(),
       );
     });
     updateKeepAlive();

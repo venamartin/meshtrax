@@ -41,6 +41,7 @@ import '../services/line_of_sight.dart';
 import '../services/line_of_sight_session.dart';
 import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
+import '../services/trace_stalls.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/link_handler.dart';
@@ -5179,6 +5180,7 @@ class _MapScreenState extends State<MapScreen> {
         ways: ways,
         // So Pathfinder knows each answer for mine and learns from it.
         onTag: (tag) => connector.pendingTraceTag = tag,
+        stalls: TraceStalls(),
       );
     });
   }

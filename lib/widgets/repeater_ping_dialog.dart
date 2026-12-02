@@ -4,6 +4,7 @@ import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../services/path_trace_run.dart';
+import '../services/trace_stalls.dart';
 import 'path_trace_result.dart';
 
 /// Ping of a repeater heard directly: a trace straight to it and back,
@@ -40,6 +41,7 @@ class _RepeaterPingDialogState extends State<RepeaterPingDialog> {
       send: connector.sendFrame,
       ways: [way, way, way],
       onTag: (tag) => connector.pendingTraceTag = tag,
+      stalls: TraceStalls(),
     );
   }
 
