@@ -230,16 +230,12 @@ class TripService extends ChangeNotifier {
     },
   );
 
-  /// A report's time on air: 37 bytes, with the firmware's preamble
-  /// (RadioLibWrappers.h preambleLengthForSF) and RadioLib's automatic low
-  /// data rate optimisation.
+  /// A report's time on air: 37 bytes, as the radio sends it.
   static int reportAirtimeMs(LoRaParams p) => calculateLoRaAirtime(
     payloadBytes: 37,
     spreadingFactor: p.sf,
     bandwidthHz: p.bwHz,
     codingRate: p.cr - 4,
-    preambleSymbols: p.sf <= 8 ? 32 : 16,
-    lowDataRateOptimize: (1 << p.sf) / (p.bwHz / 1000) > 16,
   );
 
   void addMember(Contact contact) {

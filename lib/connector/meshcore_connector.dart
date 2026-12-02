@@ -9025,7 +9025,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         spreadingFactor: _currentSf!,
         bandwidthHz: _currentBwHz!,
         codingRate: cr,
-        lowDataRateOptimize: _currentSf! >= 11,
       );
     }
     return 50; // fallback: ~SF7/BW125 for 100 bytes

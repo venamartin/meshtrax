@@ -918,6 +918,17 @@ direct_timeout = 500 + (airtime_ms × 6 + 250) × (hopCount + 1)
 `RESP_CODE_SENT[6..9]` — prefer that over recomputing. Dart's `calculateMessageTimeout()`
 mirrors the same formula for pre-send UI estimates.
 
+### Time on air
+`airtime_ms` above is the radio's own (`RadioLibWrapper::getEstAirtimeFor`, RadioLib's
+`getTimeOnAir`), and the app's estimate (`calculateLoRaAirtime`, used by every wait it
+works out itself) follows the radio's two settings:
+- **Preamble**: 32 symbols at SF8 and below, 16 above (`RadioLibWrappers.h`
+  `preambleLengthForSF`, from companion firmware 1.16). The app used to count 8, so every
+  packet came out 24 symbols short: 49 ms at SF7, 62.5 kHz, where a standard DM is 173 ms,
+  not 124 (found with the simulator, 2026-12-02).
+- **Low data rate optimisation**: on when a symbol lasts 16 ms or more (RadioLib's
+  automatic choice; `CustomLR2021Wrapper.h`), not from SF11.
+
 ---
 
 ## 10. App-Side Path Resolution (`resolvePathSelection`)

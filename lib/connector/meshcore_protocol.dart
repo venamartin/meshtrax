@@ -970,28 +970,46 @@ Uint8List buildRepeaterDiscoveryFrame(int tag) {
   return frame;
 }
 
-// Calculate LoRa airtime for a packet
-// Based on Semtech SX127x datasheet formula
-// Returns airtime in milliseconds
+/// The preamble a MeshCore radio sends: 32 symbols at SF8 and below, 16
+/// above (RadioLibWrappers.h preambleLengthForSF, from companion firmware
+/// 1.16). Counted as 8, every packet came out 24 symbols short: 49 ms at
+/// SF7, 62.5 kHz, a third of a standard DM's time on air.
+int radioPreambleSymbols(int spreadingFactor) =>
+    spreadingFactor <= 8 ? 32 : 16;
+
+/// Whether the radio sends with low data rate optimisation: RadioLib turns
+/// it on when a symbol lasts 16 ms or more (as the firmware's
+/// CustomLR2021Wrapper.h spells it out), not from a spreading factor.
+bool radioLowDataRate(int spreadingFactor, int bandwidthHz) =>
+    (1 << spreadingFactor) / (bandwidthHz / 1000.0) >= 16;
+
+/// A packet's time on air in whole milliseconds, by Semtech's formula, as
+/// a MeshCore radio sends it: its preamble ([radioPreambleSymbols]) and low
+/// data rate optimisation ([radioLowDataRate]) unless given.
 int calculateLoRaAirtime({
   required int payloadBytes,
   required int spreadingFactor,
   required int bandwidthHz,
   required int codingRate,
-  int preambleSymbols = 8,
-  bool lowDataRateOptimize = false,
+  int? preambleSymbols,
+  bool? lowDataRateOptimize,
   bool explicitHeader = true,
 }) {
   // Symbol duration (Ts) in milliseconds
   final symbolDuration = (1 << spreadingFactor) / (bandwidthHz / 1000.0);
 
   // Preamble time
-  final preambleTime = (preambleSymbols + 4.25) * symbolDuration;
+  final preambleTime =
+      ((preambleSymbols ?? radioPreambleSymbols(spreadingFactor)) + 4.25) *
+          symbolDuration;
 
   // Payload symbol count
   final headerBytes = explicitHeader ? 0 : 20;
   final crc = 1; // CRC enabled
-  final de = lowDataRateOptimize ? 1 : 0;
+  final de = (lowDataRateOptimize ??
+          radioLowDataRate(spreadingFactor, bandwidthHz))
+      ? 1
+      : 0;
 
   final numerator =
       8 * payloadBytes - 4 * spreadingFactor + 28 + 16 * crc - headerBytes;
@@ -1025,7 +1043,6 @@ int calculateMessageTimeout({
     spreadingFactor: sf,
     bandwidthHz: bwHz,
     codingRate: cr,
-    lowDataRateOptimize: sf >= 11,
   );
 
   if (pathLength < 0) {
