@@ -1710,6 +1710,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     return (text) => MeshTraxDmText.pack(text).bytes.length <= room;
   }
 
+  /// DMs to this contact on MeshTrax go as standard DMs: by the user's
+  /// choice, or while their MeshTrax is not answering.
+  bool _standardNow(MeshCoreConnector connector) =>
+      connector.meshTraxStandardByUser(widget.contact.publicKeyHex) ||
+      connector.meshTraxNotAnswering(widget.contact.publicKeyHex);
+
   Widget _buildInputBar(MeshCoreConnector connector) {
     // Reserve room for the reply prefix ("@[Name]\n><snippet>..\n") while a
     // reply is active, so the byte counter and typing limit account for it.
@@ -1852,12 +1858,11 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                               text: text,
                               room: connector.meshTraxDmTextRoomFor(widget.contact),
                               standard: counter,
-                              standardByUser: connector.meshTraxStandardByUser(
-                                  widget.contact.publicKeyHex),
+                              // The user's choice, or theirs not answering.
+                              standardByUser: _standardNow(connector),
                               onToggle: () => connector.setMeshTraxStandard(
                                   widget.contact.publicKeyHex,
-                                  !connector.meshTraxStandardByUser(
-                                      widget.contact.publicKeyHex)),
+                                  !_standardNow(connector)),
                             )
                         : null,
                     encoder:

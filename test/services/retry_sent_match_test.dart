@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshtrax/helpers/timeout_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/models/path_selection.dart';
@@ -17,7 +16,6 @@ import 'package:meshtrax/services/message_retry_service.dart';
 
 const _timeoutMs = 20000;
 const _airtimeMs = 564;
-final _echoWait = TimeoutHelper.echoWaitMs(_airtimeMs, _timeoutMs);
 const _sos = 'SOS: hurt at the spring';
 
 Contact _person(String name, int seed) => Contact(
@@ -100,10 +98,11 @@ void main() {
           r.svc.updateMessageFromSent(r.ackOf(contact.name, 0), 0);
           async.elapse(const Duration(seconds: 1));
         }
-        // Nobody echoed either flood: both are parked, cooldowns run out.
+        // Nobody echoed either flood, and no ACK came in its wait: both
+        // are parked, cooldowns run out.
         async.elapse(
-          Duration(
-            milliseconds: _echoWait + MessageRetryService.repeaterCooldownMs,
+          const Duration(
+            milliseconds: _timeoutMs + MessageRetryService.repeaterCooldownMs,
           ),
         );
         expect(r.last('one').waitingForRepeater, isTrue);

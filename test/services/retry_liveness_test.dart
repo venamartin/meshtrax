@@ -19,6 +19,9 @@ import 'package:meshtrax/services/message_retry_service.dart';
 const _timeoutMs = 20000;
 const _airtimeMs = 564;
 final _echoWait = TimeoutHelper.echoWaitMs(_airtimeMs, _timeoutMs);
+// No echo, and then its ACK wait ran out with nothing heard: only then is
+// a flood parked (owner, 2026-12-02: a timer guesses, what is heard decides).
+const _parked = Duration(milliseconds: _timeoutMs + 1);
 
 class _Rig {
   _Rig(FakeAsync async,
@@ -28,8 +31,18 @@ class _Rig {
       : svc = MessageRetryService(
             clock: () => DateTime(2026, 11, 16).add(async.elapsed)) {
     svc.initialize(RetryServiceConfig(
-      sendMessage: (_, text, attempt, ts) =>
-          sends.add((text: text, attempt: attempt, ts: ts)),
+      // With [quietWait], as the connector does: wait for a quiet radio,
+      // then send only a copy that is still wanted.
+      sendMessage: (contact, text, attempt, ts) async {
+        if (quietWait > Duration.zero) {
+          await Future<void>.delayed(quietWait);
+          if (!svc.awaitsAck(contact.publicKeyHex, ts, text, attempt)) {
+            skipped++;
+            return;
+          }
+        }
+        sends.add((text: text, attempt: attempt, ts: ts));
+      },
       sendOnRoute: routeWriteThrows == null
           ? null
           : (_, _, send) async {
@@ -53,6 +66,8 @@ class _Rig {
 
   final selfKey = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
   final sends = <({String text, int attempt, int ts})>[];
+  Duration quietWait = Duration.zero;
+  int skipped = 0;
   final added = <Message>[];
   final updates = <Message>[];
   final MessageRetryService svc;
@@ -99,7 +114,7 @@ void main() {
       r.sentLast();
       expect(r.svc.hasMessagesInFlight, isTrue);
 
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
       expect(r.last.status, MessageStatus.sent);
       expect(r.svc.isSendingTo(_bob.publicKeyHex), isTrue,
@@ -131,6 +146,61 @@ void main() {
     });
   });
 
+  test('an echo heard after its watch ran out: never parked, and the wait '
+      'for its ACK starts again from there', () {
+    fakeAsync((async) {
+      final r = _Rig(async, budget: 3, graph: const []);
+      r.heardAWhileAgo(async);
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      expect(r.last.waitingForRepeater, isFalse,
+          reason: 'only a guess while its ACK can still come');
+
+      async.elapse(const Duration(seconds: 3));
+      r.svc.noteOwnFloodEcho(_bob.publicKey[0]);
+      async.elapse(const Duration(milliseconds: _timeoutMs - 100));
+      expect(r.sends, hasLength(1), reason: 'its ACK wait starts at the echo');
+
+      async.elapse(const Duration(
+          milliseconds: 100 + MessageRetryService.retryBackoffMs + 1));
+      async.flushMicrotasks();
+      expect(r.sends.map((s) => s.attempt), [0, 1], reason: 'the next rung');
+      expect(r.updates.where((m) => m.waitingForRepeater), isEmpty);
+    });
+  });
+
+  // Review, 2026-12-02: the echo of the first copy came while the same
+  // packet waited for quiet air to go again, and was dropped; the copies
+  // after it, the same packet, echo nowhere, and the flood was parked.
+  test('an echo heard while its same packet waits to go again: the copy is '
+      'not sent, and it is never parked', () {
+    fakeAsync((async) {
+      final r = _Rig(async, budget: 3, graph: const []);
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      r.quietWait = const Duration(seconds: 4);
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(const Duration(seconds: 1));
+      r.svc.noteOwnFloodEcho(_bob.publicKey[0]);
+      async.elapse(const Duration(seconds: 3));
+      async.flushMicrotasks();
+      expect(r.skipped, 1, reason: 'no longer needed');
+      expect(r.sends, hasLength(1));
+
+      r.quietWait = Duration.zero;
+      async.elapse(const Duration(
+          milliseconds: _timeoutMs + MessageRetryService.retryBackoffMs));
+      async.flushMicrotasks();
+      expect(r.updates.where((m) => m.waitingForRepeater), isEmpty);
+      expect(r.sends.map((s) => s.attempt), [0, 1], reason: 'the next rung');
+    });
+  });
+
   test('an echo for another contact changes nothing', () {
     fakeAsync((async) {
       final r = _Rig(async, budget: 3, graph: const []);
@@ -139,7 +209,7 @@ void main() {
       async.flushMicrotasks();
       r.sentLast();
       r.svc.noteOwnFloodEcho(_bob.publicKey[0] ^ 0xFF);
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
     });
   });
@@ -152,7 +222,7 @@ void main() {
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
 
       r.svc.noteRepeaterHeard();
@@ -174,7 +244,7 @@ void main() {
         expect(r.last.waitingForRepeater, isFalse,
             reason: 'sent again: the line goes');
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue);
       }
 
@@ -195,7 +265,7 @@ void main() {
     r.svc.sendMessageWithRetry(contact: _bob, text: text);
     async.flushMicrotasks();
     r.sentLast();
-    async.elapse(Duration(milliseconds: _echoWait + 1));
+    async.elapse(_parked);
     expect(r.last.waitingForRepeater, isTrue);
     async.elapse(
         const Duration(milliseconds: MessageRetryService.repeaterCooldownMs + 1));
@@ -249,7 +319,7 @@ void main() {
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
 
       r.svc.handleAckReceived(r.ackFor(0), 4000);
@@ -274,7 +344,7 @@ void main() {
       r.sentLast();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'two');
       async.flushMicrotasks();
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.lastOf('one').waitingForRepeater, isTrue, reason: 'parked');
 
       async.elapse(const Duration(minutes: 5));
@@ -351,7 +421,7 @@ void main() {
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.svc.updateMessageFromSent(r.ackFor(0), 0, isFlood: true);
-      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
     });
   });
@@ -381,7 +451,7 @@ void main() {
           r.sentLast();
         }
 
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.sends, hasLength(1 + MessageRetryService.maxQuickResends));
         expect(r.last.waitingForRepeater, isTrue);
       });
@@ -418,7 +488,7 @@ void main() {
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue);
 
         async.elapse(const Duration(
@@ -427,7 +497,7 @@ void main() {
         r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         async.flushMicrotasks();
         expect(r.sends, hasLength(2), reason: 'no third copy at once');
         expect(r.last.waitingForRepeater, isTrue);
@@ -483,7 +553,7 @@ void main() {
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue,
             reason: 'the row the chat shows');
         expect(r.last.status, MessageStatus.sent);
@@ -502,7 +572,7 @@ void main() {
         r.sentLast();
         r.svc.sendMessageWithRetry(contact: _bob, text: 'two');
         async.flushMicrotasks();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.lastOf('one').waitingForRepeater, isTrue);
 
         async.elapse(MessageRetryService.parkLimit - const Duration(seconds: 1));
@@ -530,7 +600,7 @@ void main() {
         r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue);
 
         async.elapse(
@@ -569,7 +639,7 @@ void main() {
           r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
           async.flushMicrotasks();
           r.sentLast();
-          async.elapse(Duration(milliseconds: _echoWait + 1));
+          async.elapse(_parked);
           async.elapse(MessageRetryService.parkLimit);
           expect(r.last.status, MessageStatus.failed);
 
@@ -622,7 +692,7 @@ void main() {
         r.svc.sendMessageWithRetry(contact: _bob, text: 'two');
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.elapse(_parked);
         expect(r.lastOf('one').waitingForRepeater, isTrue);
 
         async.elapse(const Duration(

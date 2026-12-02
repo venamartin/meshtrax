@@ -702,6 +702,85 @@ void main() {
           reason: 'version 0 until their next packet says otherwise');
     }, timeout: const Timeout(Duration(minutes: 3)));
 
+    // Field, 2026-12-02: their radio on, their MeshTrax not running. Each
+    // DM spent four or five MeshTrax tries, about a minute, before the
+    // standard DM their radio answered in under a second.
+    Future<void> lastTryAnswered(String text) async {
+      await c.sendMessage(a, text);
+      for (var i = 0;
+          i < 600 && !c.firmwareDms.any((f) => utf8.decode(f.sublist(13)) == text);
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      final dm = c.firmwareDms.last;
+      final ts = ByteData.sublistView(dm, 3, 7).getUint32(0, Endian.little);
+      final code =
+          MessageRetryService.computeExpectedAckHash(ts, dm[2], text, bPub);
+      c.handleFrameForTest(Uint8List.fromList(
+          [pushCodeSendConfirmed, ..._u32(code), ..._u32(600)]));
+    }
+
+    test('their radio answers the standard last try, their phone answered no '
+        'MeshTrax try: standard DMs until their phone sends a MeshTrax '
+        'packet', () async {
+      retry.setMaxRetries(2);
+      c.handleFrameForTest(_ackFromA());
+      await lastTryAnswered('nobody home');
+      expect(c.ours, hasLength(1), reason: 'the first try was MeshTrax');
+      expect(c.sendsMeshTrax(key), isFalse);
+      expect(c.meshTraxNotAnswering(key), isTrue);
+      expect(c.runsMeshTrax(key), isTrue, reason: 'still known to run it');
+      expect(PrefsManager.instance.getStringList('meshtrax_not_answering'),
+          [startsWith('$key:')]);
+
+      await c.sendMessage(a, 'still asleep?');
+      await until(() => c.firmwareDms.length > 1);
+      expect(c.ours, hasLength(1), reason: 'its first try is a standard DM');
+
+      // Their MeshTrax, 1.12.2, runs again: it answers a standard DM of
+      // mine.
+      c.meshTraxBest = (_) => _hex('BEEF88');
+      c.handleFrameForTest(_ackFromA(number: 0, readsVersion1: true));
+      expect(c.meshTraxNotAnswering(key), isFalse);
+      expect(c.sendsMeshTrax(key), isTrue);
+      expect(PrefsManager.instance.getStringList('meshtrax_not_answering'),
+          isEmpty);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    // Review, 2026-12-02: a 1.12.1 app on their radio drops version 1
+    // unread, and version 0 gets its turn before anything is decided.
+    test('after version-1 tries nothing is decided: version 0 next', () async {
+      retry.setMaxRetries(2);
+      c.meshTraxBest = (_) => _hex('BEEF88');
+      c.handleFrameForTest(_ackFromA(readsVersion1: true));
+      await lastTryAnswered('version one');
+      expect(c.meshTraxNotAnswering(key), isFalse);
+      expect(c.sendsMeshTrax(key), isTrue);
+      expect(c.readsMeshTraxVersion1(key), isFalse);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
+    // Review, 2026-12-02: their phone's MeshTrax ACK for that standard DM
+    // can come before their radio's ACK.
+    test('a MeshTrax packet of theirs before their radio answers: nothing is '
+        'decided', () async {
+      retry.setMaxRetries(2);
+      c.handleFrameForTest(_ackFromA());
+      await c.sendMessage(a, 'quick hello');
+      for (var i = 0; i < 600 && c.firmwareDms.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      c.handleFrameForTest(_ackFromA(number: 0));
+      final dm = c.firmwareDms.single;
+      final ts = ByteData.sublistView(dm, 3, 7).getUint32(0, Endian.little);
+      c.handleFrameForTest(Uint8List.fromList([
+        pushCodeSendConfirmed,
+        ..._u32(MessageRetryService.computeExpectedAckHash(
+            ts, dm[2], 'quick hello', bPub)),
+        ..._u32(600),
+      ]));
+      expect(c.meshTraxNotAnswering(key), isFalse);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
     test('the button: standard DMs to them, until a MeshTrax DM of theirs '
         'arrives', () async {
       c.handleFrameForTest(_ackFromA());
@@ -888,6 +967,48 @@ void main() {
 
   // A contact known before 1.12.2 may know this phone runs MeshTrax, and
   // its user may have pressed Standard: answered as 1.12.1 answers one.
+  // VERSION 0: a 1.12.1 phone sends no MeshTrax ACK for a standard DM from
+  // a phone it knows, so standard DMs to it end by themselves.
+  group('standard DMs while their MeshTrax did not answer, after an hour',
+      () {
+    final key = pubKeyToHex(aPub);
+    setUpAll(() => savedAtStart = {
+          'meshtrax_contacts': [key],
+          'meshtrax_not_answering': [
+            '$key:${DateTime.now().subtract(const Duration(minutes: 61)).millisecondsSinceEpoch}',
+          ],
+        });
+    tearDownAll(() => savedAtStart = {});
+
+    test('MeshTrax is tried again', () {
+      expect(c.meshTraxNotAnswering(key), isFalse);
+      expect(c.sendsMeshTrax(key), isTrue);
+    });
+  });
+
+  group('standard DMs while their MeshTrax did not answer, within the hour',
+      () {
+    final key = pubKeyToHex(aPub);
+    setUpAll(() => savedAtStart = {
+          'meshtrax_contacts': [key],
+          'meshtrax_not_answering': [
+            '$key:${DateTime.now().subtract(const Duration(minutes: 59)).millisecondsSinceEpoch}',
+          ],
+        });
+    tearDownAll(() => savedAtStart = {});
+
+    test('kept between runs of the app', () {
+      expect(c.meshTraxNotAnswering(key), isTrue);
+      expect(c.sendsMeshTrax(key), isFalse);
+    });
+
+    test('the button brings MeshTrax back', () {
+      c.setMeshTraxStandard(key, false);
+      expect(c.meshTraxNotAnswering(key), isFalse);
+      expect(c.sendsMeshTrax(key), isTrue);
+    });
+  });
+
   group('on MeshTrax before this version', () {
     setUpAll(() => savedAtStart = {
           'meshtrax_contacts': [pubKeyToHex(aPub)],
@@ -993,6 +1114,30 @@ void main() {
       await until(() => c.firmwareDms.isNotEmpty);
       expect(c.ours, isEmpty);
     });
+  });
+
+  // Owner, 2026-12-02: one try, one packet. Built again, a copy carried
+  // other readings of my best repeaters, so a repeater that had passed the
+  // first on passed it on too, and a flood flooded the mesh twice.
+  test('the second copy of a try is the same packet, though my best '
+      'repeaters read differently by then', () async {
+    c.meshTraxBest = (_) => _hex('BEEF88');
+    c.handleFrameForTest(_ackFromA(readsVersion1: true));
+    // BEEF, the route's first repeater, was heard lately: it is listened
+    // for passing the DM on.
+    c.handleFrameForTest(_rxLog([
+      (payloadTypeGRPDATA << 2) | 0x01,
+      0x41, 0xBE, 0xEF,
+      ...List.filled(24, 0x5A),
+    ]));
+    await c.sendMessage(a, 'once');
+    await until(() => c.ours.isNotEmpty);
+    c.meshTraxBest = (_) => _hex('BEEF90');
+    await until(() => c.ours.length > 1);
+    expect(c.ours, hasLength(2), reason: 'BEEF was not heard passing it on');
+    expect(c.ours[1], c.ours[0]);
+    expect(DirectMessage.decode(opened(c.ours[1]).message)!.hears,
+        _hex('BEEF88'));
   });
 
   test('two messages get different numbers', () async {

@@ -244,6 +244,50 @@ void main() {
     expect(ack.route, routeBack);
   });
 
+  // Field, 2026-12-01: the ACK of a DM that arrived at once never got
+  // back, and the DM was shown delivered 36 s later. Its first repeater is
+  // listened for, as a DM's is: not heard passing it on, the same packet
+  // goes once more.
+  test('an ACK its first repeater is not heard passing on goes once more, '
+      'as the same packet', () async {
+    await connect();
+    // The DM came through BEEF, the first repeater of the way back: it is
+    // heard here.
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    ackIn(first);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+    expect(c.rawPackets[1], first,
+        reason: 'a repeater that passed the first on drops it');
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2), reason: 'once more, no more');
+  });
+
+  test('an ACK heard passed on goes once', () async {
+    await connect();
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    // BEEF passes it on: AD77 and A277 still to go.
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(1));
+  });
+
+  test('an ACK whose first repeater is not heard here goes once: its '
+      'silence says nothing', () async {
+    await connect();
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+    await rawPackets(1);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(1));
+  });
+
   test('another copy of the same try: one message, one ACK', () async {
     await connect();
     c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
