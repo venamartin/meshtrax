@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/channel_message.dart';
+import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/photo_mesh.dart';
 import 'package:meshtrax/services/photo_reassembler.dart';
 import 'package:meshtrax/services/photo_store.dart';
@@ -39,7 +41,53 @@ ChannelMessage message(String text, String? packetHash) => ChannelMessage(
   packetHash: packetHash,
 );
 
+Contact node(String name, List<int> keyStart) => Contact(
+  publicKey: Uint8List.fromList([...keyStart, ...List.filled(30, 0)]),
+  name: name,
+  type: 1,
+  pathLength: 0,
+  path: Uint8List(0),
+  pathHashSize: 1,
+  lastSeen: DateTime(2026, 12, 1),
+);
+
 void main() {
+  group("a photo sender's name", () {
+    // A photo carries only the first 2 bytes of its sender's key.
+    test('comes from a node heard advertising but never saved', () {
+      expect(
+        PhotoMesh.nodeNameFor(
+          0xeced,
+          saved: [node('Scar 🦁', [0x12, 0x34])],
+          heard: [node('GWQ∆🍓', [0xec, 0xed])],
+        ),
+        'GWQ∆🍓',
+      );
+    });
+
+    test('prefers a saved contact when both share the prefix', () {
+      expect(
+        PhotoMesh.nodeNameFor(
+          0xeced,
+          saved: [node('Saved', [0xec, 0xed, 1])],
+          heard: [node('Heard', [0xec, 0xed, 2])],
+        ),
+        'Saved',
+      );
+    });
+
+    test('is unknown when no node has the prefix', () {
+      expect(
+        PhotoMesh.nodeNameFor(
+          0xeced,
+          saved: [node('Scar 🦁', [0x12, 0x34])],
+          heard: const [],
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('an incomplete photo in the chat', () {
     test('counts the repair packet only once it came', () {
       expect(

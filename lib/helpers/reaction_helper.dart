@@ -119,6 +119,8 @@ class ReactionHelper {
   /// [getWireTimestampSecs] - candidate original wire timestamps for a message,
   /// used for MeshCore One hashes (which are computed over the sender's wire
   /// clock, untouched by the ingest clamp). Falls back to [getTimestampSecs].
+  /// [getFixedHash] - a hash the row is reacted to under whatever its time,
+  /// a photo's ([computePhotoHash]); tried before the text+time hashes.
   /// [getMessageTextVariants] - candidate texts for MeshCore One hashes: the
   /// sender hashes the message AS IT DISPLAYS it, which strips a leading
   /// mention — so a reaction to "@[Bob] hello" hashes only "hello". Callers
@@ -144,6 +146,7 @@ class ReactionHelper {
     updateMessage,
     List<int> Function(T)? getWireTimestampSecs,
     List<String> Function(T)? getMessageTextVariants,
+    String? Function(T)? getFixedHash,
   }) {
     final foundIndex = findTargetIndex<T>(
       messages: messages,
@@ -154,6 +157,7 @@ class ReactionHelper {
       shouldSkip: shouldSkip,
       getWireTimestampSecs: getWireTimestampSecs,
       getMessageTextVariants: getMessageTextVariants,
+      getFixedHash: getFixedHash,
     );
     if (foundIndex < 0) return false;
 
@@ -182,11 +186,13 @@ class ReactionHelper {
     required bool Function(T) shouldSkip,
     List<int> Function(T)? getWireTimestampSecs,
     List<String> Function(T)? getMessageTextVariants,
+    String? Function(T)? getFixedHash,
   }) {
     final targetHash = reactionInfo.targetHash;
 
     bool matches(T msg) {
       if (reactionInfo.format == ReactionFormat.one) {
+        if (getFixedHash?.call(msg) == targetHash) return true;
         final texts =
             getMessageTextVariants?.call(msg) ?? [getMessageText(msg)];
         final candidates =
@@ -339,7 +345,28 @@ class ReactionHelper {
             Endian.little,
           ),
       );
-    final digest = crypto.sha256.convert(input.toBytes()).bytes;
+    return _crockford40(crypto.sha256.convert(input.toBytes()).bytes);
+  }
+
+  /// A photo's reaction hash: SHA-256 of its payload (extras and picture,
+  /// as reassembled), in [computeMeshCoreOneHash]'s form. Sender and
+  /// receivers hold the same payload, but no shared time: each files the
+  /// photo when it went or came. Nothing a resend changes is in it — the
+  /// retry byte, hops and photo id live in the packet headers.
+  static String computePhotoHash(Uint8List payload) =>
+      _crockford40(crypto.sha256.convert(payload).bytes);
+
+  /// The photo hash a photo row's packetHash ends with
+  /// (`photo:<prefix>:<id>:<ms>:<hash>`), or null for any other row and
+  /// photos filed before it was kept.
+  static String? photoHashOf(String? packetHash) {
+    if (packetHash == null || !packetHash.startsWith('photo:')) return null;
+    final parts = packetHash.split(':');
+    return parts.length == 5 ? parts[4] : null;
+  }
+
+  /// The first 5 bytes of [digest] as 8 chars of Crockford Base32.
+  static String _crockford40(List<int> digest) {
     int bits = 0;
     for (int i = 0; i < 5; i++) {
       bits = (bits << 8) | digest[i];

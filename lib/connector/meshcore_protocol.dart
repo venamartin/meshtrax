@@ -210,6 +210,7 @@ const int cmdGetContactByKey = 30;
 const int cmdGetChannel = 31;
 const int cmdSetChannel = 32;
 const int cmdSendTracePath = 36;
+const int cmdSetDevicePin = 37;
 const int cmdSetOtherParams = 38;
 const int cmdSendTelemetryReq = 39;
 const int cmdGetCustomVar = 40;
@@ -730,6 +731,15 @@ Uint8List buildSetDeviceTimeFrame(int timestamp) {
   final writer = BufferWriter();
   writer.writeByte(cmdSetDeviceTime);
   writer.writeUInt32LE(timestamp);
+  return writer.toBytes();
+}
+
+// Build CMD_SET_DEVICE_PIN frame
+// Format: [cmd][pin u32 LE]; 0 = the radio's default
+Uint8List buildSetDevicePinFrame(int pin) {
+  final writer = BufferWriter();
+  writer.writeByte(cmdSetDevicePin);
+  writer.writeUInt32LE(pin);
   return writer.toBytes();
 }
 

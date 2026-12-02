@@ -11,11 +11,13 @@ import 'package:traxproto/traxproto.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
+import '../helpers/reaction_helper.dart';
 import '../l10n/app_localizations.dart';
 import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
 import '../models/channel_request.dart';
+import '../models/contact.dart';
 import '../utils/app_logger.dart';
 import 'channel_requests.dart';
 import 'heard_service.dart';
@@ -762,12 +764,28 @@ class PhotoMesh {
     return _reassembler;
   }
 
-  /// The contact whose public key starts with [prefix], else "Node xxxx".
-  String _senderName(int prefix) {
-    for (final c in connector.contacts) {
+  /// The node whose public key starts with [prefix], else "Node xxxx".
+  String _senderName(int prefix) =>
+      nodeNameFor(
+        prefix,
+        saved: connector.contacts,
+        heard: connector.discoveredContacts,
+      ) ??
+      _l10n.photo_unknownSender(_hex4(prefix));
+
+  /// The name of the node whose key starts with [prefix]: a saved contact
+  /// first, else one heard advertising but never saved (a photo carries no
+  /// name, only the prefix). Null when neither has it.
+  @visibleForTesting
+  static String? nodeNameFor(
+    int prefix, {
+    required Iterable<Contact> saved,
+    required Iterable<Contact> heard,
+  }) {
+    for (final c in [...saved, ...heard]) {
       if (senderPrefixFromKey(c.publicKey) == prefix) return c.name;
     }
-    return _l10n.photo_unknownSender(_hex4(prefix));
+    return null;
   }
 
   /// Whether a chat message is a photo's entry: its packet hash says so, in
@@ -818,7 +836,8 @@ class PhotoMesh {
       hops: r.fewestHops,
       packetHash:
           'photo:${prefix.toRadixString(16)}:${r.key.imgId}:'
-          '${DateTime.now().millisecondsSinceEpoch}',
+          '${DateTime.now().millisecondsSinceEpoch}:'
+          '${ReactionHelper.computePhotoHash(r.data)}',
     );
     if (messageId == null) return;
     await PhotoStore.instance.save(
@@ -906,8 +925,9 @@ class PhotoMesh {
       senderName: senderName,
       text: _text(chunks.imgId, extras.sentTag),
       isOutgoing: true,
-      packetHash:
-          'photo:own:${chunks.imgId}:${DateTime.now().millisecondsSinceEpoch}',
+      packetHash: 'photo:own:${chunks.imgId}:'
+          '${DateTime.now().millisecondsSinceEpoch}:'
+          '${ReactionHelper.computePhotoHash(payload)}',
       messageId: _ownRowId(DateTime.now(), senderName, chunks.imgId),
     );
     if (messageId == null) return;
