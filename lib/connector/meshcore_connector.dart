@@ -13493,10 +13493,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final secs = target.isOutgoing && target.sentWireSecs.isNotEmpty
         ? target.sentWireSecs.last
         : wireTimestampMs(target) ~/ 1000;
-    final hash = ReactionHelper.computeMeshCoreOneHash(
-      ChannelMessage.mc1HashText(target.wireText ?? target.text),
-      secs,
-    );
+    final hash = ReactionHelper.photoHashOf(target.packetHash) ??
+        ReactionHelper.computeMeshCoreOneHash(
+          ChannelMessage.mc1HashText(target.wireText ?? target.text),
+          secs,
+        );
     return ReactionHelper.encodeMeshCoreOne(
       emoji,
       hash,
@@ -13752,6 +13753,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         getTimestampSecs: (m) => m.timestamp.millisecondsSinceEpoch ~/ 1000,
         getWireTimestampSecs: _channelWireSecsCandidates,
         getMessageTextVariants: (m) => mc1TextVariants(m.text, m.wireText),
+        getFixedHash: (m) => ReactionHelper.photoHashOf(m.packetHash),
         getSenderName: (m) => m.senderName,
         getMessageText: (m) => m.text,
       );
@@ -13898,10 +13900,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ) async {
     final orphans = await _channelOrphans(idKey);
     if (orphans.isEmpty) return;
-    final hashes = _mc1HashesFor(
-      mc1TextVariants(target.text, target.wireText),
-      _channelWireSecsCandidates(target),
-    );
+    final hashes = {
+      ..._mc1HashesFor(
+        mc1TextVariants(target.text, target.wireText),
+        _channelWireSecsCandidates(target),
+      ),
+      ?ReactionHelper.photoHashOf(target.packetHash),
+    };
     var landed = false;
     for (final orphan in List.of(orphans)) {
       final info = ReactionHelper.parseMeshCoreOneReaction(orphan.text);
@@ -14949,6 +14954,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     getTimestampSecs: (msg) => msg.timestamp.millisecondsSinceEpoch ~/ 1000,
     getWireTimestampSecs: _channelWireSecsCandidates,
     getMessageTextVariants: (msg) => mc1TextVariants(msg.text, msg.wireText),
+    getFixedHash: (msg) => ReactionHelper.photoHashOf(msg.packetHash),
     getSenderName: (msg) => msg.senderName,
     getMessageText: (msg) => msg.text,
   );
