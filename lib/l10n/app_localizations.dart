@@ -13060,6 +13060,258 @@ abstract class AppLocalizations {
   /// **'Use photo'**
   String get chatIcon_usePhoto;
 
+  /// Names of the icons a chat can be given, read out by screen readers and shown on a long press
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax'**
+  String get chatIconName_trax;
+
+  /// No description provided for @chatIconName_tower.
+  ///
+  /// In en, this message translates to:
+  /// **'Tower'**
+  String get chatIconName_tower;
+
+  /// No description provided for @chatIconName_radio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get chatIconName_radio;
+
+  /// No description provided for @chatIconName_test.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get chatIconName_test;
+
+  /// No description provided for @chatIconName_signal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get chatIconName_signal;
+
+  /// No description provided for @chatIconName_bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot'**
+  String get chatIconName_bot;
+
+  /// No description provided for @chatIconName_sos.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS'**
+  String get chatIconName_sos;
+
+  /// No description provided for @chatIconName_alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get chatIconName_alert;
+
+  /// No description provided for @chatIconName_medical.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical'**
+  String get chatIconName_medical;
+
+  /// No description provided for @chatIconName_fire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get chatIconName_fire;
+
+  /// No description provided for @chatIconName_quake.
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquake'**
+  String get chatIconName_quake;
+
+  /// No description provided for @chatIconName_power.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get chatIconName_power;
+
+  /// No description provided for @chatIconName_weather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get chatIconName_weather;
+
+  /// No description provided for @chatIconName_sun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get chatIconName_sun;
+
+  /// No description provided for @chatIconName_snow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get chatIconName_snow;
+
+  /// No description provided for @chatIconName_mountain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountain'**
+  String get chatIconName_mountain;
+
+  /// No description provided for @chatIconName_forest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get chatIconName_forest;
+
+  /// No description provided for @chatIconName_water.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get chatIconName_water;
+
+  /// No description provided for @chatIconName_map.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get chatIconName_map;
+
+  /// No description provided for @chatIconName_flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get chatIconName_flag;
+
+  /// No description provided for @chatIconName_camp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get chatIconName_camp;
+
+  /// No description provided for @chatIconName_waves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get chatIconName_waves;
+
+  /// No description provided for @chatIconName_sailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sailing'**
+  String get chatIconName_sailing;
+
+  /// No description provided for @chatIconName_anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor'**
+  String get chatIconName_anchor;
+
+  /// No description provided for @chatIconName_hike.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiking'**
+  String get chatIconName_hike;
+
+  /// No description provided for @chatIconName_vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get chatIconName_vehicle;
+
+  /// No description provided for @chatIconName_motorcycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motorcycle'**
+  String get chatIconName_motorcycle;
+
+  /// No description provided for @chatIconName_bicycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bicycle'**
+  String get chatIconName_bicycle;
+
+  /// No description provided for @chatIconName_boat.
+  ///
+  /// In en, this message translates to:
+  /// **'Boat'**
+  String get chatIconName_boat;
+
+  /// No description provided for @chatIconName_aircraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Aircraft'**
+  String get chatIconName_aircraft;
+
+  /// No description provided for @chatIconName_city.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get chatIconName_city;
+
+  /// No description provided for @chatIconName_home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get chatIconName_home;
+
+  /// No description provided for @chatIconName_group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get chatIconName_group;
+
+  /// No description provided for @chatIconName_family.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get chatIconName_family;
+
+  /// No description provided for @chatIconName_heart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get chatIconName_heart;
+
+  /// No description provided for @chatIconName_star.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get chatIconName_star;
+
+  /// No description provided for @chatIconName_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatIconName_chat;
+
+  /// No description provided for @chatIconName_news.
+  ///
+  /// In en, this message translates to:
+  /// **'News'**
+  String get chatIconName_news;
+
+  /// No description provided for @chatIconName_event.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get chatIconName_event;
+
+  /// No description provided for @chatIconName_fun.
+  ///
+  /// In en, this message translates to:
+  /// **'Fun'**
+  String get chatIconName_fun;
+
+  /// No description provided for @chatIconName_book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get chatIconName_book;
+
+  /// No description provided for @chatIconName_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get chatIconName_code;
+
   /// No description provided for @contact_teleBlockedTitle.
   ///
   /// In en, this message translates to:

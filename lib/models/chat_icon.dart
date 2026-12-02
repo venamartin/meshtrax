@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A chat's icon chosen on this phone: an emoji or one of [icons] on one of
@@ -60,52 +61,60 @@ class ChatIcon {
     0xFF6D4C41, // brown
   ];
 
-  /// After [trax], in the order of what channels on a mesh are for: the
-  /// mesh itself, emergencies, places, travel (the TRAX map icons), then
-  /// people and interests.
+  /// After [trax], seven rows of six by theme: the mesh, emergencies,
+  /// weather and land, trips and water, travel (the TRAX map icons),
+  /// places and people, then talk. Picked from community channel lists,
+  /// outdoor and boating apps' marks and the APRS symbols.
   static const icons = <String, IconData>{
     'tower': Icons.cell_tower,
-    'radio': Icons.sensors,
+    'radio': Icons.radio,
     'test': Icons.check_circle,
+    'signal': Icons.signal_cellular_alt,
     'bot': Icons.smart_toy,
-    'health': Icons.monitor_heart,
-    'radar': Icons.radar,
-    'alert': Icons.warning_amber,
+    'sos': Icons.sos,
+    'alert': Icons.warning,
     'medical': Icons.medical_services,
-    'quake': Icons.landslide,
-    'weather': Icons.thunderstorm,
     'fire': Icons.local_fire_department,
+    'quake': Symbols.earthquake,
     'power': Icons.bolt,
-    'city': Icons.location_city,
-    'home': Icons.home,
+    'weather': Icons.thunderstorm,
+    'sun': Icons.wb_sunny,
+    'snow': Icons.ac_unit,
     'mountain': Icons.terrain,
     'forest': Icons.forest,
     'water': Icons.water_drop,
+    'map': Icons.map,
+    'flag': Icons.flag,
+    'camp': Icons.cabin,
+    'waves': Icons.waves,
+    'sailing': Icons.sailing,
+    'anchor': Icons.anchor,
     'hike': Icons.hiking,
     'vehicle': Icons.directions_car,
-    'truck': Icons.local_shipping,
     'motorcycle': Icons.two_wheeler,
     'bicycle': Icons.directions_bike,
     'boat': Icons.directions_boat,
-    'kayak': Icons.kayaking,
     'aircraft': Icons.flight,
-    'camp': Icons.cabin,
+    'city': Icons.location_city,
+    'home': Icons.home,
     'group': Icons.groups,
     'family': Icons.family_restroom,
-    'chat': Icons.forum,
-    'event': Icons.event,
-    'book': Icons.menu_book,
-    'code': Icons.code,
-    'pets': Icons.pets,
     'heart': Icons.favorite,
     'star': Icons.star,
+    'chat': Icons.forum,
+    'news': Icons.campaign,
+    'event': Icons.event,
+    'fun': Icons.mood,
+    'book': Icons.menu_book,
+    'code': Icons.code,
   };
 
-  /// A few to start from; the full emoji picker has the rest.
+  /// A few to start from; the full emoji picker has the rest. No globe: it
+  /// would read as Public's badge.
   static const emojis = [
-    '📡', '🤖', '✅', '🚨', '🌎', '⚡', //
-    '🔥', '🌦️', '🏙️', '🏔️', '🌊', '🏕️', //
-    '🥾', '🚙', '⛵', '🏠', '👪', '📚', //
-    '📅', '👋', '❤️', '⭐', '🐾',
+    '📡', '📻', '🤖', '✅', '🆘', '🚨', //
+    '🔥', '⚡', '🌦️', '❄️', '🏜️', '🏔️', //
+    '🌊', '🏕️', '🗺️', '🥾', '🚙', '⛵', //
+    '🏙️', '🏠', '👪', '🎉', '❤️',
   ];
 }

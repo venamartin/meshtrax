@@ -247,6 +247,60 @@ void main() {
     expect(_inRow('Camp crew', Icons.lock), findsOneWidget);
   });
 
+  testWidgets('every icon in the picker has its own spoken name', (
+    tester,
+  ) async {
+    await _pumpChats(tester);
+
+    await _openIconSheet(tester, 'Camp crew');
+    await tester.tap(_inSheet(find.text('Icons')));
+    await tester.pumpAndSettle();
+    final names = [
+      for (final t in tester.widgetList<Tooltip>(
+        _inSheet(
+          find.descendant(
+            of: find.byType(GridView),
+            matching: find.byType(Tooltip),
+          ),
+        ),
+      ))
+        t.message,
+    ];
+
+    expect(names, hasLength(ChatIcon.icons.length + 1));
+    expect(names.toSet(), hasLength(names.length));
+    expect(names.take(2), ['MeshTrax', 'Tower']);
+    expect(names, contains('Earthquake'));
+  });
+
+  // Research, 2026-12-02: drawn in its own colour on its own 20% tint,
+  // amber read at 1.7:1 on a light screen.
+  test('a chosen icon stands out from its own tint, light and dark', () {
+    double contrast(Color a, Color b) {
+      final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+      return (la > lb ? la + 0.05 : lb + 0.05) /
+          (la > lb ? lb + 0.05 : la + 0.05);
+    }
+
+    for (final (brightness, least) in [
+      (Brightness.light, 3.0),
+      (Brightness.dark, 4.5),
+    ]) {
+      final card = ColorScheme.fromSeed(
+        seedColor: Colors.blue,
+        brightness: brightness,
+      ).surfaceContainerLow;
+      for (final c in ChatIcon.colors.map(Color.new)) {
+        final tint = Color.alphaBlend(c.withValues(alpha: 0.2), card);
+        expect(
+          contrast(ChatAvatar.ink(c, brightness), tint),
+          greaterThanOrEqualTo(least),
+          reason: '$brightness ${c.toARGB32().toRadixString(16)}',
+        );
+      }
+    }
+  });
+
   testWidgets('Change icon: an emoji is saved for a person', (tester) async {
     final settings = await _pumpChats(tester);
 

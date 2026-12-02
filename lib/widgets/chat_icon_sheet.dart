@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/snack_bar_builder.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/chat_icon.dart';
 import '../screens/photo_crop_screen.dart';
@@ -15,6 +16,53 @@ import '../services/chat_icon_photos.dart';
 import 'chat_avatar.dart';
 import 'reaction_picker_sheet.dart';
 import 'thing_sheet.dart';
+
+/// What a screen reader says for each icon, and a long press shows.
+String _iconName(AppLocalizations l10n, String key) => switch (key) {
+  'trax' => l10n.chatIconName_trax,
+  'tower' => l10n.chatIconName_tower,
+  'radio' => l10n.chatIconName_radio,
+  'test' => l10n.chatIconName_test,
+  'signal' => l10n.chatIconName_signal,
+  'bot' => l10n.chatIconName_bot,
+  'sos' => l10n.chatIconName_sos,
+  'alert' => l10n.chatIconName_alert,
+  'medical' => l10n.chatIconName_medical,
+  'fire' => l10n.chatIconName_fire,
+  'quake' => l10n.chatIconName_quake,
+  'power' => l10n.chatIconName_power,
+  'weather' => l10n.chatIconName_weather,
+  'sun' => l10n.chatIconName_sun,
+  'snow' => l10n.chatIconName_snow,
+  'mountain' => l10n.chatIconName_mountain,
+  'forest' => l10n.chatIconName_forest,
+  'water' => l10n.chatIconName_water,
+  'map' => l10n.chatIconName_map,
+  'flag' => l10n.chatIconName_flag,
+  'camp' => l10n.chatIconName_camp,
+  'waves' => l10n.chatIconName_waves,
+  'sailing' => l10n.chatIconName_sailing,
+  'anchor' => l10n.chatIconName_anchor,
+  'hike' => l10n.chatIconName_hike,
+  'vehicle' => l10n.chatIconName_vehicle,
+  'motorcycle' => l10n.chatIconName_motorcycle,
+  'bicycle' => l10n.chatIconName_bicycle,
+  'boat' => l10n.chatIconName_boat,
+  'aircraft' => l10n.chatIconName_aircraft,
+  'city' => l10n.chatIconName_city,
+  'home' => l10n.chatIconName_home,
+  'group' => l10n.chatIconName_group,
+  'family' => l10n.chatIconName_family,
+  'heart' => l10n.chatIconName_heart,
+  'star' => l10n.chatIconName_star,
+  'chat' => l10n.chatIconName_chat,
+  'news' => l10n.chatIconName_news,
+  'event' => l10n.chatIconName_event,
+  'fun' => l10n.chatIconName_fun,
+  'book' => l10n.chatIconName_book,
+  'code' => l10n.chatIconName_code,
+  _ => key,
+};
 
 /// A photo from the gallery or the camera, or null.
 typedef PickPhoto = Future<Uint8List?> Function(ImageSource source);
@@ -302,19 +350,19 @@ class _ChatIconSheetState extends State<ChatIconSheet> {
 
   Widget _iconGrid(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     return _grid([
       for (final name in [ChatIcon.trax, ...ChatIcon.icons.keys])
         _cell(
           selected: name == _icon,
+          tooltip: _iconName(l10n, name),
           onTap: () => setState(() => _icon = name),
           child: ChatAvatar.glyph(
             name,
             size: 24,
             color: name != _icon
                 ? scheme.onSurfaceVariant
-                : scheme.brightness == Brightness.dark
-                ? Color.lerp(Color(_color), Colors.white, 0.4)
-                : Color(_color),
+                : ChatAvatar.ink(Color(_color), scheme.brightness),
           ),
         ),
     ]);

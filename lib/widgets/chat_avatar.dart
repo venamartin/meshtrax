@@ -30,11 +30,20 @@ class ChatAvatar extends StatelessWidget {
     this.chosen,
   });
 
+  /// An icon in [tint] on its own pale circle: darker on a light screen
+  /// and lighter on a dark one, so even amber or indigo reach 3:1.
+  static Color ink(Color tint, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? Color.lerp(tint, Colors.white, 0.4)!
+      : Color.lerp(tint, Colors.black, 0.3)!;
+
   /// One of [ChatIcon.icons], or [ChatIcon.trax].
   static Widget glyph(String name, {required double size, Color? color}) =>
       name == ChatIcon.trax
       ? TraxIcon(size: size, color: color)
-      : Icon(ChatIcon.icons[name], size: size, color: color);
+      // Bold, so the one line-drawn symbol (earthquake) sits with the
+      // filled ones; the filled font has no weights and ignores it.
+      : Icon(ChatIcon.icons[name], size: size, color: color, weight: 700);
 
   @override
   Widget build(BuildContext context) {
@@ -83,10 +92,7 @@ class ChatAvatar extends StatelessWidget {
       return _circle(color, child);
     }
     final tint = Color(chosen.color);
-    // Indigo and brown on their own tint get lost on a dark screen.
-    final ink = Theme.of(context).brightness == Brightness.dark
-        ? Color.lerp(tint, Colors.white, 0.4)!
-        : tint;
+    final ink = ChatAvatar.ink(tint, Theme.of(context).brightness);
     return _circle(
       tint,
       chosen.emoji != null
