@@ -85,4 +85,30 @@ void main() {
       expect(TimeoutHelper.meshTraxAckExtraMs(257, 8), 600 + 9 * 257);
     });
   });
+
+  // Field, 2026-12-01: SF7, 62.5 kHz; the radio suggested 2572 ms for one
+  // code and 4884 ms for three (1-byte codes).
+  group('the wait for a trace\'s answer', () {
+    test('the airtime comes back out of the radio\'s wait', () {
+      expect(TimeoutHelper.airtimeFromDirectWaitMs(2572, 1), 131);
+      expect(TimeoutHelper.airtimeFromDirectWaitMs(4884, 3), 141);
+      expect(TimeoutHelper.airtimeFromDirectWaitMs(100, 1), 0);
+    });
+
+    test('covers every answer of the field test, the slowest 3.4 s', () {
+      expect(TimeoutHelper.traceTryMs(2572, 1), 5155);
+      expect(TimeoutHelper.traceTryMs(4884, 3), 5910);
+    });
+
+    test('never shorter than the radio\'s wait', () {
+      expect(TimeoutHelper.traceTryMs(7472, 5), 7472);
+    });
+
+    test('a longer stall seen makes it longer', () {
+      expect(
+        TimeoutHelper.traceTryMs(2572, 1, stallMs: 9000),
+        5155 - TimeoutHelper.cadCeilingMs + 9000,
+      );
+    });
+  });
 }

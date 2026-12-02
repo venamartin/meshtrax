@@ -91,6 +91,51 @@ class TimeoutHelper {
           .round() +
       1000;
 
+  /// The packet airtime the radio worked its wait for a routed send out
+  /// from ([sendLegMs], calcDirectTimeoutMillisFor), over [codes] codes.
+  static int airtimeFromDirectWaitMs(int radioWaitMs, int codes) => math.max(
+    0,
+    (((radioWaitMs - sendBaseMs) / (codes + 1) - perHopExtraMs) /
+            perHopAirtimeFactor)
+        .round(),
+  );
+
+  /// The legs of a trace over [codes] codes with no stall on the way:
+  /// codes + 1 sends (mine and each repeater's), each its airtime after
+  /// the longest wait a repeater takes before it passes a routed packet on
+  /// (getDirectRetransmitDelay). ~0.65 s for one code at 0.13 s airtime.
+  static int traceLegsMs(int airtimeMs, int codes) =>
+      ((codes + 1) *
+              airtimeMs *
+              (1 + retransmitDelaySpan * repeaterDirectTxDelayFactor))
+          .round();
+
+  /// How long one try of a trace waits for its answer, from the wait the
+  /// radio suggested: its legs ([traceLegsMs]) and one stall somewhere on
+  /// the way ([stallMs]: a busy channel's [cadCeilingMs] unless this phone
+  /// has seen longer), never shorter than the radio's wait.
+  /// Field, 2026-12-01 (SF7, 62.5 kHz, 0.13 s airtime, 20 traces): answers
+  /// came 0.4 to 1.1 s after the send, two after 3.1 and 3.4 s (the 3.4 s
+  /// one over a single repeater, after the radio's 2.6 s wait), none
+  /// between 3.4 and 60 s. This waits 5.2 s for one code, 5.9 s for three.
+  static int traceTryMs(
+    int radioWaitMs,
+    int codes, {
+    int stallMs = cadCeilingMs,
+  }) {
+    final airtime = airtimeFromDirectWaitMs(radioWaitMs, codes);
+    return math.max(
+      radioWaitMs,
+      sendBaseMs + traceLegsMs(airtime, codes) + stallMs,
+    );
+  }
+
+  /// The longest stall a trace try allows for, however slow the answers
+  /// this phone has seen: a trace that slow is lost, not late (field,
+  /// 2026-12-01: no answer came between 3.4 and 60 s). No firmware symbol:
+  /// the app's own.
+  static const int maxTraceStallMs = 20000;
+
   /// TXT_ACK_DELAY (BaseChatMesh.cpp): a companion waits this long before
   /// it sends the ACK for a message it opened.
   static const int ackDelayMs = 200;
