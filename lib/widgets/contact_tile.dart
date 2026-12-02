@@ -66,7 +66,7 @@ class ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = _getTypeColor(contact.type);
+    final baseColor = typeColor(contact.type);
     final bgColor = isDiscovered ? Colors.transparent : baseColor.withValues(alpha: 0.2);
 
     return GestureDetector(
@@ -185,10 +185,10 @@ class ContactTile extends StatelessWidget {
     if (emoji != null) {
       return Text(emoji, style: const TextStyle(fontSize: 18));
     }
-    return Icon(_getTypeIcon(contact.type), color: iconColor, size: 20);
+    return Icon(typeIcon(contact.type), color: iconColor, size: 20);
   }
 
-  IconData _getTypeIcon(int type) {
+  static IconData typeIcon(int type) {
     switch (type) {
       case advTypeChat:
         return Icons.person;
@@ -203,7 +203,7 @@ class ContactTile extends StatelessWidget {
     }
   }
 
-  Color _getTypeColor(int type) {
+  static Color typeColor(int type) {
     switch (type) {
       case advTypeChat:
         return Colors.blue;

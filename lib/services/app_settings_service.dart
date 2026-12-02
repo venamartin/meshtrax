@@ -279,6 +279,17 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(mutedContacts: updated));
   }
 
+  /// Puts [key] at the top of the pins, newest first.
+  Future<void> pinChat(String key) async {
+    final updated = [key, ..._settings.pinnedChats.where((k) => k != key)];
+    await updateSettings(_settings.copyWith(pinnedChats: updated));
+  }
+
+  Future<void> unpinChat(String key) async {
+    final updated = [..._settings.pinnedChats.where((k) => k != key)];
+    await updateSettings(_settings.copyWith(pinnedChats: updated));
+  }
+
   Future<void> setTcpServerAddress(String value) async {
     await updateSettings(_settings.copyWith(tcpServerAddress: value));
   }

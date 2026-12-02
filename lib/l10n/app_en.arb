@@ -3709,6 +3709,18 @@
   "chats_draft": "Draft",
   "chats_traxLabel": "TRAX",
   "chats_muted": "Muted",
+  "chats_pin": "Pin",
+  "chats_unpin": "Unpin",
+  "chats_pinned": "Pinned",
+  "chats_pinLimit": "{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}",
+  "@chats_pinLimit": {
+    "description": "Snack bar when a user tries to pin a chat while the most allowed are pinned.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@chats_traxLabel": {
     "description": "After the trip channel's name in Chats while TRAX mode is on: the active TRAX channel."
   },

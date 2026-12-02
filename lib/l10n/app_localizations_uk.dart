@@ -7738,6 +7738,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chats_muted => 'Без звуку';
 
   @override
+  String get chats_pin => 'Pin';
+
+  @override
+  String get chats_unpin => 'Unpin';
+
+  @override
+  String get chats_pinned => 'Pinned';
+
+  @override
+  String chats_pinLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can pin up to $count chats',
+      one: 'You can pin 1 chat',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get contact_teleBlockedTitle => 'Заблоковано вашим радіо';
 
   @override

@@ -12892,6 +12892,30 @@ abstract class AppLocalizations {
   /// **'Muted'**
   String get chats_muted;
 
+  /// No description provided for @chats_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get chats_pin;
+
+  /// No description provided for @chats_unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get chats_unpin;
+
+  /// No description provided for @chats_pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chats_pinned;
+
+  /// Snack bar when a user tries to pin a chat while the most allowed are pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}'**
+  String chats_pinLimit(int count);
+
   /// No description provided for @contact_teleBlockedTitle.
   ///
   /// In en, this message translates to:
