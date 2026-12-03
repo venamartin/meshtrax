@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Kunde inte förstora fotot.",
   "photo_enlargeAutomatically": "Förstora foton automatiskt",
   "photo_enlargeAutomaticallyHint": "Av: tryck på ett foto i helskärm för att förstora det 4×. På: det förstoras när det öppnas.",
-  "photo_ignoreTimeLimits": "Ignorera tidsgränserna för foton",
-  "photo_ignoreTimeLimitsHint": "För test: skicka foton via repeatrar utan att vänta mellan dem.",
   "photo_reportBody": "Fotot döljs direkt och för gott på den här telefonen, och appen skickar en rapport till MeshTrax-utvecklaren, nu eller när det finns internet. Inget annat från din telefon skickas.",
   "photo_reportReason": "Vad är fel? (valfritt)",
   "photo_reportedSent": "Fotot är dolt och rapporten är skickad. Tack.",

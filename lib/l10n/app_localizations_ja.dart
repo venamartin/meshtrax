@@ -275,6 +275,12 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get photo_stopSending => 'Stop sending';
+
+  @override
+  String get photo_sendStopped => 'Stopped';
+
+  @override
   String photo_notSent(String error) {
     return '送信できませんでした：$error';
   }
@@ -384,10 +390,26 @@ class AppLocalizationsJa extends AppLocalizations {
       'オフ：全画面の写真をタップすると4倍に拡大します。オン：開くと同時に拡大します。';
 
   @override
-  String get photo_ignoreTimeLimits => '写真の時間制限を無視';
+  String get photo_liftWaits => 'Emergency: no wait between photos';
 
   @override
-  String get photo_ignoreTimeLimitsHint => 'テスト用：写真と写真の間で待たずに、リピーター経由で写真を送ります。';
+  String get photo_liftWaitsHint =>
+      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+
+  @override
+  String photo_liftWaitsLeft(int minutes) {
+    return 'On: $minutes more min, then the wait is back';
+  }
+
+  @override
+  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+
+  @override
+  String get photo_liftWaitsBody =>
+      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+
+  @override
+  String get photo_liftWaitsOn => 'Turn on';
 
   @override
   String get photo_rebuilding => '再構成中… 約20秒';

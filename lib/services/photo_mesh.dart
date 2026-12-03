@@ -75,6 +75,9 @@ enum PhotoSendStep {
 
   /// It couldn't be sent.
   failed,
+
+  /// The user stopped it ([PhotoMesh.stopSending]).
+  stopped,
 }
 
 /// [step] on [packet] of [packets] (from 1; the repair packet if [repair]),
@@ -140,10 +143,12 @@ class _SentPhoto {
 
   /// [packet] of this photo as it goes now: its retry byte counts every copy
   /// of it that went before, so no two copies are one packet on the air,
-  /// which repeaters would pass on only once.
-  Uint8List copy(Uint8List packet) {
+  /// which repeaters would pass on only once. Null once the byte's 16 counts
+  /// were all used: a copy now would be one the repeaters already had.
+  Uint8List? copy(Uint8List packet) {
     final index = parseImageChunkHeader(packet)?.index;
     if (index == null || index >= sends.length) return packet;
+    if (sends[index] > 15) return null;
     return photoPacketAgain(packet, sends[index]);
   }
 
@@ -232,6 +237,13 @@ class PhotoMesh {
     _instance = null;
     sending.value = const {};
     receiving.value = const [];
+  }
+
+  /// Makes photo [imgId] of mine as if its first packet went [by] earlier.
+  @visibleForTesting
+  void ageSentPhotoForTest(int imgId, Duration by) {
+    final photo = _sentPhotos[imgId]!;
+    photo.startedAt = photo.startedAt.subtract(by);
   }
 
   /// The photos of mine whose packets are still going, by chat row, with
@@ -350,9 +362,13 @@ class PhotoMesh {
       );
       _showReceiving();
     };
-    // A deleted photo message takes its picture and bytes with it.
-    connector.onChannelMessageDeleted = (id) =>
-        unawaited(PhotoStore.instance.forget(id));
+    // A deleted photo message stops going, and takes its picture and bytes
+    // with it.
+    connector.onChannelMessageDeleted = (id) {
+      unawaited(stopSending(id));
+      sending.value = Map.of(sending.value)..remove(id);
+      unawaited(PhotoStore.instance.forget(id));
+    };
     ChannelRequests.of(connector)
       ..register(ChannelRequestKind.photoPackets, _onPacketsAsked)
       ..overhear(ChannelRequestKind.photoPackets, _onPacketsOverheard);
@@ -564,9 +580,11 @@ class PhotoMesh {
     photo.gather ??= Timer(askGather, () => _answer(photo, channel));
   }
 
-  /// Sends again the packets of [photo] its receivers asked for: the chat
-  /// sends each once, in their turn after any photo still going, each with
-  /// its retry byte counting the copies before it ([_SentPhoto.copy]).
+  /// Sends again the packets of [photo] its receivers asked for, in their
+  /// turn after any photo still going, each with its retry byte counting the
+  /// copies before it ([_SentPhoto.copy]). Each follows a channel text's
+  /// rules, as the photo's own packets do: no repeat heard, it goes again,
+  /// while the receivers still keep the photo.
   void _answer(_SentPhoto photo, Channel channel) {
     photo.gather = null;
     final now = DateTime.now();
@@ -605,7 +623,8 @@ class PhotoMesh {
             same: samePhotoPacket,
             gap: photo.gap,
             zeroHop: photo.zeroHop,
-            once: true,
+            againWithin:
+                photoReceiveWindow * 0.75 - now.difference(photo.startedAt),
             onPacket: (n, step) {
               if (step == ChannelPacketStep.sending ||
                   step == ChannelPacketStep.again) {
@@ -964,6 +983,33 @@ class PhotoMesh {
     );
   }
 
+  /// Whether photo [messageId] of mine has packets still to go, or waits its
+  /// turn.
+  static bool isSending(String messageId) => switch (sending.value[messageId]
+      ?.step) {
+    null || PhotoSendStep.failed || PhotoSendStep.stopped => false,
+    _ => true,
+  };
+
+  /// Stops photo [messageId] of mine while it goes or waits its turn: no
+  /// more of its packets go, none its receivers ask for either, and its row
+  /// says it was stopped and is marked not sent.
+  Future<void> stopSending(String messageId) async {
+    if (!isSending(messageId)) return;
+    for (final photo in [..._sentPhotos.values]) {
+      if (photo.messageId != messageId) continue;
+      _sentPhotos.remove(photo.imgId);
+      photo.gather?.cancel();
+      for (var round = 1; round <= photo.rounds; round++) {
+        connector.stopChannelPackets('$messageId-asked$round');
+      }
+    }
+    connector.stopChannelPackets(messageId);
+    _say(messageId, PhotoSendStep.stopped);
+    connector.waitForRepeats(messageId, waiting: false);
+    await connector.failOwnSend(messageId);
+  }
+
   /// The id the chat row of photo [imgId] of mine gets: unique as any row's
   /// id is ([ChannelMessage.messageId]), from the time, the sender and the
   /// photo. The chat sends its packets under it, and the observer server is
@@ -1085,6 +1131,9 @@ class PhotoMesh {
             ? null
             : (index, path, width) => _heardOwnPacket(sent, index, path, width),
       );
+    } on ChannelPacketsStopped {
+      _log('stopped sending ${idText(chunks.imgId)}');
+      return;
     } on ChannelPacketsFailed catch (why) {
       _log('could not send ${idText(chunks.imgId)}: $why');
       _say(messageId, PhotoSendStep.failed, error: PhotoSendException.from(why));

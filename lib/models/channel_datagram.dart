@@ -64,3 +64,12 @@ class ChannelPacketsFailed implements Exception {
   String toString() =>
       'ChannelPacketsFailed(${errorCode != null ? 'error $errorCode' : connected ? 'no answer' : 'not connected'})';
 }
+
+/// A group of channel datagrams I send was stopped
+/// (MeshCoreConnector.stopChannelPackets): the rest don't go.
+class ChannelPacketsStopped implements Exception {
+  const ChannelPacketsStopped();
+
+  @override
+  String toString() => 'ChannelPacketsStopped';
+}

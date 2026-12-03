@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Não foi possível ampliar a foto.",
   "photo_enlargeAutomatically": "Ampliar as fotos automaticamente",
   "photo_enlargeAutomaticallyHint": "Desligado: toque em uma foto em tela cheia para ampliá-la 4×. Ligado: ela é ampliada ao abrir.",
-  "photo_ignoreTimeLimits": "Ignorar os limites de tempo das fotos",
-  "photo_ignoreTimeLimitsHint": "Para testes: envia fotos por repetidores sem esperar entre uma e outra.",
   "photo_reportBody": "A foto é ocultada neste celular na hora, para sempre, e uma denúncia vai do app para o desenvolvedor do MeshTrax, agora ou quando houver internet. Nada mais do seu celular é enviado.",
   "photo_reportReason": "Qual é o problema? (opcional)",
   "photo_reportedSent": "Foto ocultada, e a denúncia foi enviada. Obrigado.",

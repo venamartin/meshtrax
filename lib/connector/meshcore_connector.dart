@@ -8720,6 +8720,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// their send id.
   final Map<String, _ChannelPacket> _channelPackets = {};
 
+  /// The [sendChannelPackets] groups going or waiting their turn, by id.
+  final Map<String, _ChannelPacketGroup> _packetGroupsById = {};
+
   /// Sends [packets], datagrams of [dataType] on [channel], one at a time, in
   /// their turn after any group still going. Each follows a channel text's
   /// rules before the next goes: it waits [channelRepeatWait] for a repeat.
@@ -8730,7 +8733,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ///
   /// Each packet goes as [again] of it and how many times it went before, 0
   /// the first time, made just before it goes: the receivers' format makes a
-  /// packet sent again a new packet on the air. A packet goes again only
+  /// packet sent again a new packet on the air. Null: no copy would be new,
+  /// so it goes no more and is done with. A packet goes again only
   /// within [againWithin] of the group's first packet, while the receivers
   /// still keep the rest. A copy a repeater passes on is one [same] as the
   /// packet sent. [gap]: the least time from one packet to the next.
@@ -8747,13 +8751,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// With [once], each packet goes once and is done with when the radio has
   /// it: no wait for a repeat, nothing sent again, observers not asked. With
   /// [ahead], the group goes at once, as a text does, not after the groups
-  /// still going.
+  /// still going. [stopChannelPackets] stops it: it throws
+  /// [ChannelPacketsStopped].
   Future<void> sendChannelPackets({
     required Channel channel,
     required String groupId,
     required int dataType,
     required List<Uint8List> packets,
-    Uint8List Function(Uint8List packet, int sendsBefore)? again,
+    Uint8List? Function(Uint8List packet, int sendsBefore)? again,
     bool Function(Uint8List copy, Uint8List sent)? same,
     Duration gap = Duration.zero,
     bool zeroHop = false,
@@ -8775,10 +8780,31 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       onPacket: onPacket,
       onCopy: onCopy,
     );
-    if (ahead) return _sendPacketGroup(group, packets, gap);
-    final job = _packetGroups.then((_) => _sendPacketGroup(group, packets, gap));
-    _packetGroups = job.then((_) {}, onError: (Object _) {});
-    return job;
+    _packetGroupsById[groupId] = group;
+    final job = ahead
+        ? _sendPacketGroup(group, packets, gap)
+        : _packetGroups.then((_) => _sendPacketGroup(group, packets, gap));
+    if (!ahead) _packetGroups = job.then((_) {}, onError: (Object _) {});
+    return job.whenComplete(() {
+      if (_packetGroupsById[groupId] == group) _packetGroupsById.remove(groupId);
+    });
+  }
+
+  /// Stops [sendChannelPackets] group [groupId], going or waiting its turn:
+  /// the packet going is done with, and no more go. False when no such group
+  /// is going.
+  bool stopChannelPackets(String groupId) {
+    final group = _packetGroupsById.remove(groupId);
+    if (group == null || group.stopped.isCompleted) return false;
+    group.stopped.complete();
+    for (final packet in [..._channelPackets.values]) {
+      if (packet.group != group) continue;
+      _channelMessageTimers.remove(packet.id)?.cancel();
+      _channelRepeatTimers.remove(packet.id)?.cancel();
+      _repeatersHeard.remove(packet.id);
+      packet.settle();
+    }
+    return true;
   }
 
   Future<void> _sendPacketGroup(
@@ -8788,18 +8814,21 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ) async {
     final packets = <_ChannelPacket>[];
     try {
+      final stopped = group.stopped.future;
       DateTime? last;
       for (var i = 0; i < blobs.length; i++) {
         final wait = last?.add(gap).difference(DateTime.now());
         if (wait != null && wait > Duration.zero) {
-          await Future<void>.delayed(wait);
+          await Future.any([Future<void>.delayed(wait), stopped]);
         }
+        if (group.stopped.isCompleted) throw const ChannelPacketsStopped();
         final packet = _ChannelPacket(group, i, blobs[i]);
         _channelPackets[packet.id] = packet;
         _channelMessageRetries[packet.id] = 0;
         packets.add(packet);
         await _sendChannelPacket(packet);
         await packet.done.future;
+        if (group.stopped.isCompleted) throw const ChannelPacketsStopped();
         final failure = packet.failure;
         if (failure != null) throw failure;
         last = packet.lastHandedOver;
@@ -8807,7 +8836,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
       // Copies can still come back, as a text's echo can.
       if (!group.zeroHop && !group.once) {
-        await Future<void>.delayed(channelRepeatWait);
+        await Future.any([Future<void>.delayed(channelRepeatWait), stopped]);
       }
     } finally {
       for (final packet in packets) {
@@ -8856,6 +8885,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     final sendsBefore = packet.sends;
     final blob = group.again(packet.blob, sendsBefore);
+    if (blob == null) {
+      _channelMessageTimers.remove(packet.id)?.cancel();
+      packet.settle();
+      return;
+    }
     packet.sends++;
     packet.lastHandedOver = DateTime.now();
     group.startedAt ??= packet.lastHandedOver;
@@ -16960,13 +16994,16 @@ class _ChannelPacketGroup {
   /// The channel's identity: its slot can move on a resync.
   final String idKey;
   final int dataType;
-  final Uint8List Function(Uint8List packet, int sendsBefore) again;
+  final Uint8List? Function(Uint8List packet, int sendsBefore) again;
   final bool Function(Uint8List copy, Uint8List sent) same;
   final bool zeroHop;
   final Duration? againWithin;
 
   /// When its first packet went to the radio.
   DateTime? startedAt;
+
+  /// Completes when it is stopped ([MeshCoreConnector.stopChannelPackets]).
+  final Completer<void> stopped = Completer<void>();
   final void Function(int index, ChannelPacketStep step)? onPacket;
   final void Function(int index, Uint8List path, int pathHashSize)? onCopy;
 }

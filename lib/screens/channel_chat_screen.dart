@@ -3149,6 +3149,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
             () => showSelectTextDialog(context, message.text)),
+      if (message.isOutgoing && PhotoMesh.isSending(message.messageId))
+        MessageAction(
+          Icons.stop_circle_outlined,
+          l10n.photo_stopSending,
+          () => PhotoMesh.of(context.read<MeshCoreConnector>())
+              .stopSending(message.messageId),
+        ),
       MessageAction(Icons.delete_outline, l10n.common_delete,
           () => _deleteMessage(message)),
       if (!message.isOutgoing) ...[

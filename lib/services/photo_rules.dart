@@ -30,6 +30,10 @@ Duration photoGapRepeaters(int packets) => switch (packets) {
   _ => const Duration(minutes: 20),
 };
 
+/// How long "Emergency: no wait between photos" lifts the waits
+/// ([photoGapRepeaters]) once turned on; then they are back.
+const Duration photoWaitLift = Duration(hours: 1);
+
 /// A photo through repeaters that no repeater was heard carrying gives back
 /// its time ([photoGapRepeaters]) when a repeater was heard this recently
 /// as its wait ended: this radio hears repeaters, so their silence means

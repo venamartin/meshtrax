@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Impossible d'agrandir la photo.",
   "photo_enlargeAutomatically": "Agrandir automatiquement les photos",
   "photo_enlargeAutomaticallyHint": "Désactivé : appuyez sur une photo en plein écran pour l'agrandir 4×. Activé : elle s'agrandit à l'ouverture.",
-  "photo_ignoreTimeLimits": "Ignorer les délais entre les photos",
-  "photo_ignoreTimeLimitsHint": "Pour les tests : envoyer des photos via des répéteurs sans attendre entre elles.",
   "photo_reportBody": "La photo est masquée sur ce téléphone tout de suite et pour de bon, et un signalement part de l'application vers le développeur de MeshTrax, maintenant ou dès qu'il y a internet. Rien d'autre de votre téléphone n'est envoyé.",
   "photo_reportReason": "Quel est le problème ? (facultatif)",
   "photo_reportedSent": "Photo masquée, et le signalement est envoyé. Merci.",

@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Impossibile ingrandire la foto.",
   "photo_enlargeAutomatically": "Ingrandisci automaticamente le foto",
   "photo_enlargeAutomaticallyHint": "Disattivato: tocca una foto a schermo intero per ingrandirla 4×. Attivato: si ingrandisce appena si apre.",
-  "photo_ignoreTimeLimits": "Ignora le attese tra le foto",
-  "photo_ignoreTimeLimitsHint": "Per i test: invia foto tramite ripetitori senza attendere tra una e l'altra.",
   "photo_reportBody": "La foto viene nascosta su questo telefono subito e per sempre, e l'app invia una segnalazione allo sviluppatore di MeshTrax, ora o quando c'è internet. Nient'altro viene inviato dal tuo telefono.",
   "photo_reportReason": "Qual è il problema? (facoltativo)",
   "photo_reportedSent": "Foto nascosta e segnalazione inviata. Grazie.",

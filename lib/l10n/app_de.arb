@@ -3183,8 +3183,6 @@
   "photo_enlargeFailed": "Das Foto konnte nicht vergrößert werden.",
   "photo_enlargeAutomatically": "Fotos automatisch vergrößern",
   "photo_enlargeAutomaticallyHint": "Aus: Tippen Sie im Vollbild auf ein Foto, um es 4× zu vergrößern. Ein: Es wird beim Öffnen vergrößert.",
-  "photo_ignoreTimeLimits": "Zeitlimits für Fotos ignorieren",
-  "photo_ignoreTimeLimitsHint": "Zum Testen: Fotos ohne Wartezeit dazwischen über Repeater senden.",
   "photo_reportBody": "Das Foto wird auf diesem Handy sofort und dauerhaft ausgeblendet, und die App sendet eine Meldung an den Entwickler von MeshTrax, jetzt oder sobald Internet verfügbar ist. Sonst wird nichts von Ihrem Handy gesendet.",
   "photo_reportReason": "Was ist das Problem? (optional)",
   "photo_reportedSent": "Foto ausgeblendet und Meldung gesendet. Vielen Dank.",

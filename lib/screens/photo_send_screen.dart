@@ -50,7 +50,7 @@ class PhotoSendScreen extends StatefulWidget {
   static Future<void> open(BuildContext context, Channel channel) async {
     final connector = context.read<MeshCoreConnector>();
     final blocked =
-        PhotoStore.instance.ignoreTimeLimits ||
+        PhotoStore.instance.waitsLifted ||
             connector.isNearbyOnlyChannel(channel.index)
         ? null
         : photoSendBlocked(
