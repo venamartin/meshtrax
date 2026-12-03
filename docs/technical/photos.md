@@ -205,7 +205,25 @@ Before LiteRT or any entropy-network file changes, run `packages/traxpix_litert/
 - **On a MeshCore frequency:** at least 4 airtimes on any route, so a photo takes at most about a quarter of the air around the sender.
 - **Every gap is capped** so that all packets go out within three quarters of the receiver's 20-minute window; at MeshCore's presets it never comes to that. The count includes the repair packet only when it is sent. A packet sent again (see [Hearing it passed on](#hearing-it-passed-on)) goes only while the photo still fits that window.
 
-At USA/Canada settings (SF7, 62.5 kHz) a packet takes about 0.53 s. A typical 4-packet photo then takes about 7 s to send zero hop and about 20 s as a flood when every packet is passed on: up to 30 s longer for each packet that waits for observers or goes again, as a text waits for its repeat.
+At USA/Canada settings (SF7, 62.5 kHz) a packet takes 583 ms. A typical 4-packet photo then takes about 8 s to send zero hop (packets 4 airtimes apart, 2.3 s) and about 50 s as a flood when every packet is passed on: up to 30 s longer for each packet that waits for observers or goes again, as a text waits for its repeat.
+
+## A photo next to a text
+
+What each puts on the air at USA/Canada settings (910.525 MHz, 62.5 kHz, SF7, CR 4/5, with the radio's 32-symbol preamble), as `calculateLoRaAirtime` counts it. A copy through repeaters carries their codes too, the same few bytes for both.
+
+| | Bytes on the air | Time on the air |
+|---|---|---|
+| A standard DM | 26 | 173 ms |
+| A MeshTrax DM | 58 | 275 ms |
+| A typical channel text: a name and about 40 characters (`photoTextMessageAirBytes`) | 69 | 306 ms |
+| One full photo packet (`kPhotoPacketAirBytes`) | 165 | 583 ms |
+| A photo of 4 data packets and the repair packet | 5 × 165 | 2.9 s |
+
+- **One photo packet is about two texts on the air** (1.9 times), for 2.4 times the bytes: every packet starts with the same 74 ms of preamble. 165 bytes is about as big as a MeshCore packet gets: the radio takes at most 165 bytes of channel data (`MAX_GROUP_DATA_LENGTH`), and a packet must fit the radio's 173-byte raw log for the sender to hear its own copy (see [The packet format](#the-packet-format)).
+- **A photo is 3 to 7 packets** (2 to 6 data packets, and the repair packet when it is on): 1.7 to 4.1 s on the air, as much as 6 to 13 typical texts. The confirmation before a photo gives this figure (`photoTextMessages`).
+- **Every repeater sends it again.** A flood costs its airtime once more for each repeater that passes it on, a text and a photo alike. In the simulator a flood from the owner's first repeater reached about 800 of the 1,513 repeaters in the owner's Pathfinder export (2026-12-03): a 5-packet photo through repeaters is then about 4,000 transmissions, some 39 minutes of airtime added up across the mesh, where a text is about 800 and 4 minutes.
+- **It is a bigger target, and it needs every piece.** A packet twice as long is on the air twice as long for another to land on. A text arrives if its one packet does; a photo needs all of its data packets, or all but one with the repair packet. With 10% of packets lost on the way, a text arrives 90% of the time, a photo of 4 data packets 66%, and with the repair packet 92%. Field, 1 to 3 December: of 21 photos the owner's phone saw, 8 arrived with every packet the first time, 6 more whole thanks to the repair packet, 3 after Ask for the rest, and 4 never.
+- **It takes longer.** Through repeaters its packets go 16.2 s apart (see [The gap between packets](#the-gap-between-packets)), so a 5-packet photo takes at least about 65 s, where a text goes at once.
 
 ## Rules on MeshCore frequencies
 
@@ -222,7 +240,7 @@ They apply on the frequencies of the presets in Radio settings, except the Off-G
   - **Given back:** when the wait for its copies ends (see [Hearing it passed on](#hearing-it-passed-on)), a photo through repeaters of which no copy at all was heard gives back its time (`notePhotoNotCarried`). That excludes a car repeater's copy and one sent again.
     - Only if a repeater was heard in the last minute (`photoUncarriedRepeaterWindow`, `MessageRetryService.repeaterHeardWithin`). A repeater heard then means this radio hears repeaters, so their silence means none carried it; without one, the silence could be this radio's, and the time stays.
     - Where observers are asked about the photo, the decision waits for their last answer, and an observer that heard any packet keeps the time.
-  - **Ignore the photo time limits** in App settings, Messaging, Photos (off by default, for testing) lifts them on that phone.
+  - **Emergency: no wait between photos** in App settings, Messaging, Photos lifts them on that phone for an hour (`photoWaitLift`), after a warning, then they are back by themselves. Photos sent meanwhile still count, so the usual wait follows the last one.
 
 ## Subject only and Auto crop
 
