@@ -64,7 +64,7 @@ class _Radio extends MeshCoreConnector {
   @override
   ChannelMessage? latestChannelMessage(Channel c) => ChannelMessage(
     senderKey: null,
-    senderName: 'Ana',
+    senderName: 'Cy',
     text: 'Water at the spring',
     timestamp: _at,
     isOutgoing: false,
