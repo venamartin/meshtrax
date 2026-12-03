@@ -1637,11 +1637,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             ],
             Flexible(
               child: GestureDetector(
-                onTap: PlatformInfo.isDesktop
+                onTap: () => _showMessagePathInfo(message),
+                // Desktop: ContextMenuRegion, for a press on the text too.
+                onLongPress: PlatformInfo.isDesktop
                     ? null
-                    : () => _showMessagePathInfo(message),
-                onLongPress: () => _showMessageActions(message,
-                    plainText: gifId == null && structured == null),
+                    : () => _showMessageActions(message,
+                        plainText: gifId == null && structured == null),
                 child: Container(
                   padding: structured != null
                       ? const EdgeInsets.fromLTRB(14, 12, 14, 10)
@@ -1721,6 +1722,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: MessageText(
+                              onTap: () => _showMessagePathInfo(message),
                               text: mentions,
                               style: TextStyle(
                                 fontSize: bodyFontSize * textScale,
@@ -1812,6 +1814,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                         ),
                                       )
                                     : MessageText(
+                                        onTap: () => _showMessagePathInfo(message),
                                         text: cleanDisplayText,
                                         style: TextStyle(
                                           fontSize: bodyFontSize * textScale,
