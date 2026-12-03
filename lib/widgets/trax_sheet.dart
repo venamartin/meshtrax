@@ -25,6 +25,7 @@ import 'experimental_title.dart';
 import 'line_of_sight_sheet.dart';
 import 'trax_dialogs.dart';
 import 'trax_guide.dart';
+import 'trax_repeaters_section.dart';
 
 Future<void> showTraxSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
@@ -92,7 +93,8 @@ class _TraxSheetState extends State<TraxSheet> {
     final trax = context.watch<TraxService>();
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final on = trax.isOn;
+    // A Pull now has the radio off TRAX for a moment: still TRAX mode.
+    final on = trax.isOn || trax.hopUntil != null;
     final busy = trax.busy;
     final step = trax.step;
     return SingleChildScrollView(
@@ -110,6 +112,12 @@ class _TraxSheetState extends State<TraxSheet> {
           _header(context, trax),
           const SizedBox(height: 12),
           ...on ? _onParts(context, trax) : _offParts(context, trax),
+          TraxRepeatersSection(
+            trax: trax,
+            onOutcome: (error) => setState(() => _error = error),
+          ),
+          if (!busy && trax.repeaters != null)
+            TraxRepeatersWork(repeaters: trax.repeaters!),
           if (_error case final error?) ...[
             const SizedBox(height: 12),
             Text(error, style: TextStyle(color: theme.colorScheme.error)),
@@ -121,6 +129,8 @@ class _TraxSheetState extends State<TraxSheet> {
               const SizedBox(height: 8),
               Text(traxStepText(l10n, step)),
             ],
+            if (trax.repeaters case final repeaters?)
+              TraxRepeatersWork(repeaters: repeaters),
           ],
           if (on || trax.supported) ...[
             const SizedBox(height: 16),

@@ -39,6 +39,7 @@ import 'services/map_packs_service.dart';
 import 'services/map_storage.dart';
 import 'services/poi_service.dart';
 import 'services/routing_service.dart';
+import 'services/trax_repeaters.dart';
 import 'services/trax_service.dart';
 import 'services/trip_service.dart';
 import 'services/trip_positions.dart';
@@ -167,7 +168,13 @@ void main() async {
   appSettingsService.addListener(syncPathGraph);
   await syncPathGraph();
 
-  final traxService = TraxService(connector, background: backgroundService);
+  // Repeaters this phone takes along into TRAX mode, and brings back.
+  final traxRepeaters = TraxRepeaters(connector);
+  final traxService = TraxService(
+    connector,
+    background: backgroundService,
+    repeaters: traxRepeaters,
+  );
   // A member's TRAX message gets Switch too or Leave too on its notification.
   connector.traxActionFor = traxService.notificationAction;
 
@@ -218,6 +225,8 @@ void main() async {
   // The user's own SOS outlives every screen, and a restart picks it up.
   final sosService = SosService(connector);
   await sosService.restore();
+  // A Pull now never takes the radio off TRAX while the user's SOS is on.
+  traxService.sosActive = () => sosService.current?.phase == SosPhase.active;
 
   final regionService = RegionService();
   await regionService.load();

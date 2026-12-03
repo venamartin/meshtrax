@@ -2261,6 +2261,258 @@ abstract class AppLocalizations {
   /// **'Still in TRAX mode: the regular mesh can\'t hear you.'**
   String get trax_endedText;
 
+  /// No description provided for @trax_stepPulling.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving repeaters to TRAX…'**
+  String get trax_stepPulling;
+
+  /// No description provided for @trax_stepSendingHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending repeaters home…'**
+  String get trax_stepSendingHome;
+
+  /// No description provided for @trax_stepHopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull now: back on TRAX within a minute'**
+  String get trax_stepHopping;
+
+  /// No description provided for @trax_errorSos.
+  ///
+  /// In en, this message translates to:
+  /// **'Not while your SOS is on.'**
+  String get trax_errorSos;
+
+  /// No description provided for @traxRepeaters_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeaters'**
+  String get traxRepeaters_title;
+
+  /// No description provided for @traxRepeaters_takes.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes along {names}'**
+  String traxRepeaters_takes(String names);
+
+  /// No description provided for @traxRepeaters_workReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {name} · try {attempt}'**
+  String traxRepeaters_workReading(String name, String attempt);
+
+  /// No description provided for @traxRepeaters_workPulling.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving {name} to TRAX · try {attempt}'**
+  String traxRepeaters_workPulling(String name, String attempt);
+
+  /// No description provided for @traxRepeaters_workChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening for {name} · try {attempt}'**
+  String traxRepeaters_workChecking(String name, String attempt);
+
+  /// No description provided for @traxRepeaters_workRenewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating {name}\'s time · try {attempt}'**
+  String traxRepeaters_workRenewing(String name, String attempt);
+
+  /// No description provided for @traxRepeaters_workSendingHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending {name} home · try {attempt}'**
+  String traxRepeaters_workSendingHome(String name, String attempt);
+
+  /// No description provided for @traxRepeaters_skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Go without it'**
+  String get traxRepeaters_skip;
+
+  /// No description provided for @traxRepeaters_moving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving to TRAX'**
+  String get traxRepeaters_moving;
+
+  /// No description provided for @traxRepeaters_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits its turn'**
+  String get traxRepeaters_waiting;
+
+  /// No description provided for @traxRepeaters_withGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'With the group'**
+  String get traxRepeaters_withGroup;
+
+  /// No description provided for @traxRepeaters_withGroupUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'With the group · until {time}'**
+  String traxRepeaters_withGroupUntil(String time);
+
+  /// No description provided for @traxRepeaters_notHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Not heard on TRAX'**
+  String get traxRepeaters_notHeard;
+
+  /// No description provided for @traxRepeaters_stayedNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed home · not reached'**
+  String get traxRepeaters_stayedNoAnswer;
+
+  /// No description provided for @traxRepeaters_stayedRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed home · login refused'**
+  String get traxRepeaters_stayedRefused;
+
+  /// No description provided for @traxRepeaters_stayedNoPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed home · no saved password'**
+  String get traxRepeaters_stayedNoPassword;
+
+  /// No description provided for @traxRepeaters_stayedNotInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed home · not in this radio\'s contacts'**
+  String get traxRepeaters_stayedNotInContacts;
+
+  /// No description provided for @traxRepeaters_stayedSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stayed home'**
+  String get traxRepeaters_stayedSkipped;
+
+  /// No description provided for @traxRepeaters_goingHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Going home…'**
+  String get traxRepeaters_goingHome;
+
+  /// No description provided for @traxRepeaters_returnsBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns by itself by {time}'**
+  String traxRepeaters_returnsBy(String time);
+
+  /// No description provided for @traxRepeaters_returns.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns by itself'**
+  String get traxRepeaters_returns;
+
+  /// No description provided for @traxRepeaters_home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home {time}'**
+  String traxRepeaters_home(String time);
+
+  /// No description provided for @traxRepeaters_notHeardHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Not heard at home · loan ended {time}'**
+  String traxRepeaters_notHeardHome(String time);
+
+  /// No description provided for @traxRepeaters_pullNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull now'**
+  String get traxRepeaters_pullNow;
+
+  /// No description provided for @traxRepeaters_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get traxRepeaters_done;
+
+  /// No description provided for @traxRepeaters_banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeaters on their way home: {names}'**
+  String traxRepeaters_banner(String names);
+
+  /// No description provided for @traxRepeaters_bannerNotHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Not heard at home: {names}'**
+  String traxRepeaters_bannerNotHeard(String names);
+
+  /// No description provided for @traxRepeaters_notHeardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not heard at home: {name}'**
+  String traxRepeaters_notHeardTitle(String name);
+
+  /// No description provided for @traxRepeaters_notHeardText.
+  ///
+  /// In en, this message translates to:
+  /// **'Its TRAX loan ended at {time}. It returns to its own settings by itself.'**
+  String traxRepeaters_notHeardText(String time);
+
+  /// No description provided for @traxRepeaters_notHeardTextNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Its TRAX loan has ended. It returns to its own settings by itself.'**
+  String get traxRepeaters_notHeardTextNoTime;
+
+  /// No description provided for @traxRepeaters_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add repeaters'**
+  String get traxRepeaters_add;
+
+  /// No description provided for @traxRepeaters_addHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced. A repeater you are admin of moves to the TRAX frequency with you, and its own firmware brings it back.'**
+  String get traxRepeaters_addHint;
+
+  /// No description provided for @traxRepeaters_noneInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeaters in your contacts.'**
+  String get traxRepeaters_noneInContacts;
+
+  /// No description provided for @traxRepeaters_takeNotAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the admin password.'**
+  String get traxRepeaters_takeNotAdmin;
+
+  /// No description provided for @traxRepeaters_taken.
+  ///
+  /// In en, this message translates to:
+  /// **'Home {settings} · {firmware}'**
+  String traxRepeaters_taken(String settings, String firmware);
+
+  /// No description provided for @traxRepeaters_takeNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer. Try again.'**
+  String get traxRepeaters_takeNoAnswer;
+
+  /// No description provided for @traxRepeaters_takeOldFirmware.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs repeater firmware 1.7.4 or later.'**
+  String get traxRepeaters_takeOldFirmware;
+
+  /// No description provided for @traxRepeaters_takeUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read its radio settings.'**
+  String get traxRepeaters_takeUnreadable;
+
   /// No description provided for @trip_members.
   ///
   /// In en, this message translates to:

@@ -33,6 +33,7 @@ import '../widgets/contact_name.dart';
 import '../widgets/contact_info_dialog.dart';
 import '../widgets/trax_button.dart';
 import '../widgets/trax_dialogs.dart';
+import '../widgets/trax_repeaters_section.dart';
 import '../widgets/trax_sheet.dart';
 import '../widgets/icon_help.dart';
 import '../widgets/my_location_button.dart';
@@ -1078,6 +1079,7 @@ class _ChatsScreenState extends State<ChatsScreen>
               children: [
                 ?syncBanner,
                 const PathfinderMeshBanner(),
+                const TraxRepeatersBanner(),
                 Expanded(
                   child: chatItems.isEmpty
                       ? Center(
