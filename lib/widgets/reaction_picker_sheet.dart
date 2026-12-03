@@ -17,7 +17,18 @@ import '../services/app_settings_service.dart';
 class ReactionPickerSheet extends StatefulWidget {
   final Function(String) onEmojiSelected;
 
-  const ReactionPickerSheet({super.key, required this.onEmojiSelected});
+  /// Instead of "Add reaction".
+  final String? title;
+
+  /// Whether the emoji joins the recent reactions.
+  final bool remember;
+
+  const ReactionPickerSheet({
+    super.key,
+    required this.onEmojiSelected,
+    this.title,
+    this.remember = true,
+  });
 
   @override
   State<ReactionPickerSheet> createState() => _ReactionPickerSheetState();
@@ -88,7 +99,9 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
   }
 
   void _select(String emoji) {
-    context.read<AppSettingsService>().rememberReaction(emoji);
+    if (widget.remember) {
+      context.read<AppSettingsService>().rememberReaction(emoji);
+    }
     widget.onEmojiSelected(emoji);
     Navigator.pop(context);
   }
@@ -134,7 +147,7 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        context.l10n.chat_addReaction,
+                        widget.title ?? context.l10n.chat_addReaction,
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

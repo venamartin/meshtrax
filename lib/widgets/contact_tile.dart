@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../utils/platform_info.dart';
+import 'chat_avatar.dart';
 import 'contact_name.dart';
 import 'meshtrax_pill.dart';
 import 'shares_position_icon.dart';
@@ -46,6 +49,9 @@ class ContactTile extends StatelessWidget {
   /// Their phone runs MeshTrax ([MeshTraxPill]).
   final bool runsMeshTrax;
 
+  /// The icon chosen for them on this phone.
+  final ChatIcon? chosenIcon;
+
   const ContactTile({
     super.key,
     required this.contact,
@@ -59,6 +65,7 @@ class ContactTile extends StatelessWidget {
     this.routeLabel,
     this.realName,
     this.runsMeshTrax = false,
+    this.chosenIcon,
   });
 
   Widget _withMeshTraxPill(Widget name) =>
@@ -82,10 +89,19 @@ class ContactTile extends StatelessWidget {
               )
             : null,
         child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: bgColor,
-            child: _buildContactAvatar(contact, baseColor),
-          ),
+          leading: chosenIcon != null
+              ? ChatAvatar(
+                  size: 40,
+                  color: baseColor,
+                  chosen: chosenIcon,
+                  badge: typeIcon(contact.type),
+                  badgeColor: baseColor,
+                  child: const SizedBox(),
+                )
+              : CircleAvatar(
+                  backgroundColor: bgColor,
+                  child: _buildContactAvatar(contact, baseColor),
+                ),
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

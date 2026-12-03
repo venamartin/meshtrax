@@ -15,6 +15,7 @@ import 'screens/chrome_required_screen.dart';
 import 'utils/platform_info.dart';
 
 import 'connector/meshcore_connector.dart';
+import 'services/chat_icon_photos.dart';
 import 'services/photo_mesh.dart';
 import 'services/photo_model_downloads.dart';
 import 'services/photo_reports.dart';
@@ -67,6 +68,7 @@ void main() async {
 
   // Initialize SharedPreferences cache
   await PrefsManager.initialize();
+  if (!PlatformInfo.isWeb) await ChatIconPhotos.initialize();
 
   // Initialize services
   final storage = StorageService();

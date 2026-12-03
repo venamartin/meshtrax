@@ -7704,6 +7704,168 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get chatIcon_change => 'Change icon';
+
+  @override
+  String get chatIcon_onlyHere => 'Only on this phone';
+
+  @override
+  String get chatIcon_emoji => 'Emoji';
+
+  @override
+  String get chatIcon_icons => 'Icons';
+
+  @override
+  String get chatIcon_photo => 'Photo';
+
+  @override
+  String get chatIcon_moreEmoji => 'More emoji';
+
+  @override
+  String get chatIcon_pickEmoji => 'Pick an emoji';
+
+  @override
+  String get chatIcon_choosePhoto => 'Choose photo';
+
+  @override
+  String get chatIcon_takePhoto => 'Take photo';
+
+  @override
+  String get chatIcon_remove => 'Remove icon';
+
+  @override
+  String get chatIcon_cropTitle => 'Move and scale';
+
+  @override
+  String get chatIcon_usePhoto => 'Use photo';
+
+  @override
+  String get chatIconName_trax => 'MeshTrax';
+
+  @override
+  String get chatIconName_tower => 'Tower';
+
+  @override
+  String get chatIconName_radio => 'Radio';
+
+  @override
+  String get chatIconName_test => 'Test';
+
+  @override
+  String get chatIconName_signal => 'Signal';
+
+  @override
+  String get chatIconName_bot => 'Bot';
+
+  @override
+  String get chatIconName_sos => 'SOS';
+
+  @override
+  String get chatIconName_alert => 'Alert';
+
+  @override
+  String get chatIconName_medical => 'Medical';
+
+  @override
+  String get chatIconName_fire => 'Fire';
+
+  @override
+  String get chatIconName_quake => 'Earthquake';
+
+  @override
+  String get chatIconName_power => 'Power';
+
+  @override
+  String get chatIconName_weather => 'Weather';
+
+  @override
+  String get chatIconName_sun => 'Sun';
+
+  @override
+  String get chatIconName_snow => 'Snow';
+
+  @override
+  String get chatIconName_mountain => 'Mountain';
+
+  @override
+  String get chatIconName_forest => 'Forest';
+
+  @override
+  String get chatIconName_water => 'Water';
+
+  @override
+  String get chatIconName_map => 'Map';
+
+  @override
+  String get chatIconName_flag => 'Flag';
+
+  @override
+  String get chatIconName_camp => 'Camp';
+
+  @override
+  String get chatIconName_waves => 'Waves';
+
+  @override
+  String get chatIconName_sailing => 'Sailing';
+
+  @override
+  String get chatIconName_anchor => 'Anchor';
+
+  @override
+  String get chatIconName_hike => 'Hiking';
+
+  @override
+  String get chatIconName_vehicle => 'Vehicle';
+
+  @override
+  String get chatIconName_motorcycle => 'Motorcycle';
+
+  @override
+  String get chatIconName_bicycle => 'Bicycle';
+
+  @override
+  String get chatIconName_boat => 'Boat';
+
+  @override
+  String get chatIconName_aircraft => 'Aircraft';
+
+  @override
+  String get chatIconName_city => 'City';
+
+  @override
+  String get chatIconName_home => 'Home';
+
+  @override
+  String get chatIconName_group => 'Group';
+
+  @override
+  String get chatIconName_family => 'Family';
+
+  @override
+  String get chatIconName_heart => 'Heart';
+
+  @override
+  String get chatIconName_star => 'Star';
+
+  @override
+  String get chatIconName_chat => 'Chat';
+
+  @override
+  String get chatIconName_news => 'News';
+
+  @override
+  String get chatIconName_event => 'Event';
+
+  @override
+  String get chatIconName_fun => 'Fun';
+
+  @override
+  String get chatIconName_book => 'Book';
+
+  @override
+  String get chatIconName_code => 'Code';
+
+  @override
   String get contact_teleBlockedTitle => 'Blockerat av din radio';
 
   @override

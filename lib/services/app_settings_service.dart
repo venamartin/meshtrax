@@ -7,6 +7,7 @@ import 'package:traxwater/traxwater.dart' show WaterRouteOptions;
 import '../helpers/quick_reactions.dart';
 import '../helpers/terms_gate.dart';
 import '../models/app_settings.dart';
+import '../models/chat_icon.dart';
 
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
@@ -288,6 +289,13 @@ class AppSettingsService extends ChangeNotifier {
   Future<void> unpinChat(String key) async {
     final updated = [..._settings.pinnedChats.where((k) => k != key)];
     await updateSettings(_settings.copyWith(pinnedChats: updated));
+  }
+
+  /// Null puts the chat's own icon back.
+  Future<void> setChatIcon(String key, ChatIcon? icon) async {
+    final updated = {..._settings.chatIcons}..remove(key);
+    if (icon != null) updated[key] = icon;
+    await updateSettings(_settings.copyWith(chatIcons: updated));
   }
 
   Future<void> setTcpServerAddress(String value) async {
