@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -91,10 +95,13 @@ Future<void> showSelectTextDialog(BuildContext context, String text) {
   );
 }
 
-/// Reports a right-click anywhere inside [child], text included, where
-/// SelectableText would otherwise take it. Raw pointer events, so no
-/// gesture inside can win it away; it fires on release, like a desktop
-/// context menu.
+/// Reports a right-click, a Mac's Control-click, or a mouse button held
+/// down without moving, anywhere inside [child], text included, where
+/// SelectableText would otherwise take it. Raw pointer events, so no gesture
+/// inside can win it away. A right-click fires on release, like a desktop
+/// context menu; a Control-click (which Flutter reports as a left click) at
+/// once; a long press once held. The last two then end the press for
+/// everything inside, so the release is no click.
 class ContextMenuRegion extends StatefulWidget {
   final void Function(Offset globalPosition)? onContextMenu;
   final Widget child;
@@ -111,22 +118,66 @@ class ContextMenuRegion extends StatefulWidget {
 
 class _ContextMenuRegionState extends State<ContextMenuRegion> {
   int? _pointer;
+  Offset? _pressedAt;
+  Timer? _longPress;
+
+  void _endPress() {
+    _longPress?.cancel();
+    _longPress = null;
+    _pressedAt = null;
+  }
+
+  void _down(PointerDownEvent e) {
+    _endPress();
+    _pointer = null;
+    if (e.kind != PointerDeviceKind.mouse) return;
+    if (e.buttons == kSecondaryMouseButton) {
+      _pointer = e.pointer;
+    } else if (e.buttons == kPrimaryMouseButton &&
+        defaultTargetPlatform == TargetPlatform.macOS &&
+        HardwareKeyboard.instance.isControlPressed) {
+      GestureBinding.instance.cancelPointer(e.pointer);
+      widget.onContextMenu?.call(e.position);
+    } else if (e.buttons == kPrimaryMouseButton) {
+      _pressedAt = e.position;
+      _longPress = Timer(kLongPressTimeout, () {
+        _longPress = null;
+        _pressedAt = null;
+        GestureBinding.instance.cancelPointer(e.pointer);
+        widget.onContextMenu?.call(e.position);
+      });
+    }
+  }
+
+  void _move(PointerMoveEvent e) {
+    final at = _pressedAt;
+    if (at != null && (e.position - at).distance > kTouchSlop) _endPress();
+  }
+
+  void _up(PointerUpEvent e) {
+    _endPress();
+    if (e.pointer != _pointer) return;
+    _pointer = null;
+    widget.onContextMenu?.call(e.position);
+  }
+
+  @override
+  void dispose() {
+    _endPress();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     if (widget.onContextMenu == null) return widget.child;
     return Listener(
-      onPointerDown: (e) => _pointer =
-          e.kind == PointerDeviceKind.mouse &&
-                  e.buttons == kSecondaryMouseButton
-              ? e.pointer
-              : null,
-      onPointerUp: (e) {
-        if (e.pointer != _pointer) return;
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      onPointerCancel: (_) {
+        _endPress();
         _pointer = null;
-        widget.onContextMenu!(e.position);
       },
-      onPointerCancel: (_) => _pointer = null,
       child: widget.child,
     );
   }

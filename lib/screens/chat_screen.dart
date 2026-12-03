@@ -2854,10 +2854,11 @@ class _MessageBubble extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          // A right-click on desktop: ContextMenuRegion around the bubble.
+          // A right-click or a long press on desktop: ContextMenuRegion
+          // around the bubble, for a press on the text too.
           GestureDetector(
-            onTap: PlatformInfo.isDesktop ? null : onTap,
-            onLongPress: onLongPress,
+            onTap: onTap,
+            onLongPress: PlatformInfo.isDesktop ? null : onLongPress,
             child: Row(
               mainAxisAlignment: isOutgoing
                   ? MainAxisAlignment.end
@@ -2947,6 +2948,7 @@ class _MessageBubble extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),
                               child: MessageText(
+                                onTap: onTap,
                                 text: mentions,
                                 style: TextStyle(
                                   color: displayTextColor,
@@ -3040,6 +3042,7 @@ class _MessageBubble extends StatelessWidget {
                                         ),
                                       )
                                     : MessageText(
+                                        onTap: onTap,
                                         text: cleanDisplayText,
                                         style: TextStyle(
                                           color: displayTextColor,

@@ -19,6 +19,7 @@ import '../services/ui_view_state_service.dart';
 import '../utils/dialog_utils.dart';
 import '../utils/disconnect_navigation_mixin.dart';
 import '../utils/emoji_utils.dart';
+import '../utils/platform_info.dart';
 import '../utils/route_transitions.dart';
 import '../utils/telemetry_dialog.dart';
 import '../helpers/date_time_helper.dart';
@@ -1268,6 +1269,15 @@ class _ChatsScreenState extends State<ChatsScreen>
                                   : null;
   
                               return GestureDetector(
+                                onSecondaryTapUp: PlatformInfo.isDesktop
+                                    ? (_) => _showChatActions(
+                                        context,
+                                        item,
+                                        connector,
+                                        pins,
+                                        isTrip: isTrip,
+                                      )
+                                    : null,
                                 onLongPress: () => _showChatActions(
                                   context,
                                   item,

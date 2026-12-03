@@ -10,12 +10,19 @@ import '../services/app_settings_service.dart';
 import '../utils/platform_info.dart';
 
 /// Message body text: markdown, tappable links, mentions and hashtags, and
-/// spoilers that reveal on tap. Selectable on desktop.
+/// spoilers that reveal on tap. Selectable on desktop, where the text takes
+/// a click: [onTap] is the bubble's click, as a tap on a phone.
 class MessageText extends StatefulWidget {
-  const MessageText({super.key, required this.text, required this.style});
+  const MessageText({
+    super.key,
+    required this.text,
+    required this.style,
+    this.onTap,
+  });
 
   final String text;
   final TextStyle style;
+  final VoidCallback? onTap;
 
   @override
   State<MessageText> createState() => _MessageTextState();
@@ -89,6 +96,7 @@ class _MessageTextState extends State<MessageText> {
       return SelectableText.rich(
         TextSpan(children: spans),
         contextMenuBuilder: null,
+        onTap: widget.onTap,
       );
     }
     return Text.rich(TextSpan(children: spans));
@@ -168,8 +176,14 @@ class _MessageTextState extends State<MessageText> {
     );
     // As SelectableText above: no menu of its own, so a right-click opens
     // the message's.
+    // The selection region takes a click; a tap inside it wins over it.
     return PlatformInfo.isDesktop
-        ? SelectionArea(contextMenuBuilder: null, child: column)
+        ? SelectionArea(
+            contextMenuBuilder: null,
+            child: widget.onTap == null
+                ? column
+                : GestureDetector(onTap: widget.onTap, child: column),
+          )
         : column;
   }
 
