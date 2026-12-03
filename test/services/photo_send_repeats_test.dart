@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/region_helper.dart';
+import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
@@ -60,7 +61,7 @@ const _repeater = [0xA2, 0x77];
 class _Radio extends MeshCoreConnector {
   _Radio(this.echo);
 
-  final bool Function(int n, int index) echo;
+  bool Function(int n, int index) echo;
 
   List<int> path = _repeater;
 
@@ -87,6 +88,12 @@ class _Radio extends MeshCoreConnector {
 
   bool heardThisMinute = true;
 
+  /// A repeater hears this radio: it answers its Discover.
+  bool hearsMe = true;
+
+  /// The Discovers this radio sent, asking which repeaters hear it.
+  int discovers = 0;
+
   @override
   bool get isConnected => true;
 
@@ -100,6 +107,22 @@ class _Radio extends MeshCoreConnector {
   Future<void> writeToTransport(Uint8List data) async {
     void answer(List<int> reply) =>
         Timer.run(() => handleFrameForTest(Uint8List.fromList(reply)));
+    if (data[0] == cmdSendControlData && data[1] == ctlTypeNodeDiscoverReq) {
+      discovers++;
+      answer([respCodeOk]);
+      if (hearsMe) {
+        final tag = data.sublist(3, 7);
+        Timer(
+          const Duration(milliseconds: 20),
+          () => handleFrameForTest(Uint8List.fromList([
+            pushCodeControlData, 35, 0xA0, 0, //
+            ctlTypeNodeDiscoverResp | advTypeRepeater, 26, ...tag,
+            ...List.generate(32, (i) => 0x20 + i),
+          ])),
+        );
+      }
+      return;
+    }
     if (data[0] != cmdSendChannelData) {
       answer([respCodeOk]);
       return;
@@ -210,6 +233,7 @@ void main() {
   late Directory tmp;
   final repeatWait = MeshCoreConnector.channelRepeatWait;
   final radioQuiet = MeshCoreConnector.radioQuietMs;
+  final askPace = MessageRetryService.askPace;
   late AppSettingsService settings;
 
   setUpAll(() {
@@ -232,6 +256,7 @@ void main() {
     await settings.loadSettings();
     MeshCoreConnector.channelRepeatWait = const Duration(milliseconds: 300);
     MeshCoreConnector.radioQuietMs = 50;
+    MessageRetryService.askPace = const Duration(milliseconds: 200);
     PhotoMesh.resetForTest();
     ChannelRequests.resetForTest();
   });
@@ -241,6 +266,7 @@ void main() {
     ChannelRequests.resetForTest();
     MeshCoreConnector.channelRepeatWait = repeatWait;
     MeshCoreConnector.radioQuietMs = radioQuiet;
+    MessageRetryService.askPace = askPace;
   });
 
   /// Waits until [r]'s photos are done with: every packet went, the chat no
@@ -299,6 +325,17 @@ void main() {
     return (row, PhotoStore.instance.recordFor(row.messageId)!);
   }
 
+  /// Waits until the photo going waits for a repeater that hears this
+  /// radio.
+  Future<void> waitingForHearer() async {
+    bool waits() => PhotoMesh.sending.value.values
+        .any((s) => s.step == PhotoSendStep.waitingForHearer);
+    for (var i = 0; i < 200 && !waits(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(waits(), isTrue, reason: 'never waited');
+  }
+
   /// What the chat row of the photo going says it does, each change once.
   List<(PhotoSendStep, int)> watchSteps() {
     final steps = <(PhotoSendStep, int)>[];
@@ -338,7 +375,7 @@ void main() {
     for (var i = 1; i < r.handedOver.length; i++) {
       expect(
         r.handedOver[i].difference(r.handedOver[i - 1]),
-        greaterThanOrEqualTo(const Duration(milliseconds: 640)),
+        greaterThanOrEqualTo(const Duration(milliseconds: 1020)),
       );
     }
   });
@@ -361,11 +398,13 @@ void main() {
   });
 
   test('each packet no repeater passed on goes again within the channel '
-      'retries, and the photo stays sent', () async {
+      'retries, waits for a repeater that hears this radio, goes again '
+      'within them once more, and the photo stays sent', () async {
     final r = await radio((n, index) => index == 0);
     final (row, record) = await send(r);
-    expect(_indexes(r.blobs), [0, 1, 1, 2, 2]);
-    expect(_retries(r.blobs), [0, 0, 1, 0, 1]);
+    expect(_indexes(r.blobs), [0, 1, 1, 1, 1, 2, 2, 2, 2]);
+    expect(_retries(r.blobs), [0, 0, 1, 2, 3, 0, 1, 2, 3]);
+    expect(r.discovers, 2, reason: 'one ask for each packet that waited');
     expect(row.status, ChannelMessageStatus.sent);
     expect(row.repeatCount, 1);
     expect(record.packetsPassedOn, 1);
@@ -374,11 +413,19 @@ void main() {
   });
 
   test('with three channel retries, a packet no repeater passes on goes '
-      'three times more, counting 1, 2 and 3', () async {
-    final r = await radio((n, index) => false, retries: 3);
-    await send(r, bytes: 100);
+      'three times more, counting 1, 2 and 3, then waits for a repeater '
+      'that hears this radio', () async {
+    final r = await radio((n, index) => false, retries: 3)..hearsMe = false;
+    await PhotoMesh.of(r).sendPhoto(
+      Uint8List.fromList(List.generate(100, (i) => i * 7)),
+      1,
+      repairPacket: false,
+    );
+    await waitingForHearer();
     expect(_indexes(r.blobs), [0, 0, 0, 0]);
     expect(_retries(r.blobs), [0, 1, 2, 3]);
+    await PhotoMesh.of(r).stopSending(PhotoMesh.sending.value.keys.single);
+    await settled(r);
   });
 
   test('with channel retries off, nothing goes again', () async {
@@ -417,7 +464,7 @@ void main() {
       ..lookalike = true
       ..onOwnEchoHeard = (path, width) => told.add((List.of(path), width));
     final (row, record) = await send(r);
-    expect(_indexes(r.blobs), [0, 0, 1, 1, 2, 2]);
+    expect(_indexes(r.blobs), [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]);
     expect(row.repeatCount, 0);
     expect(record.packetsPassedOn, 0);
     expect(told, isEmpty);
@@ -491,6 +538,127 @@ void main() {
     expect(ids, hasLength(5));
     expect(ids.toSet(), hasLength(2));
     expect(ids.sublist(0, 3).toSet(), hasLength(1), reason: 'first all first');
+  });
+
+  // Field, 2026-12-02: a photo went out 24 times in 12 minutes while no
+  // repeater heard the radio. A packet no repeater or observer heard on any
+  // of its tries waits, and the rest of the photo behind it, until a
+  // repeater is heard hearing this radio.
+  group('while no repeater hears this radio', () {
+    Future<_Radio> unheard() async {
+      final r = await radio((n, index) => false)..hearsMe = false;
+      await PhotoMesh.of(r).sendPhoto(
+        Uint8List.fromList(List.generate(440, (i) => i * 7)),
+        1,
+        repairPacket: false,
+      );
+      await waitingForHearer();
+      return r;
+    }
+
+    test('a packet no repeater passed on, after its tries, waits; the next '
+        'doesn\'t go, the row says so, and this radio asks who hears it',
+        () async {
+      final r = await unheard();
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(_indexes(r.blobs), [0, 0]);
+      expect(r.discovers, 1);
+      final state = PhotoMesh.sending.value.values.single;
+      expect(state.step, PhotoSendStep.waitingForHearer);
+      expect(state.packet, 1);
+      expect(PhotoMesh.isSending(PhotoMesh.sending.value.keys.single), isTrue);
+      await PhotoMesh.of(r).stopSending(PhotoMesh.sending.value.keys.single);
+      await settled(r);
+    });
+
+    test('a repeater that answers the Discover wakes it: it goes again as a '
+        'new copy, and the rest follow', () async {
+      final r = await unheard();
+      r
+        ..hearsMe = true
+        ..echo = (n, index) => true;
+      // A repeater is heard: this radio asks again, and is answered.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      r.handleFrameForTest(_repeated([1, 2, 3, 4, 5, 6], dataType: 0x0300));
+      await settled(r);
+      expect(_indexes(r.blobs), [0, 0, 0, 1, 2]);
+      expect(_retries(r.blobs), [0, 1, 2, 0, 0]);
+      expect(r.discovers, 2);
+    });
+
+    test('a repeater\'s late copy of an earlier packet wakes it too', () async {
+      final r = await radio((n, index) => index == 0 && n == 0)
+        ..hearsMe = false;
+      await PhotoMesh.of(r).sendPhoto(
+        Uint8List.fromList(List.generate(440, (i) => i * 7)),
+        1,
+        repairPacket: false,
+      );
+      await waitingForHearer();
+      expect(_indexes(r.blobs), [0, 1, 1]);
+      r.echo = (n, index) => true;
+      r.handleFrameForTest(_repeated(r.blobs[0]));
+      await settled(r);
+      expect(_indexes(r.blobs), [0, 1, 1, 1, 2]);
+      expect(_retries(r.blobs), [0, 0, 1, 2, 0]);
+    });
+
+    test('an observer that heard it settles it, and the next goes', () async {
+      final r = await unheard();
+      r.echo = (n, index) => true;
+      r.confirmChannelSendHeard('${PhotoMesh.sending.value.keys.single}/1');
+      await settled(r);
+      expect(_indexes(r.blobs), [0, 0, 1, 2]);
+    });
+
+    test('unheard until its time to go again is over, the group fails, and '
+        'a photo failing so says no repeater heard this radio', () async {
+      final r = await radio((n, index) => false)..hearsMe = false;
+      final channel = r.channels.firstWhere((c) => c.index == 1);
+      final blob = Uint8List.fromList(List.generate(40, (i) => i));
+      await expectLater(
+        r.sendChannelPackets(
+          channel: channel,
+          groupId: 'unheard',
+          dataType: meshTraxDataType,
+          packets: [blob, blob],
+          againWithin: const Duration(milliseconds: 1500),
+        ),
+        throwsA(
+          isA<ChannelPacketsFailed>().having((e) => e.unheard, 'unheard', true),
+        ),
+      );
+      expect(r.blobs, hasLength(2), reason: 'the second packet never went');
+      expect(
+        PhotoSendException.from(const ChannelPacketsFailed(unheard: true))
+            .failure,
+        PhotoSendFailure.unheard,
+      );
+    });
+
+    test('a packet waits once: unheard again after a repeater answered, the '
+        'next goes', () async {
+      final r = await radio((n, index) => index != 0);
+      final (_, record) = await send(r);
+      expect(_indexes(r.blobs), [0, 0, 0, 0, 1, 2]);
+      expect(r.discovers, 1);
+      expect(record.packetsPassedOn, 2);
+    });
+
+    test('with channel retries off, nothing waits', () async {
+      final r = await radio((n, index) => false, retries: 0)..hearsMe = false;
+      final (row, _) = await send(r);
+      expect(_indexes(r.blobs), [0, 1, 2]);
+      expect(r.discovers, 0);
+      expect(row.status, ChannelMessageStatus.sent);
+    });
+
+    test('zero hop never waits', () async {
+      final r = await radio((n, index) => false)..hearsMe = false;
+      await send(r, zeroHop: true);
+      expect(_indexes(r.blobs), [0, 1, 2]);
+      expect(r.discovers, 0);
+    });
   });
 
   group('stopped', () {
@@ -838,7 +1006,7 @@ void main() {
       await observe(r);
       hearing(r, {1});
       final (row, _) = await send(r);
-      expect(_indexes(r.blobs), [0, 0, 1, 2, 2]);
+      expect(_indexes(r.blobs), [0, 0, 0, 0, 1, 2, 2, 2, 2]);
       expect(HeardService.instance.photoPacketsHeard(row.messageId), {1});
       expect(
         HeardService.instance.heardBy(row.messageId)!.map((s) => s.observer),
@@ -939,7 +1107,7 @@ void main() {
       final r = await radio((n, index) => false);
       await observe(r);
       final (row, _) = await send(r, bytes: 100);
-      expect(_retries(r.blobs), [0, 1]);
+      expect(_retries(r.blobs), [0, 1, 2, 3]);
       expect(HeardService.instance.hashesForTest(row.messageId), {
         for (final blob in r.blobs)
           channelDataPacketHash(
@@ -948,7 +1116,7 @@ void main() {
             data: blob,
           ),
       });
-      expect(HeardService.instance.hashesForTest(row.messageId), hasLength(2));
+      expect(HeardService.instance.hashesForTest(row.messageId), hasLength(4));
     });
 
     test('an observer that heard a photo no repeater carried keeps its 20 '

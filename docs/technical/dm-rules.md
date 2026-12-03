@@ -76,7 +76,7 @@ The same answer is written once, not on every ask.
 | The ladder | With Pathfinder: the best route, the best route again when it is rated likely to work, the next route, then floods. The number of tries is the Max Message Retries setting. The last two tries are floods (one, with three tries or fewer) |
 | Listening for the pass-on | After a routed send the app listens for the first repeater passing the packet on. Not heard: the same packet goes out once more. A repeater that did pass it on ignores the copy |
 | A silent try does not count | Not heard the second time either: the try is given back and the message waits. Pathfinder is told that repeater did not hear this radio |
-| Waiting | A waiting message goes again when a repeater is heard hearing this radio: an echo of my own packet, a pass-on, or an answer to a Discover call. While it waits the radio asks who hears it, once a minute at most |
+| Waiting | A waiting message goes again when a repeater is heard hearing this radio: an echo of my own packet, a pass-on, a copy of a photo packet of mine, or an answer to a Discover call. While it waits the radio asks who hears it, once a minute at most, on one clock with a photo waiting the same way ([photos](photos.md)) |
 | The wait limit | A message that has waited this long fails, so later messages to the contact can go. A setting, "Wait for a repeater", 1 hour by default |
 | A flood nobody echoed | Sent again at once, up to twice, when a repeater was heard in the last minute. Otherwise it waits like a silent try. With no repeater heard for 10 minutes it does not wait: it uses its tries |
 | Three tries with no answer | After three routed tries in a row to one contact got no ACK, the next messages try only the best route before the flood, for an hour or until a routed try is answered |
@@ -106,7 +106,7 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 | Copies of one packet come within | 3 seconds | `PathGraph._copiesWithinMs` |
 | Wait before the ACK of a flooded DM | 2 seconds | `TimeoutHelper.floodAnswerWaitMs` |
 | Wait for the pass-on before the ACK of a routed DM heard before it | 2 seconds at most | `TimeoutHelper.passOnAnswerWaitMs` |
-| Asking who hears this radio, while a message waits | once a minute | `MessageRetryService.askPace` |
+| Asking who hears this radio, while a message or a photo waits | once a minute | `MessageRetryService.askPace` |
 | Wait limit | 1 hour (a setting) | `AppSettings.messageWaitLimitMinutes` |
 | Automatic Discover calls | one in 10 minutes | `PathGraphService.autoDiscoverEvery` |
 

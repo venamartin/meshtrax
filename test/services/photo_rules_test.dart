@@ -120,8 +120,8 @@ void main() {
       expect(gap(500, zeroHop: true), const Duration(milliseconds: 1150));
     });
 
-    test('a flood: until the packet has cleared two hops of repeaters', () {
-      expect(gap(500, zeroHop: false), const Duration(milliseconds: 5700));
+    test('a flood: 27 airtimes and half a second', () {
+      expect(gap(500, zeroHop: false), const Duration(milliseconds: 18050));
     });
 
     test('on a shared frequency, at least 4 airtimes, within the window', () {
@@ -131,7 +131,7 @@ void main() {
       );
       expect(
         gap(500, zeroHop: false, shared: true),
-        const Duration(milliseconds: 5700),
+        const Duration(milliseconds: 18050),
       );
       // 3.1 s packets (USA Arizona): 4 airtimes fit the receivers' window.
       int slow(int bytes) => 3120;
@@ -164,20 +164,27 @@ void main() {
       expect(photoPacketGap(airtime), const Duration(milliseconds: 1150));
     });
 
-    test('a flood: until it has cleared two hops of repeaters', () {
-      // 650 ms on air, then two hops of up to 1625 ms wait and 650 ms on
-      // air, then half a second.
+    // Simulator, 2026-12-03, the owner's mesh: sent sooner, the next packet
+    // often lands at the first repeater on the last one still being passed
+    // on around it, and never gets in.
+    test('a flood: 27 airtimes and half a second, while the last packet is '
+        'still passed on around the first repeater', () {
       expect(
         photoPacketGapFlood(airtime, packets: 6),
-        const Duration(milliseconds: 5700),
+        const Duration(milliseconds: 18050),
+      );
+      expect(
+        photoPacketGapFlood(const Duration(milliseconds: 583), packets: 5),
+        const Duration(milliseconds: 16241),
+        reason: "a photo packet's airtime on the owner's radio: 16.2 s",
       );
       expect(
         photoPacketGapFlood(slow, packets: 6),
-        const Duration(milliseconds: 16500),
+        const Duration(milliseconds: 54500),
       );
       expect(
         photoPacketGapFlood(airtime, packets: 1),
-        const Duration(milliseconds: 5700),
+        const Duration(milliseconds: 18050),
         reason: 'a photo of one packet waits as long',
       );
     });

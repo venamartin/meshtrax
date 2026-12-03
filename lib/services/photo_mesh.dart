@@ -28,7 +28,7 @@ import 'photo_rules.dart';
 import 'photo_store.dart';
 
 /// Why a photo couldn't be sent.
-enum PhotoSendFailure { notConnected, noAnswer, refused }
+enum PhotoSendFailure { notConnected, noAnswer, refused, unheard }
 
 class PhotoSendException implements Exception {
   final PhotoSendFailure failure;
@@ -43,7 +43,9 @@ class PhotoSendException implements Exception {
       why.errorCode != null
       ? PhotoSendException(PhotoSendFailure.refused, why.errorCode)
       : PhotoSendException(
-          why.connected
+          why.unheard
+              ? PhotoSendFailure.unheard
+              : why.connected
               ? PhotoSendFailure.noAnswer
               : PhotoSendFailure.notConnected,
         );
@@ -52,6 +54,7 @@ class PhotoSendException implements Exception {
     PhotoSendFailure.notConnected => l10n.photo_errorNotConnected,
     PhotoSendFailure.noAnswer => l10n.photo_errorNoAnswer,
     PhotoSendFailure.refused => l10n.photo_errorRefused(code ?? -1),
+    PhotoSendFailure.unheard => l10n.photo_errorUnheard,
   };
 
   @override
@@ -72,6 +75,10 @@ enum PhotoSendStep {
   /// One repeater passed its packet on: the observers are asked whether they
   /// heard it.
   observers,
+
+  /// No repeater passed its packet on and no observer heard it, every time
+  /// it went: it waits for a repeater that hears this radio.
+  waitingForHearer,
 
   /// It couldn't be sent.
   failed,
@@ -1111,6 +1118,18 @@ class PhotoMesh {
               _say(
                 messageId,
                 PhotoSendStep.observers,
+                packet: index + 1,
+                packets: packets,
+                repair: repair,
+              );
+            case ChannelPacketStep.waitingForHearer:
+              _log(
+                '${idText(chunks.imgId)}: packet ${index + 1} of $packets '
+                'waits for a repeater that hears this radio',
+              );
+              _say(
+                messageId,
+                PhotoSendStep.waitingForHearer,
                 packet: index + 1,
                 packets: packets,
                 repair: repair,
