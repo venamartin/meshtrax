@@ -125,8 +125,8 @@ A receiver can ask a photo's sender for the packets that didn't reach it, with o
 
 - It gathers for 10 seconds (`askGather`), so asks from several receivers go out as one.
 - Each packet goes again at most once per 2 minutes (`askRest`), and the photo goes again as asked at most 3 times (`askRounds`).
-- The packets go through the chat's queue (`sendChannelPackets` with `once`): each goes once, done with when the radio has it, in its turn after any photo still going, with the photo's gap, and zero hop if the photo went zero hop. Copies repeaters pass on count on the photo's row as its own do.
-- **The retry byte** of every copy counts the copies of that packet that went before it, the photo's own sends and the ones asked for alike (`_SentPhoto.copy`). The chat makes each copy just before it goes, so no two copies are one packet on the air, which repeaters would pass on only once.
+- The packets go through the chat's queue (`sendChannelPackets`), in their turn after any photo still going, with the photo's gap, and zero hop if the photo went zero hop. Each follows a channel text's rules, as the photo's own packets do: it waits `channelRepeatWait` for a repeat, and with none heard goes again within the channel retries, while the receivers still keep the photo (until 15 minutes after its first packet, as for its own packets). Copies repeaters pass on count on the photo's row as its own do.
+- **The retry byte** of every copy counts the copies of that packet that went before it, the photo's own sends and the ones asked for alike (`_SentPhoto.copy`). The chat makes each copy just before it goes, so no two copies are one packet on the air, which repeaters would pass on only once. The byte counts to 15: a packet whose copies used all 16 counts goes no more, since a copy then would be one the repeaters already had. With the default 1 channel retry a packet gets at most 12 copies; only 3 retries can reach the ceiling.
 
 The log says what was asked and sent, under the Photos and Requests tags: "beef asked for packets 2, 3 of #3a", "sending packets 2, 3 of #3a again, as asked".
 

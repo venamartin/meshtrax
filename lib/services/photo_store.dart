@@ -14,6 +14,7 @@ import 'package:traxpix_litert/traxpix_litert.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import 'map_storage.dart';
+import 'photo_rules.dart' show photoWaitLift;
 
 /// The ft8 model's LiteRT files in [dir], and the face models in
 /// [facesDir] when given.
@@ -333,16 +334,50 @@ class PhotoStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  static const _noLimitsKey = 'photo_ignore_time_limits';
+  static const _waitsLiftedKey = 'photo_waits_lifted_until';
 
-  /// "Ignore the photo time limits": off by default. For testing: on, this
-  /// phone sends photos without the waits between them.
-  bool get ignoreTimeLimits =>
-      PrefsManager.instance.getBool(_noLimitsKey) ?? false;
+  /// "Emergency: no wait between photos": until when photos through
+  /// repeaters skip the wait after the last one, or null while the waits
+  /// hold, as they do by default.
+  DateTime? waitsLiftedUntil({DateTime? now}) {
+    final ms = PrefsManager.instance.getInt(_waitsLiftedKey);
+    if (ms == null) return null;
+    final until = DateTime.fromMillisecondsSinceEpoch(ms);
+    return until.isAfter(now ?? DateTime.now()) ? until : null;
+  }
 
-  set ignoreTimeLimits(bool on) {
-    unawaited(PrefsManager.instance.setBool(_noLimitsKey, on));
+  bool get waitsLifted => waitsLiftedUntil() != null;
+
+  /// On, lifts the waits for [photoWaitLift] from now; off, puts them back.
+  set waitsLifted(bool on) {
+    final prefs = PrefsManager.instance;
+    unawaited(
+      on
+          ? prefs.setInt(
+              _waitsLiftedKey,
+              DateTime.now().add(photoWaitLift).millisecondsSinceEpoch,
+            )
+          : prefs.remove(_waitsLiftedKey),
+    );
     notifyListeners();
+  }
+
+  Timer? _liftTicker;
+
+  /// The whole minutes the waits stay lifted, or null while they hold. While
+  /// they are lifted, listeners hear every half minute, for the countdown,
+  /// and once more as the waits come back.
+  int? get waitsLiftedMinutes {
+    final until = waitsLiftedUntil();
+    if (until == null) return null;
+    _liftTicker ??= Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!waitsLifted) {
+        _liftTicker?.cancel();
+        _liftTicker = null;
+      }
+      notifyListeners();
+    });
+    return (until.difference(DateTime.now()).inSeconds / 60).ceil();
   }
 
   final _waitingForFront = <String>{};

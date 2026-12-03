@@ -3160,8 +3160,6 @@
   "photo_enlargeFailed": "无法放大照片。",
   "photo_enlargeAutomatically": "自动放大照片",
   "photo_enlargeAutomaticallyHint": "关闭：全屏时点按照片即可放大 4 倍。开启：打开时自动放大。",
-  "photo_ignoreTimeLimits": "忽略照片时间限制",
-  "photo_ignoreTimeLimitsHint": "用于测试：经转发节点发送照片，照片之间无需等待。",
   "photo_reportBody": "这张照片会立即在这部手机上永久隐藏，举报会由应用发送给 MeshTrax 开发者，现在发送或在有网络时发送。不会发送您手机上的任何其他内容。",
   "photo_reportReason": "有什么问题？（可选）",
   "photo_reportedSent": "照片已隐藏，举报已发送。谢谢。",

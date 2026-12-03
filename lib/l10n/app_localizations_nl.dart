@@ -286,6 +286,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get photo_stopSending => 'Stop sending';
+
+  @override
+  String get photo_sendStopped => 'Stopped';
+
+  @override
   String photo_notSent(String error) {
     return 'Niet verstuurd: $error';
   }
@@ -399,11 +405,26 @@ class AppLocalizationsNl extends AppLocalizations {
       'Uit: tik op een foto op volledig scherm om hem 4× te vergroten. Aan: hij wordt vergroot zodra hij opengaat.';
 
   @override
-  String get photo_ignoreTimeLimits => 'Tijdslimieten voor foto\'s negeren';
+  String get photo_liftWaits => 'Emergency: no wait between photos';
 
   @override
-  String get photo_ignoreTimeLimitsHint =>
-      'Om te testen: foto\'s via repeaters versturen zonder ertussen te wachten.';
+  String get photo_liftWaitsHint =>
+      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+
+  @override
+  String photo_liftWaitsLeft(int minutes) {
+    return 'On: $minutes more min, then the wait is back';
+  }
+
+  @override
+  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+
+  @override
+  String get photo_liftWaitsBody =>
+      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+
+  @override
+  String get photo_liftWaitsOn => 'Turn on';
 
   @override
   String get photo_rebuilding => 'Reconstrueren… ongeveer 20 s';

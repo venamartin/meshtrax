@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Fotku sa nepodarilo zväčšiť.",
   "photo_enlargeAutomatically": "Automaticky zväčšovať fotky",
   "photo_enlargeAutomaticallyHint": "Vypnuté: fotku na celej obrazovke zväčšíte 4× klepnutím. Zapnuté: zväčší sa pri otvorení.",
-  "photo_ignoreTimeLimits": "Ignorovať časové limity fotiek",
-  "photo_ignoreTimeLimitsHint": "Na testovanie: posielajte fotky cez opakovače bez čakania medzi nimi.",
   "photo_reportBody": "Fotka sa v tomto telefóne hneď a natrvalo skryje a aplikácia pošle hlásenie vývojárovi MeshTrax, teraz alebo keď bude internet. Nič iné z vášho telefónu sa neodošle.",
   "photo_reportReason": "V čom je problém? (voliteľné)",
   "photo_reportedSent": "Fotka je skrytá a hlásenie odoslané. Ďakujeme.",

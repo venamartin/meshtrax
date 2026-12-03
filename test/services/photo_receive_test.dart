@@ -210,11 +210,28 @@ void main() {
       PhotoStore.instance.rebuildAutomatically = false;
     });
 
-    test('the time limits apply until the testing switch is on', () async {
-      expect(PhotoStore.instance.ignoreTimeLimits, isFalse);
-      PhotoStore.instance.ignoreTimeLimits = true;
-      expect(PrefsManager.instance.getBool('photo_ignore_time_limits'), isTrue);
-      PhotoStore.instance.ignoreTimeLimits = false;
+    // Martin, 2026-12-03: the waits can be lifted for an emergency, for an
+    // hour, and then they are back by themselves.
+    test('the waits hold until lifted, then for an hour only', () async {
+      final store = PhotoStore.instance;
+      expect(store.waitsLifted, isFalse);
+      expect(store.waitsLiftedMinutes, isNull);
+      store.waitsLifted = true;
+      expect(store.waitsLifted, isTrue);
+      expect(store.waitsLiftedMinutes, 60);
+      final until = store.waitsLiftedUntil()!;
+      expect(
+        store.waitsLiftedUntil(now: until.subtract(const Duration(minutes: 1))),
+        until,
+      );
+      expect(store.waitsLiftedUntil(now: until), isNull);
+      store.waitsLifted = false;
+      expect(store.waitsLifted, isFalse);
+    });
+
+    test('the old testing switch left on lifts nothing', () async {
+      await PrefsManager.instance.setBool('photo_ignore_time_limits', true);
+      expect(PhotoStore.instance.waitsLifted, isFalse);
     });
   });
 

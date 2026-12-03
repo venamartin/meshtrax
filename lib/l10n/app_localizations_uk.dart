@@ -298,6 +298,12 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get photo_stopSending => 'Stop sending';
+
+  @override
+  String get photo_sendStopped => 'Stopped';
+
+  @override
   String photo_notSent(String error) {
     return 'Не надіслано: $error';
   }
@@ -435,11 +441,26 @@ class AppLocalizationsUk extends AppLocalizations {
       'Вимк.: щоб збільшити фото 4×, торкніться його на весь екран. Увімк.: воно збільшується під час відкриття.';
 
   @override
-  String get photo_ignoreTimeLimits => 'Ігнорувати часові обмеження для фото';
+  String get photo_liftWaits => 'Emergency: no wait between photos';
 
   @override
-  String get photo_ignoreTimeLimitsHint =>
-      'Для тестування: надсилати фото через ретранслятори без очікування між ними.';
+  String get photo_liftWaitsHint =>
+      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+
+  @override
+  String photo_liftWaitsLeft(int minutes) {
+    return 'On: $minutes more min, then the wait is back';
+  }
+
+  @override
+  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+
+  @override
+  String get photo_liftWaitsBody =>
+      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+
+  @override
+  String get photo_liftWaitsOn => 'Turn on';
 
   @override
   String get photo_rebuilding => 'Відновлення… близько 20 с';

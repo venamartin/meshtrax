@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Fotografije ni bilo mogoče povečati.",
   "photo_enlargeAutomatically": "Samodejno povečaj fotografije",
   "photo_enlargeAutomaticallyHint": "Izklopljeno: tapnite fotografijo na celem zaslonu, da jo povečate 4×. Vklopljeno: poveča se ob odprtju.",
-  "photo_ignoreTimeLimits": "Prezri časovne omejitve fotografij",
-  "photo_ignoreTimeLimitsHint": "Za preizkušanje: pošiljajte fotografije prek ponoviteljev brez čakanja med njimi.",
   "photo_reportBody": "Fotografija se v tem telefonu takoj in za vedno skrije, aplikacija pa razvijalcu MeshTrax pošlje prijavo, zdaj ali ko bo na voljo internet. Nič drugega iz vašega telefona se ne pošlje.",
   "photo_reportReason": "Kaj je narobe? (neobvezno)",
   "photo_reportedSent": "Fotografija je skrita in prijava poslana. Hvala.",

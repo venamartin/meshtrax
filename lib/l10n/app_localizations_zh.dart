@@ -273,6 +273,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get photo_stopSending => 'Stop sending';
+
+  @override
+  String get photo_sendStopped => 'Stopped';
+
+  @override
   String photo_notSent(String error) {
     return '未发送：$error';
   }
@@ -379,10 +385,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get photo_enlargeAutomaticallyHint => '关闭：全屏时点按照片即可放大 4 倍。开启：打开时自动放大。';
 
   @override
-  String get photo_ignoreTimeLimits => '忽略照片时间限制';
+  String get photo_liftWaits => 'Emergency: no wait between photos';
 
   @override
-  String get photo_ignoreTimeLimitsHint => '用于测试：经转发节点发送照片，照片之间无需等待。';
+  String get photo_liftWaitsHint =>
+      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+
+  @override
+  String photo_liftWaitsLeft(int minutes) {
+    return 'On: $minutes more min, then the wait is back';
+  }
+
+  @override
+  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+
+  @override
+  String get photo_liftWaitsBody =>
+      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+
+  @override
+  String get photo_liftWaitsOn => 'Turn on';
 
   @override
   String get photo_rebuilding => '正在重建… 约 20 秒';

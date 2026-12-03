@@ -3193,8 +3193,6 @@
   "photo_enlargeFailed": "Nie udało się powiększyć zdjęcia.",
   "photo_enlargeAutomatically": "Automatycznie powiększaj zdjęcia",
   "photo_enlargeAutomaticallyHint": "Wyłączone: stuknij zdjęcie na pełnym ekranie, aby powiększyć je 4×. Włączone: powiększa się przy otwarciu.",
-  "photo_ignoreTimeLimits": "Ignoruj limity czasu dla zdjęć",
-  "photo_ignoreTimeLimitsHint": "Do testów: wysyłaj zdjęcia przez przekaźniki bez czekania między nimi.",
   "photo_reportBody": "Zdjęcie zostanie od razu i na stałe ukryte na tym telefonie, a aplikacja wyśle zgłoszenie do twórcy MeshTrax, teraz albo gdy pojawi się internet. Nic więcej z Twojego telefonu nie jest wysyłane.",
   "photo_reportReason": "Co jest nie tak? (opcjonalnie)",
   "photo_reportedSent": "Zdjęcie ukryte, zgłoszenie wysłane. Dziękujemy.",

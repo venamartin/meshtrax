@@ -493,6 +493,71 @@ void main() {
     expect(ids.sublist(0, 3).toSet(), hasLength(1), reason: 'first all first');
   });
 
+  group('stopped', () {
+    /// The photo of mine going.
+    String going() => PhotoMesh.sending.value.keys.single;
+
+    // Martin, 2026-12-03: a photo going can be stopped, from its menu or by
+    // deleting it.
+    test('while it goes: no more of its packets go, and its row says so and '
+        'is not sent', () async {
+      final r = await radio((n, index) => true);
+      r.onPacket = (n, _) {
+        if (n == 0) unawaited(PhotoMesh.of(r).stopSending(going()));
+      };
+      final (row, _) = await send(r, bytes: 590);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(_indexes(r.blobs), [0]);
+      expect(row.status, ChannelMessageStatus.failed);
+      expect(PhotoMesh.sending.value[row.messageId]!.step,
+          PhotoSendStep.stopped);
+      expect(PhotoMesh.isSending(row.messageId), isFalse);
+      expect(r.isChannelMessageRetrying(row.messageId), isFalse);
+    });
+
+    test('while it waits its turn: none of its packets go, and the photo '
+        'before it still does', () async {
+      final r = await radio((n, index) => true);
+      final first = Uint8List.fromList(List.generate(440, (i) => i * 7));
+      final second = Uint8List.fromList(List.generate(290, (i) => i * 5));
+      await PhotoMesh.of(r).sendPhoto(first, 1, repairPacket: false);
+      await PhotoMesh.of(r).sendPhoto(second, 1, repairPacket: false);
+      final waiting = PhotoMesh.sending.value.entries
+          .singleWhere((e) => e.value.step == PhotoSendStep.waiting)
+          .key;
+      expect(PhotoMesh.isSending(waiting), isTrue);
+      await PhotoMesh.of(r).stopSending(waiting);
+      await settled(r);
+      expect(_indexes(r.blobs), [0, 1, 2]);
+      expect({for (final b in r.blobs) b[4]}, hasLength(1));
+      expect(PhotoMesh.sending.value[waiting]!.step, PhotoSendStep.stopped);
+    });
+
+    test('deleting it while it goes stops it', () async {
+      final r = await radio((n, index) => true);
+      r.onPacket = (n, _) {
+        if (n != 0) return;
+        unawaited(() async {
+          await r.deleteChannelMessage(await photoRow(r));
+        }());
+      };
+      final bitstream = Uint8List.fromList(List.generate(590, (i) => i * 7));
+      await PhotoMesh.of(r).sendPhoto(bitstream, 1, repairPacket: false);
+      await settled(r);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(_indexes(r.blobs), [0]);
+      expect(PhotoMesh.sending.value, isEmpty);
+    });
+
+    test('a photo already sent has nothing to stop', () async {
+      final r = await radio((n, index) => true);
+      final (row, _) = await send(r);
+      expect(PhotoMesh.isSending(row.messageId), isFalse);
+      await PhotoMesh.of(r).stopSending(row.messageId);
+      expect((await photoRow(r)).status, isNot(ChannelMessageStatus.failed));
+    });
+  });
+
   // REMOTE MAC's review of #417: copies of mine heard after the chat stopped
   // listening for them reach the photos' receive side, which drops them.
   test('copies of my own photo heard after it was done make no photo coming '
@@ -1082,30 +1147,62 @@ void main() {
 
     // REMOTE MAC's review of #417: each copy's retry byte must count up
     // below its ceiling (15), or copies would be alike on the air again.
-    // The most copies a packet gets: the first, 3 more with no repeater
-    // (the highest Max Channel Message Retries), 1 more after only one
-    // repeater that no observer heard, and 1 in each of the 3 rounds asked
-    // for, 8 in all; this one meets every resend but the one after one
-    // repeater.
-    test('each copy of a packet counts one more, and the most copies stay '
-        'below the retry byte\'s ceiling', () async {
+    // With no repeater heard and the highest Max Channel Message Retries
+    // (3), a packet goes 4 times, and so does each of the 3 answers asked
+    // for: 16 copies, every count the byte has.
+    test('each copy of a packet counts one more, up to the retry byte\'s '
+        'ceiling', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
       final imgId = photoPackets(r)[0][4];
       for (var round = 1; round <= PhotoMesh.askRounds; round++) {
         ask(r, imgId, 0x01, total: 1);
-        await taken(r, 4 + round);
+        await taken(r, 4 + 4 * round);
+        await settled(r);
       }
       ask(r, imgId, 0x01, total: 1);
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(_retries(photoPackets(r)), [0, 1, 2, 3, 4, 5, 6]);
-      const mostCopies = 1 + 3 + 1 + PhotoMesh.askRounds;
-      expect(
-        mostCopies - 1,
-        lessThan(15),
-        reason: 'the last copy\'s retry byte',
+      expect(_retries(photoPackets(r)), [for (var i = 0; i < 16; i++) i]);
+    });
+
+    // UMBUNTU 1's simulator, 2026-12-03: an answer no repeater passed on was
+    // never sent again, though the sender could tell.
+    test('an answer no repeater passed on goes again, its retry byte bumped',
+        () async {
+      final r = await radio((n, index) => n == 0);
+      await send(r, bytes: 100);
+      expect(photoPackets(r), hasLength(1));
+      ask(r, photoPackets(r)[0][4], 0x01, total: 1);
+      await taken(r, 3);
+      expect(_retries(photoPackets(r)), [0, 1, 2]);
+    });
+
+    test('an answer goes again only while the receivers keep the photo',
+        () async {
+      final r = await radio((n, index) => n == 0);
+      await send(r, bytes: 100);
+      final imgId = photoPackets(r)[0][4];
+      // 16 minutes in: past the 15 its packets may go again within.
+      PhotoMesh.of(r).ageSentPhotoForTest(imgId, const Duration(minutes: 16));
+      ask(r, imgId, 0x01, total: 1);
+      await taken(r, 2);
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(photoPackets(r), hasLength(2));
+    });
+
+    test('a packet whose copies used every count goes no more', () async {
+      final r = await radio((n, index) => false);
+      final channel = r.channels.firstWhere((c) => c.index == 1);
+      final packet = theirs(0x3a).blobs.first;
+      await r.sendChannelPackets(
+        channel: channel,
+        groupId: 'test',
+        dataType: meshTraxDataType,
+        packets: [packet],
+        again: (blob, sendsBefore) => sendsBefore == 0 ? blob : null,
       );
+      expect(r.blobs, hasLength(1));
     });
 
     test('a photo coming in shows how far it came; asking for the rest asks '
@@ -1190,6 +1287,23 @@ void main() {
       ask(r, imgId, 0x02);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(photoPackets(r), hasLength(6));
+    });
+
+    test('a photo stopped while it went sends none of its packets again, '
+        'though asked', () async {
+      final r = await radio((n, index) => true);
+      r.onPacket = (n, _) {
+        if (n == 0) {
+          unawaited(
+            PhotoMesh.of(r).stopSending(PhotoMesh.sending.value.keys.single),
+          );
+        }
+      };
+      await send(r, bytes: 590);
+      expect(photoPackets(r), hasLength(1));
+      ask(r, photoPackets(r)[0][4], 0x06);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(photoPackets(r), hasLength(1));
     });
 
     // Martin, 2026-11-27: packets already sent to one asker don't go again

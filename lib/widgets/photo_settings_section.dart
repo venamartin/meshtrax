@@ -20,6 +20,44 @@ import 'experimental_title.dart';
 class PhotoSettingsSection extends StatelessWidget {
   const PhotoSettingsSection({super.key});
 
+  /// "Emergency: no wait between photos": on for an hour, after a warning,
+  /// counting down, then off by itself.
+  Widget _liftWaits(BuildContext context, PhotoStore store) {
+    final l10n = context.l10n;
+    final left = store.waitsLiftedMinutes;
+    return SwitchListTile(
+      secondary: const Icon(Icons.timer_off_outlined),
+      title: Text(l10n.photo_liftWaits),
+      subtitle: Text(
+        left == null ? l10n.photo_liftWaitsHint : l10n.photo_liftWaitsLeft(left),
+      ),
+      value: left != null,
+      onChanged: (on) async {
+        if (on) {
+          final yes = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(l10n.photo_liftWaitsTitle),
+              content: Text(l10n.photo_liftWaitsBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: Text(l10n.common_cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(l10n.photo_liftWaitsOn),
+                ),
+              ],
+            ),
+          );
+          if (yes != true) return;
+        }
+        store.waitsLifted = on;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -67,13 +105,7 @@ class PhotoSettingsSection extends StatelessWidget {
                 ),
               ],
               const Divider(height: 1),
-              SwitchListTile(
-                secondary: const Icon(Icons.timer_off_outlined),
-                title: Text(l10n.photo_ignoreTimeLimits),
-                subtitle: Text(l10n.photo_ignoreTimeLimitsHint),
-                value: store.ignoreTimeLimits,
-                onChanged: (on) => store.ignoreTimeLimits = on,
-              ),
+              _liftWaits(context, store),
             ],
             for (final r in reports.all.where((r) => !r.sent)) ...[
               const Divider(height: 1),

@@ -521,6 +521,18 @@ abstract class AppLocalizations {
   /// **'Sent · repeaters passed on {heard} of its {total} packets'**
   String photo_passedOnSome(int heard, int total);
 
+  /// Long-press menu of a photo of mine whose packets are still going: no more of them go.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sending'**
+  String get photo_stopSending;
+
+  /// Under a photo of mine in the chat: the user stopped sending it.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get photo_sendStopped;
+
   /// No description provided for @photo_notSent.
   ///
   /// In en, this message translates to:
@@ -701,17 +713,41 @@ abstract class AppLocalizations {
   /// **'Off: tap a photo full screen to enlarge it 4×. On: it enlarges as it opens.'**
   String get photo_enlargeAutomaticallyHint;
 
-  /// No description provided for @photo_ignoreTimeLimits.
+  /// Photo settings switch: for one hour, photos through repeaters on MeshCore frequencies skip the wait after the last one.
   ///
   /// In en, this message translates to:
-  /// **'Ignore the photo time limits'**
-  String get photo_ignoreTimeLimits;
+  /// **'Emergency: no wait between photos'**
+  String get photo_liftWaits;
 
-  /// No description provided for @photo_ignoreTimeLimitsHint.
+  /// No description provided for @photo_liftWaitsHint.
   ///
   /// In en, this message translates to:
-  /// **'For testing: send photos through repeaters without waiting between them.'**
-  String get photo_ignoreTimeLimitsHint;
+  /// **'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.'**
+  String get photo_liftWaitsHint;
+
+  /// No description provided for @photo_liftWaitsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {minutes} more min, then the wait is back'**
+  String photo_liftWaitsLeft(int minutes);
+
+  /// No description provided for @photo_liftWaitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift the photo waits?'**
+  String get photo_liftWaitsTitle;
+
+  /// No description provided for @photo_liftWaitsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.'**
+  String get photo_liftWaitsBody;
+
+  /// No description provided for @photo_liftWaitsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get photo_liftWaitsOn;
 
   /// No description provided for @photo_rebuilding.
   ///
