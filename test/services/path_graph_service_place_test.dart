@@ -7,7 +7,6 @@ import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/path_graph/place_cell.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:path_graph/path_graph.dart' show DiscoverResponse;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // The graph learns where the radio is only as a cell, and only from a
@@ -199,31 +198,34 @@ void main() {
     await service.stop();
   });
 
-  // Audit, 2026-11-28: the list of repeaters that hear me, sent in every
-  // MeshTrax DM and ACK, skipped the place rule my own routes obey; the
-  // home doorstep went out to the other phone from another place (the
-  // stale home doorstep of 2026-10-17, told to someone else).
-  test('the repeaters that hear me, as told to a contact, are the ones a '
-      'route of mine may start at here', () async {
+  // Owner, 2026-12-01: every MeshTrax DM and ACK carries "what repeaters
+  // the sender hears best", and "We keep track of the repeaters that hear
+  // us, we don't want anyone telling us that."
+  test('the list told to a contact: the repeaters I hear, the best first, '
+      'three at most, none Pathfinder rates useless, none only hearing me',
+      () async {
     final c = _Connector();
     final service = PathGraphService();
-    var now = DateTime(2026, 12, 1, 9);
+    final now = DateTime(2026, 12, 1, 9);
     await service.start(c, database: NativeDatabase.memory(), now: () => now);
     final graph = service.graph!;
+    // A277 hears me; I have not heard it.
     graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
-    expect(graph.startsRoutesNow('A277'), isTrue);
-    expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xA2, 0x77]);
+    expect(c.meshTraxBest!(2), isEmpty);
 
-    // Eleven minutes on, another repeater hears me and A277 is not heard:
-    // the radio is somewhere else.
-    now = now.add(const Duration(minutes: 11));
-    graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
-        failureEpisode: false);
-    expect(graph.startsRoutesNow('A277'), isFalse);
-    expect(c.meshTraxEnds!(2).heardBy.sublist(0, 2), [0xF5, 0xEE],
-        reason: 'not heard from here: not told to them either');
-    expect(c.meshTraxEnds!(2).heardBy, hasLength(3));
+    graph.observeRepeaterHeard('F5EE', rxSnr: 2);
+    graph.observeRepeaterHeard('BEEF', rxSnr: 9.4);
+    graph.observeRepeaterHeard('C0DE', rxSnr: -5);
+    graph.observeRepeaterHeard('D00D', rxSnr: -19);
+    graph.observeRepeaterHeard('ABBA', rxSnr: -12);
+    expect(c.meshTraxBest!(2), [
+      0xBE, 0xEF, 128 + 9, //
+      0xF5, 0xEE, 128 + 2,
+      0xC0, 0xDE, 128 - 5,
+    ]);
+    expect(c.meshTraxBest!(1), isEmpty,
+        reason: 'codes of another width than the graph name nothing');
     await service.stop();
+    expect(c.meshTraxBest, isNull, reason: 'Pathfinder off: no list');
   });
 }

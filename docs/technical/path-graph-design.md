@@ -188,9 +188,10 @@ me and who hears my contact, what path bytes should this DM use?*
     it is a doubt about my doorstep alone (no link was tried, nothing
     is said about their end); nobody could be listened for, it is
     charged as before. A try counts as not heard only when both copies
-    went out: one unheard copy is most often two radios sending at
-    once, and a failed try with only that to show is not reported at
-    all. The second copy waits for a quiet radio like any send, so the
+    went out and nothing of it was heard by the end of its ACK wait,
+    and is reported then: one unheard copy is most often two radios
+    sending at once, and a failed try with only that to show is not
+    reported at all. The second copy waits for a quiet radio like any send, so the
     try's ACK wait stops until the radio takes it; left running, it
     ended tries on one copy, and the copy then went out as the next try
     with the old bytes (simulator, 2026-11-24).

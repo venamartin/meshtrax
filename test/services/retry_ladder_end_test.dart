@@ -121,6 +121,9 @@ void main() {
       async.flushMicrotasks();
       withEcho.updateMessageFromSent(ackFor(0), 30000);
       async.elapse(const Duration(seconds: 15)); // past the echo wait
+      expect(ended, isEmpty,
+          reason: 'only a guess while its ACK can still come');
+      async.elapse(const Duration(seconds: 16)); // past the ACK wait
       expect(ended, [false], reason: 'parked: no repeater heard it');
       expect(withEcho.hasMessagesInFlight, isFalse,
           reason: 'nothing is on the air');

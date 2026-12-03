@@ -338,7 +338,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onContactMessageHeard = _onContactMessage;
     connector.onFloodCopyOpened = _onFloodCopyOpened;
     connector.onRoutedCopyOpened = _onRoutedCopyOpened;
-    connector.meshTraxEnds = _meshTraxEnds;
+    connector.meshTraxBest = _meshTraxBest;
     connector.onMeshTraxEnds = _onMeshTraxEnds;
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
@@ -620,7 +620,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.onContactMessageHeard = null;
     _connector?.onFloodCopyOpened = null;
     _connector?.onRoutedCopyOpened = null;
-    _connector?.meshTraxEnds = null;
+    _connector?.meshTraxBest = null;
     _connector?.onMeshTraxEnds = null;
     _connector?.onMeshTraxTryArrived = null;
     _connector?.onMeshTraxAckLost = null;
@@ -1465,56 +1465,51 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
-  /// How many repeaters each of the two lists in a MeshTrax DM or ACK
-  /// names: three bytes each on the air.
+  /// How many repeaters the list in a MeshTrax DM or ACK names: three
+  /// bytes each on the air.
   static const _endsPerList = 3;
 
   /// A repeater counts as heard where the radio is now for this long.
   static const _heardNow = Duration(minutes: 30);
 
-  /// What this radio knows for certain about its own end, for the other
-  /// phone's Pathfinder: the repeaters it hears, by how well, and the
-  /// repeaters that hear it and may start a route now.
-  ({Uint8List hears, Uint8List heardBy}) _meshTraxEnds(int width) {
+  /// The repeaters this radio hears best where it is now, for the other
+  /// phone's Pathfinder: the end of every route to me, which only I know
+  /// (owner, 2026-12-01). Heard in the last [_heardNow], the best first, at
+  /// most [_endsPerList]; one heard no better than
+  /// [PathGraphConfig.snrZeroQualityDb], which a link is rated useless at,
+  /// is left off. The repeaters that hear me go in no packet: I keep those.
+  Uint8List _meshTraxBest(int width) {
     final graph = _graph;
     if (graph == null || _onOtherMesh || width != graph.hashWidthBytes) {
-      return (hears: Uint8List(0), heardBy: Uint8List(0));
+      return Uint8List(0);
     }
-    Uint8List pack(Iterable<Candidate> rows, double? Function(Candidate) dB) {
-      final out = BytesBuilder();
-      for (final c in rows.take(_endsPerList)) {
-        final level = dB(c);
-        out
-          ..add(PathHelper.parsePathHex(c.repeaterHash, stride: width).path)
-          ..addByte(level == null ? 0 : level.round().clamp(-127, 127) + 128);
-      }
-      return out.toBytes();
-    }
-
-    final mine = [
-      for (final c in graph.egressCandidates())
-        if (c.repeaterHash != directHash) c,
-    ];
-    final since =
-        DateTime.now().subtract(_heardNow).millisecondsSinceEpoch;
+    final floor = graph.config.snrZeroQualityDb;
+    final since = (_clock?.call() ?? DateTime.now())
+        .subtract(_heardNow)
+        .millisecondsSinceEpoch;
     final heard = [
-      for (final c in mine)
-        if (c.heard && c.lastSeen >= since) c,
+      for (final c in graph.egressCandidates())
+        if (c.repeaterHash != directHash &&
+            c.heard &&
+            c.lastSeen >= since &&
+            (c.downlinkSnr == null || c.downlinkSnr! > floor))
+          c,
     ]..sort((a, b) => (b.downlinkSnr ?? -99).compareTo(a.downlinkSnr ?? -99));
-    return (
-      hears: pack(heard, (c) => c.downlinkSnr),
-      heardBy: pack(
-        // The doorsteps a route of mine may start at right now, the place
-        // rule included: one rule for my routes and for what they are told.
-        mine.where((c) => c.proven && graph.startsRoutesNow(c.repeaterHash)),
-        (c) => c.uplinkSnr,
-      ),
-    );
+    final out = BytesBuilder();
+    for (final c in heard.take(_endsPerList)) {
+      final level = c.downlinkSnr;
+      out
+        ..add(PathHelper.parsePathHex(c.repeaterHash, stride: width).path)
+        ..addByte(level == null ? 0 : level.round().clamp(-127, 127) + 128);
+    }
+    return out.toBytes();
   }
 
-  /// [contact]'s phone said which repeaters it hears and which hear it. A
-  /// repeater that hears them is their doorstep, as when it is seen first
-  /// on a packet of theirs; one they hear is where a route to them ends.
+  /// [contact]'s phone said which repeaters it hears, the best first, and
+  /// (1.12.1 only) which hear it. A repeater that hears them is their
+  /// doorstep, as when it is seen first on a packet of theirs; one they
+  /// hear is where a route to them ends, the best first while the list is
+  /// fresh ([PathGraph.observeContactBest]).
   void _onMeshTraxEnds(
       Contact contact, Uint8List hears, Uint8List heardBy, int width) {
     final graph = _graph;
@@ -1529,12 +1524,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           key, Uint8List.sublistView(heardBy, i, i + width), width,
           confirmed: true, messageId: sighting);
     }
+    final best = <String>[];
     for (var i = 0; i + entry <= hears.length; i += entry) {
       final level = hears[i + width];
-      graph.observeContactHears(
-          key, PathHelper.hopHex(hears.sublist(i, i + width)),
+      final code = PathHelper.hopHex(hears.sublist(i, i + width));
+      best.add(code);
+      graph.observeContactHears(key, code,
           snr: level == 0 ? null : (level - 128).toDouble());
     }
+    if (best.isNotEmpty) graph.observeContactBest(key, best);
     _notifySoon();
   }
 

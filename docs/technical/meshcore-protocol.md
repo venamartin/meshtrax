@@ -743,17 +743,30 @@ repeater takes itself off the front, `removeSelfFromPath`).
   two. The expected ACK is the same. This is why a new try of a message must carry a new
   attempt number, and why a copy that must NOT be dropped (a parked message sent again)
   takes a number of its own (`MessageRetryService._resendAttempt`).
+- **A MeshTrax DM keeps its packet.** The app builds it, not the radio, and part of it
+  (the readings of the repeaters the sender hears best) moves with every packet heard.
+  So the app keeps each try's packet and hands the radio those bytes again for its
+  second copy, flood or routed (`_meshTraxSent`). Built again, the copy was a new packet:
+  the repeater passed both on, and a flood flooded the mesh a second time.
 - **How long to listen** (`TimeoutHelper.passOnWaitMs`): this radio's airtime, the
   repeater's longest wait before it passes a routed packet on (`getDirectRetransmitDelay`,
   0 to 5 x airtime x `direct_tx_delay_factor`, 0.3 by default), its airtime, and a second
-  for a busy channel. About 2 s at 0.3 s airtime.
+  for a busy channel. About 2 s at 0.3 s airtime. The airtime is the packet's that went:
+  a MeshTrax DM's own size, which its sender gives the retry ladder, or a standard DM's.
+- **A late pass-on counts.** A busy repeater passes a packet on later than its longest
+  random wait (field: 1.66 s after the radio took a 58-byte packet, 1.48 s for a 56-byte
+  one). Running out, the watch only sends the second copy, or, after the second, notes
+  the try as unheard; the try is settled when its ACK wait ends. A pass-on heard before
+  then counts in full and starts the ACK wait again.
 - **The second copy never goes out late.** The app holds every send until the radio has
   been quiet, which after a message came in is several seconds. The attempt's ACK wait
   stops while the copy waits and starts again when the radio takes it (`RESP_CODE_SENT`).
   A copy whose attempt has ended meanwhile is not sent (`MessageRetryService.awaitsAck`):
   it carries that attempt's bytes, so it would be taken for the next attempt, and a
-  repeater that had passed the first copy on would drop it. An attempt counts as "not
-  passed on" only when both copies went out and neither was heard.
+  repeater that had passed the first copy on would drop it. A copy whose attempt was
+  heard passed on while it waited is not sent either. An attempt counts as "not passed
+  on" only when both copies went out and nothing of it was heard by the end of its ACK
+  wait.
 - **Limits.** A repeater's table holds 160 hashes (`SimpleMeshTables`), so on very busy
   air it can have forgotten the first copy and pass the second on as well; the receiver
   then drops it, unless it has forgotten too. A repeater that hears this radio and is not
@@ -904,6 +917,17 @@ direct_timeout = 500 + (airtime_ms × 6 + 250) × (hopCount + 1)
 `DIRECT_SEND_PERHOP_EXTRA_MILLIS 250`.) The firmware reports its own estimate in
 `RESP_CODE_SENT[6..9]` — prefer that over recomputing. Dart's `calculateMessageTimeout()`
 mirrors the same formula for pre-send UI estimates.
+
+### Time on air
+`airtime_ms` above is the radio's own (`RadioLibWrapper::getEstAirtimeFor`, RadioLib's
+`getTimeOnAir`), and the app's estimate (`calculateLoRaAirtime`, used by every wait it
+works out itself) follows the radio's two settings:
+- **Preamble**: 32 symbols at SF8 and below, 16 above (`RadioLibWrappers.h`
+  `preambleLengthForSF`, from companion firmware 1.16). The app used to count 8, so every
+  packet came out 24 symbols short: 49 ms at SF7, 62.5 kHz, where a standard DM is 173 ms,
+  not 124 (found with the simulator, 2026-12-02).
+- **Low data rate optimisation**: on when a symbol lasts 16 ms or more (RadioLib's
+  automatic choice; `CustomLR2021Wrapper.h`), not from SF11.
 
 ---
 

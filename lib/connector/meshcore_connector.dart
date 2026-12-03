@@ -2316,7 +2316,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
               contact.publicKeyHex, timestampSeconds, text, attempt)) {
         appLogger.info(
           'Not sending attempt $attempt to ${contact.name}: it was '
-          'delivered, or its turn ended, while it waited for a quiet radio',
+          'delivered, heard passed on, or its turn ended while it waited '
+          'for a quiet radio',
           tag: 'AckHash',
         );
         return;
@@ -9149,7 +9150,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         spreadingFactor: _currentSf!,
         bandwidthHz: _currentBwHz!,
         codingRate: cr,
-        lowDataRateOptimize: _currentSf! >= 11,
       );
     }
     return 50; // fallback: ~SF7/BW125 for 100 bytes
@@ -10419,6 +10419,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       t.cancel();
     }
     _rawPacketTimers.clear();
+    for (final t in _meshTraxAckWatches.values) {
+      t.cancel();
+    }
+    _meshTraxAckWatches.clear();
     _standInAcks.clear();
     _appSendsSecondAck = false;
     _secondAckSent.clear();
@@ -10539,15 +10543,24 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
   }
 
-  /// Contacts whose phone has sent this radio a MeshTrax DM, ACK or hello,
-  /// by key: their MeshTrax opens the DMs it is sent. Only a packet to me,
+  /// Contacts whose phone has sent this radio a MeshTrax DM or a MeshTrax
+  /// ACK (one for a standard DM included), by key: their MeshTrax opens the
+  /// DMs it is sent. Only a packet to me,
   /// sealed with the secret the two of us share, adds one; a photo or TRAX
   /// packet on a channel names its sender by two bytes of a key, which
   /// another key can share (owner, 2026-11-28). Kept between runs of the
   /// app; nothing takes a contact off ([_meshTraxStandard]).
-  late final Set<String> _meshTraxContacts = {
-    ...?PrefsManager.instance.getStringList(_meshTraxContactsPref),
-  };
+  late final Set<String> _meshTraxContacts = () {
+    final kept = {
+      ...?PrefsManager.instance.getStringList(_meshTraxContactsPref),
+    };
+    // VERSION 0: the contacts on MeshTrax as this build first loads them,
+    // before any is added, which [_meshTraxKnowsMe] starts from.
+    if (PrefsManager.instance.getStringList(_meshTraxKnowsMePref) == null) {
+      _meshTraxKnowsMeSeed = {...kept};
+    }
+    return kept;
+  }();
   static const _meshTraxContactsPref = 'meshtrax_contacts';
   bool runsMeshTrax(String contactKeyHex) =>
       _meshTraxContacts.contains(contactKeyHex);
@@ -10568,9 +10581,170 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   bool meshTraxStandardByUser(String contactKeyHex) =>
       _meshTraxStandard.contains(contactKeyHex);
 
-  /// Whether a DM to this contact goes as MeshTrax's own packet.
+  /// Contacts on MeshTrax whose radio answered the standard DM that was the
+  /// last try of a message, when their phone had answered none of its
+  /// MeshTrax DMs: their radio is on and their MeshTrax is not running
+  /// (field, 2026-12-02: three DMs to such a contact took a minute each,
+  /// four or five MeshTrax tries unanswered, then the standard DM answered
+  /// in under a second). DMs to them go as standard DMs from the first try
+  /// until their phone sends a MeshTrax DM or ACK, as 1.12.2 does for a
+  /// standard DM of mine when it runs again, the user taps the button, or
+  /// [meshTraxNotAnsweringFor] has passed. The message box shows
+  /// "Standard", as for the user's own choice. By key, when it was set;
+  /// kept between runs of the app.
+  late final Map<String, int> _meshTraxNotAnswering = {
+    for (final entry
+        in PrefsManager.instance.getStringList(_meshTraxNotAnsweringPref) ??
+            const <String>[])
+      if (entry.split(':') case [final key, final at]
+          when int.tryParse(at) != null)
+        key: int.parse(at),
+  };
+  static const _meshTraxNotAnsweringPref = 'meshtrax_not_answering';
+
+  /// How long DMs to a contact whose MeshTrax did not answer go standard
+  /// at most. VERSION 0: 1.12.1 sends no MeshTrax ACK for a standard DM
+  /// from a phone it knows, so nothing of theirs would end it when their
+  /// MeshTrax runs again; after this, a message tries MeshTrax once more.
+  static const Duration meshTraxNotAnsweringFor = Duration(hours: 1);
+
+  /// Whether DMs to this contact go standard while their MeshTrax does not
+  /// answer ([_meshTraxNotAnswering]).
+  bool meshTraxNotAnswering(String contactKeyHex) {
+    final at = _meshTraxNotAnswering[contactKeyHex];
+    if (at == null) return false;
+    final since = DateTime.now().millisecondsSinceEpoch - at;
+    return since >= 0 && since < meshTraxNotAnsweringFor.inMilliseconds;
+  }
+
+  void _setNotAnswering(String contactKeyHex, bool notAnswering) {
+    if (notAnswering) {
+      _meshTraxNotAnswering[contactKeyHex] =
+          DateTime.now().millisecondsSinceEpoch;
+    } else if (_meshTraxNotAnswering.remove(contactKeyHex) == null) {
+      return;
+    }
+    unawaited(PrefsManager.instance.setStringList(_meshTraxNotAnsweringPref, [
+      for (final MapEntry(:key, :value) in _meshTraxNotAnswering.entries)
+        '$key:$value',
+    ]));
+    notifyListeners();
+  }
+
+  /// Whether a DM to this contact goes as MeshTrax's own packet. To a
+  /// contact that reads version 1, only while Pathfinder runs here: a
+  /// version-1 DM carries no route, only the repeaters this phone hears
+  /// best, which Pathfinder keeps; without them it says nothing of where I
+  /// am, and a standard DM goes, whose ACKs the radios send (owner,
+  /// 2026-12-01: "use standard DM. Let the companion do the dual acks").
   bool sendsMeshTrax(String contactKeyHex) =>
-      runsMeshTrax(contactKeyHex) && !meshTraxStandardByUser(contactKeyHex);
+      runsMeshTrax(contactKeyHex) &&
+      !meshTraxStandardByUser(contactKeyHex) &&
+      !meshTraxNotAnswering(contactKeyHex) &&
+      (!readsMeshTraxVersion1(contactKeyHex) || meshTraxBest != null);
+
+  /// Contacts whose phone reads version 1 of MeshTrax's DM and ACK
+  /// (1.12.2): their last MeshTrax packet was version 1, or version 0 with
+  /// [directReadsVersion1]. Every other contact on MeshTrax gets version 0,
+  /// the only one 1.12.1 reads (docs/technical/dm-rules.md, "Two
+  /// versions"). Kept between runs of the app.
+  ///
+  /// VERSION 0: when every phone reads version 1, this goes.
+  late final Set<String> _meshTraxV1Contacts = {
+    ...?PrefsManager.instance.getStringList(_meshTraxV1ContactsPref),
+  };
+  static const _meshTraxV1ContactsPref = 'meshtrax_v1_contacts';
+  bool readsMeshTraxVersion1(String contactKeyHex) =>
+      _meshTraxV1Contacts.contains(contactKeyHex);
+
+  void _setReadsVersion1(String contactKeyHex, bool reads, String why) {
+    final changed = reads
+        ? _meshTraxV1Contacts.add(contactKeyHex)
+        : _meshTraxV1Contacts.remove(contactKeyHex);
+    if (!changed) return;
+    _appDebugLogService?.info(
+      '${_contacts.where((c) => c.publicKeyHex == contactKeyHex).firstOrNull?.name ?? contactKeyHex.substring(0, 8)} '
+      '${reads ? "reads MeshTrax version 1" : "gets MeshTrax version 0 again"}: '
+      '$why',
+      tag: 'Connector',
+    );
+    unawaited(PrefsManager.instance.setStringList(
+        _meshTraxV1ContactsPref, _meshTraxV1Contacts.toList()));
+    notifyListeners();
+  }
+
+  /// Contacts whose phone knows this one runs MeshTrax: it has sent me a
+  /// MeshTrax DM, or a MeshTrax ACK that answers a DM of mine. 1.12.1 takes
+  /// any MeshTrax ACK as "MeshTrax again" and clears its user's Standard
+  /// button, so such a contact on version 0 gets none for a standard DM of
+  /// theirs ([_meshTraxHelloDue]). A contact already on MeshTrax when this
+  /// list was first made counts as one: 1.12.1 itself answers no contact
+  /// it knows.
+  ///
+  /// VERSION 0: only a version-0 contact needs it.
+  late final Set<String> _meshTraxKnowsMe = () {
+    // Loaded first: it keeps the contacts as they were before any was added.
+    final contacts = _meshTraxContacts;
+    final kept = PrefsManager.instance.getStringList(_meshTraxKnowsMePref);
+    if (kept != null) return {...kept};
+    final seeded = {...(_meshTraxKnowsMeSeed ?? contacts)};
+    unawaited(PrefsManager.instance
+        .setStringList(_meshTraxKnowsMePref, seeded.toList()));
+    return seeded;
+  }();
+  Set<String>? _meshTraxKnowsMeSeed;
+  static const _meshTraxKnowsMePref = 'meshtrax_knows_me';
+
+  void _setKnowsMe(String contactKeyHex) {
+    if (!_meshTraxKnowsMe.add(contactKeyHex)) return;
+    unawaited(PrefsManager.instance
+        .setStringList(_meshTraxKnowsMePref, _meshTraxKnowsMe.toList()));
+  }
+
+  /// By contact: the repeaters their phone said it hears best, on its
+  /// latest MeshTrax DM or ACK, as codes of [width] bytes, the best first.
+  /// The way back their own packet came leads only when it ends at one of
+  /// them ([_meshTraxEndsTheirWay]).
+  final Map<String, ({List<String> codes, DateTime at})> _meshTraxTheirBest =
+      {};
+
+  /// How long the repeaters a contact said it hears best decide where the
+  /// way back to them ends: what their own phone counts as heard now.
+  static const Duration _meshTraxTheirBestFor = Duration(minutes: 30);
+
+  /// Whether [route] back to [contact] ends where they hear best: at a
+  /// repeater on the list of theirs still fresh, or with no repeater at
+  /// all. With no such list, any way does.
+  bool _meshTraxEndsTheirWay(Contact contact, PathSelection route) {
+    final best = _meshTraxTheirBest[contact.publicKeyHex];
+    if (best == null ||
+        DateTime.now().difference(best.at) > _meshTraxTheirBestFor ||
+        route.hopCount == 0) {
+      return true;
+    }
+    final last = PathHelper.hopHex(route.pathBytes.sublist(
+        (route.hopCount - 1) * route.hashSize, route.hopCount * route.hashSize));
+    return best.codes.contains(last);
+  }
+
+  bool _meshTraxHasFreshBest(Contact contact) {
+    final best = _meshTraxTheirBest[contact.publicKeyHex];
+    return best != null &&
+        DateTime.now().difference(best.at) <= _meshTraxTheirBestFor;
+  }
+
+  void _noteMeshTraxTheirBest(Contact contact, Uint8List hears, int width) {
+    final entry = width + 1;
+    final codes = [
+      for (var i = 0; i + entry <= hears.length; i += entry)
+        PathHelper.hopHex(hears.sublist(i, i + width)),
+    ];
+    if (codes.isEmpty) return;
+    _meshTraxTheirBest.remove(contact.publicKeyHex);
+    _meshTraxTheirBest[contact.publicKeyHex] =
+        (codes: codes, at: DateTime.now());
+    _cap(_meshTraxTheirBest);
+  }
 
   /// Whether this radio can send a MeshTrax DM at all ([_sendMeshTraxDm]).
   /// Without it every DM is a standard one, and the message box is the
@@ -10587,6 +10761,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// The button in the message box: standard DMs to this contact, or
   /// MeshTrax's again.
   void setMeshTraxStandard(String contactKeyHex, bool standard) {
+    if (!standard) _setNotAnswering(contactKeyHex, false);
     final changed = standard
         ? _meshTraxStandard.add(contactKeyHex)
         : _meshTraxStandard.remove(contactKeyHex);
@@ -10600,6 +10775,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// user's choice of standard DMs for them.
   void _setRunsMeshTrax(String contactKeyHex, bool runs, {bool toMe = false}) {
     if (toMe) setMeshTraxStandard(contactKeyHex, false);
+    // Any MeshTrax packet of theirs: their MeshTrax runs, and a standard
+    // DM of mine still waiting for their radio's ACK says nothing against
+    // it.
+    if (runs) {
+      _setNotAnswering(contactKeyHex, false);
+      _meshTraxStandardLastTries.removeWhere((_, v) => v.key == contactKeyHex);
+    }
     final changed = runs
         ? _meshTraxContacts.add(contactKeyHex)
         : _meshTraxContacts.remove(contactKeyHex);
@@ -10612,15 +10794,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// A MeshTrax ACK from [contact] was opened.
   void Function(Contact contact, DirectAck ack)? onMeshTraxAckHeard;
 
-  /// Pathfinder's two lists for this radio where it is now, for a MeshTrax
-  /// DM or ACK: the repeaters it hears and the repeaters known to hear it,
-  /// the best first, each its code ([width] bytes) then one byte, the level
-  /// in whole dB plus 128, or 0 when the level is not known
-  /// (meshtrax.proto). Null, or two empty lists: nothing is sent.
-  ({Uint8List hears, Uint8List heardBy}) Function(int width)? meshTraxEnds;
+  /// The repeaters this radio hears best where it is now, from Pathfinder,
+  /// for every MeshTrax DM and ACK it sends: each its code ([width] bytes)
+  /// then one byte, the level in whole dB plus 128, or 0 when the level is
+  /// not known (meshtrax.proto). Null while Pathfinder does not run; empty
+  /// when it knows none. The repeaters that hear this radio go in no packet:
+  /// each phone keeps those itself (owner, 2026-12-01: "We keep track of the
+  /// repeaters that hear us, we don't want anyone telling us that").
+  Uint8List Function(int width)? meshTraxBest;
 
-  /// The same two lists as [contact]'s phone sent them, [width] bytes a
-  /// code.
+  /// The repeaters [contact]'s phone said it hears, the best first, and, from
+  /// 1.12.1 only, the repeaters that hear it: [width] bytes a code.
   void Function(Contact contact, Uint8List hears, Uint8List heardBy, int width)?
       onMeshTraxEnds;
 
@@ -10705,8 +10889,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   // My own MeshTrax DMs. A message's number, by contact, time and text: it
   // starts from the clock, so a restarted app never reuses one the other
   // phone has answered. The tries of a message that went as MeshTrax's
-  // packet; and for each try sent, the ACK code the retry ladder waits on
-  // and its message.
+  // packet; and for each try sent, the ACK code the retry ladder waits on,
+  // its message, and the packet every copy of it is.
   // From the clock, so a number is not used again after a restart. A phone
   // whose clock is set before 2026 would start below zero, which no
   // MeshTrax reads; it starts at a number drawn anew, not at 1, which the
@@ -10718,9 +10902,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }();
   final Map<String, int> _meshTraxNumbers = {};
   final Map<String, Set<int>> _meshTraxTried = {};
-  final Map<String,
-          ({int code, String message, PathSelection route, int width})>
-      _meshTraxSent = {};
+  // The standard DMs sent as the last try of a message none of whose
+  // MeshTrax tries got a MeshTrax ACK, by ACK code.
+  final Map<String, ({String key, String message})>
+      _meshTraxStandardLastTries = {};
+  final Map<
+      String,
+      ({
+        int code,
+        String message,
+        PathSelection route,
+        int width,
+        Uint8List packet,
+      })> _meshTraxSent = {};
 
   /// A flood must still be heard after this many repeaters have added
   /// their codes to it ([MeshTraxPacket.roomFor]), when the contact is not
@@ -10808,8 +11002,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// one far away. Worked out from the packet as a later try builds it; a
   /// try on a route longer than allowed for here goes the firmware's way
   /// ([_sendMeshTraxDm]).
+  ///
+  /// To a contact that reads version 1 no route goes inside, and room is
+  /// kept for the one repeater I hear best that every version-1 DM carries.
   int meshTraxDmTextRoomFor(Contact contact) {
     final width = _pathHashByteWidth;
+    final lean = readsMeshTraxVersion1(contact.publicKeyHex);
     int left(int pathBytes, bool scoped, {List<int>? route, int hops = 0}) =>
         MeshTraxPacket.roomFor(pathBytes: pathBytes, scoped: scoped) -
         frameDirect(
@@ -10820,8 +11018,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             time: 0xFFFFFFFF,
             codeBytes: width == 2 ? 0 : width,
             packing: textSmaz,
-            route: route,
-            routeHops: hops,
+            route: lean ? null : route,
+            routeHops: lean ? 0 : hops,
+            hears: lean ? Uint8List(width + 1) : null,
           ).encode(),
           senderSortsAbove: false,
         ).length -
@@ -10907,20 +11106,43 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         if (opened.dataType == dataTypeMeshTraxDm) {
           final dm = DirectMessage.decode(framed.message);
           if (dm != null) _ownMeshTraxDmHeard(contact, dm, packet);
+        } else if (opened.dataType == dataTypeMeshTraxAck) {
+          _meshTraxAckWatches.remove(String.fromCharCodes(p))?.cancel();
         }
         return true;
       }
+      final carriesWay = framed.version == directVersion0;
       if (opened.dataType == dataTypeMeshTraxDm) {
         final dm = DirectMessage.decode(framed.message);
-        if (dm != null) _meshTraxDmHeard(contact, secret, dm, packet, snrByte);
+        if (dm == null) return true;
+        _noteMeshTraxVersion(contact, framed.readsVersion1);
+        _meshTraxDmHeard(contact, secret, dm, packet, snrByte,
+            carriesWay: carriesWay);
       } else if (opened.dataType == dataTypeMeshTraxAck) {
         final ack = DirectAck.decode(framed.message);
-        if (ack != null) _meshTraxAckHeard(contact, ack, packet, snrByte);
+        if (ack == null) return true;
+        _noteMeshTraxVersion(contact, framed.readsVersion1);
+        _meshTraxAckHeard(contact, ack, packet, snrByte,
+            carriesWay: carriesWay);
       }
       return true;
     }
     return false;
   }
+
+  /// A MeshTrax packet from [contact] says which version they read: version
+  /// 1, or version 0 with [directReadsVersion1], is 1.12.2 or later; version
+  /// 0 without it, 1.12.1. The newest packet decides.
+  ///
+  /// VERSION 0: goes with version 0.
+  void _noteMeshTraxVersion(Contact contact, bool readsVersion1) =>
+      _setReadsVersion1(
+        contact.publicKeyHex,
+        readsVersion1,
+        readsVersion1
+            ? 'its packet says so'
+            : 'its packet is version 0 without the bit (1.12.1)',
+      );
 
   /// The repeaters a MeshTrax packet from a contact had passed when this
   /// copy was heard, first one first ([start]): a flood's path, or the route
@@ -11057,26 +11279,34 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// hands over a DM it opened (the tries of one message carry one time and
   /// one text, so they are one message there), and answered with MeshTrax's
   /// ACK, once for each try, on this phone's own best route to them.
+  ///
+  /// [carriesWay]: a version-0 DM, which carries the route it was sent on.
+  /// A routed version-1 DM carries none, and says nothing of the repeaters
+  /// it passed: a copy with no hops left is not taken as one with no
+  /// repeater between.
   void _meshTraxDmHeard(
     Contact contact,
     Uint8List secret,
     DirectMessage dm,
     _RawPacket packet,
-    int snrByte,
-  ) {
+    int snrByte, {
+    required bool carriesWay,
+  }) {
     final text = MeshTraxDmText.unpack(dm.packing, dm.text);
     final me = _selfPublicKey;
     if (text == null || me == null) return;
     _setRunsMeshTrax(contact.publicKeyHex, true, toMe: true);
+    _setKnowsMe(contact.publicKeyHex);
     // Before the ACK's route is chosen: it then goes by the repeater that
     // just heard them.
     final codeBytes = dm.codeBytes == 0 ? 2 : dm.codeBytes;
-    final travelled =
-        _meshTraxTravelled(packet, dm.route, dm.routeHops, codeBytes);
+    final travelled = carriesWay || packet.isFlood
+        ? _meshTraxTravelled(packet, dm.route, dm.routeHops, codeBytes)
+        : null;
     _meshTraxHeardFrom(contact, travelled, packet, snrByte, codeBytes);
     if (dm.hears.isNotEmpty || dm.heardBy.isNotEmpty) {
-      onMeshTraxEnds?.call(contact, dm.hears, dm.heardBy,
-          dm.codeBytes == 0 ? 2 : dm.codeBytes);
+      _noteMeshTraxTheirBest(contact, dm.hears, codeBytes);
+      onMeshTraxEnds?.call(contact, dm.hears, dm.heardBy, codeBytes);
     }
     final head = <int>[
       respCodeContactMsgRecvV3,
@@ -11179,7 +11409,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           number: dm.number,
           tryNumber: dm.tryNumber,
           triesArrived: _meshTraxTriesArrived[message] ?? arrived,
-          cameBy: travelled?.start,
+          // In version 1, only for a flood: no path reply tells its sender
+          // the way it took (owner, 2026-12-01: kept for floods).
+          cameBy: packet.isFlood ||
+                  !readsMeshTraxVersion1(contact.publicKeyHex)
+              ? travelled?.start
+              : null,
           level: (snrByte.toSigned(8) / 4).round(),
         ),
         TimeoutHelper.ackDelayMs,
@@ -11190,9 +11425,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // to seven a message that day).
         byFlood:
             packet.isFlood && !_remember(_meshTraxFloodAnswered, message),
+        cameByWidth: packet.isFlood ? packet.hashSize : codeBytes,
         back: _meshTraxWayBack(
             packet, travelled, dm.route, dm.routeHops, codeBytes),
+        // The repeater that heard them first, while they have not said
+        // which they hear: their list, in Pathfinder, orders the routes.
         door: packet.isFlood &&
+                !_meshTraxHasFreshBest(contact) &&
                 travelled != null &&
                 travelled.start.length >= codeBytes
             ? travelled.start.sublist(0, codeBytes)
@@ -11295,6 +11534,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ///
   /// A route the user pinned, or Pathfinder not running: the route the
   /// radio holds is all there is, else a flood.
+  ///
+  /// Their packet now also says which repeaters they hear best, the end of
+  /// every way to them (owner, 2026-12-01): [back] goes first only when it
+  /// ends at one of those ([_meshTraxEndsTheirWay]); Pathfinder's routes
+  /// already end there, the best first.
+  ///
+  /// Version 1 to a contact that reads it, else version 0 with
+  /// [directReadsVersion1]; [forStandardDm] (number 0) always version 0,
+  /// which both read: their radio may be in use from a 1.12.1 app.
+  /// [cameByWidth]: the codes of [DirectAck.cameBy].
   String _sendMeshTraxAck(
     Contact contact,
     Uint8List secret,
@@ -11304,14 +11553,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     PathSelection? back,
     List<int>? door,
     bool byFlood = false,
+    bool forStandardDm = false,
+    int? cameByWidth,
   }) {
     final me = _selfPublicKey!;
     final pathfinder =
         contact.pathOverride != null ? null : _ackRoutes(contact);
     PathSelection? route;
     // Only with Pathfinder running: a route the user pinned, or the one
-    // the radio holds with Pathfinder off, is all there is.
-    if (byFlood && pathfinder != null) {
+    // the radio holds with Pathfinder off, is all there is. The first ACK
+    // for a standard DM floods with Pathfinder off too, unless pinned: the
+    // radio's route to them is not the one their flood just came by.
+    if (byFlood &&
+        (pathfinder != null ||
+            (forStandardDm && contact.pathOverride == null))) {
       if (message != null) _meshTraxAckRoute.remove(message);
     } else if (pathfinder == null) {
       route = contact.pathLength >= 0
@@ -11332,7 +11587,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // when their DM came as a flood: the repeater that heard it first is
       // where they are now, whatever the records say of where they were,
       // and the ACK goes by a route that ends there, else by flood.
-      route = back != null && !tried.contains(_ackRouteKey(back))
+      route = back != null &&
+              !tried.contains(_ackRouteKey(back)) &&
+              _meshTraxEndsTheirWay(contact, back)
           ? back
           : door == null
           ? untried.firstOrNull
@@ -11360,15 +11617,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         ? const <int>[]
         : route.pathBytes.sublist(0, route.hopCount * route.hashSize);
     final width = route?.hashSize ?? _pathHashByteWidth;
-    final ends = meshTraxEnds?.call(width);
+    final v1 =
+        !forStandardDm && readsMeshTraxVersion1(contact.publicKeyHex);
+    final best = meshTraxBest?.call(width) ?? Uint8List(0);
+    final flood = cameByWidth ?? width;
     ack
-      ..route = Uint8List.fromList(routeBytes)
-      ..hears = ends?.hears ?? Uint8List(0)
-      ..heardBy = ends?.heardBy ?? Uint8List(0)
+      ..hears = best
+      ..heardBy = Uint8List(0)
       ..codeBytes = width == 2 ? 0 : width;
-    // An ACK says all it can (owner, 2026-11-28), while it can still be
-    // heard: to a contact far away the two lists go first, then the path
-    // the DM came by is cut to its ends, then the ACK's own route.
+    if (v1) {
+      // No route of its own; the way their flood came, its ends when long
+      // (owner, 2026-12-01: "2 on each side and let Pathfinder do the
+      // middle").
+      final cut = MeshTraxRouteEnds.of(ack.cameBy, flood);
+      ack
+        ..route = Uint8List(0)
+        ..routeHops = 0
+        ..cameBy = cut.bytes
+        ..cameByHops = cut.hops;
+    } else {
+      ack.route = Uint8List.fromList(routeBytes);
+    }
     final room = MeshTraxPacket.roomFor(
       pathBytes: route == null
           ? _meshTraxFloodHopsTo(contact) * _pathHashByteWidth
@@ -11378,29 +11647,49 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     Uint8List framed() => frameDirect(
           ack.encode(),
           senderSortsAbove: _keySortsAbove(me, contact.publicKey),
+          version: v1 ? directVersion1 : directVersion0,
+          readsVersion1: !v1,
         );
     var blob = framed();
-    if (blob.length > room) {
-      ack
-        ..hears = Uint8List(0)
-        ..heardBy = Uint8List(0);
-      blob = framed();
-    }
-    if (blob.length > room) {
-      // In the codes of the flood it names ([door] is one of them), not of
-      // this ACK's own route.
-      final cut = MeshTraxRouteEnds.of(ack.cameBy, door?.length ?? width);
-      ack
-        ..cameBy = cut.bytes
-        ..cameByHops = cut.hops;
-      blob = framed();
-    }
-    if (blob.length > room) {
-      final cut = MeshTraxRouteEnds.of(ack.route, width);
-      ack
-        ..route = cut.bytes
-        ..routeHops = cut.hops;
-      blob = framed();
+    if (v1) {
+      // While it can still be heard: their best repeater alone, then none,
+      // then not the way their flood came.
+      if (blob.length > room && best.length > width + 1) {
+        ack.hears = best.sublist(0, width + 1);
+        blob = framed();
+      }
+      if (blob.length > room) {
+        ack.hears = Uint8List(0);
+        blob = framed();
+      }
+      if (blob.length > room) {
+        ack
+          ..cameBy = Uint8List(0)
+          ..cameByHops = 0;
+        blob = framed();
+      }
+    } else {
+      // VERSION 0. An ACK says all it can (owner, 2026-11-28), while it can
+      // still be heard: to a contact far away the list goes first, then the
+      // path the DM came by is cut to its ends, then the ACK's own route.
+      if (blob.length > room) {
+        ack.hears = Uint8List(0);
+        blob = framed();
+      }
+      if (blob.length > room) {
+        final cut = MeshTraxRouteEnds.of(ack.cameBy, flood);
+        ack
+          ..cameBy = cut.bytes
+          ..cameByHops = cut.hops;
+        blob = framed();
+      }
+      if (blob.length > room) {
+        final cut = MeshTraxRouteEnds.of(ack.route, width);
+        ack
+          ..route = cut.bytes
+          ..routeHops = cut.hops;
+        blob = framed();
+      }
     }
     final payload = MeshTraxPacket.seal(
       secret,
@@ -11409,18 +11698,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       dataType: dataTypeMeshTraxAck,
       blob: blob,
     );
-    _queueRawPackets(
-      [
-        route == null
-            ? MeshTraxPacket.flood(
-                payload,
-                _pathHashByteWidth,
-                scopeKey: _passingCopyScopeKey,
-              )
-            : MeshTraxPacket.routed(payload, routeBytes, route.hashSize),
-      ],
-      delayMs,
-    );
+    final packet = route == null
+        ? MeshTraxPacket.flood(
+            payload,
+            _pathHashByteWidth,
+            scopeKey: _passingCopyScopeKey,
+          )
+        : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
+    _queueRawPackets([packet], delayMs);
+    if (route != null && !forStandardDm) {
+      _watchAckPassOn(contact, route, routeBytes, packet, payload, delayMs);
+    }
     return route == null
         ? 'by flood'
         : route.hopCount == 0
@@ -11428,10 +11716,57 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             : 'on ${PathHelper.formatPathHex(routeBytes, stride: route.hashSize)}';
   }
 
-  /// A firmware DM from a chat contact not yet known to run MeshTrax: they
-  /// are told that this phone does ([meshTraxHelloGap]), with a MeshTrax
-  /// ACK that answers no message (number 0). Their MeshTrax then sends its DMs as MeshTrax's own
-  /// packets; any other app's radio drops it unread.
+  /// ACKs of MeshTrax DMs whose first repeater is listened for passing them
+  /// on, by payload ([_watchAckPassOn]).
+  final Map<String, Timer> _meshTraxAckWatches = {};
+
+  /// The ACK of a MeshTrax DM went on a route whose first repeater this
+  /// radio hears: it gets the watch a DM gets (MessageRetryService). Not
+  /// heard passing it on, the same packet goes once more: a repeater that
+  /// passed the first on drops it, and one that missed it passes it on now.
+  /// One ACK lost costs the sender a whole try (field, 2026-12-01: the ACK
+  /// of a DM that arrived at once never got back, and the DM was delivered
+  /// 36 s later). The ACK of a standard DM is not watched: the radio
+  /// answers that DM itself. A flooded ACK has many ways back.
+  void _watchAckPassOn(Contact contact, PathSelection route,
+      List<int> routeBytes, Uint8List packet, Uint8List payload, int delayMs) {
+    final width = route.hashSize;
+    // A 1-byte code is shared by too many repeaters to say which was heard.
+    if (route.hopCount <= 0 || width < 2 || routeBytes.length < width) return;
+    final firstHop = routeBytes.sublist(0, width);
+    if (!_hearsPassOnBy(firstHop, width)) return;
+    // Its copy, less that repeater's code, must fit the radio's RX log.
+    if (packet.length - width + 3 > maxFrameSize) return;
+    final key = String.fromCharCodes(payload);
+    _meshTraxAckWatches.remove(key)?.cancel();
+    final waitMs = delayMs +
+        TimeoutHelper.passOnWaitMs(_estimateAirtimeMs(packet.length));
+    _meshTraxAckWatches[key] = Timer(Duration(milliseconds: waitMs), () {
+      if (_meshTraxAckWatches.remove(key) == null) return;
+      _appDebugLogService?.info(
+        '${PathHelper.hopHex(firstHop)} was not heard passing the MeshTrax '
+        'ACK to ${contact.name} on: sending the same ACK once more',
+        tag: 'Connector',
+      );
+      _queueRawPackets([packet], 0);
+    });
+  }
+
+  /// A standard DM from a chat contact: this phone answers it with a
+  /// MeshTrax ACK that answers no message (number 0), beside the radio's
+  /// standard ACK. Their MeshTrax learns from it that this phone runs
+  /// MeshTrax and sends its DMs as MeshTrax DMs; any other app's radio drops
+  /// it unread. A contact known to run MeshTrax is answered too, while
+  /// their phone may not know about this one (field, 2026-12-01: a contact's
+  /// phone learned of this one from its MeshTrax ACK, then answered three
+  /// standard DMs of mine with none, so mine stayed standard). Who and how
+  /// often: [_meshTraxHelloDue].
+  ///
+  /// The first one, to a contact not known to know this phone runs
+  /// MeshTrax, goes by flood: it is the packet that teaches them, and a
+  /// routed one needs the way back to work in both directions (owner,
+  /// 2026-12-01: "what if the first meshtrax ack after a flood was also a
+  /// flood"). Every later one is routed.
   void _meshTraxHello(_RawPacket packet, int snrByte) {
     final opener = _passingCopyOpener;
     final me = _selfPublicKey;
@@ -11450,7 +11785,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         if (c.type == advTypeChat &&
             c.publicKey.length == pubKeySize &&
             c.publicKey[0] == p[1] &&
-            !_meshTraxContacts.contains(c.publicKeyHex) &&
             _meshTraxHelloDue(c.publicKeyHex))
           c,
     ];
@@ -11472,6 +11806,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _meshTraxHelloSent[contact.publicKeyHex] =
         (count: (said?.count ?? 0) + 1, last: DateTime.now());
     _cap(_meshTraxHelloSent);
+    final teaches =
+        said == null && !_meshTraxKnowsMe.contains(contact.publicKeyHex);
     final way = _sendMeshTraxAck(
       contact,
       secret,
@@ -11485,10 +11821,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       ),
       // After the radio's ACK and the app's second one.
       TimeoutHelper.ackDelayMs + 2 * TimeoutHelper.extraAckGapMs,
+      forStandardDm: true,
+      byFlood: teaches,
     );
     _appDebugLogService?.info(
-      '${contact.name} sent a DM the firmware way: told, $way, that '
-      'this phone runs MeshTrax',
+      '${contact.name} sent a standard DM: MeshTrax ACK sent back $way, '
+      'so their phone learns this one runs MeshTrax',
       tag: 'Connector',
     );
   }
@@ -11505,11 +11843,34 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
+  /// Whether a standard DM from this contact is answered with a MeshTrax
+  /// ACK now. A contact that reads version 1: at most once a minute, which
+  /// keeps the copies and tries of one DM to one answer. A contact on
+  /// version 0 whose phone knows this one runs MeshTrax ([_meshTraxKnowsMe]):
+  /// never, as 1.12.1 itself answers no contact it knows; their standard DM
+  /// is their Standard button or a last try, and 1.12.1 takes any MeshTrax
+  /// ACK as "MeshTrax again", which would undo the button. Anyone else, most
+  /// of whom run a stock app and never read it: [meshTraxHelloGap].
   bool _meshTraxHelloDue(String contactKeyHex) {
+    final v1 = readsMeshTraxVersion1(contactKeyHex);
+    // VERSION 0.
+    if (!v1 &&
+        _meshTraxContacts.contains(contactKeyHex) &&
+        _meshTraxKnowsMe.contains(contactKeyHex)) {
+      return false;
+    }
     final said = _meshTraxHelloSent[contactKeyHex];
-    return said == null ||
-        DateTime.now().difference(said.last) >= meshTraxHelloGap(said.count);
+    if (said == null) return true;
+    final since = DateTime.now().difference(said.last);
+    return v1
+        ? since >= meshTraxKnownAckGap
+        : since >= meshTraxHelloGap(said.count);
   }
+
+  /// How often a contact that reads version 1 gets a MeshTrax ACK for
+  /// their standard DMs ([_meshTraxHelloDue]).
+  @visibleForTesting
+  static const Duration meshTraxKnownAckGap = Duration(minutes: 1);
 
   /// A MeshTrax ACK from [contact]: they run MeshTrax, and when it answers
   /// a try of a DM of mine, that DM is delivered, as the radio's
@@ -11520,25 +11881,45 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// try it answers was a flood, the repeaters that flood passed on its way
   /// to them are the route a path reply would have named
   /// ([onMeshTraxFloodPath]).
+  ///
+  /// [carriesWay]: a version-0 ACK, which carries the route it was sent on
+  /// ([_meshTraxDmHeard]).
   void _meshTraxAckHeard(
     Contact contact,
     DirectAck ack,
     _RawPacket packet,
-    int snrByte,
-  ) {
+    int snrByte, {
+    required bool carriesWay,
+  }) {
     final key = contact.publicKeyHex;
-    _setRunsMeshTrax(key, true, toMe: true);
+    // Number 0: the MeshTrax ACK their phone sends back for a standard DM
+    // of mine ([_meshTraxHello]). It says they run MeshTrax, and leaves the
+    // user's choice of standard DMs for them as it is: every standard DM
+    // of mine gets one, and the choice would never stick.
+    final forStandardDm = ack.number == 0;
+    if (forStandardDm) {
+      _appDebugLogService?.info(
+        '${contact.name} sent back a MeshTrax ACK for a standard DM: their '
+        'phone runs MeshTrax',
+        tag: 'Connector',
+      );
+    }
+    _setRunsMeshTrax(key, true, toMe: !forStandardDm);
+    // One that answers a DM of mine: their phone knows mine runs MeshTrax.
+    if (!forStandardDm) _setKnowsMe(key);
     final codeBytes = ack.codeBytes == 0 ? 2 : ack.codeBytes;
     _meshTraxHeardFrom(
       contact,
-      _meshTraxTravelled(packet, ack.route, ack.routeHops, codeBytes),
+      carriesWay || packet.isFlood
+          ? _meshTraxTravelled(packet, ack.route, ack.routeHops, codeBytes)
+          : null,
       packet,
       snrByte,
       codeBytes,
     );
     if (ack.hears.isNotEmpty || ack.heardBy.isNotEmpty) {
-      onMeshTraxEnds?.call(contact, ack.hears, ack.heardBy,
-          ack.codeBytes == 0 ? 2 : ack.codeBytes);
+      _noteMeshTraxTheirBest(contact, ack.hears, codeBytes);
+      onMeshTraxEnds?.call(contact, ack.hears, ack.heardBy, codeBytes);
     }
     onMeshTraxAckHeard?.call(contact, ack);
     // By its first copy, as for a DM ([_meshTraxHandedOver]): a later copy
@@ -11670,6 +12051,23 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         'standard DM, which their radio keeps',
         tag: 'AckHash',
       );
+      // VERSION 0. Their radio may be in use from a 1.12.1 app, which drops
+      // version 1 unread: version 0 until their next packet says otherwise.
+      final triedVersion1 = readsMeshTraxVersion1(key);
+      _setReadsVersion1(key, false,
+          'no MeshTrax ACK for any try; its radio may be in use from 1.12.1');
+      // Their radio's ACK for it says their MeshTrax is not running
+      // ([_noteStandardLastTryAnswered]). Not after version-1 tries: a
+      // 1.12.1 app drops those unread, and version 0 gets its turn first.
+      if (!triedVersion1) {
+        _meshTraxStandardLastTries[MessageRetryService.computeExpectedAckHash(
+                timestampSeconds,
+                attempt,
+                prepareContactOutboundText(contact, text),
+                me)
+            .toRadixString(16)] = (key: key, message: message);
+        _cap(_meshTraxStandardLastTries);
+      }
       return false;
     }
     final s = onRadio.selection;
@@ -11682,55 +12080,96 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final number =
         _meshTraxNumbers.putIfAbsent(message, () => _nextMeshTraxNumber++);
     _cap(_meshTraxNumbers);
-    final room = MeshTraxPacket.roomFor(
-      pathBytes:
-          s.useFlood ? _meshTraxFloodHopsTo(contact) * width : route.length,
-      scoped: scope != null,
-    );
-    // Inside the packet a long route is its ends.
-    final inside = MeshTraxRouteEnds.of(route, width);
-    final lastAck = _meshTraxAckHeardLast[key];
-    final ackHeard = lastAck == null
-        ? 0
-        : DirectMessage.ackHeardFor(
-            number, lastAck.number, lastAck.tryNumber);
-    Uint8List blobWith(
-      ({Uint8List hears, Uint8List heardBy})? ends, {
-      bool ack = true,
-    }) =>
-        frameDirect(
-          DirectMessage(
-            number: number,
-            tryNumber: attempt,
-            time: timestampSeconds,
-            route: inside.bytes,
-            routeHops: inside.hops,
-            hears: ends?.hears,
-            heardBy: ends?.heardBy,
-            codeBytes: width == 2 ? 0 : width,
-            packing: packed.packing,
-            text: packed.bytes,
-            ackHeard: ack ? ackHeard : 0,
-          ).encode(),
-          senderSortsAbove: _keySortsAbove(me, contact.publicKey),
+    // Every copy of one try is the same packet, as the radio makes every
+    // copy of a standard DM: a repeater that passed the first on drops the
+    // second unsent, and their phone gets one. Built again, the readings of
+    // the repeaters I hear best have moved, and the copy is a new packet
+    // that is passed on too; as a flood, it floods the mesh again (owner,
+    // 2026-12-02: one try, one packet). A new try is a new packet, and so
+    // is a parked try sent again, even under its own number (a text too
+    // long for the radio's fifth try keeps it): built afresh.
+    final before = _meshTraxSent['$key:$number:$attempt'];
+    final Uint8List packet;
+    if (before != null &&
+        _sameRoute(before.route, s) &&
+        (_retryService?.isCopy(key, timestampSeconds, text) ?? false)) {
+      packet = before.packet;
+    } else {
+      final room = MeshTraxPacket.roomFor(
+        pathBytes:
+            s.useFlood ? _meshTraxFloodHopsTo(contact) * width : route.length,
+        scoped: scope != null,
+      );
+      // Inside the packet a long route is its ends.
+      final inside = MeshTraxRouteEnds.of(route, width);
+      final lastAck = _meshTraxAckHeardLast[key];
+      final ackHeard = lastAck == null
+          ? 0
+          : DirectMessage.ackHeardFor(
+              number, lastAck.number, lastAck.tryNumber);
+      // Where I am, for the way back to me: the repeaters I hear best, the
+      // end of every route to me (owner, 2026-12-01: "the most important
+      // thing to know from whomever sends something ... is what repeaters
+      // the sender hears best"). In version 1 that is all of the way it
+      // carries. With none to say, a standard DM goes; one too long for that
+      // goes as version 0, which carries its route and which they read too.
+      final v1 = readsMeshTraxVersion1(key);
+      final best = meshTraxBest?.call(width) ?? Uint8List(0);
+      final lean = v1 && best.isNotEmpty;
+      if (v1 && !lean && _fitsStandardDm(contact, text)) {
+        _appDebugLogService?.info(
+          'No repeater heard to tell ${contact.name} of: this try goes as a '
+          'standard DM',
+          tag: 'AckHash',
         );
-    // Beside the text, while there is room: the two lists and the ACK of
-    // theirs that was heard, then that alone, then the text alone.
-    var blob = blobWith(meshTraxEnds?.call(width));
-    if (blob.length > room) blob = blobWith(null);
-    if (blob.length > room) blob = blobWith(null, ack: false);
-    // A text too long to be heard goes the firmware's way.
-    if (blob.length > room) return false;
-    final payload = MeshTraxPacket.seal(
-      secret,
-      toByte: contact.publicKey[0],
-      fromByte: me[0],
-      dataType: dataTypeMeshTraxDm,
-      blob: blob,
-    );
-    final packet = s.useFlood
-        ? MeshTraxPacket.flood(payload, width, scopeKey: scope)
-        : MeshTraxPacket.routed(payload, route, width);
+        return false;
+      }
+      Uint8List blobWith(Uint8List hears, {required bool ack}) => frameDirect(
+            DirectMessage(
+              number: number,
+              tryNumber: attempt,
+              time: timestampSeconds,
+              route: lean ? null : inside.bytes,
+              routeHops: lean ? 0 : inside.hops,
+              hears: hears,
+              codeBytes: width == 2 ? 0 : width,
+              packing: packed.packing,
+              text: packed.bytes,
+              ackHeard: ack ? ackHeard : 0,
+            ).encode(),
+            senderSortsAbove: _keySortsAbove(me, contact.publicKey),
+            version: lean ? directVersion1 : directVersion0,
+            readsVersion1: !lean,
+          );
+      // Beside the text, while there is room. Version 1 keeps at least my
+      // best repeater, which the message box leaves room for
+      // ([meshTraxDmTextRoomFor]); version 0 gives up the list first, then
+      // the ACK of theirs that was heard.
+      final one = best.length > width + 1 ? best.sublist(0, width + 1) : best;
+      final shapes = lean
+          ? [(best, true), (best, false), (one, false)]
+          : [(best, true), (Uint8List(0), true), (Uint8List(0), false)];
+      Uint8List? blob;
+      for (final (hears, ack) in shapes) {
+        final b = blobWith(hears, ack: ack);
+        if (b.length <= room) {
+          blob = b;
+          break;
+        }
+      }
+      // A text too long to be heard goes the firmware's way.
+      if (blob == null) return false;
+      final payload = MeshTraxPacket.seal(
+        secret,
+        toByte: contact.publicKey[0],
+        fromByte: me[0],
+        dataType: dataTypeMeshTraxDm,
+        blob: blob,
+      );
+      packet = s.useFlood
+          ? MeshTraxPacket.flood(payload, width, scopeKey: scope)
+          : MeshTraxPacket.routed(payload, route, width);
+    }
     final code = MessageRetryService.computeExpectedAckHash(
       timestampSeconds,
       attempt,
@@ -11750,8 +12189,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       tag: 'AckHash',
     );
     tried.add(attempt);
-    _meshTraxSent['$key:$number:$attempt'] =
-        (code: code, message: message, route: s, width: width);
+    _meshTraxSent['$key:$number:$attempt'] = (
+      code: code,
+      message: message,
+      route: s,
+      width: width,
+      packet: packet,
+    );
     _cap(_meshTraxSent);
     await sendFrame(
       Uint8List.fromList([cmdSendRawPacket, s.useFlood ? 1 : 0, ...packet]),
@@ -11769,9 +12213,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         extraWaitMs: TimeoutHelper.meshTraxAckExtraMs(
           _estimateAirtimeMs(TimeoutHelper.meshTraxAckBytes + ackHops * width),
           ackHops,
-        ));
+        ),
+        packetBytes: packet.length);
     return true;
   }
+
+  static bool _sameRoute(PathSelection a, PathSelection b) =>
+      a.useFlood == b.useFlood &&
+      a.hashSize == b.hashSize &&
+      a.hopCount == b.hopCount &&
+      listEquals(a.pathBytes, b.pathBytes);
 
   /// An ACK for one of my sends, seen in the RX log, that the radio may
   /// not count (owner, 2026-11-20: any ACK for us the firmware can miss and
@@ -12681,7 +13132,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
-  void _handleMessageSent(Uint8List frame, {int extraWaitMs = 0}) {
+  void _handleMessageSent(Uint8List frame,
+      {int extraWaitMs = 0, int? packetBytes}) {
     // Frame format from C++:
     // [0] = RESP_CODE_SENT
     // [1] = is_flood (1 or 0)
@@ -12712,7 +13164,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final retryService = _retryService;
       if (retryService != null &&
           retryService.updateMessageFromSent(ackHash, timeoutMs,
-              isFlood: isFlood, extraWaitMs: extraWaitMs)) {
+              isFlood: isFlood,
+              extraWaitMs: extraWaitMs,
+              packetBytes: packetBytes)) {
         return;
       }
 
@@ -12850,6 +13304,29 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _markPendingChannelMessageSentById(queueId);
   }
 
+  /// An ACK came for the standard DM that was the last try of a message
+  /// whose MeshTrax tries all went unanswered: their radio answered it, and
+  /// their phone still had not. A MeshTrax ACK for any of those tries,
+  /// which counts here too, ends that message's record first
+  /// ([_meshTraxTried]).
+  void _noteStandardLastTryAnswered(int ackHash) {
+    final last =
+        _meshTraxStandardLastTries.remove(ackHash.toRadixString(16));
+    if (last == null || !_meshTraxTried.containsKey(last.message)) return;
+    final name = _contacts
+            .where((c) => c.publicKeyHex == last.key)
+            .firstOrNull
+            ?.name ??
+        'Their radio';
+    _appDebugLogService?.info(
+      "$name's radio answered the standard DM, and their phone answered "
+      'none of its MeshTrax DMs: their MeshTrax is not running. Standard '
+      'DMs to them until their phone sends a MeshTrax DM or ACK',
+      tag: 'AckHash',
+    );
+    _setNotAnswering(last.key, true);
+  }
+
   void _handleSendConfirmed(Uint8List frame) {
     // Frame format from C++:
     // [0] = PUSH_CODE_SEND_CONFIRMED
@@ -12867,6 +13344,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (_handleRepeaterCommandAck(ackHash, tripTimeMs)) {
         return;
       }
+      _noteStandardLastTryAnswered(ackHash);
 
       // Handle ACK in retry service
       if (_retryService != null) {

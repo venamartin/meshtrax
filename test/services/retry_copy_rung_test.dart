@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshtrax/helpers/timeout_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
@@ -84,9 +83,9 @@ void main() {
               Uint8List.fromList(List.generate(32, (i) => 0x42 + i))),
           0,
           isFlood: true);
-      async.elapse(Duration(
-          milliseconds: TimeoutHelper.echoWaitMs(_airtimeMs, _timeoutMs) + 1));
-      // Parked. The radio learns a route to Bob; then a repeater is heard.
+      // No echo, and no ACK in its wait: parked.
+      async.elapse(const Duration(milliseconds: _timeoutMs + 1));
+      // The radio learns a route to Bob; then a repeater is heard.
       routes = [_home];
       async.elapse(
           const Duration(milliseconds: MessageRetryService.repeaterCooldownMs));

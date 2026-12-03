@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/timeout_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
@@ -29,12 +30,15 @@ const _afterA277 = [0xAA, 0x77];
 const _timeoutMs = 9000;
 const _airtimeMs = 300;
 final _wait = Duration(milliseconds: TimeoutHelper.passOnWaitMs(_airtimeMs) + 1);
+// The second copy's ACK wait runs out with nothing heard of the try: only
+// then is it settled that the mesh never carried it (owner, 2026-12-02).
+const _unanswered = Duration(milliseconds: _timeoutMs + 1);
 
 String _hex(List<int> b) =>
     b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
 
 class _Rig {
-  _Rig({int budget = 5, DateTime Function()? clock})
+  _Rig({int budget = 5, DateTime Function()? clock, int Function(int)? airtime})
       : svc = MessageRetryService(clock: clock) {
     svc.initialize(RetryServiceConfig(
       // As the connector does: wait for a quiet radio, then send only a
@@ -54,10 +58,13 @@ class _Rig {
         written.add(_hex(bytes));
         kinds.add(_hex(bytes));
       },
-      calculateTimeout: (_, _, {contact}) => _timeoutMs,
+      calculateTimeout: (_, bytes, {contact}) {
+        timedFor.add(bytes);
+        return _timeoutMs;
+      },
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
-      estimateAirtime: (_) => _airtimeMs,
+      estimateAirtime: airtime ?? (_) => _airtimeMs,
       graphRoutes: (_) => routes,
       hearsPassOnBy: (hop, width) {
         asked.add(_hex(hop));
@@ -77,6 +84,8 @@ class _Rig {
   final selfKey = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
   bool hears = true;
   int discovers = 0;
+  // The packet size each ACK wait was worked out for.
+  final timedFor = <int>[];
   final updates = <bool>[];
   Duration quietWait = Duration.zero;
   int skipped = 0;
@@ -93,8 +102,9 @@ class _Rig {
   int ackFor(int i) => MessageRetryService.computeExpectedAckHash(
       sends[i].ts, sends[i].attempt, sends[i].text, selfKey);
 
-  void sentLast({bool flood = false}) =>
-      svc.updateMessageFromSent(ackFor(sends.length - 1), 0, isFlood: flood);
+  void sentLast({bool flood = false, int? packetBytes}) =>
+      svc.updateMessageFromSent(ackFor(sends.length - 1), 0,
+          isFlood: flood, packetBytes: packetBytes);
 
   /// A repeater's copy of send [i], heard with [hopsLeft] still to go.
   void copyOf(int i, List<int> hopsLeft, {String? text}) => svc.noteOwnCopy(
@@ -196,7 +206,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       expect(r.reported, [
         (route: _hex(_home.pathBytes), delivered: false, hopsHeard: 0),
       ], reason: 'Pathfinder hears of the repeater that did not hear');
@@ -228,7 +238,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       expect(r.sends, hasLength(2));
       expect(r.updates.last, isTrue, reason: 'waiting');
 
@@ -251,7 +261,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       async.elapse(const Duration(
           milliseconds: MessageRetryService.repeaterCooldownMs + 1000));
       async.flushMicrotasks();
@@ -276,7 +286,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
 
       r.svc.noteRepeaterHeard();
       r.svc.noteRepeaterHeard();
@@ -299,7 +309,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       async.elapse(MessageRetryService.parkLimit - const Duration(minutes: 1));
       expect(r.svc.hasPendingMessages, isTrue);
       async.elapse(const Duration(minutes: 2));
@@ -317,7 +327,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       expect(r.sends, hasLength(2), reason: 'the same packet once more');
       expect(r.reported.single.hopsHeard, 0);
       expect(r.updates.last, isTrue);
@@ -410,7 +420,7 @@ void main() {
         async.elapse(_wait);
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(_wait);
+        async.elapse(_unanswered);
         nextTry(async);
         expect(r.sends, hasLength(2), reason: 'it waits');
         _wake(r, async);
@@ -426,12 +436,144 @@ void main() {
         async.elapse(_wait);
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(_wait);
+        async.elapse(_unanswered);
         // While it waited Pathfinder came to rank the other way first.
         r.routes = [elsewhere, _home];
         _wake(r, async);
         expect(r.written.last, _hex(elsewhere.pathBytes));
       });
+    });
+  });
+
+  // Field, 2026-12-01 21:22: A277 passed the second copy on 1.66 s after
+  // the radio took it, 0.23 s after the wait for it ran out. The try was
+  // given up, the phone asked which repeaters hear it just as the ACK was
+  // due back, and the DM arrived at once but was shown delivered 36 s
+  // later. 2026-12-02 05:36, on 1.12.1: the same, 47 ms late.
+  test('not heard twice, then heard late: the try counts, its ACK wait '
+      'starts again from there, and it never waits for a repeater', () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+      expect(r.reported, isEmpty,
+          reason: 'only a guess while its ACK can still come');
+      expect(r.updates.where((waiting) => waiting), isEmpty);
+
+      async.elapse(const Duration(milliseconds: 230));
+      r.copyOf(1, _afterA277);
+      expect(r.proofs, [_hex(_home.pathBytes)]);
+      async.elapse(const Duration(milliseconds: _timeoutMs - 100));
+      expect(r.reported, isEmpty, reason: 'its ACK wait starts at the pass-on');
+
+      async.elapse(const Duration(milliseconds: 200));
+      expect(r.reported.single.hopsHeard, 1,
+          reason: 'the mesh carried it: it is one of the tries');
+      async.elapse(
+          const Duration(milliseconds: MessageRetryService.retryBackoffMs));
+      async.flushMicrotasks();
+      expect(r.sends.map((s) => s.attempt), [0, 0, 1],
+          reason: 'the next try, not this one again');
+      expect(r.updates.where((waiting) => waiting), isEmpty);
+    });
+  });
+
+  test('heard passed on while its second copy waits for a quiet radio: the '
+      'copy is not sent, and the ACK wait runs from the pass-on', () {
+    fakeAsync((async) {
+      final r = start(async)..quietWait = const Duration(seconds: 4);
+      async.elapse(_wait);
+      async.elapse(const Duration(seconds: 1));
+      r.copyOf(0, _afterA277);
+      async.elapse(const Duration(seconds: 3));
+      async.flushMicrotasks();
+      expect(r.skipped, 1, reason: 'no longer needed');
+      expect(r.sends, hasLength(1));
+
+      async.elapse(const Duration(milliseconds: _timeoutMs - 3200));
+      expect(r.reported, isEmpty);
+      async.elapse(const Duration(milliseconds: 300));
+      expect(r.reported.single.hopsHeard, 1);
+    });
+  });
+
+  // Field, 2026-12-01: a 58-byte MeshTrax DM was watched for as long as a
+  // 26-byte standard DM takes.
+  test('the waits are sized from the packet that went: a MeshTrax DM gives '
+      'its own size', () {
+    fakeAsync((async) {
+      final r = _Rig(airtime: (bytes) => bytes * 5);
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast(packetBytes: 58);
+      expect(r.timedFor, [58], reason: 'its ACK wait too');
+
+      final standard = txtMsgPacketBytes(2, hops: 4);
+      final short = TimeoutHelper.passOnWaitMs(standard * 5);
+      final long = TimeoutHelper.passOnWaitMs(58 * 5);
+      async.elapse(Duration(milliseconds: short + 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(1), reason: 'its packet takes longer');
+      async.elapse(Duration(milliseconds: long - short));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2));
+    });
+  });
+
+  test('a standard DM is sized as the radio builds it, path and all', () {
+    fakeAsync((async) {
+      final r = start(async);
+      expect(r.timedFor, [txtMsgPacketBytes(2, hops: 4)]);
+    });
+  });
+
+  // Review, 2026-12-02: an echo of a flood to someone whose key starts
+  // with the same byte counted for a routed try nobody passed on.
+  test('an echo of a flood is never taken for a routed try', () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_wait);
+      r.svc.noteOwnFloodEcho(_bob.publicKey[0]);
+      async.elapse(const Duration(milliseconds: _timeoutMs));
+      expect(r.reported.single.hopsHeard, 0);
+      expect(r.updates.last, isTrue, reason: 'waiting for a repeater');
+    });
+  });
+
+  // Review, 2026-12-02: a text too long for the radio's fifth try is sent
+  // again under its own number, and a MeshTrax DM's packet is kept under
+  // that number: only a copy may reuse it.
+  test('a copy of the try in flight is the same packet; a parked try sent '
+      'again is not a copy, even under its own number', () {
+    fakeAsync((async) {
+      final long = 'a' * 160;
+      final r = _Rig();
+      r.svc.sendMessageWithRetry(contact: _bob, text: long);
+      async.flushMicrotasks();
+      r.sentLast(packetBytes: 90);
+      bool copy() => r.svc.isCopy(_bob.publicKeyHex, r.sends[0].ts, long);
+      expect(copy(), isFalse);
+
+      r.quietWait = const Duration(seconds: 2);
+      async.elapse(_wait);
+      expect(copy(), isTrue, reason: 'the second copy waits for quiet air');
+      async.elapse(const Duration(seconds: 2));
+      async.flushMicrotasks();
+      r.sentLast(packetBytes: 90);
+      expect(copy(), isFalse, reason: 'the radio took it');
+
+      r.quietWait = Duration.zero;
+      async.elapse(_unanswered);
+      _wake(r, async);
+      expect(r.sends, hasLength(3));
+      expect(r.sends[2].attempt, 0,
+          reason: "its own number: the radio sends no fifth try of it");
+      expect(copy(), isFalse, reason: 'a new packet all the same');
     });
   });
 
@@ -441,7 +583,7 @@ void main() {
       async.elapse(_wait);
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       r.svc.handleAckReceived(r.ackFor(0), 6000);
       async.flushMicrotasks();
       expect(r.reported.last.delivered, isTrue);
@@ -501,7 +643,7 @@ void main() {
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
-      async.elapse(_wait);
+      async.elapse(_unanswered);
       async.flushMicrotasks();
       expect(r.asked, isEmpty);
       expect(r.sends, hasLength(1));
@@ -641,10 +783,10 @@ void main() {
         send(r, async, 'one');
         for (var i = 0; i < 3; i++) {
           r.sentLast();
-          async.elapse(_wait);
+          async.elapse(_unanswered);
           async.flushMicrotasks();
           r.sentLast();
-          async.elapse(_wait);
+          async.elapse(_unanswered);
           if (i < 2) _wake(r, async);
         }
         // Nothing ever heard it: it fails at the wait limit.

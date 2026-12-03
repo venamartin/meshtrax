@@ -26,6 +26,41 @@ class _AckHistoryEntry {
   });
 }
 
+/// One try of a message on the air: the size of its packet, and what was
+/// heard of it. Every copy of a try is the same packet, so what is heard
+/// of any copy is heard of the try.
+class _Try {
+  /// Its packet as sent, path and all: the sender's own count for a
+  /// MeshTrax DM, a standard DM's worked out from its text.
+  int packetBytes = 0;
+
+  /// It went as a flood, as the radio says ([MessageRetryService
+  /// .updateMessageFromSent]): a rung planned on a route floods when the
+  /// radio holds none.
+  bool flood = false;
+
+  /// A repeater's copy of it can be heard: its first repeater's (routed)
+  /// or any repeater's (a flood), and was listened for.
+  bool listened = false;
+
+  /// Routed: how many hops of its route were heard passing it on. A flood:
+  /// 1 once a repeater's copy was heard.
+  int heard = 0;
+
+  /// Routed: a second copy was asked for, and the radio took it.
+  bool copyAsked = false;
+  bool copyTaken = false;
+
+  /// A copy of its packet, routed or flood, was asked for and the radio has
+  /// not taken it yet: it may still wait for quiet air.
+  bool copyWaiting = false;
+
+  /// The watch for its last copy ran out with nothing heard. Only a guess
+  /// until its ACK wait ends ([MessageRetryService._handleTimeout]): a copy
+  /// heard late clears it.
+  bool unheard = false;
+}
+
 /// (messageId, timestamp, attemptIndex, pathLength) — stored per ACK hash
 /// for O(1) lookup, so a late PUSH_CODE_SEND_CONFIRMED credits the attempt
 /// it belongs to and the route kind (-1 flood) that attempt used.
@@ -188,14 +223,13 @@ class MessageRetryService extends ChangeNotifier {
   final Map<String, Set<int>> _onAir = {};
   // Attempts already reported to Pathfinder as failed, at their timeout.
   final Map<String, Set<int>> _reported = {};
-  // Routed attempts whose first repeater is listened for, and how many
-  // hops of the route were heard passing each on so far; the watch for
-  // the attempt in flight; and the attempts whose packet was asked to go
-  // out a second time, true once the radio took that copy (see
-  // [_armPassOnWatch]).
-  final Map<String, Map<int, int>> _passedOn = {};
+  // Each try on the air, by attempt index ([_Try]), and the watch for the
+  // first repeater of the routed try in flight ([_armPassOnWatch]).
+  final Map<String, Map<int, _Try>> _tries = {};
   final Map<String, Timer> _passOnTimers = {};
-  final Map<String, Map<int, bool>> _secondCopy = {};
+
+  _Try _try(String messageId, int rung) =>
+      (_tries[messageId] ??= {})[rung] ??= _Try();
   // Waiting for a repeater: the watch for a repeater's copy of a flood
   // in flight, how long it was, when a message was parked for lack of one,
   // and how often it has been sent again on a repeater coming into range.
@@ -717,7 +751,26 @@ class MessageRetryService extends ChangeNotifier {
               timestampSeconds &&
           _pendingContacts[e.key]?.publicKeyHex == contactKey &&
           _wireAttempts[e.key] == attempt &&
-          _wireRungs[e.key] == e.value.retryCount);
+          _wireRungs[e.key] == e.value.retryCount &&
+          !_copyNotNeeded(e.key, e.value.retryCount));
+
+  /// A copy still waiting for the radio, whose try was heard passed on or
+  /// echoed meanwhile ([_heardLate]).
+  bool _copyNotNeeded(String messageId, int rung) {
+    final tried = _tries[messageId]?[rung];
+    return tried != null && tried.copyWaiting && tried.heard > 0;
+  }
+
+  /// Whether what goes out now for the DM [text] to [contactKey] stamped
+  /// [timestampSeconds] is a copy of the try in flight, which must be the
+  /// very packet its first copy was. Anything else, a parked try sent again
+  /// included, is a new packet.
+  bool isCopy(String contactKey, int timestampSeconds, String text) {
+    final id = _messageIdOf(contactKey, timestampSeconds, text);
+    final message = id == null ? null : _pendingMessages[id];
+    return message != null &&
+        (_tries[id]?[message.retryCount]?.copyWaiting ?? false);
+  }
 
   /// Whether the try of the DM [text] to [contactKey] stamped
   /// [timestampSeconds] that is going out now is the last its ladder has.
@@ -1011,9 +1064,10 @@ class MessageRetryService extends ChangeNotifier {
   /// floods whenever it holds no route to the contact, whatever the app
   /// asked for, and a route the app did not ask for means a stale stored
   /// one went out — either way the attempt's evidence is not what the
-  /// ladder thinks.
+  /// ladder thinks. [packetBytes]: the packet's size on the air, when the
+  /// app built it (a MeshTrax DM).
   bool updateMessageFromSent(int ackHash, int timeoutMs,
-      {bool? isFlood, int extraWaitMs = 0}) {
+      {bool? isFlood, int extraWaitMs = 0, int? packetBytes}) {
     final config = _config;
     if (config == null) return false;
 
@@ -1136,17 +1190,25 @@ class MessageRetryService extends ChangeNotifier {
 
     final pathLengthValue = message.pathLength ?? contact.pathLength;
 
+    // Every wait of this try is sized from the packet that went: a MeshTrax
+    // DM's own ([packetBytes]), or the standard DM the radio built, with
+    // the two bytes it hides a fifth try's number in, and a flood's four
+    // bytes of region, which it adds when one is set.
+    final rung = message.retryCount;
+    final flood = isFlood ?? pathLengthValue < 0;
+    final tried = _try(messageId, rung)
+      ..flood = flood
+      ..packetBytes = packetBytes ??
+          txtMsgPacketBytes(
+                  _sentBytes(contact, message).length + (wire > 3 ? 2 : 0),
+                  hops: flood ? 0 : message.pathBytes.length) +
+              (flood ? 4 : 0);
+
     int actualTimeout = timeoutMs;
     if (config.calculateTimeout != null) {
-      final outboundText =
-          config.prepareContactOutboundText?.call(contact, message.text) ??
-          message.text;
       actualTimeout = config.calculateTimeout!(
         pathLengthValue,
-        txtMsgPacketBytes(
-          utf8.encode(outboundText).length,
-          hops: pathLengthValue < 0 ? 0 : pathLengthValue,
-        ),
+        tried.packetBytes,
         contact: contact,
       );
     }
@@ -1164,11 +1226,9 @@ class MessageRetryService extends ChangeNotifier {
     _pendingMessages[messageId] = updatedMessage;
     config.updateMessage(updatedMessage);
 
-    // The radio took the second copy of this attempt's packet.
-    final copies = _secondCopy[messageId];
-    if (copies?[message.retryCount] == false) {
-      copies![message.retryCount] = true;
-    }
+    // The radio took the second copy of this try's packet.
+    if (tried.copyAsked) tried.copyTaken = true;
+    tried.copyWaiting = false;
     _startTimeoutTimer(messageId, actualTimeout);
     _armEchoWatch(messageId, contact, updatedMessage, actualTimeout,
         isFlood: isFlood);
@@ -1207,7 +1267,8 @@ class MessageRetryService extends ChangeNotifier {
     // A 1-byte code is shared by too many repeaters to say which one was
     // heard lately.
     if (selection.hashSize < 2) return;
-    if ((_passedOn[messageId]?[rung] ?? 0) > 0) return;
+    final tried = _try(messageId, rung);
+    if (tried.heard > 0) return;
     final firstHop = PathHelper.getHops(selection.pathBytes,
             stride: selection.hashSize)
         .firstOrNull;
@@ -1217,19 +1278,10 @@ class MessageRetryService extends ChangeNotifier {
     }
     // The first repeater's copy must fit the radio's RX log to be seen at
     // all: a silence that could not be heard says nothing (as #117 has it
-    // for flood echoes).
-    final outboundText =
-        config.prepareContactOutboundText?.call(contact, message.text) ??
-            message.text;
-    if (!isRoutedCopyObservable(
-        outboundText, selection.pathBytes.length - firstHop.length,
-        attempt: _wireAttempts[messageId] ?? rung)) {
-      return;
-    }
-    (_passedOn[messageId] ??= {})[rung] = 0;
-    final waitMs = TimeoutHelper.passOnWaitMs(airtime(txtMsgPacketBytes(
-        _sentBytes(contact, message).length,
-        hops: selection.pathBytes.length)));
+    // for flood echoes). Its copy is the packet less that repeater's code.
+    if (tried.packetBytes - firstHop.length + 3 > maxFrameSize) return;
+    tried.listened = true;
+    final waitMs = TimeoutHelper.passOnWaitMs(airtime(tried.packetBytes));
     _passOnTimers[messageId]?.cancel();
     _passOnTimers[messageId] = Timer(
         Duration(milliseconds: waitMs), () => _notPassedOn(messageId, rung));
@@ -1254,9 +1306,11 @@ class MessageRetryService extends ChangeNotifier {
     final hop = PathHelper.firstHopHex(selection.pathBytes,
             stride: selection.hashSize) ??
         'The first repeater';
-    final copies = _secondCopy[messageId] ??= {};
-    if (!copies.containsKey(rung)) {
-      copies[rung] = false;
+    final tried = _try(messageId, rung);
+    if (!tried.copyAsked) {
+      tried
+        ..copyAsked = true
+        ..copyWaiting = true;
       _config?.debugLogService?.info(
         '$hop was not heard passing "${_short(message.text)}" to '
         '${contact.name} on: sending the same packet once more',
@@ -1267,29 +1321,68 @@ class MessageRetryService extends ChangeNotifier {
       _send(messageId, same: true);
       return;
     }
-    // Nothing heard this radio, twice: the mesh never carried the try, so
-    // it is not one of the message's tries (owner, 2026-11-29: "It
-    // shouldn't count as a retry over the mesh. Since the mesh never heard
-    // it"). The message waits until a repeater is heard hearing this radio
-    // and then goes again on a route planned afresh.
-    _config?.debugLogService?.warn(
+    // Not heard twice. Only a guess: a busy repeater passes a packet on
+    // later than the wait allows (field, 2026-12-01: 1.66 s after a wait of
+    // 1.43 s, and the try was given up 0.2 s before it was heard). The try
+    // is settled when its ACK wait ends ([_handleTimeout]).
+    tried.unheard = true;
+    _config?.debugLogService?.info(
       '$hop was not heard passing "${_short(message.text)}" to '
-      '${contact.name} on, twice: the try does not count, waiting for a '
-      'repeater that hears this radio',
+      '${contact.name} on, twice: if no ACK comes either, the try will not '
+      'count',
       tag: 'AckHash',
     );
-    // Pathfinder is told now that this repeater did not hear the try: the
-    // route the message wakes on is planned with it.
-    _routedResult(messageId, rung, contact, selection, delivered: false);
-    _wait(messageId, message, cooldownMs: repeaterCooldownMs);
+  }
+
+  /// The ACK wait of try [rung] ended with nothing heard of it since its
+  /// last copy's watch ran out: no repeater's copy, no ACK. Only now is it
+  /// settled that the mesh never carried it, so it is not one of the
+  /// message's tries (owner, 2026-11-29: "It shouldn't count as a retry
+  /// over the mesh. Since the mesh never heard it"). The message waits
+  /// until a repeater is heard hearing this radio, then goes again as a
+  /// new packet on a route planned afresh. Pathfinder is told now, and
+  /// asks which repeaters hear this radio only now: never while an ACK
+  /// could still be on its way back.
+  void _neverCarried(String messageId, Message message, Contact contact,
+      int rung, PathSelection selection) {
+    final config = _config;
+    if (!(_tries[messageId]?[rung]?.flood ?? selection.useFlood)) {
+      final hop = PathHelper.firstHopHex(selection.pathBytes,
+              stride: selection.hashSize) ??
+          'The first repeater';
+      config?.debugLogService?.warn(
+        '$hop was not heard passing "${_short(message.text)}" to '
+        '${contact.name} on, and no ACK came: the try does not count, '
+        'waiting for a repeater that hears this radio',
+        tag: 'AckHash',
+      );
+      _routedResult(messageId, rung, contact, selection, delivered: false);
+      _wait(messageId, message, cooldownMs: repeaterCooldownMs);
+      return;
+    }
+    config?.debugLogService?.warn(
+      'No repeater heard "${_short(message.text)}" to ${contact.name}, and '
+      'no ACK came — waiting for one to be in range',
+      tag: 'AckHash',
+    );
+    _wait(messageId, message,
+        cooldownMs: math.max(_echoWaitMs[messageId] ?? 0, repeaterCooldownMs));
+    // A flood nobody echoed is a flood that ended without delivery for
+    // now: Pathfinder may answer it with one Discover, whose answers
+    // resume the waiting message.
+    config?.onFloodAttemptEnded?.call(contact, delivered: false);
   }
 
   /// Whether attempt [rung] of [messageId] never left my doorstep, as far
   /// as can be told: its first repeater was listened for and heard passing
   /// on neither of the two copies sent.
-  bool _silent(String messageId, int rung) =>
-      _passedOn[messageId]?[rung] == 0 &&
-      _secondCopy[messageId]?[rung] == true;
+  bool _silent(String messageId, int rung) {
+    final tried = _tries[messageId]?[rung];
+    return tried != null &&
+        tried.listened &&
+        tried.heard == 0 &&
+        tried.copyTaken;
+  }
 
   /// What Pathfinder is told of how far attempt [rung] was heard passed
   /// on. [skip]: a failed attempt whose first repeater was listened for
@@ -1297,11 +1390,39 @@ class MessageRetryService extends ChangeNotifier {
   /// radios sent at once, and one such miss is no doubt about a doorstep.
   ({int? hops, bool skip}) _heardFor(String messageId, int rung,
       {required bool delivered}) {
-    final hops = _passedOn[messageId]?[rung];
+    final tried = _tries[messageId]?[rung];
+    final hops = tried == null || (tried.heard == 0 && !tried.listened)
+        ? null
+        : tried.heard;
     if (hops != 0) return (hops: hops, skip: false);
     // Delivered, the doorstep heard it whatever was heard here.
     if (delivered) return (hops: null, skip: false);
     return (hops: 0, skip: !_silent(messageId, rung));
+  }
+
+  /// A repeater's copy of the try in flight of [messageId] was heard after
+  /// its watch ran out, or while its second copy still waited for the
+  /// radio: the mesh carries it, later than the wait allowed. Its ACK wait
+  /// starts again from now, and a second copy not sent yet is not sent
+  /// ([awaitsAck]).
+  void _heardLate(String messageId, Message message, _Try tried) {
+    final late = tried.unheard || tried.copyWaiting;
+    tried.unheard = false;
+    final timeoutMs = message.estimatedTimeoutMs;
+    if (!late ||
+        timeoutMs == null ||
+        message.status != MessageStatus.sent ||
+        message.waitingForRepeater ||
+        _resolvedMessages.contains(messageId)) {
+      return;
+    }
+    final contact = _pendingContacts[messageId];
+    _config?.debugLogService?.info(
+      'Heard after its wait ran out: the wait for the ACK of '
+      '"${_short(message.text)}" to ${contact?.name} starts again',
+      tag: 'AckHash',
+    );
+    _startTimeoutTimer(messageId, timeoutMs);
   }
 
   /// A repeater's copy of a routed DM of mine was read from the radio's RX
@@ -1337,12 +1458,14 @@ class MessageRetryService extends ChangeNotifier {
           PathHelper.hopsBefore(route, hopsLeft, stride: hopWidth);
       if (carried == null || carried.isEmpty) return;
       final hops = carried.length ~/ hopWidth;
-      final heard = _passedOn[id] ??= {};
-      final before = heard[rung] ?? 0;
+      final tried = _try(id, rung);
+      final before = tried.heard;
       if (before >= hops) return;
-      heard[rung] = hops;
+      tried.heard = hops;
       if (message.retryCount == rung) {
         _passOnTimers.remove(id)?.cancel();
+        // The first heard of it: one more hop later starts nothing again.
+        if (before == 0) _heardLate(id, message, tried);
       }
       // How long it took is logged: the wait is sized from firmware
       // defaults, and a repeater's owner can set its delay longer.
@@ -1389,17 +1512,15 @@ class MessageRetryService extends ChangeNotifier {
     final selection = _attemptRoutes[messageId]?[message.retryCount];
     if (config == null || airtime == null || selection == null) return;
     if (!(isFlood ?? selection.useFlood)) return;
-    final outboundText =
-        config.prepareContactOutboundText?.call(contact, message.text) ??
-            message.text;
     final width = config.pathHashByteWidth?.call() ?? contact.pathHashSize;
-    if (!isContactEchoObservable(outboundText, width,
-        attempt: _wireAttempts[messageId] ?? message.retryCount)) {
-      return;
-    }
-    final textBytes = utf8.encode(outboundText).length;
-    final waitMs = TimeoutHelper.echoWaitMs(
-        airtime(txtMsgPacketBytes(textBytes, hops: width)), attemptTimeoutMs);
+    // A repeater's copy is the packet with that repeater's code added, and
+    // must fit the radio's RX log to be seen at all (#117).
+    final tried = _try(messageId, message.retryCount);
+    final echoBytes = tried.packetBytes + width;
+    if (echoBytes + 3 > maxFrameSize) return;
+    tried.listened = true;
+    final waitMs =
+        TimeoutHelper.echoWaitMs(airtime(echoBytes), attemptTimeoutMs);
     _echoWaitMs[messageId] = waitMs;
     _echoObservable.add(messageId);
     _echoTimers[messageId]?.cancel();
@@ -1409,12 +1530,30 @@ class MessageRetryService extends ChangeNotifier {
 
   /// The raw RX log showed a repeater's copy of a flooded DM of mine to
   /// the contact whose first key byte is [destByte]: somebody heard me.
+  /// One heard after its watch ran out is heard all the same
+  /// ([_heardLate]).
   void noteOwnFloodEcho(int destByte) {
-    for (final id in _echoTimers.keys.toList()) {
+    for (final MapEntry(key: id, value: message)
+        in _pendingMessages.entries) {
       final key = _pendingContacts[id]?.publicKey;
       if (key == null || key.isEmpty || key[0] != destByte) continue;
+      final tried = _tries[id]?[message.retryCount];
+      // Watched for now, or a flood try whose watch ran out or whose copy
+      // still waits to go: an echo then is late, and heard all the same. A
+      // routed try is never one, whatever its first key byte.
+      final late = tried != null &&
+          tried.flood &&
+          (tried.unheard || tried.copyWaiting);
+      final watch = _echoTimers.remove(id);
+      if (watch == null && !late) continue;
+      watch?.cancel();
       _echoHeard.add(id);
-      _echoTimers.remove(id)?.cancel();
+      // The first echo heard of it: the echoes after it start nothing
+      // again.
+      if (tried != null && tried.heard == 0) {
+        tried.heard = 1;
+        _heardLate(id, message, tried);
+      }
     }
     noteHeardByRepeater();
   }
@@ -1464,26 +1603,20 @@ class MessageRetryService extends ChangeNotifier {
       );
       // The copy may wait for quiet air: the attempt waits for it, as a
       // routed attempt's second copy does ([_notPassedOn]).
+      _try(messageId, message.retryCount).copyWaiting = true;
       _startPreSentTimer(messageId, copy: true, holdMs: config.maxSendHoldMs);
       _send(messageId, same: true);
       return;
     }
-    _wait(messageId, message,
-        cooldownMs:
-            math.max(_echoWaitMs[messageId] ?? 0, repeaterCooldownMs));
-    final shortText = message.text.length > 20
-        ? '${message.text.substring(0, 20)}...'
-        : message.text;
-    config.debugLogService?.warn(
-      'No repeater heard "$shortText" to ${contact.name} within '
-      '${((_echoWaitMs[messageId] ?? 0) / 1000).toStringAsFixed(0)} s — '
-      'waiting for one to be in range',
+    // Only a guess until the ACK wait ends ([_handleTimeout],
+    // [_neverCarried]): an echo heard late clears it.
+    _try(messageId, message.retryCount).unheard = true;
+    config.debugLogService?.info(
+      'No repeater heard "${_short(message.text)}" to ${contact.name} within '
+      '${((_echoWaitMs[messageId] ?? 0) / 1000).toStringAsFixed(0)} s: if '
+      'no ACK comes either, it waits for one to be in range',
       tag: 'AckHash',
     );
-    // A flood nobody echoed is a flood that ended without delivery for
-    // now: Pathfinder may answer it with one Discover, whose answers
-    // resume the waiting message.
-    config.onFloodAttemptEnded?.call(contact, delivered: false);
   }
 
   /// [message] waits for a repeater that hears this radio
@@ -1611,8 +1744,8 @@ class MessageRetryService extends ChangeNotifier {
         tag: 'AckHash',
       );
       // What was learned while it waited decides the route.
-      _passedOn[id]?.remove(resumed.retryCount);
-      _secondCopy[id]?.remove(resumed.retryCount);
+      // A new packet: a new try record.
+      _tries[id]?.remove(resumed.retryCount);
       _plan(id, contact, keep: resumed.retryCount);
       _send(id, resend: true);
     } else {
@@ -1742,9 +1875,8 @@ class MessageRetryService extends ChangeNotifier {
     _attemptRoutes.remove(messageId);
     _onAir.remove(messageId);
     _reported.remove(messageId);
-    _passedOn.remove(messageId);
+    _tries.remove(messageId);
     _passOnTimers.remove(messageId)?.cancel();
-    _secondCopy.remove(messageId);
     _echoTimers.remove(messageId)?.cancel();
     _echoWaitMs.remove(messageId);
     _echoObservable.remove(messageId);
@@ -1771,6 +1903,20 @@ class MessageRetryService extends ChangeNotifier {
       debugPrint(
         'Timeout fired but message $messageId no longer pending (likely already delivered)',
       );
+      return;
+    }
+
+    // Its last copy went unheard, and nothing was heard of it since.
+    final tried = _tries[messageId]?[message.retryCount];
+    final selection = _attemptRoutes[messageId]?[message.retryCount];
+    if (tried != null &&
+        tried.unheard &&
+        selection != null &&
+        message.status == MessageStatus.sent &&
+        !message.waitingForRepeater) {
+      tried.unheard = false;
+      _passOnTimers.remove(messageId)?.cancel();
+      _neverCarried(messageId, message, contact, message.retryCount, selection);
       return;
     }
 
@@ -2154,8 +2300,7 @@ class MessageRetryService extends ChangeNotifier {
       timer.cancel();
     }
     _passOnTimers.clear();
-    _passedOn.clear();
-    _secondCopy.clear();
+    _tries.clear();
     _unanswered.clear();
     for (final timer in _echoTimers.values) {
       timer.cancel();

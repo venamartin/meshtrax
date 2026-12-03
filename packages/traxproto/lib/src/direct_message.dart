@@ -2,9 +2,21 @@ import 'dart:typed_data';
 
 import 'package:protobuf/protobuf.dart';
 
-/// The version of the fixed byte and the messages behind it that this code
-/// writes and reads.
-const int directVersion = 0;
+/// The versions of the fixed byte and the messages behind it that this code
+/// writes and reads (docs/technical/dm-rules.md, "Two versions"). 0 is the
+/// only one 1.12.1 reads: it skips any other unread. 1 (1.12.2) carries the
+/// same messages with less of the way in them.
+///
+/// VERSION 0: goes, with [directReadsVersion1], once every phone reads 1.
+const int directVersion0 = 0;
+const int directVersion1 = 1;
+
+/// The spare bit a phone that reads version 1 sets on each version-0 packet
+/// it sends: 1.12.1 ignores the spare bits, and a 1.12.2 phone that sees it
+/// sends version 1 from then on.
+///
+/// VERSION 0: goes with version 0.
+const int directReadsVersion1 = 0x01;
 
 /// How [DirectMessage.text] is packed (meshtrax.proto, TextPacking).
 const int textPlain = 0;
@@ -37,19 +49,38 @@ bool _skip(CodedBufferReader r, int tag) {
 /// The fixed byte in front of a DM or its ACK, then the message: the
 /// version in the top 3 bits, the side bit ([senderSortsAbove]: the sender's
 /// key sorts above the receiver's, which tells a packet from its own echo),
-/// 4 spare bits.
-Uint8List frameDirect(Uint8List message, {required bool senderSortsAbove}) =>
+/// 4 spare bits, the lowest of them [directReadsVersion1] on a version-0
+/// packet of a phone that reads version 1.
+Uint8List frameDirect(
+  Uint8List message, {
+  required bool senderSortsAbove,
+  int version = directVersion0,
+  bool readsVersion1 = false,
+}) =>
     Uint8List.fromList([
-      (directVersion << 5) | (senderSortsAbove ? 0x10 : 0),
+      (version << 5) |
+          (senderSortsAbove ? 0x10 : 0) |
+          (readsVersion1 ? directReadsVersion1 : 0),
       ...message,
     ]);
 
-/// The side bit and the message bytes of a blob [frameDirect] made. Null
-/// for an empty blob or a version this code does not know, whose body is
-/// never read.
-({bool senderSortsAbove, Uint8List message})? unframeDirect(List<int> blob) {
-  if (blob.isEmpty || blob[0] >> 5 != directVersion) return null;
+/// What the fixed byte of a blob [frameDirect] made says, and the message
+/// bytes. [readsVersion1]: the sender reads version 1, as a version-1
+/// packet says by itself. Null for an empty blob or a version this code
+/// does not know, whose body is never read.
+({
+  int version,
+  bool readsVersion1,
+  bool senderSortsAbove,
+  Uint8List message,
+})? unframeDirect(List<int> blob) {
+  if (blob.isEmpty) return null;
+  final version = blob[0] >> 5;
+  if (version != directVersion0 && version != directVersion1) return null;
   return (
+    version: version,
+    readsVersion1:
+        version == directVersion1 || blob[0] & directReadsVersion1 != 0,
     senderSortsAbove: blob[0] & 0x10 != 0,
     message: Uint8List.fromList(blob.sublist(1)),
   );
