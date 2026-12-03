@@ -3732,6 +3732,36 @@
   },
   "chats_markRead": "Mark read",
   "chats_nothingUnread": "No unread messages",
+  "chats_markShownReadBody": "{count, plural, =1{Mark the 1 chat shown as read?} other{Mark the {count} chats shown as read?}}",
+  "@chats_markShownReadBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chats_filterAll": "All",
+  "chats_filterUnread": "Unread",
+  "chats_filterChannels": "Channels",
+  "chats_filterPeople": "People",
+  "chats_filterRooms": "Rooms",
+  "chats_filterEmpty": "{kind, select, channels{No channels} people{No chats with people} rooms{No rooms} other{No chats}}",
+  "@chats_filterEmpty": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chats_filterEmptyUnread": "{kind, select, channels{No unread channels} people{No unread chats with people} rooms{No unread rooms} other{No unread chats}}",
+  "@chats_filterEmptyUnread": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chats_filterShowAll": "Show all",
   "chats_draft": "Draft",
   "chats_traxLabel": "TRAX",
   "chats_muted": "Muted",

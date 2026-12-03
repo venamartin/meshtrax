@@ -7788,6 +7788,57 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chats_nothingUnread => 'Немає непрочитаних повідомлень';
 
   @override
+  String chats_markShownReadBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mark the $count chats shown as read?',
+      one: 'Mark the 1 chat shown as read?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chats_filterAll => 'All';
+
+  @override
+  String get chats_filterUnread => 'Unread';
+
+  @override
+  String get chats_filterChannels => 'Channels';
+
+  @override
+  String get chats_filterPeople => 'People';
+
+  @override
+  String get chats_filterRooms => 'Rooms';
+
+  @override
+  String chats_filterEmpty(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'channels': 'No channels',
+      'people': 'No chats with people',
+      'rooms': 'No rooms',
+      'other': 'No chats',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chats_filterEmptyUnread(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'channels': 'No unread channels',
+      'people': 'No unread chats with people',
+      'rooms': 'No unread rooms',
+      'other': 'No unread chats',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get chats_filterShowAll => 'Show all';
+
+  @override
   String get chats_draft => 'Чернетка';
 
   @override

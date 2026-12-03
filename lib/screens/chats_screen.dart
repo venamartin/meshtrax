@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -127,6 +128,51 @@ IconData _chatIcon(_ChatListItem item) => switch (item) {
   _ => Icons.person,
 };
 
+/// What the Chats filters narrow to besides Unread (Martin, 2026-12-03).
+enum _ChatKind { channels, people, rooms }
+
+bool _isKind(_ChatListItem item, _ChatKind kind) => switch (kind) {
+  _ChatKind.channels => item.channel != null,
+  _ChatKind.people => item.contact != null && item.contact!.type != advTypeRoom,
+  _ChatKind.rooms => item.contact?.type == advTypeRoom,
+};
+
+const _filtersHeight = 52.0;
+
+/// A desktop shows the filters all the time: a mouse has no pull down.
+bool get _desktop => switch (defaultTargetPlatform) {
+  TargetPlatform.linux ||
+  TargetPlatform.windows ||
+  TargetPlatform.macOS => true,
+  _ => false,
+};
+
+/// Letting go of a pull down asks to mark read after this share of the list's
+/// height: a quarter on Android, a sixth (armed) on iOS.
+double get _markReadPull =>
+    defaultTargetPlatform == TargetPlatform.iOS ? 1 / 6 : 1 / 4;
+
+/// A pull down past the top of the list moves the list this much of the
+/// finger's way, so marking read takes a quarter more pull and comes well
+/// after the filters (Martin, 2026-12-03).
+const _topPullWeight = 0.8;
+
+class _HeavyTopPull extends ScrollPhysics {
+  const _HeavyTopPull({super.parent});
+
+  @override
+  _HeavyTopPull applyTo(ScrollPhysics? ancestor) =>
+      _HeavyTopPull(parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    final moved = super.applyPhysicsToUserOffset(position, offset);
+    return moved > 0 && position.pixels <= position.minScrollExtent
+        ? moved * _topPullWeight
+        : moved;
+  }
+}
+
 class ChatsScreen extends StatefulWidget {
   final bool hideBackButton;
 
@@ -137,7 +183,7 @@ class ChatsScreen extends StatefulWidget {
 }
 
 class _ChatsScreenState extends State<ChatsScreen>
-    with DisconnectNavigationMixin {
+    with DisconnectNavigationMixin, SingleTickerProviderStateMixin {
   StreamSubscription<void>? _tableFullSubscription;
   late final VoidCallback _connectorListener;
   bool _versionWarningShown = false;
@@ -146,6 +192,77 @@ class _ChatsScreenState extends State<ChatsScreen>
   late MeshCoreConnector _connector;
   late UiViewStateService _viewState;
   ModalRoute<Object?>? _tabRoute;
+
+  // The filters (Martin, 2026-12-03): on a phone a pull down brings them in
+  // on the way to marking read; they stay while one is chosen, and on All
+  // slide away after 30 s or a clear all. A desktop shows them.
+  bool _unreadOnly = false;
+  _ChatKind? _kind;
+  // Under Unread, a chat read since stays until the filter changes or Chats
+  // is left, so the list doesn't jump while it's worked down.
+  final _keptUnread = <String>{};
+  late final _filtersShown = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: _desktop ? 1 : 0,
+  );
+  late final _filtersSlide = CurvedAnimation(
+    parent: _filtersShown,
+    curve: Curves.easeOut,
+  );
+  Timer? _hideFilters;
+  // How far the pull down from the top of the list has come.
+  double? _pull;
+
+  bool get _filtering => _unreadOnly || _kind != null;
+
+  void _setFilter({required bool unreadOnly, required _ChatKind? kind}) {
+    setState(() {
+      _unreadOnly = unreadOnly;
+      _kind = kind;
+      _keptUnread.clear();
+    });
+    _showFilters();
+  }
+
+  void _showFilters() {
+    _filtersShown.forward();
+    _hideFilters?.cancel();
+    if (_filtering || _desktop) return;
+    _hideFilters = Timer(const Duration(seconds: 30), _filtersShown.reverse);
+  }
+
+  /// Follows a pull down the way the pull to mark read does, and brings the
+  /// filters in after a finger's travel of 80% of Flutter's own mark-read
+  /// pull, as it will be with them in. The heavier pull asks at 125%.
+  bool _onListScroll(ScrollNotification n) {
+    if (n.depth != 0 || _filtering || _desktop) return false;
+    final pull = _pull;
+    switch (n) {
+      case ScrollStartNotification(:final dragDetails, :final metrics):
+        _pull = dragDetails != null && metrics.extentBefore == 0 ? 0 : null;
+      case ScrollUpdateNotification(dragDetails: _?, :final scrollDelta?)
+          when pull != null:
+        _pull = pull - scrollDelta;
+      case OverscrollNotification(dragDetails: _?, :final overscroll)
+          when pull != null:
+        _pull = pull - overscroll;
+      case ScrollUpdateNotification() ||
+          OverscrollNotification() ||
+          ScrollEndNotification():
+        _pull = null;
+    }
+    final revealAt =
+        0.8 *
+        _topPullWeight *
+        _markReadPull *
+        (n.metrics.viewportDimension - _filtersHeight);
+    if (_pull case final p? when p >= revealAt) {
+      _pull = null;
+      _showFilters();
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -219,6 +336,9 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (_viewState.chatsTab == _tabRoute) _viewState.chatsTab = null;
     _connector.removeListener(_connectorListener);
     _tableFullSubscription?.cancel();
+    _hideFilters?.cancel();
+    _filtersSlide.dispose();
+    _filtersShown.dispose();
     super.dispose();
   }
 
@@ -254,9 +374,15 @@ class _ChatsScreenState extends State<ChatsScreen>
     );
   }
 
-  Future<void> _confirmMarkAllRead(MeshCoreConnector connector) async {
+  /// With a filter on, [shown] are the chats it shows, and only those are
+  /// marked read.
+  Future<void> _confirmMarkAllRead(
+    MeshCoreConnector connector, [
+    List<_ChatListItem>? shown,
+  ]) async {
     final l10n = context.l10n;
-    final count = connector.unreadChatCount;
+    final unread = shown?.where((i) => i.unreadCount > 0).toList();
+    final count = unread?.length ?? connector.unreadChatCount;
     if (count == 0) {
       showDismissibleSnackBar(context, content: Text(l10n.chats_nothingUnread));
       return;
@@ -265,7 +391,11 @@ class _ChatsScreenState extends State<ChatsScreen>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.chats_markAllRead),
-        content: Text(l10n.chats_markAllReadBody(count)),
+        content: Text(
+          unread == null
+              ? l10n.chats_markAllReadBody(count)
+              : l10n.chats_markShownReadBody(count),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -278,7 +408,20 @@ class _ChatsScreenState extends State<ChatsScreen>
         ],
       ),
     );
-    if (confirmed == true) connector.markAllRead();
+    if (confirmed != true) return;
+    if (unread == null) {
+      connector.markAllRead();
+      // On All a clear all takes the filters away too (Martin, 2026-12-03).
+      if (mounted && !_desktop) {
+        _hideFilters?.cancel();
+        _filtersShown.reverse();
+      }
+    } else {
+      connector.markChatsRead(
+        [for (final i in unread) ?i.contact],
+        [for (final i in unread) ?i.channel],
+      );
+    }
   }
 
   Future<void> _disconnect(BuildContext context) async {
@@ -1097,6 +1240,26 @@ class _ChatsScreenState extends State<ChatsScreen>
         );
         if (trip > 0) chatItems.insert(0, chatItems.removeAt(trip));
 
+        // The filters leave the trip channel at the top: it's the safety
+        // channel (Martin, 2026-12-03).
+        bool isTripItem(_ChatListItem i) =>
+            tripKey != null && i.channel?.idKey == tripKey;
+        if (_unreadOnly) {
+          _keptUnread.addAll([
+            for (final i in chatItems)
+              if (i.unreadCount > 0) i.id,
+          ]);
+        }
+        final shown = [
+          for (final i in chatItems)
+            if (isTripItem(i) ||
+                ((_kind == null || _isKind(i, _kind!)) &&
+                    (!_unreadOnly || _keptUnread.contains(i.id))))
+              i,
+        ];
+        final nothingShown = _filtering && shown.every(isTripItem);
+        final markShown = _filtering ? shown : null;
+
         Widget? syncBanner;
         final syncStatus = connector.currentSyncStatus;
         if (syncStatus != null) {
@@ -1216,7 +1379,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                           Flexible(child: Text(context.l10n.chats_markAllRead)),
                         ],
                       ),
-                      onTap: () => _confirmMarkAllRead(connector),
+                      onTap: () => _confirmMarkAllRead(connector, markShown),
                     ),
                     PopupMenuItem(
                       child: Row(
@@ -1289,6 +1452,28 @@ class _ChatsScreenState extends State<ChatsScreen>
               children: [
                 ?syncBanner,
                 const PathfinderMeshBanner(),
+                if (chatItems.isNotEmpty)
+                  // Hidden, the filters are out of reach of taps and screen
+                  // readers too.
+                  ListenableBuilder(
+                    listenable: _filtersShown,
+                    builder: (context, filters) => Visibility(
+                      visible: !_filtersShown.isDismissed,
+                      child: SizeTransition(
+                        sizeFactor: _filtersSlide,
+                        alignment: AlignmentDirectional.bottomStart,
+                        child: filters,
+                      ),
+                    ),
+                    child: SizedBox(
+                      height: _filtersHeight,
+                      child: _ChatFilters(
+                        unreadOnly: _unreadOnly,
+                        kind: _kind,
+                        onChanged: _setFilter,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: chatItems.isEmpty
                       ? Center(
@@ -1311,15 +1496,26 @@ class _ChatsScreenState extends State<ChatsScreen>
                             ],
                           ),
                         )
-                      // Pull down to mark every chat read.
+                      // A pull down shows the filters on the way to marking
+                      // the chats shown read.
                       : RefreshIndicator(
-                          onRefresh: () => _confirmMarkAllRead(connector),
-                          child: ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            itemExtent: 80.0,
-                            itemCount: chatItems.length,
+                          onRefresh: () =>
+                              _confirmMarkAllRead(connector, markShown),
+                          child: _ChatList(
+                            onScroll: _onListScroll,
+                            empty: nothingShown
+                                ? _FilterEmpty(
+                                    unreadOnly: _unreadOnly,
+                                    kind: _kind,
+                                    onShowAll: () => _setFilter(
+                                      unreadOnly: false,
+                                      kind: null,
+                                    ),
+                                  )
+                                : null,
+                            itemCount: shown.length,
                             itemBuilder: (context, index) {
-                              final item = chatItems[index];
+                              final item = shown[index];
                               final isTrip =
                                   tripKey != null &&
                                   item.channel?.idKey == tripKey;
@@ -1661,6 +1857,154 @@ void _showAdvertiseDialog(BuildContext context, MeshCoreConnector connector) {
       ],
     ),
   );
+}
+
+/// The chats a filter shows; [empty] follows the rows when it shows none.
+class _ChatList extends StatelessWidget {
+  final NotificationListenerCallback<ScrollNotification> onScroll;
+  final Widget? empty;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  const _ChatList({
+    required this.onScroll,
+    required this.empty,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: onScroll,
+      child: CustomScrollView(
+        physics: const _HeavyTopPull(parent: AlwaysScrollableScrollPhysics()),
+        slivers: [
+          SliverFixedExtentList(
+            itemExtent: 80.0,
+            delegate: SliverChildBuilderDelegate(
+              itemBuilder,
+              childCount: itemCount,
+            ),
+          ),
+          if (empty != null)
+            SliverFillRemaining(hasScrollBody: false, child: empty),
+        ],
+      ),
+    );
+  }
+}
+
+/// All or Unread, and at most one kind of chat: a kind tapped again is
+/// cleared (Martin, 2026-12-03).
+class _ChatFilters extends StatelessWidget {
+  final bool unreadOnly;
+  final _ChatKind? kind;
+  final void Function({required bool unreadOnly, required _ChatKind? kind})
+  onChanged;
+
+  const _ChatFilters({
+    required this.unreadOnly,
+    required this.kind,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: Center(
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          onSelected: (_) => onTap(),
+          showCheckmark: false,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          shape: const StadiumBorder(),
+          side: BorderSide.none,
+          backgroundColor: scheme.surfaceContainerHigh,
+          selectedColor: scheme.secondaryContainer,
+          labelStyle: TextStyle(
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+    Widget kindChip(_ChatKind k, String label) => chip(
+      label,
+      kind == k,
+      () => onChanged(unreadOnly: unreadOnly, kind: kind == k ? null : k),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          chip(
+            l10n.chats_filterAll,
+            !unreadOnly,
+            () => onChanged(unreadOnly: false, kind: kind),
+          ),
+          chip(
+            l10n.chats_filterUnread,
+            unreadOnly,
+            () => onChanged(unreadOnly: true, kind: kind),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 6),
+            child: VerticalDivider(width: 1, indent: 16, endIndent: 16),
+          ),
+          kindChip(_ChatKind.channels, l10n.chats_filterChannels),
+          kindChip(_ChatKind.people, l10n.chats_filterPeople),
+          kindChip(_ChatKind.rooms, l10n.chats_filterRooms),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterEmpty extends StatelessWidget {
+  final bool unreadOnly;
+  final _ChatKind? kind;
+  final VoidCallback onShowAll;
+
+  const _FilterEmpty({
+    required this.unreadOnly,
+    required this.kind,
+    required this.onShowAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final name = kind?.name ?? 'other';
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              unreadOnly
+                  ? l10n.chats_filterEmptyUnread(name)
+                  : l10n.chats_filterEmpty(name),
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: onShowAll,
+              child: Text(l10n.chats_filterShowAll),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The trip channel's row in TRAX mode: outlined in the TRAX orange.

@@ -1954,10 +1954,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       chatContacts.where((c) => getUnreadCountForContact(c) > 0).length +
       channels.where((ch) => getUnreadCountForChannel(ch) > 0).length;
 
-  /// Marks every chat with unread messages read. Channels by identity:
-  /// a slot index may point elsewhere mid-resync.
-  void markAllRead() {
-    for (final contact in chatContacts) {
+  /// Marks every chat with unread messages read.
+  void markAllRead() => markChatsRead(chatContacts, channels);
+
+  /// Marks the chats of [contacts] and [channels] with unread messages read.
+  /// Channels by identity: a slot index may point elsewhere mid-resync.
+  void markChatsRead(Iterable<Contact> contacts, Iterable<Channel> channels) {
+    for (final contact in contacts) {
       if (getUnreadCountForContact(contact) > 0) {
         markContactRead(contact.publicKeyHex);
       }
