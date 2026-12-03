@@ -1,0 +1,308 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/models/channel.dart';
+import 'package:meshtrax/models/channel_message.dart';
+import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/models/message.dart';
+import 'package:meshtrax/screens/chats_screen.dart';
+import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/chat_text_scale_service.dart';
+import 'package:meshtrax/services/message_retry_service.dart';
+import 'package:meshtrax/services/path_graph/path_graph_service.dart';
+import 'package:meshtrax/services/trax_service.dart';
+import 'package:meshtrax/services/ui_view_state_service.dart';
+import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/widgets/icon_help.dart';
+
+// Owner, 2026-12-03: Chats filters All | Unread and Channels, People, Rooms,
+// hidden until a small pull down, kept while one is chosen; the full pull
+// still marks read, only what's shown; the trip channel always stays.
+
+Channel _channel(int index, String name, int seed) => Channel(
+  index: index,
+  name: name,
+  psk: Uint8List.fromList(List.generate(16, (i) => seed + i)),
+);
+
+Contact _contact(String name, int type, int seed) => Contact(
+  publicKey: Uint8List.fromList(List.generate(32, (i) => seed + i)),
+  name: name,
+  type: type,
+  pathLength: -1,
+  path: Uint8List(0),
+  pathHashSize: 1,
+  lastSeen: _at,
+);
+
+final _at = DateTime(2026, 12, 3, 10);
+final _hiking = _channel(1, '#hiking', 0x40);
+final _camp = _channel(2, 'Camp crew', 0x70);
+final _trip = _channel(3, 'Desert trip', 0x90);
+final _ben = _contact('Ben', advTypeChat, 0x21);
+final _ridge = _contact('Ridge room', advTypeRoom, 0x61);
+
+const _titles = ['#hiking', 'Camp crew', 'Desert trip', 'Ben', 'Ridge room'];
+
+class _Radio extends MeshCoreConnector {
+  final unread = <Object, int>{_hiking: 2, _ben: 1};
+  final markedRead = <Object>[];
+
+  @override
+  bool get isConnected => true;
+
+  @override
+  List<Channel> get channels => [_hiking, _camp, _trip];
+
+  @override
+  List<Contact> get chatContacts => [_ben, _ridge];
+
+  @override
+  int getUnreadCountForChannel(Channel channel) => unread[channel] ?? 0;
+
+  @override
+  int getUnreadCountForContact(Contact contact) => unread[contact] ?? 0;
+
+  @override
+  int get unreadChatCount => unread.values.where((n) => n > 0).length;
+
+  @override
+  void markChatsRead(Iterable<Contact> contacts, Iterable<Channel> channels) {
+    markedRead.addAll([...contacts, ...channels]);
+    for (final chat in markedRead) {
+      unread.remove(chat);
+    }
+    notifyListeners();
+  }
+
+  @override
+  ChannelMessage? latestChannelMessage(Channel channel) => ChannelMessage(
+    senderKey: null,
+    senderName: 'Cy',
+    text: 'Road is clear',
+    timestamp: _at.subtract(Duration(minutes: channel.index)),
+    isOutgoing: false,
+    status: ChannelMessageStatus.sent,
+    channelIndex: channel.index,
+    messageId: channel.name,
+  );
+
+  @override
+  ChannelMessage? newestUnreadChannelMessage(Channel channel) => null;
+
+  @override
+  Message? latestContactMessage(Contact contact) => Message(
+    senderKey: contact.publicKey,
+    text: 'See you at camp',
+    timestamp: _at.subtract(Duration(minutes: 9 + contact.publicKey[0] % 5)),
+    isOutgoing: true,
+    status: MessageStatus.sent,
+    messageId: contact.name,
+  );
+
+  @override
+  int latestContactArrivalUs(Contact contact) =>
+      latestContactMessage(contact)!.timestamp.microsecondsSinceEpoch;
+
+  @override
+  int latestChannelSortUs(Channel channel) =>
+      latestChannelMessage(channel)!.timestamp.microsecondsSinceEpoch;
+}
+
+class _Trax extends TraxService {
+  _Trax(super.connector);
+
+  @override
+  bool get isOn => true;
+
+  @override
+  Channel? get tripChannel => _trip;
+}
+
+Future<_Radio> _pumpChats(WidgetTester tester, {bool traxOn = false}) async {
+  final radio = _Radio();
+  final trax = traxOn ? _Trax(radio) : null;
+  addTearDown(() {
+    trax?.dispose();
+    radio.dispose();
+  });
+  // Wide enough for every chip in the test font.
+  tester.view.physicalSize = const Size(800, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
+        if (trax != null)
+          ChangeNotifierProvider<TraxService>.value(value: trax),
+        ChangeNotifierProvider.value(value: AppSettingsService()),
+        ChangeNotifierProvider.value(value: UiViewStateService()),
+        ChangeNotifierProvider.value(value: ChatTextScaleService()),
+        ChangeNotifierProvider.value(value: PathGraphService()),
+        ChangeNotifierProvider.value(value: MessageRetryService()),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: const ChatsScreen(),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return radio;
+}
+
+/// The chats the list shows.
+Set<String> _shown(WidgetTester tester) => {
+  for (final title in _titles)
+    if (find.text(title).evaluate().isNotEmpty) title,
+};
+
+bool _filtersShow(WidgetTester tester) =>
+    find.text('Unread').hitTestable().evaluate().isNotEmpty;
+
+Future<void> _smallPull(WidgetTester tester) async {
+  await tester.drag(find.text('Camp crew'), const Offset(0, 70));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, String chip) async {
+  await tester.tap(find.widgetWithText(ChoiceChip, chip));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    AppDatabase.useInMemoryForTesting();
+  });
+
+  testWidgets('a small pull down shows the filters; All slides them away', (
+    tester,
+  ) async {
+    await _pumpChats(tester);
+    expect(_filtersShow(tester), isFalse);
+
+    await _smallPull(tester);
+    expect(_filtersShow(tester), isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await _tap(tester, 'Unread');
+    expect(_shown(tester), {'#hiking', 'Ben'});
+    await tester.drag(find.text('Ben'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(_filtersShow(tester), isTrue);
+
+    await _tap(tester, 'All');
+    expect(_shown(tester), _titles.toSet());
+    expect(_filtersShow(tester), isFalse);
+  });
+
+  testWidgets('one long pull from the start still marks every chat read', (
+    tester,
+  ) async {
+    final radio = await _pumpChats(tester);
+
+    await tester.drag(find.text('Camp crew'), const Offset(0, 450));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Mark 2 chats as read?'), findsOneWidget);
+    await tester.tap(find.text('Mark read'));
+    await tester.pumpAndSettle();
+
+    expect(radio.unread, isEmpty);
+  });
+
+  testWidgets('a kind narrows the list; tapped again it clears', (
+    tester,
+  ) async {
+    await _pumpChats(tester);
+    await _smallPull(tester);
+
+    await _tap(tester, 'Rooms');
+    expect(_shown(tester), {'Ridge room'});
+    await _tap(tester, 'People');
+    expect(_shown(tester), {'Ben'});
+    await _tap(tester, 'Channels');
+    expect(_shown(tester), {'#hiking', 'Camp crew', 'Desert trip'});
+    await _tap(tester, 'Unread');
+    expect(_shown(tester), {'#hiking'});
+
+    await _tap(tester, 'Channels');
+    expect(_shown(tester), {'#hiking', 'Ben'});
+    expect(_filtersShow(tester), isTrue);
+  });
+
+  testWidgets('under Unread a chat read stays until the filter changes', (
+    tester,
+  ) async {
+    final radio = await _pumpChats(tester);
+    await _smallPull(tester);
+    await _tap(tester, 'Unread');
+
+    radio.unread.remove(_hiking);
+    radio.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(_shown(tester), {'#hiking', 'Ben'});
+
+    await _tap(tester, 'Channels');
+    expect(_shown(tester), isEmpty);
+    expect(find.text('No unread channels'), findsOneWidget);
+
+    await tester.tap(find.text('Show all'));
+    await tester.pumpAndSettle();
+    expect(_shown(tester), _titles.toSet());
+    expect(_filtersShow(tester), isFalse);
+  });
+
+  testWidgets('the full pull under a filter marks only the chats shown read', (
+    tester,
+  ) async {
+    final radio = await _pumpChats(tester);
+    await _smallPull(tester);
+    await _tap(tester, 'People');
+
+    await tester.drag(find.text('Ben'), const Offset(0, 400));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Mark the 1 chat shown as read?'), findsOneWidget);
+    await tester.tap(find.text('Mark read'));
+    await tester.pumpAndSettle();
+
+    expect(radio.markedRead, [_ben]);
+    expect(radio.unread, {_hiking: 2});
+  });
+
+  testWidgets('in TRAX mode the trip channel stays whatever the filter', (
+    tester,
+  ) async {
+    await _pumpChats(tester, traxOn: true);
+    await _smallPull(tester);
+
+    await _tap(tester, 'Rooms');
+    expect(_shown(tester), {'Desert trip', 'Ridge room'});
+    await _tap(tester, 'Unread');
+    expect(_shown(tester), {'Desert trip'});
+    expect(find.text('No unread rooms'), findsOneWidget);
+  });
+
+  testWidgets('a desktop shows the filters without a pull', (tester) async {
+    await _pumpChats(tester);
+    expect(_filtersShow(tester), isTrue);
+
+    await _tap(tester, 'Unread');
+    await _tap(tester, 'All');
+    expect(_filtersShow(tester), isTrue);
+  }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
+}

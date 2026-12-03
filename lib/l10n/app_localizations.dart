@@ -12982,6 +12982,60 @@ abstract class AppLocalizations {
   /// **'No unread messages'**
   String get chats_nothingUnread;
 
+  /// No description provided for @chats_markShownReadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Mark the 1 chat shown as read?} other{Mark the {count} chats shown as read?}}'**
+  String chats_markShownReadBody(int count);
+
+  /// No description provided for @chats_filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chats_filterAll;
+
+  /// No description provided for @chats_filterUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get chats_filterUnread;
+
+  /// No description provided for @chats_filterChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get chats_filterChannels;
+
+  /// No description provided for @chats_filterPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get chats_filterPeople;
+
+  /// No description provided for @chats_filterRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get chats_filterRooms;
+
+  /// No description provided for @chats_filterEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, channels{No channels} people{No chats with people} rooms{No rooms} other{No chats}}'**
+  String chats_filterEmpty(String kind);
+
+  /// No description provided for @chats_filterEmptyUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, channels{No unread channels} people{No unread chats with people} rooms{No unread rooms} other{No unread chats}}'**
+  String chats_filterEmptyUnread(String kind);
+
+  /// No description provided for @chats_filterShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get chats_filterShowAll;
+
   /// No description provided for @chats_draft.
   ///
   /// In en, this message translates to:
