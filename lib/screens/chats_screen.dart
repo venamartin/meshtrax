@@ -146,6 +146,11 @@ bool get _desktop => switch (defaultTargetPlatform) {
   _ => false,
 };
 
+/// Letting go of a pull down asks to mark read after this share of the list's
+/// height: a quarter on Android, a sixth (armed) on iOS.
+double get _markReadPull =>
+    defaultTargetPlatform == TargetPlatform.iOS ? 1 / 6 : 1 / 4;
+
 class ChatsScreen extends StatefulWidget {
   final bool hideBackButton;
 
@@ -156,7 +161,7 @@ class ChatsScreen extends StatefulWidget {
 }
 
 class _ChatsScreenState extends State<ChatsScreen>
-    with DisconnectNavigationMixin {
+    with DisconnectNavigationMixin, SingleTickerProviderStateMixin {
   StreamSubscription<void>? _tableFullSubscription;
   late final VoidCallback _connectorListener;
   bool _versionWarningShown = false;
@@ -166,16 +171,26 @@ class _ChatsScreenState extends State<ChatsScreen>
   late UiViewStateService _viewState;
   ModalRoute<Object?>? _tabRoute;
 
-  // The filters (Martin, 2026-12-03): on a phone they wait above the list
-  // for a small pull down and stay while one is chosen; a desktop shows them.
+  // The filters (Martin, 2026-12-03): on a phone a pull down brings them in
+  // just before it would ask to mark read; they stay while one is chosen and
+  // slide away 30 s after All. A desktop shows them.
   bool _unreadOnly = false;
   _ChatKind? _kind;
   // Under Unread, a chat read since stays until the filter changes or Chats
   // is left, so the list doesn't jump while it's worked down.
   final _keptUnread = <String>{};
-  final _list = ScrollController(
-    initialScrollOffset: _desktop ? 0 : _filtersHeight,
+  late final _filtersShown = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: _desktop ? 1 : 0,
   );
+  late final _filtersSlide = CurvedAnimation(
+    parent: _filtersShown,
+    curve: Curves.easeOut,
+  );
+  Timer? _hideFilters;
+  // How far the pull down from the top of the list has come.
+  double? _pull;
 
   bool get _filtering => _unreadOnly || _kind != null;
 
@@ -185,20 +200,42 @@ class _ChatsScreenState extends State<ChatsScreen>
       _kind = kind;
       _keptUnread.clear();
     });
-    if (!_list.hasClients) return;
-    if (_filtering || _desktop) {
-      _list.jumpTo(0);
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_list.hasClients) {
-          _list.animateTo(
-            _filtersHeight,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-          );
-        }
-      });
+    _showFilters();
+  }
+
+  void _showFilters() {
+    _filtersShown.forward();
+    _hideFilters?.cancel();
+    if (_filtering || _desktop) return;
+    _hideFilters = Timer(const Duration(seconds: 30), _filtersShown.reverse);
+  }
+
+  /// Follows a pull down the way the pull to mark read does, and brings the
+  /// filters in at 80% of the pull that asks, as it will be with them in.
+  bool _onListScroll(ScrollNotification n) {
+    if (n.depth != 0 || _filtering || _desktop) return false;
+    final pull = _pull;
+    switch (n) {
+      case ScrollStartNotification(:final dragDetails, :final metrics):
+        _pull = dragDetails != null && metrics.extentBefore == 0 ? 0 : null;
+      case ScrollUpdateNotification(dragDetails: _?, :final scrollDelta?)
+          when pull != null:
+        _pull = pull - scrollDelta;
+      case OverscrollNotification(dragDetails: _?, :final overscroll)
+          when pull != null:
+        _pull = pull - overscroll;
+      case ScrollUpdateNotification() ||
+          OverscrollNotification() ||
+          ScrollEndNotification():
+        _pull = null;
     }
+    final revealAt =
+        0.8 * _markReadPull * (n.metrics.viewportDimension - _filtersHeight);
+    if (_pull case final p? when p >= revealAt) {
+      _pull = null;
+      _showFilters();
+    }
+    return false;
   }
 
   @override
@@ -273,7 +310,9 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (_viewState.chatsTab == _tabRoute) _viewState.chatsTab = null;
     _connector.removeListener(_connectorListener);
     _tableFullSubscription?.cancel();
-    _list.dispose();
+    _hideFilters?.cancel();
+    _filtersSlide.dispose();
+    _filtersShown.dispose();
     super.dispose();
   }
 
@@ -1382,6 +1421,28 @@ class _ChatsScreenState extends State<ChatsScreen>
               children: [
                 ?syncBanner,
                 const PathfinderMeshBanner(),
+                if (chatItems.isNotEmpty)
+                  // Hidden, the filters are out of reach of taps and screen
+                  // readers too.
+                  ListenableBuilder(
+                    listenable: _filtersShown,
+                    builder: (context, filters) => Visibility(
+                      visible: !_filtersShown.isDismissed,
+                      child: SizeTransition(
+                        sizeFactor: _filtersSlide,
+                        alignment: AlignmentDirectional.bottomStart,
+                        child: filters,
+                      ),
+                    ),
+                    child: SizedBox(
+                      height: _filtersHeight,
+                      child: _ChatFilters(
+                        unreadOnly: _unreadOnly,
+                        kind: _kind,
+                        onChanged: _setFilter,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: chatItems.isEmpty
                       ? Center(
@@ -1404,20 +1465,13 @@ class _ChatsScreenState extends State<ChatsScreen>
                             ],
                           ),
                         )
-                      // A small pull down shows the filters; a full one marks
+                      // A pull down shows the filters on the way to marking
                       // the chats shown read.
                       : RefreshIndicator(
                           onRefresh: () =>
                               _confirmMarkAllRead(connector, markShown),
-                          triggerMode: RefreshIndicatorTriggerMode.anywhere,
                           child: _ChatList(
-                            controller: _list,
-                            pinned: _filtering || _desktop,
-                            filters: _ChatFilters(
-                              unreadOnly: _unreadOnly,
-                              kind: _kind,
-                              onChanged: _setFilter,
-                            ),
+                            onScroll: _onListScroll,
                             empty: nothingShown
                                 ? _FilterEmpty(
                                     unreadOnly: _unreadOnly,
@@ -1765,23 +1819,15 @@ void _showAdvertiseDialog(BuildContext context, MeshCoreConnector connector) {
   );
 }
 
-/// The trip channel's row in TRAX mode: outlined in the TRAX orange.
-/// The chats under their filters, which scroll away with the list unless
-/// [pinned]. [empty] follows the rows when a filter shows none.
+/// The chats a filter shows; [empty] follows the rows when it shows none.
 class _ChatList extends StatelessWidget {
-  static const _rowHeight = 80.0;
-
-  final ScrollController controller;
-  final bool pinned;
-  final Widget filters;
+  final NotificationListenerCallback<ScrollNotification> onScroll;
   final Widget? empty;
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
   const _ChatList({
-    required this.controller,
-    required this.pinned,
-    required this.filters,
+    required this.onScroll,
     required this.empty,
     required this.itemCount,
     required this.itemBuilder,
@@ -1789,57 +1835,24 @@ class _ChatList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) => CustomScrollView(
-        controller: controller,
+    return NotificationListener<ScrollNotification>(
+      onNotification: onScroll,
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPersistentHeader(
-            pinned: pinned,
-            delegate: _FiltersHeader(filters),
-          ),
           SliverFixedExtentList(
-            itemExtent: _rowHeight,
+            itemExtent: 80.0,
             delegate: SliverChildBuilderDelegate(
               itemBuilder,
               childCount: itemCount,
             ),
           ),
           if (empty != null)
-            SliverFillRemaining(hasScrollBody: false, child: empty)
-          // A short list still scrolls far enough to hide the filters.
-          else if (!pinned)
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: (box.maxHeight - itemCount * _rowHeight).clamp(
-                  0.0,
-                  double.infinity,
-                ),
-              ),
-            ),
+            SliverFillRemaining(hasScrollBody: false, child: empty),
         ],
       ),
     );
   }
-}
-
-class _FiltersHeader extends SliverPersistentHeaderDelegate {
-  final Widget child;
-
-  _FiltersHeader(this.child);
-
-  @override
-  double get minExtent => _filtersHeight;
-
-  @override
-  double get maxExtent => _filtersHeight;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      ColoredBox(color: Theme.of(context).colorScheme.surface, child: child);
-
-  @override
-  bool shouldRebuild(_FiltersHeader oldDelegate) => child != oldDelegate.child;
 }
 
 /// All or Unread, and at most one kind of chat: a kind tapped again is
@@ -1954,6 +1967,7 @@ class _FilterEmpty extends StatelessWidget {
   }
 }
 
+/// The trip channel's row in TRAX mode: outlined in the TRAX orange.
 const _tripOutline = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(12)),
   side: BorderSide(color: Color(Trax.orange), width: 1.5),

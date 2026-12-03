@@ -23,8 +23,9 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-03: Chats filters All | Unread and Channels, People, Rooms,
-// hidden until a small pull down, kept while one is chosen; the full pull
-// still marks read, only what's shown; the trip channel always stays.
+// brought in by a pull down just before it would mark read, kept while one is
+// chosen, gone 30 s after All; the full pull still marks read, only what's
+// shown; the trip channel always stays.
 
 Channel _channel(int index, String name, int seed) => Channel(
   index: index,
@@ -170,8 +171,16 @@ Set<String> _shown(WidgetTester tester) => {
 bool _filtersShow(WidgetTester tester) =>
     find.text('Unread').hitTestable().evaluate().isNotEmpty;
 
-Future<void> _smallPull(WidgetTester tester) async {
-  await tester.drag(find.text('Camp crew'), const Offset(0, 70));
+/// A pull down from the top of the list, as a [share] of the pull that asks
+/// to mark read: a quarter of the list's height once the filters are in.
+/// A test drag's first 20 dp only start it.
+Future<void> _pull(WidgetTester tester, double share) async {
+  final list = tester.getSize(find.byType(RefreshIndicator)).height;
+  final asks = (list - 52) / 4;
+  await tester.drag(
+    find.text('Camp crew'),
+    Offset(0, share * asks + kDragSlopDefault),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -188,13 +197,15 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
-  testWidgets('a small pull down shows the filters; All slides them away', (
-    tester,
-  ) async {
+  testWidgets('a pull down shows the filters just before it would mark read; '
+      'they go 30 s after All', (tester) async {
     await _pumpChats(tester);
     expect(_filtersShow(tester), isFalse);
 
-    await _smallPull(tester);
+    await _pull(tester, 0.6);
+    expect(_filtersShow(tester), isFalse);
+
+    await _pull(tester, 0.9);
     expect(_filtersShow(tester), isTrue);
     expect(find.byType(AlertDialog), findsNothing);
 
@@ -202,11 +213,35 @@ void main() {
     expect(_shown(tester), {'#hiking', 'Ben'});
     await tester.drag(find.text('Ben'), const Offset(0, -300));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
     expect(_filtersShow(tester), isTrue);
 
     await _tap(tester, 'All');
     expect(_shown(tester), _titles.toSet());
+    await tester.pump(const Duration(seconds: 29));
+    await tester.pumpAndSettle();
+    expect(_filtersShow(tester), isTrue);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
     expect(_filtersShow(tester), isFalse);
+  });
+
+  testWidgets('left on All after the pull, the filters go after 30 s, '
+      'and hidden no screen reader finds them', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpChats(tester);
+    expect(find.bySemanticsLabel('Unread'), findsNothing);
+
+    await _pull(tester, 0.9);
+    expect(_filtersShow(tester), isTrue);
+    expect(find.bySemanticsLabel('Unread'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(_filtersShow(tester), isFalse);
+    expect(find.bySemanticsLabel('Unread'), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('one long pull from the start still marks every chat read', (
@@ -228,7 +263,7 @@ void main() {
     tester,
   ) async {
     await _pumpChats(tester);
-    await _smallPull(tester);
+    await _pull(tester, 0.9);
 
     await _tap(tester, 'Rooms');
     expect(_shown(tester), {'Ridge room'});
@@ -248,7 +283,7 @@ void main() {
     tester,
   ) async {
     final radio = await _pumpChats(tester);
-    await _smallPull(tester);
+    await _pull(tester, 0.9);
     await _tap(tester, 'Unread');
 
     radio.unread.remove(_hiking);
@@ -263,6 +298,9 @@ void main() {
     await tester.tap(find.text('Show all'));
     await tester.pumpAndSettle();
     expect(_shown(tester), _titles.toSet());
+    expect(_filtersShow(tester), isTrue);
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
     expect(_filtersShow(tester), isFalse);
   });
 
@@ -270,7 +308,7 @@ void main() {
     tester,
   ) async {
     final radio = await _pumpChats(tester);
-    await _smallPull(tester);
+    await _pull(tester, 0.9);
     await _tap(tester, 'People');
 
     await tester.drag(find.text('Ben'), const Offset(0, 400));
@@ -288,7 +326,7 @@ void main() {
     tester,
   ) async {
     await _pumpChats(tester, traxOn: true);
-    await _smallPull(tester);
+    await _pull(tester, 0.9);
 
     await _tap(tester, 'Rooms');
     expect(_shown(tester), {'Desert trip', 'Ridge room'});
@@ -297,12 +335,42 @@ void main() {
     expect(find.text('No unread rooms'), findsOneWidget);
   });
 
+  testWidgets('on iOS the filters come in before letting go would ask', (
+    tester,
+  ) async {
+    await _pumpChats(tester);
+
+    // Little by little: past the top an iOS pull has friction.
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Camp crew')),
+    );
+    await gesture.moveBy(const Offset(0, kDragSlopDefault));
+    // Hidden, the filters aren't built at all.
+    bool comingIn() => find.text('Unread').evaluate().isNotEmpty;
+    for (var i = 0; i < 200 && !comingIn(); i++) {
+      await gesture.moveBy(const Offset(0, 4));
+      await tester.pump();
+    }
+    expect(comingIn(), isTrue);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_filtersShow(tester), isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.drag(find.text('Camp crew'), const Offset(0, 600));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Mark 2 chats as read?'), findsOneWidget);
+  }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
+
   testWidgets('a desktop shows the filters without a pull', (tester) async {
     await _pumpChats(tester);
     expect(_filtersShow(tester), isTrue);
 
     await _tap(tester, 'Unread');
     await _tap(tester, 'All');
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
     expect(_filtersShow(tester), isTrue);
   }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 }
