@@ -253,19 +253,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get photo_getPhotosWifi => 'Pobieranie czeka na Wi‑Fi.';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Zdjęcie $id od $name: na razie $got z $total pakietów';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 Zdjęcie $id od $name: $got z $total pakietów, utracono $lost';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

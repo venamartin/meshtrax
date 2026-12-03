@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Zapnúť fotky?",
   "photo_getPhotosBody": "MeshTrax stiahne model pre fotky, {size}, aby mohol zobrazovať fotky, ktoré dostanete. Nechajte MeshTrax otvorený, kým sa sťahovanie nedokončí; priebeh je vidno aj v Nastaveniach aplikácie, v časti Správy, Fotky.",
   "photo_getPhotosWifi": "Sťahovanie čaká na Wi‑Fi.",
-  "photo_receiving": "📷 Fotka {id} od {name}: zatiaľ {got} z {total} paketov",
-  "photo_receivingLost": "📷 Fotka {id} od {name}: {got} z {total} paketov, stratené: {lost}",
   "photo_askForRest": "Vyžiadať zvyšok",
   "photo_askedFor": "{count, plural, =1{Vyžiadaný 1 paket} few{Vyžiadané {count} pakety} many{Vyžiadaného {count} paketu} other{Vyžiadaných {count} paketov}}",
   "photo_asking": "Žiada sa…",

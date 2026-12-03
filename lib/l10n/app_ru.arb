@@ -2788,8 +2788,6 @@
   "photo_getPhotosTitle": "Включить фото?",
   "photo_getPhotosBody": "MeshTrax скачает модель для фото ({size}), чтобы показывать полученные фото. Не закрывайте MeshTrax до конца загрузки; она также видна в разделе «Настройки приложения» → «Обмен сообщениями» → «Фото».",
   "photo_getPhotosWifi": "Загрузка ждёт Wi‑Fi.",
-  "photo_receiving": "📷 Фото {id} от {name}: пока {got} из {total} пакетов",
-  "photo_receivingLost": "📷 Фото {id} от {name}: {got} из {total} пакетов, потеряно {lost}",
   "photo_askForRest": "Запросить остальное",
   "photo_askedFor": "{count, plural, one{Запрошен {count} пакет} few{Запрошено {count} пакета} many{Запрошено {count} пакетов} other{Запрошено {count} пакета}}",
   "photo_asking": "Запрос…",

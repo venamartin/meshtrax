@@ -3451,8 +3451,6 @@
   "photo_getPhotosTitle": "Bekapcsolja a fotókat?",
   "photo_getPhotosBody": "A MeshTrax letölti a fotómodellt ({size}), hogy megjeleníthesse a kapott fotókat. Tartsa nyitva a MeshTraxot, amíg be nem fejeződik; az Alkalmazási beállítások, Üzenetek küldése, Fotók részben is látszik.",
   "photo_getPhotosWifi": "A letöltés Wi‑Fi-re vár.",
-  "photo_receiving": "📷 Fotó {id} ({name}): eddig {got}/{total} csomag",
-  "photo_receivingLost": "📷 Fotó {id} ({name}): {got}/{total} csomag, {lost} elveszett",
   "photo_askForRest": "A többi kérése",
   "photo_askedFor": "{count, plural, =1{1 csomag kérve} other{{count} csomag kérve}}",
   "photo_asking": "Kérés…",

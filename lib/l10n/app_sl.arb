@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Želite vklopiti fotografije?",
   "photo_getPhotosBody": "MeshTrax prenese model za fotografije, {size}, da lahko prikaže fotografije, ki jih prejmete. Pustite MeshTrax odprt, dokler se prenos ne konča; viden je tudi v Nastavitvah aplikacije, v razdelku Komuniciranje, Fotografije.",
   "photo_getPhotosWifi": "Prenos čaka na Wi‑Fi.",
-  "photo_receiving": "📷 Fotografija {id} od {name}: zaenkrat {got} od {total} paketov",
-  "photo_receivingLost": "📷 Fotografija {id} od {name}: {got} od {total} paketov, izgubljeno: {lost}",
   "photo_askForRest": "Zahtevaj preostanek",
   "photo_askedFor": "{count, plural, one{Zahtevan {count} paket} two{Zahtevana {count} paketa} few{Zahtevani {count} paketi} other{Zahtevanih {count} paketov}}",
   "photo_asking": "Zahtevanje…",

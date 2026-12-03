@@ -231,19 +231,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get photo_getPhotosWifi => '将等待 Wi‑Fi 连接。';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 来自 $name 的照片 $id：已收到 $got/$total 个数据包';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 来自 $name 的照片 $id：$got/$total 个数据包，丢失 $lost 个';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

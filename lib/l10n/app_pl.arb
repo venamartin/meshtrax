@@ -3451,8 +3451,6 @@
   "photo_getPhotosTitle": "Włączyć zdjęcia?",
   "photo_getPhotosBody": "MeshTrax pobierze model do zdjęć, {size}, aby móc pokazywać odebrane zdjęcia. Nie zamykaj MeshTrax, dopóki pobieranie się nie zakończy; postęp widać też w Ustawieniach aplikacji, w sekcji Wiadomości, Zdjęcia.",
   "photo_getPhotosWifi": "Pobieranie czeka na Wi‑Fi.",
-  "photo_receiving": "📷 Zdjęcie {id} od {name}: na razie {got} z {total} pakietów",
-  "photo_receivingLost": "📷 Zdjęcie {id} od {name}: {got} z {total} pakietów, utracono {lost}",
   "photo_askForRest": "Poproś o resztę",
   "photo_askedFor": "{count, plural, =1{Poproszono o 1 pakiet} few{Poproszono o {count} pakiety} many{Poproszono o {count} pakietów} other{Poproszono o {count} pakietu}}",
   "photo_asking": "Wysyłanie prośby…",

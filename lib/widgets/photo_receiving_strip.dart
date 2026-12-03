@@ -24,11 +24,15 @@ class PhotoReceivingStrip extends StatelessWidget {
             if (r.key.channelIndex == channel.index) r,
         ];
         if (here.isEmpty) return const SizedBox.shrink();
-        return Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [for (final r in here) _line(context, r)],
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [for (final r in here) _line(context, r)],
+            ),
           ),
         );
       },
@@ -38,36 +42,72 @@ class PhotoReceivingStrip extends StatelessWidget {
   Widget _line(BuildContext context, PhotoReceiving r) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final id = PhotoMesh.idText(r.key.imgId);
+    final colors = theme.colorScheme;
+    final grey = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 8, 2),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       child: Row(
         children: [
+          SizedBox.square(
+            dimension: 36,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: r.total == 0 ? null : r.received / r.total,
+                  strokeWidth: 3,
+                  backgroundColor: colors.surfaceContainerHighest,
+                ),
+                Icon(
+                  Icons.photo_camera_outlined,
+                  size: 18,
+                  color: colors.primary,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                r.lost > 0
-                    ? l10n.photo_receivingLost(
-                        id,
-                        r.senderName,
-                        r.received,
-                        r.total,
-                        r.lost,
-                      )
-                    : l10n.photo_receiving(
-                        id,
-                        r.senderName,
-                        r.received,
-                        r.total,
-                      ),
-                style: theme.textTheme.bodySmall,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  r.senderName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    text: l10n.photo_receivingFacts(
+                      PhotoMesh.idText(r.key.imgId),
+                      r.received,
+                      r.total,
+                    ),
+                    children: [
+                      if (r.lost > 0)
+                        TextSpan(
+                          text: ' · ${l10n.photo_receivingLost(r.lost)}',
+                          style: TextStyle(color: colors.error),
+                        ),
+                    ],
+                  ),
+                  style: grey,
+                ),
+              ],
             ),
           ),
           if (r.canAsk)
-            TextButton(
+            FilledButton.tonal(
               onPressed: () => _ask(context, r),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+              ),
               child: Text(l10n.photo_askForRest),
             )
           else if (r.asking || r.othersAsked || r.asked > 0)
@@ -79,7 +119,7 @@ class PhotoReceivingStrip extends StatelessWidget {
                     : r.othersAsked
                     ? l10n.photo_othersAsked
                     : l10n.photo_askedFor(r.asked),
-                style: theme.textTheme.labelSmall,
+                style: grey,
               ),
             ),
         ],

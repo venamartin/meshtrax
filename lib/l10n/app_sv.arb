@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Slå på foton?",
   "photo_getPhotosBody": "MeshTrax laddar ner fotomodellen, {size}, så att den kan visa fotona du tar emot. Håll MeshTrax öppet tills det är klart; nedladdningen visas också i Appinställningar, Meddelanden, Foton.",
   "photo_getPhotosWifi": "Nedladdningen väntar på wifi.",
-  "photo_receiving": "📷 Foto {id} från {name}: hittills {got} av {total} paket",
-  "photo_receivingLost": "📷 Foto {id} från {name}: {got} av {total} paket, {lost} borta",
   "photo_askForRest": "Be om resten",
   "photo_askedFor": "{count, plural, =1{Bad om 1 paket} other{Bad om {count} paket}}",
   "photo_asking": "Frågar…",

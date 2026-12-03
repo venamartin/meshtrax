@@ -53,9 +53,10 @@ void main() {
         ),
       ),
     );
+    expect(find.text('Bob'), findsOneWidget);
     // A no-break space keeps "2 lost" on one line.
     expect(
-      find.text('📷 Photo #3a from Bob: 2 of 4 packets, 2\u00A0lost'),
+      find.text('#3a · 2 of 4 packets · 2\u00A0lost'),
       findsOneWidget,
     );
   }
