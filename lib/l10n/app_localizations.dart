@@ -3215,6 +3215,78 @@ abstract class AppLocalizations {
   /// **'Give each channel sender their own name color. Off uses the theme color for everyone.'**
   String get appSettings_senderNameColorsSubtitle;
 
+  /// No description provided for @appSettings_mutedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread count on muted chats'**
+  String get appSettings_mutedCount;
+
+  /// No description provided for @colorName_red.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get colorName_red;
+
+  /// No description provided for @colorName_grey.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get colorName_grey;
+
+  /// No description provided for @colorName_blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colorName_blue;
+
+  /// No description provided for @colorName_teal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get colorName_teal;
+
+  /// No description provided for @colorName_green.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get colorName_green;
+
+  /// No description provided for @colorName_amber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get colorName_amber;
+
+  /// No description provided for @colorName_orange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colorName_orange;
+
+  /// No description provided for @colorName_pink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colorName_pink;
+
+  /// No description provided for @colorName_purple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get colorName_purple;
+
+  /// No description provided for @colorName_indigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get colorName_indigo;
+
+  /// No description provided for @colorName_brown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get colorName_brown;
+
   /// No description provided for @appSettings_showTextFormatting.
   ///
   /// In en, this message translates to:
@@ -12891,6 +12963,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Muted'**
   String get chats_muted;
+
+  /// No description provided for @chats_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get chats_pin;
+
+  /// No description provided for @chats_unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get chats_unpin;
+
+  /// No description provided for @chats_pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chats_pinned;
+
+  /// Snack bar when a user tries to pin a chat while the most allowed are pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}'**
+  String chats_pinLimit(int count);
 
   /// No description provided for @contact_teleBlockedTitle.
   ///

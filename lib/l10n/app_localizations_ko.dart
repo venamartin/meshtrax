@@ -1789,6 +1789,42 @@ class AppLocalizationsKo extends AppLocalizations {
       '채널에서 보낸 사람마다 이름 색을 다르게 표시합니다. 끄면 모두 테마 색상을 사용합니다.';
 
   @override
+  String get appSettings_mutedCount => 'Unread count on muted chats';
+
+  @override
+  String get colorName_red => 'Red';
+
+  @override
+  String get colorName_grey => 'Grey';
+
+  @override
+  String get colorName_blue => 'Blue';
+
+  @override
+  String get colorName_teal => 'Teal';
+
+  @override
+  String get colorName_green => 'Green';
+
+  @override
+  String get colorName_amber => 'Amber';
+
+  @override
+  String get colorName_orange => 'Orange';
+
+  @override
+  String get colorName_pink => 'Pink';
+
+  @override
+  String get colorName_purple => 'Purple';
+
+  @override
+  String get colorName_indigo => 'Indigo';
+
+  @override
+  String get colorName_brown => 'Brown';
+
+  @override
   String get appSettings_showTextFormatting => '텍스트 서식 표시';
 
   @override
@@ -7353,6 +7389,26 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chats_muted => '음소거됨';
+
+  @override
+  String get chats_pin => 'Pin';
+
+  @override
+  String get chats_unpin => 'Unpin';
+
+  @override
+  String get chats_pinned => 'Pinned';
+
+  @override
+  String chats_pinLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can pin up to $count chats',
+      one: 'You can pin 1 chat',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get contact_teleBlockedTitle => '무전기 설정에서 차단됨';

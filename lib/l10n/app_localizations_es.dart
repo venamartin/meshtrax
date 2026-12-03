@@ -1861,6 +1861,42 @@ class AppLocalizationsEs extends AppLocalizations {
       'Da a cada remitente del canal su propio color de nombre. Desactivado, todos usan el color del tema.';
 
   @override
+  String get appSettings_mutedCount => 'Unread count on muted chats';
+
+  @override
+  String get colorName_red => 'Red';
+
+  @override
+  String get colorName_grey => 'Grey';
+
+  @override
+  String get colorName_blue => 'Blue';
+
+  @override
+  String get colorName_teal => 'Teal';
+
+  @override
+  String get colorName_green => 'Green';
+
+  @override
+  String get colorName_amber => 'Amber';
+
+  @override
+  String get colorName_orange => 'Orange';
+
+  @override
+  String get colorName_pink => 'Pink';
+
+  @override
+  String get colorName_purple => 'Purple';
+
+  @override
+  String get colorName_indigo => 'Indigo';
+
+  @override
+  String get colorName_brown => 'Brown';
+
+  @override
   String get appSettings_showTextFormatting => 'Mostrar formato de texto';
 
   @override
@@ -7680,6 +7716,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get chats_muted => 'Silenciado';
+
+  @override
+  String get chats_pin => 'Pin';
+
+  @override
+  String get chats_unpin => 'Unpin';
+
+  @override
+  String get chats_pinned => 'Pinned';
+
+  @override
+  String chats_pinLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can pin up to $count chats',
+      one: 'You can pin 1 chat',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get contact_teleBlockedTitle => 'Bloqueado por tu radio';

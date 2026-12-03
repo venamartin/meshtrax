@@ -831,6 +831,18 @@
   "appSettings_enableMessageTracingSubtitle": "Show detailed routing and timing metadata for messages",
   "appSettings_senderNameColors": "Colorful sender names",
   "appSettings_senderNameColorsSubtitle": "Give each channel sender their own name color. Off uses the theme color for everyone.",
+  "appSettings_mutedCount": "Unread count on muted chats",
+  "colorName_red": "Red",
+  "colorName_grey": "Grey",
+  "colorName_blue": "Blue",
+  "colorName_teal": "Teal",
+  "colorName_green": "Green",
+  "colorName_amber": "Amber",
+  "colorName_orange": "Orange",
+  "colorName_pink": "Pink",
+  "colorName_purple": "Purple",
+  "colorName_indigo": "Indigo",
+  "colorName_brown": "Brown",
   "appSettings_showTextFormatting": "Show text formatting",
   "appSettings_showTextFormattingSubtitle": "Markdown in messages: **bold**, *italic*, ||spoilers||, headers, lists and links. Other MeshCore apps show the raw characters.",
   "appSettings_notifications": "Notifications",
@@ -3709,6 +3721,18 @@
   "chats_draft": "Draft",
   "chats_traxLabel": "TRAX",
   "chats_muted": "Muted",
+  "chats_pin": "Pin",
+  "chats_unpin": "Unpin",
+  "chats_pinned": "Pinned",
+  "chats_pinLimit": "{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}",
+  "@chats_pinLimit": {
+    "description": "Snack bar when a user tries to pin a chat while the most allowed are pinned.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@chats_traxLabel": {
     "description": "After the trip channel's name in Chats while TRAX mode is on: the active TRAX channel."
   },

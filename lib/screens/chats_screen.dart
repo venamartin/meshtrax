@@ -43,6 +43,7 @@ import '../widgets/quick_switch_bar.dart';
 import '../widgets/region_label.dart';
 import '../widgets/shares_position_icon.dart';
 import '../widgets/routing_dialog.dart';
+import '../widgets/thing_sheet.dart';
 import '../widgets/unread_badge.dart';
 
 
@@ -61,6 +62,9 @@ class _ChatListItem {
   final String id;
   final String title;
   final String subtitle;
+
+  /// Who wrote [subtitle], shown before it; null in a person's own chat.
+  final String? sender;
 
   /// The last message's claimed send time — DISPLAY only.
   final DateTime timestamp;
@@ -81,6 +85,7 @@ class _ChatListItem {
     required this.id,
     required this.title,
     required this.subtitle,
+    this.sender,
     required this.timestamp,
     required this.sortKeyUs,
     required this.unreadCount,
@@ -88,7 +93,27 @@ class _ChatListItem {
     this.channel,
     this.draft = '',
   });
+
+  /// How [AppSettings.pinnedChats] names this chat.
+  String get pinKey => channel != null
+      ? 'channel:${channel!.idKey}'
+      : 'contact:${contact!.publicKeyHex}';
 }
+
+/// Up to three pins, as in the most used messaging apps (Martin, 2026-12-02).
+const _maxPins = 3;
+
+IconData _chatIcon(_ChatListItem item) => switch (item) {
+  _ChatListItem(channel: final c?) =>
+    c.isPublicChannel
+        ? Icons.public
+        : c.name.startsWith('#')
+        ? Icons.tag
+        : Icons.lock,
+  _ChatListItem(contact: final c?) when c.type == advTypeRoom =>
+    Icons.meeting_room,
+  _ => Icons.person,
+};
 
 class ChatsScreen extends StatefulWidget {
   final bool hideBackButton;
@@ -292,6 +317,9 @@ class _ChatsScreenState extends State<ChatsScreen>
         : name;
   }
 
+  /// The most of a preview line a sender's name takes.
+  static const _senderShare = 0.4;
+
   Widget _buildSubtitleText(BuildContext context, _ChatListItem item) {
     if (item.draft.isNotEmpty) {
       return Text.rich(
@@ -318,30 +346,42 @@ class _ChatsScreenState extends State<ChatsScreen>
       );
     }
     final subtitle = item.subtitle;
-    final colonIndex = subtitle.indexOf(': ');
+    // The sender comes apart from the text: a message's own "Note: ..."
+    // isn't taken for a name (Martin, 2026-12-03).
+    if (item.sender case final sender?) {
+      final senderStyle = TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
+      );
 
-    if (colonIndex > 0) {
-      final senderPart = subtitle.substring(0, colonIndex + 2); // includes ': '
-      final messagePart = subtitle.substring(colonIndex + 2);
-
-      // Text.rich, not RichText: it takes the theme's font and its emoji
-      // fallback.
-      return Text.rich(
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        TextSpan(
+      // A long name keeps to its share of the line, so some of the message
+      // always shows after it (Martin, 2026-12-03).
+      return LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            TextSpan(
-              text: senderPart,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * _senderShare,
+              ),
+              child: Text(
+                sender,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textWidthBasis: TextWidthBasis.longestLine,
+                style: senderStyle,
               ),
             ),
-            TextSpan(
-              text: messagePart,
-              style: TextStyle(
-                color: Theme.of(context).textTheme.bodyMedium?.color,
+            Text(': ', style: senderStyle),
+            Expanded(
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),
               ),
             ),
           ],
@@ -352,11 +392,72 @@ class _ChatsScreenState extends State<ChatsScreen>
     return Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis);
   }
 
+  /// Who the long-press menu is for, as the row draws it.
+  Widget _sheetHeader(BuildContext context, _ChatListItem item, bool isTrip) {
+    final l10n = context.l10n;
+    final channel = item.channel;
+    final isRoom = item.contact?.type == advTypeRoom;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SheetHeader(
+        color: isTrip
+            ? const Color(Trax.orange)
+            : channel != null
+            ? Colors.blue
+            : isRoom
+            ? Colors.purple
+            : Colors.green,
+        icon: _chatIcon(item),
+        name: item.title,
+        facts: [
+          if (channel == null)
+            isRoom ? l10n.map_room : l10n.add_typePerson
+          else if (channel.isPublicChannel)
+            l10n.channels_publicChannel
+          else if (channel.name.startsWith('#'))
+            l10n.channels_hashtagChannel
+          else
+            l10n.channels_privateChannel,
+        ],
+      ),
+    );
+  }
+
+  Widget _pinTile(
+    BuildContext context,
+    BuildContext sheetContext,
+    _ChatListItem item,
+    List<String> pins,
+  ) {
+    final l10n = context.l10n;
+    final settings = context.read<AppSettingsService>();
+    final pinned = pins.contains(item.pinKey);
+    return ListTile(
+      leading: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
+      title: Text(pinned ? l10n.chats_unpin : l10n.chats_pin),
+      onTap: () async {
+        Navigator.pop(sheetContext);
+        if (pinned) {
+          await settings.unpinChat(item.pinKey);
+        } else if (pins.length >= _maxPins) {
+          showDismissibleSnackBar(
+            context,
+            content: Text(l10n.chats_pinLimit(_maxPins)),
+          );
+        } else {
+          await settings.pinChat(item.pinKey);
+        }
+      },
+    );
+  }
+
   void _showChatActions(
     BuildContext context,
     _ChatListItem item,
     MeshCoreConnector connector,
-  ) {
+    List<String> pins, {
+    required bool isTrip,
+  }) {
     final settingsService = context.read<AppSettingsService>();
 
     if (item.channel != null) {
@@ -368,10 +469,15 @@ class _ChatsScreenState extends State<ChatsScreen>
 
       showModalBottomSheet(
         context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
         builder: (sheetContext) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: ListView(
+            shrinkWrap: true,
             children: [
+              _sheetHeader(context, item, isTrip),
+              _pinTile(context, sheetContext, item, pins),
               ListTile(
                 leading: const Icon(Icons.qr_code_2),
                 title: Text(context.l10n.channels_shareChannel),
@@ -411,6 +517,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                   }
                 },
               ),
+              const Divider(),
               ListTile(
                 leading: const Icon(
                   Icons.cleaning_services,
@@ -472,6 +579,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                     try {
                       await connector.deleteChannel(channel.index);
                       connector.clearMessagesForChannel(channel.index);
+                      await settingsService.unpinChat(item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -495,11 +603,6 @@ class _ChatsScreenState extends State<ChatsScreen>
                   }
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.close),
-                title: Text(context.l10n.common_cancel),
-                onTap: () => Navigator.pop(sheetContext),
-              ),
             ],
           ),
         ),
@@ -509,12 +612,17 @@ class _ChatsScreenState extends State<ChatsScreen>
 
       showModalBottomSheet(
         context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
         // A list, not a column: a room's entries are taller than a sheet
         // may be on a phone, and then they scroll.
         builder: (sheetContext) => SafeArea(
           child: ListView(
             shrinkWrap: true,
             children: [
+              _sheetHeader(context, item, isTrip),
+              _pinTile(context, sheetContext, item, pins),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(context.l10n.contact_info),
@@ -624,6 +732,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                   );
                 },
               ),
+              const Divider(),
               ListTile(
                 leading: const Icon(
                   Icons.cleaning_services,
@@ -690,6 +799,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                       if (!await connector.removeContact(contact)) {
                         throw StateError('no answer from the radio');
                       }
+                      await settingsService.unpinChat(item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -712,11 +822,6 @@ class _ChatsScreenState extends State<ChatsScreen>
                     }
                   }
                 },
-              ),
-              ListTile(
-                leading: const Icon(Icons.close),
-                title: Text(context.l10n.common_cancel),
-                onTap: () => Navigator.pop(sheetContext),
               ),
             ],
           ),
@@ -762,6 +867,20 @@ class _ChatsScreenState extends State<ChatsScreen>
         final mutedContacts = context.select<AppSettingsService, Set<String>>(
           (s) => s.settings.mutedContacts,
         );
+        final mutedCountColor = context.select<AppSettingsService, String>(
+          (s) => s.settings.mutedCountColor,
+        );
+        final pinnedChats = context.select<AppSettingsService, List<String>>(
+          (s) => s.settings.pinnedChats,
+        );
+        // The pins whose chat this radio has, newest first. Pins made with
+        // another radio can add up, so only the newest few count.
+        final here = {
+          for (final c in connector.channels) 'channel:${c.idKey}',
+          for (final c in connector.chatContacts)
+            if (c.type != advTypeRepeater) 'contact:${c.publicKeyHex}',
+        };
+        final pins = pinnedChats.where(here.contains).take(_maxPins).toList();
 
         // Add Active Contacts (exclude repeaters) — "latest" comes from the
         // watched SQL query, so ordering can never disagree with the DB.
@@ -783,22 +902,19 @@ class _ChatsScreenState extends State<ChatsScreen>
               previewSource,
               formatting: formatting,
             );
-            final String subtitle;
-            if (lastMessage.isOutgoing) {
-              subtitle = 'You: $preview';
-            } else if (isRoom) {
-              // A room relays other members' posts — say who wrote it, like
-              // the channel rows do.
-              final author = _resolveRoomAuthor(connector, lastMessage);
-              subtitle = '${author ?? 'Unknown'}: $preview';
-            } else {
-              subtitle = preview;
-            }
+            // A room relays other members' posts: say who wrote it, like
+            // the channel rows do.
+            final sender = lastMessage.isOutgoing
+                ? 'You'
+                : isRoom
+                ? _resolveRoomAuthor(connector, lastMessage) ?? 'Unknown'
+                : null;
             chatItems.add(
               _ChatListItem(
                 id: 'contact_${contact.publicKeyHex}',
                 title: contactName,
-                subtitle: subtitle,
+                subtitle: preview,
+                sender: sender,
                 timestamp: lastMessage.timestamp,
                 sortKeyUs: connector.latestContactArrivalUs(contact),
                 unreadCount: connector.getUnreadCountForContact(contact),
@@ -806,9 +922,11 @@ class _ChatsScreenState extends State<ChatsScreen>
                 draft: drafts[contact.publicKeyHex] ?? '',
               ),
             );
-          } else if (drafts[contact.publicKeyHex]?.isNotEmpty ?? false) {
+          } else if ((drafts[contact.publicKeyHex]?.isNotEmpty ?? false) ||
+              pins.contains('contact:${contact.publicKeyHex}')) {
             // A chat started but nothing sent yet: its draft keeps it on the
-            // list, at the top, where a chat just used belongs.
+            // list, at the top, where a chat just used belongs. A pinned
+            // chat stays too, emptied or not.
             chatItems.add(
               _ChatListItem(
                 id: 'contact_${contact.publicKeyHex}',
@@ -818,7 +936,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                 sortKeyUs: DateTime.now().microsecondsSinceEpoch,
                 unreadCount: 0,
                 contact: contact,
-                draft: drafts[contact.publicKeyHex]!,
+                draft: drafts[contact.publicKeyHex] ?? '',
               ),
             );
           }
@@ -838,16 +956,18 @@ class _ChatsScreenState extends State<ChatsScreen>
               lastMessage.text,
               formatting: formatting,
             );
-            final subtitle = lastMessage.isOutgoing
-                ? 'You: $preview'
-                : '${lastMessage.senderName}: $preview';
             chatItems.add(
               _ChatListItem(
                 id: 'channel_${channel.index}',
                 title: channel.name.isEmpty
                     ? 'Channel ${channel.index}'
                     : channel.name,
-                subtitle: subtitle,
+                subtitle: preview,
+                sender: lastMessage.isOutgoing
+                    ? 'You'
+                    : lastMessage.senderName.isEmpty
+                    ? null
+                    : lastMessage.senderName,
                 timestamp: lastMessage.timestamp,
                 sortKeyUs: connector.latestChannelSortUs(channel),
                 unreadCount: connector.getUnreadCountForChannel(channel),
@@ -873,9 +993,19 @@ class _ChatsScreenState extends State<ChatsScreen>
           }
         }
 
-        // Sort by most recent ARRIVAL, not the claimed send time — the whole
+        // Pinned chats first, newest pin on top (Martin, 2026-12-02). The
+        // rest by most recent ARRIVAL, not the claimed send time — the whole
         // point of arrival ordering (v6).
-        chatItems.sort((a, b) => b.sortKeyUs.compareTo(a.sortKeyUs));
+        chatItems.sort((a, b) {
+          final pa = pins.indexOf(a.pinKey);
+          final pb = pins.indexOf(b.pinKey);
+          if (pa != pb) {
+            if (pa < 0) return 1;
+            if (pb < 0) return -1;
+            return pa.compareTo(pb);
+          }
+          return b.sortKeyUs.compareTo(a.sortKeyUs);
+        });
 
         // In TRAX mode the trip channel leads the list (Martin, 2026-11-26).
         final tripKey = trax != null && trax.isOn
@@ -1131,36 +1261,43 @@ class _ChatsScreenState extends State<ChatsScreen>
                                   mutedContacts.contains(c.publicKeyHex),
                                 _ => false,
                               };
-                              IconData iconData = Icons.person;
-                              String? emojiIcon;
-  
-                              if (isChannel) {
-                                if (item.channel!.isPublicChannel) {
-                                  iconData = Icons.public;
-                                } else if (item.channel!.name.startsWith('#')) {
-                                  iconData = Icons.tag;
-                                } else {
-                                  iconData = Icons.lock;
-                                }
-                              } else {
-                                if (isRoom) {
-                                  iconData = Icons.meeting_room;
-                                } else if (item.contact != null) {
-                                  emojiIcon = firstEmoji(item.contact!.name);
-                                  iconData = Icons.person;
-                                }
-                              }
+                              final isPinned = pins.contains(item.pinKey);
+                              final iconData = _chatIcon(item);
+                              final emojiIcon = !isChannel && !isRoom
+                                  ? firstEmoji(item.contact!.name)
+                                  : null;
   
                               return GestureDetector(
-                                onLongPress: () =>
-                                    _showChatActions(context, item, connector),
+                                onLongPress: () => _showChatActions(
+                                  context,
+                                  item,
+                                  connector,
+                                  pins,
+                                  isTrip: isTrip,
+                                ),
+                                // Spaced like the most used messaging apps,
+                                // for more of the last message
+                                // (Martin, 2026-12-03).
                                 child: Card(
                                   margin: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
+                                    horizontal: 4,
+                                    vertical: 3,
                                   ),
                                   shape: isTrip ? _tripOutline : null,
                                   child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    horizontalTitleGap: 12,
+                                    subtitleTextStyle: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium!
+                                        .copyWith(
+                                          fontSize: 13,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
                                     leading: CircleAvatar(
                                       backgroundColor: bgColor,
                                       child: isTrip
@@ -1282,11 +1419,26 @@ class _ChatsScreenState extends State<ChatsScreen>
                                             ),
                                           ),
                                         ],
+                                        if (isPinned) ...[
+                                          const SizedBox(width: 8),
+                                          Tooltip(
+                                            message: context.l10n.chats_pinned,
+                                            triggerMode: TooltipTriggerMode.tap,
+                                            child: Icon(
+                                              Icons.push_pin,
+                                              size: 16,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
                                         if (item.unreadCount > 0) ...[
                                           const SizedBox(width: 8),
                                           UnreadBadge(
                                             count: item.unreadCount,
                                             muted: isMuted,
+                                            mutedColor: mutedCountColor,
                                           ),
                                         ],
                                       ],

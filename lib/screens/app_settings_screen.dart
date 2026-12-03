@@ -29,6 +29,7 @@ import 'offline_maps_screen.dart';
 import 'path_graph_screen.dart';
 import '../services/photo_mesh.dart' show photosSupported;
 import '../widgets/photo_settings_section.dart';
+import '../widgets/unread_badge.dart';
 
 class AppSettingsScreen extends StatelessWidget {
   const AppSettingsScreen({super.key});
@@ -252,6 +253,15 @@ class AppSettingsScreen extends StatelessWidget {
             onChanged: (value) {
               settingsService.setSenderNameColors(value);
             },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.notifications_off_outlined),
+            title: Text(context.l10n.appSettings_mutedCount),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _mutedCountColors(context, settingsService),
+            ),
           ),
         ],
       ),
@@ -955,6 +965,55 @@ class AppSettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// A circle per colour a muted chat's count can take, the chosen one
+  /// ticked.
+  Widget _mutedCountColors(
+    BuildContext context,
+    AppSettingsService settingsService,
+  ) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final chosen = settingsService.settings.mutedCountColor;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final key in UnreadBadge.mutedColors.keys)
+          if (UnreadBadge.look(key, scheme) case (final fill, final ink))
+            Tooltip(
+              message: switch (key) {
+                'grey' => l10n.colorName_grey,
+                'blue' => l10n.colorName_blue,
+                'teal' => l10n.colorName_teal,
+                'green' => l10n.colorName_green,
+                'amber' => l10n.colorName_amber,
+                'orange' => l10n.colorName_orange,
+                'pink' => l10n.colorName_pink,
+                'purple' => l10n.colorName_purple,
+                'indigo' => l10n.colorName_indigo,
+                'brown' => l10n.colorName_brown,
+                _ => l10n.colorName_red,
+              },
+              child: Semantics(
+                button: true,
+                selected: key == chosen,
+                child: InkResponse(
+                  radius: 20,
+                  onTap: () => settingsService.setMutedCountColor(key),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: fill,
+                    child: key == chosen
+                        ? Icon(Icons.check, size: 18, color: ink)
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+      ],
     );
   }
 
