@@ -3418,8 +3418,6 @@
   "photo_getPhotosTitle": "开启照片？",
   "photo_getPhotosBody": "MeshTrax 会下载照片模型（{size}），以便显示您收到的照片。请保持 MeshTrax 打开，直到下载完成；进度也会显示在“应用设置”的“消息”中的“照片”里。",
   "photo_getPhotosWifi": "将等待 Wi‑Fi 连接。",
-  "photo_receiving": "📷 来自 {name} 的照片 {id}：已收到 {got}/{total} 个数据包",
-  "photo_receivingLost": "📷 来自 {name} 的照片 {id}：{got}/{total} 个数据包，丢失 {lost} 个",
   "photo_askForRest": "请求补发",
   "photo_askedFor": "{count, plural, =1{已请求 1 个数据包} other{已请求 {count} 个数据包}}",
   "photo_asking": "正在请求…",

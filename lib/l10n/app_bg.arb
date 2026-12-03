@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Да се включат ли снимките?",
   "photo_getPhotosBody": "MeshTrax изтегля модела за снимки ({size}), за да показва получените снимки. Не затваряйте MeshTrax, докато не приключи; изтеглянето се вижда и в „Настройки на приложението“ → „Съобщения“ → „Снимки“.",
   "photo_getPhotosWifi": "Изтеглянето чака Wi‑Fi.",
-  "photo_receiving": "📷 Снимка {id} от {name}: засега {got} от {total} пакета",
-  "photo_receivingLost": "📷 Снимка {id} от {name}: {got} от {total} пакета, {lost} изгубени",
   "photo_askForRest": "Поискай останалото",
   "photo_askedFor": "{count, plural, =1{Поискан е 1 пакет} other{Поискани са {count} пакета}}",
   "photo_asking": "Запитване…",

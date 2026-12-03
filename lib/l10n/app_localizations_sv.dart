@@ -245,19 +245,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get photo_getPhotosWifi => 'Nedladdningen väntar på wifi.';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Foto $id från $name: hittills $got av $total paket';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 Foto $id från $name: $got av $total paket, $lost borta';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

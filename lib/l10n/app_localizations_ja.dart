@@ -233,19 +233,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get photo_getPhotosWifi => 'Wi‑Fi接続を待ちます。';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 $nameからの写真 $id：これまでに$totalパケット中$gotパケット';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 $nameからの写真 $id：$totalパケット中$gotパケット、$lostパケット欠落';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

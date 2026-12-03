@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Foto's aanzetten?",
   "photo_getPhotosBody": "MeshTrax downloadt het beeldmodel, {size}, zodat het de foto's kan tonen die je ontvangt. Houd MeshTrax open tot het klaar is; de download staat ook bij App Instellingen, Berichten, Foto's.",
   "photo_getPhotosWifi": "De download wacht op wifi.",
-  "photo_receiving": "📷 Foto {id} van {name}: tot nu toe {got} van {total} pakketten",
-  "photo_receivingLost": "📷 Foto {id} van {name}: {got} van {total} pakketten, {lost} kwijt",
   "photo_askForRest": "Rest opvragen",
   "photo_askedFor": "{count, plural, =1{Om 1 pakket gevraagd} other{Om {count} pakketten gevraagd}}",
   "photo_asking": "Opvragen…",

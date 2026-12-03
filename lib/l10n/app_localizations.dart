@@ -467,23 +467,17 @@ abstract class AppLocalizations {
   /// **'It waits for Wi‑Fi.'**
   String get photo_getPhotosWifi;
 
-  /// Above the message box while a photo comes in, packet by packet.
+  /// Under the sender's name above the message box while a photo comes in, packet by packet.
   ///
   /// In en, this message translates to:
-  /// **'📷 Photo {id} from {name}: {got} of {total} packets so far'**
-  String photo_receiving(String id, String name, int got, int total);
+  /// **'{id} · {got} of {total} packets'**
+  String photo_receivingFacts(String id, int got, int total);
 
-  /// Above the message box while a photo comes in and some of its packets are lost: a later packet came, or nothing came for 3 minutes.
+  /// After a photo's packet count above the message box, in red, when some of its packets are lost: a later packet came, or nothing came for 3 minutes. A no-break space keeps it on one line.
   ///
   /// In en, this message translates to:
-  /// **'📷 Photo {id} from {name}: {got} of {total} packets, {lost} lost'**
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  );
+  /// **'{lost} lost'**
+  String photo_receivingLost(int lost);
 
   /// Button beside a photo coming in with lost packets: asks its sender, once, to send those packets again.
   ///

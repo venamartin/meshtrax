@@ -254,19 +254,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get photo_getPhotosWifi => 'Завантаження чекає на Wi‑Fi.';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Фото $id від $name: поки $got з $total пакетів';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 Фото $id від $name: $got з $total пакетів, втрачено $lost';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

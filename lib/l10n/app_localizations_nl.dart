@@ -244,19 +244,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get photo_getPhotosWifi => 'De download wacht op wifi.';
 
   @override
-  String photo_receiving(String id, String name, int got, int total) {
-    return '📷 Foto $id van $name: tot nu toe $got van $total pakketten';
+  String photo_receivingFacts(String id, int got, int total) {
+    return '$id · $got of $total packets';
   }
 
   @override
-  String photo_receivingLost(
-    String id,
-    String name,
-    int got,
-    int total,
-    int lost,
-  ) {
-    return '📷 Foto $id van $name: $got van $total pakketten, $lost kwijt';
+  String photo_receivingLost(int lost) {
+    return '$lost lost';
   }
 
   @override

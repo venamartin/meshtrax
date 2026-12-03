@@ -3451,8 +3451,6 @@
   "photo_getPhotosTitle": "사진을 켤까요?",
   "photo_getPhotosBody": "받은 사진을 표시할 수 있도록 MeshTrax가 사진용 모델({size})을 다운로드합니다. 끝날 때까지 MeshTrax를 열어 두세요. 진행 상황은 '앱 설정'의 '메시징', '사진'에서도 볼 수 있습니다.",
   "photo_getPhotosWifi": "Wi‑Fi 연결을 기다립니다.",
-  "photo_receiving": "📷 {name}의 사진 {id}: 지금까지 패킷 {total}개 중 {got}개",
-  "photo_receivingLost": "📷 {name}의 사진 {id}: 패킷 {total}개 중 {got}개, {lost}개 손실",
   "photo_askForRest": "나머지 요청",
   "photo_askedFor": "{count, plural, =1{패킷 1개를 요청함} other{패킷 {count}개를 요청함}}",
   "photo_asking": "요청 중…",

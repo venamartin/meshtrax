@@ -3441,8 +3441,6 @@
   "photo_getPhotosTitle": "Fotos einschalten?",
   "photo_getPhotosBody": "MeshTrax lädt das Bildmodell ({size}) herunter, damit es empfangene Fotos anzeigen kann. Lassen Sie MeshTrax geöffnet, bis der Download fertig ist; der Fortschritt erscheint auch in den App-Einstellungen unter „Nachrichten“, „Fotos“.",
   "photo_getPhotosWifi": "Der Download wartet auf WLAN.",
-  "photo_receiving": "📷 Foto {id} von {name}: bisher {got} von {total} Paketen",
-  "photo_receivingLost": "📷 Foto {id} von {name}: {got} von {total} Paketen, {lost} verloren",
   "photo_askForRest": "Rest anfordern",
   "photo_askedFor": "{count, plural, =1{1 Paket angefordert} other{{count} Pakete angefordert}}",
   "photo_asking": "Wird angefordert…",

@@ -3451,8 +3451,6 @@
   "photo_getPhotosTitle": "写真をオンにしますか？",
   "photo_getPhotosBody": "受信した写真を表示できるように、MeshTraxが写真用モデル（{size}）をダウンロードします。終わるまでMeshTraxを開いたままにしてください。進み具合は「アプリ設定」の「メッセージング」の「写真」にも表示されます。",
   "photo_getPhotosWifi": "Wi‑Fi接続を待ちます。",
-  "photo_receiving": "📷 {name}からの写真 {id}：これまでに{total}パケット中{got}パケット",
-  "photo_receivingLost": "📷 {name}からの写真 {id}：{total}パケット中{got}パケット、{lost}パケット欠落",
   "photo_askForRest": "残りを要求",
   "photo_askedFor": "{count, plural, =1{1パケットを要求しました} other{{count}パケットを要求しました}}",
   "photo_asking": "要求中…",

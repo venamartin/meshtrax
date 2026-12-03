@@ -3413,8 +3413,6 @@
   "photo_getPhotosTitle": "Ativar fotos?",
   "photo_getPhotosBody": "O MeshTrax baixa o modelo de fotos, {size}, para poder mostrar as fotos que você recebe. Mantenha o MeshTrax aberto até terminar; o progresso também aparece em Configurações do App, Mensagens, Fotos.",
   "photo_getPhotosWifi": "O download espera o Wi‑Fi.",
-  "photo_receiving": "📷 Foto {id} de {name}: {got} de {total} pacotes até agora",
-  "photo_receivingLost": "📷 Foto {id} de {name}: {got} de {total} pacotes, {lost} perdidos",
   "photo_askForRest": "Pedir o resto",
   "photo_askedFor": "{count, plural, =1{1 pacote pedido} other{{count} pacotes pedidos}}",
   "photo_asking": "Pedindo…",
