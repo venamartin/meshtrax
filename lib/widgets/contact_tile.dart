@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../utils/platform_info.dart';
+import 'chat_avatar.dart';
 import 'contact_name.dart';
 import 'meshtrax_pill.dart';
 import 'shares_position_icon.dart';
@@ -46,6 +49,9 @@ class ContactTile extends StatelessWidget {
   /// Their phone runs MeshTrax ([MeshTraxPill]).
   final bool runsMeshTrax;
 
+  /// The icon chosen for them on this phone.
+  final ChatIcon? chosenIcon;
+
   const ContactTile({
     super.key,
     required this.contact,
@@ -59,6 +65,7 @@ class ContactTile extends StatelessWidget {
     this.routeLabel,
     this.realName,
     this.runsMeshTrax = false,
+    this.chosenIcon,
   });
 
   Widget _withMeshTraxPill(Widget name) =>
@@ -66,7 +73,7 @@ class ContactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = _getTypeColor(contact.type);
+    final baseColor = typeColor(contact.type);
     final bgColor = isDiscovered ? Colors.transparent : baseColor.withValues(alpha: 0.2);
 
     return GestureDetector(
@@ -82,10 +89,19 @@ class ContactTile extends StatelessWidget {
               )
             : null,
         child: ListTile(
-          leading: CircleAvatar(
-            backgroundColor: bgColor,
-            child: _buildContactAvatar(contact, baseColor),
-          ),
+          leading: chosenIcon != null
+              ? ChatAvatar(
+                  size: 40,
+                  color: baseColor,
+                  chosen: chosenIcon,
+                  badge: typeIcon(contact.type),
+                  badgeColor: baseColor,
+                  child: const SizedBox(),
+                )
+              : CircleAvatar(
+                  backgroundColor: bgColor,
+                  child: _buildContactAvatar(contact, baseColor),
+                ),
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -185,10 +201,10 @@ class ContactTile extends StatelessWidget {
     if (emoji != null) {
       return Text(emoji, style: const TextStyle(fontSize: 18));
     }
-    return Icon(_getTypeIcon(contact.type), color: iconColor, size: 20);
+    return Icon(typeIcon(contact.type), color: iconColor, size: 20);
   }
 
-  IconData _getTypeIcon(int type) {
+  static IconData typeIcon(int type) {
     switch (type) {
       case advTypeChat:
         return Icons.person;
@@ -203,7 +219,7 @@ class ContactTile extends StatelessWidget {
     }
   }
 
-  Color _getTypeColor(int type) {
+  static Color typeColor(int type) {
     switch (type) {
       case advTypeChat:
         return Colors.blue;

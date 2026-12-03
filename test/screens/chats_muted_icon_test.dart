@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/models/app_settings.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
@@ -134,6 +135,19 @@ UnreadBadge _badge(WidgetTester tester, String title) => tester.widget(
   ),
 );
 
+/// The fill of [title]'s unread count.
+Color? _fill(WidgetTester tester, String title) =>
+    (tester
+                .widget<Container>(
+                  find.descendant(
+                    of: find.byWidget(_badge(tester, title)),
+                    matching: find.byType(Container),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration)
+        .color;
+
 /// Whether [title]'s row shows the muted bell.
 bool _mutedRow(WidgetTester tester, String title) => find
     .descendant(
@@ -161,22 +175,41 @@ void main() {
     expect(_mutedRow(tester, 'Club room'), isFalse);
   });
 
-  // Owner, 2026-11-30, as recommended: the count turns grey, like the
-  // Chats tab's total that leaves a muted chat out.
-  testWidgets("a muted channel's count is grey, an unmuted one's red", (
+  // Owner, 2026-12-03: red by default, like any other chat; grey or
+  // another colour can be chosen in App settings.
+  testWidgets("a muted channel's count is red until another colour is chosen", (
     tester,
   ) async {
-    await _pumpChats(tester);
+    final settings = await _pumpChats(tester);
 
     expect(_badge(tester, 'Public').muted, isTrue);
     expect(_badge(tester, '#hiking').muted, isFalse);
-    final grey = tester.widget<Container>(
-      find.descendant(
-        of: find.byWidget(_badge(tester, 'Public')),
-        matching: find.byType(Container),
-      ),
+    expect(_fill(tester, 'Public'), Colors.redAccent);
+
+    await settings.setMutedCountColor('grey');
+    await tester.pumpAndSettle();
+    final scheme = Theme.of(tester.element(find.text('Public'))).colorScheme;
+    expect(_fill(tester, 'Public'), scheme.outline);
+
+    await settings.setMutedCountColor('teal');
+    await tester.pumpAndSettle();
+    expect(_fill(tester, 'Public'), UnreadBadge.mutedColors['teal']);
+    expect(_fill(tester, '#hiking'), Colors.redAccent);
+  });
+
+  test('a colour this version does not have is red', () {
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+    expect(UnreadBadge.look('not-a-colour', scheme).$1, Colors.redAccent);
+    expect(
+      AppSettings.fromJson(const {}).mutedCountColor,
+      'red',
+      reason: 'red by default',
     );
-    expect((grey.decoration! as BoxDecoration).color, isNot(Colors.redAccent));
+    expect(
+      AppSettings.fromJson(AppSettings(mutedCountColor: 'amber').toJson())
+          .mutedCountColor,
+      'amber',
+    );
   });
 
   testWidgets('muting and unmuting changes the row at once', (tester) async {

@@ -83,7 +83,7 @@ The same answer is written once, not on every ask.
 | Listening for the pass-on | After a routed send the app listens for the first repeater passing the packet on, for as long as that packet takes (its own size, a MeshTrax DM's or a standard DM's). Not heard: the same packet goes out once more |
 | Timers guess, what is heard decides | A watch that runs out only guesses. Whether a try was carried is settled when its ACK wait ends. A pass-on or echo heard later than its watch allowed counts in full, and the ACK wait starts again from it (field, 2026-12-01: a pass-on 0.23 s late cost a DM 36 s) |
 | A silent try does not count | Not heard passing either copy on, and no ACK by the end of its ACK wait: the try is given back and the message waits. Only then is Pathfinder told that repeater did not hear this radio, and only then does the radio ask which repeaters hear it, never while an ACK could still be on its way back |
-| Waiting | A waiting message goes again when a repeater is heard hearing this radio: an echo of my own packet, a pass-on, or an answer to a Discover call. While it waits the radio asks who hears it, once a minute at most |
+| Waiting | A waiting message goes again when a repeater is heard hearing this radio: an echo of my own packet, a pass-on, a copy of a photo packet of mine, or an answer to a Discover call. While it waits the radio asks who hears it, once a minute at most, on one clock with a photo waiting the same way ([photos](photos.md)) |
 | The wait limit | A message that has waited this long fails, so later messages to the contact can go. A setting, "Wait for a repeater", 1 hour by default |
 | A flood nobody echoed | Sent again at once as the same packet, up to twice, when a repeater was heard in the last minute. Otherwise, with no echo and no ACK by the end of its ACK wait, it waits like a silent try. With no repeater heard for 10 minutes it does not wait: it uses its tries |
 | Three tries with no answer | After three routed tries in a row to one contact got no ACK, the next messages try only the best route before the flood, for an hour or until a routed try is answered |
@@ -168,7 +168,7 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 | Listening for the first repeater's pass-on, of a DM or an ACK | the packet's airtime x 3.5, and 1 second | `TimeoutHelper.passOnWaitMs` |
 | Between a silent try and its next send | 30 seconds, from the end of its ACK wait | `MessageRetryService.repeaterCooldownMs` |
 | Standard DMs while their MeshTrax does not answer, at most | 1 hour | `MeshCoreConnector.meshTraxNotAnsweringFor` |
-| Asking who hears this radio, while a message waits | once a minute | `MessageRetryService.askPace` |
+| Asking who hears this radio, while a message or a photo waits | once a minute | `MessageRetryService.askPace` |
 | Wait limit | 1 hour (a setting) | `AppSettings.messageWaitLimitMinutes` |
 | Automatic Discover calls | one in 10 minutes | `PathGraphService.autoDiscoverEvery` |
 | MeshTrax ACK for a standard DM, contact known to run MeshTrax | once a minute at most | `MeshCoreConnector.meshTraxKnownAckGap` |

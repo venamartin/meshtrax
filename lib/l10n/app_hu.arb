@@ -3193,8 +3193,6 @@
   "photo_enlargeFailed": "Nem sikerült nagyítani a fotót.",
   "photo_enlargeAutomatically": "Fotók automatikus nagyítása",
   "photo_enlargeAutomaticallyHint": "Ki: koppintson egy teljes képernyős fotóra a 4×-es nagyításhoz. Be: megnyitáskor nagyítódik.",
-  "photo_ignoreTimeLimits": "A fotók időkorlátainak figyelmen kívül hagyása",
-  "photo_ignoreTimeLimitsHint": "Teszteléshez: fotók küldése repeatereken keresztül, várakozás nélkül.",
   "photo_reportBody": "A fotó ezen a telefonon azonnal és végleg elrejtődik, az alkalmazás pedig jelentést küld a MeshTrax fejlesztőjének, most vagy amikor lesz internet. Semmi más nem megy el a telefonjáról.",
   "photo_reportReason": "Mi a gond? (nem kötelező)",
   "photo_reportedSent": "Fotó elrejtve, a jelentés elküldve. Köszönjük.",

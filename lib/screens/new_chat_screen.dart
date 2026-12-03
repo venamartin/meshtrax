@@ -18,6 +18,9 @@ import 'chat_screen.dart';
 import 'contact_share_screen.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/room_login_dialog.dart';
+import '../widgets/chat_avatar.dart';
+import '../models/chat_icon.dart';
+import '../widgets/thing_sheet.dart';
 import '../services/app_settings_service.dart';
 
 class NewChatScreen extends StatefulWidget {
@@ -42,15 +45,55 @@ class _NewChatScreenState extends State<NewChatScreen> {
     super.dispose();
   }
 
+  /// Who the long-press menu is for, as the row draws it.
+  Widget _sheetHeader(Contact contact) {
+    final l10n = context.l10n;
+    final color = ContactTile.typeColor(contact.type);
+    final chosen = context
+        .read<AppSettingsService>()
+        .settings
+        .chatIcons['contact:${contact.publicKeyHex}'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SheetHeader(
+        avatar: chosen == null
+            ? null
+            : ChatAvatar(
+                size: 40,
+                color: color,
+                chosen: chosen,
+                badge: ContactTile.typeIcon(contact.type),
+                badgeColor: color,
+                child: const SizedBox(),
+              ),
+        color: ContactTile.typeColor(contact.type),
+        icon: ContactTile.typeIcon(contact.type),
+        name: contact.name,
+        facts: [
+          switch (contact.type) {
+            advTypeRoom => l10n.map_room,
+            advTypeSensor => l10n.map_sensor,
+            _ => l10n.add_typePerson,
+          },
+          if (!contact.isActive) l10n.listFilter_discovered,
+        ],
+      ),
+    );
+  }
+
   void _showContactOptions(BuildContext context, Contact contact) {
     final isFavorite = contact.isFavorite;
     final connector = context.read<MeshCoreConnector>();
     showModalBottomSheet(
       context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
+            _sheetHeader(contact),
             ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(context.l10n.contact_info),
@@ -129,6 +172,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 }
               },
             ),
+            const Divider(),
             ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
               title: Text(
@@ -306,12 +350,15 @@ class _NewChatScreenState extends State<NewChatScreen> {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         final l10n = context.l10n;
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: ListView(
+            shrinkWrap: true,
             children: [
+              _sheetHeader(contact),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(l10n.contact_info),
@@ -329,9 +376,13 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 type: contact.type,
                 close: () => Navigator.of(sheetContext).pop(),
               ),
+              const Divider(),
               ListTile(
-                leading: const Icon(Icons.delete),
-                title: Text(l10n.discoveredContacts_deleteContact),
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: Text(
+                  l10n.discoveredContacts_deleteContact,
+                  style: const TextStyle(color: Colors.red),
+                ),
                 onTap: () => Navigator.of(sheetContext).pop('delete_contact'),
               ),
             ],
@@ -427,6 +478,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
             filtered.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
             break;
         }
+
+        final chatIcons = context
+            .select<AppSettingsService, Map<String, ChatIcon>>(
+              (s) => s.settings.chatIcons,
+            );
 
         final totalCount =
             contacts.where((c) => c.publicKeyHex != selfPubKeyHex).length;
@@ -547,6 +603,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
                                 connector.positionVisibleTo(contact),
                             runsMeshTrax:
                                 connector.runsMeshTrax(contact.publicKeyHex),
+                            chosenIcon:
+                                chatIcons['contact:${contact.publicKeyHex}'],
                             onTap: () async {
                               if (!isDiscovered) {
                                 _openChat(contact);

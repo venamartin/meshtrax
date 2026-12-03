@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart';
 
 import '../connector/meshcore_protocol.dart';
 import '../helpers/path_helper.dart';
+import '../helpers/timeout_helper.dart';
+import '../utils/app_logger.dart';
 import 'path_graph/frame_adapter.dart' show parseTraceResponse;
+import 'trace_stalls.dart';
 
 /// A path as a trace carries it: every repeater there and back, in order.
 class PathTraceWay {
@@ -104,6 +107,7 @@ class PathTraceRun extends ChangeNotifier {
     required this.send,
     required this.ways,
     this.onTag,
+    this.stalls,
     this.lateFor = const Duration(minutes: 1),
     this.unansweredSendWait = const Duration(seconds: 30),
     this.refusalGrace = const Duration(milliseconds: 500),
@@ -121,6 +125,7 @@ class PathTraceRun extends ChangeNotifier {
       : send = _sendNothing,
         ways = [answer.way],
         onTag = null,
+        stalls = null,
         lateFor = Duration.zero,
         unansweredSendWait = Duration.zero,
         refusalGrace = Duration.zero,
@@ -143,6 +148,11 @@ class PathTraceRun extends ChangeNotifier {
   /// Told the tag of each try as it is sent, so the rest of the app knows
   /// the answer for its own.
   final void Function(int tag)? onTag;
+
+  /// This phone's answered traces: with them, a try the radio took waits
+  /// [TimeoutHelper.traceTryMs], not just the radio's own wait, and each
+  /// answer adds its stall. Without them, the radio's wait.
+  final TraceStalls? stalls;
 
   /// How long after the last try an answer still counts.
   final Duration lateFor;
@@ -167,6 +177,8 @@ class PathTraceRun extends ChangeNotifier {
 
   // By tag: which try, and when it was handed over.
   final Map<int, ({int tryNumber, DateTime at, PathTraceWay way})> _tags = {};
+  // By tag, once the radio took it: its legs with no stall on the way.
+  final Map<int, int> _legsMs = {};
   int? _awaitingSent;
   int _taken = 0;
   PathTraceNotSent? _why;
@@ -209,6 +221,7 @@ class PathTraceRun extends ChangeNotifier {
         unawaited(_frames.cancel());
       } else {
         _state = PathTraceRunState.noAnswer;
+        appLogger.info('No answer after $_tryNumber tries', tag: 'Trace');
         // An answer may still be on its way.
         _lateEnd = Timer(lateFor, () => unawaited(_frames.cancel()));
       }
@@ -256,10 +269,22 @@ class PathTraceRun extends ChangeNotifier {
       _refusal?.cancel();
       _refusal = null;
       _wait?.cancel();
-      _wait = Timer(
-        Duration(milliseconds: data.getUint32(6, Endian.little)),
-        _next,
+      final radioWaitMs = data.getUint32(6, Endian.little);
+      final way = _tags[tag]!.way;
+      final codes = way.path.length ~/ way.width;
+      final stalls = this.stalls;
+      _legsMs[tag] = TimeoutHelper.traceLegsMs(
+        TimeoutHelper.airtimeFromDirectWaitMs(radioWaitMs, codes),
+        codes,
       );
+      final waitMs = stalls == null
+          ? radioWaitMs
+          : TimeoutHelper.traceTryMs(
+              radioWaitMs,
+              codes,
+              stallMs: stalls.allowanceMs,
+            );
+      _wait = Timer(Duration(milliseconds: waitMs), _next);
     } else if (code == respCodeErr && _awaitingSent != null) {
       // Perhaps the radio refusing this try (a path too long, no room:
       // companion MyMesh.cpp:1817-1818, :1836); perhaps its answer to a
@@ -290,6 +315,14 @@ class PathTraceRun extends ChangeNotifier {
         tryNumber: sent.tryNumber,
         took: clock().difference(sent.at),
         late: _state == PathTraceRunState.noAnswer,
+      );
+      final took = _answer!.took.inMilliseconds;
+      final legs = _legsMs[tag];
+      if (legs != null) stalls?.add(took - legs);
+      appLogger.info(
+        'Answered: ${sent.way.path.length ~/ sent.way.width} codes, '
+        'try ${sent.tryNumber}, $took ms${_answer!.late ? ', late' : ''}',
+        tag: 'Trace',
       );
       _state = PathTraceRunState.reached;
       unawaited(_frames.cancel());

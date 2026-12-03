@@ -3193,8 +3193,6 @@
   "photo_enlargeFailed": "写真を拡大できませんでした。",
   "photo_enlargeAutomatically": "写真を自動で拡大",
   "photo_enlargeAutomaticallyHint": "オフ：全画面の写真をタップすると4倍に拡大します。オン：開くと同時に拡大します。",
-  "photo_ignoreTimeLimits": "写真の時間制限を無視",
-  "photo_ignoreTimeLimitsHint": "テスト用：写真と写真の間で待たずに、リピーター経由で写真を送ります。",
   "photo_reportBody": "この端末ではすぐに写真が非表示になり、元には戻りません。報告はアプリからMeshTraxの開発者に、今すぐ、またはインターネットにつながったときに送られます。端末のそれ以外の情報は送信されません。",
   "photo_reportReason": "何が問題ですか？（任意）",
   "photo_reportedSent": "写真を非表示にし、報告を送信しました。ありがとうございます。",

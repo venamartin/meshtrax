@@ -3155,8 +3155,6 @@
   "photo_enlargeFailed": "Kon de foto niet vergroten.",
   "photo_enlargeAutomatically": "Foto's automatisch vergroten",
   "photo_enlargeAutomaticallyHint": "Uit: tik op een foto op volledig scherm om hem 4× te vergroten. Aan: hij wordt vergroot zodra hij opengaat.",
-  "photo_ignoreTimeLimits": "Tijdslimieten voor foto's negeren",
-  "photo_ignoreTimeLimitsHint": "Om te testen: foto's via repeaters versturen zonder ertussen te wachten.",
   "photo_reportBody": "De foto wordt op deze telefoon meteen en voorgoed verborgen, en de app stuurt een melding naar de ontwikkelaar van MeshTrax, nu of zodra er internet is. Verder wordt er niets van je telefoon verstuurd.",
   "photo_reportReason": "Wat is er mis? (optioneel)",
   "photo_reportedSent": "Foto verborgen en de melding is verstuurd. Bedankt.",

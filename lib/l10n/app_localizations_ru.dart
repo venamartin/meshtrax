@@ -213,6 +213,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String photo_waitingForHearer(int sent, int total) {
+    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+  }
+
+  @override
   String photo_waitTitle(int minutes) {
     return 'Следующее фото через репитеры — через $minutes мин';
   }
@@ -298,6 +303,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get photo_stopSending => 'Stop sending';
+
+  @override
+  String get photo_sendStopped => 'Stopped';
+
+  @override
   String photo_notSent(String error) {
     return 'Не отправлено: $error';
   }
@@ -307,6 +318,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get photo_errorNoAnswer => 'радио не ответило';
+
+  @override
+  String get photo_errorUnheard => 'no repeater heard this radio';
 
   @override
   String photo_errorRefused(int code) {
@@ -435,12 +449,26 @@ class AppLocalizationsRu extends AppLocalizations {
       'Выкл.: чтобы увеличить фото 4×, нажмите на него в полноэкранном режиме. Вкл.: оно увеличивается при открытии.';
 
   @override
-  String get photo_ignoreTimeLimits =>
-      'Игнорировать ограничения времени для фото';
+  String get photo_liftWaits => 'Emergency: no wait between photos';
 
   @override
-  String get photo_ignoreTimeLimitsHint =>
-      'Для тестирования: отправлять фото через репитеры без пауз между ними.';
+  String get photo_liftWaitsHint =>
+      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+
+  @override
+  String photo_liftWaitsLeft(int minutes) {
+    return 'On: $minutes more min, then the wait is back';
+  }
+
+  @override
+  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+
+  @override
+  String get photo_liftWaitsBody =>
+      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+
+  @override
+  String get photo_liftWaitsOn => 'Turn on';
 
   @override
   String get photo_rebuilding => 'Воссоздание… около 20 с';
@@ -1891,6 +1919,42 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get appSettings_senderNameColorsSubtitle =>
       'Свой цвет имени для каждого отправителя в канале. Если выключено, у всех цвет темы.';
+
+  @override
+  String get appSettings_mutedCount => 'Unread count on muted chats';
+
+  @override
+  String get colorName_red => 'Red';
+
+  @override
+  String get colorName_grey => 'Grey';
+
+  @override
+  String get colorName_blue => 'Blue';
+
+  @override
+  String get colorName_teal => 'Teal';
+
+  @override
+  String get colorName_green => 'Green';
+
+  @override
+  String get colorName_amber => 'Amber';
+
+  @override
+  String get colorName_orange => 'Orange';
+
+  @override
+  String get colorName_pink => 'Pink';
+
+  @override
+  String get colorName_purple => 'Purple';
+
+  @override
+  String get colorName_indigo => 'Indigo';
+
+  @override
+  String get colorName_brown => 'Brown';
 
   @override
   String get appSettings_showTextFormatting =>
@@ -7730,6 +7794,188 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chats_muted => 'Без звука';
+
+  @override
+  String get chats_pin => 'Pin';
+
+  @override
+  String get chats_unpin => 'Unpin';
+
+  @override
+  String get chats_pinned => 'Pinned';
+
+  @override
+  String chats_pinLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can pin up to $count chats',
+      one: 'You can pin 1 chat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatIcon_change => 'Change icon';
+
+  @override
+  String get chatIcon_onlyHere => 'Only on this phone';
+
+  @override
+  String get chatIcon_emoji => 'Emoji';
+
+  @override
+  String get chatIcon_icons => 'Icons';
+
+  @override
+  String get chatIcon_photo => 'Photo';
+
+  @override
+  String get chatIcon_moreEmoji => 'More emoji';
+
+  @override
+  String get chatIcon_pickEmoji => 'Pick an emoji';
+
+  @override
+  String get chatIcon_choosePhoto => 'Choose photo';
+
+  @override
+  String get chatIcon_takePhoto => 'Take photo';
+
+  @override
+  String get chatIcon_remove => 'Remove icon';
+
+  @override
+  String get chatIcon_cropTitle => 'Move and scale';
+
+  @override
+  String get chatIcon_usePhoto => 'Use photo';
+
+  @override
+  String get chatIconName_trax => 'MeshTrax';
+
+  @override
+  String get chatIconName_tower => 'Tower';
+
+  @override
+  String get chatIconName_radio => 'Radio';
+
+  @override
+  String get chatIconName_test => 'Test';
+
+  @override
+  String get chatIconName_signal => 'Signal';
+
+  @override
+  String get chatIconName_bot => 'Bot';
+
+  @override
+  String get chatIconName_sos => 'SOS';
+
+  @override
+  String get chatIconName_alert => 'Alert';
+
+  @override
+  String get chatIconName_medical => 'Medical';
+
+  @override
+  String get chatIconName_fire => 'Fire';
+
+  @override
+  String get chatIconName_quake => 'Earthquake';
+
+  @override
+  String get chatIconName_power => 'Power';
+
+  @override
+  String get chatIconName_weather => 'Weather';
+
+  @override
+  String get chatIconName_sun => 'Sun';
+
+  @override
+  String get chatIconName_snow => 'Snow';
+
+  @override
+  String get chatIconName_mountain => 'Mountain';
+
+  @override
+  String get chatIconName_forest => 'Forest';
+
+  @override
+  String get chatIconName_water => 'Water';
+
+  @override
+  String get chatIconName_map => 'Map';
+
+  @override
+  String get chatIconName_flag => 'Flag';
+
+  @override
+  String get chatIconName_camp => 'Camp';
+
+  @override
+  String get chatIconName_waves => 'Waves';
+
+  @override
+  String get chatIconName_sailing => 'Sailing';
+
+  @override
+  String get chatIconName_anchor => 'Anchor';
+
+  @override
+  String get chatIconName_hike => 'Hiking';
+
+  @override
+  String get chatIconName_vehicle => 'Vehicle';
+
+  @override
+  String get chatIconName_motorcycle => 'Motorcycle';
+
+  @override
+  String get chatIconName_bicycle => 'Bicycle';
+
+  @override
+  String get chatIconName_boat => 'Boat';
+
+  @override
+  String get chatIconName_aircraft => 'Aircraft';
+
+  @override
+  String get chatIconName_city => 'City';
+
+  @override
+  String get chatIconName_home => 'Home';
+
+  @override
+  String get chatIconName_group => 'Group';
+
+  @override
+  String get chatIconName_family => 'Family';
+
+  @override
+  String get chatIconName_heart => 'Heart';
+
+  @override
+  String get chatIconName_star => 'Star';
+
+  @override
+  String get chatIconName_chat => 'Chat';
+
+  @override
+  String get chatIconName_news => 'News';
+
+  @override
+  String get chatIconName_event => 'Event';
+
+  @override
+  String get chatIconName_fun => 'Fun';
+
+  @override
+  String get chatIconName_book => 'Book';
+
+  @override
+  String get chatIconName_code => 'Code';
 
   @override
   String get contact_teleBlockedTitle => 'Заблокировано вашим радио';

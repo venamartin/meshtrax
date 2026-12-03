@@ -127,6 +127,9 @@ class SheetHeader extends StatelessWidget {
   final String? warning;
   final Widget? trailing;
 
+  /// Drawn in place of [icon] on [color].
+  final Widget? avatar;
+
   const SheetHeader({
     super.key,
     required this.color,
@@ -135,6 +138,7 @@ class SheetHeader extends StatelessWidget {
     this.facts = const [],
     this.warning,
     this.trailing,
+    this.avatar,
   });
 
   @override
@@ -143,11 +147,12 @@ class SheetHeader extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Row(
       children: [
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: color,
-          child: Icon(icon, color: Colors.white, size: 22),
-        ),
+        avatar ??
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: color,
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(

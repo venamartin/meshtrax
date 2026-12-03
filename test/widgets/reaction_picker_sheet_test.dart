@@ -23,6 +23,7 @@ void main() {
     WidgetTester tester, {
     Locale? locale,
     bool desktop = false,
+    bool remember = true,
   }) async {
     if (desktop) {
       // A Windows window at its default size, less the title bar.
@@ -53,8 +54,10 @@ void main() {
                   onPressed: () => showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
-                    builder: (_) =>
-                        ReactionPickerSheet(onEmojiSelected: picked.add),
+                    builder: (_) => ReactionPickerSheet(
+                      onEmojiSelected: picked.add,
+                      remember: remember,
+                    ),
                   ),
                   child: const Text('open'),
                 ),
@@ -88,6 +91,17 @@ void main() {
     expect(picked, ['🔥']);
     expect(settings.settings.recentReactions.first, '🔥');
     expect(QuickReactions.of(settings.settings.recentReactions).first, '🔥');
+  });
+
+  // A chat icon's emoji is not a reaction.
+  testWidgets('a pick for a chat icon stays out of the quick reactions', (
+    tester,
+  ) async {
+    final (settings, picked) = await pump(tester, remember: false);
+    await tester.tap(find.text('🔥').first);
+    await tester.pumpAndSettle();
+    expect(picked, ['🔥']);
+    expect(settings.settings.recentReactions, isEmpty);
   });
 
   testWidgets('search finds emoji by keyword', (tester) async {

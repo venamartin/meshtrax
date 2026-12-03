@@ -437,9 +437,12 @@ class PhotoMessageCard extends StatelessWidget {
         l10n.photo_sendingPacketAgain(going.packet, going.packets),
       PhotoSendStep.observers =>
         l10n.photo_askingObservers(going.packet, going.packets),
+      PhotoSendStep.waitingForHearer =>
+        l10n.photo_waitingForHearer(going.packet, going.packets),
       PhotoSendStep.failed => l10n.photo_notSent(
         error is PhotoSendException ? error.text(l10n) : '$error',
       ),
+      PhotoSendStep.stopped => l10n.photo_sendStopped,
     };
     return SizedBox(
       width: size,
@@ -447,6 +450,8 @@ class PhotoMessageCard extends StatelessWidget {
         children: [
           if (failed)
             Icon(Icons.error_outline, size: 14, color: color)
+          else if (going.step == PhotoSendStep.stopped)
+            Icon(Icons.stop_circle_outlined, size: 14, color: color)
           else
             SizedBox.square(
               dimension: 12,

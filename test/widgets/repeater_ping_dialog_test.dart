@@ -7,7 +7,9 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/repeater_ping_dialog.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Owner, 2026-11-29: "I think the Ping is different. Let's not bring it to
 // the new trace route." A ping answers in a small dialog over the list.
@@ -61,6 +63,12 @@ class _Radio extends MeshCoreConnector {
 }
 
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+  });
+
   final hill = Contact(
     publicKey: Uint8List.fromList([0xA2, 0x77, ...List.filled(30, 0x11)]),
     name: 'Hill Repeater',
@@ -111,9 +119,13 @@ void main() {
 
   testWidgets('no answer: tried three times, then it says so', (tester) async {
     final radio = await pump(tester);
+    // Each try waits 5.3 s: the radio's 3 s wait leaves no room for a
+    // stall on the way (TimeoutHelper.traceTryMs).
     for (var i = 0; i < 3; i++) {
       radio.took(i);
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 5200));
+      expect(radio.sent, hasLength(i + 1));
+      await tester.pump(const Duration(milliseconds: 200));
     }
     expect(radio.sent, hasLength(3));
     expect(find.text('No answer · 3 tries'), findsOneWidget);

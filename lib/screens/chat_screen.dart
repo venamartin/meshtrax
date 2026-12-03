@@ -26,10 +26,12 @@ import '../helpers/path_helper.dart';
 import '../helpers/markdown_helper.dart';
 import '../widgets/message_text.dart';
 import '../models/channel_message.dart';
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/path_selection.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/chat_avatar.dart';
 import '../services/message_retry_service.dart';
 import '../services/notification_service.dart';
 import '../services/path_graph/path_graph_service.dart';
@@ -870,7 +872,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             final effectivePath = contact.pathOverrideBytes ?? contact.path;
             final hasPathData = effectivePath.isNotEmpty;
 
-            return Column(
+            final title = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -899,6 +901,26 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                     ),
                   ),
                 ),
+              ],
+            );
+            final chosen = context.select<AppSettingsService, ChatIcon?>(
+              (s) => s.settings.chatIcons['contact:${contact.publicKeyHex}'],
+            );
+            if (chosen == null) return title;
+            final isRoom = contact.type == advTypeRoom;
+            final color = isRoom ? Colors.purple : Colors.green;
+            return Row(
+              children: [
+                ChatAvatar(
+                  size: 36,
+                  color: color,
+                  chosen: chosen,
+                  badge: isRoom ? Icons.meeting_room : Icons.person,
+                  badgeColor: color,
+                  child: const SizedBox(),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: title),
               ],
             );
           },
@@ -2859,10 +2881,11 @@ class _MessageBubble extends StatelessWidget {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
-          // A right-click on desktop: ContextMenuRegion around the bubble.
+          // A right-click or a long press on desktop: ContextMenuRegion
+          // around the bubble, for a press on the text too.
           GestureDetector(
-            onTap: PlatformInfo.isDesktop ? null : onTap,
-            onLongPress: onLongPress,
+            onTap: onTap,
+            onLongPress: PlatformInfo.isDesktop ? null : onLongPress,
             child: Row(
               mainAxisAlignment: isOutgoing
                   ? MainAxisAlignment.end
@@ -2952,6 +2975,7 @@ class _MessageBubble extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4),
                               child: MessageText(
+                                onTap: onTap,
                                 text: mentions,
                                 style: TextStyle(
                                   color: displayTextColor,
@@ -3045,6 +3069,7 @@ class _MessageBubble extends StatelessWidget {
                                         ),
                                       )
                                     : MessageText(
+                                        onTap: onTap,
                                         text: cleanDisplayText,
                                         style: TextStyle(
                                           color: displayTextColor,

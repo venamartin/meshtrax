@@ -3193,8 +3193,6 @@
   "photo_enlargeFailed": "사진을 확대하지 못했습니다.",
   "photo_enlargeAutomatically": "사진 자동 확대",
   "photo_enlargeAutomaticallyHint": "꺼짐: 전체 화면 사진을 탭하면 4배 확대합니다. 켜짐: 열 때 바로 확대합니다.",
-  "photo_ignoreTimeLimits": "사진 시간 제한 무시",
-  "photo_ignoreTimeLimitsHint": "테스트용: 사진 사이에 기다리지 않고 리피터를 거쳐 사진을 보냅니다.",
   "photo_reportBody": "사진은 이 휴대폰에서 즉시 영구적으로 숨겨지고, 신고는 지금 또는 인터넷에 연결될 때 앱에서 MeshTrax 개발자에게 전송됩니다. 휴대폰의 다른 정보는 전송되지 않습니다.",
   "photo_reportReason": "무엇이 문제인가요? (선택 사항)",
   "photo_reportedSent": "사진을 숨기고 신고를 보냈습니다. 감사합니다.",

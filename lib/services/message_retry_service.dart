@@ -114,6 +114,12 @@ class RetryServiceConfig {
   // A message waiting for a repeater asks when one is heard
   // ([MessageRetryService.noteRepeaterHeard]).
   final void Function()? askWhoHearsMe;
+  // Something besides a DM waits for a repeater that hears this radio (a
+  // photo's packet): a repeater heard asks for it too, on the same clock.
+  final bool Function()? othersWaitForHearer;
+  // A repeater was heard hearing this radio ([MessageRetryService
+  // .noteHeardByRepeater]): whatever else waits for one may go.
+  final void Function()? onHeardByRepeater;
   // A repeater was heard passing a routed attempt on, for the first time:
   // the first repeater of its route heard this radio.
   final void Function(Contact, PathSelection)? onPassedOn;
@@ -161,6 +167,8 @@ class RetryServiceConfig {
     this.beforeFirstAttempt,
     this.hearsPassOnBy,
     this.askWhoHearsMe,
+    this.othersWaitForHearer,
+    this.onHeardByRepeater,
     this.onPassedOn,
     this.onAttemptStarted,
     this.onAckMatched,
@@ -293,7 +301,7 @@ class MessageRetryService extends ChangeNotifier {
 
   /// While a message waits, how often this radio may ask which repeaters
   /// hear it (owner, 2026-11-30: once a minute at most).
-  static const Duration askPace = Duration(minutes: 1);
+  static Duration askPace = const Duration(minutes: 1);
   DateTime? _askedAt;
 
   /// Floor between one parked send and the next, on top of the echo wait.
@@ -1670,7 +1678,15 @@ class MessageRetryService extends ChangeNotifier {
   /// [askPace], and their answer wakes it ([noteHeardByRepeater]).
   void noteRepeaterHeard() {
     _repeaterHeardAt = _now();
-    if (_parkedReady.isEmpty) return;
+    if (_parkedReady.isEmpty && _config?.othersWaitForHearer?.call() != true) {
+      return;
+    }
+    askWhoHearsMe();
+  }
+
+  /// Asks which repeaters hear this radio, unless it asked within
+  /// [askPace]: one clock for waiting DMs and whatever else waits.
+  void askWhoHearsMe() {
     final asked = _askedAt;
     if (asked != null) {
       final since = _now().difference(asked);
@@ -1694,6 +1710,7 @@ class MessageRetryService extends ChangeNotifier {
         _heardInCooldown.add(id);
       }
     }
+    _config?.onHeardByRepeater?.call();
   }
 
   /// Waiting messages a repeater was heard hearing this radio for while

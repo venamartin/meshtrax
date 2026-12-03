@@ -407,6 +407,12 @@ abstract class AppLocalizations {
   /// **'Packet {sent} of {total}: asking observers'**
   String photo_askingObservers(int sent, int total);
 
+  /// Under a photo of mine in the chat: no repeater passed this packet on and no observer heard it, every time it went, so the photo waits until a repeater is heard hearing this radio before it goes on.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet {sent} of {total}: waiting for a repeater that hears this radio'**
+  String photo_waitingForHearer(int sent, int total);
+
   /// Shown as soon as the user taps Photo, on MeshCore frequencies, while the wait after their last photo through repeaters isn't over.
   ///
   /// In en, this message translates to:
@@ -521,6 +527,18 @@ abstract class AppLocalizations {
   /// **'Sent · repeaters passed on {heard} of its {total} packets'**
   String photo_passedOnSome(int heard, int total);
 
+  /// Long-press menu of a photo of mine whose packets are still going: no more of them go.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sending'**
+  String get photo_stopSending;
+
+  /// Under a photo of mine in the chat: the user stopped sending it.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get photo_sendStopped;
+
   /// No description provided for @photo_notSent.
   ///
   /// In en, this message translates to:
@@ -538,6 +556,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the radio didn\'t answer'**
   String get photo_errorNoAnswer;
+
+  /// Why a photo of mine wasn't sent, after 'Not sent: ': no repeater was heard hearing this radio while the photo could still go.
+  ///
+  /// In en, this message translates to:
+  /// **'no repeater heard this radio'**
+  String get photo_errorUnheard;
 
   /// No description provided for @photo_errorRefused.
   ///
@@ -701,17 +725,41 @@ abstract class AppLocalizations {
   /// **'Off: tap a photo full screen to enlarge it 4×. On: it enlarges as it opens.'**
   String get photo_enlargeAutomaticallyHint;
 
-  /// No description provided for @photo_ignoreTimeLimits.
+  /// Photo settings switch: for one hour, photos through repeaters on MeshCore frequencies skip the wait after the last one.
   ///
   /// In en, this message translates to:
-  /// **'Ignore the photo time limits'**
-  String get photo_ignoreTimeLimits;
+  /// **'Emergency: no wait between photos'**
+  String get photo_liftWaits;
 
-  /// No description provided for @photo_ignoreTimeLimitsHint.
+  /// No description provided for @photo_liftWaitsHint.
   ///
   /// In en, this message translates to:
-  /// **'For testing: send photos through repeaters without waiting between them.'**
-  String get photo_ignoreTimeLimitsHint;
+  /// **'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.'**
+  String get photo_liftWaitsHint;
+
+  /// No description provided for @photo_liftWaitsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'On: {minutes} more min, then the wait is back'**
+  String photo_liftWaitsLeft(int minutes);
+
+  /// No description provided for @photo_liftWaitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lift the photo waits?'**
+  String get photo_liftWaitsTitle;
+
+  /// No description provided for @photo_liftWaitsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.'**
+  String get photo_liftWaitsBody;
+
+  /// No description provided for @photo_liftWaitsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get photo_liftWaitsOn;
 
   /// No description provided for @photo_rebuilding.
   ///
@@ -3214,6 +3262,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give each channel sender their own name color. Off uses the theme color for everyone.'**
   String get appSettings_senderNameColorsSubtitle;
+
+  /// No description provided for @appSettings_mutedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread count on muted chats'**
+  String get appSettings_mutedCount;
+
+  /// No description provided for @colorName_red.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get colorName_red;
+
+  /// No description provided for @colorName_grey.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get colorName_grey;
+
+  /// No description provided for @colorName_blue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get colorName_blue;
+
+  /// No description provided for @colorName_teal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get colorName_teal;
+
+  /// No description provided for @colorName_green.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get colorName_green;
+
+  /// No description provided for @colorName_amber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get colorName_amber;
+
+  /// No description provided for @colorName_orange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get colorName_orange;
+
+  /// No description provided for @colorName_pink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get colorName_pink;
+
+  /// No description provided for @colorName_purple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get colorName_purple;
+
+  /// No description provided for @colorName_indigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get colorName_indigo;
+
+  /// No description provided for @colorName_brown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get colorName_brown;
 
   /// No description provided for @appSettings_showTextFormatting.
   ///
@@ -12891,6 +13011,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Muted'**
   String get chats_muted;
+
+  /// No description provided for @chats_pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get chats_pin;
+
+  /// No description provided for @chats_unpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get chats_unpin;
+
+  /// No description provided for @chats_pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chats_pinned;
+
+  /// Snack bar when a user tries to pin a chat while the most allowed are pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can pin 1 chat} other{You can pin up to {count} chats}}'**
+  String chats_pinLimit(int count);
+
+  /// No description provided for @chatIcon_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get chatIcon_change;
+
+  /// Under the chat's name in the Change icon sheet: the icon is kept on this phone and nobody else sees it.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone'**
+  String get chatIcon_onlyHere;
+
+  /// No description provided for @chatIcon_emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Emoji'**
+  String get chatIcon_emoji;
+
+  /// No description provided for @chatIcon_icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Icons'**
+  String get chatIcon_icons;
+
+  /// No description provided for @chatIcon_photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get chatIcon_photo;
+
+  /// No description provided for @chatIcon_moreEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'More emoji'**
+  String get chatIcon_moreEmoji;
+
+  /// No description provided for @chatIcon_pickEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an emoji'**
+  String get chatIcon_pickEmoji;
+
+  /// No description provided for @chatIcon_choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get chatIcon_choosePhoto;
+
+  /// No description provided for @chatIcon_takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get chatIcon_takePhoto;
+
+  /// No description provided for @chatIcon_remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove icon'**
+  String get chatIcon_remove;
+
+  /// No description provided for @chatIcon_cropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and scale'**
+  String get chatIcon_cropTitle;
+
+  /// No description provided for @chatIcon_usePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get chatIcon_usePhoto;
+
+  /// Names of the icons a chat can be given, read out by screen readers and shown on a long press
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax'**
+  String get chatIconName_trax;
+
+  /// No description provided for @chatIconName_tower.
+  ///
+  /// In en, this message translates to:
+  /// **'Tower'**
+  String get chatIconName_tower;
+
+  /// No description provided for @chatIconName_radio.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get chatIconName_radio;
+
+  /// No description provided for @chatIconName_test.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get chatIconName_test;
+
+  /// No description provided for @chatIconName_signal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get chatIconName_signal;
+
+  /// No description provided for @chatIconName_bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot'**
+  String get chatIconName_bot;
+
+  /// No description provided for @chatIconName_sos.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS'**
+  String get chatIconName_sos;
+
+  /// No description provided for @chatIconName_alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get chatIconName_alert;
+
+  /// No description provided for @chatIconName_medical.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical'**
+  String get chatIconName_medical;
+
+  /// No description provided for @chatIconName_fire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire'**
+  String get chatIconName_fire;
+
+  /// No description provided for @chatIconName_quake.
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquake'**
+  String get chatIconName_quake;
+
+  /// No description provided for @chatIconName_power.
+  ///
+  /// In en, this message translates to:
+  /// **'Power'**
+  String get chatIconName_power;
+
+  /// No description provided for @chatIconName_weather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get chatIconName_weather;
+
+  /// No description provided for @chatIconName_sun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get chatIconName_sun;
+
+  /// No description provided for @chatIconName_snow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get chatIconName_snow;
+
+  /// No description provided for @chatIconName_mountain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mountain'**
+  String get chatIconName_mountain;
+
+  /// No description provided for @chatIconName_forest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get chatIconName_forest;
+
+  /// No description provided for @chatIconName_water.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get chatIconName_water;
+
+  /// No description provided for @chatIconName_map.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get chatIconName_map;
+
+  /// No description provided for @chatIconName_flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get chatIconName_flag;
+
+  /// No description provided for @chatIconName_camp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get chatIconName_camp;
+
+  /// No description provided for @chatIconName_waves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get chatIconName_waves;
+
+  /// No description provided for @chatIconName_sailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sailing'**
+  String get chatIconName_sailing;
+
+  /// No description provided for @chatIconName_anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor'**
+  String get chatIconName_anchor;
+
+  /// No description provided for @chatIconName_hike.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiking'**
+  String get chatIconName_hike;
+
+  /// No description provided for @chatIconName_vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get chatIconName_vehicle;
+
+  /// No description provided for @chatIconName_motorcycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motorcycle'**
+  String get chatIconName_motorcycle;
+
+  /// No description provided for @chatIconName_bicycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bicycle'**
+  String get chatIconName_bicycle;
+
+  /// No description provided for @chatIconName_boat.
+  ///
+  /// In en, this message translates to:
+  /// **'Boat'**
+  String get chatIconName_boat;
+
+  /// No description provided for @chatIconName_aircraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Aircraft'**
+  String get chatIconName_aircraft;
+
+  /// No description provided for @chatIconName_city.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get chatIconName_city;
+
+  /// No description provided for @chatIconName_home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get chatIconName_home;
+
+  /// No description provided for @chatIconName_group.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get chatIconName_group;
+
+  /// No description provided for @chatIconName_family.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get chatIconName_family;
+
+  /// No description provided for @chatIconName_heart.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart'**
+  String get chatIconName_heart;
+
+  /// No description provided for @chatIconName_star.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get chatIconName_star;
+
+  /// No description provided for @chatIconName_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatIconName_chat;
+
+  /// No description provided for @chatIconName_news.
+  ///
+  /// In en, this message translates to:
+  /// **'News'**
+  String get chatIconName_news;
+
+  /// No description provided for @chatIconName_event.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get chatIconName_event;
+
+  /// No description provided for @chatIconName_fun.
+  ///
+  /// In en, this message translates to:
+  /// **'Fun'**
+  String get chatIconName_fun;
+
+  /// No description provided for @chatIconName_book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get chatIconName_book;
+
+  /// No description provided for @chatIconName_code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get chatIconName_code;
 
   /// No description provided for @contact_teleBlockedTitle.
   ///

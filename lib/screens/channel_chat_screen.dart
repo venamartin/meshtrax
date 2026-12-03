@@ -31,8 +31,10 @@ import '../widgets/message_text.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/channel_message.dart';
+import '../models/chat_icon.dart';
 import '../models/contact.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/chat_avatar.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/heard_service.dart';
 import '../services/notification_service.dart';
@@ -1073,6 +1075,10 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     }
   }
 
+  IconData get _typeIcon => widget.channel.isPublicChannel
+      ? Icons.public
+      : (widget.channel.name.startsWith('#') ? Icons.tag : Icons.lock);
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -1100,12 +1106,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               )
             : Row(
           children: [
-            Icon(
-              widget.channel.isPublicChannel
-                  ? Icons.public
-                  : (widget.channel.name.startsWith('#') ? Icons.tag : Icons.lock),
-              size: 20,
-            ),
+            if (context.select<AppSettingsService, ChatIcon?>(
+              (s) => s.settings.chatIcons['channel:${widget.channel.idKey}'],
+            )
+                case final chosen?)
+              ChatAvatar(
+                size: 36,
+                color: Colors.blue,
+                chosen: chosen,
+                badge: _typeIcon,
+                badgeColor: Colors.blue,
+                child: const SizedBox(),
+              )
+            else
+              Icon(_typeIcon, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -1623,11 +1637,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             ],
             Flexible(
               child: GestureDetector(
-                onTap: PlatformInfo.isDesktop
+                onTap: () => _showMessagePathInfo(message),
+                // Desktop: ContextMenuRegion, for a press on the text too.
+                onLongPress: PlatformInfo.isDesktop
                     ? null
-                    : () => _showMessagePathInfo(message),
-                onLongPress: () => _showMessageActions(message,
-                    plainText: gifId == null && structured == null),
+                    : () => _showMessageActions(message,
+                        plainText: gifId == null && structured == null),
                 child: Container(
                   padding: structured != null
                       ? const EdgeInsets.fromLTRB(14, 12, 14, 10)
@@ -1707,6 +1722,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 4),
                             child: MessageText(
+                              onTap: () => _showMessagePathInfo(message),
                               text: mentions,
                               style: TextStyle(
                                 fontSize: bodyFontSize * textScale,
@@ -1798,6 +1814,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                         ),
                                       )
                                     : MessageText(
+                                        onTap: () => _showMessagePathInfo(message),
                                         text: cleanDisplayText,
                                         style: TextStyle(
                                           fontSize: bodyFontSize * textScale,
@@ -3149,6 +3166,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
             () => showSelectTextDialog(context, message.text)),
+      if (message.isOutgoing && PhotoMesh.isSending(message.messageId))
+        MessageAction(
+          Icons.stop_circle_outlined,
+          l10n.photo_stopSending,
+          () => PhotoMesh.of(context.read<MeshCoreConnector>())
+              .stopSending(message.messageId),
+        ),
       MessageAction(Icons.delete_outline, l10n.common_delete,
           () => _deleteMessage(message)),
       if (!message.isOutgoing) ...[

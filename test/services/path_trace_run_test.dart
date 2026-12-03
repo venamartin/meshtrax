@@ -6,6 +6,8 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
+import 'package:meshtrax/services/trace_stalls.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Owner, 2026-11-29: "Many many times the trace route does not work on the
 // first try ... Maybe we automatically retry on paths that Pathfinder
@@ -52,12 +54,18 @@ final _best = PathTraceWay(Uint8List.fromList([0xBE, 0xEF, 0xA2, 0x77]), 2);
 final _next = PathTraceWay(Uint8List.fromList([0x10, 0x00, 0xA2, 0x77]), 2);
 
 void main() {
-  PathTraceRun run(_Radio radio, FakeAsync async, {List<PathTraceWay>? ways}) {
+  PathTraceRun run(
+    _Radio radio,
+    FakeAsync async, {
+    List<PathTraceWay>? ways,
+    TraceStalls? stalls,
+  }) {
     final r = PathTraceRun(
       frames: radio.frames.stream,
       send: radio.sent.add,
       ways: ways ?? [_best, _best, _next],
       onTag: radio.tags.add,
+      stalls: stalls,
       random: Random(7),
       clock: () => DateTime(2026, 11, 29).add(async.elapsed),
     );
@@ -297,6 +305,61 @@ void main() {
       async.elapse(const Duration(minutes: 5));
       expect(radio.sent, hasLength(1));
       expect(radio.frames.hasListener, isFalse);
+    });
+  });
+
+  // Two 2-byte codes and a radio wait of 2000 ms: an airtime of 42 ms, so
+  // legs of 315 ms with no stall on the way (TimeoutHelper.traceLegsMs).
+  group('with this phone\'s answered traces', () {
+    late SharedPreferences prefs;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      prefs = await SharedPreferences.getInstance();
+    });
+
+    test(
+      'a try waits for one stall on the way, not just the radio\'s wait',
+      () {
+        fakeAsync((async) {
+          final radio = _Radio();
+          final r = run(radio, async, stalls: TraceStalls(prefs));
+          radio.took(0, waitMs: 2000);
+          async.elapse(const Duration(milliseconds: 4800));
+          expect(radio.sent, hasLength(1));
+          async.elapse(const Duration(milliseconds: 100));
+          expect(radio.sent, hasLength(2), reason: '500 + 315 + 4000 ms');
+          r.dispose();
+        });
+      },
+    );
+
+    test('a slower mesh seen waits longer', () {
+      fakeAsync((async) {
+        final stalls = TraceStalls(prefs)..add(9000);
+        final radio = _Radio();
+        final r = run(radio, async, stalls: stalls);
+        radio.took(0, waitMs: 2000);
+        async.elapse(const Duration(milliseconds: 9800));
+        expect(radio.sent, hasLength(1));
+        async.elapse(const Duration(milliseconds: 100));
+        expect(radio.sent, hasLength(2), reason: '500 + 315 + 9000 ms');
+        r.dispose();
+      });
+    });
+
+    test('an answer adds its stall: how much longer than its legs it took', () {
+      fakeAsync((async) {
+        final stalls = TraceStalls(prefs);
+        final radio = _Radio();
+        final r = run(radio, async, stalls: stalls);
+        radio.took(0, waitMs: 2000);
+        async.elapse(const Duration(milliseconds: 1500));
+        radio.answer(0);
+        expect(r.state, PathTraceRunState.reached);
+        expect(stalls.stallsMs, [1500 - 315]);
+        r.dispose();
+      });
     });
   });
 }
