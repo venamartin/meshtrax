@@ -63,6 +63,9 @@ class _ChatListItem {
   final String title;
   final String subtitle;
 
+  /// Who wrote [subtitle], shown before it; null in a person's own chat.
+  final String? sender;
+
   /// The last message's claimed send time — DISPLAY only.
   final DateTime timestamp;
 
@@ -82,6 +85,7 @@ class _ChatListItem {
     required this.id,
     required this.title,
     required this.subtitle,
+    this.sender,
     required this.timestamp,
     required this.sortKeyUs,
     required this.unreadCount,
@@ -342,11 +346,9 @@ class _ChatsScreenState extends State<ChatsScreen>
       );
     }
     final subtitle = item.subtitle;
-    final colonIndex = subtitle.indexOf(': ');
-
-    if (colonIndex > 0) {
-      final sender = subtitle.substring(0, colonIndex);
-      final messagePart = subtitle.substring(colonIndex + 2);
+    // The sender comes apart from the text: a message's own "Note: ..."
+    // isn't taken for a name (Martin, 2026-12-03).
+    if (item.sender case final sender?) {
       final senderStyle = TextStyle(
         fontWeight: FontWeight.bold,
         color: Theme.of(context).colorScheme.primary,
@@ -374,7 +376,7 @@ class _ChatsScreenState extends State<ChatsScreen>
             Text(': ', style: senderStyle),
             Expanded(
               child: Text(
-                messagePart,
+                subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -900,22 +902,19 @@ class _ChatsScreenState extends State<ChatsScreen>
               previewSource,
               formatting: formatting,
             );
-            final String subtitle;
-            if (lastMessage.isOutgoing) {
-              subtitle = 'You: $preview';
-            } else if (isRoom) {
-              // A room relays other members' posts — say who wrote it, like
-              // the channel rows do.
-              final author = _resolveRoomAuthor(connector, lastMessage);
-              subtitle = '${author ?? 'Unknown'}: $preview';
-            } else {
-              subtitle = preview;
-            }
+            // A room relays other members' posts: say who wrote it, like
+            // the channel rows do.
+            final sender = lastMessage.isOutgoing
+                ? 'You'
+                : isRoom
+                ? _resolveRoomAuthor(connector, lastMessage) ?? 'Unknown'
+                : null;
             chatItems.add(
               _ChatListItem(
                 id: 'contact_${contact.publicKeyHex}',
                 title: contactName,
-                subtitle: subtitle,
+                subtitle: preview,
+                sender: sender,
                 timestamp: lastMessage.timestamp,
                 sortKeyUs: connector.latestContactArrivalUs(contact),
                 unreadCount: connector.getUnreadCountForContact(contact),
@@ -957,16 +956,18 @@ class _ChatsScreenState extends State<ChatsScreen>
               lastMessage.text,
               formatting: formatting,
             );
-            final subtitle = lastMessage.isOutgoing
-                ? 'You: $preview'
-                : '${lastMessage.senderName}: $preview';
             chatItems.add(
               _ChatListItem(
                 id: 'channel_${channel.index}',
                 title: channel.name.isEmpty
                     ? 'Channel ${channel.index}'
                     : channel.name,
-                subtitle: subtitle,
+                subtitle: preview,
+                sender: lastMessage.isOutgoing
+                    ? 'You'
+                    : lastMessage.senderName.isEmpty
+                    ? null
+                    : lastMessage.senderName,
                 timestamp: lastMessage.timestamp,
                 sortKeyUs: connector.latestChannelSortUs(channel),
                 unreadCount: connector.getUnreadCountForChannel(channel),
@@ -1274,13 +1275,29 @@ class _ChatsScreenState extends State<ChatsScreen>
                                   pins,
                                   isTrip: isTrip,
                                 ),
+                                // Spaced like the most used messaging apps,
+                                // for more of the last message
+                                // (Martin, 2026-12-03).
                                 child: Card(
                                   margin: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
+                                    horizontal: 4,
+                                    vertical: 3,
                                   ),
                                   shape: isTrip ? _tripOutline : null,
                                   child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    horizontalTitleGap: 12,
+                                    subtitleTextStyle: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium!
+                                        .copyWith(
+                                          fontSize: 13,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
                                     leading: CircleAvatar(
                                       backgroundColor: bgColor,
                                       child: isTrip
