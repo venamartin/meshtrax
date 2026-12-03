@@ -1863,6 +1863,42 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gibt jedem Absender in Kanälen eine eigene Namensfarbe. Aus verwendet für alle die Designfarbe.';
 
   @override
+  String get appSettings_mutedCount => 'Unread count on muted chats';
+
+  @override
+  String get colorName_red => 'Red';
+
+  @override
+  String get colorName_grey => 'Grey';
+
+  @override
+  String get colorName_blue => 'Blue';
+
+  @override
+  String get colorName_teal => 'Teal';
+
+  @override
+  String get colorName_green => 'Green';
+
+  @override
+  String get colorName_amber => 'Amber';
+
+  @override
+  String get colorName_orange => 'Orange';
+
+  @override
+  String get colorName_pink => 'Pink';
+
+  @override
+  String get colorName_purple => 'Purple';
+
+  @override
+  String get colorName_indigo => 'Indigo';
+
+  @override
+  String get colorName_brown => 'Brown';
+
+  @override
   String get appSettings_showTextFormatting => 'Textformatierung anzeigen';
 
   @override

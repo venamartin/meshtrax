@@ -77,7 +77,7 @@ class _Radio extends MeshCoreConnector {
 
   ChannelMessage _post(Channel c) => ChannelMessage(
     senderKey: null,
-    senderName: 'Ana',
+    senderName: 'Cy',
     text: 'In ${c.name}',
     timestamp: _at.subtract(Duration(minutes: _channelAgo[c.idKey]!)),
     isOutgoing: false,

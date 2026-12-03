@@ -109,6 +109,10 @@ class AppSettings {
   /// every sender name in the theme color, as before.
   final bool senderNameColors;
 
+  /// The unread count's colour on a muted chat, a key of
+  /// `UnreadBadge.mutedColors`: 'red' like any other chat by default.
+  final String mutedCountColor;
+
   /// Markdown in message bubbles (bold, italic, spoilers, headers, links).
   /// Off shows the raw characters; links, mentions and hashtags still work.
   final bool showTextFormatting;
@@ -217,6 +221,7 @@ class AppSettings {
     this.autoConnectLastDevice = true,
     this.incrementalContactSync = true,
     this.senderNameColors = true,
+    this.mutedCountColor = 'red',
     this.showTextFormatting = true,
     this.showDrawings = true,
     this.drawingPenColor = defaultDrawingPenColor,
@@ -309,6 +314,7 @@ class AppSettings {
       'auto_connect_last_device': autoConnectLastDevice,
       'incremental_contact_sync': incrementalContactSync,
       'sender_name_colors': senderNameColors,
+      'muted_count_color': mutedCountColor,
       'show_text_formatting': showTextFormatting,
       'drawing_show': showDrawings,
       'drawing_pen_color': drawingPenColor,
@@ -419,6 +425,7 @@ class AppSettings {
       autoConnectLastDevice: json['auto_connect_last_device'] as bool? ?? true,
       incrementalContactSync: json['incremental_contact_sync'] as bool? ?? false,
       senderNameColors: json['sender_name_colors'] as bool? ?? true,
+      mutedCountColor: json['muted_count_color'] as String? ?? 'red',
       showTextFormatting: json['show_text_formatting'] as bool? ?? true,
       showDrawings: json['drawing_show'] as bool? ?? true,
       drawingPenColor: json['drawing_pen_color'] as int? ?? defaultDrawingPenColor,
@@ -509,6 +516,7 @@ class AppSettings {
     bool? autoConnectLastDevice,
     bool? incrementalContactSync,
     bool? senderNameColors,
+    String? mutedCountColor,
     bool? showTextFormatting,
     bool? showDrawings,
     int? drawingPenColor,
@@ -588,6 +596,7 @@ class AppSettings {
       incrementalContactSync:
           incrementalContactSync ?? this.incrementalContactSync,
       senderNameColors: senderNameColors ?? this.senderNameColors,
+      mutedCountColor: mutedCountColor ?? this.mutedCountColor,
       showTextFormatting: showTextFormatting ?? this.showTextFormatting,
       showDrawings: showDrawings ?? this.showDrawings,
       drawingPenColor: drawingPenColor ?? this.drawingPenColor,

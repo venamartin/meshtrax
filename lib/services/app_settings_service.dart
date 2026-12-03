@@ -348,6 +348,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(senderNameColors: value));
   }
 
+  Future<void> setMutedCountColor(String value) async {
+    await updateSettings(_settings.copyWith(mutedCountColor: value));
+  }
+
   Future<void> setShowTextFormatting(bool value) async {
     await updateSettings(_settings.copyWith(showTextFormatting: value));
   }

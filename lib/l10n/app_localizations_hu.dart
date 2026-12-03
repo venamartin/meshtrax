@@ -1865,6 +1865,42 @@ class AppLocalizationsHu extends AppLocalizations {
       'Minden csatornán küldő saját névszínt kap. Kikapcsolva mindenki a téma színét kapja.';
 
   @override
+  String get appSettings_mutedCount => 'Unread count on muted chats';
+
+  @override
+  String get colorName_red => 'Red';
+
+  @override
+  String get colorName_grey => 'Grey';
+
+  @override
+  String get colorName_blue => 'Blue';
+
+  @override
+  String get colorName_teal => 'Teal';
+
+  @override
+  String get colorName_green => 'Green';
+
+  @override
+  String get colorName_amber => 'Amber';
+
+  @override
+  String get colorName_orange => 'Orange';
+
+  @override
+  String get colorName_pink => 'Pink';
+
+  @override
+  String get colorName_purple => 'Purple';
+
+  @override
+  String get colorName_indigo => 'Indigo';
+
+  @override
+  String get colorName_brown => 'Brown';
+
+  @override
   String get appSettings_showTextFormatting => 'Szövegformázás megjelenítése';
 
   @override

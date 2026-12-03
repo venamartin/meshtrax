@@ -313,6 +313,9 @@ class _ChatsScreenState extends State<ChatsScreen>
         : name;
   }
 
+  /// The most of a preview line a sender's name takes.
+  static const _senderShare = 0.4;
+
   Widget _buildSubtitleText(BuildContext context, _ChatListItem item) {
     if (item.draft.isNotEmpty) {
       return Text.rich(
@@ -342,27 +345,41 @@ class _ChatsScreenState extends State<ChatsScreen>
     final colonIndex = subtitle.indexOf(': ');
 
     if (colonIndex > 0) {
-      final senderPart = subtitle.substring(0, colonIndex + 2); // includes ': '
+      final sender = subtitle.substring(0, colonIndex);
       final messagePart = subtitle.substring(colonIndex + 2);
+      final senderStyle = TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Theme.of(context).colorScheme.primary,
+      );
 
-      // Text.rich, not RichText: it takes the theme's font and its emoji
-      // fallback.
-      return Text.rich(
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        TextSpan(
+      // A long name keeps to its share of the line, so some of the message
+      // always shows after it (Martin, 2026-12-03).
+      return LayoutBuilder(
+        builder: (context, constraints) => Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            TextSpan(
-              text: senderPart,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * _senderShare,
+              ),
+              child: Text(
+                sender,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textWidthBasis: TextWidthBasis.longestLine,
+                style: senderStyle,
               ),
             ),
-            TextSpan(
-              text: messagePart,
-              style: TextStyle(
-                color: Theme.of(context).textTheme.bodyMedium?.color,
+            Text(': ', style: senderStyle),
+            Expanded(
+              child: Text(
+                messagePart,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Theme.of(context).textTheme.bodyMedium?.color,
+                ),
               ),
             ),
           ],
@@ -847,6 +864,9 @@ class _ChatsScreenState extends State<ChatsScreen>
         );
         final mutedContacts = context.select<AppSettingsService, Set<String>>(
           (s) => s.settings.mutedContacts,
+        );
+        final mutedCountColor = context.select<AppSettingsService, String>(
+          (s) => s.settings.mutedCountColor,
         );
         final pinnedChats = context.select<AppSettingsService, List<String>>(
           (s) => s.settings.pinnedChats,
@@ -1401,6 +1421,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                                           UnreadBadge(
                                             count: item.unreadCount,
                                             muted: isMuted,
+                                            mutedColor: mutedCountColor,
                                           ),
                                         ],
                                       ],
