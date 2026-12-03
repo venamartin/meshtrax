@@ -151,6 +151,27 @@ bool get _desktop => switch (defaultTargetPlatform) {
 double get _markReadPull =>
     defaultTargetPlatform == TargetPlatform.iOS ? 1 / 6 : 1 / 4;
 
+/// A pull down past the top of the list moves the list this much of the
+/// finger's way, so marking read takes a quarter more pull and comes well
+/// after the filters (Martin, 2026-12-03).
+const _topPullWeight = 0.8;
+
+class _HeavyTopPull extends ScrollPhysics {
+  const _HeavyTopPull({super.parent});
+
+  @override
+  _HeavyTopPull applyTo(ScrollPhysics? ancestor) =>
+      _HeavyTopPull(parent: buildParent(ancestor));
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    final moved = super.applyPhysicsToUserOffset(position, offset);
+    return moved > 0 && position.pixels <= position.minScrollExtent
+        ? moved * _topPullWeight
+        : moved;
+  }
+}
+
 class ChatsScreen extends StatefulWidget {
   final bool hideBackButton;
 
@@ -172,8 +193,8 @@ class _ChatsScreenState extends State<ChatsScreen>
   ModalRoute<Object?>? _tabRoute;
 
   // The filters (Martin, 2026-12-03): on a phone a pull down brings them in
-  // just before it would ask to mark read; they stay while one is chosen and
-  // slide away 30 s after All. A desktop shows them.
+  // on the way to marking read; they stay while one is chosen, and on All
+  // slide away after 30 s or a clear all. A desktop shows them.
   bool _unreadOnly = false;
   _ChatKind? _kind;
   // Under Unread, a chat read since stays until the filter changes or Chats
@@ -211,7 +232,8 @@ class _ChatsScreenState extends State<ChatsScreen>
   }
 
   /// Follows a pull down the way the pull to mark read does, and brings the
-  /// filters in at 80% of the pull that asks, as it will be with them in.
+  /// filters in after a finger's travel of 80% of Flutter's own mark-read
+  /// pull, as it will be with them in. The heavier pull asks at 125%.
   bool _onListScroll(ScrollNotification n) {
     if (n.depth != 0 || _filtering || _desktop) return false;
     final pull = _pull;
@@ -230,7 +252,10 @@ class _ChatsScreenState extends State<ChatsScreen>
         _pull = null;
     }
     final revealAt =
-        0.8 * _markReadPull * (n.metrics.viewportDimension - _filtersHeight);
+        0.8 *
+        _topPullWeight *
+        _markReadPull *
+        (n.metrics.viewportDimension - _filtersHeight);
     if (_pull case final p? when p >= revealAt) {
       _pull = null;
       _showFilters();
@@ -385,6 +410,11 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (confirmed != true) return;
     if (unread == null) {
       connector.markAllRead();
+      // On All a clear all takes the filters away too (Martin, 2026-12-03).
+      if (mounted && !_desktop) {
+        _hideFilters?.cancel();
+        _filtersShown.reverse();
+      }
     } else {
       connector.markChatsRead(
         [for (final i in unread) ?i.contact],
@@ -1838,7 +1868,7 @@ class _ChatList extends StatelessWidget {
     return NotificationListener<ScrollNotification>(
       onNotification: onScroll,
       child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: const _HeavyTopPull(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           SliverFixedExtentList(
             itemExtent: 80.0,

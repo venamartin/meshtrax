@@ -23,9 +23,9 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-03: Chats filters All | Unread and Channels, People, Rooms,
-// brought in by a pull down just before it would mark read, kept while one is
-// chosen, gone 30 s after All; the full pull still marks read, only what's
-// shown; the trip channel always stays.
+// brought in by a pull down well before it would mark read, kept while one is
+// chosen, gone 30 s after All or after a clear all on All; the full pull still
+// marks read, only what's shown; the trip channel always stays.
 
 Channel _channel(int index, String name, int seed) => Channel(
   index: index,
@@ -171,12 +171,13 @@ Set<String> _shown(WidgetTester tester) => {
 bool _filtersShow(WidgetTester tester) =>
     find.text('Unread').hitTestable().evaluate().isNotEmpty;
 
-/// A pull down from the top of the list, as a [share] of the pull that asks
-/// to mark read: a quarter of the list's height once the filters are in.
+/// A pull down from the top of the list, as a [share] of the finger's travel
+/// that asks to mark read: a quarter of the list's height once the filters are
+/// in, made a quarter longer by the heavier pull. The filters come in at 64%.
 /// A test drag's first 20 dp only start it.
 Future<void> _pull(WidgetTester tester, double share) async {
   final list = tester.getSize(find.byType(RefreshIndicator)).height;
-  final asks = (list - 52) / 4;
+  final asks = (list - 52) / 4 / 0.8;
   await tester.drag(
     find.text('Camp crew'),
     Offset(0, share * asks + kDragSlopDefault),
@@ -197,14 +198,15 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
-  testWidgets('a pull down shows the filters just before it would mark read; '
+  testWidgets('a pull down shows the filters well before it would mark read; '
       'they go 30 s after All', (tester) async {
     await _pumpChats(tester);
     expect(_filtersShow(tester), isFalse);
 
-    await _pull(tester, 0.6);
+    await _pull(tester, 0.5);
     expect(_filtersShow(tester), isFalse);
 
+    // 0.9 is past where Flutter's own pull asks (0.8): the heavier pull doesn't.
     await _pull(tester, 0.9);
     expect(_filtersShow(tester), isTrue);
     expect(find.byType(AlertDialog), findsNothing);
@@ -244,19 +246,20 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('one long pull from the start still marks every chat read', (
-    tester,
-  ) async {
+  testWidgets('one long pull from the start still marks every chat read, '
+      'and on All the filters go with it', (tester) async {
     final radio = await _pumpChats(tester);
 
     await tester.drag(find.text('Camp crew'), const Offset(0, 450));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Mark 2 chats as read?'), findsOneWidget);
+    expect(find.text('Unread'), findsOneWidget);
     await tester.tap(find.text('Mark read'));
     await tester.pumpAndSettle();
 
     expect(radio.unread, isEmpty);
+    expect(find.text('Unread'), findsNothing);
   });
 
   testWidgets('a kind narrows the list; tapped again it clears', (
@@ -320,6 +323,7 @@ void main() {
 
     expect(radio.markedRead, [_ben]);
     expect(radio.unread, {_hiking: 2});
+    expect(_filtersShow(tester), isTrue);
   });
 
   testWidgets('in TRAX mode the trip channel stays whatever the filter', (
