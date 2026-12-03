@@ -203,6 +203,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String photo_waitingForHearer(int sent, int total) {
+    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+  }
+
+  @override
   String photo_waitTitle(int minutes) {
     return 'Next photo through repeaters in $minutes min';
   }
@@ -301,6 +306,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photo_errorNoAnswer => 'the radio didn\'t answer';
+
+  @override
+  String get photo_errorUnheard => 'no repeater heard this radio';
 
   @override
   String photo_errorRefused(int code) {

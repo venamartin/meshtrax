@@ -437,6 +437,8 @@ class PhotoMessageCard extends StatelessWidget {
         l10n.photo_sendingPacketAgain(going.packet, going.packets),
       PhotoSendStep.observers =>
         l10n.photo_askingObservers(going.packet, going.packets),
+      PhotoSendStep.waitingForHearer =>
+        l10n.photo_waitingForHearer(going.packet, going.packets),
       PhotoSendStep.failed => l10n.photo_notSent(
         error is PhotoSendException ? error.text(l10n) : '$error',
       ),

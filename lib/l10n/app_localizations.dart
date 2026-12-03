@@ -407,6 +407,12 @@ abstract class AppLocalizations {
   /// **'Packet {sent} of {total}: asking observers'**
   String photo_askingObservers(int sent, int total);
 
+  /// Under a photo of mine in the chat: no repeater passed this packet on and no observer heard it, every time it went, so the photo waits until a repeater is heard hearing this radio before it goes on.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet {sent} of {total}: waiting for a repeater that hears this radio'**
+  String photo_waitingForHearer(int sent, int total);
+
   /// Shown as soon as the user taps Photo, on MeshCore frequencies, while the wait after their last photo through repeaters isn't over.
   ///
   /// In en, this message translates to:
@@ -550,6 +556,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the radio didn\'t answer'**
   String get photo_errorNoAnswer;
+
+  /// Why a photo of mine wasn't sent, after 'Not sent: ': no repeater was heard hearing this radio while the photo could still go.
+  ///
+  /// In en, this message translates to:
+  /// **'no repeater heard this radio'**
+  String get photo_errorUnheard;
 
   /// No description provided for @photo_errorRefused.
   ///

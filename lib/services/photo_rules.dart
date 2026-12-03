@@ -71,29 +71,40 @@ int photoTextMessages(Duration onAir, int Function(int bytes) airtimeMs) =>
 Duration photoPacketGap(Duration packetAirtime) =>
     packetAirtime + const Duration(milliseconds: 500);
 
-/// A repeater's longest wait before passing a flood on, in airtimes of the
-/// packet: 5 × `tx_delay_factor`, 0.5 by default
-/// (`MyMesh::getRetransmitDelay`, MeshCore 75b04ef).
-const double _floodWaitMaxAirtimes = 2.5;
-
-/// The least pause after each photo packet sent as a flood, through
-/// repeaters.
+/// How long, in airtimes of the packet, a photo packet sent as a flood keeps
+/// being passed on around the sender's first repeater.
 ///
 /// Each repeater that hears a packet passes it on once, after a random wait
-/// of up to [_floodWaitMaxAirtimes] airtimes. The sender's next packet could
-/// reach a nearby repeater while one further out is passing the previous one
-/// on, out of the sender's hearing: the nearby repeater hears both and loses
-/// one. So the next packet waits until the previous one has, at worst,
-/// cleared two hops: its own airtime, then two hops of wait and airtime, then
-/// the half second.
+/// of up to 2.5 airtimes (5 × `tx_delay_factor`, 0.5 by default,
+/// `MyMesh::getRetransmitDelay`, MeshCore 75b04ef). In a mesh as dense as the
+/// owner's, the first repeater's neighbours don't all get the packet at
+/// once: copies that collide there reach them later by longer ways round, so
+/// they keep passing it on long after the first repeater did, out of the
+/// sender's hearing, while the first repeater still hears them. The
+/// sender's next packet then lands on one of them at its first repeater and
+/// never gets into the mesh (simulator, 2026-12-03, the owner's Pathfinder
+/// export of 1,513 repeaters, photo packets from A277, 12 runs a gap: the
+/// next packet was lost so at 9 airtimes in 22% of tries, at 14 in 33%, 19
+/// in 11%, 23 in 4%, and in none of 84 at 27 or more; receivers further
+/// out got the packets that did get in as often at every gap). Field,
+/// 2026-12-01: a packet sent 11 s after the one before, 19 airtimes, got
+/// no repeat on its first try.
+const int _floodEchoAirtimes = 27;
+
+/// The least pause after each photo packet sent as a flood, through
+/// repeaters: [_floodEchoAirtimes] airtimes, then the half second. 16.2 s on
+/// the owner's radio (910.525 MHz, 62.5 kHz, SF7, CR 4/5), where a photo
+/// packet is 583 ms on the air. It used to be until the packet had, at
+/// worst, cleared two hops (8 airtimes and the half second, 5.2 s), and the
+/// sender's own quiet-air wait can't stand in: the sender doesn't hear
+/// most of the repeaters still passing the last packet on.
 ///
 /// Capped so that all [packets] still go out within three quarters of the
 /// receiver's [photoReceiveWindow]; never shorter than [photoPacketGap].
 Duration photoPacketGapFlood(Duration packetAirtime, {required int packets}) {
   final gap = photoPacketGap(packetAirtime);
   final clear =
-      packetAirtime * (1 + 2 * (1 + _floodWaitMaxAirtimes)) +
-      const Duration(milliseconds: 500);
+      packetAirtime * _floodEchoAirtimes + const Duration(milliseconds: 500);
   if (packets < 2) return clear;
   final cap = photoReceiveWindow * 0.75 ~/ (packets - 1);
   final spaced = clear < cap ? clear : cap;

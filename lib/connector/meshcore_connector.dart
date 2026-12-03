@@ -2125,6 +2125,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         hearsPassOnBy: _hearsPassOnBy,
         askWhoHearsMe: () =>
             unawaited(sendRepeaterDiscovery(automatic: true)),
+        othersWaitForHearer: () => _packetsWaitForHearer,
+        onHeardByRepeater: _resumeWaitingPackets,
         onPassedOn: (contact, selection) =>
             onOwnCopyPassedOn?.call(contact, selection),
         onAttemptStarted: (contact, selection, attempt) =>
@@ -4577,6 +4579,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _recentTraceTags.clear();
     _forgetFloodedTexts();
     _forgetPassingCopies();
+    _failWaitingPackets();
 
     final transportAtDisconnect = _activeTransport;
     final tcpSessionWasEstablished = _tcpSessionEstablished;
@@ -7752,10 +7755,98 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _channelMessageRetries[messageId] = retries + 1;
         _resendChannelSend(channelIndex, messageId);
       } else {
-        _channelPackets[messageId]?.settle();
+        final packet = _channelPackets[messageId];
+        if (packet != null && maxRetries > 0 && !packet.waitedForHearer) {
+          _waitForHearer(packet);
+        } else {
+          packet?.settle();
+        }
         notifyListeners();
       }
     });
+  }
+
+  /// [packet] went every time its tries allow, and no repeater passed it on
+  /// and no observer heard it: most likely no repeater hears this radio
+  /// (field, 2026-12-02: a photo went out 24 times in 12 minutes while the
+  /// radio, on the move, heard repeaters that never heard it). It waits, and
+  /// the rest of its group behind it, for a repeater heard hearing this
+  /// radio ([_resumeWaitingPackets]), as a waiting DM does; this radio asks
+  /// which repeaters hear it at once. A repeater's copy of it heard late, or
+  /// an observer that heard it, settles it. The group fails when its time to
+  /// go again is over: its receivers no longer keep what went before.
+  ///
+  /// A packet waits once. Unheard again after a repeater was heard hearing
+  /// this radio, the repeaters hear it but this packet didn't get through:
+  /// it is done with, as a text's last try is, and the next goes.
+  void _waitForHearer(_ChannelPacket packet) {
+    packet.waitedForHearer = true;
+    final within = packet.group.againWithin;
+    final started = packet.group.startedAt;
+    final left = within == null || started == null
+        ? null
+        : started.add(within).difference(DateTime.now());
+    if (left != null && left <= Duration.zero) {
+      _failChannelPacket(packet, const ChannelPacketsFailed(unheard: true));
+      return;
+    }
+    packet.waitingForHearer = true;
+    if (left != null) {
+      packet.hearerWaitEnd = Timer(left, () {
+        appLogger.info(
+          'No repeater heard this radio while ${packet.id} could still go: '
+          'the rest of it does not go',
+          tag: 'Connector',
+        );
+        _failChannelPacket(packet, const ChannelPacketsFailed(unheard: true));
+      });
+    }
+    appLogger.info(
+      'No repeater or observer heard ${packet.id}: it and the rest of it wait '
+      'for a repeater that hears this radio',
+      tag: 'Connector',
+    );
+    packet.group.onPacket?.call(
+      packet.index,
+      ChannelPacketStep.waitingForHearer,
+    );
+    _retryService?.askWhoHearsMe();
+  }
+
+  /// A repeater was heard hearing this radio: every packet waiting for one
+  /// ([_waitForHearer]) goes again as a new copy, its tries counted afresh.
+  void _resumeWaitingPackets() {
+    for (final packet in [..._channelPackets.values]) {
+      if (!packet.waitingForHearer || packet.done.isCompleted) continue;
+      packet.waitingForHearer = false;
+      packet.hearerWaitEnd?.cancel();
+      packet.hearerWaitEnd = null;
+      final live = _liveChannelByIdKey(packet.group.idKey);
+      if (live == null) {
+        _failChannelPacket(packet, ChannelPacketsFailed(connected: isConnected));
+        continue;
+      }
+      appLogger.info(
+        'A repeater hears this radio: ${packet.id} goes again',
+        tag: 'Connector',
+      );
+      _channelMessageRetries[packet.id] = 0;
+      _resendChannelSend(live.index, packet.id);
+    }
+  }
+
+  /// Whether a packet waits for a repeater that hears this radio.
+  bool get _packetsWaitForHearer =>
+      _channelPackets.values.any((p) => p.waitingForHearer);
+
+  /// The link to the radio is gone: a packet waiting for a repeater that
+  /// hears this radio fails as one handed over now would.
+  void _failWaitingPackets() {
+    for (final packet in [..._channelPackets.values]) {
+      if (packet.waitingForHearer) {
+        _failChannelPacket(packet, const ChannelPacketsFailed(connected: false));
+      }
+    }
   }
 
   /// What the observer server knows channel send [messageId] by: a packet
@@ -12446,20 +12537,23 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         continue;
       }
       group.onCopy?.call(packet.index, path, width);
-      if (packet.done.isCompleted) return true;
-      if (_waitForSecondRepeater(packet.id, path, width)) {
-        appLogger.info(
-          'Heard ${packet.id} passed on, waiting for a second repeater',
-          tag: 'Connector',
-        );
-        group.onPacket?.call(packet.index, ChannelPacketStep.waiting);
-      } else {
-        appLogger.info('Heard ${packet.id} passed on', tag: 'Connector');
-        _channelRepeatTimers.remove(packet.id)?.cancel();
-        _repeatersHeard.remove(packet.id);
-        _channelMessageTimers.remove(packet.id)?.cancel();
-        packet.settle();
+      if (!packet.done.isCompleted) {
+        if (_waitForSecondRepeater(packet.id, path, width)) {
+          appLogger.info(
+            'Heard ${packet.id} passed on, waiting for a second repeater',
+            tag: 'Connector',
+          );
+          group.onPacket?.call(packet.index, ChannelPacketStep.waiting);
+        } else {
+          appLogger.info('Heard ${packet.id} passed on', tag: 'Connector');
+          _channelRepeatTimers.remove(packet.id)?.cancel();
+          _repeatersHeard.remove(packet.id);
+          _channelMessageTimers.remove(packet.id)?.cancel();
+          packet.settle();
+        }
       }
+      // A repeater passed my packet on: it hears this radio.
+      _retryService?.noteHeardByRepeater();
       return true;
     }
     return false;
@@ -15255,6 +15349,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
     _forgetFloodedTexts();
     _forgetPassingCopies();
+    _failWaitingPackets();
     _stopBatteryPolling();
     _stopChannelLoadPolling();
     _gpsPollTimer?.cancel();
@@ -17027,6 +17122,16 @@ class _ChannelPacket {
   /// The one more send after only one repeater carried it.
   bool oneMore = false;
 
+  /// It waits for a repeater that hears this radio
+  /// ([MeshCoreConnector._waitForHearer]).
+  bool waitingForHearer = false;
+
+  /// It waited so once already: it doesn't again.
+  bool waitedForHearer = false;
+
+  /// Ends that wait when the group's time to go again is over.
+  Timer? hearerWaitEnd;
+
   /// Completes when it is done with: heard, out of retries, sent once more,
   /// or failed.
   final Completer<void> done = Completer<void>();
@@ -17038,6 +17143,9 @@ class _ChannelPacket {
   String get id => '${group.id}/${index + 1}';
 
   void settle() {
+    waitingForHearer = false;
+    hearerWaitEnd?.cancel();
+    hearerWaitEnd = null;
     if (!done.isCompleted) done.complete();
   }
 }
