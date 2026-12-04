@@ -78,6 +78,11 @@ import '../widgets/radio_ask_sheet.dart';
 import '../widgets/route_sheet.dart';
 import '../widgets/speed_card.dart';
 import '../widgets/trace_level_chip.dart';
+import '../widgets/trex_layer.dart';
+import '../widgets/trex_sheet.dart';
+import '../models/trex.dart';
+import '../services/trex_store.dart';
+import 'trex_screen.dart';
 import '../widgets/water_boat_dialog.dart';
 import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
@@ -352,6 +357,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    _trexStore = context.read<TrexStore?>()?..addListener(_onTrexShow);
     _loadRemovedMarkers();
     _viewState = context.read<UiViewStateService>();
     // The Map tab goes to what it was asked to show, not to your GPS
@@ -571,6 +577,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _trexStore?.removeListener(_onTrexShow);
     _viewState.openMaps.remove(_pageRoute);
     if (_saveCamera?.isActive ?? false) {
       _saveCamera!.cancel();
@@ -1142,6 +1149,7 @@ class _MapScreenState extends State<MapScreen> {
         // back where it came from.
         final allowBack = !connector.isConnected || _overScreen;
         final mapDark = settings.mapTheme == 'dark';
+        final trex = context.watch<TrexStore?>();
         final showPlaces =
             settings.mapPlaces && !widget.pickPosition && !_isBuildingPathTrace;
 
@@ -1297,6 +1305,21 @@ class _MapScreenState extends State<MapScreen> {
                           PopupMenuItem(
                             child: Row(
                               children: [
+                                const Icon(Icons.route),
+                                const SizedBox(width: 8),
+                                Text(context.l10n.trex_title),
+                              ],
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TrexScreen(),
+                              ),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            child: Row(
+                              children: [
                                 const Icon(Icons.logout, color: Colors.red),
                                 const SizedBox(width: 8),
                                 Text(context.l10n.common_disconnect),
@@ -1421,6 +1444,14 @@ class _MapScreenState extends State<MapScreen> {
                                       ),
                               ),
                           ..._trailLines(tripPositions, beacon),
+                          if (trex != null)
+                            ...trexOverlays(
+                              all: trex.all,
+                              active: trex.active,
+                              showAll: settings.mapTrex,
+                              dark: mapDark,
+                              onTap: _openTrex,
+                            ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)
                               : _routeOverlays(),
@@ -3812,6 +3843,42 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
     if (mounted && _sheetPoint == point) setState(() => _sheetPoint = null);
+  }
+
+  TrexStore? _trexStore;
+
+  /// The Trex list's Show on map: once its screen is gone, the Trex's
+  /// sheet over the map.
+  void _onTrexShow() {
+    final id = _trexStore?.takeShow();
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final t = _trexStore?.byId(id);
+      if (t != null && mounted) _openTrex(t);
+    });
+  }
+
+  /// A Trex's sheet, the whole Trex in view above it.
+  void _openTrex(Trex t) {
+    final b = t.bounds;
+    final height = MediaQuery.sizeOf(context).height;
+    _mapController.fitPoints(
+      [LatLng(b.minLat, b.minLon).toOvm(), LatLng(b.maxLat, b.maxLon).toOvm()],
+      padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
+    );
+    unawaited(
+      _showPointSheet(
+        null,
+        pin: false,
+        builder: (_) => TrexSheet(
+          trexId: t.id,
+          onWaypoint: (p) => _mapController.move(
+            LatLng(p.lat, p.lon).toOvm(),
+            zoom: max(_mapController.camera?.zoom ?? 14, 14),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Moves the map so a sheet [sheetHeight] tall leaves [point] in view.

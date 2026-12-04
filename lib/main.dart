@@ -62,6 +62,8 @@ import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
 import 'widgets/trax_dialogs.dart';
+import 'services/trex_heights_queue.dart';
+import 'services/trex_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -223,6 +225,15 @@ void main() async {
 
   final regionService = RegionService();
   await regionService.load();
+
+  // Trex: the routes people follow, and their heights from the contours.
+  final trexStore = TrexStore();
+  await trexStore.load();
+  TrexHeightsQueue(
+    store: trexStore,
+    maps: mapPacksService,
+    settings: appSettingsService,
+  ).start();
   connector.regionService = regionService;
   final nearbyRegions = NearbyRegionsAsker(connector, regionService);
   connector.onManualDiscoverDone = nearbyRegions.askAll;
@@ -251,6 +262,7 @@ void main() async {
       uiViewStateService: uiViewStateService,
       sosService: sosService,
       regionService: regionService,
+      trexStore: trexStore,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -317,6 +329,7 @@ class MeshTraxApp extends StatefulWidget {
   final UiViewStateService uiViewStateService;
   final SosService sosService;
   final RegionService regionService;
+  final TrexStore? trexStore;
 
   const MeshTraxApp({
     super.key,
@@ -336,6 +349,7 @@ class MeshTraxApp extends StatefulWidget {
     required this.uiViewStateService,
     required this.sosService,
     required this.regionService,
+    this.trexStore,
   });
 
   @override
@@ -492,6 +506,8 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
         ChangeNotifierProvider.value(value: widget.uiViewStateService),
         ChangeNotifierProvider.value(value: widget.sosService),
         ChangeNotifierProvider.value(value: widget.regionService),
+        if (widget.trexStore case final trex?)
+          ChangeNotifierProvider.value(value: trex),
         ChangeNotifierProvider(
           create: (_) => RadioAskService(
             widget.connector,

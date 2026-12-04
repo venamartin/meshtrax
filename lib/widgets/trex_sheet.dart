@@ -1,0 +1,231 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:traxmap/traxmap.dart' show PackKind;
+import 'package:traxtrex/traxtrex.dart' show TrailPoint;
+
+import '../helpers/geo_format.dart';
+import '../l10n/l10n.dart';
+import '../models/app_settings.dart';
+import '../models/trex.dart';
+import '../screens/offline_maps_screen.dart';
+import '../services/app_settings_service.dart';
+import '../services/map_packs_service.dart';
+import '../services/trex_store.dart';
+import '../utils/trex_export.dart';
+import 'elevation_profile.dart';
+import 'thing_sheet.dart';
+
+/// Opens the sheet of the Trex [id] over a screen that isn't a map (the
+/// Trex list), with Show on map.
+Future<void> showTrexSheet(
+  BuildContext context,
+  String id, {
+  VoidCallback? onShowOnMap,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (_) => TrexSheet(trexId: id, onShowOnMap: onShowOnMap),
+);
+
+/// A Trex's sheet (docs/technical/trex-plan.md, "A Trex's sheet"): its
+/// numbers, the height profile, Follow and Export, then its waypoints in
+/// order with their distance from the start.
+class TrexSheet extends StatelessWidget {
+  const TrexSheet({
+    super.key,
+    required this.trexId,
+    this.onShowOnMap,
+    this.onWaypoint,
+  });
+
+  final String trexId;
+  final VoidCallback? onShowOnMap;
+
+  /// A waypoint tapped in the list: the map shows it.
+  final void Function(TrailPoint position)? onWaypoint;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<TrexStore>();
+    final t = store.byId(trexId);
+    if (t == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final colour = Color(t.colour);
+    final following = store.active?.id == t.id;
+    final climb = trexClimbText(context, t, units);
+    String height(double m) => GeoFormat.heightText(m, units);
+    final grey = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return ThingSheet(
+      color: colour,
+      icon: Icons.route,
+      name: t.name,
+      facts: [
+        GeoFormat.distanceText(t.lengthM, units),
+        if (climb != null) l10n.trex_climbFact(climb),
+      ],
+      body: [_profile(context, t, units)],
+      readouts: [
+        Readout(
+          label: l10n.trex_length,
+          icon: Icons.straighten,
+          value: GeoFormat.distanceText(t.lengthM, units),
+        ),
+        if (climb != null)
+          Readout(
+            label: l10n.trex_climb,
+            icon: Icons.trending_up,
+            value: climb,
+          ),
+        if (t.descentM case final d?)
+          Readout(
+            label: l10n.trex_descent,
+            icon: Icons.trending_down,
+            value: height(d),
+          ),
+        if (t.highestM case final h?)
+          Readout(
+            label: l10n.trex_highest,
+            icon: Icons.landscape,
+            value: height(h),
+          ),
+        if (t.lowestM case final h?)
+          Readout(label: l10n.trex_lowest, icon: Icons.south, value: height(h)),
+      ],
+      actions: [
+        SheetAction(
+          following ? Icons.close : Icons.navigation,
+          following ? l10n.trex_stopFollowing : l10n.trex_follow,
+          () => store.follow(following ? null : t.id),
+        ),
+        if (onShowOnMap != null)
+          SheetAction(Icons.map, l10n.trex_showOnMap, onShowOnMap),
+        SheetAction(
+          Icons.ios_share,
+          l10n.trex_exportGpx,
+          () => _export(context, t),
+        ),
+      ],
+      footer: Padding(
+        padding: const EdgeInsets.only(top: 8, right: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (t.waypoints.isNotEmpty) ...[
+              Text(l10n.trex_waypoints, style: theme.textTheme.titleSmall),
+              for (final w in t.waypoints)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(trexWaypointIcon(w.symbol), color: colour),
+                  title: Text(w.name.isEmpty ? '—' : w.name),
+                  subtitle: _waypointNote(context, w, units),
+                  trailing: Text(GeoFormat.distanceText(w.alongM, units)),
+                  onTap: onWaypoint == null
+                      ? null
+                      : () => onWaypoint!(w.position),
+                ),
+              const SizedBox(height: 8),
+            ],
+            if (t.notes.isNotEmpty) ...[
+              SelectableText(t.notes),
+              const SizedBox(height: 8),
+            ],
+            if (t.sourceText.isNotEmpty) ...[
+              Text(t.sourceText, style: grey),
+              const SizedBox(height: 8),
+            ],
+            Text(l10n.trex_caveat, style: grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _profile(BuildContext context, Trex t, UnitSystem units) {
+    final l10n = context.l10n;
+    final h = t.heights;
+    if (h != null && h.heights.any((x) => !x.isNaN)) {
+      return SizedBox(
+        height: 72,
+        child: ElevationProfile(
+          elevations: h.heights,
+          distances: [for (var i = 0; i < h.heights.length; i++) h.alongOf(i)],
+          units: units,
+          color: Color(t.colour),
+        ),
+      );
+    }
+    final contours =
+        context.watch<MapPacksService?>()?.hasKind(PackKind.contours) ?? false;
+    if (contours && t.heightsFrom.isEmpty) {
+      return Text(l10n.trex_workingOutHeights);
+    }
+    return Row(
+      children: [
+        Expanded(child: Text(l10n.trex_noContours)),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  const OfflineMapsScreen(initialTab: OfflineMapsTab.maps),
+            ),
+          ),
+          child: Text(l10n.trex_downloadContours),
+        ),
+      ],
+    );
+  }
+
+  Widget? _waypointNote(BuildContext context, TrexWaypoint w, UnitSystem u) {
+    final off = w.offM > 500
+        ? context.l10n.trex_offLine(GeoFormat.distanceText(w.offM, u))
+        : null;
+    final text = [
+      if (w.note.isNotEmpty && w.note != w.name) w.note,
+      ?off,
+    ].join(' · ');
+    return text.isEmpty
+        ? null
+        : Text(text, maxLines: 2, overflow: TextOverflow.ellipsis);
+  }
+
+  Future<void> _export(BuildContext context, Trex t) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = context.l10n.trex_exportFailed;
+    if (!await exportTrex([t], sharePositionOrigin: origin)) {
+      messenger?.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+}
+
+/// The climb in [units], "at least" when it may be more; null before the
+/// heights are worked out.
+String? trexClimbText(BuildContext context, Trex t, UnitSystem units) {
+  final c = t.climbM;
+  if (c == null) return null;
+  final text = GeoFormat.heightText(c, units);
+  return t.heightsAtLeast ? context.l10n.trex_atLeast(text) : text;
+}
+
+/// An icon for a GPX waypoint symbol (`sym`).
+IconData trexWaypointIcon(String symbol) {
+  final s = symbol.toLowerCase();
+  if (s.contains('flag')) return Icons.flag;
+  if (s.contains('camp')) return Icons.cabin;
+  if (s.contains('lodge') || s.contains('hut')) return Icons.cottage;
+  if (s.contains('mine')) return Icons.hardware;
+  if (s.contains('water') || s.contains('spring')) return Icons.water_drop;
+  if (s.contains('info')) return Icons.info_outline;
+  return Icons.place;
+}

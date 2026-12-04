@@ -1,0 +1,147 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:traxmap/traxmap.dart';
+import 'package:traxtrex/traxtrex.dart' show TrailPoint;
+
+import '../models/trex.dart';
+import 'trex_sheet.dart' show trexWaypointIcon;
+
+/// The Trex on a map (docs/technical/trex-plan.md, "On the map"): every Trex
+/// thin and muted when [showAll], and the followed one, [active], drawn
+/// either way: wider, with a light edge, arrows for its way, flags at its
+/// ends and its waypoints. A straight stretch is dashed. Tapping a line or
+/// a waypoint calls [onTap].
+List<MapOverlay> trexOverlays({
+  required List<Trex> all,
+  required Trex? active,
+  required bool showAll,
+  required bool dark,
+  required void Function(Trex trex) onTap,
+}) {
+  LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
+  List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
+  MapLinePattern pattern(Trex t) =>
+      t.straight ? MapLinePattern.dashed : MapLinePattern.solid;
+
+  final out = <MapOverlay>[];
+  if (showAll) {
+    for (final t in all) {
+      if (t.id == active?.id) continue;
+      for (var i = 0; i < t.line.segments.length; i++) {
+        out.add(
+          MapLine(
+            id: 'trex:${t.id}:$i',
+            points: points(t.line.segments[i]),
+            color: Color(t.colour).withValues(alpha: 0.6),
+            width: 3,
+            pattern: pattern(t),
+            onTap: () => onTap(t),
+          ),
+        );
+      }
+    }
+  }
+
+  final t = active;
+  if (t == null) return out;
+  final colour = Color(t.colour);
+  final edge = dark ? const Color(0xE6000000) : const Color(0xE6FFFFFF);
+  for (var i = 0; i < t.line.segments.length; i++) {
+    final p = points(t.line.segments[i]);
+    out
+      ..add(
+        MapLine(
+          id: 'trex-edge:$i',
+          points: p,
+          color: edge,
+          width: 9,
+          onTap: () => onTap(t),
+        ),
+      )
+      ..add(
+        MapLine(
+          id: 'trex-active:$i',
+          points: p,
+          color: colour,
+          width: 5,
+          pattern: pattern(t),
+          onTap: () => onTap(t),
+        ),
+      );
+  }
+
+  // Arrows for its way, evenly along it: one every 2 km, 3 to 20 of them.
+  final length = t.lengthM;
+  final arrows = (length / 2000).round().clamp(3, 20);
+  for (var k = 0; k < arrows && length > 0; k++) {
+    final along = (k + 0.5) * length / arrows;
+    final a = t.line.pointAt(along - 15), b = t.line.pointAt(along + 15);
+    final angle = atan2((b.lon - a.lon) * cos(a.lat * pi / 180), b.lat - a.lat);
+    out.add(
+      MapMarker(
+        id: 'trex-arrow:$k',
+        position: at(t.line.pointAt(along)),
+        size: const Size(16, 16),
+        interactive: false,
+        child: Transform.rotate(
+          angle: angle,
+          child: Icon(Icons.navigation, size: 16, color: edge),
+        ),
+      ),
+    );
+  }
+
+  out
+    ..add(
+      MapMarker(
+        id: 'trex-start',
+        position: at(t.line.start),
+        size: const Size(28, 28),
+        anchor: const Alignment(-0.4, 0.8),
+        interactive: false,
+        child: const Icon(Icons.flag, size: 28, color: Color(0xFF2E7D32)),
+      ),
+    )
+    ..add(
+      MapMarker(
+        id: 'trex-finish',
+        position: at(t.line.end),
+        size: const Size(28, 28),
+        anchor: const Alignment(-0.4, 0.8),
+        interactive: false,
+        child: Icon(
+          Icons.sports_score,
+          size: 28,
+          color: dark ? Colors.white : Colors.black,
+        ),
+      ),
+    );
+
+  for (var i = 0; i < t.waypoints.length; i++) {
+    final w = t.waypoints[i];
+    out.add(
+      MapMarker(
+        id: 'trex-waypoint:$i',
+        position: at(w.position),
+        size: const Size(24, 24),
+        label: w.name.isEmpty ? null : w.name,
+        labelMinZoom: 13,
+        onTap: () => onTap(t),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colour,
+            shape: BoxShape.circle,
+            border: Border.all(color: edge, width: 2),
+          ),
+          child: Icon(
+            trexWaypointIcon(w.symbol),
+            size: 14,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+  return out;
+}

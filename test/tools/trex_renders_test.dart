@@ -1,0 +1,261 @@
+// Renders the Trex screens at phone size (1080 × 2340 at 2.625) with real
+// fonts, so they can be looked at before an APK is built. Made-up lines,
+// never real files. Skipped unless asked for:
+//
+//   flutter test test/tools/trex_renders_test.dart \
+//     --dart-define=TREX_RENDERS=/path/to/folder
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
+import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/screens/trex_screen.dart';
+import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/trex_store.dart';
+import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/utils/app_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxlos/traxlos.dart' show LineHeights;
+import 'package:traxtrex/traxtrex.dart';
+
+const _out = String.fromEnvironment('TREX_RENDERS');
+
+class _Radio extends MeshCoreConnector {
+  @override
+  double? get selfLatitude => 36.45;
+  @override
+  double? get selfLongitude => -116.85;
+}
+
+/// The SDK's own Roboto and Material Icons, found beside flutter_tester.
+Future<void> _loadFonts() async {
+  final exe = Platform.resolvedExecutable;
+  final cache = exe.substring(
+    0,
+    exe.indexOf('/bin/cache/') + '/bin/cache/'.length,
+  );
+  final dir = '${cache}artifacts/material_fonts';
+  Future<ByteData> font(String name) async =>
+      ByteData.sublistView(await File('$dir/$name').readAsBytes());
+  final roboto = FontLoader('Roboto');
+  for (final w in ['Regular', 'Medium', 'Bold']) {
+    roboto.addFont(font('Roboto-$w.ttf'));
+  }
+  await roboto.load();
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(font('MaterialIcons-Regular.otf'))).load();
+}
+
+/// A made-up winding line [km] long heading [bearing] from near the
+/// radio, with [waypoints] named waypoints along it.
+TrexDraft _draft(
+  String name,
+  double km,
+  double bearing, {
+  List<(String, String)> waypoints = const [],
+  double startLat = 36.40,
+  double startLon = -116.90,
+}) {
+  const perM = 1 / 111195.0;
+  final pts = <TrailPoint>[];
+  final steps = (km * 10).round();
+  for (var i = 0; i <= steps; i++) {
+    final along = i * 100.0;
+    final wiggle = 400 * sin(i / 9) + 150 * sin(i / 2.7);
+    final b = bearing * pi / 180;
+    pts.add((
+      lat: startLat + (along * cos(b) - wiggle * sin(b)) * perM,
+      lon:
+          startLon +
+          (along * sin(b) + wiggle * cos(b)) * perM / cos(startLat * pi / 180),
+    ));
+  }
+  final line = TrexLine([pts]);
+  return TrexDraft(
+    name: name,
+    line: line,
+    straight: false,
+    sourceText: '$name.gpx\n© Example Guides',
+    notes: 'High clearance. Rocky past the second gate; the wash is sandy.',
+    waypoints: [
+      for (var k = 0; k < waypoints.length; k++)
+        TrexDraftWaypoint(
+          position: line.pointAt(
+            line.lengthM * (k + 1) / (waypoints.length + 1),
+          ),
+          alongM: line.lengthM * (k + 1) / (waypoints.length + 1),
+          offM: 0,
+          name: waypoints[k].$1,
+          symbol: waypoints[k].$2,
+        ),
+    ],
+  );
+}
+
+LineHeights _heights(Trex t, double base, double rise) {
+  final n = LineHeights.sampleCount(t.lengthM, 30);
+  final h = [
+    for (var i = 0; i < n; i++)
+      base + rise * (0.5 - 0.5 * cos(i / n * 2 * pi)) + 40 * sin(i / 7),
+  ];
+  var climb = 0.0, descent = 0.0;
+  for (var i = 1; i < n; i++) {
+    final d = h[i] - h[i - 1];
+    if (d > 0) {
+      climb += d;
+    } else {
+      descent -= d;
+    }
+  }
+  return LineHeights(
+    heights: h,
+    stepM: 30,
+    lengthM: t.lengthM,
+    climbM: climb,
+    descentM: descent,
+    highestM: h.reduce(max),
+    lowestM: h.reduce(min),
+    atLeast: false,
+    unknownM: 0,
+  );
+}
+
+void main() {
+  final key = GlobalKey();
+
+  Future<void> closeSheet(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(TrexScreen))).pop();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    await tester.pumpAndSettle();
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2.625);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File('$_out/$name.png').writeAsBytes(png!.buffer.asUint8List());
+    });
+  }
+
+  Widget app(TrexStore store, Brightness brightness) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider<TrexStore>.value(value: store),
+      ChangeNotifierProvider(create: (_) => AppSettingsService()),
+      ChangeNotifierProvider<MeshCoreConnector>(create: (_) => _Radio()),
+    ],
+    child: RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: appTheme(brightness).copyWith(
+          textTheme: appTheme(brightness).textTheme.apply(fontFamily: 'Roboto'),
+        ),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const TrexScreen(),
+      ),
+    ),
+  );
+
+  late TrexStore seeded, empty;
+
+  // On real time: database calls don't finish inside a widget test's fake
+  // clock.
+  setUp(() async {
+    AppDatabase.useInMemoryForTesting();
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    empty = TrexStore();
+    await empty.load();
+    seeded = TrexStore(clock: () => DateTime(2026, 12, 4, 14));
+    await seeded.load();
+    await seedTrex(seeded);
+  });
+
+  testWidgets('Trex screens', (tester) async {
+    await tester.runAsync(_loadFonts);
+    Directory(_out).createSync(recursive: true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    for (final dark in [false, true]) {
+      final suffix = dark ? '-dark' : '';
+      await tester.pumpWidget(
+        app(seeded, dark ? Brightness.dark : Brightness.light),
+      );
+      await shot(tester, 'trex-list$suffix');
+
+      await tester.tap(find.text('Ridge road'));
+      await shot(tester, 'trex-sheet$suffix');
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -900),
+      );
+      await shot(tester, 'trex-sheet-waypoints$suffix');
+      await closeSheet(tester);
+
+      if (!dark) {
+        await tester.longPress(find.text('Canyon loop'));
+        await shot(tester, 'trex-menu');
+        await closeSheet(tester);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    await tester.pumpWidget(app(empty, Brightness.light));
+    await shot(tester, 'trex-empty');
+  }, skip: _out.isEmpty);
+}
+
+Future<void> seedTrex(TrexStore store) async {
+  final added = (await store.addDrafts([
+    _draft('Old wagon road', 62, 80, startLat: 36.10, startLon: -117.20),
+    _draft('Dry lake crossing', 31, 150, startLat: 36.60, startLon: -116.60),
+    _draft('Mine track', 9, 20),
+    _draft(
+      'Ridge road',
+      46,
+      45,
+      waypoints: [
+        ('V0701 Gate', 'Information'),
+        ('V0702 Spring', 'Water Source'),
+        ('V0703 Cabin', 'Lodge'),
+        ('V0704 Old mine', 'Mine'),
+        ('V0705 Camp', 'Campground'),
+        ('V0706 Summit', 'Flag, Blue'),
+      ],
+    ),
+    _draft('Canyon loop', 18, 300),
+  ], source: TrexSource.gpx)).added;
+  final byName = {for (final t in added) t.name: t};
+  await store.setHeights(
+    byName['Ridge road']!.id,
+    _heights(byName['Ridge road']!, 900, 1200),
+    'renders',
+  );
+  await store.setHeights(
+    byName['Canyon loop']!.id,
+    _heights(byName['Canyon loop']!, 400, 300),
+    'renders',
+  );
+  await store.setHeights(
+    byName['Mine track']!.id,
+    _heights(byName['Mine track']!, 1300, 500),
+    'renders',
+  );
+  await store.follow(byName['Ridge road']!.id);
+}

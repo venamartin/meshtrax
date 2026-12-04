@@ -9403,4 +9403,173 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => '다시 보지 않기';
+
+  @override
+  String get trex_title => 'Trex';
+
+  @override
+  String get trex_import => 'Import';
+
+  @override
+  String get trex_importing => 'Importing…';
+
+  @override
+  String get trex_empty => 'No Trex yet';
+
+  @override
+  String get trex_emptyHint =>
+      'Import GPX files, or a zip of them, to see them on the map and follow them.';
+
+  @override
+  String get trex_search => 'Search Trex';
+
+  @override
+  String get trex_sort => 'Sort';
+
+  @override
+  String get trex_sortNearMe => 'Near me';
+
+  @override
+  String get trex_sortName => 'Name';
+
+  @override
+  String get trex_sortNewest => 'Newest';
+
+  @override
+  String get trex_sortLength => 'Length';
+
+  @override
+  String trex_importAdded(int count) {
+    return '$count Trex imported';
+  }
+
+  @override
+  String trex_importDuplicates(int count) {
+    return '$count already kept';
+  }
+
+  @override
+  String trex_importEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files had no line',
+      one: '1 file had no line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trex_importUnreadable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files couldn\'t be read',
+      one: '1 file couldn\'t be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trex_importNothing => 'Nothing to import';
+
+  @override
+  String trex_away(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String get trex_length => 'Length';
+
+  @override
+  String get trex_climb => 'Climb';
+
+  @override
+  String trex_climbFact(String height) {
+    return '$height climb';
+  }
+
+  @override
+  String get trex_descent => 'Descent';
+
+  @override
+  String get trex_highest => 'Highest';
+
+  @override
+  String get trex_lowest => 'Lowest';
+
+  @override
+  String trex_atLeast(String value) {
+    return 'at least $value';
+  }
+
+  @override
+  String get trex_noContours => 'No heights: no contours are downloaded here.';
+
+  @override
+  String get trex_downloadContours => 'Download contours';
+
+  @override
+  String get trex_workingOutHeights => 'Working out heights…';
+
+  @override
+  String get trex_caveat =>
+      'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.';
+
+  @override
+  String get trex_waypoints => 'Waypoints';
+
+  @override
+  String trex_offLine(String distance) {
+    return '$distance off the line';
+  }
+
+  @override
+  String get trex_follow => 'Follow';
+
+  @override
+  String get trex_stopFollowing => 'Stop following';
+
+  @override
+  String get trex_exportGpx => 'Export GPX';
+
+  @override
+  String get trex_showOnMap => 'Show on map';
+
+  @override
+  String get trex_rename => 'Rename';
+
+  @override
+  String get trex_colour => 'Colour';
+
+  @override
+  String get trex_select => 'Select';
+
+  @override
+  String trex_selected(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String trex_deleteTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count Trex?',
+      one: 'Delete this Trex?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trex_deleteBody => 'This can\'t be undone.';
+
+  @override
+  String get trex_exportFailed => 'Not exported';
+
+  @override
+  String get mapLayers_trex => 'Trex';
+
+  @override
+  String get mapLayers_allTrex => 'All Trex';
 }

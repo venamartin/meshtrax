@@ -16456,6 +16456,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Don\'t show this again'**
   String get traxGuide_dontShowAgain;
+
+  /// No description provided for @trex_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex'**
+  String get trex_title;
+
+  /// No description provided for @trex_import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get trex_import;
+
+  /// No description provided for @trex_importing.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing…'**
+  String get trex_importing;
+
+  /// No description provided for @trex_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Trex yet'**
+  String get trex_empty;
+
+  /// No description provided for @trex_emptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GPX files, or a zip of them, to see them on the map and follow them.'**
+  String get trex_emptyHint;
+
+  /// No description provided for @trex_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Trex'**
+  String get trex_search;
+
+  /// No description provided for @trex_sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get trex_sort;
+
+  /// No description provided for @trex_sortNearMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Near me'**
+  String get trex_sortNearMe;
+
+  /// No description provided for @trex_sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trex_sortName;
+
+  /// No description provided for @trex_sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get trex_sortNewest;
+
+  /// No description provided for @trex_sortLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get trex_sortLength;
+
+  /// No description provided for @trex_importAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Trex imported'**
+  String trex_importAdded(int count);
+
+  /// No description provided for @trex_importDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already kept'**
+  String trex_importDuplicates(int count);
+
+  /// No description provided for @trex_importEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file had no line} other{{count} files had no line}}'**
+  String trex_importEmpty(int count);
+
+  /// No description provided for @trex_importUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file couldn\'t be read} other{{count} files couldn\'t be read}}'**
+  String trex_importUnreadable(int count);
+
+  /// No description provided for @trex_importNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import'**
+  String get trex_importNothing;
+
+  /// No description provided for @trex_away.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String trex_away(String distance);
+
+  /// No description provided for @trex_length.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get trex_length;
+
+  /// No description provided for @trex_climb.
+  ///
+  /// In en, this message translates to:
+  /// **'Climb'**
+  String get trex_climb;
+
+  /// No description provided for @trex_climbFact.
+  ///
+  /// In en, this message translates to:
+  /// **'{height} climb'**
+  String trex_climbFact(String height);
+
+  /// No description provided for @trex_descent.
+  ///
+  /// In en, this message translates to:
+  /// **'Descent'**
+  String get trex_descent;
+
+  /// No description provided for @trex_highest.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get trex_highest;
+
+  /// No description provided for @trex_lowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest'**
+  String get trex_lowest;
+
+  /// No description provided for @trex_atLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'at least {value}'**
+  String trex_atLeast(String value);
+
+  /// No description provided for @trex_noContours.
+  ///
+  /// In en, this message translates to:
+  /// **'No heights: no contours are downloaded here.'**
+  String get trex_noContours;
+
+  /// No description provided for @trex_downloadContours.
+  ///
+  /// In en, this message translates to:
+  /// **'Download contours'**
+  String get trex_downloadContours;
+
+  /// No description provided for @trex_workingOutHeights.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out heights…'**
+  String get trex_workingOutHeights;
+
+  /// No description provided for @trex_caveat.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.'**
+  String get trex_caveat;
+
+  /// No description provided for @trex_waypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints'**
+  String get trex_waypoints;
+
+  /// No description provided for @trex_offLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off the line'**
+  String trex_offLine(String distance);
+
+  /// No description provided for @trex_follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get trex_follow;
+
+  /// No description provided for @trex_stopFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following'**
+  String get trex_stopFollowing;
+
+  /// No description provided for @trex_exportGpx.
+  ///
+  /// In en, this message translates to:
+  /// **'Export GPX'**
+  String get trex_exportGpx;
+
+  /// No description provided for @trex_showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get trex_showOnMap;
+
+  /// No description provided for @trex_rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get trex_rename;
+
+  /// No description provided for @trex_colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get trex_colour;
+
+  /// No description provided for @trex_select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get trex_select;
+
+  /// No description provided for @trex_selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String trex_selected(int count);
+
+  /// No description provided for @trex_deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this Trex?} other{Delete {count} Trex?}}'**
+  String trex_deleteTitle(int count);
+
+  /// No description provided for @trex_deleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get trex_deleteBody;
+
+  /// No description provided for @trex_exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not exported'**
+  String get trex_exportFailed;
+
+  /// No description provided for @mapLayers_trex.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex'**
+  String get mapLayers_trex;
+
+  /// No description provided for @mapLayers_allTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'All Trex'**
+  String get mapLayers_allTrex;
 }
 
 class _AppLocalizationsDelegate
