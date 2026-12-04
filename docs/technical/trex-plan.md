@@ -1,0 +1,337 @@
+# Trex: plan
+
+> **What this is:** The plan for Trex in MeshTrax: lines to follow, imported from GPX files, saved from your TRAX track, built on the map, or sent over the radio. It covers importing, the Trex list and layer, following a Trex, exporting GPX, the editor and builder, sharing over the radio, photos on a Trex and groups for a trip. Nothing here is built yet. It takes over from the closed saved-routes plan (#242), whose useful parts are folded in here.
+
+## The feature in one paragraph
+
+A **Trex** is a line on the map to follow, with a name, a colour, heights worked out from MeshTrax's own contours packs, and its waypoints. Trex come from GPX files (one Trex per track), from your own TRAX track, from the Trex builder, from the route sheet's found route, or from another MeshTrax over the radio. They live in a **Trex** list of cards, sorted nearest first, and show on the map in a **Trex** layer. Tapping one opens its sheet, with the height profile, the numbers and the waypoints in order along the way. **Follow** makes it the **active Trex**: drawn bold in its colour, kept on the map, with how far you've come, how far is left, and a warning when you leave it. Any Trex can be edited, exported as GPX and sent over the radio, where it costs about as much airtime as a photo.
+
+## Owner decisions
+
+| Topic | Decision |
+|---|---|
+| Name | **Trex** (Martin, 2026-12-04). **Trax are the tracks behind people** (the breadcrumbs TRAX mode draws). **Trex are the routes they follow** (GPX and the rest). "Route", "routing" and "path" already mean mesh routing, Pathfinder and Route here. "Trail", "track" and "trip" belong to TRAX and the map. Trex is a name, like TRAX: never translated, "a Trex", "two Trex". |
+| Import | One Trex per track (Martin, 2026-12-04). A file with several tracks gives several Trex. Grouping Trex for a trip may come later ([R7](#r7-groups-of-trex-for-a-trip)). |
+| Size | Trex are simplified when imported: some files are huge (Martin, 2026-12-04). |
+| Heights | From our own data, never from the file (Martin, 2026-12-04): the installed contours packs, through `packages/traxlos`. Ground below sea level goes flat (Martin, 2026-12-04). |
+| Times | Not used for now (Martin, 2026-12-04): no drive time from a file's times. A Trex's numbers are its length, climb, descent, highest and lowest point, all from our data. |
+| Save my TRAX track | Yes, and edit it (Martin, 2026-12-04). |
+| Builder | Yes (Martin, 2026-12-04). |
+| Active Trex | One at a time, from Follow. Drawn in its colour, stays on with the Trex layer off. Carried over from #242. |
+| Not a third bottom tab | Trex opens from the Map screen. Carried over from #242. |
+
+Everything else in this plan is **proposed**: a current choice with a reason, open to change. The [open questions](#open-questions-for-martin) list the ones that need an answer before their step.
+
+## What the test files show
+
+Martin's test set (2026-12-04): 60 GPX files of 4x4 trails, which belong in `private/trex/` and are never committed. Twenty-four of them are from a commercial guidebook and carry its copyright. Measured with throwaway scripts, the radio sizes with traxshare's own `simplify` and `encodeTrail`:
+
+- **Only tracks.** 60 files hold 95 tracks (`trk`) and no `rte` at all. One file holds 20 tracks, another 9. Each track has one `trkseg`.
+- **Two kinds of file.**
+  - 25 from a Garmin desktop app, with a height and a time on every point. Their colour says `Transparent`.
+  - 35 drawn in a web drawing tool, with no heights, no times and mostly no waypoints.
+- **Waypoints.** 174 in 29 files, 1 to 12 a file. 155 have code names (`V0701`) whose meaning is in the guidebook, with a copyright line as their description. Symbols: `Information` 155, then a few `Flag, Blue`, `Lodge`, `Mine`, `Campground`.
+- **47 files start with a UTF-8 byte-order mark.**
+- **Simplified** with Douglas–Peucker: 34,763 points in all, 16,969 at 5 m, 12,218 at 10 m, 8,274 at 20 m. The largest track (78 km, 2,031 points) keeps 1,007 at 5 m.
+- **Over the radio**, at 10 m on an 8 m grid, with 132 bytes of points per packet: 49 of the 95 fit in 1 packet, 18 in 2, 11 in 3, 7 in 4, 3 in 5, 6 in 6, and the largest in 8. Median 129 bytes, 90th percentile 549, largest 975. About 14 bits a point. At 20 m the largest takes 5. These sizes leave out the name and the waypoints.
+
+## Safety first
+
+Trex are used where help is far away: remote desert, no cell service, often no repeaters. From the closed plan's safety review (SR-09), still right:
+- **A Trex never looks more certain than it is.**
+  - A break in a line stays a gap: nothing is drawn where nobody went.
+  - Where no contours pack covers the ground, the profile shows a gap and the climb reads "at least".
+  - Straight stretches (builder, editor, an `rte`) are drawn dashed and counted apart: "3.2 km off paths".
+  - Every Trex says MeshTrax doesn't know closures, washouts or which tracks need 4x4.
+- **A Trex from someone else shows where it came from:** the file's name and its copyright or author line, or the sender over the radio.
+- **Nothing is relied on before its field test,** on real radios and both phone types.
+
+## Words, names and where code goes
+
+- **On screen:**
+  - Trax are behind you, Trex are ahead of you. The help says it in those words, and the two never swap: a member's line from TRAX mode is never called a Trex, and a Trex is never called a track.
+  - "Trex" names both the feature and each one: "a Trex", "Import Trex", "Active Trex", "Off Trex", "Trex layer".
+  - It's written Trex, never TREX, so it looks unlike TRAX. Every language keeps it as it is, as TRAX is kept.
+  - "Waypoint" and "Follow" are plain words and are translated.
+  - A route the route sheet finds (Route here) stays a route; Save makes it a Trex.
+- **l10n prefix:** `trex_`. It isn't used today.
+- **Package:** `packages/traxtrex` (Martin, 2026-12-04), named like the others: `trax` and one word, as `traxpix` is photos and `traxshare` is TRAX mode's reports. Its pubspec description: "Trex for MeshTrax: GPX in and out, simplified lines, distances along them, and the radio packets that carry them. Pure Dart, no screens." It holds:
+  - GPX reading and writing
+  - simplifying (traxshare's `simplify`) and the stored line format
+  - distances along a line, matching a position to a Trex
+  - the radio format of a Trex ([R5](#r5-sharing-a-trex-over-the-radio))
+- **App:** `lib/services/trex_store.dart` (the tables), `lib/services/trex_heights.dart` (the heights queue), `lib/screens/trex_screen.dart` (the list), `lib/widgets/trex_card.dart`, `lib/widgets/trex_sheet.dart` (the thing sheet), `lib/screens/trex_editor_screen.dart` (R3 and R4).
+- **Dependencies:** `xml` and `archive` are already in `pubspec.lock` as transitive dependencies. Listing them in `pubspec.yaml` doesn't change their versions, but it still goes in a PR of its own (CLAUDE.md).
+
+## The data
+
+Drift tables in `lib/storage/app_database.dart`, schema 12 to 13. Migrations create a table or add an index only if it's missing, so an interrupted first launch survives (`_createIndexIfMissing`).
+
+**`TrexRows`**
+- `id` (UUID text), `name`, `notes`, `colour`, `createdAt`, `updatedAt`
+- `source`: `gpx`, `trax`, `built`, `found`, `radio`
+- `sourceText`: the file name and its copyright, author and link lines, or the sender's name
+- `line`: a blob, the segments one after another, each a point count then points as int32 latitude and longitude in 1e-7 degrees. 8 bytes a point: the 95 test Trex take about 136 KB in all.
+- `stretches` (R3, R4): which stretches are straight and which follow paths, and the path type
+- `lengthM`, and `minLat`, `maxLat`, `minLon`, `maxLon` for the map and the nearest-first sort
+- `heights`: a blob of int16 metres every 30 m along the line, −32768 where unknown
+- `climbM`, `descentM`, `highestM`, `lowestM`, `heightsUnknownM` (metres of line with no contours)
+- `heightsFrom`: the contours packs and their versions, so a newer pack starts a new sum
+
+**`TrexWaypointRows`**
+- `id`, `trexId`, `name`, `note`, `icon`, `lat`, `lon`
+- `alongM` (metres from the start, where the waypoint's nearest point on the line is) and `offM` (how far from the line)
+
+**Later:** `TrexPhotoRows` (R6), `TrexGroupRows` and `TrexGroupItemRows` (R7).
+
+**Not stored:** the original GPX file, its heights and its times. Export writes the Trex as MeshTrax keeps it.
+
+**Backups:** Trex are the user's own content, so they go in Android Auto Backup with the rest of the database. They are small. Photos ([R6](#r6-photos-on-a-trex)) are a separate question because of the 25 MB quota.
+
+## Order of work
+
+| Step | What | Depends on |
+|---|---|---|
+| R1 | Library: import, heights, list, sheet, layer, active Trex, export | — |
+| R2 | Following | R1 |
+| R3 | Save my TRAX track; the editor | R1 |
+| R4 | The builder; Save on the route sheet | R3 |
+| R5 | Sharing over the radio; the trip's Trex | R1 (R2 for the trip's Trex) |
+| R6 | Photos on a Trex | R1 |
+| R7 | Groups of Trex for a trip (maybe) | R1 |
+
+R5 can come before R3 and R4 if sharing matters more on the next trip ([open question 8](#open-questions-for-martin)). Each step is its own PR, with renders of each new screen shown to Martin before an APK is built.
+
+## R1: the library
+
+### Import
+
+- **Where:** **Import** on the Trex screen opens the file picker (`file_selector`), several files at once, `.gpx` and `.zip`. Later: "Open with MeshTrax" and the share target on Android, and drag and drop on desktop.
+- **Reading** (`traxtrex`, in an isolate): our own reader on `package:xml`'s event parser, not `gpx` 2.3.0. That one throws away a whole file over one empty `<ele>` or `<time>` and builds every height and time we don't use. It reads:
+  - `trk` with its `name`, `desc` and `cmt`; each `trkseg` and its `trkpt` latitude and longitude
+  - `rte` with its `name` and `rtept`
+  - `wpt` with `name`, `desc`, `cmt` and `sym`
+  - `metadata`: `name`, `desc`, `author`, `copyright`, `link`
+  - It skips the byte-order mark, every extension, and any point with a bad latitude or longitude. A file that isn't GPX is listed as "not a GPX file".
+- **Zip files:** `package:archive`. Every `.gpx` inside, in folders too; everything else is skipped. Caps: 100 MB unpacked for the whole zip, 50 MB for one file and 200,000 points for one file.
+- **One Trex per `trk`.** Several `trkseg` in one `trk` become one Trex with gaps between them, never joined. The name is the track's, else the file's (with " 2", " 3" for further unnamed tracks in the file).
+- **An `rte`** becomes a Trex of straight stretches between its points, which the editor can later make follow paths.
+- **Waypoints** go with the Trex in the file whose line passes nearest. Each keeps its name, its note (`desc`, else `cmt`), and an icon from its `sym`, mapped onto `poi_kinds.dart` where one fits (`Campground`, `Mine`, `Lodge`) and a plain marker otherwise. One more than 500 m from the line shows its distance off it in the sheet.
+- **A file with waypoints only** has no Trex in it, and the summary says so ([open question 2](#open-questions-for-martin)).
+- **Simplify** each segment with traxshare's `simplify` at 5 m. Over 10,000 points after that, double the tolerance until it fits; no test file comes close.
+- **Colour:** the next one from a fixed set of Trex colours. Each must stand out on the light, dark and topo maps, and none can be the blue of water, the red of SOS or your own track's colour. A file's colour is ignored.
+- **Duplicates:** a Trex with the same name and the same line as one already kept is skipped, "already in Trex".
+- **Progress and summary:** "Importing 12 of 60", then "60 files: 95 Trex. 1 file had none." Heights follow in the background.
+
+### Heights from the contours packs
+
+- **traxlos gets a profile along a line,** beside `lineOfSight` and `groundAt` in `terrain.dart`. It uses the same walk through contour crossings, cut into pieces of at most 1 km, the same pack order (20 ft before 10 m, as the units pick) and the same peaks from the map packs. It returns:
+  - a height every 30 m, NaN where unknown
+  - the climb and descent, counted from crossings: each line crossed going up adds one contour interval. GPS jitter can't add climb that isn't there, and every Trex is measured the same way.
+  - the metres with no contours under them
+- **"At least":** a hilltop between two crossings of the same line may stand up to one interval higher, unless a named peak gives its height. Where any part of a Trex is unknown, its climb reads "at least".
+- **Below sea level goes flat** (Martin, 2026-12-04): hardly anywhere has the problem. Where traxlos can't tell the height because the ground is inside the lowest contour line (`HeightIssue.belowLowestContour`; today's Death Valley packs have no lines below sea level, and the salt pan has no tile), the profile runs flat at that line's height. It's not a gap, and it doesn't make the climb "at least".
+- **The queue** (`trex_heights.dart`) works out one Trex at a time in an isolate, because traxlos isn't safe from two isolates at once. The card says "Working out heights" until it's done. Installing, updating or deleting a contours pack starts it again for the Trex it touches (`heightsFrom`).
+- **No pack:** the profile shows a grey gap, which `ElevationProfile` already draws for NaN, and the sheet offers "Download contours for <region>".
+- **Every Trex gets its heights this way:** imported, TRAX, built, found and received over the radio.
+
+### The Trex screen
+
+- **Opened from** the Map screen's menu, the Trex layer's row in the layers sheet, and the route sheet's Save ([open question 1](#open-questions-for-martin)).
+- **Cards**, in the app's look:
+  - a small picture of the line, drawn on its own (no map tiles, so it works with nothing downloaded), with its start and end marked
+  - the name in bold
+  - one grey line of facts: "46.7 km · ↑ 2,610 m · 12 km away", in the user's units through `GeoFormat`
+  - the active Trex marked
+  - its cover photo, from R6
+- **Sort:** Near me (the default when the radio has a position), Name, Newest, Length. Near me measures to the nearest point of the line, not to its start, with the bounds as a first cut. A search field matches names.
+- **Long-press a card:** the drag handle, a `SheetHeader`, then Follow, Rename, Colour and Export GPX. After a divider, Delete in red.
+- **Select several:** Export (one GPX with one `trk` each) and Delete. A big import that went wrong needs both.
+- **Empty:** "No Trex yet", with Import.
+
+### A Trex's sheet
+
+`ThingSheet` (`lib/widgets/thing_sheet.dart`), like every thing in the app:
+- **Top:** the Trex icon in its colour, the bold name, and the grey facts line.
+- **Readouts:** Length, Climb, Descent, Highest, Lowest.
+- **The height profile:** `ElevationProfile`, with distances. Touching it marks that spot on the map.
+- **Waypoints in order:** each with its icon, name and distance from the start ("V0705 · 12.4 km"), so a guidebook's numbered waypoints line up with its mileage. Tapping one shows it on the map.
+- **Notes and source:** the notes, then the file's name and copyright line in grey.
+- **The caveat:** one line saying MeshTrax doesn't know closures, washouts or which tracks need 4x4.
+- **Buttons:** **Follow** (`FilledButton.tonal`), then Export GPX, Share (R5) and Edit (R3) as `OutlinedButton.icon`.
+
+### On the map
+
+- **Tapping a Trex's line,** within about 16 dp of it, opens its sheet with the Trex in view above it. Where several lines are under the tap, a small sheet lists them first.
+- **The Trex layer:** a switch in the layers sheet, on the Node Map and the no-radio map. It draws every Trex thin and muted in its colour, without waypoints. It turns on after the first import ([open question 4](#open-questions-for-martin)).
+- **The active Trex:**
+  - drawn wider in its colour with a light edge, so it reads on every map
+  - arrows along it for its direction
+  - a flag at the start and the finish
+  - its waypoints with their icons, and their names from zoom 13
+  - straight stretches dashed
+  - it stays on with the Trex layer off
+  - **Stop following** in its sheet clears it; following another Trex replaces it
+  - it's saved with the app's settings, so it's still there after a restart
+
+### Export GPX
+
+- **One Trex or several:** one GPX 1.1 file, written by `traxtrex` with `package:xml` in the schema's order, with the GPX 1.1 namespace. The closed plan found `gpx` 2.3.0's writer gets the namespace and the element order wrong.
+- **What it holds:**
+  - `metadata`: the name and the time of export
+  - one `trk` per Trex, with `name`, `desc` (the notes, then the source and copyright lines), and one `trkseg` per segment
+  - `trkpt` with `ele` from our heights, left out where unknown
+  - `wpt` with `name`, `desc` and `sym`
+  - no extensions, so any app reads it
+- **Round trip:** importing an exported file gives back the same Trex, one per `trk`, with points within a few centimetres.
+- **Out of the phone:** the share sheet or Save as, like the contacts export (`lib/utils/gpx_export.dart`).
+
+**Done when:** the 60 test files import as 95 Trex. Heights are worked out wherever contours are installed, flat below sea level, and shown as gaps where no pack covers. The list sorts nearest first. The sheet, layer and active Trex draw as the renders Martin approved. An exported file passes a GPX 1.1 schema check and imports back the same.
+
+## R2: following
+
+- **Progress:** with an active Trex and a live position, a slim bar over the map says "12.4 km done · 30.3 km to go · Next: V0705 in 1.2 km".
+  - The position is matched to the nearest point of the Trex within 100 m. It looks near the last match first, so a switchback or an out-and-back doesn't jump ahead.
+  - The position comes from the radio: every 10 s while the map shows it (`self_motion.dart`). Following keeps the map's position reading going while the app is open ([open question 7](#open-questions-for-martin)).
+- **On the profile:** the active Trex's sheet marks where you are.
+- **Off Trex:** more than 100 m from the line for 30 s brings a vibration and a notification, "Off Trex: 240 m from Poker Flat", and "Back on Trex" when you return. There's a switch for it in the Trex's sheet ([open question 5](#open-questions-for-martin)).
+- **Reversed:** **Follow reversed** in the sheet. Distances, the next waypoint and the profile run from the other end. It's a choice for this follow, not a copy of the Trex.
+- **Map coverage:** opening or following a Trex checks a point every kilometre against the installed map and contours packs. "No map downloaded for 12 km of this Trex" comes with Download.
+- **The map follows you** as it does today (the filled my-location button), with the Trex in view.
+
+**Done when:** a drive along a test Trex (a recorded replay, then a field test) shows the right progress, warns when off it, and works reversed.
+
+## R3: save my TRAX track; the editor
+
+### Save my TRAX track
+
+- **Your Trax becomes a Trex:** the line behind you, kept to follow again or share.
+- **From** your own dot's sheet while TRAX mode is on: **Save as Trex**. It offers the track since TRAX mode started, or the last 2 hours. `TraxTrack` keeps its pieces for `keepHours`.
+- **Breaks stay gaps,** each piece a segment. Simplified at 5 m, with heights from contours, named with the date and time ("Track 4 Dec 14:02"). Rename it in the sheet.
+- **Only your own track.** Other people's shared trails are not saved as Trex (the closed plan's decision 6b). Someone who wants their trail kept shares it as a Trex themselves (R5).
+- **Later:** the recorder in [TRAX mode's not-built-yet list](trax-mode.md#not-built-yet) (start, stop, no cap) feeds the same Save.
+
+### The editor
+
+Its own screen, the full map with the Trex on it:
+- **Points:** handles on a thinned set of the line's points (at 20 m, so a 1,000-point line stays usable). Drag one to move it, tap the line to add one, tap a handle then Delete to remove it.
+- **Trim:** drag either end along the line.
+- **Split** at a point into two Trex, and **Join** with another Trex end to end (a straight stretch between, dashed, or a gap).
+- **Waypoints:** long-press the line to add one; tap one to rename it, change its icon or note, move it or delete it.
+- **Stretches:** each stretch between two handles is straight. With R4 it can follow paths.
+- **Undo and redo.**
+- **Saving** works out the heights again.
+
+**Done when:** a saved TRAX track and an imported Trex can each be trimmed, split, joined and given waypoints, and undo brings back each change.
+
+## R4: the builder
+
+- **New Trex** on the Trex screen opens the editor empty: tap points on the map in order.
+- **Each stretch** between two points either follows paths, with Valhalla through `RoutingService` and the Trex's path type (Paved, Dirt or Hiking) and the route sheet's options, or runs straight for a wash, dunes or open desert. Where there's no routing data, a stretch is straight and says so.
+- **Helpers:** **Back to start** closes a loop. **Return the same way** adds the way back.
+- **While building:** the length, the climb (from contours) and "3.2 km off paths", updated as points change.
+- **Save on the route sheet:** the found route from Route here becomes a Trex. Its start and destination become its points, and its line is kept as found.
+- **Heights** come from contours here too, not from the routing tiles, so every Trex is measured the same way.
+
+**Done when:** a Trex built across a mix of dirt roads and a straight desert stretch saves, reopens and edits like an imported one.
+
+## R5: sharing a Trex over the radio
+
+### On air
+
+- **A new MeshTrax packet kind:** 5, a Trex packet, version 0, under data type `0x0170` after the 4 common bytes (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
+- **A Trex goes in parts** of at most 157 bytes:
+  - **Part 0:** the part count, a random share id, the name (UTF-8, at most 31 bytes, cut at a character), and the number of waypoints.
+  - **The line:** an anchor point packed like a TRAX report's position, the grid, then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. Each part decodes on its own and starts where the last ended, so a lost part leaves a gap, not a broken line.
+  - **Waypoints:** each as an index into the sent line plus a small offset, an icon byte and its name (at most 24 bytes), after the line.
+  - **A repair packet:** XOR of the parts, as photos have (`traxpix`'s `buildImageChunks`), so any one lost part can be rebuilt.
+- **Fitting:** the finest tolerance that fits 8 parts. Start from 10 m and double until it fits, then bisect, the TRAX trail recipe. The grid is max(8, ε/2) m. All 95 test Trex fit at 10 m, 49 of them in a single part, before names and waypoints.
+- **Not sent:** heights (the receiver works them out from its own contours), notes, the source text and photos.
+- **Missing parts:** asked for with a channel request (kind 4), as photos do.
+
+### In the chat
+
+- **Send:** **Share** in the Trex's sheet picks a channel, shows the size ("5 packets, about like a photo"), and sends the parts as a photo's packets go (`sendChannelPackets`): one at a time, the radio quiet first, the same repeat checks and retries.
+- **The sender's card:** the line, name and length, with the photo card's line under it ("Packet 2 of 5").
+- **The receiver's card:** a ring of the parts as they arrive, then "Trex from <sender>: Poker Flat, 46.7 km", with **Open** (the map, with the Trex's sheet) and **Save** (to Trex).
+- **Channels:** private channels and the trip channel ([open question 6](#open-questions-for-martin)). Not in direct messages for now.
+- **Older MeshTrax:** each part of the app checks its own kind (`MeshTraxKind.of`), so 1.13.0 should drop kind 5 quietly. Test it against 1.13.0 before R5 ships.
+
+### The trip's Trex
+
+- In TRAX mode, sharing a Trex on the trip channel can mark it **the trip's Trex**.
+- Each member's MeshTrax shows a card: "Trip Trex from Martin: Poker Flat", with **Follow**.
+- While members follow it, their dots say how far along it they are: "2.3 km behind you".
+
+**Done when:** a Trex goes between two phones directly and through a repeater, a lost part is rebuilt from the repair packet or asked for again, and 1.13.0 ignores the packets.
+
+## R6: photos on a Trex
+
+- **Adding:** a photo from the phone, placed where it was taken (from its GPS data when it has some), where you are, or at a tapped point on the line. On Android, reading a photo's location needs `ACCESS_MEDIA_LOCATION`: check what `image_picker` keeps.
+- **Showing:** small thumbnails on the active Trex's line and a strip in its sheet. Any photo can be the card's cover.
+- **Kept:** in app storage at a standard size (1600 px JPEG, proposed) ([open question 9](#open-questions-for-martin)).
+- **Export:** GPX on its own as before, or a zip with the GPX and the photos, each photo a `wpt` with a `link` to its file.
+- **Not over the radio.** A photo over the mesh is its own message, which can already carry its position.
+
+## R7: groups of Trex for a trip
+
+Maybe (Martin, 2026-12-04):
+- **A group** is a name and an ordered list of Trex: "Death Valley, March", day 1 to 4.
+- **Picking a group** shows all its Trex on the map, and Follow goes from one to the next.
+- **Export** writes one GPX with a `trk` for each Trex.
+- **Filter chips** in the Trex list, one per group.
+
+## Working rules
+
+- **Git:** a worktree from `origin/master`. Stage named files only, commit locally, and push only when Martin says. "Ship it" is as in CLAUDE.md. Never commit `private/`.
+- **APKs** for Martin's phone: `./buildapk.sh arm64` only. A worktree gets `giphy.key` and `android/key.properties` as links to `~/.config/meshtrax/`; never print or copy them.
+- **Look before an APK:** render each new screen at phone size with real fonts and show Martin the pictures first. Widget tests use a block font and hide layout problems.
+- **Text:**
+  - plain words on screen, no other apps named
+  - every new string in all 18 `lib/l10n/app_*.arb` files, with "Trex" left as it is in each
+  - distances and heights through `GeoFormat` in the user's units, dates through `DateTimeHelper`, coordinates in the user's format
+- **Code:** Material from `package:material_ui/material_ui.dart`. The look-and-feel rules in CLAUDE.md: thing sheets, drag handles, `SafeArea`, long-press menus.
+- **Tests:**
+  - small GPX files written in the test, never the private set
+  - clocks injected
+  - analyze as CI does: `flutter analyze --fatal-infos --fatal-warnings`
+- **Radios:** heavy test sends on a test frequency, at most a couple of frames on the live mesh.
+
+## Verification
+
+- **GPX reading:**
+  - a byte-order mark
+  - an empty `<ele>` and `<time>`
+  - no names, and several unnamed tracks in one file
+  - several `trk` and several `trkseg`
+  - an `rte`, and waypoints only
+  - a file that isn't GPX, and one over the caps
+  - a zip with folders, and a zip over its cap
+- **Simplify and store:** the line read back equals the line simplified, within 1e-7 degrees. Gaps stay gaps.
+- **Heights:**
+  - traxlos's profile on small test contour tiles: climb counted per interval, "at least" at a hilltop, a gap with no pack, flat below sea level
+  - by hand, on the private set: our profile against the guidebook files' own GPS heights, to see the error (never shown in the app)
+- **Export:** schema order and namespace checked against GPX 1.1, and the round trip.
+- **Following:** recorded drives replayed through the matcher, covering switchbacks, an out-and-back, a loop, reversed, and off the Trex and back.
+- **Radio:**
+  - parts encoded and decoded
+  - one part lost and rebuilt from the repair packet
+  - a missing part asked for
+  - 1.13.0 ignoring kind 5
+  - two phones directly, then through a repeater
+- **Field:** follow a Trex on a desert drive, with the off-Trex warning, and share a Trex between two cars.
+
+## Open questions for Martin
+
+Recommendation first.
+
+1. **Where Trex opens from:** the Map screen's menu and the layers sheet (recommended), or also a button on the map.
+2. **A file with waypoints only:** skip it and say so (recommended), or add the waypoints as map pins.
+3. **The original GPX file:** not kept, so export writes MeshTrax's version (recommended), or kept beside the Trex.
+4. **The Trex layer:** on after the first import (recommended), or off until switched on.
+5. **Off Trex:** 100 m for 30 s (recommended), or a setting.
+6. **Sharing over the radio:** private channels and the trip channel (recommended), or public channels too.
+7. **Position while following:** the radio's, every 10 s while the app shows the map (recommended for R2). Or keep reading it with the screen off, or use the phone's GPS as a local fallback (the closed plan's decision 21, never built).
+8. **Order:** R1, R2, R3, R4, R5 (recommended), or radio sharing (R5) straight after R2.
+9. **Trex photos and backups:** kept out of Auto Backup (recommended), or in it with a size cap. Over the 25 MB quota, Android backs up nothing for the app, messages included.
+10. **Drive time:** none for now (decided). Later, maybe an average speed you set per Trex.

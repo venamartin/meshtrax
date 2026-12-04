@@ -343,11 +343,4 @@ These are ideas from the closed plans, kept for later. None of them is decided.
 - **A recorder:** start and stop, no cap, and a list of tracks. Today the track exists only in TRAX mode, for the trail.
 - **SOS:** a full-screen SOS alarm, and Beep their radio.
 - **A Leave action** on the Android foreground notification. The service has no channel from its isolate to the app yet, so tapping the notification opens the app.
-- **Saved routes** (the closed #242):
-  - save the route the map finds as the active route;
-  - a Routes list and a Routes layer;
-  - GPX import and export;
-  - a route editor, where each stretch follows paths or runs straight;
-  - a `Route:` text message with the waypoints and path type, which the other phone rebuilds with offline routing.
-
-  Sharing a recorded track needs a recorder first.
+- **Saved routes:** planned again as Trex in [Trex: plan](trex-plan.md) (2026-12-04), which takes over from the closed #242.
