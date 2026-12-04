@@ -5,25 +5,31 @@ import '../services/heard_service.dart';
 
 /// A grey ear after a channel message's checkmark: observers heard it. The
 /// packet path screen lists them ([HeardBySection]). Nothing at all when
-/// none did.
+/// none did. With [packet], observers heard that packet of photo
+/// [messageId].
 class HeardEar extends StatelessWidget {
-  const HeardEar(this.messageId, {super.key});
+  const HeardEar(this.messageId, {this.packet, super.key});
 
   final String messageId;
+  final int? packet;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: HeardService.instance,
         builder: (context, _) {
-          final heard = HeardService.instance.heardBy(messageId);
-          if (heard == null || heard.isEmpty) return const SizedBox.shrink();
+          final service = HeardService.instance;
+          final packet = this.packet;
+          final heard = packet == null
+              ? service.heardBy(messageId)?.length ?? 0
+              : service.photoPacketHeardBy(messageId, packet).length;
+          if (heard == 0) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(left: 3),
             child: Icon(
               Icons.hearing,
               size: 14,
               color: Colors.grey[600],
-              semanticLabel: context.l10n.chat_heardBy(heard.length),
+              semanticLabel: context.l10n.chat_heardBy(heard),
             ),
           );
         },

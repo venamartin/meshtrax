@@ -94,10 +94,11 @@ class HeardService extends ChangeNotifier {
   final _sendArea = <String, String>{};
 
   /// Photos of mine asked about packet by packet: each packet's id to its
-  /// photo and index, and per photo its packets' ids and those heard.
+  /// photo and index, and per photo its packets' ids and, by index, the
+  /// observers that heard each.
   final _photoPacket = <String, (String, int)>{};
   final _photoPackets = <String, List<String>>{};
-  final _photoPacketsHeard = <String, Set<int>>{};
+  final _photoPacketsHeard = <String, Map<int, Set<String>>>{};
 
   /// Per mesh|region (mesh| for a whole mesh): unheard sends in a row, and
   /// until when it counts as having no observer.
@@ -304,7 +305,11 @@ class HeardService extends ChangeNotifier {
 
   /// The packets of photo [messageId] an observer heard, by index.
   Set<int> photoPacketsHeard(String messageId) =>
-      _photoPacketsHeard[messageId] ?? const {};
+      _photoPacketsHeard[messageId]?.keys.toSet() ?? const {};
+
+  /// The observers that heard packet [index] of photo [messageId], by name.
+  Set<String> photoPacketHeardBy(String messageId, int index) =>
+      _photoPacketsHeard[messageId]?[index] ?? const {};
 
   /// Whether the observers are asked about the packets of photo [messageId].
   bool asksAboutPhoto(String messageId) => _photoPackets.containsKey(messageId);
@@ -521,7 +526,9 @@ class HeardService extends ChangeNotifier {
     final messageId = packet?.$1 ?? id;
     var sightings = heardNow;
     if (packet != null) {
-      _photoPacketsHeard[messageId]?.add(packet.$2);
+      _photoPacketsHeard[messageId]
+          ?.putIfAbsent(packet.$2, () => {})
+          .addAll(heardNow.map((s) => s.observer));
       final kept = _heard[messageId] ?? const <Sighting>[];
       sightings = [
         ...kept,
