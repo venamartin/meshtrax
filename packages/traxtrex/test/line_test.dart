@@ -153,4 +153,43 @@ void main() {
       expect(back.heights[2], 3370);
     });
   });
+
+  group('straight edges', () {
+    final line = TrexLine(
+      [east(a, 12), east((lat: a.lat + 0.01, lon: a.lon), 4)],
+      straight: [
+        [for (var i = 0; i < 11; i++) i >= 3 && i < 7],
+        [true, true, true],
+      ],
+    );
+
+    test('runs cut where a segment turns between paths and straight', () {
+      expect(
+        [for (final r in line.runs) (r.points.length, r.straight)],
+        [(4, false), (5, true), (5, false), (4, true)],
+      );
+      expect(line.straightM, closeTo(700, 1));
+    });
+
+    test('stored and read back', () {
+      expect(line.straightRanges(), [
+        (start: 3, count: 4),
+        (start: 12, count: 3),
+      ]);
+      final back = TrexLine.decode(
+        line.encode(),
+        straight: line.encodeStraight(),
+      );
+      expect(back.straight, line.straight);
+      expect(TrexLine.decode(line.encode()).straight, isNull);
+      expect(TrexLine(line.segments).encodeStraight(), isNull);
+    });
+
+    test('thinned run by run: where they turn stays', () {
+      final thin = line.simplified(5);
+      expect(thin.segments.first, hasLength(4));
+      expect(thin.straight!.first, [false, true, false]);
+      expect(thin.straightM, closeTo(700, 1));
+    });
+  });
 }

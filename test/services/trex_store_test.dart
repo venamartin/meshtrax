@@ -14,7 +14,6 @@ TrexDraft draft(String name, {double lat = 36.40, int waypoints = 0}) {
   return TrexDraft(
     name: name,
     line: line,
-    straight: false,
     sourceText: '$name.gpx',
     notes: 'Rocky',
     waypoints: [
@@ -194,5 +193,38 @@ void main() {
     );
     expect(added!.source, TrexSource.trax);
     expect(store.all.single.name, 'Track 4 Dec 14:02');
+  });
+
+  test('straight stretches are kept, through an edit too', () async {
+    final store = TrexStore();
+    await store.load();
+    final built = TrexLine(
+      [
+        [
+          (lat: 36.40, lon: -116.80),
+          (lat: 36.41, lon: -116.80),
+          (lat: 36.42, lon: -116.79),
+        ],
+      ],
+      straight: [
+        [false, true],
+      ],
+    );
+    final added = await store.addLine(
+      'Across the wash',
+      built,
+      const [],
+      source: TrexSource.built,
+    );
+    var again = TrexStore();
+    await again.load();
+    expect(again.byId(added!.id)!.line.straight, built.straight);
+
+    await store.saveEdit(added.id, built.reversed(), const []);
+    again = TrexStore();
+    await again.load();
+    expect(again.byId(added.id)!.line.straight, [
+      [true, false],
+    ]);
   });
 }

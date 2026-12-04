@@ -9965,21 +9965,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get trex_turnAround => 'Turn around';
 
   @override
-  String trex_progress(String done, String left) {
-    return '$done done · $left to go';
-  }
-
-  @override
-  String trex_next(String name, String distance) {
-    return 'Next: $name in $distance';
-  }
-
-  @override
-  String trex_offBy(String distance) {
-    return '$distance off the Trex';
-  }
-
-  @override
   String get trex_waitingForPosition => 'Waiting for your radio\'s position';
 
   @override
@@ -9988,11 +9973,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String trex_offWarningHint(String distance) {
     return 'A tone, a vibration and a notification after 30 s more than $distance off';
-  }
-
-  @override
-  String trex_offTrexAlert(String distance, String name) {
-    return 'Off Trex: $distance from $name';
   }
 
   @override
@@ -10102,7 +10082,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get trex_splitText =>
-      'The part after this point becomes a Trex of its own.';
+      'The part after this point becomes a Trex of its own. Your changes so far are saved with it, and can\'t be undone after.';
 
   @override
   String get trex_split => 'Split';
@@ -10333,13 +10313,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get trex_notConnectedFollow => 'Connect your radio to follow';
 
   @override
-  String trex_lastKnown(String time, String progress) {
-    return 'Last known $time: $progress';
+  String trex_lastKnown(String time) {
+    return 'Last known $time';
   }
 
   @override
-  String trex_offWay(String distance, String direction) {
-    return '$distance off the Trex · it\'s to the $direction';
+  String trex_toGo(String distance) {
+    return '$distance to go';
+  }
+
+  @override
+  String trex_doneSoFar(String distance) {
+    return '$distance done';
+  }
+
+  @override
+  String trex_nextAt(String distance, String name) {
+    return '$distance to $name';
+  }
+
+  @override
+  String trex_itsTo(String direction) {
+    return 'It\'s to the $direction';
   }
 
   @override
@@ -10361,4 +10356,58 @@ class AppLocalizationsPt extends AppLocalizations {
   String trex_followingName(String name) {
     return 'Following $name';
   }
+
+  @override
+  String get trex_whatIs =>
+      'Trax are the tracks behind you. Trex are the routes ahead of you.';
+
+  @override
+  String get trexGuide_title => 'How Trex works';
+
+  @override
+  String get trexGuide_lead =>
+      'Trax are the tracks behind people. Trex are the routes they follow: a line on the map, its waypoints and its heights.';
+
+  @override
+  String get trexGuide_getTitle => 'Get one';
+
+  @override
+  String get trexGuide_get =>
+      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New Trex, or save one a friend shared in a chat.';
+
+  @override
+  String get trexGuide_followTitle => 'Follow it';
+
+  @override
+  String get trexGuide_follow =>
+      'Tap a Trex, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
+
+  @override
+  String get trexGuide_offTitle => 'Off the Trex';
+
+  @override
+  String trexGuide_off(String distance) {
+    return 'More than $distance off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.';
+  }
+
+  @override
+  String get trexGuide_straightTitle => 'Dashed stretches';
+
+  @override
+  String get trexGuide_straight =>
+      'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.';
+
+  @override
+  String get trexGuide_heightsTitle => 'Heights';
+
+  @override
+  String get trexGuide_heights =>
+      'The climb and the height profile come from your contours packs, not from the file, so every Trex is measured the same way.';
+
+  @override
+  String get trexGuide_shareTitle => 'Share it';
+
+  @override
+  String get trexGuide_share =>
+      'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.';
 }

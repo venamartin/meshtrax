@@ -12,12 +12,10 @@ import '../models/trex.dart';
 import '../services/app_settings_service.dart';
 import '../services/trex_import.dart';
 import '../services/trex_store.dart';
-import '../utils/trex_export.dart';
 import '../widgets/experimental_title.dart';
-import '../widgets/thing_sheet.dart';
-import '../widgets/trex_name_dialog.dart';
+import '../widgets/trex_guide.dart';
+import '../widgets/trex_menu.dart';
 import 'trex_builder_screen.dart';
-import 'trex_editor_screen.dart';
 import '../widgets/trex_sheet.dart';
 
 enum TrexSort { nearMe, name, newest, length }
@@ -96,7 +94,7 @@ class _TrexScreenState extends State<TrexScreen> {
                   IconButton(
                     tooltip: l10n.trex_exportGpx,
                     icon: const Icon(Icons.ios_share),
-                    onPressed: () => _export(context, [
+                    onPressed: () => exportTrexFrom(context, [
                       for (final t in store.all)
                         if (_selected.contains(t.id)) t,
                     ]),
@@ -108,6 +106,11 @@ class _TrexScreenState extends State<TrexScreen> {
                   ),
                 ]
               : [
+                  IconButton(
+                    tooltip: l10n.trexGuide_title,
+                    icon: const Icon(Icons.info_outline),
+                    onPressed: () => showTrexGuide(context),
+                  ),
                   IconButton(
                     tooltip: l10n.trex_new,
                     icon: const Icon(Icons.add_road),
@@ -199,7 +202,13 @@ class _TrexScreenState extends State<TrexScreen> {
                               onShowOnMap: () => _showOnMap(context, t.id),
                             ),
                       onLongPress: () =>
-                          _selecting ? _toggle(t.id) : _menu(context, t),
+                          _selecting
+                          ? _toggle(t.id)
+                          : showTrexMenu(
+                              context,
+                              t,
+                              onSelect: () => _toggle(t.id),
+                            ),
                     ),
                 ],
               ),
@@ -220,7 +229,13 @@ class _TrexScreenState extends State<TrexScreen> {
             const SizedBox(height: 12),
             Text(l10n.trex_empty, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
+            Text(l10n.trex_whatIs, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
             Text(l10n.trex_emptyHint, textAlign: TextAlign.center),
+            TextButton(
+              onPressed: () => showTrexGuide(context),
+              child: Text(l10n.trexGuide_title),
+            ),
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _importing ? null : () => _import(context),
@@ -301,165 +316,10 @@ class _TrexScreenState extends State<TrexScreen> {
     }
   }
 
-  Future<void> _export(BuildContext context, List<Trex> trex) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size;
-    final messenger = ScaffoldMessenger.of(context);
-    final failed = context.l10n.trex_exportFailed;
-    if (!await exportTrex(trex, sharePositionOrigin: origin)) {
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
-    }
-  }
-
   Future<void> _delete(BuildContext context, List<String> ids) async {
-    final l10n = context.l10n;
-    final store = context.read<TrexStore>();
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.trex_deleteTitle(ids.length)),
-        content: Text(l10n.trex_deleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.common_cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.common_delete),
-          ),
-        ],
-      ),
-    );
-    if (sure != true) return;
-    await store.delete(ids);
-    if (mounted) setState(_selected.clear);
-  }
-
-  Future<void> _rename(BuildContext context, Trex t) async {
-    final store = context.read<TrexStore>();
-    final name = await askTrexName(
-      context,
-      title: context.l10n.trex_rename,
-      initial: t.name,
-    );
-    if (name != null) await store.rename(t.id, name);
-  }
-
-  Future<void> _colour(BuildContext context, Trex t) async {
-    final store = context.read<TrexStore>();
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final c in trexColours)
-                InkResponse(
-                  onTap: () => Navigator.pop(sheetContext, c),
-                  child: CircleAvatar(
-                    radius: 22,
-                    backgroundColor: Color(c),
-                    child: c == t.colour
-                        ? const Icon(Icons.check, color: Colors.white)
-                        : null,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked != null) await store.setColour(t.id, picked);
-  }
-
-  /// The long-press menu, in the app's look: the drag handle, the Trex's
-  /// header, its rows, and Delete in red after a divider.
-  Future<void> _menu(BuildContext context, Trex t) async {
-    final l10n = context.l10n;
-    final store = context.read<TrexStore>();
-    final following = store.active?.id == t.id;
-    final red = Theme.of(context).colorScheme.error;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetContext) {
-        Widget row(
-          IconData icon,
-          String label,
-          VoidCallback then, {
-          Color? color,
-        }) => ListTile(
-          leading: Icon(icon, color: color),
-          title: Text(label, style: TextStyle(color: color)),
-          onTap: () {
-            Navigator.pop(sheetContext);
-            then();
-          },
-        );
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: SheetHeader(
-                  color: Color(t.colour),
-                  icon: Icons.route,
-                  name: t.name,
-                ),
-              ),
-              row(
-                following ? Icons.close : Icons.navigation,
-                following ? l10n.trex_stopFollowing : l10n.trex_follow,
-                () => store.follow(following ? null : t.id),
-              ),
-              row(
-                Icons.edit_location_alt,
-                l10n.trex_edit,
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => TrexEditorScreen(trexId: t.id),
-                  ),
-                ),
-              ),
-              row(Icons.edit, l10n.trex_rename, () => _rename(context, t)),
-              row(Icons.palette, l10n.trex_colour, () => _colour(context, t)),
-              row(
-                Icons.ios_share,
-                l10n.trex_exportGpx,
-                () => _export(context, [t]),
-              ),
-              row(
-                Icons.check_box_outlined,
-                l10n.trex_select,
-                () => _toggle(t.id),
-              ),
-              const Divider(),
-              row(
-                Icons.delete_outline,
-                l10n.common_delete,
-                () => _delete(context, [t.id]),
-                color: red,
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    if (await deleteTrexAsked(context, ids) && mounted) {
+      setState(_selected.clear);
+    }
   }
 }
 
@@ -501,7 +361,13 @@ class _TrexCard extends StatelessWidget {
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: CustomPaint(painter: TrexLinePainter(trex.line, colour)),
+                child: CustomPaint(
+                  painter: TrexLinePainter(
+                    trex.line,
+                    colour,
+                    finish: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -547,12 +413,14 @@ class _TrexCard extends StatelessWidget {
 }
 
 /// A small picture of a Trex's line, drawn on its own (no map tiles, so it
-/// works with nothing downloaded), with its start and end marked.
+/// works with nothing downloaded), with its start flagged and its end
+/// marked as the finish in [finish], as the map marks them.
 class TrexLinePainter extends CustomPainter {
-  TrexLinePainter(this.line, this.colour);
+  TrexLinePainter(this.line, this.colour, {required this.finish});
 
   final TrexLine line;
   final Color colour;
+  final Color finish;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -582,19 +450,29 @@ class TrexLinePainter extends CustomPainter {
       }
       canvas.drawPath(path, paint);
     }
-    canvas.drawCircle(
-      at(line.start),
-      3.5,
-      Paint()..color = const Color(0xFF2E7D32),
-    );
-    canvas.drawCircle(
-      at(line.end),
-      3.5,
-      Paint()..color = const Color(0xFFC62828),
-    );
+    _glyph(canvas, Icons.sports_score, at(line.end), finish);
+    _glyph(canvas, Icons.flag, at(line.start), const Color(0xFF2E7D32));
+  }
+
+  /// [icon] with its foot at [at].
+  static void _glyph(Canvas canvas, IconData icon, Offset at, Color color) {
+    final text = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontSize: 14,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, at - Offset(text.width * 0.3, text.height * 0.85));
+    text.dispose();
   }
 
   @override
   bool shouldRepaint(TrexLinePainter old) =>
-      old.line != line || old.colour != colour;
+      old.line != line || old.colour != colour || old.finish != finish;
 }

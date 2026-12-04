@@ -81,6 +81,35 @@ void main() {
     }
   });
 
+  test('straight stretches arrive straight, where they were', () {
+    // Winding for 6 km, a straight 2 km across open ground, winding again.
+    final wind = winding(6);
+    final across = at(8000, 0);
+    final rest = [
+      for (var m = 0.0; m <= 4000; m += 50)
+        at(8000 + m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+    ];
+    final mixed = TrexLine(
+      [
+        [...wind, across, ...rest.skip(1)],
+      ],
+      straight: [
+        [
+          ...List.filled(wind.length - 1, false),
+          true,
+          ...List.filled(rest.length - 1, false),
+        ],
+      ],
+    );
+    expect(mixed.straightM, greaterThan(1500));
+    final p = build(of: mixed);
+    expect(p.parts.last[3] >> 4, TrexPartType.straight.index);
+    final share = receive(p.all)!;
+    expect(share.line.straightM, closeTo(mixed.straightM, 50));
+    expect(share.line.straightRanges(), hasLength(1));
+    expect(receive(build().all)!.line.straight, isNull);
+  });
+
   test('any one lost part is rebuilt from the repair packet', () {
     final p = build();
     final whole = receive(p.all)!;

@@ -48,7 +48,6 @@ class Trex {
     required this.createdAt,
     this.notes = '',
     this.sourceText = '',
-    this.straight = false,
     this.heights,
     this.climbM,
     this.descentM,
@@ -67,8 +66,7 @@ class Trex {
   final TrexSource source;
   final String sourceText;
 
-  /// Its points are joined by straight stretches (a GPX route).
-  final bool straight;
+  /// Its line, the straight edges (off paths) marked.
   final TrexLine line;
   final DateTime createdAt;
 

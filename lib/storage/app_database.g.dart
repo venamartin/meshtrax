@@ -4908,16 +4908,12 @@ class $TrexRowsTable extends TrexRows with TableInfo<$TrexRowsTable, TrexRow> {
     'straight',
   );
   @override
-  late final GeneratedColumn<bool> straight = GeneratedColumn<bool>(
+  late final GeneratedColumn<Uint8List> straight = GeneratedColumn<Uint8List>(
     'straight',
     aliasedName,
-    false,
-    type: DriftSqlType.bool,
+    true,
+    type: DriftSqlType.blob,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("straight" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
   );
   static const VerificationMeta _lineMeta = const VerificationMeta('line');
   @override
@@ -5356,9 +5352,9 @@ class $TrexRowsTable extends TrexRows with TableInfo<$TrexRowsTable, TrexRow> {
         data['${effectivePrefix}source_text'],
       )!,
       straight: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
+        DriftSqlType.blob,
         data['${effectivePrefix}straight'],
-      )!,
+      ),
       line: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}line'],
@@ -5449,8 +5445,9 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
   /// sender's name.
   final String sourceText;
 
-  /// Its points are joined by straight stretches (a GPX route).
-  final bool straight;
+  /// The line's edges that run straight, off paths, as
+  /// `TrexLine.encodeStraight` stores them; null when none do.
+  final Uint8List? straight;
   final Uint8List line;
   final double lengthM;
   final double minLat;
@@ -5480,7 +5477,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
     required this.colour,
     required this.source,
     required this.sourceText,
-    required this.straight,
+    this.straight,
     required this.line,
     required this.lengthM,
     required this.minLat,
@@ -5508,7 +5505,9 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
     map['colour'] = Variable<int>(colour);
     map['source'] = Variable<String>(source);
     map['source_text'] = Variable<String>(sourceText);
-    map['straight'] = Variable<bool>(straight);
+    if (!nullToAbsent || straight != null) {
+      map['straight'] = Variable<Uint8List>(straight);
+    }
     map['line'] = Variable<Uint8List>(line);
     map['length_m'] = Variable<double>(lengthM);
     map['min_lat'] = Variable<double>(minLat);
@@ -5549,7 +5548,9 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
       colour: Value(colour),
       source: Value(source),
       sourceText: Value(sourceText),
-      straight: Value(straight),
+      straight: straight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(straight),
       line: Value(line),
       lengthM: Value(lengthM),
       minLat: Value(minLat),
@@ -5594,7 +5595,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
       colour: serializer.fromJson<int>(json['colour']),
       source: serializer.fromJson<String>(json['source']),
       sourceText: serializer.fromJson<String>(json['sourceText']),
-      straight: serializer.fromJson<bool>(json['straight']),
+      straight: serializer.fromJson<Uint8List?>(json['straight']),
       line: serializer.fromJson<Uint8List>(json['line']),
       lengthM: serializer.fromJson<double>(json['lengthM']),
       minLat: serializer.fromJson<double>(json['minLat']),
@@ -5624,7 +5625,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
       'colour': serializer.toJson<int>(colour),
       'source': serializer.toJson<String>(source),
       'sourceText': serializer.toJson<String>(sourceText),
-      'straight': serializer.toJson<bool>(straight),
+      'straight': serializer.toJson<Uint8List?>(straight),
       'line': serializer.toJson<Uint8List>(line),
       'lengthM': serializer.toJson<double>(lengthM),
       'minLat': serializer.toJson<double>(minLat),
@@ -5652,7 +5653,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
     int? colour,
     String? source,
     String? sourceText,
-    bool? straight,
+    Value<Uint8List?> straight = const Value.absent(),
     Uint8List? line,
     double? lengthM,
     double? minLat,
@@ -5677,7 +5678,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
     colour: colour ?? this.colour,
     source: source ?? this.source,
     sourceText: sourceText ?? this.sourceText,
-    straight: straight ?? this.straight,
+    straight: straight.present ? straight.value : this.straight,
     line: line ?? this.line,
     lengthM: lengthM ?? this.lengthM,
     minLat: minLat ?? this.minLat,
@@ -5780,7 +5781,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
     colour,
     source,
     sourceText,
-    straight,
+    $driftBlobEquality.hash(straight),
     $driftBlobEquality.hash(line),
     lengthM,
     minLat,
@@ -5809,7 +5810,7 @@ class TrexRow extends DataClass implements Insertable<TrexRow> {
           other.colour == this.colour &&
           other.source == this.source &&
           other.sourceText == this.sourceText &&
-          other.straight == this.straight &&
+          $driftBlobEquality.equals(other.straight, this.straight) &&
           $driftBlobEquality.equals(other.line, this.line) &&
           other.lengthM == this.lengthM &&
           other.minLat == this.minLat &&
@@ -5836,7 +5837,7 @@ class TrexRowsCompanion extends UpdateCompanion<TrexRow> {
   final Value<int> colour;
   final Value<String> source;
   final Value<String> sourceText;
-  final Value<bool> straight;
+  final Value<Uint8List?> straight;
   final Value<Uint8List> line;
   final Value<double> lengthM;
   final Value<double> minLat;
@@ -5927,7 +5928,7 @@ class TrexRowsCompanion extends UpdateCompanion<TrexRow> {
     Expression<int>? colour,
     Expression<String>? source,
     Expression<String>? sourceText,
-    Expression<bool>? straight,
+    Expression<Uint8List>? straight,
     Expression<Uint8List>? line,
     Expression<double>? lengthM,
     Expression<double>? minLat,
@@ -5983,7 +5984,7 @@ class TrexRowsCompanion extends UpdateCompanion<TrexRow> {
     Value<int>? colour,
     Value<String>? source,
     Value<String>? sourceText,
-    Value<bool>? straight,
+    Value<Uint8List?>? straight,
     Value<Uint8List>? line,
     Value<double>? lengthM,
     Value<double>? minLat,
@@ -6054,7 +6055,7 @@ class TrexRowsCompanion extends UpdateCompanion<TrexRow> {
       map['source_text'] = Variable<String>(sourceText.value);
     }
     if (straight.present) {
-      map['straight'] = Variable<bool>(straight.value);
+      map['straight'] = Variable<Uint8List>(straight.value);
     }
     if (line.present) {
       map['line'] = Variable<Uint8List>(line.value);
@@ -9460,7 +9461,7 @@ typedef $$TrexRowsTableCreateCompanionBuilder = TrexRowsCompanion Function({
   required int colour,
   required String source,
   Value<String> sourceText,
-  Value<bool> straight,
+  Value<Uint8List?> straight,
   required Uint8List line,
   required double lengthM,
   required double minLat,
@@ -9487,7 +9488,7 @@ typedef $$TrexRowsTableUpdateCompanionBuilder = TrexRowsCompanion Function({
   Value<int> colour,
   Value<String> source,
   Value<String> sourceText,
-  Value<bool> straight,
+  Value<Uint8List?> straight,
   Value<Uint8List> line,
   Value<double> lengthM,
   Value<double> minLat,
@@ -9547,7 +9548,7 @@ class $$TrexRowsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get straight => $composableBuilder(
+  ColumnFilters<Uint8List> get straight => $composableBuilder(
     column: $table.straight,
     builder: (column) => ColumnFilters(column),
   );
@@ -9677,7 +9678,7 @@ class $$TrexRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get straight => $composableBuilder(
+  ColumnOrderings<Uint8List> get straight => $composableBuilder(
     column: $table.straight,
     builder: (column) => ColumnOrderings(column),
   );
@@ -9797,7 +9798,7 @@ class $$TrexRowsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<bool> get straight =>
+  GeneratedColumn<Uint8List> get straight =>
       $composableBuilder(column: $table.straight, builder: (column) => column);
 
   GeneratedColumn<Uint8List> get line =>
@@ -9898,7 +9899,7 @@ class $$TrexRowsTableTableManager
                 Value<int> colour = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> sourceText = const Value.absent(),
-                Value<bool> straight = const Value.absent(),
+                Value<Uint8List?> straight = const Value.absent(),
                 Value<Uint8List> line = const Value.absent(),
                 Value<double> lengthM = const Value.absent(),
                 Value<double> minLat = const Value.absent(),
@@ -9952,7 +9953,7 @@ class $$TrexRowsTableTableManager
                 required int colour,
                 required String source,
                 Value<String> sourceText = const Value.absent(),
-                Value<bool> straight = const Value.absent(),
+                Value<Uint8List?> straight = const Value.absent(),
                 required Uint8List line,
                 required double lengthM,
                 required double minLat,

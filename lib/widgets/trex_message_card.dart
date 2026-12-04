@@ -76,7 +76,11 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: CustomPaint(
-                    painter: TrexLinePainter(share.line, colour),
+                    painter: TrexLinePainter(
+                      share.line,
+                      colour,
+                      finish: theme.colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),

@@ -83,6 +83,11 @@ class TrexEditor {
     for (final s in line.segments) List.of(s),
   ];
 
+  /// Each segment's edge flags, to change beside [_segments].
+  List<List<bool>> _flags() => [
+    for (var s = 0; s < line.segments.length; s++) List.of(line.straightOf(s)),
+  ];
+
   /// The points that get a handle: the line thinned to [toleranceM], so a
   /// long line stays usable, and always each segment's ends.
   List<TrexPointRef> handles({double toleranceM = 20}) {
@@ -121,7 +126,7 @@ class TrexEditor {
   void movePoint(TrexPointRef r, TrailPoint to) {
     final segs = _segments();
     segs[r.segment][r.index] = to;
-    _push(TrexLine(segs));
+    _push(TrexLine(segs, straight: line.straight));
   }
 
   /// A new point on the line where it passes nearest [p], moved to [p].
@@ -144,7 +149,10 @@ class TrexEditor {
       }
     }
     segs[bestS].insert(bestI, p);
-    _push(TrexLine(segs));
+    // Both halves of the edge stay as it was.
+    final flags = _flags();
+    flags[bestS].insert(bestI - 1, flags[bestS][bestI - 1]);
+    _push(TrexLine(segs, straight: flags));
     return (segment: bestS, index: bestI);
   }
 
@@ -152,7 +160,20 @@ class TrexEditor {
     final segs = _segments();
     if (segs[r.segment].length <= 2) return false;
     segs[r.segment].removeAt(r.index);
-    _push(TrexLine(segs));
+    // The two edges at the point become one, straight if either was: it
+    // no longer follows the path between them.
+    final f = _flags()[r.segment];
+    final flags = _flags();
+    if (r.index == 0) {
+      flags[r.segment].removeAt(0);
+    } else if (r.index == f.length) {
+      flags[r.segment].removeLast();
+    } else {
+      flags[r.segment].replaceRange(r.index - 1, r.index + 1, [
+        f[r.index - 1] || f[r.index],
+      ]);
+    }
+    _push(TrexLine(segs, straight: flags));
     return true;
   }
 
@@ -201,13 +222,20 @@ class TrexEditor {
     final turn = distanceM(end, other.end) < distanceM(end, other.start);
     final next = turn ? other.reversed() : other;
     final segs = _segments();
+    final flags = _flags();
+    final nextFlags = [
+      for (var s = 0; s < next.segments.length; s++) next.straightOf(s),
+    ];
     if (gap) {
       segs.addAll([for (final s in next.segments) List.of(s)]);
+      flags.addAll(nextFlags);
     } else {
       segs.last.addAll(next.segments.first);
       segs.addAll([for (final s in next.segments.skip(1)) List.of(s)]);
+      flags.last.addAll([true, ...nextFlags.first]);
+      flags.addAll(nextFlags.skip(1));
     }
-    _push(TrexLine(segs), [...waypoints, ...otherWaypoints]);
+    _push(TrexLine(segs, straight: flags), [...waypoints, ...otherWaypoints]);
   }
 
   void addWaypoint(TrexEditWaypoint w) => _push(line, [...waypoints, w]);
@@ -223,8 +251,10 @@ class TrexEditor {
   (TrexLine, TrexLine) _cut(double alongM) {
     const eps = 0.01;
     final before = <List<TrailPoint>>[], after = <List<TrailPoint>>[];
+    final beforeFlags = <List<bool>>[], afterFlags = <List<bool>>[];
     var start = 0.0;
-    for (final s in line.segments) {
+    for (var k = 0; k < line.segments.length; k++) {
+      final s = line.segments[k], f = line.straightOf(k);
       final d = <double>[0];
       for (var i = 1; i < s.length; i++) {
         d.add(d.last + distanceM(s[i - 1], s[i]));
@@ -232,8 +262,10 @@ class TrexEditor {
       final x = alongM - start;
       if (x >= d.last - eps) {
         before.add(s);
+        beforeFlags.add(f);
       } else if (x <= eps) {
         after.add(s);
+        afterFlags.add(f);
       } else {
         var i = 0;
         while (d[i + 1] <= x) {
@@ -241,21 +273,30 @@ class TrexEditor {
         }
         if (x - d[i] < eps) {
           before.add(s.sublist(0, i + 1));
+          beforeFlags.add(f.sublist(0, i));
           after.add(s.sublist(i));
+          afterFlags.add(f.sublist(i));
         } else if (d[i + 1] - x < eps) {
           before.add(s.sublist(0, i + 2));
+          beforeFlags.add(f.sublist(0, i + 1));
           after.add(s.sublist(i + 1));
+          afterFlags.add(f.sublist(i + 1));
         } else {
           final cut = TrexLine([
             [s[i], s[i + 1]],
           ]).pointAt(x - d[i]);
           before.add([...s.sublist(0, i + 1), cut]);
+          beforeFlags.add(f.sublist(0, i + 1));
           after.add([cut, ...s.sublist(i + 1)]);
+          afterFlags.add(f.sublist(i));
         }
       }
       start += d.last;
     }
-    return (TrexLine(before), TrexLine(after));
+    return (
+      TrexLine(before, straight: beforeFlags),
+      TrexLine(after, straight: afterFlags),
+    );
   }
 }
 

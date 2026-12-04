@@ -50,4 +50,37 @@ void main() {
     expect(back.pattern, MapLinePattern.dotted);
     expect(back.points.last.longitude, -116.80);
   });
+
+  test('straight stretches dashed, the rest solid', () {
+    final mixed = Trex(
+      id: 'm',
+      name: 'Across the wash',
+      colour: trexColours[1],
+      source: TrexSource.built,
+      line: TrexLine(
+        [
+          [
+            (lat: 36.40, lon: -116.80),
+            (lat: 36.41, lon: -116.80),
+            (lat: 36.42, lon: -116.79),
+          ],
+        ],
+        straight: [
+          [false, true],
+        ],
+      ),
+      createdAt: DateTime(2026, 12, 4),
+    );
+    final lines = trexOverlays(
+      all: [mixed],
+      active: mixed,
+      showAll: false,
+      dark: false,
+      onTap: (_) {},
+    ).whereType<MapLine>().where((l) => l.id.startsWith('trex-active'));
+    expect(lines.map((l) => l.pattern), [
+      MapLinePattern.solid,
+      MapLinePattern.dashed,
+    ]);
+  });
 }

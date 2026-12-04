@@ -95,7 +95,6 @@ class TrexStore extends ChangeNotifier {
           colour: trexColours[colour++ % trexColours.length],
           source: source,
           sourceText: d.sourceText,
-          straight: d.straight,
           line: d.line,
           // Drafts of one import keep their file order, a millisecond
           // apart (the database keeps milliseconds).
@@ -134,7 +133,7 @@ class TrexStore extends ChangeNotifier {
             colour: t.colour,
             source: t.source.name,
             sourceText: Value(t.sourceText),
-            straight: Value(t.straight),
+            straight: Value(t.line.encodeStraight()),
             line: t.line.encode(),
             lengthM: t.lengthM,
             minLat: b.minLat,
@@ -220,6 +219,7 @@ class TrexStore extends ChangeNotifier {
       await (_db.update(_db.trexRows)..where((r) => r.id.equals(id))).write(
         TrexRowsCompanion(
           line: Value(line.encode()),
+          straight: Value(line.encodeStraight()),
           lengthM: Value(line.lengthM),
           minLat: Value(b.minLat),
           minLon: Value(b.minLon),
@@ -263,7 +263,6 @@ class TrexStore extends ChangeNotifier {
       colour: t.colour,
       source: t.source,
       sourceText: t.sourceText,
-      straight: t.straight,
       line: line,
       createdAt: t.createdAt,
       waypoints: [
@@ -297,7 +296,6 @@ class TrexStore extends ChangeNotifier {
         name: name,
         notes: notes,
         line: line,
-        straight: false,
         sourceText: sourceText,
         waypoints: placeWaypoints(line, waypoints),
       ),
@@ -327,7 +325,6 @@ class TrexStore extends ChangeNotifier {
       colour: t.colour,
       source: t.source,
       sourceText: t.sourceText,
-      straight: t.straight,
       line: t.line,
       createdAt: t.createdAt,
       heightsFrom: from,
@@ -416,7 +413,7 @@ class TrexStore extends ChangeNotifier {
   Trex? _fromRow(TrexRow r, List<TrexWaypointRow> points) {
     final TrexLine line;
     try {
-      line = TrexLine.decode(r.line);
+      line = TrexLine.decode(r.line, straight: r.straight);
     } on FormatException {
       return null;
     }
@@ -428,7 +425,6 @@ class TrexStore extends ChangeNotifier {
       colour: r.colour,
       source: TrexSource.values.asNameMap()[r.source] ?? TrexSource.gpx,
       sourceText: r.sourceText,
-      straight: r.straight,
       line: line,
       createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAtMs),
       heights: r.heights == null
@@ -474,7 +470,6 @@ class TrexStore extends ChangeNotifier {
     colour: colour ?? t.colour,
     source: t.source,
     sourceText: t.sourceText,
-    straight: t.straight,
     line: t.line,
     createdAt: t.createdAt,
     heights: heights ?? t.heights,

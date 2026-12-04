@@ -134,6 +134,7 @@ TrexDraft _draft(
   List<(String, String)> waypoints = const [],
   double startLat = 36.40,
   double startLon = -116.90,
+  (double, double)? straight,
 }) {
   const perM = 1 / 111195.0;
   final pts = <TrailPoint>[];
@@ -149,11 +150,26 @@ TrexDraft _draft(
           (along * sin(b) + wiggle * cos(b)) * perM / cos(startLat * pi / 180),
     ));
   }
-  final line = TrexLine([pts]);
+  // A straight stretch across open ground, between these fractions of it:
+  // the points between its ends left out.
+  if (straight != null) {
+    final from = (straight.$1 * steps).round();
+    pts.removeRange(from + 1, (straight.$2 * steps).round());
+  }
+  final line = TrexLine(
+    [pts],
+    straight: straight == null
+        ? null
+        : [
+            [
+              for (var i = 0; i < pts.length - 1; i++)
+                i == (straight.$1 * steps).round(),
+            ],
+          ],
+  );
   return TrexDraft(
     name: name,
     line: line,
-    straight: false,
     sourceText: '$name.gpx\n© Example Guides',
     notes: 'High clearance. Rocky past the second gate; the wash is sandy.',
     waypoints: [
@@ -307,12 +323,21 @@ void main() {
         await tester.longPress(find.text('Canyon loop'));
         await shot(tester, 'trex-menu');
         await closeSheet(tester);
+
+        await tester.tap(find.text('Dry lake crossing'));
+        await shot(tester, 'trex-sheet-straight');
+        await tester.tap(find.byTooltip('More'));
+        await shot(tester, 'trex-sheet-menu');
+        await closeSheet(tester);
+        await closeSheet(tester);
       }
       await tester.pumpWidget(const SizedBox());
     }
 
     await tester.pumpWidget(app(empty, Brightness.light));
     await shot(tester, 'trex-empty');
+    await tester.tap(find.text('How Trex works'));
+    await shot(tester, 'trex-guide');
   }, skip: _out.isEmpty);
 
   testWidgets('Following a Trex', (tester) async {
@@ -383,7 +408,7 @@ void main() {
           w.key is ValueKey &&
           '${(w.key! as ValueKey).value}'.startsWith('trex-handle'),
     );
-    await tester.tap(handles.at(12));
+    await tester.tap(handles.at(handles.evaluate().length ~/ 2));
     await shot(tester, 'trex-editor-point');
 
     await tester.longPressAt(const Offset(120, 300));
@@ -517,7 +542,14 @@ void main() {
 Future<void> seedTrex(TrexStore store) async {
   final added = (await store.addDrafts([
     _draft('Old wagon road', 62, 80, startLat: 36.10, startLon: -117.20),
-    _draft('Dry lake crossing', 31, 150, startLat: 36.60, startLon: -116.60),
+    _draft(
+      'Dry lake crossing',
+      31,
+      150,
+      startLat: 36.60,
+      startLon: -116.60,
+      straight: (0.4, 0.6),
+    ),
     _draft('Mine track', 9, 20),
     _draft(
       'Ridge road',

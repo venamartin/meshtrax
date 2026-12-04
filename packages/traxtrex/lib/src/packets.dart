@@ -3,14 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:traxshare/traxshare.dart'
-    show
-        TrailPoint,
-        decodeTrail,
-        encodeTrail,
-        lat24,
-        lon24,
-        positionOf,
-        simplify;
+    show TrailPoint, decodeTrail, encodeTrail, lat24, lon24, positionOf;
 
 import 'edit.dart' show TrexEditWaypoint;
 import 'line.dart';
@@ -26,7 +19,7 @@ const trexPacketBytes = 157;
 const trexMaxLineParts = 8;
 
 /// What a Trex packet carries: byte 3's high 4 bits.
-enum TrexPartType { line, waypoints, repair }
+enum TrexPartType { line, waypoints, repair, straight }
 
 /// A Trex's packets, as the sender sends them: the data parts in order,
 /// then the repair packet (the XOR of every data part's content), so any
@@ -52,6 +45,11 @@ enum TrexPartType { line, waypoints, repair }
 /// point (2 bytes), a symbol code, its offset from that point (a length
 /// byte and one trail-coded step on the grid) and its name (a length byte
 /// and up to 24 UTF-8 bytes).
+///
+/// A straight part, after the waypoint parts, for a line with straight
+/// edges: their run count, then each run as its first edge and how many (2
+/// bytes each), an edge numbered by its first point's place among all the
+/// points sent.
 ///
 /// The repair packet: the XOR of the data parts' content lengths, then the
 /// XOR of their contents, each padded with zeros to the longest.
@@ -101,7 +99,8 @@ const _symbols = [
 
 /// [name], [line] and [waypoints] as Trex packets from [senderPrefix],
 /// share [shareId]. The line is thinned from 10 m, more when it needs more
-/// than [trexMaxLineParts] packets, on a grid of max(8, tolerance / 2) m.
+/// than [trexMaxLineParts] packets, on a grid of max(8, tolerance / 2) m;
+/// where it turns between paths and straight stays.
 TrexPackets buildTrexPackets({
   required String name,
   required TrexLine line,
@@ -112,10 +111,11 @@ TrexPackets buildTrexPackets({
   var tolerance = 10.0;
   List<Uint8List> lineParts;
   List<TrailPoint> sent;
+  TrexLine thin;
   while (true) {
     final grid = max(8, tolerance ~/ 2);
-    final segments = [for (final s in line.segments) simplify(s, tolerance)];
-    final r = _lineContents(_cutName(name), segments, grid);
+    thin = line.simplified(tolerance);
+    final r = _lineContents(_cutName(name), thin.segments, grid);
     lineParts = r.contents;
     sent = r.points;
     if (lineParts.length <= trexMaxLineParts) break;
@@ -124,14 +124,18 @@ TrexPackets buildTrexPackets({
   final contents = [
     ...lineParts,
     ..._waypointContents(waypoints, sent, max(8, tolerance ~/ 2)),
-  ];
-  final types = [
-    for (var i = 0; i < contents.length; i++)
-      i < lineParts.length ? TrexPartType.line : TrexPartType.waypoints,
+    ..._straightContents(thin.straightRanges()),
   ];
   final parts = [
     for (var i = 0; i < contents.length; i++)
-      _packet(types[i], senderPrefix, shareId, i, contents.length, contents[i]),
+      _packet(
+        TrexPartType.values[contents[i][0]],
+        senderPrefix,
+        shareId,
+        i,
+        contents.length,
+        contents[i],
+      ),
   ];
   return TrexPackets(
     parts,
@@ -314,6 +318,23 @@ List<Uint8List> _waypointContents(
   return out;
 }
 
+List<Uint8List> _straightContents(List<({int start, int count})> ranges) {
+  const perPart = (_maxContent - 2) ~/ 4;
+  return [
+    for (var i = 0; i < ranges.length; i += perPart)
+      Uint8List.fromList([
+        TrexPartType.straight.index,
+        min(perPart, ranges.length - i),
+        for (final r in ranges.skip(i).take(perPart)) ...[
+          r.start & 0xFF,
+          r.start >> 8 & 0xFF,
+          r.count & 0xFF,
+          r.count >> 8 & 0xFF,
+        ],
+      ]),
+  ];
+}
+
 Uint8List _cutTo(String s, int maxBytes) {
   var runes = s.trim().runes.toList();
   var bytes = utf8.encode(String.fromCharCodes(runes));
@@ -415,11 +436,21 @@ class TrexAssembly {
     var name = '';
     final segments = <List<TrailPoint>>[];
     final waypointParts = <Uint8List>[];
+    final straight = <({int start, int count})>[];
     for (var i = 0; i < _count!; i++) {
       final c = _contents[i]!;
       if (c.isEmpty) return null;
       if (c[0] == TrexPartType.waypoints.index) {
         waypointParts.add(c);
+        continue;
+      }
+      if (c[0] == TrexPartType.straight.index) {
+        for (var k = 0, o = 2; k < c[1]; k++, o += 4) {
+          straight.add((
+            start: c[o] | c[o + 1] << 8,
+            count: c[o + 2] | c[o + 3] << 8,
+          ));
+        }
         continue;
       }
       if (c[0] != TrexPartType.line.index) return null;
@@ -482,7 +513,7 @@ class TrexAssembly {
       senderPrefix: sender,
       shareId: shareId,
       name: name,
-      line: TrexLine(segments),
+      line: TrexLine.withRanges(segments, straight),
       waypoints: waypoints,
     );
   }

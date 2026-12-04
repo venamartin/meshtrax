@@ -302,8 +302,9 @@ class TrexRows extends Table {
   /// sender's name.
   TextColumn get sourceText => text().withDefault(const Constant(''))();
 
-  /// Its points are joined by straight stretches (a GPX route).
-  BoolColumn get straight => boolean().withDefault(const Constant(false))();
+  /// The line's edges that run straight, off paths, as
+  /// `TrexLine.encodeStraight` stores them; null when none do.
+  BlobColumn get straight => blob().nullable()();
   BlobColumn get line => blob()();
   RealColumn get lengthM => real()();
   RealColumn get minLat => real()();

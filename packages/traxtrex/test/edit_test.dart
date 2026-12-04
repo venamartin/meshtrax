@@ -151,4 +151,66 @@ void main() {
     expect(e.alongOf((segment: 1, index: 0)), closeTo(500, 0.5));
     expect(e.alongOf((segment: 1, index: 2)), closeTo(1000, 0.5));
   });
+
+  group('straight edges', () {
+    // Paths for 500 m, then straight for 500 m.
+    TrexLine mixed() => TrexLine(
+      [
+        [for (var m = 0.0; m <= 1000; m += 100) east(m)],
+      ],
+      straight: [
+        [for (var i = 0; i < 10; i++) i >= 5],
+      ],
+    );
+
+    test('a moved point keeps them; an added one splits its edge', () {
+      final e = TrexEditor(mixed(), const []);
+      e.movePoint((segment: 0, index: 2), east(200, 40));
+      expect(e.line.straightM, closeTo(500, 0.5));
+      e.insertPoint(east(750, 20));
+      expect(e.line.straight!.single, [
+        ...List.filled(5, false),
+        ...List.filled(6, true),
+      ]);
+    });
+
+    test('a deleted point leaves one edge, straight if either was', () {
+      final e = TrexEditor(mixed(), const []);
+      e.deletePoint((segment: 0, index: 5));
+      expect(e.line.straight!.single, [
+        ...List.filled(4, false),
+        ...List.filled(5, true),
+      ]);
+      e.deletePoint((segment: 0, index: 2));
+      expect(e.line.straight!.single.where((s) => !s), hasLength(3));
+    });
+
+    test('trim, split and join keep them where they were', () {
+      final e = TrexEditor(mixed(), const []);
+      e.trimStart(250);
+      expect(e.line.straightM, closeTo(500, 0.5));
+      final rest = e.splitAt(450)!;
+      expect(e.line.straightM, closeTo(200, 0.5));
+      expect(rest.line.straightM, closeTo(300, 0.5));
+      final j =
+          TrexEditor(
+            TrexLine([
+              [east(0), east(100)],
+            ]),
+            const [],
+          )..join(
+            TrexLine([
+              [east(300), east(400)],
+            ]),
+            const [],
+          );
+      expect(j.line.straight!.single, [false, true, false]);
+    });
+
+    test('reversed, they turn round with the line', () {
+      final r = mixed().reversed();
+      expect(r.straight!.single.take(5), everyElement(isTrue));
+      expect(r.straight!.single.skip(5), everyElement(isFalse));
+    });
+  });
 }

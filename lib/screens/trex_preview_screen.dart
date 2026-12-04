@@ -81,13 +81,17 @@ class _TrexPreviewScreenState extends State<TrexPreviewScreen> {
                   color: edge,
                   width: 9,
                 ),
+              ],
+              for (final (i, run) in line.runs.indexed)
                 MapLine(
-                  id: 'preview-line:$s',
-                  points: [for (final p in line.segments[s]) _at(p)],
+                  id: 'preview-line:$i',
+                  points: [for (final p in run.points) _at(p)],
                   color: widget.colour,
                   width: 5,
+                  pattern: run.straight
+                      ? MapLinePattern.dashed
+                      : MapLinePattern.solid,
                 ),
-              ],
               MapMarker(
                 id: 'preview-start',
                 position: _at(line.start),
@@ -144,6 +148,13 @@ class _TrexPreviewScreenState extends State<TrexPreviewScreen> {
                             line.lengthM,
                             settings.unitSystem,
                           ),
+                          if (line.straightM > 0)
+                            l10n.trex_offPaths(
+                              GeoFormat.distanceText(
+                                line.straightM,
+                                settings.unitSystem,
+                              ),
+                            ),
                           if (widget.waypoints.isNotEmpty)
                             l10n.trex_waypointCount(widget.waypoints.length),
                         ].join(' · '),

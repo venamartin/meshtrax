@@ -20,7 +20,7 @@ import '../services/ui_view_state_service.dart';
 import '../widgets/app_map.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
-import '../widgets/route_sheet.dart' show pathTypeIcon, pathTypeLabel;
+import '../widgets/route_sheet.dart' show pathTypeLabel;
 import '../widgets/trex_name_dialog.dart';
 
 /// The Trex builder (docs/technical/trex-plan.md, R4): tap the map stop by
@@ -223,22 +223,31 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
               : MapLinePattern.solid,
         ),
       ],
+      // The ends as the map marks a followed Trex's: a flag and the
+      // finish, not by colour alone.
       for (var i = 0; i < stops.length; i++)
         MapMarker(
           id: 'build-stop:$i',
           position: _latLng(stops[i]),
-          size: const Size(20, 20),
+          size: Size.square(i == 0 || i == stops.length - 1 ? 28 : 20),
           interactive: false,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: i == 0
-                  ? const Color(0xFF2E7D32)
-                  : i == stops.length - 1
-                  ? const Color(0xFFC62828)
-                  : colour,
+              color: i == 0 || i == stops.length - 1 ? edge : colour,
               shape: BoxShape.circle,
               border: Border.all(color: edge, width: 3),
             ),
+            child: i == 0
+                ? const Icon(Icons.flag, size: 16, color: Color(0xFF2E7D32))
+                : i == stops.length - 1
+                ? Icon(
+                    Icons.sports_score,
+                    size: 16,
+                    color: edge.computeLuminance() > 0.5
+                        ? Colors.black
+                        : Colors.white,
+                  )
+                : null,
           ),
         ),
     ];
@@ -356,26 +365,23 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
-            SegmentedButton<PathType?>(
-              showSelectedIcon: false,
-              segments: [
-                if (routing)
+            // Straight is the only way without routing data: no choice.
+            if (routing) ...[
+              const SizedBox(height: 8),
+              SegmentedButton<PathType?>(
+                showSelectedIcon: false,
+                segments: [
                   for (final t in PathType.values)
                     ButtonSegment(
                       value: t,
-                      icon: Icon(pathTypeIcon(t)),
-                      tooltip: pathTypeLabel(context, t),
+                      label: Text(pathTypeLabel(context, t)),
                     ),
-                ButtonSegment(
-                  value: null,
-                  icon: const Icon(Icons.straight),
-                  tooltip: l10n.trex_straight,
-                ),
-              ],
-              selected: {_next},
-              onSelectionChanged: (s) => setState(() => _next = s.single),
-            ),
+                  ButtonSegment(value: null, label: Text(l10n.trex_straight)),
+                ],
+                selected: {_next},
+                onSelectionChanged: (s) => setState(() => _next = s.single),
+              ),
+            ],
             if (_build.stretches.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(

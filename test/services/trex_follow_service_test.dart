@@ -71,7 +71,6 @@ void main() {
       TrexDraft(
         name: 'Ridge road',
         line: line,
-        straight: false,
         sourceText: '',
         waypoints: [
           for (final (m, name) in [(500.0, 'Gate'), (1500.0, 'Camp')])

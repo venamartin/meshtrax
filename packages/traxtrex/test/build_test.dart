@@ -57,4 +57,14 @@ void main() {
     expect(b.stops, hasLength(2));
     expect(b.allStraight, isTrue);
   });
+
+  test('the line marks its straight stretches', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch([east(0), east(300, 50), east(600)], straight: false));
+    b.add(TrexStretch.straight(east(600), east(1000)));
+    expect(b.line.straight, [
+      [false, false, true],
+    ]);
+    expect(b.line.straightM, closeTo(b.offPathsM, 0.01));
+  });
 }

@@ -11,15 +11,14 @@ import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/trex.dart';
 import '../screens/offline_maps_screen.dart';
-import '../screens/trex_editor_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/map_packs_service.dart';
 import '../services/trex_follow_service.dart';
 import '../services/trex_store.dart';
-import '../utils/trex_export.dart';
 import 'elevation_profile.dart';
 import 'experimental_title.dart';
 import 'thing_sheet.dart';
+import 'trex_menu.dart';
 import 'trex_message_card.dart' show shareTrex;
 
 /// Opens the sheet of the Trex [id] over a screen that isn't a map (the
@@ -37,7 +36,7 @@ Future<void> showTrexSheet(
 );
 
 /// A Trex's sheet (docs/technical/trex-plan.md, "A Trex's sheet"): its
-/// numbers, the height profile, Follow and Export, then its waypoints in
+/// numbers, the height profile, Follow and Share, then its waypoints in
 /// order with their distance from the start.
 class TrexSheet extends StatelessWidget {
   const TrexSheet({
@@ -80,10 +79,22 @@ class TrexSheet extends StatelessWidget {
       color: colour,
       icon: Icons.route,
       name: t.name,
-      trailing: const ExperimentalTitle(SizedBox.shrink()),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ExperimentalTitle(SizedBox.shrink()),
+          IconButton(
+            tooltip: l10n.common_more,
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => showTrexMenu(context, t, fromSheet: true),
+          ),
+        ],
+      ),
       facts: [
         GeoFormat.distanceText(t.lengthM, units),
         if (climb != null) l10n.trex_climbFact(climb),
+        if (t.line.straightM > 0)
+          l10n.trex_offPaths(GeoFormat.distanceText(t.line.straightM, units)),
       ],
       body: [
         _profile(
@@ -127,12 +138,12 @@ class TrexSheet extends StatelessWidget {
           SheetAction(
             Icons.navigation,
             l10n.trex_follow,
-            () => store.follow(t.id),
+            () => _follow(store, t),
           ),
           SheetAction(
             Icons.u_turn_left,
             l10n.trex_followReversed,
-            () => store.follow(t.id, reversed: true),
+            () => _follow(store, t, reversed: true),
           ),
         ],
         if (onShowOnMap != null)
@@ -150,20 +161,6 @@ class TrexSheet extends StatelessWidget {
               undo: () => store.follow(t.id, reversed: reversed),
             ),
           ),
-        SheetAction(Icons.edit, l10n.trex_edit, () {
-          final navigator = Navigator.of(context);
-          navigator.pop();
-          navigator.push(
-            MaterialPageRoute<void>(
-              builder: (_) => TrexEditorScreen(trexId: t.id),
-            ),
-          );
-        }),
-        SheetAction(
-          Icons.ios_share,
-          l10n.trex_exportGpx,
-          () => _export(context, t),
-        ),
         if (following)
           SheetAction(
             Icons.close,
@@ -182,6 +179,8 @@ class TrexSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(l10n.trex_caveat, style: grey),
+            const SizedBox(height: 8),
             if (following)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -214,11 +213,7 @@ class TrexSheet extends StatelessWidget {
               SelectableText(t.notes),
               const SizedBox(height: 8),
             ],
-            if (t.sourceText.isNotEmpty) ...[
-              Text(t.sourceText, style: grey),
-              const SizedBox(height: 8),
-            ],
-            Text(l10n.trex_caveat, style: grey),
+            if (t.sourceText.isNotEmpty) Text(t.sourceText, style: grey),
           ],
         ),
       ),
@@ -343,16 +338,10 @@ class TrexSheet extends StatelessWidget {
     Navigator.pop(context);
   }
 
-  Future<void> _export(BuildContext context, Trex t) async {
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null
-        ? null
-        : box.localToGlobal(Offset.zero) & box.size;
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = context.l10n.trex_exportFailed;
-    if (!await exportTrex([t], sharePositionOrigin: origin)) {
-      messenger?.showSnackBar(SnackBar(content: Text(failed)));
-    }
+  /// Follow; from the Trex list, then to the map, where its bar shows.
+  Future<void> _follow(TrexStore store, Trex t, {bool reversed = false}) async {
+    await store.follow(t.id, reversed: reversed);
+    onShowOnMap?.call();
   }
 }
 

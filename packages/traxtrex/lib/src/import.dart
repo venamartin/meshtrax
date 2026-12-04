@@ -1,4 +1,6 @@
-import 'package:traxshare/traxshare.dart' show TrailPoint, simplify;
+import 'dart:math';
+
+import 'package:traxshare/traxshare.dart' show TrailPoint;
 
 import 'gpx_reader.dart';
 import 'line.dart';
@@ -32,7 +34,6 @@ class TrexDraft {
   const TrexDraft({
     required this.name,
     required this.line,
-    required this.straight,
     required this.sourceText,
     required this.waypoints,
     this.notes,
@@ -43,10 +44,9 @@ class TrexDraft {
 
   /// The file's name, then its author, copyright and link, one a line.
   final String sourceText;
-  final TrexLine line;
 
-  /// From an `rte`: straight stretches between its points.
-  final bool straight;
+  /// From an `rte`: every edge straight, between its points.
+  final TrexLine line;
 
   /// In order along the line.
   final List<TrexDraftWaypoint> waypoints;
@@ -74,7 +74,7 @@ List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
   final drafts = <({GpxTrack track, TrexLine line, String name})>[];
   var unnamed = 0;
   for (final t in file.tracks) {
-    final line = _simplified(t.segments);
+    final line = _simplified(t.segments, straight: t.isRoute);
     if (line.isEmpty) continue;
     final name = t.name?.trim();
     drafts.add((
@@ -117,7 +117,6 @@ List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
         notes: _notes(drafts[i].track),
         sourceText: source,
         line: drafts[i].line,
-        straight: drafts[i].track.isRoute,
         waypoints: waypoints[i]..sort((a, b) => a.alongM.compareTo(b.alongM)),
       ),
   ];
@@ -142,15 +141,22 @@ String? _notes(GpxTrack t) {
 }
 
 /// [segments] simplified at [importToleranceM], doubled until the whole
-/// line keeps no more than [maxTrexPoints].
-TrexLine _simplified(List<List<TrailPoint>> segments) {
+/// line keeps no more than [maxTrexPoints]; every edge [straight] for a
+/// route.
+TrexLine _simplified(
+  List<List<TrailPoint>> segments, {
+  required bool straight,
+}) {
+  final line = TrexLine(
+    segments,
+    straight: [
+      for (final s in segments) List.filled(max(0, s.length - 1), straight),
+    ],
+  );
   var tolerance = importToleranceM;
   while (true) {
-    final line = TrexLine([
-      for (final s in segments)
-        if (s.length >= 2) simplify(s, tolerance),
-    ]);
-    if (line.pointCount <= maxTrexPoints) return line;
+    final thin = line.simplified(tolerance);
+    if (thin.pointCount <= maxTrexPoints) return thin;
     tolerance *= 2;
   }
 }

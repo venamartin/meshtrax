@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart';
@@ -55,6 +57,12 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
   /// A tap this near the line, in pixels, is on it.
   static const _onLinePx = 24.0;
 
+  /// A tap this near a handle, in pixels, picks it: a glove's near miss.
+  static const _onHandlePx = 32.0;
+
+  /// The map's whole zoom level, so the handles thin as it zooms out.
+  int? _zoomStep;
+
   @override
   void initState() {
     super.initState();
@@ -86,9 +94,16 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
   TrailPoint _point(LatLng p) => (lat: p.latitude, lon: p.longitude);
   LatLng _latLng(TrailPoint p) => LatLng(p.lat, p.lon);
 
-  /// The handles, thinned further until there are no more than 400.
+  /// The handles: thinner as the map zooms out, so they stay a finger
+  /// apart, and further until there are no more than 400.
   List<TrexPointRef> _handles() {
-    var tolerance = 20.0;
+    final camera = _controller.camera;
+    final metresPerPx = camera == null
+        ? 0.0
+        : 78271.517 *
+              cos(camera.center.latitude * pi / 180) /
+              pow(2, camera.zoom);
+    var tolerance = max(20.0, metresPerPx * 12);
     var h = _editor.handles(toleranceM: tolerance);
     while (h.length > 400) {
       tolerance *= 2;
@@ -112,10 +127,25 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
       _change(() => _editor.movePoint(r, p));
       return;
     }
+    final a = _controller.toScreen(at);
+    if (a == null) return;
+    // A near miss on a handle picks it, before a new point is made.
+    TrexPointRef? near;
+    var nearPx = _onHandlePx;
+    for (final r in _handles()) {
+      final h = _controller.toScreen(_latLng(_editor.pointOf(r)));
+      if (h != null && (a - h).distance <= nearPx) {
+        near = r;
+        nearPx = (a - h).distance;
+      }
+    }
+    if (near != null) {
+      setState(() => _picked = near);
+      return;
+    }
     final spot = _editor.line.nearest(p);
-    final a = _controller.toScreen(at),
-        b = _controller.toScreen(_latLng(spot.point));
-    if (a != null && b != null && (a - b).distance <= _onLinePx) {
+    final b = _controller.toScreen(_latLng(spot.point));
+    if (b != null && (a - b).distance <= _onLinePx) {
       _change(() => _picked = _editor.insertPoint(spot.point));
     }
   }
@@ -371,13 +401,15 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
           color: edge,
           width: 9,
         ),
+      ],
+      for (final (i, run) in line.runs.indexed)
         MapLine(
-          id: 'edit-line:$s',
-          points: [for (final p in line.segments[s]) _latLng(p)],
+          id: 'edit-line:$i',
+          points: [for (final p in run.points) _latLng(p)],
           color: colour,
           width: 5,
+          pattern: run.straight ? MapLinePattern.dashed : MapLinePattern.solid,
         ),
-      ],
       for (var i = 0; i < _editor.waypoints.length; i++)
         MapMarker(
           id: 'edit-waypoint:$i',
@@ -405,7 +437,7 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
         MapMarker(
           id: 'edit-handle:${r.segment}:${r.index}',
           position: _latLng(_editor.pointOf(r)),
-          size: const Size(32, 32),
+          size: const Size(48, 48),
           onTap: () => setState(() {
             _movingWaypoint = null;
             _picked = _picked == r ? null : r;
@@ -499,6 +531,10 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
               ),
               onTap: _onTap,
               onLongPress: _onLongPress,
+              onCameraChanged: (c) {
+                final step = c.zoom.round();
+                if (step != _zoomStep) setState(() => _zoomStep = step);
+              },
               coveredBottom: _covered,
               overlays: overlays,
             ),
@@ -527,14 +563,30 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
     final isStart = r.segment == 0 && r.index == 0;
     final isEnd =
         r.segment == segs.length - 1 && r.index == segs.last.length - 1;
-    final fill = isStart
-        ? const Color(0xFF2E7D32)
-        : isEnd
-        ? const Color(0xFFC62828)
-        : picked
-        ? colour
-        : edge;
-    final size = picked ? 24.0 : 14.0;
+    // The ends as the map marks a followed Trex's: a flag and the finish,
+    // not by colour alone.
+    if (isStart || isEnd) {
+      return Container(
+        width: picked ? 34 : 28,
+        height: picked ? 34 : 28,
+        decoration: BoxDecoration(
+          color: edge,
+          shape: BoxShape.circle,
+          border: Border.all(color: picked ? colour : edge, width: 3),
+        ),
+        child: Icon(
+          isStart ? Icons.flag : Icons.sports_score,
+          size: 18,
+          color: isStart
+              ? const Color(0xFF2E7D32)
+              : edge.computeLuminance() > 0.5
+              ? Colors.black
+              : Colors.white,
+        ),
+      );
+    }
+    final fill = picked ? colour : edge;
+    final size = picked ? 24.0 : 16.0;
     return Container(
       width: size,
       height: size,

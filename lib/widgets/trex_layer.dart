@@ -25,21 +25,22 @@ List<MapOverlay> trexOverlays({
 }) {
   LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
   List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
-  MapLinePattern pattern(Trex t) =>
-      t.straight ? MapLinePattern.dashed : MapLinePattern.solid;
+  MapLinePattern pattern(bool straight) =>
+      straight ? MapLinePattern.dashed : MapLinePattern.solid;
 
   final out = <MapOverlay>[];
   if (showAll) {
     for (final t in all) {
       if (t.id == active?.id) continue;
-      for (var i = 0; i < t.line.segments.length; i++) {
+      final runs = t.line.runs;
+      for (var i = 0; i < runs.length; i++) {
         out.add(
           MapLine(
             id: 'trex:${t.id}:$i',
-            points: points(t.line.segments[i]),
+            points: points(runs[i].points),
             color: Color(t.colour).withValues(alpha: 0.6),
             width: 3,
-            pattern: pattern(t),
+            pattern: pattern(runs[i].straight),
             onTap: () => onTap(t),
           ),
         );
@@ -52,27 +53,28 @@ List<MapOverlay> trexOverlays({
   final colour = Color(t.colour);
   final edge = dark ? const Color(0xE6000000) : const Color(0xE6FFFFFF);
   for (var i = 0; i < t.line.segments.length; i++) {
-    final p = points(t.line.segments[i]);
-    out
-      ..add(
-        MapLine(
-          id: 'trex-edge:$i',
-          points: p,
-          color: edge,
-          width: 9,
-          onTap: () => onTap(t),
-        ),
-      )
-      ..add(
-        MapLine(
-          id: 'trex-active:$i',
-          points: p,
-          color: colour,
-          width: 5,
-          pattern: pattern(t),
-          onTap: () => onTap(t),
-        ),
-      );
+    out.add(
+      MapLine(
+        id: 'trex-edge:$i',
+        points: points(t.line.segments[i]),
+        color: edge,
+        width: 9,
+        onTap: () => onTap(t),
+      ),
+    );
+  }
+  final runs = t.line.runs;
+  for (var i = 0; i < runs.length; i++) {
+    out.add(
+      MapLine(
+        id: 'trex-active:$i',
+        points: points(runs[i].points),
+        color: colour,
+        width: 5,
+        pattern: pattern(runs[i].straight),
+        onTap: () => onTap(t),
+      ),
+    );
   }
 
   // Arrows for its way, evenly along it: one every 2 km, 3 to 20 of them.

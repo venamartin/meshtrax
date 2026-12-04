@@ -25,7 +25,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
 - **Built for R4:**
   - the builder (New Trex on the Trex screen): tap stop by stop; each stretch Paved, Dirt or Hiking through offline routing with the route sheet's options, or Straight (dashed); straight where there's no routing data, saying so; Back to start, Return the same way, undo and redo; the length, the climb from the contours and what's off paths as it grows
   - Save as Trex on the route sheet's found route: its destination a waypoint, the routing data's credits as its source
-  - a built Trex keeps its line only: its stops and which stretches were straight aren't kept yet (the plan's `stretches` column), so it edits afterwards point by point, as any Trex
+  - a built Trex keeps its line and which of its edges are straight, not its stops, so it edits afterwards point by point, as any Trex
 - **Built for R5:**
   - kind 5 in traxproto, and the packets in `traxtrex` (`buildTrexPackets`, `TrexAssembly`): line and waypoint parts, the repair packet, the retry byte at offset 8 set per sending (`trexPacketAgain`), and `sameTrexPacket` to know its own copies. The test set's 95 Trex take 2 to 10 packets with the repair packet, 3.4 on average
   - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log (the connector's `rawChannelDataListeners`, beside the photo hook) are put together for 20 minutes and filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
@@ -45,10 +45,19 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - no orange (TRAX's colour) among the Trex colours; indigo instead
   - arrows drawn wider on a light edge
   - EXPERIMENTAL on the Trex screen and sheet
+- **Fixed after the UX review, batch B:**
+  - straight stretches stay straight: `TrexLine` marks which edges run straight, and import (a route), the builder, every editor step (an added point splits its edge, a deleted one leaves one edge, straight if either was; Join adds a straight edge), reversing, the database (`straight`) and the radio (a straight part) keep them. They're drawn dashed everywhere, and the sheet says "3.2 km off paths"
+  - the bar: the Trex's name small, then "37 km to go" (or "1.4 km off the Trex") big, then the next waypoint ("618 m to V0702 Spring") or the way back; numbers are never cut off
+  - the sheet: Follow, Follow from the end, Share (and Show on map from the list); Edit, Rename, Colour, Export GPX and Delete in a ⋮ menu, the list's long-press menu; the caveat right under the buttons
+  - Follow from the list goes to the map, where the bar shows; Follow in the long-press menu says "Following …"
+  - How Trex works: a guide from the info button on the Trex screen and from the empty list, which also says "Trax are the tracks behind you. Trex are the routes ahead of you."
+  - the editor: 48 dp handles, fewer as the map zooms out, a near miss picks the nearest one; the ends shown by a flag and the finish, here, in the builder and on the list's pictures, not by green and red; Split says it saves your changes
+  - the builder's way to go labelled Paved, Dirt, Hiking and Straight, and not offered without routing data
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
   - the Trex in the store's backup tests
+  - straight stretches in Export GPX: it writes every Trex as a track, so they come back solid from the file
 - **Text:** English only. The other 17 languages come in Trex's own translation pass after 1.13.0.
 - **Renders:** `test/tools/trex_renders_test.dart` draws the screens at phone size, for review before an APK.
 
@@ -122,7 +131,7 @@ Drift tables in `lib/storage/app_database.dart`, schema 12 to 13. Migrations cre
 - `source`: `gpx`, `trax`, `built`, `found`, `radio`
 - `sourceText`: the file name and its copyright, author and link lines, or the sender's name
 - `line`: a blob, the segments one after another, each a point count then points as int32 latitude and longitude in 1e-7 degrees. 8 bytes a point: the 95 test Trex take about 136 KB in all.
-- `stretches` (R3, R4): which stretches are straight and which follow paths, and the path type
+- `straight`: which edges of the line run straight, off paths, as runs of edges (`TrexLine.encodeStraight`); null when none do
 - `lengthM`, and `minLat`, `maxLat`, `minLon`, `maxLon` for the map and the nearest-first sort
 - `heights`: a blob of int16 metres every 30 m along the line, −32768 where unknown
 - `climbM`, `descentM`, `highestM`, `lowestM`, `heightsUnknownM` (metres of line with no contours)
@@ -210,7 +219,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 - **Waypoints in order:** each with its icon, name and distance from the start ("V0705 · 12.4 km"), so a guidebook's numbered waypoints line up with its mileage. Tapping one shows it on the map.
 - **Notes and source:** the notes, then the file's name and copyright line in grey.
 - **The caveat:** one line saying MeshTrax doesn't know closures, washouts or which tracks need 4x4.
-- **Buttons:** **Follow** (`FilledButton.tonal`), then Export GPX, Share (R5) and Edit (R3) as `OutlinedButton.icon`.
+- **Buttons:** **Follow** (`FilledButton.tonal`), then Follow from the end, Share and Show on map (from the list) as `OutlinedButton.icon`. While following: Share, Turn around and Stop following. Edit, Rename, Colour, Export GPX and Delete are in its ⋮ menu.
 
 ### On the map
 
@@ -298,6 +307,7 @@ Its own screen, the full map with the Trex on it:
   - **Part 0:** the part count, a random share id, the name (UTF-8, at most 31 bytes, cut at a character), and the number of waypoints.
   - **The line:** an anchor point packed like a TRAX report's position, the grid, then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. Each part decodes on its own and starts where the last ended, so a lost part leaves a gap, not a broken line.
   - **Waypoints:** each as an index into the sent line plus a small offset, an icon byte and its name (at most 24 bytes), after the line.
+  - **Straight edges:** for a line with any, a part listing them as runs of edges (each its first edge, numbered by its point's place among the points sent, and how many), after the waypoints. The line is thinned run by run, so where it turns between paths and straight is sent as it is.
   - **A repair packet:** XOR of the parts, as photos have (`traxpix`'s `buildImageChunks`), so any one lost part can be rebuilt.
 - **Fitting:** the finest tolerance that fits 8 parts. Start from 10 m and double until it fits, then bisect, the TRAX trail recipe. The grid is max(8, ε/2) m. All 95 test Trex fit at 10 m, 49 of them in a single part, before names and waypoints.
 - **Not sent:** heights (the receiver works them out from its own contours), notes, the source text and photos.

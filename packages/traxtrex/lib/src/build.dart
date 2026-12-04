@@ -46,16 +46,25 @@ class TrexBuild {
   bool get canRedo => _at < _states.length - 1;
   bool get isEmpty => stops.isEmpty;
 
-  /// The line so far: one segment, every stretch end to end.
+  /// The line so far: one segment, every stretch end to end, the straight
+  /// ones marked.
   TrexLine get line {
     if (stretches.isEmpty) return TrexLine(const []);
     final points = <TrailPoint>[...stretches.first.points];
+    final flags = List.filled(
+      stretches.first.points.length - 1,
+      stretches.first.straight,
+      growable: true,
+    );
     for (final s in stretches.skip(1)) {
-      points.addAll(
-        s.points.first == points.last ? s.points.skip(1) : s.points,
-      );
+      final joined = s.points.first == points.last;
+      // A router's way that starts short of the last stop: the step to it
+      // is straight.
+      if (!joined) flags.add(true);
+      points.addAll(joined ? s.points.skip(1) : s.points);
+      flags.addAll(List.filled(s.points.length - 1, s.straight));
     }
-    return TrexLine([points]);
+    return TrexLine([points], straight: [flags]);
   }
 
   double get lengthM => stretches.fold(0.0, (m, s) => m + s.lengthM);

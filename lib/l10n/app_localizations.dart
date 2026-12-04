@@ -16727,24 +16727,6 @@ abstract class AppLocalizations {
   /// **'Turn around'**
   String get trex_turnAround;
 
-  /// No description provided for @trex_progress.
-  ///
-  /// In en, this message translates to:
-  /// **'{done} done · {left} to go'**
-  String trex_progress(String done, String left);
-
-  /// No description provided for @trex_next.
-  ///
-  /// In en, this message translates to:
-  /// **'Next: {name} in {distance}'**
-  String trex_next(String name, String distance);
-
-  /// No description provided for @trex_offBy.
-  ///
-  /// In en, this message translates to:
-  /// **'{distance} off the Trex'**
-  String trex_offBy(String distance);
-
   /// No description provided for @trex_waitingForPosition.
   ///
   /// In en, this message translates to:
@@ -16762,12 +16744,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A tone, a vibration and a notification after 30 s more than {distance} off'**
   String trex_offWarningHint(String distance);
-
-  /// No description provided for @trex_offTrexAlert.
-  ///
-  /// In en, this message translates to:
-  /// **'Off Trex: {distance} from {name}'**
-  String trex_offTrexAlert(String distance, String name);
 
   /// No description provided for @trex_backOnTrexAlert.
   ///
@@ -16934,7 +16910,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_splitText.
   ///
   /// In en, this message translates to:
-  /// **'The part after this point becomes a Trex of its own.'**
+  /// **'The part after this point becomes a Trex of its own. Your changes so far are saved with it, and can\'t be undone after.'**
   String get trex_splitText;
 
   /// No description provided for @trex_split.
@@ -17294,14 +17270,32 @@ abstract class AppLocalizations {
   /// No description provided for @trex_lastKnown.
   ///
   /// In en, this message translates to:
-  /// **'Last known {time}: {progress}'**
-  String trex_lastKnown(String time, String progress);
+  /// **'Last known {time}'**
+  String trex_lastKnown(String time);
 
-  /// No description provided for @trex_offWay.
+  /// No description provided for @trex_toGo.
   ///
   /// In en, this message translates to:
-  /// **'{distance} off the Trex · it\'s to the {direction}'**
-  String trex_offWay(String distance, String direction);
+  /// **'{distance} to go'**
+  String trex_toGo(String distance);
+
+  /// No description provided for @trex_doneSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} done'**
+  String trex_doneSoFar(String distance);
+
+  /// No description provided for @trex_nextAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} to {name}'**
+  String trex_nextAt(String distance, String name);
+
+  /// No description provided for @trex_itsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s to the {direction}'**
+  String trex_itsTo(String direction);
 
   /// No description provided for @trex_offTrexAlertWay.
   ///
@@ -17326,6 +17320,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Following {name}'**
   String trex_followingName(String name);
+
+  /// No description provided for @trex_whatIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Trax are the tracks behind you. Trex are the routes ahead of you.'**
+  String get trex_whatIs;
+
+  /// No description provided for @trexGuide_title.
+  ///
+  /// In en, this message translates to:
+  /// **'How Trex works'**
+  String get trexGuide_title;
+
+  /// No description provided for @trexGuide_lead.
+  ///
+  /// In en, this message translates to:
+  /// **'Trax are the tracks behind people. Trex are the routes they follow: a line on the map, its waypoints and its heights.'**
+  String get trexGuide_lead;
+
+  /// No description provided for @trexGuide_getTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get one'**
+  String get trexGuide_getTitle;
+
+  /// No description provided for @trexGuide_get.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New Trex, or save one a friend shared in a chat.'**
+  String get trexGuide_get;
+
+  /// No description provided for @trexGuide_followTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow it'**
+  String get trexGuide_followTitle;
+
+  /// No description provided for @trexGuide_follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a Trex, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.'**
+  String get trexGuide_follow;
+
+  /// No description provided for @trexGuide_offTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the Trex'**
+  String get trexGuide_offTitle;
+
+  /// No description provided for @trexGuide_off.
+  ///
+  /// In en, this message translates to:
+  /// **'More than {distance} off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.'**
+  String trexGuide_off(String distance);
+
+  /// No description provided for @trexGuide_straightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed stretches'**
+  String get trexGuide_straightTitle;
+
+  /// No description provided for @trexGuide_straight.
+  ///
+  /// In en, this message translates to:
+  /// **'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.'**
+  String get trexGuide_straight;
+
+  /// No description provided for @trexGuide_heightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heights'**
+  String get trexGuide_heightsTitle;
+
+  /// No description provided for @trexGuide_heights.
+  ///
+  /// In en, this message translates to:
+  /// **'The climb and the height profile come from your contours packs, not from the file, so every Trex is measured the same way.'**
+  String get trexGuide_heights;
+
+  /// No description provided for @trexGuide_shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it'**
+  String get trexGuide_shareTitle;
+
+  /// No description provided for @trexGuide_share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.'**
+  String get trexGuide_share;
 }
 
 class _AppLocalizationsDelegate

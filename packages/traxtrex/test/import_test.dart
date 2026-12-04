@@ -27,7 +27,7 @@ void main() {
     // A straight line with 1 m of noise keeps only its ends at 5 m.
     expect(drafts.first.line.pointCount, 2);
     expect(drafts.first.line.lengthM, closeTo(1990, 1));
-    expect(drafts.first.straight, isFalse);
+    expect(drafts.first.line.straight, isNull);
   });
 
   test("the file's own name wins over the file name for unnamed tracks", () {
@@ -44,8 +44,8 @@ void main() {
       '<rtept lat="1.01" lon="1.01"/></rte></gpx>',
     );
     final d = draftsFrom(f, fileName: 'r.gpx').single;
-    expect(d.straight, isTrue);
     expect(d.line.pointCount, 3);
+    expect(d.line.straightM, closeTo(d.line.lengthM, 0.01));
   });
 
   test('each waypoint goes to the nearest Trex, in order along it', () {

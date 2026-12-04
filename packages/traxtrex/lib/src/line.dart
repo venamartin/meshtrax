@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:traxshare/traxshare.dart' show TrailPoint;
+import 'package:traxshare/traxshare.dart' show TrailPoint, simplify;
 
 /// The earth's mean radius, as traxlos measures, so distances along a Trex
 /// match the heights traxlos works out for it.
@@ -68,16 +68,161 @@ class TrexSpot {
 /// A Trex's line: its segments in order. A break between two segments is a
 /// gap: nothing is drawn, counted or matched across it. A segment of fewer
 /// than two points is dropped.
+///
+/// Each edge (from one point to the next) follows paths or runs straight
+/// across open ground: [straight], for segment s, says it of edge i, from
+/// point i to point i + 1.
 class TrexLine {
-  TrexLine(Iterable<List<TrailPoint>> segments)
-    : segments = List.unmodifiable([
-        for (final s in segments)
-          if (s.length >= 2) List<TrailPoint>.unmodifiable(s),
-      ]);
+  factory TrexLine(
+    Iterable<List<TrailPoint>> segments, {
+    Iterable<List<bool>>? straight,
+  }) {
+    final flags = straight?.toList();
+    final kept = <List<TrailPoint>>[], keptFlags = <List<bool>>[];
+    var any = false;
+    var k = 0;
+    for (final s in segments) {
+      final f = flags?[k++];
+      if (s.length < 2) continue;
+      kept.add(List.unmodifiable(s));
+      final row = [
+        for (var e = 0; e < s.length - 1; e++)
+          f != null && e < f.length && f[e],
+      ];
+      any |= row.contains(true);
+      keptFlags.add(List.unmodifiable(row));
+    }
+    return TrexLine._(
+      List.unmodifiable(kept),
+      any ? List.unmodifiable(keptFlags) : null,
+    );
+  }
+
+  TrexLine._(this.segments, this.straight);
 
   final List<List<TrailPoint>> segments;
 
+  /// For each segment, which of its edges run straight; null when none do.
+  final List<List<bool>>? straight;
+
   bool get isEmpty => segments.isEmpty;
+
+  /// Whether edge [edge] of segment [segment] runs straight.
+  bool isStraight(int segment, int edge) => straight?[segment][edge] ?? false;
+
+  /// Segment [segment]'s edge flags, all false when none is straight.
+  List<bool> straightOf(int segment) =>
+      straight?[segment] ?? List.filled(segments[segment].length - 1, false);
+
+  /// Metres of straight edges: off paths.
+  late final double straightM = () {
+    final flags = straight;
+    if (flags == null) return 0.0;
+    var m = 0.0;
+    for (var s = 0; s < segments.length; s++) {
+      for (var i = 0; i < flags[s].length; i++) {
+        if (flags[s][i]) m += distanceM(segments[s][i], segments[s][i + 1]);
+      }
+    }
+    return m;
+  }();
+
+  /// Every segment cut where it turns between following paths and running
+  /// straight: each run's points (its ends shared with its neighbours) and
+  /// which it is.
+  List<({List<TrailPoint> points, bool straight})> get runs {
+    final out = <({List<TrailPoint> points, bool straight})>[];
+    for (var s = 0; s < segments.length; s++) {
+      final seg = segments[s], flags = straightOf(s);
+      var from = 0;
+      for (var i = 1; i <= flags.length; i++) {
+        if (i == flags.length || flags[i] != flags[from]) {
+          out.add((points: seg.sublist(from, i + 1), straight: flags[from]));
+          from = i;
+        }
+      }
+    }
+    return out;
+  }
+
+  /// The line thinned by Douglas–Peucker at [toleranceM], each run thinned
+  /// on its own, so where it turns between paths and straight stays.
+  TrexLine simplified(double toleranceM) {
+    final segs = <List<TrailPoint>>[], flags = <List<bool>>[];
+    for (var s = 0; s < segments.length; s++) {
+      final seg = segments[s], f = straightOf(s);
+      final points = <TrailPoint>[seg.first];
+      final row = <bool>[];
+      var from = 0;
+      for (var i = 1; i <= f.length; i++) {
+        if (i == f.length || f[i] != f[from]) {
+          final kept = simplify(seg.sublist(from, i + 1), toleranceM);
+          points.addAll(kept.skip(1));
+          row.addAll(List.filled(kept.length - 1, f[from]));
+          from = i;
+        }
+      }
+      segs.add(points);
+      flags.add(row);
+    }
+    return TrexLine(segs, straight: flags);
+  }
+
+  /// The straight edges as runs over the edges counted through the whole
+  /// line (segment by segment, an edge numbered by its first point's place
+  /// among all the points): each its first edge and how many.
+  List<({int start, int count})> straightRanges() {
+    final out = <({int start, int count})>[];
+    var base = 0;
+    for (var s = 0; s < segments.length; s++) {
+      final f = straightOf(s);
+      for (var i = 0; i < f.length; i++) {
+        if (!f[i]) continue;
+        if (out.isNotEmpty && out.last.start + out.last.count == base + i) {
+          out.last = (start: out.last.start, count: out.last.count + 1);
+        } else {
+          out.add((start: base + i, count: 1));
+        }
+      }
+      base += segments[s].length;
+    }
+    return out;
+  }
+
+  /// [segments] with the straight edges [ranges] (as [straightRanges]
+  /// gives them) marked.
+  static TrexLine withRanges(
+    List<List<TrailPoint>> segments,
+    List<({int start, int count})> ranges,
+  ) {
+    final straight = <int>{
+      for (final r in ranges)
+        for (var e = r.start; e < r.start + r.count; e++) e,
+    };
+    var base = 0;
+    final flags = <List<bool>>[];
+    for (final s in segments) {
+      flags.add([
+        for (var i = 0; i < s.length - 1; i++) straight.contains(base + i),
+      ]);
+      base += s.length;
+    }
+    return TrexLine(segments, straight: flags);
+  }
+
+  /// The straight edges as stored: 4-byte first edge and 4-byte count for
+  /// each run of [straightRanges], little-endian; null when none.
+  Uint8List? encodeStraight() {
+    final ranges = straightRanges();
+    if (ranges.isEmpty) return null;
+    final data = ByteData(ranges.length * 8);
+    for (var i = 0; i < ranges.length; i++) {
+      data
+        ..setUint32(i * 8, ranges[i].start, Endian.little)
+        ..setUint32(i * 8 + 4, ranges[i].count, Endian.little);
+    }
+    return data.buffer.asUint8List();
+  }
 
   int get pointCount => segments.fold(0, (n, s) => n + s.length);
 
@@ -170,9 +315,13 @@ class TrexLine {
     ];
   }
 
-  /// The line the other way round: segments and points reversed.
-  TrexLine reversed() =>
-      TrexLine([for (final s in segments.reversed) s.reversed.toList()]);
+  /// The line the other way round: segments, points and edges reversed.
+  TrexLine reversed() => TrexLine(
+    [for (final s in segments.reversed) s.reversed.toList()],
+    straight: straight == null
+        ? null
+        : [for (final f in straight!.reversed) f.reversed.toList()],
+  );
 
   /// The line as stored: a 4-byte segment count, then each segment's
   /// 4-byte point count and its points as int32 latitude then longitude in
@@ -194,9 +343,9 @@ class TrexLine {
     return data.buffer.asUint8List();
   }
 
-  /// A line from [encode]'s bytes; throws [FormatException] when they
-  /// don't make one.
-  factory TrexLine.decode(Uint8List bytes) {
+  /// A line from [encode]'s bytes, its straight edges from
+  /// [encodeStraight]'s; throws [FormatException] when they don't make one.
+  factory TrexLine.decode(Uint8List bytes, {Uint8List? straight}) {
     final data = ByteData.sublistView(bytes);
     var o = 0;
     int u32() {
@@ -220,7 +369,18 @@ class TrexLine {
       ]);
     }
     if (o != bytes.length) throw const FormatException('long line');
-    return TrexLine(segments);
+    if (straight == null || straight.isEmpty) return TrexLine(segments);
+    if (straight.length % 8 != 0) {
+      throw const FormatException('bad straight edges');
+    }
+    final s = ByteData.sublistView(straight);
+    return withRanges(segments, [
+      for (var i = 0; i < straight.length; i += 8)
+        (
+          start: s.getUint32(i, Endian.little),
+          count: s.getUint32(i + 4, Endian.little),
+        ),
+    ]);
   }
 }
 
