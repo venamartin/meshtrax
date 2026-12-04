@@ -1109,22 +1109,45 @@ void main() {
       expect(steps.map((s) => s.$1), isNot(contains(PhotoSendStep.observers)));
     });
 
+    // Owner, 2026-12-04: photo #07 in "vena" sent each of its 4 packets
+    // twice, though no observer heard any. One unheard extra send is
+    // enough to know the observers don't hear this photo.
     test('a packet only one repeater carried waits for the observers, then '
         'goes once more before the next, where none heard it and one heard '
-        'this radio lately', () async {
+        'this radio lately; the rest of the photo then goes once each', () async {
       final r = await radio((n, index) => true);
       await observe(r);
       earLately();
       final steps = watchSteps();
       await send(r);
-      expect(_indexes(r.blobs), [0, 0, 1, 1, 2, 2]);
-      expect(_retries(r.blobs), [0, 1, 0, 1, 0, 1]);
+      expect(_indexes(r.blobs), [0, 0, 1, 2]);
+      expect(_retries(r.blobs), [0, 1, 0, 0]);
       expect(steps.sublist(0, 4), [
         (PhotoSendStep.waiting, 0),
         (PhotoSendStep.sending, 1),
         (PhotoSendStep.observers, 1),
         (PhotoSendStep.again, 1),
       ]);
+      expect(steps, isNot(contains((PhotoSendStep.observers, 2))));
+      expect(steps, isNot(contains((PhotoSendStep.observers, 3))));
+    });
+
+    test('an observer that heard the photo\'s extra send keeps the extra '
+        'sends for the rest of it', () async {
+      final r = await radio((n, index) => true);
+      await observe(r);
+      earLately();
+      r.onPacket = (n, index) {
+        if (index != 0 || r.blobs[n][kImageRetryByteOffset] >> 4 != 1) return;
+        Timer(const Duration(milliseconds: 15), () {
+          HeardService.instance.heardForTest(
+            HeardService.photoPacketId(PhotoMesh.sending.value.keys.single, 0),
+            const [Sighting(observer: 'Ridge')],
+          );
+        });
+      };
+      await send(r);
+      expect(_indexes(r.blobs), [0, 0, 1, 1, 2, 2]);
     });
 
     test('a packet an observer heard goes no more, though only one repeater '
