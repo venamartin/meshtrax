@@ -11,6 +11,13 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - the v13 tables, the store, import, export and the heights queue
   - the Trex screen and sheet
   - the Trex layer and the active Trex on both maps
+- **Built for R2:**
+  - the matcher (`TrexMatcher`), which keeps going forward and takes the way back only when it's clearly nearer, so an out-and-back on one road works
+  - progress and the next waypoint (`TrexFollowService`), and the radio asked for its position every 10 s while a Trex is followed
+  - the progress bar over the Node Map, red while off the Trex
+  - Follow reversed and Turn around, with your spot on the profile
+  - the off-Trex warning (vibration and notification after 30 s more than 100 m off; "Back on" within 75 m), with a switch in the sheet
+  - the map coverage line in the sheet: map and contours missing along the Trex
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -308,6 +315,11 @@ Maybe (Martin, 2026-12-04):
 
 - **Git:** a worktree from `origin/master`. Stage named files only, commit locally, and push only when Martin says. "Ship it" is as in CLAUDE.md. Never commit `private/`.
 - **APKs** for Martin's phone: `./buildapk.sh arm64` only. A worktree gets `giphy.key` and `android/key.properties` as links to `~/.config/meshtrax/`; never print or copy them.
+- **A Trex test APK never replaces MeshTrax** (Martin, 2026-12-04). It opens database v13, and the release app can't open that again, so a phone would lose its messages and settings.
+  - It's a separate app: package `com.vena.meshtrax.trex`, named "MeshTrax Trex", signed with the debug key and never the upload key. A Gradle switch for this is added when the first Trex APK is built.
+  - It installs beside MeshTrax with its own data and starts empty. The release app and its database are never touched.
+  - Only one of the two can be connected to the radio at a time.
+  - It goes on a phone only on Martin's go.
 - **Look before an APK:** render each new screen at phone size with real fonts and show Martin the pictures first. Widget tests use a block font and hide layout problems.
 - **Text:**
   - plain words on screen, no other apps named

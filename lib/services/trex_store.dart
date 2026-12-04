@@ -24,10 +24,12 @@ class TrexStore extends ChangeNotifier {
   AppDatabase get _db => _dbOverride ?? AppDatabase.instance;
 
   static const _activeKey = 'trex_active_id';
+  static const _reversedKey = 'trex_active_reversed';
 
   List<Trex> _all = const [];
   bool _loaded = false;
   String? _activeId;
+  var _activeReversed = false;
 
   /// Newest first.
   List<Trex> get all => _all;
@@ -43,6 +45,9 @@ class TrexStore extends ChangeNotifier {
   /// The Trex being followed: drawn bold, kept on the map.
   Trex? get active => _activeId == null ? null : byId(_activeId!);
 
+  /// The followed Trex is followed from its end.
+  bool get activeReversed => _activeReversed;
+
   Future<void> load() async {
     final rows = await (_db.select(
       _db.trexRows,
@@ -57,6 +62,7 @@ class TrexStore extends ChangeNotifier {
     _all = [for (final r in rows) ?_fromRow(r, byTrex[r.id] ?? const [])];
     try {
       _activeId = PrefsManager.instance.getString(_activeKey);
+      _activeReversed = PrefsManager.instance.getBool(_reversedKey) ?? false;
     } on StateError {
       _activeId = null;
     }
@@ -262,14 +268,18 @@ class TrexStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Follows [id], or stops following with null.
-  Future<void> follow(String? id) async {
+  /// Follows [id], from its end when [reversed]; stops following with
+  /// null.
+  Future<void> follow(String? id, {bool reversed = false}) async {
     _activeId = id;
+    _activeReversed = id != null && reversed;
     try {
       if (id == null) {
         await PrefsManager.instance.remove(_activeKey);
+        await PrefsManager.instance.remove(_reversedKey);
       } else {
         await PrefsManager.instance.setString(_activeKey, id);
+        await PrefsManager.instance.setBool(_reversedKey, _activeReversed);
       }
     } on StateError {
       // Preferences not loaded (a test): kept for this run only.

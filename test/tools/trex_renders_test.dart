@@ -18,10 +18,13 @@ import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/screens/trex_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/trex_follow_service.dart';
 import 'package:meshtrax/services/trex_store.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_theme.dart';
+import 'package:meshtrax/widgets/trex_progress_bar.dart';
+import 'package:meshtrax/widgets/trex_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxlos/traxlos.dart' show LineHeights;
@@ -30,10 +33,40 @@ import 'package:traxtrex/traxtrex.dart';
 const _out = String.fromEnvironment('TREX_RENDERS');
 
 class _Radio extends MeshCoreConnector {
+  TrailPoint here = (lat: 36.45, lon: -116.85);
+
   @override
-  double? get selfLatitude => 36.45;
+  double? get selfLatitude => here.lat;
   @override
-  double? get selfLongitude => -116.85;
+  double? get selfLongitude => here.lon;
+  @override
+  void addSelfPositionViewer() {}
+  @override
+  void removeSelfPositionViewer() {}
+}
+
+/// Where the map would be: its background and the progress bar on top.
+class _MapStandIn extends StatelessWidget {
+  const _MapStandIn();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Map'), centerTitle: true),
+    body: Stack(
+      children: [
+        const Positioned.fill(child: ColoredBox(color: Color(0xFFF2EFE9))),
+        Positioned(
+          top: 16,
+          left: 16,
+          right: 80,
+          child: TrexProgressBar(
+            onTap: () =>
+                showTrexSheet(context, context.read<TrexStore>().active!.id),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// The SDK's own Roboto and Material Icons, found beside flutter_tester.
@@ -149,11 +182,20 @@ void main() {
     });
   }
 
-  Widget app(TrexStore store, Brightness brightness) => MultiProvider(
+  late _Radio radio;
+  late AppSettingsService settings;
+  late TrexFollowService follow;
+
+  Widget app(
+    TrexStore store,
+    Brightness brightness, {
+    Widget home = const TrexScreen(),
+  }) => MultiProvider(
     providers: [
       ChangeNotifierProvider<TrexStore>.value(value: store),
-      ChangeNotifierProvider(create: (_) => AppSettingsService()),
-      ChangeNotifierProvider<MeshCoreConnector>(create: (_) => _Radio()),
+      ChangeNotifierProvider.value(value: settings),
+      ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
+      ChangeNotifierProvider.value(value: follow),
     ],
     child: RepaintBoundary(
       key: key,
@@ -164,7 +206,7 @@ void main() {
         ),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const TrexScreen(),
+        home: home,
       ),
     ),
   );
@@ -183,6 +225,16 @@ void main() {
     seeded = TrexStore(clock: () => DateTime(2026, 12, 4, 14));
     await seeded.load();
     await seedTrex(seeded);
+    radio = _Radio();
+    settings = AppSettingsService();
+    // On the followed Trex, 14 km along.
+    radio.here = seeded.active!.line.pointAt(14000);
+    follow = TrexFollowService(
+      store: seeded,
+      connector: radio,
+      settings: settings,
+      alert: ({required name, required distance, required back}) {},
+    )..start();
   });
 
   testWidgets('Trex screens', (tester) async {
@@ -218,6 +270,34 @@ void main() {
 
     await tester.pumpWidget(app(empty, Brightness.light));
     await shot(tester, 'trex-empty');
+  }, skip: _out.isEmpty);
+
+  testWidgets('Following a Trex', (tester) async {
+    await tester.runAsync(_loadFonts);
+    Directory(_out).createSync(recursive: true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      app(seeded, Brightness.light, home: const _MapStandIn()),
+    );
+    await shot(tester, 'trex-following');
+    await tester.tap(find.byType(TrexProgressBar));
+    await shot(tester, 'trex-sheet-following');
+    Navigator.of(tester.element(find.byType(_MapStandIn))).pop();
+    await tester.pumpAndSettle();
+
+    // Well off it, to the north-west, past the line's bends: the
+    // connector's change notice comes on its timer.
+    final on = radio.here;
+    radio.here = (
+      lat: on.lat + 1100 / 111195,
+      lon: on.lon - 1100 / 111195 / cos(on.lat * pi / 180),
+    );
+    radio.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+    await shot(tester, 'trex-off');
   }, skip: _out.isEmpty);
 }
 

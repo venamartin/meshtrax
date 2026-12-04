@@ -16714,6 +16714,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All Trex'**
   String get mapLayers_allTrex;
+
+  /// No description provided for @trex_followReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow reversed'**
+  String get trex_followReversed;
+
+  /// No description provided for @trex_turnAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn around'**
+  String get trex_turnAround;
+
+  /// No description provided for @trex_progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} done · {left} to go'**
+  String trex_progress(String done, String left);
+
+  /// No description provided for @trex_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name} in {distance}'**
+  String trex_next(String name, String distance);
+
+  /// No description provided for @trex_offBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off the Trex'**
+  String trex_offBy(String distance);
+
+  /// No description provided for @trex_waitingForPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your radio\'s position'**
+  String get trex_waitingForPosition;
+
+  /// No description provided for @trex_offWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when off the Trex'**
+  String get trex_offWarning;
+
+  /// No description provided for @trex_offWarningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A vibration and a notification after 30 s more than 100 m off'**
+  String get trex_offWarningHint;
+
+  /// No description provided for @trex_offTrexAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Off Trex: {distance} from {name}'**
+  String trex_offTrexAlert(String distance, String name);
+
+  /// No description provided for @trex_backOnTrexAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {name}'**
+  String trex_backOnTrexAlert(String name);
+
+  /// No description provided for @trex_noMap.
+  ///
+  /// In en, this message translates to:
+  /// **'No map downloaded for {distance} of this Trex'**
+  String trex_noMap(String distance);
+
+  /// No description provided for @trex_noContoursFor.
+  ///
+  /// In en, this message translates to:
+  /// **'No contours for {distance} of this Trex'**
+  String trex_noContoursFor(String distance);
+
+  /// No description provided for @trex_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get trex_download;
 }
 
 class _AppLocalizationsDelegate

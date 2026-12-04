@@ -7,6 +7,7 @@ library;
 
 export 'package:traxshare/traxshare.dart' show TrailPoint;
 
+export 'src/follow.dart';
 export 'src/gpx_reader.dart';
 export 'src/gpx_writer.dart';
 export 'src/import.dart';

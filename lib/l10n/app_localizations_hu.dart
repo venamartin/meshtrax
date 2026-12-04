@@ -9976,4 +9976,58 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get mapLayers_allTrex => 'All Trex';
+
+  @override
+  String get trex_followReversed => 'Follow reversed';
+
+  @override
+  String get trex_turnAround => 'Turn around';
+
+  @override
+  String trex_progress(String done, String left) {
+    return '$done done · $left to go';
+  }
+
+  @override
+  String trex_next(String name, String distance) {
+    return 'Next: $name in $distance';
+  }
+
+  @override
+  String trex_offBy(String distance) {
+    return '$distance off the Trex';
+  }
+
+  @override
+  String get trex_waitingForPosition => 'Waiting for your radio\'s position';
+
+  @override
+  String get trex_offWarning => 'Warn when off the Trex';
+
+  @override
+  String get trex_offWarningHint =>
+      'A vibration and a notification after 30 s more than 100 m off';
+
+  @override
+  String trex_offTrexAlert(String distance, String name) {
+    return 'Off Trex: $distance from $name';
+  }
+
+  @override
+  String trex_backOnTrexAlert(String name) {
+    return 'Back on $name';
+  }
+
+  @override
+  String trex_noMap(String distance) {
+    return 'No map downloaded for $distance of this Trex';
+  }
+
+  @override
+  String trex_noContoursFor(String distance) {
+    return 'No contours for $distance of this Trex';
+  }
+
+  @override
+  String get trex_download => 'Download';
 }

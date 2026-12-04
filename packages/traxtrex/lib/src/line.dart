@@ -100,8 +100,10 @@ class TrexLine {
     return m;
   }
 
-  /// The nearest point of the line to [p].
-  TrexSpot nearest(TrailPoint p) {
+  /// The nearest point of the line to [p]; only between [fromM] and [toM]
+  /// metres along, when given (an infinite [TrexSpot.offM] when the line
+  /// doesn't reach there).
+  TrexSpot nearest(TrailPoint p, {double? fromM, double? toM}) {
     final cosLat = max(cos(p.lat * _deg), 0.01);
     const m = _earthRadiusM * _deg;
     TrexSpot? best;
@@ -114,13 +116,25 @@ class TrexLine {
         final bx = _wrap(b.lon - p.lon) * cosLat * m, by = (b.lat - p.lat) * m;
         final dx = bx - ax, dy = by - ay;
         final len2 = dx * dx + dy * dy;
-        final t = len2 == 0
-            ? 0.0
-            : (-(ax * dx + ay * dy) / len2).clamp(0.0, 1.0);
-        final off = sqrt(pow(ax + t * dx, 2) + pow(ay + t * dy, 2));
         final piece = distanceM(a, b);
-        if (best == null || off < best.offM) {
-          best = TrexSpot(_lerp(a, b, t), along + t * piece, off);
+        // The part of this piece between fromM and toM, as 0..1.
+        final lo = fromM == null || piece == 0
+            ? 0.0
+            : ((fromM - along) / piece).clamp(0.0, 1.0);
+        final hi = toM == null || piece == 0
+            ? 1.0
+            : ((toM - along) / piece).clamp(0.0, 1.0);
+        final inRange =
+            (fromM == null || along + piece >= fromM) &&
+            (toM == null || along <= toM);
+        if (inRange) {
+          final t = len2 == 0
+              ? lo
+              : (-(ax * dx + ay * dy) / len2).clamp(lo, hi);
+          final off = sqrt(pow(ax + t * dx, 2) + pow(ay + t * dy, 2));
+          if (best == null || off < best.offM) {
+            best = TrexSpot(_lerp(a, b, t), along + t * piece, off);
+          }
         }
         along += piece;
       }

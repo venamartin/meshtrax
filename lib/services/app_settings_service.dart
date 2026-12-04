@@ -133,6 +133,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(mapTrex: value));
   }
 
+  Future<void> setTrexOffWarning(bool value) async {
+    await updateSettings(_settings.copyWith(trexOffWarning: value));
+  }
+
   Future<void> setMapParks(bool value) async {
     await updateSettings(_settings.copyWith(mapParks: value));
   }

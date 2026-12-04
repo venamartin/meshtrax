@@ -1,6 +1,8 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:traxmap/traxmap.dart' show PackKind;
+import 'package:traxmap/traxmap.dart' show LatLng, MapType, PackKind;
 import 'package:traxtrex/traxtrex.dart' show TrailPoint;
 
 import '../helpers/geo_format.dart';
@@ -10,6 +12,7 @@ import '../models/trex.dart';
 import '../screens/offline_maps_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/map_packs_service.dart';
+import '../services/trex_follow_service.dart';
 import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
 import 'elevation_profile.dart';
@@ -53,9 +56,16 @@ class TrexSheet extends StatelessWidget {
     if (t == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final settingsService = context.watch<AppSettingsService>();
+    final settings = settingsService.settings;
+    final units = settings.unitSystem;
     final colour = Color(t.colour);
     final following = store.active?.id == t.id;
+    final reversed = following && store.activeReversed;
+    final progress = following
+        ? context.watch<TrexFollowService?>()?.progress
+        : null;
+    double fromStart(double alongM) => reversed ? t.lengthM - alongM : alongM;
     final climb = trexClimbText(context, t, units);
     String height(double m) => GeoFormat.heightText(m, units);
     final grey = theme.textTheme.bodySmall?.copyWith(
@@ -70,7 +80,16 @@ class TrexSheet extends StatelessWidget {
         GeoFormat.distanceText(t.lengthM, units),
         if (climb != null) l10n.trex_climbFact(climb),
       ],
-      body: [_profile(context, t, units)],
+      body: [
+        _profile(
+          context,
+          t,
+          units,
+          reversed: reversed,
+          markM: progress?.alongM,
+        ),
+        ?_coverage(context, t, settings),
+      ],
       readouts: [
         Readout(
           label: l10n.trex_length,
@@ -99,11 +118,29 @@ class TrexSheet extends StatelessWidget {
           Readout(label: l10n.trex_lowest, icon: Icons.south, value: height(h)),
       ],
       actions: [
-        SheetAction(
-          following ? Icons.close : Icons.navigation,
-          following ? l10n.trex_stopFollowing : l10n.trex_follow,
-          () => store.follow(following ? null : t.id),
-        ),
+        if (following) ...[
+          SheetAction(
+            Icons.close,
+            l10n.trex_stopFollowing,
+            () => store.follow(null),
+          ),
+          SheetAction(
+            Icons.u_turn_left,
+            l10n.trex_turnAround,
+            () => store.follow(t.id, reversed: !reversed),
+          ),
+        ] else ...[
+          SheetAction(
+            Icons.navigation,
+            l10n.trex_follow,
+            () => store.follow(t.id),
+          ),
+          SheetAction(
+            Icons.u_turn_left,
+            l10n.trex_followReversed,
+            () => store.follow(t.id, reversed: true),
+          ),
+        ],
         if (onShowOnMap != null)
           SheetAction(Icons.map, l10n.trex_showOnMap, onShowOnMap),
         SheetAction(
@@ -117,16 +154,26 @@ class TrexSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (following)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.trex_offWarning),
+                subtitle: Text(l10n.trex_offWarningHint),
+                value: settings.trexOffWarning,
+                onChanged: settingsService.setTrexOffWarning,
+              ),
             if (t.waypoints.isNotEmpty) ...[
               Text(l10n.trex_waypoints, style: theme.textTheme.titleSmall),
-              for (final w in t.waypoints)
+              for (final w in reversed ? t.waypoints.reversed : t.waypoints)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(trexWaypointIcon(w.symbol), color: colour),
                   title: Text(w.name.isEmpty ? '—' : w.name),
                   subtitle: _waypointNote(context, w, units),
-                  trailing: Text(GeoFormat.distanceText(w.alongM, units)),
+                  trailing: Text(
+                    GeoFormat.distanceText(fromStart(w.alongM), units),
+                  ),
                   onTap: onWaypoint == null
                       ? null
                       : () => onWaypoint!(w.position),
@@ -148,17 +195,30 @@ class TrexSheet extends StatelessWidget {
     );
   }
 
-  Widget _profile(BuildContext context, Trex t, UnitSystem units) {
+  /// The heights from the end it's followed from, with where the radio is
+  /// on it ([markM]) while it's followed.
+  Widget _profile(
+    BuildContext context,
+    Trex t,
+    UnitSystem units, {
+    required bool reversed,
+    double? markM,
+  }) {
     final l10n = context.l10n;
     final h = t.heights;
     if (h != null && h.heights.any((x) => !x.isNaN)) {
+      final n = h.heights.length;
       return SizedBox(
         height: 72,
         child: ElevationProfile(
-          elevations: h.heights,
-          distances: [for (var i = 0; i < h.heights.length; i++) h.alongOf(i)],
+          elevations: reversed ? h.heights.reversed.toList() : h.heights,
+          distances: [
+            for (var i = 0; i < n; i++)
+              reversed ? t.lengthM - h.alongOf(n - 1 - i) : h.alongOf(i),
+          ],
           units: units,
           color: Color(t.colour),
+          mark: markM,
         ),
       );
     }
@@ -178,6 +238,45 @@ class TrexSheet extends StatelessWidget {
             ),
           ),
           child: Text(l10n.trex_downloadContours),
+        ),
+      ],
+    );
+  }
+
+  /// What isn't downloaded along the Trex, checked a point every kilometre:
+  /// the map in use, and contours where the heights found none.
+  Widget? _coverage(BuildContext context, Trex t, AppSettings settings) {
+    final maps = context.watch<MapPacksService?>();
+    if (maps == null) return null;
+    final l10n = context.l10n;
+    String distance(double m) => GeoFormat.distanceText(m, settings.unitSystem);
+    final type = MapType.parse(settings.mapType) ?? MapType.osm;
+    final steps = max(1, (t.lengthM / 1000).ceil());
+    var missing = 0;
+    for (var i = 0; i <= steps; i++) {
+      final p = t.line.pointAt(t.lengthM * i / steps);
+      if (!maps.downloadedAt(type, LatLng(p.lat, p.lon))) missing++;
+    }
+    final noMapM = t.lengthM * missing / (steps + 1);
+    final noContoursM = t.heights == null ? 0.0 : t.heightsUnknownM ?? 0;
+    final lines = [
+      if (noMapM > 0) l10n.trex_noMap(distance(noMapM)),
+      if (noContoursM > 100) l10n.trex_noContoursFor(distance(noContoursM)),
+    ];
+    if (lines.isEmpty) return null;
+    return Row(
+      children: [
+        Icon(Icons.cloud_off, color: Theme.of(context).colorScheme.error),
+        const SizedBox(width: 8),
+        Expanded(child: Text(lines.join('\n'))),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  const OfflineMapsScreen(initialTab: OfflineMapsTab.maps),
+            ),
+          ),
+          child: Text(l10n.trex_download),
         ),
       ],
     );

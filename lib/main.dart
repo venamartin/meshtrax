@@ -62,6 +62,7 @@ import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
 import 'widgets/trax_dialogs.dart';
+import 'services/trex_follow_service.dart';
 import 'services/trex_heights_queue.dart';
 import 'services/trex_store.dart';
 
@@ -234,6 +235,11 @@ void main() async {
     maps: mapPacksService,
     settings: appSettingsService,
   ).start();
+  final trexFollow = TrexFollowService(
+    store: trexStore,
+    connector: connector,
+    settings: appSettingsService,
+  )..start();
   connector.regionService = regionService;
   final nearbyRegions = NearbyRegionsAsker(connector, regionService);
   connector.onManualDiscoverDone = nearbyRegions.askAll;
@@ -263,6 +269,7 @@ void main() async {
       sosService: sosService,
       regionService: regionService,
       trexStore: trexStore,
+      trexFollow: trexFollow,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -330,6 +337,7 @@ class MeshTraxApp extends StatefulWidget {
   final SosService sosService;
   final RegionService regionService;
   final TrexStore? trexStore;
+  final TrexFollowService? trexFollow;
 
   const MeshTraxApp({
     super.key,
@@ -350,6 +358,7 @@ class MeshTraxApp extends StatefulWidget {
     required this.sosService,
     required this.regionService,
     this.trexStore,
+    this.trexFollow,
   });
 
   @override
@@ -508,6 +517,8 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
         ChangeNotifierProvider.value(value: widget.regionService),
         if (widget.trexStore case final trex?)
           ChangeNotifierProvider.value(value: trex),
+        if (widget.trexFollow case final follow?)
+          ChangeNotifierProvider.value(value: follow),
         ChangeNotifierProvider(
           create: (_) => RadioAskService(
             widget.connector,

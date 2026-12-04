@@ -79,6 +79,7 @@ import '../widgets/route_sheet.dart';
 import '../widgets/speed_card.dart';
 import '../widgets/trace_level_chip.dart';
 import '../widgets/trex_layer.dart';
+import '../widgets/trex_progress_bar.dart';
 import '../widgets/trex_sheet.dart';
 import '../models/trex.dart';
 import '../services/trex_store.dart';
@@ -1569,12 +1570,23 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                         ],
                       ),
-                      // The SD card holding the maps is out, or back.
-                      const Positioned(
+                      // The SD card holding the maps is out, or back; and
+                      // how far along the followed Trex the radio is.
+                      Positioned(
                         top: 16,
                         left: 16,
                         right: 80,
-                        child: MapStorageNotice(floating: true),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: [
+                            const MapStorageNotice(floating: true),
+                            if (trex?.active case final active?
+                                when !widget.pickPosition)
+                              TrexProgressBar(onTap: () => _openTrex(active)),
+                          ],
+                        ),
                       ),
                       if (!_isBuildingPathTrace && _nodesShown(settings))
                         Positioned(
