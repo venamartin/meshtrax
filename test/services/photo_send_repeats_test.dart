@@ -636,6 +636,22 @@ void main() {
       );
     });
 
+    // 1.13.0 review: an answer's time to go again ran from its own first
+    // packet, however long it had waited its turn; now from the photo's.
+    test('a group given a time to go again by goes no more past it', () async {
+      final r = await radio((n, index) => false)..hearsMe = false;
+      final channel = r.channels.firstWhere((c) => c.index == 1);
+      await r.sendChannelPackets(
+        channel: channel,
+        groupId: 'late',
+        dataType: meshTraxDataType,
+        packets: [Uint8List.fromList(List.generate(40, (i) => i))],
+        againUntil: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      expect(r.blobs, hasLength(1), reason: 'past its time: not sent again');
+      expect(r.discovers, 0, reason: 'nor waits for a repeater');
+    });
+
     test('a packet waits once: unheard again after a repeater answered, the '
         'next goes', () async {
       final r = await radio((n, index) => index != 0);
@@ -681,6 +697,22 @@ void main() {
           PhotoSendStep.stopped);
       expect(PhotoMesh.isSending(row.messageId), isFalse);
       expect(r.isChannelMessageRetrying(row.messageId), isFalse);
+    });
+
+    // 1.13.0 review: an observer's late word that a packet sent before the
+    // stop was heard turned the stopped photo's row to sent.
+    test('an observer that heard a packet sent before the stop leaves the '
+        'row not sent', () async {
+      final r = await radio((n, index) => true);
+      r.onPacket = (n, _) {
+        if (n == 0) unawaited(PhotoMesh.of(r).stopSending(going()));
+      };
+      final (row, _) = await send(r, bytes: 590);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(row.status, ChannelMessageStatus.failed);
+      r.confirmChannelSendHeard(row.messageId);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect((await photoRow(r)).status, ChannelMessageStatus.failed);
     });
 
     test('while it waits its turn: none of its packets go, and the photo '
@@ -1357,6 +1389,17 @@ void main() {
       await taken(r, 2);
       await Future<void>.delayed(const Duration(milliseconds: 800));
       expect(photoPackets(r), hasLength(2));
+    });
+
+    // 1.13.0 review: a deleted photo went on answering asks.
+    test('a deleted photo answers no ask', () async {
+      final r = await radio((n, index) => true);
+      await send(r, bytes: 100);
+      final imgId = photoPackets(r)[0][4];
+      await r.deleteChannelMessage(await photoRow(r));
+      ask(r, imgId, 0x01, total: 1);
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(photoPackets(r), hasLength(1));
     });
 
     test('a packet whose copies used every count goes no more', () async {

@@ -1007,6 +1007,23 @@ void main() {
       expect(c.meshTraxNotAnswering(key), isFalse);
       expect(c.sendsMeshTrax(key), isTrue);
     });
+
+    // 1.13.0 review: a long DM queued behind one whose standard last try
+    // their radio answered was never sent, and failed.
+    test('a text too long for a standard DM still goes as MeshTrax',
+        () async {
+      const text = 'Meet at the trailhead at 7:30 tomorrow morning. Bring '
+          'water, a jacket and the radio. Weather looks good but it might '
+          'be windy up top so dress warm and bring snacks for everyone.';
+      expect(utf8.encode(text).length, greaterThan(maxContactMessageBytes()),
+          reason: 'too long for a standard DM');
+      expect(MeshTraxDmText.pack(text).bytes.length,
+          lessThanOrEqualTo(c.meshTraxDmTextRoomFor(a)),
+          reason: 'fits a MeshTrax DM');
+      await c.sendMessage(a, text);
+      await until(() => c.ours.isNotEmpty);
+      expect(c.firmwareDms, isEmpty);
+    });
   });
 
   group('on MeshTrax before this version', () {

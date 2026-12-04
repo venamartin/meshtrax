@@ -2547,6 +2547,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _repeatersHeard.remove(messageId);
     _channelMessageTimers.remove(messageId)?.cancel();
     _channelPackets[messageId]?.settle();
+    // The user stopped it: its row stays not sent, though an observer heard
+    // a packet that went before the stop (1.13.0 review).
+    if (_stoppedGroups.contains(messageId)) return;
     unawaited(() async {
       final (updated, _) = await _channelMessageStore.updateAnyByMessageId(
         messageId,
@@ -7686,11 +7689,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       );
       return;
     }
-    final within = packet.group.againWithin;
-    final started = packet.group.startedAt;
-    if (within != null &&
-        started != null &&
-        DateTime.now().isAfter(started.add(within))) {
+    final deadline = packet.group.againDeadline;
+    if (deadline != null && DateTime.now().isAfter(deadline)) {
       appLogger.info(
         '$messageId would reach its receivers too late: not sent again',
         tag: 'Connector',
@@ -7785,11 +7785,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// it is done with, as a text's last try is, and the next goes.
   void _waitForHearer(_ChannelPacket packet) {
     packet.waitedForHearer = true;
-    final within = packet.group.againWithin;
-    final started = packet.group.startedAt;
-    final left = within == null || started == null
-        ? null
-        : started.add(within).difference(DateTime.now());
+    final left = packet.group.againDeadline?.difference(DateTime.now());
     if (left != null && left <= Duration.zero) {
       _failChannelPacket(packet, const ChannelPacketsFailed(unheard: true));
       return;
@@ -8830,8 +8826,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// the first time, made just before it goes: the receivers' format makes a
   /// packet sent again a new packet on the air. Null: no copy would be new,
   /// so it goes no more and is done with. A packet goes again only
-  /// within [againWithin] of the group's first packet, while the receivers
-  /// still keep the rest. A copy a repeater passes on is one [same] as the
+  /// within [againWithin] of the group's first packet, or until [againUntil]
+  /// for a group whose receivers' clock started before it (answers to Ask
+  /// for the rest, which may wait their turn behind other groups), while
+  /// the receivers still keep the rest. A copy a repeater passes on is one [same] as the
   /// packet sent. [gap]: the least time from one packet to the next.
   /// [zeroHop]: to the radios in range only; nothing waits or goes again.
   /// [groupId] names the group, and packet n's send id is `groupId/n`, n
@@ -8860,6 +8858,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     bool once = false,
     bool ahead = false,
     Duration? againWithin,
+    DateTime? againUntil,
     void Function(int index, ChannelPacketStep step)? onPacket,
     void Function(int index, Uint8List path, int pathHashSize)? onCopy,
   }) {
@@ -8872,6 +8871,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       zeroHop: zeroHop,
       once: once,
       againWithin: againWithin,
+      againUntil: againUntil,
       onPacket: onPacket,
       onCopy: onCopy,
     );
@@ -8885,6 +8885,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     });
   }
 
+  /// Groups the user stopped ([stopChannelPackets]), the latest last: an
+  /// observer's word that one of their packets was heard leaves their row
+  /// not sent ([confirmChannelSendHeard]).
+  final Set<String> _stoppedGroups = <String>{};
+
   /// Stops [sendChannelPackets] group [groupId], going or waiting its turn:
   /// the packet going is done with, and no more go. False when no such group
   /// is going.
@@ -8892,6 +8897,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final group = _packetGroupsById.remove(groupId);
     if (group == null || group.stopped.isCompleted) return false;
     group.stopped.complete();
+    _stoppedGroups.remove(groupId);
+    _stoppedGroups.add(groupId);
+    while (_stoppedGroups.length > 100) {
+      _stoppedGroups.remove(_stoppedGroups.first);
+    }
     for (final packet in [..._channelPackets.values]) {
       if (packet.group != group) continue;
       _channelMessageTimers.remove(packet.id)?.cancel();
@@ -12016,6 +12026,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// ladder is told what the radio tells it of a firmware DM: the try is on
   /// the air, and which ACK code ends it. False: the caller sends it the
   /// firmware's way.
+  ///
+  /// A text too long for a standard DM goes as MeshTrax's even where DMs to
+  /// them go standard ([sendsMeshTrax]: the user's Standard, their MeshTrax
+  /// not answering, no list to tell): it can go no other way. 1.13.0 review:
+  /// a long DM queued behind one whose standard last try their radio
+  /// answered was never sent, and failed.
   Future<bool> _sendMeshTraxDm(
     Contact contact,
     String text,
@@ -12031,7 +12047,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         !listEquals(opener.selfKey, me) ||
         !_meshTraxPacketsAllowed ||
         contact.type != advTypeChat ||
-        !sendsMeshTrax(key) ||
+        !(sendsMeshTrax(key) ||
+            (runsMeshTrax(key) && !_fitsStandardDm(contact, text))) ||
         onRadio == null ||
         onRadio.key != key) {
       return false;
@@ -17558,6 +17575,7 @@ class _ChannelPacketGroup {
     required this.zeroHop,
     this.once = false,
     this.againWithin,
+    this.againUntil,
     this.onPacket,
     this.onCopy,
   });
@@ -17574,9 +17592,18 @@ class _ChannelPacketGroup {
   final bool Function(Uint8List copy, Uint8List sent) same;
   final bool zeroHop;
   final Duration? againWithin;
+  final DateTime? againUntil;
 
   /// When its first packet went to the radio.
   DateTime? startedAt;
+
+  /// Until when its packets may go again: [againUntil], or [againWithin] of
+  /// its first packet; null for no limit.
+  DateTime? get againDeadline {
+    if (againUntil != null) return againUntil;
+    final within = againWithin, started = startedAt;
+    return within == null || started == null ? null : started.add(within);
+  }
 
   /// Completes when it is stopped ([MeshCoreConnector.stopChannelPackets]).
   final Completer<void> stopped = Completer<void>();

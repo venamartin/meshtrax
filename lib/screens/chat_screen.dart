@@ -1872,10 +1872,16 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                     hintText: context.l10n.chat_typeMessage,
                     onSubmitted: (_) => _sendMessage(connector),
                     // A contact on MeshTrax: the bytes left of a MeshTrax
-                    // DM as the text is typed, and the way it will go.
+                    // DM as the text is typed, and the way it will go. Not
+                    // where every DM goes standard for want of Pathfinder's
+                    // list (a version-1 contact with Pathfinder off): the
+                    // box takes a standard DM's bytes, and says so.
                     counterBuilder: !_isRoom &&
                             connector.canSendMeshTraxDms &&
-                            connector.runsMeshTrax(widget.contact.publicKeyHex)
+                            connector.runsMeshTrax(widget.contact.publicKeyHex) &&
+                            (connector.sendsMeshTrax(
+                                    widget.contact.publicKeyHex) ||
+                                _standardNow(connector))
                         ? (context, text, counter) => MeshTraxDmCounter(
                               text: text,
                               room: connector.meshTraxDmTextRoomFor(widget.contact),

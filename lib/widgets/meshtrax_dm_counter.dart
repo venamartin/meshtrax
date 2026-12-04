@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/meshtrax_dm.dart';
@@ -31,14 +33,33 @@ class MeshTraxDmCounter extends StatelessWidget {
     required int bytesLeft,
   }) {
     if (bytesLeft <= 0) return 0;
-    final perCharacter = (packed + _englishBytesPerCharacter * _startWeight) /
-        (text.runes.length + _startWeight);
+    final runes = text.runes.toList();
+    final start = _startBytesPerCharacter(runes);
+    final perCharacter =
+        (packed + start * _startWeight) / (runes.length + _startWeight);
     return (bytesLeft / perCharacter).floor();
   }
 
+  /// What the estimate starts from: ordinary English packs to about 0.6
+  /// bytes a character, and any other character to its UTF-8 bytes, which
+  /// packing leaves as they are (Cyrillic 2, Chinese, Japanese and Korean
+  /// 3). Before anything is typed, English. 1.13.0 review: started from
+  /// English alone, one Cyrillic letter read as about 173 characters left
+  /// where some 55 fit.
+  static double _startBytesPerCharacter(List<int> runes) {
+    if (runes.isEmpty) return _englishBytesPerCharacter;
+    var bytes = 0.0;
+    for (final r in runes) {
+      bytes += r < 0x80
+          ? _englishBytesPerCharacter
+          : utf8.encode(String.fromCharCode(r)).length;
+    }
+    return bytes / runes.length;
+  }
+
   /// Packed bytes a character of ordinary English takes (100 characters
-  /// packed to 57, 133 to 82), and how many characters of it the estimate
-  /// starts as if already typed.
+  /// packed to 57, 133 to 82), and how many characters the estimate starts
+  /// as if already typed.
   static const double _englishBytesPerCharacter = 0.6;
   static const int _startWeight = 40;
 

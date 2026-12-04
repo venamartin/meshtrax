@@ -75,6 +75,13 @@ class UiViewStateService extends ChangeNotifier {
 
   Map<String, String> get drafts => _drafts;
 
+  /// The filter chosen on Chats (#492), kept while the app runs: each time
+  /// the Map tab hands back to Chats, Chats is built anew, and the filter
+  /// was gone (field, 2026-12-03). Not kept across a restart, which opens
+  /// on All. [chatsKind] is the kind's name.
+  bool chatsUnreadOnly = false;
+  String? chatsKind;
+
   String draft(String chatId) => _drafts[chatId] ?? '';
 
   String get contactsSelectedGroupName => _contactsSelectedGroupName;
