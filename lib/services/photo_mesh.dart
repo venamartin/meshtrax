@@ -88,13 +88,17 @@ enum PhotoSendStep {
 }
 
 /// [step] on [packet] of [packets] (from 1; the repair packet if [repair]),
-/// and for a photo that failed, why.
+/// and for a photo that failed, why. Of that packet: the [copies] heard so
+/// far, and [passedOn] once a repeater was heard passing it on; its row shows
+/// them while the photo goes (Martin, 2026-12-03).
 typedef PhotoSendState = ({
   PhotoSendStep step,
   int packet,
   int packets,
   bool repair,
   Object? error,
+  int copies,
+  bool passedOn,
 });
 
 /// A photo being received, for the chat: [senderName]'s photo [key], with
@@ -675,6 +679,21 @@ class PhotoMesh {
       connector.onOwnEchoHeard?.call(path, width);
     }
     _showRepeats(sent);
+    // The row shows the packet going; a late copy of an earlier one counts
+    // for the photo only.
+    final going = sending.value[sent.messageId];
+    if (going != null &&
+        going.packet == index + 1 &&
+        isSending(sent.messageId)) {
+      _say(
+        sent.messageId,
+        going.step,
+        packet: going.packet,
+        packets: going.packets,
+        repair: going.repair,
+        sent: sent,
+      );
+    }
   }
 
   /// Puts what was heard of [sent] on its chat row and record. Writes go one
@@ -1035,7 +1054,8 @@ class PhotoMesh {
       '${at.millisecondsSinceEpoch}_${sender.hashCode}_photo'
       '${imgId.toRadixString(16)}';
 
-  /// What photo [messageId] of mine is doing, for its chat row.
+  /// What photo [messageId] of mine is doing, for its chat row, with what
+  /// [sent] heard of its [packet].
   static void _say(
     String messageId,
     PhotoSendStep step, {
@@ -1043,6 +1063,7 @@ class PhotoMesh {
     int packets = 0,
     bool repair = false,
     Object? error,
+    PhotoRepeats? sent,
   }) {
     sending.value = {
       ...sending.value,
@@ -1052,6 +1073,8 @@ class PhotoMesh {
         packets: packets,
         repair: repair,
         error: error,
+        copies: packet == 0 ? 0 : sent?.copiesOf(packet - 1) ?? 0,
+        passedOn: packet > 0 && (sent?.passedOn(packet - 1) ?? false),
       ),
     };
   }
@@ -1123,6 +1146,7 @@ class PhotoMesh {
                 packet: index + 1,
                 packets: packets,
                 repair: repair,
+                sent: sent,
               );
             case ChannelPacketStep.waiting:
               _say(
@@ -1131,6 +1155,7 @@ class PhotoMesh {
                 packet: index + 1,
                 packets: packets,
                 repair: repair,
+                sent: sent,
               );
             case ChannelPacketStep.waitingForHearer:
               _log(
@@ -1143,6 +1168,7 @@ class PhotoMesh {
                 packet: index + 1,
                 packets: packets,
                 repair: repair,
+                sent: sent,
               );
             case ChannelPacketStep.done:
               if (index == packets - 1) {

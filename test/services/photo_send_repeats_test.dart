@@ -509,6 +509,39 @@ void main() {
     ]);
   });
 
+  test('the row shows the copies of the packet going and whether a repeater '
+      'passed it on, from each packet afresh; a late copy of an earlier '
+      'packet counts for the photo only', () async {
+    final seen = <(int, int, bool)>[];
+    void listen() {
+      for (final s in PhotoMesh.sending.value.values) {
+        final now = (s.packet, s.copies, s.passedOn);
+        if (s.packet > 0 && (seen.isEmpty || seen.last != now)) seen.add(now);
+      }
+    }
+
+    PhotoMesh.sending.addListener(listen);
+    addTearDown(() => PhotoMesh.sending.removeListener(listen));
+    final r = await radio((n, index) => true);
+    r.onPacket = (n, index) {
+      if (index != 1) return;
+      Timer(
+        const Duration(milliseconds: 10),
+        () => r.handleFrameForTest(_repeated(r.blobs[0], path: [0xB4, 0x36])),
+      );
+    };
+    final (row, _) = await send(r);
+    expect(seen, [
+      (1, 0, false),
+      (1, 1, true),
+      (2, 0, false),
+      (2, 1, true),
+      (3, 0, false),
+      (3, 1, true),
+    ]);
+    expect(row.repeatCount, 4);
+  });
+
   test('a packet the radio refuses fails the photo, and its row says why',
       () async {
     final r = await radio((n, index) => true)..refuseAt = 1;
