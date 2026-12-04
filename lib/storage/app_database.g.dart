@@ -4841,6 +4841,1835 @@ class MessageDeleteRowsCompanion extends UpdateCompanion<MessageDeleteRow> {
   }
 }
 
+class $TrexRowsTable extends TrexRows with TableInfo<$TrexRowsTable, TrexRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrexRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _colourMeta = const VerificationMeta('colour');
+  @override
+  late final GeneratedColumn<int> colour = GeneratedColumn<int>(
+    'colour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceTextMeta = const VerificationMeta(
+    'sourceText',
+  );
+  @override
+  late final GeneratedColumn<String> sourceText = GeneratedColumn<String>(
+    'source_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _straightMeta = const VerificationMeta(
+    'straight',
+  );
+  @override
+  late final GeneratedColumn<bool> straight = GeneratedColumn<bool>(
+    'straight',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("straight" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lineMeta = const VerificationMeta('line');
+  @override
+  late final GeneratedColumn<Uint8List> line = GeneratedColumn<Uint8List>(
+    'line',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lengthMMeta = const VerificationMeta(
+    'lengthM',
+  );
+  @override
+  late final GeneratedColumn<double> lengthM = GeneratedColumn<double>(
+    'length_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minLatMeta = const VerificationMeta('minLat');
+  @override
+  late final GeneratedColumn<double> minLat = GeneratedColumn<double>(
+    'min_lat',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minLonMeta = const VerificationMeta('minLon');
+  @override
+  late final GeneratedColumn<double> minLon = GeneratedColumn<double>(
+    'min_lon',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maxLatMeta = const VerificationMeta('maxLat');
+  @override
+  late final GeneratedColumn<double> maxLat = GeneratedColumn<double>(
+    'max_lat',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _maxLonMeta = const VerificationMeta('maxLon');
+  @override
+  late final GeneratedColumn<double> maxLon = GeneratedColumn<double>(
+    'max_lon',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightsMeta = const VerificationMeta(
+    'heights',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> heights = GeneratedColumn<Uint8List>(
+    'heights',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightStepMMeta = const VerificationMeta(
+    'heightStepM',
+  );
+  @override
+  late final GeneratedColumn<double> heightStepM = GeneratedColumn<double>(
+    'height_step_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(30),
+  );
+  static const VerificationMeta _climbMMeta = const VerificationMeta('climbM');
+  @override
+  late final GeneratedColumn<double> climbM = GeneratedColumn<double>(
+    'climb_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descentMMeta = const VerificationMeta(
+    'descentM',
+  );
+  @override
+  late final GeneratedColumn<double> descentM = GeneratedColumn<double>(
+    'descent_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _highestMMeta = const VerificationMeta(
+    'highestM',
+  );
+  @override
+  late final GeneratedColumn<double> highestM = GeneratedColumn<double>(
+    'highest_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lowestMMeta = const VerificationMeta(
+    'lowestM',
+  );
+  @override
+  late final GeneratedColumn<double> lowestM = GeneratedColumn<double>(
+    'lowest_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightsUnknownMMeta = const VerificationMeta(
+    'heightsUnknownM',
+  );
+  @override
+  late final GeneratedColumn<double> heightsUnknownM = GeneratedColumn<double>(
+    'heights_unknown_m',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightsAtLeastMeta = const VerificationMeta(
+    'heightsAtLeast',
+  );
+  @override
+  late final GeneratedColumn<bool> heightsAtLeast = GeneratedColumn<bool>(
+    'heights_at_least',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("heights_at_least" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _heightsFromMeta = const VerificationMeta(
+    'heightsFrom',
+  );
+  @override
+  late final GeneratedColumn<String> heightsFrom = GeneratedColumn<String>(
+    'heights_from',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMsMeta = const VerificationMeta(
+    'createdAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtMs = GeneratedColumn<int>(
+    'created_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    notes,
+    colour,
+    source,
+    sourceText,
+    straight,
+    line,
+    lengthM,
+    minLat,
+    minLon,
+    maxLat,
+    maxLon,
+    heights,
+    heightStepM,
+    climbM,
+    descentM,
+    highestM,
+    lowestM,
+    heightsUnknownM,
+    heightsAtLeast,
+    heightsFrom,
+    createdAtMs,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trex_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrexRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('colour')) {
+      context.handle(
+        _colourMeta,
+        colour.isAcceptableOrUnknown(data['colour']!, _colourMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colourMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('source_text')) {
+      context.handle(
+        _sourceTextMeta,
+        sourceText.isAcceptableOrUnknown(data['source_text']!, _sourceTextMeta),
+      );
+    }
+    if (data.containsKey('straight')) {
+      context.handle(
+        _straightMeta,
+        straight.isAcceptableOrUnknown(data['straight']!, _straightMeta),
+      );
+    }
+    if (data.containsKey('line')) {
+      context.handle(
+        _lineMeta,
+        line.isAcceptableOrUnknown(data['line']!, _lineMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lineMeta);
+    }
+    if (data.containsKey('length_m')) {
+      context.handle(
+        _lengthMMeta,
+        lengthM.isAcceptableOrUnknown(data['length_m']!, _lengthMMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lengthMMeta);
+    }
+    if (data.containsKey('min_lat')) {
+      context.handle(
+        _minLatMeta,
+        minLat.isAcceptableOrUnknown(data['min_lat']!, _minLatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minLatMeta);
+    }
+    if (data.containsKey('min_lon')) {
+      context.handle(
+        _minLonMeta,
+        minLon.isAcceptableOrUnknown(data['min_lon']!, _minLonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minLonMeta);
+    }
+    if (data.containsKey('max_lat')) {
+      context.handle(
+        _maxLatMeta,
+        maxLat.isAcceptableOrUnknown(data['max_lat']!, _maxLatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_maxLatMeta);
+    }
+    if (data.containsKey('max_lon')) {
+      context.handle(
+        _maxLonMeta,
+        maxLon.isAcceptableOrUnknown(data['max_lon']!, _maxLonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_maxLonMeta);
+    }
+    if (data.containsKey('heights')) {
+      context.handle(
+        _heightsMeta,
+        heights.isAcceptableOrUnknown(data['heights']!, _heightsMeta),
+      );
+    }
+    if (data.containsKey('height_step_m')) {
+      context.handle(
+        _heightStepMMeta,
+        heightStepM.isAcceptableOrUnknown(
+          data['height_step_m']!,
+          _heightStepMMeta,
+        ),
+      );
+    }
+    if (data.containsKey('climb_m')) {
+      context.handle(
+        _climbMMeta,
+        climbM.isAcceptableOrUnknown(data['climb_m']!, _climbMMeta),
+      );
+    }
+    if (data.containsKey('descent_m')) {
+      context.handle(
+        _descentMMeta,
+        descentM.isAcceptableOrUnknown(data['descent_m']!, _descentMMeta),
+      );
+    }
+    if (data.containsKey('highest_m')) {
+      context.handle(
+        _highestMMeta,
+        highestM.isAcceptableOrUnknown(data['highest_m']!, _highestMMeta),
+      );
+    }
+    if (data.containsKey('lowest_m')) {
+      context.handle(
+        _lowestMMeta,
+        lowestM.isAcceptableOrUnknown(data['lowest_m']!, _lowestMMeta),
+      );
+    }
+    if (data.containsKey('heights_unknown_m')) {
+      context.handle(
+        _heightsUnknownMMeta,
+        heightsUnknownM.isAcceptableOrUnknown(
+          data['heights_unknown_m']!,
+          _heightsUnknownMMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heights_at_least')) {
+      context.handle(
+        _heightsAtLeastMeta,
+        heightsAtLeast.isAcceptableOrUnknown(
+          data['heights_at_least']!,
+          _heightsAtLeastMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heights_from')) {
+      context.handle(
+        _heightsFromMeta,
+        heightsFrom.isAcceptableOrUnknown(
+          data['heights_from']!,
+          _heightsFromMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_ms')) {
+      context.handle(
+        _createdAtMsMeta,
+        createdAtMs.isAcceptableOrUnknown(
+          data['created_at_ms']!,
+          _createdAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMsMeta);
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TrexRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrexRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      colour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}colour'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      sourceText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_text'],
+      )!,
+      straight: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}straight'],
+      )!,
+      line: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}line'],
+      )!,
+      lengthM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}length_m'],
+      )!,
+      minLat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}min_lat'],
+      )!,
+      minLon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}min_lon'],
+      )!,
+      maxLat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_lat'],
+      )!,
+      maxLon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_lon'],
+      )!,
+      heights: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}heights'],
+      ),
+      heightStepM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height_step_m'],
+      )!,
+      climbM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}climb_m'],
+      ),
+      descentM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}descent_m'],
+      ),
+      highestM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}highest_m'],
+      ),
+      lowestM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lowest_m'],
+      ),
+      heightsUnknownM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}heights_unknown_m'],
+      ),
+      heightsAtLeast: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}heights_at_least'],
+      )!,
+      heightsFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heights_from'],
+      )!,
+      createdAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_ms'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $TrexRowsTable createAlias(String alias) {
+    return $TrexRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TrexRow extends DataClass implements Insertable<TrexRow> {
+  final String id;
+  final String name;
+  final String notes;
+  final int colour;
+
+  /// Where it came from: gpx, trax, built, found or radio.
+  final String source;
+
+  /// The file's name and its author, copyright and link lines, or the
+  /// sender's name.
+  final String sourceText;
+
+  /// Its points are joined by straight stretches (a GPX route).
+  final bool straight;
+  final Uint8List line;
+  final double lengthM;
+  final double minLat;
+  final double minLon;
+  final double maxLat;
+  final double maxLon;
+
+  /// Null until worked out from the contours packs.
+  final Uint8List? heights;
+  final double heightStepM;
+  final double? climbM;
+  final double? descentM;
+  final double? highestM;
+  final double? lowestM;
+  final double? heightsUnknownM;
+  final bool heightsAtLeast;
+
+  /// The contours packs the heights came from, so a newer pack starts the
+  /// sum again.
+  final String heightsFrom;
+  final int createdAtMs;
+  final int updatedAtMs;
+  const TrexRow({
+    required this.id,
+    required this.name,
+    required this.notes,
+    required this.colour,
+    required this.source,
+    required this.sourceText,
+    required this.straight,
+    required this.line,
+    required this.lengthM,
+    required this.minLat,
+    required this.minLon,
+    required this.maxLat,
+    required this.maxLon,
+    this.heights,
+    required this.heightStepM,
+    this.climbM,
+    this.descentM,
+    this.highestM,
+    this.lowestM,
+    this.heightsUnknownM,
+    required this.heightsAtLeast,
+    required this.heightsFrom,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['notes'] = Variable<String>(notes);
+    map['colour'] = Variable<int>(colour);
+    map['source'] = Variable<String>(source);
+    map['source_text'] = Variable<String>(sourceText);
+    map['straight'] = Variable<bool>(straight);
+    map['line'] = Variable<Uint8List>(line);
+    map['length_m'] = Variable<double>(lengthM);
+    map['min_lat'] = Variable<double>(minLat);
+    map['min_lon'] = Variable<double>(minLon);
+    map['max_lat'] = Variable<double>(maxLat);
+    map['max_lon'] = Variable<double>(maxLon);
+    if (!nullToAbsent || heights != null) {
+      map['heights'] = Variable<Uint8List>(heights);
+    }
+    map['height_step_m'] = Variable<double>(heightStepM);
+    if (!nullToAbsent || climbM != null) {
+      map['climb_m'] = Variable<double>(climbM);
+    }
+    if (!nullToAbsent || descentM != null) {
+      map['descent_m'] = Variable<double>(descentM);
+    }
+    if (!nullToAbsent || highestM != null) {
+      map['highest_m'] = Variable<double>(highestM);
+    }
+    if (!nullToAbsent || lowestM != null) {
+      map['lowest_m'] = Variable<double>(lowestM);
+    }
+    if (!nullToAbsent || heightsUnknownM != null) {
+      map['heights_unknown_m'] = Variable<double>(heightsUnknownM);
+    }
+    map['heights_at_least'] = Variable<bool>(heightsAtLeast);
+    map['heights_from'] = Variable<String>(heightsFrom);
+    map['created_at_ms'] = Variable<int>(createdAtMs);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  TrexRowsCompanion toCompanion(bool nullToAbsent) {
+    return TrexRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      notes: Value(notes),
+      colour: Value(colour),
+      source: Value(source),
+      sourceText: Value(sourceText),
+      straight: Value(straight),
+      line: Value(line),
+      lengthM: Value(lengthM),
+      minLat: Value(minLat),
+      minLon: Value(minLon),
+      maxLat: Value(maxLat),
+      maxLon: Value(maxLon),
+      heights: heights == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heights),
+      heightStepM: Value(heightStepM),
+      climbM: climbM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(climbM),
+      descentM: descentM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(descentM),
+      highestM: highestM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(highestM),
+      lowestM: lowestM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lowestM),
+      heightsUnknownM: heightsUnknownM == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heightsUnknownM),
+      heightsAtLeast: Value(heightsAtLeast),
+      heightsFrom: Value(heightsFrom),
+      createdAtMs: Value(createdAtMs),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory TrexRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrexRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      notes: serializer.fromJson<String>(json['notes']),
+      colour: serializer.fromJson<int>(json['colour']),
+      source: serializer.fromJson<String>(json['source']),
+      sourceText: serializer.fromJson<String>(json['sourceText']),
+      straight: serializer.fromJson<bool>(json['straight']),
+      line: serializer.fromJson<Uint8List>(json['line']),
+      lengthM: serializer.fromJson<double>(json['lengthM']),
+      minLat: serializer.fromJson<double>(json['minLat']),
+      minLon: serializer.fromJson<double>(json['minLon']),
+      maxLat: serializer.fromJson<double>(json['maxLat']),
+      maxLon: serializer.fromJson<double>(json['maxLon']),
+      heights: serializer.fromJson<Uint8List?>(json['heights']),
+      heightStepM: serializer.fromJson<double>(json['heightStepM']),
+      climbM: serializer.fromJson<double?>(json['climbM']),
+      descentM: serializer.fromJson<double?>(json['descentM']),
+      highestM: serializer.fromJson<double?>(json['highestM']),
+      lowestM: serializer.fromJson<double?>(json['lowestM']),
+      heightsUnknownM: serializer.fromJson<double?>(json['heightsUnknownM']),
+      heightsAtLeast: serializer.fromJson<bool>(json['heightsAtLeast']),
+      heightsFrom: serializer.fromJson<String>(json['heightsFrom']),
+      createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'notes': serializer.toJson<String>(notes),
+      'colour': serializer.toJson<int>(colour),
+      'source': serializer.toJson<String>(source),
+      'sourceText': serializer.toJson<String>(sourceText),
+      'straight': serializer.toJson<bool>(straight),
+      'line': serializer.toJson<Uint8List>(line),
+      'lengthM': serializer.toJson<double>(lengthM),
+      'minLat': serializer.toJson<double>(minLat),
+      'minLon': serializer.toJson<double>(minLon),
+      'maxLat': serializer.toJson<double>(maxLat),
+      'maxLon': serializer.toJson<double>(maxLon),
+      'heights': serializer.toJson<Uint8List?>(heights),
+      'heightStepM': serializer.toJson<double>(heightStepM),
+      'climbM': serializer.toJson<double?>(climbM),
+      'descentM': serializer.toJson<double?>(descentM),
+      'highestM': serializer.toJson<double?>(highestM),
+      'lowestM': serializer.toJson<double?>(lowestM),
+      'heightsUnknownM': serializer.toJson<double?>(heightsUnknownM),
+      'heightsAtLeast': serializer.toJson<bool>(heightsAtLeast),
+      'heightsFrom': serializer.toJson<String>(heightsFrom),
+      'createdAtMs': serializer.toJson<int>(createdAtMs),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  TrexRow copyWith({
+    String? id,
+    String? name,
+    String? notes,
+    int? colour,
+    String? source,
+    String? sourceText,
+    bool? straight,
+    Uint8List? line,
+    double? lengthM,
+    double? minLat,
+    double? minLon,
+    double? maxLat,
+    double? maxLon,
+    Value<Uint8List?> heights = const Value.absent(),
+    double? heightStepM,
+    Value<double?> climbM = const Value.absent(),
+    Value<double?> descentM = const Value.absent(),
+    Value<double?> highestM = const Value.absent(),
+    Value<double?> lowestM = const Value.absent(),
+    Value<double?> heightsUnknownM = const Value.absent(),
+    bool? heightsAtLeast,
+    String? heightsFrom,
+    int? createdAtMs,
+    int? updatedAtMs,
+  }) => TrexRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    notes: notes ?? this.notes,
+    colour: colour ?? this.colour,
+    source: source ?? this.source,
+    sourceText: sourceText ?? this.sourceText,
+    straight: straight ?? this.straight,
+    line: line ?? this.line,
+    lengthM: lengthM ?? this.lengthM,
+    minLat: minLat ?? this.minLat,
+    minLon: minLon ?? this.minLon,
+    maxLat: maxLat ?? this.maxLat,
+    maxLon: maxLon ?? this.maxLon,
+    heights: heights.present ? heights.value : this.heights,
+    heightStepM: heightStepM ?? this.heightStepM,
+    climbM: climbM.present ? climbM.value : this.climbM,
+    descentM: descentM.present ? descentM.value : this.descentM,
+    highestM: highestM.present ? highestM.value : this.highestM,
+    lowestM: lowestM.present ? lowestM.value : this.lowestM,
+    heightsUnknownM: heightsUnknownM.present
+        ? heightsUnknownM.value
+        : this.heightsUnknownM,
+    heightsAtLeast: heightsAtLeast ?? this.heightsAtLeast,
+    heightsFrom: heightsFrom ?? this.heightsFrom,
+    createdAtMs: createdAtMs ?? this.createdAtMs,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  TrexRow copyWithCompanion(TrexRowsCompanion data) {
+    return TrexRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      colour: data.colour.present ? data.colour.value : this.colour,
+      source: data.source.present ? data.source.value : this.source,
+      sourceText: data.sourceText.present
+          ? data.sourceText.value
+          : this.sourceText,
+      straight: data.straight.present ? data.straight.value : this.straight,
+      line: data.line.present ? data.line.value : this.line,
+      lengthM: data.lengthM.present ? data.lengthM.value : this.lengthM,
+      minLat: data.minLat.present ? data.minLat.value : this.minLat,
+      minLon: data.minLon.present ? data.minLon.value : this.minLon,
+      maxLat: data.maxLat.present ? data.maxLat.value : this.maxLat,
+      maxLon: data.maxLon.present ? data.maxLon.value : this.maxLon,
+      heights: data.heights.present ? data.heights.value : this.heights,
+      heightStepM: data.heightStepM.present
+          ? data.heightStepM.value
+          : this.heightStepM,
+      climbM: data.climbM.present ? data.climbM.value : this.climbM,
+      descentM: data.descentM.present ? data.descentM.value : this.descentM,
+      highestM: data.highestM.present ? data.highestM.value : this.highestM,
+      lowestM: data.lowestM.present ? data.lowestM.value : this.lowestM,
+      heightsUnknownM: data.heightsUnknownM.present
+          ? data.heightsUnknownM.value
+          : this.heightsUnknownM,
+      heightsAtLeast: data.heightsAtLeast.present
+          ? data.heightsAtLeast.value
+          : this.heightsAtLeast,
+      heightsFrom: data.heightsFrom.present
+          ? data.heightsFrom.value
+          : this.heightsFrom,
+      createdAtMs: data.createdAtMs.present
+          ? data.createdAtMs.value
+          : this.createdAtMs,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrexRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('colour: $colour, ')
+          ..write('source: $source, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('straight: $straight, ')
+          ..write('line: $line, ')
+          ..write('lengthM: $lengthM, ')
+          ..write('minLat: $minLat, ')
+          ..write('minLon: $minLon, ')
+          ..write('maxLat: $maxLat, ')
+          ..write('maxLon: $maxLon, ')
+          ..write('heights: $heights, ')
+          ..write('heightStepM: $heightStepM, ')
+          ..write('climbM: $climbM, ')
+          ..write('descentM: $descentM, ')
+          ..write('highestM: $highestM, ')
+          ..write('lowestM: $lowestM, ')
+          ..write('heightsUnknownM: $heightsUnknownM, ')
+          ..write('heightsAtLeast: $heightsAtLeast, ')
+          ..write('heightsFrom: $heightsFrom, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    name,
+    notes,
+    colour,
+    source,
+    sourceText,
+    straight,
+    $driftBlobEquality.hash(line),
+    lengthM,
+    minLat,
+    minLon,
+    maxLat,
+    maxLon,
+    $driftBlobEquality.hash(heights),
+    heightStepM,
+    climbM,
+    descentM,
+    highestM,
+    lowestM,
+    heightsUnknownM,
+    heightsAtLeast,
+    heightsFrom,
+    createdAtMs,
+    updatedAtMs,
+  ]);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrexRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.notes == this.notes &&
+          other.colour == this.colour &&
+          other.source == this.source &&
+          other.sourceText == this.sourceText &&
+          other.straight == this.straight &&
+          $driftBlobEquality.equals(other.line, this.line) &&
+          other.lengthM == this.lengthM &&
+          other.minLat == this.minLat &&
+          other.minLon == this.minLon &&
+          other.maxLat == this.maxLat &&
+          other.maxLon == this.maxLon &&
+          $driftBlobEquality.equals(other.heights, this.heights) &&
+          other.heightStepM == this.heightStepM &&
+          other.climbM == this.climbM &&
+          other.descentM == this.descentM &&
+          other.highestM == this.highestM &&
+          other.lowestM == this.lowestM &&
+          other.heightsUnknownM == this.heightsUnknownM &&
+          other.heightsAtLeast == this.heightsAtLeast &&
+          other.heightsFrom == this.heightsFrom &&
+          other.createdAtMs == this.createdAtMs &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class TrexRowsCompanion extends UpdateCompanion<TrexRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> notes;
+  final Value<int> colour;
+  final Value<String> source;
+  final Value<String> sourceText;
+  final Value<bool> straight;
+  final Value<Uint8List> line;
+  final Value<double> lengthM;
+  final Value<double> minLat;
+  final Value<double> minLon;
+  final Value<double> maxLat;
+  final Value<double> maxLon;
+  final Value<Uint8List?> heights;
+  final Value<double> heightStepM;
+  final Value<double?> climbM;
+  final Value<double?> descentM;
+  final Value<double?> highestM;
+  final Value<double?> lowestM;
+  final Value<double?> heightsUnknownM;
+  final Value<bool> heightsAtLeast;
+  final Value<String> heightsFrom;
+  final Value<int> createdAtMs;
+  final Value<int> updatedAtMs;
+  final Value<int> rowid;
+  const TrexRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.colour = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceText = const Value.absent(),
+    this.straight = const Value.absent(),
+    this.line = const Value.absent(),
+    this.lengthM = const Value.absent(),
+    this.minLat = const Value.absent(),
+    this.minLon = const Value.absent(),
+    this.maxLat = const Value.absent(),
+    this.maxLon = const Value.absent(),
+    this.heights = const Value.absent(),
+    this.heightStepM = const Value.absent(),
+    this.climbM = const Value.absent(),
+    this.descentM = const Value.absent(),
+    this.highestM = const Value.absent(),
+    this.lowestM = const Value.absent(),
+    this.heightsUnknownM = const Value.absent(),
+    this.heightsAtLeast = const Value.absent(),
+    this.heightsFrom = const Value.absent(),
+    this.createdAtMs = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TrexRowsCompanion.insert({
+    required String id,
+    required String name,
+    this.notes = const Value.absent(),
+    required int colour,
+    required String source,
+    this.sourceText = const Value.absent(),
+    this.straight = const Value.absent(),
+    required Uint8List line,
+    required double lengthM,
+    required double minLat,
+    required double minLon,
+    required double maxLat,
+    required double maxLon,
+    this.heights = const Value.absent(),
+    this.heightStepM = const Value.absent(),
+    this.climbM = const Value.absent(),
+    this.descentM = const Value.absent(),
+    this.highestM = const Value.absent(),
+    this.lowestM = const Value.absent(),
+    this.heightsUnknownM = const Value.absent(),
+    this.heightsAtLeast = const Value.absent(),
+    this.heightsFrom = const Value.absent(),
+    required int createdAtMs,
+    required int updatedAtMs,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       colour = Value(colour),
+       source = Value(source),
+       line = Value(line),
+       lengthM = Value(lengthM),
+       minLat = Value(minLat),
+       minLon = Value(minLon),
+       maxLat = Value(maxLat),
+       maxLon = Value(maxLon),
+       createdAtMs = Value(createdAtMs),
+       updatedAtMs = Value(updatedAtMs);
+  static Insertable<TrexRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? notes,
+    Expression<int>? colour,
+    Expression<String>? source,
+    Expression<String>? sourceText,
+    Expression<bool>? straight,
+    Expression<Uint8List>? line,
+    Expression<double>? lengthM,
+    Expression<double>? minLat,
+    Expression<double>? minLon,
+    Expression<double>? maxLat,
+    Expression<double>? maxLon,
+    Expression<Uint8List>? heights,
+    Expression<double>? heightStepM,
+    Expression<double>? climbM,
+    Expression<double>? descentM,
+    Expression<double>? highestM,
+    Expression<double>? lowestM,
+    Expression<double>? heightsUnknownM,
+    Expression<bool>? heightsAtLeast,
+    Expression<String>? heightsFrom,
+    Expression<int>? createdAtMs,
+    Expression<int>? updatedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (notes != null) 'notes': notes,
+      if (colour != null) 'colour': colour,
+      if (source != null) 'source': source,
+      if (sourceText != null) 'source_text': sourceText,
+      if (straight != null) 'straight': straight,
+      if (line != null) 'line': line,
+      if (lengthM != null) 'length_m': lengthM,
+      if (minLat != null) 'min_lat': minLat,
+      if (minLon != null) 'min_lon': minLon,
+      if (maxLat != null) 'max_lat': maxLat,
+      if (maxLon != null) 'max_lon': maxLon,
+      if (heights != null) 'heights': heights,
+      if (heightStepM != null) 'height_step_m': heightStepM,
+      if (climbM != null) 'climb_m': climbM,
+      if (descentM != null) 'descent_m': descentM,
+      if (highestM != null) 'highest_m': highestM,
+      if (lowestM != null) 'lowest_m': lowestM,
+      if (heightsUnknownM != null) 'heights_unknown_m': heightsUnknownM,
+      if (heightsAtLeast != null) 'heights_at_least': heightsAtLeast,
+      if (heightsFrom != null) 'heights_from': heightsFrom,
+      if (createdAtMs != null) 'created_at_ms': createdAtMs,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TrexRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? notes,
+    Value<int>? colour,
+    Value<String>? source,
+    Value<String>? sourceText,
+    Value<bool>? straight,
+    Value<Uint8List>? line,
+    Value<double>? lengthM,
+    Value<double>? minLat,
+    Value<double>? minLon,
+    Value<double>? maxLat,
+    Value<double>? maxLon,
+    Value<Uint8List?>? heights,
+    Value<double>? heightStepM,
+    Value<double?>? climbM,
+    Value<double?>? descentM,
+    Value<double?>? highestM,
+    Value<double?>? lowestM,
+    Value<double?>? heightsUnknownM,
+    Value<bool>? heightsAtLeast,
+    Value<String>? heightsFrom,
+    Value<int>? createdAtMs,
+    Value<int>? updatedAtMs,
+    Value<int>? rowid,
+  }) {
+    return TrexRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      notes: notes ?? this.notes,
+      colour: colour ?? this.colour,
+      source: source ?? this.source,
+      sourceText: sourceText ?? this.sourceText,
+      straight: straight ?? this.straight,
+      line: line ?? this.line,
+      lengthM: lengthM ?? this.lengthM,
+      minLat: minLat ?? this.minLat,
+      minLon: minLon ?? this.minLon,
+      maxLat: maxLat ?? this.maxLat,
+      maxLon: maxLon ?? this.maxLon,
+      heights: heights ?? this.heights,
+      heightStepM: heightStepM ?? this.heightStepM,
+      climbM: climbM ?? this.climbM,
+      descentM: descentM ?? this.descentM,
+      highestM: highestM ?? this.highestM,
+      lowestM: lowestM ?? this.lowestM,
+      heightsUnknownM: heightsUnknownM ?? this.heightsUnknownM,
+      heightsAtLeast: heightsAtLeast ?? this.heightsAtLeast,
+      heightsFrom: heightsFrom ?? this.heightsFrom,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (colour.present) {
+      map['colour'] = Variable<int>(colour.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (sourceText.present) {
+      map['source_text'] = Variable<String>(sourceText.value);
+    }
+    if (straight.present) {
+      map['straight'] = Variable<bool>(straight.value);
+    }
+    if (line.present) {
+      map['line'] = Variable<Uint8List>(line.value);
+    }
+    if (lengthM.present) {
+      map['length_m'] = Variable<double>(lengthM.value);
+    }
+    if (minLat.present) {
+      map['min_lat'] = Variable<double>(minLat.value);
+    }
+    if (minLon.present) {
+      map['min_lon'] = Variable<double>(minLon.value);
+    }
+    if (maxLat.present) {
+      map['max_lat'] = Variable<double>(maxLat.value);
+    }
+    if (maxLon.present) {
+      map['max_lon'] = Variable<double>(maxLon.value);
+    }
+    if (heights.present) {
+      map['heights'] = Variable<Uint8List>(heights.value);
+    }
+    if (heightStepM.present) {
+      map['height_step_m'] = Variable<double>(heightStepM.value);
+    }
+    if (climbM.present) {
+      map['climb_m'] = Variable<double>(climbM.value);
+    }
+    if (descentM.present) {
+      map['descent_m'] = Variable<double>(descentM.value);
+    }
+    if (highestM.present) {
+      map['highest_m'] = Variable<double>(highestM.value);
+    }
+    if (lowestM.present) {
+      map['lowest_m'] = Variable<double>(lowestM.value);
+    }
+    if (heightsUnknownM.present) {
+      map['heights_unknown_m'] = Variable<double>(heightsUnknownM.value);
+    }
+    if (heightsAtLeast.present) {
+      map['heights_at_least'] = Variable<bool>(heightsAtLeast.value);
+    }
+    if (heightsFrom.present) {
+      map['heights_from'] = Variable<String>(heightsFrom.value);
+    }
+    if (createdAtMs.present) {
+      map['created_at_ms'] = Variable<int>(createdAtMs.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrexRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('notes: $notes, ')
+          ..write('colour: $colour, ')
+          ..write('source: $source, ')
+          ..write('sourceText: $sourceText, ')
+          ..write('straight: $straight, ')
+          ..write('line: $line, ')
+          ..write('lengthM: $lengthM, ')
+          ..write('minLat: $minLat, ')
+          ..write('minLon: $minLon, ')
+          ..write('maxLat: $maxLat, ')
+          ..write('maxLon: $maxLon, ')
+          ..write('heights: $heights, ')
+          ..write('heightStepM: $heightStepM, ')
+          ..write('climbM: $climbM, ')
+          ..write('descentM: $descentM, ')
+          ..write('highestM: $highestM, ')
+          ..write('lowestM: $lowestM, ')
+          ..write('heightsUnknownM: $heightsUnknownM, ')
+          ..write('heightsAtLeast: $heightsAtLeast, ')
+          ..write('heightsFrom: $heightsFrom, ')
+          ..write('createdAtMs: $createdAtMs, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TrexWaypointRowsTable extends TrexWaypointRows
+    with TableInfo<$TrexWaypointRowsTable, TrexWaypointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrexWaypointRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _trexIdMeta = const VerificationMeta('trexId');
+  @override
+  late final GeneratedColumn<String> trexId = GeneratedColumn<String>(
+    'trex_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _symbolMeta = const VerificationMeta('symbol');
+  @override
+  late final GeneratedColumn<String> symbol = GeneratedColumn<String>(
+    'symbol',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  @override
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+    'lat',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lonMeta = const VerificationMeta('lon');
+  @override
+  late final GeneratedColumn<double> lon = GeneratedColumn<double>(
+    'lon',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _alongMMeta = const VerificationMeta('alongM');
+  @override
+  late final GeneratedColumn<double> alongM = GeneratedColumn<double>(
+    'along_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _offMMeta = const VerificationMeta('offM');
+  @override
+  late final GeneratedColumn<double> offM = GeneratedColumn<double>(
+    'off_m',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    trexId,
+    name,
+    note,
+    symbol,
+    lat,
+    lon,
+    alongM,
+    offM,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trex_waypoint_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrexWaypointRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('trex_id')) {
+      context.handle(
+        _trexIdMeta,
+        trexId.isAcceptableOrUnknown(data['trex_id']!, _trexIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trexIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('symbol')) {
+      context.handle(
+        _symbolMeta,
+        symbol.isAcceptableOrUnknown(data['symbol']!, _symbolMeta),
+      );
+    }
+    if (data.containsKey('lat')) {
+      context.handle(
+        _latMeta,
+        lat.isAcceptableOrUnknown(data['lat']!, _latMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_latMeta);
+    }
+    if (data.containsKey('lon')) {
+      context.handle(
+        _lonMeta,
+        lon.isAcceptableOrUnknown(data['lon']!, _lonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lonMeta);
+    }
+    if (data.containsKey('along_m')) {
+      context.handle(
+        _alongMMeta,
+        alongM.isAcceptableOrUnknown(data['along_m']!, _alongMMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_alongMMeta);
+    }
+    if (data.containsKey('off_m')) {
+      context.handle(
+        _offMMeta,
+        offM.isAcceptableOrUnknown(data['off_m']!, _offMMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_offMMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TrexWaypointRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrexWaypointRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      trexId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trex_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+      symbol: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}symbol'],
+      )!,
+      lat: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lat'],
+      )!,
+      lon: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}lon'],
+      )!,
+      alongM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}along_m'],
+      )!,
+      offM: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}off_m'],
+      )!,
+    );
+  }
+
+  @override
+  $TrexWaypointRowsTable createAlias(String alias) {
+    return $TrexWaypointRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TrexWaypointRow extends DataClass implements Insertable<TrexWaypointRow> {
+  final int id;
+  final String trexId;
+  final String name;
+  final String note;
+
+  /// The GPX file's `sym`, which the app maps onto an icon.
+  final String symbol;
+  final double lat;
+  final double lon;
+
+  /// Metres from the start of the line to its point nearest the waypoint,
+  /// and how far off the line the waypoint is.
+  final double alongM;
+  final double offM;
+  const TrexWaypointRow({
+    required this.id,
+    required this.trexId,
+    required this.name,
+    required this.note,
+    required this.symbol,
+    required this.lat,
+    required this.lon,
+    required this.alongM,
+    required this.offM,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['trex_id'] = Variable<String>(trexId);
+    map['name'] = Variable<String>(name);
+    map['note'] = Variable<String>(note);
+    map['symbol'] = Variable<String>(symbol);
+    map['lat'] = Variable<double>(lat);
+    map['lon'] = Variable<double>(lon);
+    map['along_m'] = Variable<double>(alongM);
+    map['off_m'] = Variable<double>(offM);
+    return map;
+  }
+
+  TrexWaypointRowsCompanion toCompanion(bool nullToAbsent) {
+    return TrexWaypointRowsCompanion(
+      id: Value(id),
+      trexId: Value(trexId),
+      name: Value(name),
+      note: Value(note),
+      symbol: Value(symbol),
+      lat: Value(lat),
+      lon: Value(lon),
+      alongM: Value(alongM),
+      offM: Value(offM),
+    );
+  }
+
+  factory TrexWaypointRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrexWaypointRow(
+      id: serializer.fromJson<int>(json['id']),
+      trexId: serializer.fromJson<String>(json['trexId']),
+      name: serializer.fromJson<String>(json['name']),
+      note: serializer.fromJson<String>(json['note']),
+      symbol: serializer.fromJson<String>(json['symbol']),
+      lat: serializer.fromJson<double>(json['lat']),
+      lon: serializer.fromJson<double>(json['lon']),
+      alongM: serializer.fromJson<double>(json['alongM']),
+      offM: serializer.fromJson<double>(json['offM']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'trexId': serializer.toJson<String>(trexId),
+      'name': serializer.toJson<String>(name),
+      'note': serializer.toJson<String>(note),
+      'symbol': serializer.toJson<String>(symbol),
+      'lat': serializer.toJson<double>(lat),
+      'lon': serializer.toJson<double>(lon),
+      'alongM': serializer.toJson<double>(alongM),
+      'offM': serializer.toJson<double>(offM),
+    };
+  }
+
+  TrexWaypointRow copyWith({
+    int? id,
+    String? trexId,
+    String? name,
+    String? note,
+    String? symbol,
+    double? lat,
+    double? lon,
+    double? alongM,
+    double? offM,
+  }) => TrexWaypointRow(
+    id: id ?? this.id,
+    trexId: trexId ?? this.trexId,
+    name: name ?? this.name,
+    note: note ?? this.note,
+    symbol: symbol ?? this.symbol,
+    lat: lat ?? this.lat,
+    lon: lon ?? this.lon,
+    alongM: alongM ?? this.alongM,
+    offM: offM ?? this.offM,
+  );
+  TrexWaypointRow copyWithCompanion(TrexWaypointRowsCompanion data) {
+    return TrexWaypointRow(
+      id: data.id.present ? data.id.value : this.id,
+      trexId: data.trexId.present ? data.trexId.value : this.trexId,
+      name: data.name.present ? data.name.value : this.name,
+      note: data.note.present ? data.note.value : this.note,
+      symbol: data.symbol.present ? data.symbol.value : this.symbol,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lon: data.lon.present ? data.lon.value : this.lon,
+      alongM: data.alongM.present ? data.alongM.value : this.alongM,
+      offM: data.offM.present ? data.offM.value : this.offM,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrexWaypointRow(')
+          ..write('id: $id, ')
+          ..write('trexId: $trexId, ')
+          ..write('name: $name, ')
+          ..write('note: $note, ')
+          ..write('symbol: $symbol, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('alongM: $alongM, ')
+          ..write('offM: $offM')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, trexId, name, note, symbol, lat, lon, alongM, offM);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrexWaypointRow &&
+          other.id == this.id &&
+          other.trexId == this.trexId &&
+          other.name == this.name &&
+          other.note == this.note &&
+          other.symbol == this.symbol &&
+          other.lat == this.lat &&
+          other.lon == this.lon &&
+          other.alongM == this.alongM &&
+          other.offM == this.offM);
+}
+
+class TrexWaypointRowsCompanion extends UpdateCompanion<TrexWaypointRow> {
+  final Value<int> id;
+  final Value<String> trexId;
+  final Value<String> name;
+  final Value<String> note;
+  final Value<String> symbol;
+  final Value<double> lat;
+  final Value<double> lon;
+  final Value<double> alongM;
+  final Value<double> offM;
+  const TrexWaypointRowsCompanion({
+    this.id = const Value.absent(),
+    this.trexId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.note = const Value.absent(),
+    this.symbol = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lon = const Value.absent(),
+    this.alongM = const Value.absent(),
+    this.offM = const Value.absent(),
+  });
+  TrexWaypointRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String trexId,
+    this.name = const Value.absent(),
+    this.note = const Value.absent(),
+    this.symbol = const Value.absent(),
+    required double lat,
+    required double lon,
+    required double alongM,
+    required double offM,
+  }) : trexId = Value(trexId),
+       lat = Value(lat),
+       lon = Value(lon),
+       alongM = Value(alongM),
+       offM = Value(offM);
+  static Insertable<TrexWaypointRow> custom({
+    Expression<int>? id,
+    Expression<String>? trexId,
+    Expression<String>? name,
+    Expression<String>? note,
+    Expression<String>? symbol,
+    Expression<double>? lat,
+    Expression<double>? lon,
+    Expression<double>? alongM,
+    Expression<double>? offM,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (trexId != null) 'trex_id': trexId,
+      if (name != null) 'name': name,
+      if (note != null) 'note': note,
+      if (symbol != null) 'symbol': symbol,
+      if (lat != null) 'lat': lat,
+      if (lon != null) 'lon': lon,
+      if (alongM != null) 'along_m': alongM,
+      if (offM != null) 'off_m': offM,
+    });
+  }
+
+  TrexWaypointRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? trexId,
+    Value<String>? name,
+    Value<String>? note,
+    Value<String>? symbol,
+    Value<double>? lat,
+    Value<double>? lon,
+    Value<double>? alongM,
+    Value<double>? offM,
+  }) {
+    return TrexWaypointRowsCompanion(
+      id: id ?? this.id,
+      trexId: trexId ?? this.trexId,
+      name: name ?? this.name,
+      note: note ?? this.note,
+      symbol: symbol ?? this.symbol,
+      lat: lat ?? this.lat,
+      lon: lon ?? this.lon,
+      alongM: alongM ?? this.alongM,
+      offM: offM ?? this.offM,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (trexId.present) {
+      map['trex_id'] = Variable<String>(trexId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (symbol.present) {
+      map['symbol'] = Variable<String>(symbol.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lon.present) {
+      map['lon'] = Variable<double>(lon.value);
+    }
+    if (alongM.present) {
+      map['along_m'] = Variable<double>(alongM.value);
+    }
+    if (offM.present) {
+      map['off_m'] = Variable<double>(offM.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrexWaypointRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('trexId: $trexId, ')
+          ..write('name: $name, ')
+          ..write('note: $note, ')
+          ..write('symbol: $symbol, ')
+          ..write('lat: $lat, ')
+          ..write('lon: $lon, ')
+          ..write('alongM: $alongM, ')
+          ..write('offM: $offM')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4867,6 +6696,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ConversationClearRowsTable(this);
   late final $MessageDeleteRowsTable messageDeleteRows =
       $MessageDeleteRowsTable(this);
+  late final $TrexRowsTable trexRows = $TrexRowsTable(this);
+  late final $TrexWaypointRowsTable trexWaypointRows = $TrexWaypointRowsTable(
+    this,
+  );
   late final Index idxChannelPacketHash = Index(
     'idx_channel_packet_hash',
     'CREATE INDEX idx_channel_packet_hash ON channel_message_rows (node_scope, channel_id_key, packet_hash)',
@@ -4882,6 +6715,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxContactArrival = Index(
     'idx_contact_arrival',
     'CREATE INDEX idx_contact_arrival ON contact_message_rows (node_scope, contact_key, received_at_us)',
+  );
+  late final Index idxTrexWaypointTrex = Index(
+    'idx_trex_waypoint_trex',
+    'CREATE INDEX idx_trex_waypoint_trex ON trex_waypoint_rows (trex_id, along_m)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -4899,10 +6736,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     companionRows,
     conversationClearRows,
     messageDeleteRows,
+    trexRows,
+    trexWaypointRows,
     idxChannelPacketHash,
     idxChannelArrival,
     idxChannelShownOrder,
     idxContactArrival,
+    idxTrexWaypointTrex,
   ];
 }
 
@@ -7613,6 +9453,867 @@ typedef $$MessageDeleteRowsTableProcessedTableManager =
       MessageDeleteRow,
       PrefetchHooks Function()
     >;
+typedef $$TrexRowsTableCreateCompanionBuilder = TrexRowsCompanion Function({
+  required String id,
+  required String name,
+  Value<String> notes,
+  required int colour,
+  required String source,
+  Value<String> sourceText,
+  Value<bool> straight,
+  required Uint8List line,
+  required double lengthM,
+  required double minLat,
+  required double minLon,
+  required double maxLat,
+  required double maxLon,
+  Value<Uint8List?> heights,
+  Value<double> heightStepM,
+  Value<double?> climbM,
+  Value<double?> descentM,
+  Value<double?> highestM,
+  Value<double?> lowestM,
+  Value<double?> heightsUnknownM,
+  Value<bool> heightsAtLeast,
+  Value<String> heightsFrom,
+  required int createdAtMs,
+  required int updatedAtMs,
+  Value<int> rowid,
+});
+typedef $$TrexRowsTableUpdateCompanionBuilder = TrexRowsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> notes,
+  Value<int> colour,
+  Value<String> source,
+  Value<String> sourceText,
+  Value<bool> straight,
+  Value<Uint8List> line,
+  Value<double> lengthM,
+  Value<double> minLat,
+  Value<double> minLon,
+  Value<double> maxLat,
+  Value<double> maxLon,
+  Value<Uint8List?> heights,
+  Value<double> heightStepM,
+  Value<double?> climbM,
+  Value<double?> descentM,
+  Value<double?> highestM,
+  Value<double?> lowestM,
+  Value<double?> heightsUnknownM,
+  Value<bool> heightsAtLeast,
+  Value<String> heightsFrom,
+  Value<int> createdAtMs,
+  Value<int> updatedAtMs,
+  Value<int> rowid,
+});
+
+class $$TrexRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrexRowsTable> {
+  $$TrexRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colour => $composableBuilder(
+    column: $table.colour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get straight => $composableBuilder(
+    column: $table.straight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get line => $composableBuilder(
+    column: $table.line,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lengthM => $composableBuilder(
+    column: $table.lengthM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get minLat => $composableBuilder(
+    column: $table.minLat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get minLon => $composableBuilder(
+    column: $table.minLon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxLat => $composableBuilder(
+    column: $table.maxLat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxLon => $composableBuilder(
+    column: $table.maxLon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get heights => $composableBuilder(
+    column: $table.heights,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get heightStepM => $composableBuilder(
+    column: $table.heightStepM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get climbM => $composableBuilder(
+    column: $table.climbM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get descentM => $composableBuilder(
+    column: $table.descentM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get highestM => $composableBuilder(
+    column: $table.highestM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lowestM => $composableBuilder(
+    column: $table.lowestM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get heightsUnknownM => $composableBuilder(
+    column: $table.heightsUnknownM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get heightsAtLeast => $composableBuilder(
+    column: $table.heightsAtLeast,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get heightsFrom => $composableBuilder(
+    column: $table.heightsFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrexRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrexRowsTable> {
+  $$TrexRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get colour => $composableBuilder(
+    column: $table.colour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get straight => $composableBuilder(
+    column: $table.straight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get line => $composableBuilder(
+    column: $table.line,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lengthM => $composableBuilder(
+    column: $table.lengthM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get minLat => $composableBuilder(
+    column: $table.minLat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get minLon => $composableBuilder(
+    column: $table.minLon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxLat => $composableBuilder(
+    column: $table.maxLat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxLon => $composableBuilder(
+    column: $table.maxLon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get heights => $composableBuilder(
+    column: $table.heights,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get heightStepM => $composableBuilder(
+    column: $table.heightStepM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get climbM => $composableBuilder(
+    column: $table.climbM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get descentM => $composableBuilder(
+    column: $table.descentM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get highestM => $composableBuilder(
+    column: $table.highestM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lowestM => $composableBuilder(
+    column: $table.lowestM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get heightsUnknownM => $composableBuilder(
+    column: $table.heightsUnknownM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get heightsAtLeast => $composableBuilder(
+    column: $table.heightsAtLeast,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get heightsFrom => $composableBuilder(
+    column: $table.heightsFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrexRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrexRowsTable> {
+  $$TrexRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get colour =>
+      $composableBuilder(column: $table.colour, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceText => $composableBuilder(
+    column: $table.sourceText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get straight =>
+      $composableBuilder(column: $table.straight, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get line =>
+      $composableBuilder(column: $table.line, builder: (column) => column);
+
+  GeneratedColumn<double> get lengthM =>
+      $composableBuilder(column: $table.lengthM, builder: (column) => column);
+
+  GeneratedColumn<double> get minLat =>
+      $composableBuilder(column: $table.minLat, builder: (column) => column);
+
+  GeneratedColumn<double> get minLon =>
+      $composableBuilder(column: $table.minLon, builder: (column) => column);
+
+  GeneratedColumn<double> get maxLat =>
+      $composableBuilder(column: $table.maxLat, builder: (column) => column);
+
+  GeneratedColumn<double> get maxLon =>
+      $composableBuilder(column: $table.maxLon, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get heights =>
+      $composableBuilder(column: $table.heights, builder: (column) => column);
+
+  GeneratedColumn<double> get heightStepM => $composableBuilder(
+    column: $table.heightStepM,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get climbM =>
+      $composableBuilder(column: $table.climbM, builder: (column) => column);
+
+  GeneratedColumn<double> get descentM =>
+      $composableBuilder(column: $table.descentM, builder: (column) => column);
+
+  GeneratedColumn<double> get highestM =>
+      $composableBuilder(column: $table.highestM, builder: (column) => column);
+
+  GeneratedColumn<double> get lowestM =>
+      $composableBuilder(column: $table.lowestM, builder: (column) => column);
+
+  GeneratedColumn<double> get heightsUnknownM => $composableBuilder(
+    column: $table.heightsUnknownM,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get heightsAtLeast => $composableBuilder(
+    column: $table.heightsAtLeast,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get heightsFrom => $composableBuilder(
+    column: $table.heightsFrom,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtMs => $composableBuilder(
+    column: $table.createdAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$TrexRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrexRowsTable,
+          TrexRow,
+          $$TrexRowsTableFilterComposer,
+          $$TrexRowsTableOrderingComposer,
+          $$TrexRowsTableAnnotationComposer,
+          $$TrexRowsTableCreateCompanionBuilder,
+          $$TrexRowsTableUpdateCompanionBuilder,
+          (TrexRow, BaseReferences<_$AppDatabase, $TrexRowsTable, TrexRow>),
+          TrexRow,
+          PrefetchHooks Function()
+        > {
+  $$TrexRowsTableTableManager(_$AppDatabase db, $TrexRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrexRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrexRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrexRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> colour = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> sourceText = const Value.absent(),
+                Value<bool> straight = const Value.absent(),
+                Value<Uint8List> line = const Value.absent(),
+                Value<double> lengthM = const Value.absent(),
+                Value<double> minLat = const Value.absent(),
+                Value<double> minLon = const Value.absent(),
+                Value<double> maxLat = const Value.absent(),
+                Value<double> maxLon = const Value.absent(),
+                Value<Uint8List?> heights = const Value.absent(),
+                Value<double> heightStepM = const Value.absent(),
+                Value<double?> climbM = const Value.absent(),
+                Value<double?> descentM = const Value.absent(),
+                Value<double?> highestM = const Value.absent(),
+                Value<double?> lowestM = const Value.absent(),
+                Value<double?> heightsUnknownM = const Value.absent(),
+                Value<bool> heightsAtLeast = const Value.absent(),
+                Value<String> heightsFrom = const Value.absent(),
+                Value<int> createdAtMs = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TrexRowsCompanion(
+                id: id,
+                name: name,
+                notes: notes,
+                colour: colour,
+                source: source,
+                sourceText: sourceText,
+                straight: straight,
+                line: line,
+                lengthM: lengthM,
+                minLat: minLat,
+                minLon: minLon,
+                maxLat: maxLat,
+                maxLon: maxLon,
+                heights: heights,
+                heightStepM: heightStepM,
+                climbM: climbM,
+                descentM: descentM,
+                highestM: highestM,
+                lowestM: lowestM,
+                heightsUnknownM: heightsUnknownM,
+                heightsAtLeast: heightsAtLeast,
+                heightsFrom: heightsFrom,
+                createdAtMs: createdAtMs,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> notes = const Value.absent(),
+                required int colour,
+                required String source,
+                Value<String> sourceText = const Value.absent(),
+                Value<bool> straight = const Value.absent(),
+                required Uint8List line,
+                required double lengthM,
+                required double minLat,
+                required double minLon,
+                required double maxLat,
+                required double maxLon,
+                Value<Uint8List?> heights = const Value.absent(),
+                Value<double> heightStepM = const Value.absent(),
+                Value<double?> climbM = const Value.absent(),
+                Value<double?> descentM = const Value.absent(),
+                Value<double?> highestM = const Value.absent(),
+                Value<double?> lowestM = const Value.absent(),
+                Value<double?> heightsUnknownM = const Value.absent(),
+                Value<bool> heightsAtLeast = const Value.absent(),
+                Value<String> heightsFrom = const Value.absent(),
+                required int createdAtMs,
+                required int updatedAtMs,
+                Value<int> rowid = const Value.absent(),
+              }) => TrexRowsCompanion.insert(
+                id: id,
+                name: name,
+                notes: notes,
+                colour: colour,
+                source: source,
+                sourceText: sourceText,
+                straight: straight,
+                line: line,
+                lengthM: lengthM,
+                minLat: minLat,
+                minLon: minLon,
+                maxLat: maxLat,
+                maxLon: maxLon,
+                heights: heights,
+                heightStepM: heightStepM,
+                climbM: climbM,
+                descentM: descentM,
+                highestM: highestM,
+                lowestM: lowestM,
+                heightsUnknownM: heightsUnknownM,
+                heightsAtLeast: heightsAtLeast,
+                heightsFrom: heightsFrom,
+                createdAtMs: createdAtMs,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrexRowsTable, TrexRow>(table),
+                  BaseReferences<_$AppDatabase, $TrexRowsTable, TrexRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrexRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrexRowsTable,
+      TrexRow,
+      $$TrexRowsTableFilterComposer,
+      $$TrexRowsTableOrderingComposer,
+      $$TrexRowsTableAnnotationComposer,
+      $$TrexRowsTableCreateCompanionBuilder,
+      $$TrexRowsTableUpdateCompanionBuilder,
+      (TrexRow, BaseReferences<_$AppDatabase, $TrexRowsTable, TrexRow>),
+      TrexRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TrexWaypointRowsTableCreateCompanionBuilder =
+    TrexWaypointRowsCompanion Function({
+      Value<int> id,
+      required String trexId,
+      Value<String> name,
+      Value<String> note,
+      Value<String> symbol,
+      required double lat,
+      required double lon,
+      required double alongM,
+      required double offM,
+    });
+typedef $$TrexWaypointRowsTableUpdateCompanionBuilder =
+    TrexWaypointRowsCompanion Function({
+      Value<int> id,
+      Value<String> trexId,
+      Value<String> name,
+      Value<String> note,
+      Value<String> symbol,
+      Value<double> lat,
+      Value<double> lon,
+      Value<double> alongM,
+      Value<double> offM,
+    });
+
+class $$TrexWaypointRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrexWaypointRowsTable> {
+  $$TrexWaypointRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trexId => $composableBuilder(
+    column: $table.trexId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get symbol => $composableBuilder(
+    column: $table.symbol,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get alongM => $composableBuilder(
+    column: $table.alongM,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get offM => $composableBuilder(
+    column: $table.offM,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrexWaypointRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrexWaypointRowsTable> {
+  $$TrexWaypointRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trexId => $composableBuilder(
+    column: $table.trexId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get symbol => $composableBuilder(
+    column: $table.symbol,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lat => $composableBuilder(
+    column: $table.lat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lon => $composableBuilder(
+    column: $table.lon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get alongM => $composableBuilder(
+    column: $table.alongM,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get offM => $composableBuilder(
+    column: $table.offM,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrexWaypointRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrexWaypointRowsTable> {
+  $$TrexWaypointRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get trexId =>
+      $composableBuilder(column: $table.trexId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get symbol =>
+      $composableBuilder(column: $table.symbol, builder: (column) => column);
+
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
+
+  GeneratedColumn<double> get lon =>
+      $composableBuilder(column: $table.lon, builder: (column) => column);
+
+  GeneratedColumn<double> get alongM =>
+      $composableBuilder(column: $table.alongM, builder: (column) => column);
+
+  GeneratedColumn<double> get offM =>
+      $composableBuilder(column: $table.offM, builder: (column) => column);
+}
+
+class $$TrexWaypointRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrexWaypointRowsTable,
+          TrexWaypointRow,
+          $$TrexWaypointRowsTableFilterComposer,
+          $$TrexWaypointRowsTableOrderingComposer,
+          $$TrexWaypointRowsTableAnnotationComposer,
+          $$TrexWaypointRowsTableCreateCompanionBuilder,
+          $$TrexWaypointRowsTableUpdateCompanionBuilder,
+          (
+            TrexWaypointRow,
+            BaseReferences<
+              _$AppDatabase,
+              $TrexWaypointRowsTable,
+              TrexWaypointRow
+            >,
+          ),
+          TrexWaypointRow,
+          PrefetchHooks Function()
+        > {
+  $$TrexWaypointRowsTableTableManager(
+    _$AppDatabase db,
+    $TrexWaypointRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrexWaypointRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrexWaypointRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrexWaypointRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> trexId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<String> symbol = const Value.absent(),
+                Value<double> lat = const Value.absent(),
+                Value<double> lon = const Value.absent(),
+                Value<double> alongM = const Value.absent(),
+                Value<double> offM = const Value.absent(),
+              }) => TrexWaypointRowsCompanion(
+                id: id,
+                trexId: trexId,
+                name: name,
+                note: note,
+                symbol: symbol,
+                lat: lat,
+                lon: lon,
+                alongM: alongM,
+                offM: offM,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String trexId,
+                Value<String> name = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<String> symbol = const Value.absent(),
+                required double lat,
+                required double lon,
+                required double alongM,
+                required double offM,
+              }) => TrexWaypointRowsCompanion.insert(
+                id: id,
+                trexId: trexId,
+                name: name,
+                note: note,
+                symbol: symbol,
+                lat: lat,
+                lon: lon,
+                alongM: alongM,
+                offM: offM,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrexWaypointRowsTable, TrexWaypointRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TrexWaypointRowsTable,
+                    TrexWaypointRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrexWaypointRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrexWaypointRowsTable,
+      TrexWaypointRow,
+      $$TrexWaypointRowsTableFilterComposer,
+      $$TrexWaypointRowsTableOrderingComposer,
+      $$TrexWaypointRowsTableAnnotationComposer,
+      $$TrexWaypointRowsTableCreateCompanionBuilder,
+      $$TrexWaypointRowsTableUpdateCompanionBuilder,
+      (
+        TrexWaypointRow,
+        BaseReferences<_$AppDatabase, $TrexWaypointRowsTable, TrexWaypointRow>,
+      ),
+      TrexWaypointRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7639,4 +10340,8 @@ class $AppDatabaseManager {
       $$ConversationClearRowsTableTableManager(_db, _db.conversationClearRows);
   $$MessageDeleteRowsTableTableManager get messageDeleteRows =>
       $$MessageDeleteRowsTableTableManager(_db, _db.messageDeleteRows);
+  $$TrexRowsTableTableManager get trexRows =>
+      $$TrexRowsTableTableManager(_db, _db.trexRows);
+  $$TrexWaypointRowsTableTableManager get trexWaypointRows =>
+      $$TrexWaypointRowsTableTableManager(_db, _db.trexWaypointRows);
 }

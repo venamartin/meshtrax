@@ -218,8 +218,7 @@ TrailPoint _lerp(TrailPoint a, TrailPoint b, double t) =>
 /// before when the length isn't a whole number of steps). NaN where the
 /// height isn't known.
 class TrexHeights {
-  TrexHeights(this.heights, this.stepM, this.lengthM)
-    : assert(heights.isEmpty || heights.length == sampleCount(lengthM, stepM));
+  TrexHeights(this.heights, this.stepM, this.lengthM);
 
   final List<double> heights;
   final double stepM;
@@ -229,8 +228,10 @@ class TrexHeights {
   static int sampleCount(double lengthM, double stepM) =>
       lengthM <= 0 ? 1 : (lengthM / stepM).ceil() + 1;
 
-  /// Metres along the line of height [i].
-  double alongOf(int i) => min(i * stepM, lengthM);
+  /// Metres along the line of height [i]. The last stands at the end, even
+  /// when rounding gave one height more or fewer than [sampleCount].
+  double alongOf(int i) =>
+      i >= heights.length - 1 ? lengthM : min(i * stepM, lengthM);
 
   /// The height [alongM] metres along, linear between neighbours; NaN where
   /// either neighbour is unknown.

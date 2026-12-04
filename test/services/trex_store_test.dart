@@ -1,0 +1,144 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/services/trex_store.dart';
+import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxlos/traxlos.dart' show LineHeights;
+import 'package:traxtrex/traxtrex.dart';
+
+TrexDraft draft(String name, {double lat = 36.40, int waypoints = 0}) {
+  final line = TrexLine([
+    [(lat: lat, lon: -116.80), (lat: lat + 0.01, lon: -116.80)],
+  ]);
+  return TrexDraft(
+    name: name,
+    line: line,
+    straight: false,
+    sourceText: '$name.gpx',
+    notes: 'Rocky',
+    waypoints: [
+      for (var i = 0; i < waypoints; i++)
+        TrexDraftWaypoint(
+          position: (lat: lat + 0.002 * (i + 1), lon: -116.80),
+          alongM: 222.4 * (i + 1),
+          offM: 0,
+          name: 'V070${i + 1}',
+          symbol: 'Information',
+        ),
+    ],
+  );
+}
+
+void main() {
+  setUp(() async {
+    AppDatabase.useInMemoryForTesting();
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+  });
+
+  tearDown(PrefsManager.reset);
+
+  test('keeps drafts newest first, each in the next colour', () async {
+    final store = TrexStore(clock: () => DateTime(2026, 12, 4, 14));
+    await store.load();
+    final r = await store.addDrafts([
+      draft('Poker Flat', waypoints: 2),
+      draft('Snake Lake', lat: 36.5),
+    ], source: TrexSource.gpx);
+    expect(r.added, hasLength(2));
+    expect(r.duplicates, 0);
+    expect(store.all.map((t) => t.name), ['Snake Lake', 'Poker Flat']);
+    expect(store.all.map((t) => t.colour), [trexColours[1], trexColours[0]]);
+  });
+
+  test('reads back from the database the same', () async {
+    final store = TrexStore(clock: () => DateTime(2026, 12, 4, 14));
+    await store.addDrafts([
+      draft('Poker Flat', waypoints: 2),
+      draft('Snake Lake', lat: 36.5),
+    ], source: TrexSource.gpx);
+    final again = TrexStore();
+    await again.load();
+    expect(again.all.map((t) => t.name), ['Snake Lake', 'Poker Flat']);
+    final poker = again.all.last;
+    expect(poker.notes, 'Rocky');
+    expect(poker.sourceText, 'Poker Flat.gpx');
+    expect(poker.source, TrexSource.gpx);
+    expect(poker.lengthM, closeTo(1112, 1));
+    expect(poker.waypoints.map((w) => w.name), ['V0701', 'V0702']);
+    expect(poker.waypoints.first.symbol, 'Information');
+    expect(poker.heights, isNull);
+  });
+
+  test('the same name and line again is skipped', () async {
+    final store = TrexStore();
+    await store.addDrafts([draft('Poker Flat')], source: TrexSource.gpx);
+    final r = await store.addDrafts([
+      draft('poker flat '),
+      draft('Poker Flat', lat: 36.6),
+    ], source: TrexSource.gpx);
+    expect(r.added.map((t) => t.name), ['Poker Flat']);
+    expect(r.duplicates, 1);
+    expect(store.all, hasLength(2));
+  });
+
+  test('rename, colour and heights are kept', () async {
+    final store = TrexStore();
+    final id = (await store.addDrafts([
+      draft('Poker Flat'),
+    ], source: TrexSource.gpx)).added.single.id;
+    await store.rename(id, '  Poker Flat loop ');
+    await store.setColour(id, trexColours[3]);
+    final line = store.byId(id)!.line;
+    await store.setHeights(
+      id,
+      LineHeights(
+        heights: List.generate(
+          LineHeights.sampleCount(line.lengthM, 30),
+          (i) => 900.0 + i,
+        ),
+        stepM: 30,
+        lengthM: line.lengthM,
+        climbM: 37,
+        descentM: 0,
+        highestM: 937,
+        lowestM: 900,
+        atLeast: true,
+        unknownM: 0,
+      ),
+      'norcal-contours-20ft@3',
+    );
+    final again = TrexStore();
+    await again.load();
+    final t = again.byId(id)!;
+    expect(t.name, 'Poker Flat loop');
+    expect(t.colour, trexColours[3]);
+    expect(t.climbM, 37);
+    expect(t.heightsAtLeast, isTrue);
+    expect(t.heightsFrom, 'norcal-contours-20ft@3');
+    expect(t.heights!.at(0), 900);
+    expect(t.heights!.at(t.lengthM), closeTo(937, 1));
+  });
+
+  test('follow is kept, and deleting the followed Trex stops it', () async {
+    final store = TrexStore();
+    final added = (await store.addDrafts([
+      draft('A', waypoints: 1),
+      draft('B', lat: 36.5),
+    ], source: TrexSource.gpx)).added;
+    await store.follow(added.first.id);
+    final again = TrexStore();
+    await again.load();
+    expect(again.active?.name, 'A');
+
+    await again.delete([added.first.id]);
+    expect(again.active, isNull);
+    expect(again.all.map((t) => t.name), ['B']);
+    final rows = await AppDatabase.instance
+        .select(AppDatabase.instance.trexWaypointRows)
+        .get();
+    expect(rows, isEmpty);
+  });
+}

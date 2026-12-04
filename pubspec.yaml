@@ -114,6 +114,8 @@ dependencies:
   # Locations on a private channel: the report TRAX mode sends
   traxshare:
     path: packages/traxshare
+  traxtrex:
+    path: packages/traxtrex
   # The protobuf messages MeshTrax phones send each other
   traxproto:
     path: packages/traxproto

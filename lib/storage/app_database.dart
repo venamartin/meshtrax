@@ -286,6 +286,71 @@ class ContactMessageRows extends Table {
   ];
 }
 
+/// One row per Trex, a line to follow (docs/technical/trex-plan.md). The
+/// line and heights are blobs in traxtrex's stored formats (`TrexLine`,
+/// `TrexHeights`).
+class TrexRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get colour => integer()();
+
+  /// Where it came from: gpx, trax, built, found or radio.
+  TextColumn get source => text()();
+
+  /// The file's name and its author, copyright and link lines, or the
+  /// sender's name.
+  TextColumn get sourceText => text().withDefault(const Constant(''))();
+
+  /// Its points are joined by straight stretches (a GPX route).
+  BoolColumn get straight => boolean().withDefault(const Constant(false))();
+  BlobColumn get line => blob()();
+  RealColumn get lengthM => real()();
+  RealColumn get minLat => real()();
+  RealColumn get minLon => real()();
+  RealColumn get maxLat => real()();
+  RealColumn get maxLon => real()();
+
+  /// Null until worked out from the contours packs.
+  BlobColumn get heights => blob().nullable()();
+  RealColumn get heightStepM => real().withDefault(const Constant(30))();
+  RealColumn get climbM => real().nullable()();
+  RealColumn get descentM => real().nullable()();
+  RealColumn get highestM => real().nullable()();
+  RealColumn get lowestM => real().nullable()();
+  RealColumn get heightsUnknownM => real().nullable()();
+  BoolColumn get heightsAtLeast =>
+      boolean().withDefault(const Constant(false))();
+
+  /// The contours packs the heights came from, so a newer pack starts the
+  /// sum again.
+  TextColumn get heightsFrom => text().withDefault(const Constant(''))();
+  IntColumn get createdAtMs => integer()();
+  IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A Trex's waypoints, placed against its line.
+@TableIndex(name: 'idx_trex_waypoint_trex', columns: {#trexId, #alongM})
+class TrexWaypointRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get trexId => text()();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// The GPX file's `sym`, which the app maps onto an icon.
+  TextColumn get symbol => text().withDefault(const Constant(''))();
+  RealColumn get lat => real()();
+  RealColumn get lon => real()();
+
+  /// Metres from the start of the line to its point nearest the waypoint,
+  /// and how far off the line the waypoint is.
+  RealColumn get alongM => real()();
+  RealColumn get offM => real()();
+}
+
 @DriftDatabase(
   tables: [
     ChannelMessageRows,
@@ -299,6 +364,8 @@ class ContactMessageRows extends Table {
     CompanionRows,
     ConversationClearRows,
     MessageDeleteRows,
+    TrexRows,
+    TrexWaypointRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -330,7 +397,7 @@ class AppDatabase extends _$AppDatabase {
       customStatement('VACUUM INTO ?', [path]);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// Set in preferences once ChannelMessageStore.backfillMatchColumns has
   /// filled every row. The v12 step clears it: a database from before v12
@@ -493,6 +560,12 @@ class AppDatabase extends _$AppDatabase {
         } on StateError {
           // Preferences not loaded (a test): no flag to clear.
         }
+      }
+      // v13: Trex, the lines people follow, and their waypoints.
+      if (from < 13) {
+        await m.createTable(trexRows);
+        await m.createTable(trexWaypointRows);
+        await _createIndexIfMissing(idxTrexWaypointTrex);
       }
     },
     beforeOpen: (details) async {
