@@ -6,6 +6,7 @@ import 'package:traxmap/traxmap.dart' show LatLng, MapType, PackKind;
 import 'package:traxtrex/traxtrex.dart' show TrailPoint;
 
 import '../helpers/geo_format.dart';
+import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/trex.dart';
@@ -17,6 +18,7 @@ import '../services/trex_follow_service.dart';
 import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
 import 'elevation_profile.dart';
+import 'experimental_title.dart';
 import 'thing_sheet.dart';
 import 'trex_message_card.dart' show shareTrex;
 
@@ -78,6 +80,7 @@ class TrexSheet extends StatelessWidget {
       color: colour,
       icon: Icons.route,
       name: t.name,
+      trailing: const ExperimentalTitle(SizedBox.shrink()),
       facts: [
         GeoFormat.distanceText(t.lengthM, units),
         if (climb != null) l10n.trex_climbFact(climb),
@@ -120,18 +123,7 @@ class TrexSheet extends StatelessWidget {
           Readout(label: l10n.trex_lowest, icon: Icons.south, value: height(h)),
       ],
       actions: [
-        if (following) ...[
-          SheetAction(
-            Icons.close,
-            l10n.trex_stopFollowing,
-            () => store.follow(null),
-          ),
-          SheetAction(
-            Icons.u_turn_left,
-            l10n.trex_turnAround,
-            () => store.follow(t.id, reversed: !reversed),
-          ),
-        ] else ...[
+        if (!following) ...[
           SheetAction(
             Icons.navigation,
             l10n.trex_follow,
@@ -146,6 +138,18 @@ class TrexSheet extends StatelessWidget {
         if (onShowOnMap != null)
           SheetAction(Icons.map, l10n.trex_showOnMap, onShowOnMap),
         SheetAction(Icons.share, l10n.trex_share, () => shareTrex(context, t)),
+        if (following)
+          SheetAction(
+            Icons.u_turn_left,
+            l10n.trex_turnAround,
+            () => _change(
+              context,
+              store,
+              l10n.trex_followingOtherWay(t.name),
+              () => store.follow(t.id, reversed: !reversed),
+              undo: () => store.follow(t.id, reversed: reversed),
+            ),
+          ),
         SheetAction(Icons.edit, l10n.trex_edit, () {
           final navigator = Navigator.of(context);
           navigator.pop();
@@ -160,6 +164,18 @@ class TrexSheet extends StatelessWidget {
           l10n.trex_exportGpx,
           () => _export(context, t),
         ),
+        if (following)
+          SheetAction(
+            Icons.close,
+            l10n.trex_stopFollowing,
+            () => _change(
+              context,
+              store,
+              l10n.trex_stoppedFollowing(t.name),
+              () => store.follow(null),
+              undo: () => store.follow(t.id, reversed: reversed),
+            ),
+          ),
       ],
       footer: Padding(
         padding: const EdgeInsets.only(top: 8, right: 8),
@@ -170,7 +186,9 @@ class TrexSheet extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.trex_offWarning),
-                subtitle: Text(l10n.trex_offWarningHint),
+                subtitle: Text(
+                  l10n.trex_offWarningHint(GeoFormat.distanceText(100, units)),
+                ),
                 value: settings.trexOffWarning,
                 onChanged: settingsService.setTrexOffWarning,
               ),
@@ -305,6 +323,24 @@ class TrexSheet extends StatelessWidget {
     return text.isEmpty
         ? null
         : Text(text, maxLines: 2, overflow: TextOverflow.ellipsis);
+  }
+
+  /// Stop following or Turn around: done at once, the sheet closed so the
+  /// map shows it, and an Undo.
+  void _change(
+    BuildContext context,
+    TrexStore store,
+    String said,
+    Future<void> Function() change, {
+    required Future<void> Function() undo,
+  }) {
+    change();
+    showDismissibleSnackBar(
+      context,
+      content: Text(said),
+      action: SnackBarAction(label: context.l10n.trex_undo, onPressed: undo),
+    );
+    Navigator.pop(context);
   }
 
   Future<void> _export(BuildContext context, Trex t) async {

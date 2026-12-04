@@ -802,12 +802,13 @@ class NotificationService {
   Future<void> showTrexAlert({
     required String name,
     required String distance,
+    required String direction,
     required bool back,
   }) async {
     final l10n = _l10n;
     final title = back
         ? l10n.trex_backOnTrexAlert(name)
-        : l10n.trex_offTrexAlert(distance, name);
+        : l10n.trex_offTrexAlertWay(distance, name, direction);
     debugOnShow?.call(
       ShownNotification(
         channelId: traxChannelId,

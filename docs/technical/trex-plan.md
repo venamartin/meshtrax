@@ -35,6 +35,16 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - on MeshCore frequencies a Trex through repeaters counts against the same waits as a photo (`photo_rules.dart`): they share the air
   - Open on the map before saving (`TrexPreviewScreen`)
   - the trip's Trex: one that comes in on the TRAX trip channel offers Follow (saved and followed); on the map, a person's card says how far ahead or behind you they are along the followed Trex
+- **Fixed after the UX review, batch A:**
+  - followed from the end, the arrows point the other way and the flags swap ends
+  - only a live position counts: not connected, GPS off or a position gone old says so on the bar ("Last known 13:42: …") and never warns
+  - off the Trex, the bar and the warning say which way back ("240 m off the Trex · it's to the S") and the map draws a dotted line to its nearest point
+  - Follow on a trip's Trex that's already saved follows the saved one; Saved comes from the store, not the card
+  - while following, Share is the main button and Stop following the last; Stop following and Turn around close the sheet and offer Undo
+  - tapping the progress bar opens the sheet without moving the map
+  - no orange (TRAX's colour) among the Trex colours; indigo instead
+  - arrows drawn wider on a light edge
+  - EXPERIMENTAL on the Trex screen and sheet
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -213,7 +223,8 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
   - its waypoints with their icons, and their names from zoom 13
   - straight stretches dashed
   - it stays on with the Trex layer off
-  - **Stop following** in its sheet clears it; following another Trex replaces it
+  - **Stop following** in its sheet clears it, with Undo; following another Trex replaces it
+  - off the Trex, a dotted line from you to its nearest point
   - it's saved with the app's settings, so it's still there after a restart
 
 ### Export GPX

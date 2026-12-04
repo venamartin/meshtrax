@@ -16532,7 +16532,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_importDuplicates.
   ///
   /// In en, this message translates to:
-  /// **'{count} already kept'**
+  /// **'{count} already in Trex'**
   String trex_importDuplicates(int count);
 
   /// No description provided for @trex_importEmpty.
@@ -16634,7 +16634,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_offLine.
   ///
   /// In en, this message translates to:
-  /// **'{distance} off the line'**
+  /// **'{distance} off the Trex'**
   String trex_offLine(String distance);
 
   /// No description provided for @trex_follow.
@@ -16718,7 +16718,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_followReversed.
   ///
   /// In en, this message translates to:
-  /// **'Follow reversed'**
+  /// **'Follow from the end'**
   String get trex_followReversed;
 
   /// No description provided for @trex_turnAround.
@@ -16760,8 +16760,8 @@ abstract class AppLocalizations {
   /// No description provided for @trex_offWarningHint.
   ///
   /// In en, this message translates to:
-  /// **'A vibration and a notification after 30 s more than 100 m off'**
-  String get trex_offWarningHint;
+  /// **'A tone, a vibration and a notification after 30 s more than {distance} off'**
+  String trex_offWarningHint(String distance);
 
   /// No description provided for @trex_offTrexAlert.
   ///
@@ -17278,6 +17278,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For the trip: follow it together'**
   String get trex_tripTrex;
+
+  /// No description provided for @trex_gpsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio\'s GPS is off, so there\'s no progress'**
+  String get trex_gpsOff;
+
+  /// No description provided for @trex_notConnectedFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your radio to follow'**
+  String get trex_notConnectedFollow;
+
+  /// No description provided for @trex_lastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last known {time}: {progress}'**
+  String trex_lastKnown(String time, String progress);
+
+  /// No description provided for @trex_offWay.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off the Trex · it\'s to the {direction}'**
+  String trex_offWay(String distance, String direction);
+
+  /// No description provided for @trex_offTrexAlertWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Off Trex: {distance} from {name}. It\'s to the {direction}.'**
+  String trex_offTrexAlertWay(String distance, String name, String direction);
+
+  /// No description provided for @trex_stoppedFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped following {name}'**
+  String trex_stoppedFollowing(String name);
+
+  /// No description provided for @trex_followingOtherWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {name} the other way'**
+  String trex_followingOtherWay(String name);
+
+  /// No description provided for @trex_followingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {name}'**
+  String trex_followingName(String name);
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,7 @@ class TrexFollowService extends ChangeNotifier {
     void Function({
       required String name,
       required String distance,
+      required String direction,
       required bool back,
     })?
     alert,
@@ -40,6 +42,7 @@ class TrexFollowService extends ChangeNotifier {
   final void Function({
     required String name,
     required String distance,
+    required String direction,
     required bool back,
   })
   _alert;
@@ -58,6 +61,24 @@ class TrexFollowService extends ChangeNotifier {
 
   /// More than 100 m off it for 30 s: warned, and not back yet.
   bool get warnedOff => _watch.warned;
+
+  /// The radio's position is live: connected, its GPS on and fresh. Only
+  /// then does the off-Trex warning go; otherwise progress is as last known.
+  bool get live =>
+      _connector.isConnected &&
+      _connector.gpsOn &&
+      !_connector.selfPositionMayBeOld;
+
+  bool get connected => _connector.isConnected;
+  bool get gpsOn => _connector.gpsOn;
+
+  /// When the radio's position last changed.
+  DateTime? get positionAt => _connector.selfGpsChangedAt;
+
+  /// The radio's position the progress is for.
+  TrailPoint? get here => _lastPosition;
+
+  var _wasLive = false;
 
   void start() {
     _store.addListener(_onStore);
@@ -121,18 +142,27 @@ class TrexFollowService extends ChangeNotifier {
   void _onPosition() {
     final matcher = _matcher, t = _trex;
     if (matcher == null || t == null) return;
+    final liveNow = live;
+    final liveChanged = liveNow != _wasLive;
+    _wasLive = liveNow;
     final lat = _connector.selfLatitude, lon = _connector.selfLongitude;
-    if (!_connector.hasValidLocation(lat, lon)) return;
-    final here = (lat: lat!, lon: lon!);
-    if (here == _lastPosition) return;
+    final here = _connector.hasValidLocation(lat, lon)
+        ? (lat: lat!, lon: lon!)
+        : null;
+    if (here == null || here == _lastPosition) {
+      if (liveChanged) notifyListeners();
+      return;
+    }
     _lastPosition = here;
     final p = _progress = matcher.match(here);
-    final alert = _watch.update(p.offM, _clock());
+    // A position typed in, or one that may be old, never warns.
+    final alert = liveNow ? _watch.update(p.offM, _clock()) : null;
     if (alert != null && _settings.settings.trexOffWarning) {
       unawaited(HapticFeedback.vibrate());
       _alert(
         name: t.name,
         distance: GeoFormat.distanceText(p.offM, _settings.settings.unitSystem),
+        direction: GeoFormat.compass8(trexBearing(here, p.point)),
         back: alert == TrexAlert.backOnTrex,
       );
     }
@@ -142,12 +172,21 @@ class TrexFollowService extends ChangeNotifier {
   static void _notify({
     required String name,
     required String distance,
+    required String direction,
     required bool back,
   }) => unawaited(
     NotificationService().showTrexAlert(
       name: name,
       distance: distance,
+      direction: direction,
       back: back,
     ),
   );
+}
+
+/// Degrees clockwise from north, from [from] to [to].
+double trexBearing(TrailPoint from, TrailPoint to) {
+  final dx = (to.lon - from.lon) * cos(from.lat * pi / 180);
+  final dy = to.lat - from.lat;
+  return (atan2(dx, dy) * 180 / pi + 360) % 360;
 }

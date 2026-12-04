@@ -295,12 +295,12 @@ class _TrexPicturePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(
       wiggle(size.height * 0.3, size.height * 0.08),
-      line(const Color(0x998E24AA), size.width * 0.04),
+      line(const Color(0x9900897B), size.width * 0.04),
     );
     final followed = wiggle(size.height * 0.65, -size.height * 0.1);
     canvas
       ..drawPath(followed, line(Colors.white, size.width * 0.11))
-      ..drawPath(followed, line(const Color(0xFFE65100), size.width * 0.06));
+      ..drawPath(followed, line(const Color(0xFF8E24AA), size.width * 0.06));
   }
 
   @override

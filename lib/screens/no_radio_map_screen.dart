@@ -115,6 +115,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                       context.watch<AppSettingsService>().settings.mapTheme ==
                       'dark',
                   onTap: _openTrex,
+                  reversed: trex.activeReversed,
                 ),
             ],
           ),

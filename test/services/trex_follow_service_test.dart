@@ -14,10 +14,8 @@ import 'package:traxtrex/traxtrex.dart';
 const _perM = 1 / 111195.0;
 const _o = (lat: 36.40, lon: -116.80);
 
-TrailPoint east(double m, [double n = 0]) => (
-  lat: _o.lat + n * _perM,
-  lon: _o.lon + m * _perM / cos(_o.lat * pi / 180),
-);
+TrailPoint east(double m, [double n = 0]) =>
+    (lat: _o.lat + n * _perM, lon: _o.lon + m * _perM / cos(_o.lat * pi / 180));
 
 class _Radio extends MeshCoreConnector {
   TrailPoint? at;
@@ -34,6 +32,14 @@ class _Radio extends MeshCoreConnector {
   double? get selfLatitude => at?.lat;
   @override
   double? get selfLongitude => at?.lon;
+  var stale = false;
+
+  @override
+  bool get isConnected => true;
+  @override
+  bool get gpsOn => true;
+  @override
+  bool get selfPositionMayBeOld => stale;
   @override
   void addSelfPositionViewer() => viewers++;
   @override
@@ -86,8 +92,15 @@ void main() {
       store: store,
       connector: radio,
       settings: settings,
-      alert: ({required name, required distance, required back}) =>
-          alerts.add(back ? 'back on $name' : 'off $name by $distance'),
+      alert:
+          ({
+            required name,
+            required distance,
+            required direction,
+            required back,
+          }) => alerts.add(
+            back ? 'back on $name' : 'off $name by $distance, $direction',
+          ),
       clock: () => now,
     )..start();
   });
@@ -125,7 +138,7 @@ void main() {
     expect(alerts, isEmpty);
     now = now.add(const Duration(seconds: 15));
     await radio.moveTo(east(840, 240));
-    expect(alerts, ['off Ridge road by 240 m']);
+    expect(alerts, ['off Ridge road by 240 m, S']);
     expect(follow.warnedOff, isTrue);
     await radio.moveTo(east(860, 10));
     expect(alerts.last, 'back on Ridge road');
@@ -146,5 +159,16 @@ void main() {
     await store.follow(null);
     expect(radio.viewers, 0);
     expect(follow.progress, isNull);
+  });
+
+  test('a position that may be old shows progress but never warns', () async {
+    await store.follow(id);
+    radio.stale = true;
+    await radio.moveTo(east(800, 250));
+    now = now.add(const Duration(minutes: 1));
+    await radio.moveTo(east(810, 260));
+    expect(follow.live, isFalse);
+    expect(follow.progress!.offM, greaterThan(200));
+    expect(alerts, isEmpty);
   });
 }

@@ -401,6 +401,15 @@ class TrexStore extends ChangeNotifier {
   }
 
   /// Same name and same line: the same Trex imported again.
+  /// The kept Trex with this name and line, as a share saved before.
+  Trex? findSame(String name, TrexLine line) {
+    final key = _sameKey(name, line);
+    for (final t in _all) {
+      if (_sameKey(t.name, t.line) == key) return t;
+    }
+    return null;
+  }
+
   static String _sameKey(String name, TrexLine line) =>
       '${name.trim().toLowerCase()}\u0000${String.fromCharCodes(line.encode())}';
 

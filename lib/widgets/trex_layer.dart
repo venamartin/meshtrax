@@ -10,7 +10,9 @@ import 'trex_sheet.dart' show trexWaypointIcon;
 /// The Trex on a map (docs/technical/trex-plan.md, "On the map"): every Trex
 /// thin and muted when [showAll], and the followed one, [active], drawn
 /// either way: wider, with a light edge, arrows for its way, flags at its
-/// ends and its waypoints. A straight stretch is dashed. Tapping a line or
+/// ends and its waypoints, the other way round when it's followed
+/// [reversed]; while the radio is off it, a dotted line to the nearest
+/// point ([backTo]). A straight stretch is dashed. Tapping a line or
 /// a waypoint calls [onTap].
 List<MapOverlay> trexOverlays({
   required List<Trex> all,
@@ -18,6 +20,8 @@ List<MapOverlay> trexOverlays({
   required bool showAll,
   required bool dark,
   required void Function(Trex trex) onTap,
+  bool reversed = false,
+  ({TrailPoint from, TrailPoint to})? backTo,
 }) {
   LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
   List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
@@ -77,26 +81,48 @@ List<MapOverlay> trexOverlays({
   for (var k = 0; k < arrows && length > 0; k++) {
     final along = (k + 0.5) * length / arrows;
     final a = t.line.pointAt(along - 15), b = t.line.pointAt(along + 15);
-    final angle = atan2((b.lon - a.lon) * cos(a.lat * pi / 180), b.lat - a.lat);
+    final angle =
+        atan2((b.lon - a.lon) * cos(a.lat * pi / 180), b.lat - a.lat) +
+        (reversed ? pi : 0);
     out.add(
       MapMarker(
         id: 'trex-arrow:$k',
         position: at(t.line.pointAt(along)),
-        size: const Size(16, 16),
+        size: const Size(22, 22),
         interactive: false,
         child: Transform.rotate(
           angle: angle,
-          child: Icon(Icons.navigation, size: 16, color: edge),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(Icons.navigation, size: 22, color: edge),
+              Icon(Icons.navigation, size: 15, color: colour),
+            ],
+          ),
         ),
       ),
     );
   }
 
+  final (start, finish) = reversed
+      ? (t.line.end, t.line.start)
+      : (t.line.start, t.line.end);
+  if (backTo != null) {
+    out.add(
+      MapLine(
+        id: 'trex-back',
+        points: [at(backTo.from), at(backTo.to)],
+        color: colour,
+        width: 3,
+        pattern: MapLinePattern.dotted,
+      ),
+    );
+  }
   out
     ..add(
       MapMarker(
         id: 'trex-start',
-        position: at(t.line.start),
+        position: at(start),
         size: const Size(28, 28),
         anchor: const Alignment(-0.4, 0.8),
         interactive: false,
@@ -106,7 +132,7 @@ List<MapOverlay> trexOverlays({
     ..add(
       MapMarker(
         id: 'trex-finish',
-        position: at(t.line.end),
+        position: at(finish),
         size: const Size(28, 28),
         anchor: const Alignment(-0.4, 0.8),
         interactive: false,

@@ -9891,7 +9891,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String trex_importDuplicates(int count) {
-    return '$count already kept';
+    return '$count already in Trex';
   }
 
   @override
@@ -9967,7 +9967,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String trex_offLine(String distance) {
-    return '$distance off the line';
+    return '$distance off the Trex';
   }
 
   @override
@@ -10020,7 +10020,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mapLayers_allTrex => 'All Trex';
 
   @override
-  String get trex_followReversed => 'Follow reversed';
+  String get trex_followReversed => 'Follow from the end';
 
   @override
   String get trex_turnAround => 'Turn around';
@@ -10047,8 +10047,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trex_offWarning => 'Warn when off the Trex';
 
   @override
-  String get trex_offWarningHint =>
-      'A vibration and a notification after 30 s more than 100 m off';
+  String trex_offWarningHint(String distance) {
+    return 'A tone, a vibration and a notification after 30 s more than $distance off';
+  }
 
   @override
   String trex_offTrexAlert(String distance, String name) {
@@ -10385,4 +10386,40 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trex_tripTrex => 'For the trip: follow it together';
+
+  @override
+  String get trex_gpsOff => 'Your radio\'s GPS is off, so there\'s no progress';
+
+  @override
+  String get trex_notConnectedFollow => 'Connect your radio to follow';
+
+  @override
+  String trex_lastKnown(String time, String progress) {
+    return 'Last known $time: $progress';
+  }
+
+  @override
+  String trex_offWay(String distance, String direction) {
+    return '$distance off the Trex · it\'s to the $direction';
+  }
+
+  @override
+  String trex_offTrexAlertWay(String distance, String name, String direction) {
+    return 'Off Trex: $distance from $name. It\'s to the $direction.';
+  }
+
+  @override
+  String trex_stoppedFollowing(String name) {
+    return 'Stopped following $name';
+  }
+
+  @override
+  String trex_followingOtherWay(String name) {
+    return 'Following $name the other way';
+  }
+
+  @override
+  String trex_followingName(String name) {
+    return 'Following $name';
+  }
 }

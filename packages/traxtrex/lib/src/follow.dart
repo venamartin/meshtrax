@@ -10,7 +10,11 @@ class TrexProgress {
     required this.alongM,
     required this.offM,
     required this.lengthM,
+    required this.point,
   });
+
+  /// The nearest point of the Trex: where to head back to when off it.
+  final TrailPoint point;
 
   /// Metres done: along the line to its point nearest them.
   final double alongM;
@@ -64,6 +68,7 @@ class TrexMatcher {
       alongM: spot.alongM,
       offM: spot.offM,
       lengthM: line.lengthM,
+      point: spot.point,
     );
   }
 }

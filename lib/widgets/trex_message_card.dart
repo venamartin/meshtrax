@@ -43,13 +43,13 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
   late final Future<TrexShare?> _share = context.read<TrexMesh>().shares.load(
     widget.messageId,
   );
-  var _saved = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final store = context.watch<TrexStore>();
     return FutureBuilder<TrexShare?>(
       future: _share,
       builder: (context, snap) {
@@ -58,6 +58,8 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
           return const SizedBox(height: 72);
         }
         if (share == null) return Text(l10n.trex_cantRead);
+        final kept = store.findSame(_name(share), share.line);
+        final following = kept != null && store.active?.id == kept.id;
         final colour = Color(trexColours[share.shareId % trexColours.length]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,26 +139,31 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  if (widget.tripChannel && !_saved)
+                  if (widget.tripChannel && !following)
                     FilledButton.tonalIcon(
                       onPressed: () => _save(share, follow: true),
                       icon: const Icon(Icons.navigation, size: 18),
                       label: Text(l10n.trex_follow),
                     ),
-                  widget.tripChannel && !_saved
+                  widget.tripChannel && !following
                       ? OutlinedButton.icon(
-                          onPressed: () => _save(share),
-                          icon: const Icon(Icons.save_alt, size: 18),
-                          label: Text(l10n.common_save),
-                        )
-                      : FilledButton.tonalIcon(
-                          onPressed: _saved ? null : () => _save(share),
+                          onPressed: kept != null ? null : () => _save(share),
                           icon: Icon(
-                            _saved ? Icons.check : Icons.save_alt,
+                            kept != null ? Icons.check : Icons.save_alt,
                             size: 18,
                           ),
                           label: Text(
-                            _saved ? l10n.trex_saved : l10n.common_save,
+                            kept != null ? l10n.trex_saved : l10n.common_save,
+                          ),
+                        )
+                      : FilledButton.tonalIcon(
+                          onPressed: kept != null ? null : () => _save(share),
+                          icon: Icon(
+                            kept != null ? Icons.check : Icons.save_alt,
+                            size: 18,
+                          ),
+                          label: Text(
+                            kept != null ? l10n.trex_saved : l10n.common_save,
                           ),
                         ),
                   OutlinedButton.icon(
@@ -167,7 +174,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                           line: share.line,
                           waypoints: share.waypoints,
                           colour: colour,
-                          onSave: _saved ? null : () => _save(share),
+                          onSave: kept != null ? null : () => _save(share),
                         ),
                       ),
                     ),
@@ -183,20 +190,33 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     );
   }
 
+  String _name(TrexShare share) =>
+      share.name.isEmpty ? context.l10n.trex_title : share.name;
+
+  /// Keeps [share] unless it's kept already, and with [follow] follows it.
   Future<void> _save(TrexShare share, {bool follow = false}) async {
     final l10n = context.l10n;
     final navigator = Navigator.of(context);
     final store = context.read<TrexStore>();
-    final saved = await store.addLine(
-      share.name.isEmpty ? l10n.trex_title : share.name,
-      share.line,
-      share.waypoints,
-      source: TrexSource.radio,
-      sourceText: l10n.trex_fromSender(widget.senderName),
-    );
+    final kept = store.findSame(_name(share), share.line);
+    final saved =
+        kept ??
+        await store.addLine(
+          _name(share),
+          share.line,
+          share.waypoints,
+          source: TrexSource.radio,
+          sourceText: l10n.trex_fromSender(widget.senderName),
+        );
     if (follow && saved != null) await store.follow(saved.id);
     if (!mounted) return;
-    setState(() => _saved = true);
+    if (kept != null) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(l10n.trex_followingName(kept.name)),
+      );
+      return;
+    }
     showDismissibleSnackBar(
       context,
       content: Text(l10n.trex_savedAs(saved?.name ?? share.name)),

@@ -5,14 +5,14 @@ enum TrexSource { gpx, trax, built, found, radio }
 
 /// The colours Trex are drawn in, given in turn. Each stands out on the
 /// light, dark and topo maps, and none is the blue of water, the red of SOS
-/// or a TRAX track's colour.
+/// or the orange of TRAX.
 const trexColours = [
-  0xFFE65100, // deep orange
   0xFF8E24AA, // purple
   0xFFD81B60, // pink
   0xFF00897B, // teal
   0xFF6D4C41, // brown
   0xFF827717, // olive
+  0xFF3949AB, // indigo
 ];
 
 /// A waypoint of a Trex, placed against its line.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
@@ -25,12 +26,19 @@ class TrexProgressBar extends StatelessWidget {
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     String distance(double m) => GeoFormat.distanceText(m, units);
     final p = follow.progress;
-    final off = p != null && p.offM > 100;
+    final here = follow.here;
+    final live = follow.live;
+    // Off the Trex counts only on a live position: an old one shows as
+    // last known, never as a warning.
+    final off = live && p != null && p.offM > 100;
     final next = follow.next;
-    final line = p == null
-        ? l10n.trex_waitingForPosition
-        : off
-        ? l10n.trex_offBy(distance(p.offM))
+    final progress = p == null
+        ? null
+        : p.offM > 100 && here != null
+        ? l10n.trex_offWay(
+            distance(p.offM),
+            GeoFormat.compass8(trexBearing(here, p.point)),
+          )
         : [
             l10n.trex_progress(distance(p.alongM), distance(p.leftM)),
             if (next != null)
@@ -39,6 +47,16 @@ class TrexProgressBar extends StatelessWidget {
                 distance(next.inM),
               ),
           ].join(' · ');
+    final at = follow.positionAt;
+    final line = !follow.connected
+        ? l10n.trex_notConnectedFollow
+        : !follow.gpsOn
+        ? l10n.trex_gpsOff
+        : progress == null
+        ? l10n.trex_waitingForPosition
+        : !live && at != null
+        ? l10n.trex_lastKnown(DateTimeHelper.timeWithDay(context, at), progress)
+        : progress;
     return Material(
       elevation: 2,
       borderRadius: BorderRadius.circular(12),
@@ -54,7 +72,11 @@ class TrexProgressBar extends StatelessWidget {
             children: [
               Icon(
                 off ? Icons.wrong_location : Icons.navigation,
-                color: off ? theme.colorScheme.error : Color(t.colour),
+                color: off
+                    ? theme.colorScheme.error
+                    : live
+                    ? Color(t.colour)
+                    : theme.colorScheme.onSurfaceVariant,
                 size: 20,
               ),
               const SizedBox(width: 8),

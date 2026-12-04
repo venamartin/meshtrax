@@ -13,6 +13,7 @@ import '../services/app_settings_service.dart';
 import '../services/trex_import.dart';
 import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
+import '../widgets/experimental_title.dart';
 import '../widgets/thing_sheet.dart';
 import '../widgets/trex_name_dialog.dart';
 import 'trex_builder_screen.dart';
@@ -87,9 +88,9 @@ class _TrexScreenState extends State<TrexScreen> {
                   onPressed: () => setState(_selected.clear),
                 )
               : null,
-          title: Text(
-            _selecting ? l10n.trex_selected(_selected.length) : l10n.trex_title,
-          ),
+          title: _selecting
+              ? Text(l10n.trex_selected(_selected.length))
+              : ExperimentalTitle(Text(l10n.trex_title)),
           actions: _selecting
               ? [
                   IconButton(

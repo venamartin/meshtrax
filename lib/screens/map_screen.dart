@@ -1455,6 +1455,8 @@ class _MapScreenState extends State<MapScreen> {
                               showAll: settings.mapTrex,
                               dark: mapDark,
                               onTap: _openTrex,
+                              reversed: trex.activeReversed,
+                              backTo: _trexBackTo(),
                             ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)
@@ -1587,7 +1589,9 @@ class _MapScreenState extends State<MapScreen> {
                             const MapStorageNotice(floating: true),
                             if (trex?.active case final active?
                                 when !widget.pickPosition)
-                              TrexProgressBar(onTap: () => _openTrex(active)),
+                              TrexProgressBar(
+                                onTap: () => _openTrex(active, fit: false),
+                              ),
                           ],
                         ),
                       ),
@@ -3926,14 +3930,31 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// A Trex's sheet, the whole Trex in view above it.
-  void _openTrex(Trex t) {
+  /// From the radio to the nearest point of the followed Trex, while the
+  /// radio is live and more than 100 m off it: the way back.
+  ({TrailPoint from, TrailPoint to})? _trexBackTo() {
+    final follow = context.read<TrexFollowService?>();
+    final p = follow?.progress, here = follow?.here;
+    if (follow == null || !follow.live || p == null || here == null) {
+      return null;
+    }
+    return p.offM > 100 ? (from: here, to: p.point) : null;
+  }
+
+  /// A Trex's sheet, the whole Trex in view above it unless [fit] is false
+  /// (from the progress bar: the map stays on the radio).
+  void _openTrex(Trex t, {bool fit = true}) {
     final b = t.bounds;
     final height = MediaQuery.sizeOf(context).height;
-    _mapController.fitPoints(
-      [LatLng(b.minLat, b.minLon).toOvm(), LatLng(b.maxLat, b.maxLon).toOvm()],
-      padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
-    );
+    if (fit) {
+      _mapController.fitPoints(
+        [
+          LatLng(b.minLat, b.minLon).toOvm(),
+          LatLng(b.maxLat, b.maxLon).toOvm(),
+        ],
+        padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
+      );
+    }
     unawaited(
       _showPointSheet(
         null,

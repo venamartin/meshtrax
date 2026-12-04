@@ -60,6 +60,16 @@ class _NoDownloads implements PackDownloader {
 
 class _Radio extends MeshCoreConnector {
   TrailPoint here = (lat: 36.45, lon: -116.85);
+  var stale = false;
+
+  @override
+  bool get isConnected => true;
+  @override
+  bool get gpsOn => true;
+  @override
+  bool get selfPositionMayBeOld => stale;
+  @override
+  DateTime? get selfGpsChangedAt => DateTime(2026, 12, 4, 13, 42);
 
   @override
   double? get selfLatitude => here.lat;
@@ -261,7 +271,12 @@ void main() {
       store: seeded,
       connector: radio,
       settings: settings,
-      alert: ({required name, required distance, required back}) {},
+      alert: ({
+        required name,
+        required distance,
+        required direction,
+        required back,
+      }) {},
     )..start();
   });
 
@@ -326,6 +341,12 @@ void main() {
     radio.notifyListeners();
     await tester.pump(const Duration(milliseconds: 100));
     await shot(tester, 'trex-off');
+
+    // The radio's position gone old: last known, no warning.
+    radio.stale = true;
+    radio.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+    await shot(tester, 'trex-stale');
   }, skip: _out.isEmpty);
 
   testWidgets('Editing a Trex', (tester) async {
