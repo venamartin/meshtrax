@@ -17044,6 +17044,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave'**
   String get trex_leave;
+
+  /// No description provided for @trex_new.
+  ///
+  /// In en, this message translates to:
+  /// **'New Trex'**
+  String get trex_new;
+
+  /// No description provided for @trex_newTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Trex'**
+  String get trex_newTitle;
+
+  /// No description provided for @trex_newName.
+  ///
+  /// In en, this message translates to:
+  /// **'New Trex'**
+  String get trex_newName;
+
+  /// No description provided for @trex_nameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this Trex'**
+  String get trex_nameTitle;
+
+  /// No description provided for @trex_noRouteHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No way along paths here: a straight stretch'**
+  String get trex_noRouteHere;
+
+  /// No description provided for @trex_findingWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the way…'**
+  String get trex_findingWay;
+
+  /// No description provided for @trex_buildFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where it starts.'**
+  String get trex_buildFirstHint;
+
+  /// No description provided for @trex_buildNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map for the next stop.'**
+  String get trex_buildNextHint;
+
+  /// No description provided for @trex_noRoutingData.
+  ///
+  /// In en, this message translates to:
+  /// **'No routing data is downloaded, so stretches are straight.'**
+  String get trex_noRoutingData;
+
+  /// No description provided for @trex_offPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off paths'**
+  String trex_offPaths(String distance);
+
+  /// No description provided for @trex_straight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get trex_straight;
+
+  /// No description provided for @trex_backToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to start'**
+  String get trex_backToStart;
+
+  /// No description provided for @trex_returnSameWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Return the same way'**
+  String get trex_returnSameWay;
+
+  /// No description provided for @trex_leaveNewText.
+  ///
+  /// In en, this message translates to:
+  /// **'This new Trex will be lost.'**
+  String get trex_leaveNewText;
+
+  /// No description provided for @trex_saveRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as Trex'**
+  String get trex_saveRoute;
+
+  /// No description provided for @trex_routeName.
+  ///
+  /// In en, this message translates to:
+  /// **'To {destination}'**
+  String trex_routeName(String destination);
+
+  /// No description provided for @trex_buildModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons below choose how it gets there.'**
+  String get trex_buildModeHint;
 }
 
 class _AppLocalizationsDelegate

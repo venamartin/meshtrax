@@ -16,6 +16,7 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/screens/trex_builder_screen.dart';
 import 'package:meshtrax/screens/trex_editor_screen.dart';
 import 'package:meshtrax/screens/trex_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
@@ -364,6 +365,31 @@ void main() {
 
     await tester.longPressAt(const Offset(120, 300));
     await shot(tester, 'trex-waypoint-form');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      app(
+        seeded,
+        Brightness.light,
+        home: const TrexBuilderScreen(),
+        maps: maps,
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await shot(tester, 'trex-builder-empty');
+    for (final at in const [
+      Offset(80, 520),
+      Offset(160, 380),
+      Offset(260, 420),
+      Offset(300, 220),
+    ]) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await shot(tester, 'trex-builder');
   }, skip: _out.isEmpty);
 }
 

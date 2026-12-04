@@ -26,7 +26,7 @@ import 'package:traxpoi/traxpoi.dart'
 import 'package:traxroute/traxroute.dart' as trax show RouteResult;
 import 'package:traxwater/traxwater.dart'
     show WaterRoutingException, WaterRoutingProblem, WaterTrip;
-import 'package:traxshare/traxshare.dart' show TrailPoint;
+import 'package:traxshare/traxshare.dart' show TrailPoint, simplify;
 
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
@@ -84,6 +84,8 @@ import '../widgets/trex_sheet.dart';
 import '../models/trex.dart';
 import '../services/trex_store.dart';
 import 'trex_screen.dart';
+import 'package:traxtrex/traxtrex.dart'
+    show TrexEditWaypoint, TrexLine, importToleranceM;
 import '../widgets/water_boat_dialog.dart';
 import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
@@ -3859,6 +3861,34 @@ class _MapScreenState extends State<MapScreen> {
 
   TrexStore? _trexStore;
 
+  /// The route sheet's Save as Trex: the found route kept as a Trex, its
+  /// destination a waypoint, the routing data's credits as its source.
+  Future<void> _saveRouteAsTrex(
+    trax.RouteResult r,
+    ({String name, LatLng point}) to,
+    TrexStore store,
+  ) async {
+    final l10n = context.l10n;
+    final credits = context.read<RoutingService?>()?.credits ?? const [];
+    final saved = await store.addLine(
+      l10n.trex_routeName(to.name),
+      TrexLine([simplify(r.points, importToleranceM)]),
+      [
+        TrexEditWaypoint(
+          (lat: to.point.latitude, lon: to.point.longitude),
+          name: to.name,
+        ),
+      ],
+      source: TrexSource.found,
+      sourceText: credits.join('\n'),
+    );
+    if (saved == null || !mounted) return;
+    showDismissibleSnackBar(
+      context,
+      content: Text(l10n.trex_savedAs(saved.name)),
+    );
+  }
+
   /// The Trex list's Show on map: once its screen is gone, the Trex's
   /// sheet over the map.
   void _onTrexShow() {
@@ -4047,6 +4077,16 @@ class _MapScreenState extends State<MapScreen> {
         unawaited(LinkHandler.openInMapsApp(context, to.point, label: to.name));
       },
       actions: [
+        if ((_route, _routeTo, context.read<TrexStore?>()) case (
+          final r?,
+          final to?,
+          final store?,
+        ) when !_routing)
+          (
+            icon: Icons.route,
+            label: context.l10n.trex_saveRoute,
+            onPressed: () => unawaited(_saveRouteAsTrex(r, to, store)),
+          ),
         if ((_route, _routeTo) case (final r?, final to?)
             when !r.reachesDestination && _waterOfferedAt(to.point))
           (

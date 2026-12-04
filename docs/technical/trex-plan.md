@@ -22,6 +22,10 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Save my track as a Trex, from the TRAX sheet while TRAX mode is on (there is no sheet for your own dot)
   - the editor: pick a point and tap where it goes, tap the line to add one, Start here, End here, Split here, Delete point, long-press for a waypoint, join another Trex, undo and redo, and a question before leaving unsaved
   - Edit in the Trex sheet and the long-press menu
+- **Built for R4:**
+  - the builder (New Trex on the Trex screen): tap stop by stop; each stretch Paved, Dirt or Hiking through offline routing with the route sheet's options, or Straight (dashed); straight where there's no routing data, saying so; Back to start, Return the same way, undo and redo; the length, the climb from the contours and what's off paths as it grows
+  - Save as Trex on the route sheet's found route: its destination a waypoint, the routing data's credits as its source
+  - a built Trex keeps its line only: its stops and which stretches were straight aren't kept yet (the plan's `stretches` column), so it edits afterwards point by point, as any Trex
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

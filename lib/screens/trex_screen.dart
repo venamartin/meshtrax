@@ -14,6 +14,8 @@ import '../services/trex_import.dart';
 import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
 import '../widgets/thing_sheet.dart';
+import '../widgets/trex_name_dialog.dart';
+import 'trex_builder_screen.dart';
 import 'trex_editor_screen.dart';
 import '../widgets/trex_sheet.dart';
 
@@ -105,6 +107,11 @@ class _TrexScreenState extends State<TrexScreen> {
                   ),
                 ]
               : [
+                  IconButton(
+                    tooltip: l10n.trex_new,
+                    icon: const Icon(Icons.add_road),
+                    onPressed: () => _newTrex(context),
+                  ),
                   if (store.all.isNotEmpty)
                     PopupMenuButton<TrexSort>(
                       tooltip: l10n.trex_sort,
@@ -219,11 +226,22 @@ class _TrexScreenState extends State<TrexScreen> {
               icon: const Icon(Icons.file_open),
               label: Text(l10n.trex_import),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _newTrex(context),
+              icon: const Icon(Icons.add_road),
+              label: Text(l10n.trex_new),
+            ),
           ],
         ),
       ),
     );
   }
+
+  void _newTrex(BuildContext context) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => const TrexBuilderScreen()),
+  );
 
   void _toggle(String id) => setState(() {
     if (!_selected.remove(id)) _selected.add(id);
@@ -324,35 +342,13 @@ class _TrexScreenState extends State<TrexScreen> {
   }
 
   Future<void> _rename(BuildContext context, Trex t) async {
-    final l10n = context.l10n;
     final store = context.read<TrexStore>();
-    final controller = TextEditingController(text: t.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.trex_rename),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          onSubmitted: (v) => Navigator.pop(dialogContext, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: Text(l10n.common_save),
-          ),
-        ],
-      ),
+    final name = await askTrexName(
+      context,
+      title: context.l10n.trex_rename,
+      initial: t.name,
     );
-    controller.dispose();
-    if (name != null && name.trim().isNotEmpty) {
-      await store.rename(t.id, name);
-    }
+    if (name != null) await store.rename(t.id, name);
   }
 
   Future<void> _colour(BuildContext context, Trex t) async {
@@ -396,6 +392,8 @@ class _TrexScreenState extends State<TrexScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) {
         Widget row(
           IconData icon,

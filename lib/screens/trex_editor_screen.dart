@@ -631,72 +631,92 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
 Future<TrexEditWaypoint?> _waypointForm(
   BuildContext context,
   TrexEditWaypoint w,
-) async {
-  final l10n = context.l10n;
-  final name = TextEditingController(text: w.name);
-  final note = TextEditingController(text: w.note);
-  var symbol = _symbols.contains(w.symbol) ? w.symbol : '';
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setDialogState) => AlertDialog(
-        title: Text(l10n.trex_waypoint),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.trex_waypointName),
-            ),
-            TextField(
-              controller: note,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: l10n.trex_waypointNote),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 4,
-              children: [
-                for (final s in _symbols)
-                  IconButton(
-                    isSelected: s == symbol,
-                    style: s == symbol
-                        ? IconButton.styleFrom(
-                            backgroundColor: Theme.of(c)
-                                .colorScheme
-                                .secondaryContainer,
-                          )
-                        : null,
-                    icon: Icon(trexWaypointIcon(s)),
-                    onPressed: () => setDialogState(() => symbol = s),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l10n.common_cancel),
+) => showDialog<TrexEditWaypoint>(
+  context: context,
+  builder: (_) => _WaypointForm(waypoint: w),
+);
+
+/// Owns its text fields, so they outlive the dialog's closing.
+class _WaypointForm extends StatefulWidget {
+  const _WaypointForm({required this.waypoint});
+
+  final TrexEditWaypoint waypoint;
+
+  @override
+  State<_WaypointForm> createState() => _WaypointFormState();
+}
+
+class _WaypointFormState extends State<_WaypointForm> {
+  late final _name = TextEditingController(text: widget.waypoint.name);
+  late final _note = TextEditingController(text: widget.waypoint.note);
+  late var _symbol = _symbols.contains(widget.waypoint.symbol)
+      ? widget.waypoint.symbol
+      : '';
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.trex_waypoint),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: l10n.trex_waypointName),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l10n.common_save),
+          TextField(
+            controller: _note,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(labelText: l10n.trex_waypointNote),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 4,
+            children: [
+              for (final s in _symbols)
+                IconButton(
+                  isSelected: s == _symbol,
+                  style: s == _symbol
+                      ? IconButton.styleFrom(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .secondaryContainer,
+                        )
+                      : null,
+                  icon: Icon(trexWaypointIcon(s)),
+                  onPressed: () => setState(() => _symbol = s),
+                ),
+            ],
           ),
         ],
       ),
-    ),
-  );
-  final result = saved == true
-      ? w.copyWith(
-          name: name.text.trim(),
-          note: note.text.trim(),
-          symbol: symbol,
-        )
-      : null;
-  name.dispose();
-  note.dispose();
-  return result;
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            widget.waypoint.copyWith(
+              name: _name.text.trim(),
+              note: _note.text.trim(),
+              symbol: _symbol,
+            ),
+          ),
+          child: Text(l10n.common_save),
+        ),
+      ],
+    );
+  }
 }

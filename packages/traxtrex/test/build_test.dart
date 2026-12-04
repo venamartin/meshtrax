@@ -1,0 +1,60 @@
+import 'dart:math';
+
+import 'package:test/test.dart';
+import 'package:traxtrex/traxtrex.dart';
+
+const _perM = 1 / 111195.0;
+const _o = (lat: 36.40, lon: -116.80);
+
+TrailPoint east(double m, [double n = 0]) =>
+    (lat: _o.lat + n * _perM, lon: _o.lon + m * _perM / cos(_o.lat * pi / 180));
+
+void main() {
+  test('stops and stretches make one line; off paths counts straight ones', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch([east(0), east(300, 50), east(600)], straight: false));
+    b.add(TrexStretch.straight(east(600), east(1000)));
+    expect(b.stops, [east(0), east(600), east(1000)]);
+    expect(b.line.segments.single, hasLength(4));
+    expect(b.offPathsM, closeTo(400, 0.5));
+    expect(b.lengthM, closeTo(b.line.lengthM, 0.01));
+    expect(b.allStraight, isFalse);
+  });
+
+  test('a stretch that stops short moves the stop to where it ended', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch([east(0), east(450)], straight: false));
+    expect(b.stops.last, east(450));
+  });
+
+  test('back to start makes a loop; the same way back doubles it', () {
+    final loop = TrexBuild()..start(east(0));
+    loop.add(TrexStretch.straight(east(0), east(500)));
+    loop.add(TrexStretch.straight(east(500), east(500, 500)));
+    loop.backToStart(TrexStretch.straight(east(500, 500), east(0)));
+    expect(loop.line.end, loop.line.start);
+
+    final back = TrexBuild()..start(east(0));
+    back.add(TrexStretch([east(0), east(200, 20), east(500)], straight: false));
+    back.add(TrexStretch.straight(east(500), east(800)));
+    back.returnSameWay();
+    expect(back.stops, [east(0), east(500), east(800), east(500), east(0)]);
+    expect(back.lengthM, closeTo(2 * (back.stretches[0].lengthM + 300), 0.5));
+    expect(back.stretches[3].straight, isFalse);
+    expect(back.offPathsM, closeTo(600, 0.5));
+  });
+
+  test('every step undone and redone', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch.straight(east(0), east(100)));
+    b.undo();
+    expect(b.stops, [east(0)]);
+    b.undo();
+    expect(b.isEmpty, isTrue);
+    expect(b.canUndo, isFalse);
+    b.redo();
+    b.redo();
+    expect(b.stops, hasLength(2));
+    expect(b.allStraight, isTrue);
+  });
+}

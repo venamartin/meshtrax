@@ -9777,4 +9777,61 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get trex_leave => 'Leave';
+
+  @override
+  String get trex_new => 'New Trex';
+
+  @override
+  String get trex_newTitle => 'New Trex';
+
+  @override
+  String get trex_newName => 'New Trex';
+
+  @override
+  String get trex_nameTitle => 'Name this Trex';
+
+  @override
+  String get trex_noRouteHere => 'No way along paths here: a straight stretch';
+
+  @override
+  String get trex_findingWay => 'Finding the way…';
+
+  @override
+  String get trex_buildFirstHint => 'Tap the map where it starts.';
+
+  @override
+  String get trex_buildNextHint => 'Tap the map for the next stop.';
+
+  @override
+  String get trex_noRoutingData =>
+      'No routing data is downloaded, so stretches are straight.';
+
+  @override
+  String trex_offPaths(String distance) {
+    return '$distance off paths';
+  }
+
+  @override
+  String get trex_straight => 'Straight';
+
+  @override
+  String get trex_backToStart => 'Back to start';
+
+  @override
+  String get trex_returnSameWay => 'Return the same way';
+
+  @override
+  String get trex_leaveNewText => 'This new Trex will be lost.';
+
+  @override
+  String get trex_saveRoute => 'Save as Trex';
+
+  @override
+  String trex_routeName(String destination) {
+    return 'To $destination';
+  }
+
+  @override
+  String get trex_buildModeHint =>
+      'The buttons below choose how it gets there.';
 }
