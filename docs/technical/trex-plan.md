@@ -125,11 +125,13 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 ### Heights from the contours packs
 
-- **traxlos gets a profile along a line,** beside `lineOfSight` and `groundAt` in `terrain.dart`. It uses the same walk through contour crossings, cut into pieces of at most 1 km, the same pack order (20 ft before 10 m, as the units pick) and the same peaks from the map packs. It returns:
-  - a height every 30 m, NaN where unknown
-  - the climb and descent, counted from crossings: each line crossed going up adds one contour interval. GPS jitter can't add climb that isn't there, and every Trex is measured the same way.
-  - the metres with no contours under them
-- **"At least":** a hilltop between two crossings of the same line may stand up to one interval higher, unless a named peak gives its height. Where any part of a Trex is unknown, its climb reads "at least".
+- **`ContourTerrain.heightsAlong`** (built 2026-12-04, `packages/traxlos/lib/src/line_heights.dart`) gives a profile along a line, beside `lineOfSight` and `groundAt`. It walks each segment pair by pair through the contour crossings as one path, with the same peaks from the map packs, and builds the same profile line of sight draws. The app gives it the packs in line of sight's order (`losPacksFrom`: 20 ft first wherever installed, whatever the units). It returns `LineHeights`:
+  - a height every 30 m, NaN where no pack covers the ground
+  - the climb and descent: each line crossed going up or down counts its interval, and the two ends their heights. GPS jitter can't add climb that isn't there, and every Trex is measured the same way.
+  - the highest and lowest point, and the metres with no contours under them
+- **Hills and valleys between two crossings of one line count nothing.** The profile still draws them, up to one interval high. Counting them made a rough straight line from Dantes View to Badwater climb 645 m from the 20 ft lines, because a path crosses the same line again and again on rough ground. Counting only lines crossed gives 518 m.
+- **The finer lines count more climb on rough ground:** 518 m from the 20 ft lines against 210 m from the 10 m lines on that line, because they catch smaller gullies. Most Trex follow roads and trails, which cross fewer of them. Only someone with just the 10 m pack sees the lower number.
+- **"At least":** a hilltop between two crossings of the same line may stand up to one interval higher, unless a named peak gives its height. Where any part of a Trex has no pack under it, or lines may be missing, its climb reads "at least".
 - **Below sea level goes flat** (Martin, 2026-12-04): hardly anywhere has the problem. Where traxlos can't tell the height because the ground is inside the lowest contour line (`HeightIssue.belowLowestContour`; today's Death Valley packs have no lines below sea level, and the salt pan has no tile), the profile runs flat at that line's height. It's not a gap, and it doesn't make the climb "at least".
 - **The queue** (`trex_heights.dart`) works out one Trex at a time in an isolate, because traxlos isn't safe from two isolates at once. The card says "Working out heights" until it's done. Installing, updating or deleting a contours pack starts it again for the Trex it touches (`heightsFrom`).
 - **No pack:** the profile shows a grey gap, which `ElevationProfile` already draws for NaN, and the sheet offers "Download contours for <region>".
