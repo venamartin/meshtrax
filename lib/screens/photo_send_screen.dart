@@ -126,7 +126,9 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
 
   /// The radio's position goes with the photo. Off for each new photo.
   bool _includePosition = false;
-  bool _repairPacket = PrefsManager.instance.getBool(_repairPacketKey) ?? false;
+  /// On until the sender turns it off (owner, 2026-12-03): in the owner's
+  /// field log, 6 of the 17 photos that arrived whole were rebuilt from it.
+  bool _repairPacket = PrefsManager.instance.getBool(_repairPacketKey) ?? true;
 
   /// The position's size in bytes, which is its accuracy.
   int _positionBytes = 5;

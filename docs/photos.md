@@ -24,7 +24,7 @@ The phones that receive it rebuild a picture from that code with the same model.
 6. To show where you are, turn on **Include location** and pick how exact: about 10 km, 600 m, 40 m or 2 m. It's your radio's location now, from its GPS or the one you set. The finer it is, the more of a packet it takes, and it's off again for the next photo.
 7. Tap **Send**. The photo goes into the chat straight away and you're back in the chat. Its packets go from there, one at a time, and a line under the photo says how it's going: "Packet 2 of 4", "Packet 2 of 4 again", "Packet 2 of 4: asking observers". MeshTrax pauses after each packet, so an SOS or a message sent meanwhile goes first. If your radio stops taking the packets, the photo turns red and the line says why.
 
-A photo goes the way the channel's messages go: through the repeaters, within the channel's region if it has one. **Zero hop** sends it only to the radios in direct range; repeaters don't pass it on. On a Nearby only channel every photo goes zero hop. **Repair packet** sends one more packet, so the photo still arrives if any one packet is lost. It's off until you turn it on, and stays the way you left it for your next photo. A photo the safety check flags can't be sent.
+A photo goes the way the channel's messages go: through the repeaters, within the channel's region if it has one. **Zero hop** sends it only to the radios in direct range; repeaters don't pass it on. On a Nearby only channel every photo goes zero hop. **Repair packet** sends one more packet, so the photo still arrives if any one packet is lost. It's on until you turn it off, and stays the way you left it for your next photo. It counts as a packet for the [wait between photos](#on-meshcore-frequencies). A photo the safety check flags can't be sent.
 
 Through repeaters, your radio listens for each packet being passed on:
 - Each packet follows a message's rules before the next one goes. It waits up to 30 seconds to be passed on, and if no repeater was heard passing it on, it goes again, as many times as **Max Channel Message Retries** allows, and not at all at 0. Two or more repeaters passing it on is enough. A repeater you marked in Pathfinder as moving with you doesn't count.
@@ -39,11 +39,11 @@ Through repeaters, your radio listens for each packet being passed on:
 On the frequencies of MeshCore's standard presets, photos share the air with everyone, so MeshTrax holds them back:
 - Before each photo it asks you to confirm, with how much airtime the photo takes, measured in text messages (a photo is usually as much as 8), and whether repeaters pass it on.
 - On Public and hashtag channels it first explains that most people there won't see the photo, since only MeshTrax shows photos, and what's better: zero hop, a private channel, a tighter crop, one photo rather than a series. **Don't show this again** skips that explanation, not the question.
-- Through repeaters, the next photo waits after your last one, by the size of that last one:
+- Through repeaters, the next photo waits after your last one, by the size of that last one, the repair packet included:
   - 1 packet: no wait;
   - 2 packets: 5 minutes;
   - 3 packets: 10 minutes;
-  - 4 to 6 packets: 20 minutes.
+  - 4 or more packets: 20 minutes.
 
   MeshTrax tells you as soon as you tap **Photo**, before you pick one, and offers zero hop: it reaches only the radios near you, and never waits. A photo no repeater was heard carrying doesn't count, as long as your radio heard a repeater in the last minute (then none carried it) and, with **Check sends with observers** on, no observer heard it.
 - At least four packets' airtime between packets, so a photo takes no more than about a quarter of the air around you. Through repeaters, MeshTrax waits longer, until each packet has cleared the repeaters near you.
