@@ -194,7 +194,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String photo_waitingForHearer(int sent, int total) {
-    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+    return 'パケット $sent/$total：この無線機を受信できるリピーターを待っています';
   }
 
   @override
@@ -234,12 +234,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String photo_receivingFacts(String id, int got, int total) {
-    return '$id · $got of $total packets';
+    return '$id · $got/$totalパケット';
   }
 
   @override
   String photo_receivingLost(int lost) {
-    return '$lost lost';
+    return '$lost個欠落';
   }
 
   @override
@@ -274,10 +274,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get photo_stopSending => 'Stop sending';
+  String get photo_stopSending => '送信を停止';
 
   @override
-  String get photo_sendStopped => 'Stopped';
+  String get photo_sendStopped => '送信を停止しました';
 
   @override
   String photo_notSent(String error) {
@@ -291,7 +291,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get photo_errorNoAnswer => '無線機から応答がありませんでした';
 
   @override
-  String get photo_errorUnheard => 'no repeater heard this radio';
+  String get photo_errorUnheard => 'この無線機を受信したリピーターがありませんでした';
 
   @override
   String photo_errorRefused(int code) {
@@ -392,26 +392,26 @@ class AppLocalizationsJa extends AppLocalizations {
       'オフ：全画面の写真をタップすると4倍に拡大します。オン：開くと同時に拡大します。';
 
   @override
-  String get photo_liftWaits => 'Emergency: no wait between photos';
+  String get photo_liftWaits => '緊急：写真の待ち時間なし';
 
   @override
   String get photo_liftWaitsHint =>
-      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+      '1時間、リピーター経由の写真を、前回の写真のあとの待ち時間なしで送れます。その後は待ち時間が戻ります。';
 
   @override
   String photo_liftWaitsLeft(int minutes) {
-    return 'On: $minutes more min, then the wait is back';
+    return 'オン：あと$minutes分で待ち時間が戻ります';
   }
 
   @override
-  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+  String get photo_liftWaitsTitle => '写真の待ち時間を解除しますか？';
 
   @override
   String get photo_liftWaitsBody =>
-      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+      'MeshCoreの周波数では、写真も全員と電波を分け合います。写真の間の待ち時間があるおかげで、メッセージのための電波が空いています。解除するのは緊急時だけにしてください：これから1時間、リピーター経由の写真を待たずに送れます。その後は待ち時間が戻ります。';
 
   @override
-  String get photo_liftWaitsOn => 'Turn on';
+  String get photo_liftWaitsOn => 'オンにする';
 
   @override
   String get photo_rebuilding => '再構成中… 約20秒';
@@ -1443,29 +1443,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get blePin_title => 'Bluetooth PIN';
 
   @override
-  String get blePin_default => 'Radio\'s default';
+  String get blePin_default => '無線機の既定値';
 
   @override
-  String get blePin_defaultSubtitle =>
-      'Random on its screen, or 123456 if it has none';
+  String get blePin_defaultSubtitle => '画面に表示されるランダムな番号。画面がない場合は123456';
 
   @override
-  String get blePin_fixed => 'Fixed PIN';
+  String get blePin_fixed => '固定PIN';
 
   @override
-  String get blePin_hint => '6 digits';
+  String get blePin_hint => '6桁';
 
   @override
-  String get blePin_noLeadingZero => 'Can\'t start with 0';
+  String get blePin_noLeadingZero => '0から始めることはできません';
 
   @override
-  String get blePin_rebootNote => 'The radio uses it after a reboot.';
+  String get blePin_rebootNote => '無線機は再起動後にこのPINを使います。';
 
   @override
-  String get blePin_saved => 'PIN saved. The radio uses it after a reboot.';
+  String get blePin_saved => 'PINを保存しました。無線機は再起動後にこのPINを使います。';
 
   @override
-  String get blePin_failed => 'Couldn\'t save the PIN';
+  String get blePin_failed => 'PINを保存できませんでした';
 
   @override
   String get settings_radioSettings => 'ラジオ設定';
@@ -1806,40 +1805,40 @@ class AppLocalizationsJa extends AppLocalizations {
       'チャンネルの送信者ごとに名前の色を変えます。オフにすると全員がテーマの色になります。';
 
   @override
-  String get appSettings_mutedCount => 'Unread count on muted chats';
+  String get appSettings_mutedCount => 'ミュート中のチャットの未読数';
 
   @override
-  String get colorName_red => 'Red';
+  String get colorName_red => '赤';
 
   @override
-  String get colorName_grey => 'Grey';
+  String get colorName_grey => 'グレー';
 
   @override
-  String get colorName_blue => 'Blue';
+  String get colorName_blue => '青';
 
   @override
-  String get colorName_teal => 'Teal';
+  String get colorName_teal => '青緑';
 
   @override
-  String get colorName_green => 'Green';
+  String get colorName_green => '緑';
 
   @override
-  String get colorName_amber => 'Amber';
+  String get colorName_amber => '琥珀色';
 
   @override
-  String get colorName_orange => 'Orange';
+  String get colorName_orange => 'オレンジ';
 
   @override
-  String get colorName_pink => 'Pink';
+  String get colorName_pink => 'ピンク';
 
   @override
-  String get colorName_purple => 'Purple';
+  String get colorName_purple => '紫';
 
   @override
-  String get colorName_indigo => 'Indigo';
+  String get colorName_indigo => '藍色';
 
   @override
-  String get colorName_brown => 'Brown';
+  String get colorName_brown => '茶色';
 
   @override
   String get appSettings_showTextFormatting => '文字の書式を表示';
@@ -7386,34 +7385,34 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark the $count chats shown as read?',
-      one: 'Mark the 1 chat shown as read?',
+      other: '表示中の$count件のチャットを既読にしますか？',
+      one: '表示中の1件のチャットを既読にしますか？',
     );
     return '$_temp0';
   }
 
   @override
-  String get chats_filterAll => 'All';
+  String get chats_filterAll => 'すべて';
 
   @override
-  String get chats_filterUnread => 'Unread';
+  String get chats_filterUnread => '未読';
 
   @override
-  String get chats_filterChannels => 'Channels';
+  String get chats_filterChannels => 'チャンネル';
 
   @override
-  String get chats_filterPeople => 'People';
+  String get chats_filterPeople => '個人';
 
   @override
-  String get chats_filterRooms => 'Rooms';
+  String get chats_filterRooms => 'ルーム';
 
   @override
   String chats_filterEmpty(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No channels',
-      'people': 'No chats with people',
-      'rooms': 'No rooms',
-      'other': 'No chats',
+      'channels': 'チャンネルはありません',
+      'people': '個人チャットはありません',
+      'rooms': 'ルームはありません',
+      'other': 'チャットはありません',
     });
     return '$_temp0';
   }
@@ -7421,16 +7420,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String chats_filterEmptyUnread(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No unread channels',
-      'people': 'No unread chats with people',
-      'rooms': 'No unread rooms',
-      'other': 'No unread chats',
+      'channels': '未読のチャンネルはありません',
+      'people': '未読の個人チャットはありません',
+      'rooms': '未読のルームはありません',
+      'other': '未読のチャットはありません',
     });
     return '$_temp0';
   }
 
   @override
-  String get chats_filterShowAll => 'Show all';
+  String get chats_filterShowAll => 'すべて表示';
 
   @override
   String get chats_draft => '下書き';
@@ -7442,186 +7441,186 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chats_muted => 'ミュート中';
 
   @override
-  String get chats_pin => 'Pin';
+  String get chats_pin => 'ピン留め';
 
   @override
-  String get chats_unpin => 'Unpin';
+  String get chats_unpin => 'ピン留めを外す';
 
   @override
-  String get chats_pinned => 'Pinned';
+  String get chats_pinned => 'ピン留め中';
 
   @override
   String chats_pinLimit(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You can pin up to $count chats',
-      one: 'You can pin 1 chat',
+      other: 'ピン留めできるチャットは$count件までです',
+      one: 'ピン留めできるチャットは1件です',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatIcon_change => 'Change icon';
+  String get chatIcon_change => 'アイコンを変更';
 
   @override
-  String get chatIcon_onlyHere => 'Only on this phone';
+  String get chatIcon_onlyHere => 'この端末のみ';
 
   @override
-  String get chatIcon_emoji => 'Emoji';
+  String get chatIcon_emoji => '絵文字';
 
   @override
-  String get chatIcon_icons => 'Icons';
+  String get chatIcon_icons => 'アイコン';
 
   @override
-  String get chatIcon_photo => 'Photo';
+  String get chatIcon_photo => '写真';
 
   @override
-  String get chatIcon_moreEmoji => 'More emoji';
+  String get chatIcon_moreEmoji => 'その他の絵文字';
 
   @override
-  String get chatIcon_pickEmoji => 'Pick an emoji';
+  String get chatIcon_pickEmoji => '絵文字を選ぶ';
 
   @override
-  String get chatIcon_choosePhoto => 'Choose photo';
+  String get chatIcon_choosePhoto => '写真を選ぶ';
 
   @override
-  String get chatIcon_takePhoto => 'Take photo';
+  String get chatIcon_takePhoto => '写真を撮る';
 
   @override
-  String get chatIcon_remove => 'Remove icon';
+  String get chatIcon_remove => 'アイコンを削除';
 
   @override
-  String get chatIcon_cropTitle => 'Move and scale';
+  String get chatIcon_cropTitle => '移動とズーム';
 
   @override
-  String get chatIcon_usePhoto => 'Use photo';
+  String get chatIcon_usePhoto => 'この写真を使う';
 
   @override
   String get chatIconName_trax => 'MeshTrax';
 
   @override
-  String get chatIconName_tower => 'Tower';
+  String get chatIconName_tower => '電波塔';
 
   @override
-  String get chatIconName_radio => 'Radio';
+  String get chatIconName_radio => '無線機';
 
   @override
-  String get chatIconName_test => 'Test';
+  String get chatIconName_test => 'テスト';
 
   @override
-  String get chatIconName_signal => 'Signal';
+  String get chatIconName_signal => '電波';
 
   @override
-  String get chatIconName_bot => 'Bot';
+  String get chatIconName_bot => 'ボット';
 
   @override
   String get chatIconName_sos => 'SOS';
 
   @override
-  String get chatIconName_alert => 'Alert';
+  String get chatIconName_alert => '警報';
 
   @override
-  String get chatIconName_medical => 'Medical';
+  String get chatIconName_medical => '医療';
 
   @override
-  String get chatIconName_fire => 'Fire';
+  String get chatIconName_fire => '火災';
 
   @override
-  String get chatIconName_quake => 'Earthquake';
+  String get chatIconName_quake => '地震';
 
   @override
-  String get chatIconName_power => 'Power';
+  String get chatIconName_power => '電力';
 
   @override
-  String get chatIconName_weather => 'Weather';
+  String get chatIconName_weather => '天気';
 
   @override
-  String get chatIconName_sun => 'Sun';
+  String get chatIconName_sun => '太陽';
 
   @override
-  String get chatIconName_snow => 'Snow';
+  String get chatIconName_snow => '雪';
 
   @override
-  String get chatIconName_mountain => 'Mountain';
+  String get chatIconName_mountain => '山';
 
   @override
-  String get chatIconName_forest => 'Forest';
+  String get chatIconName_forest => '森';
 
   @override
-  String get chatIconName_water => 'Water';
+  String get chatIconName_water => '水';
 
   @override
-  String get chatIconName_map => 'Map';
+  String get chatIconName_map => '地図';
 
   @override
-  String get chatIconName_flag => 'Flag';
+  String get chatIconName_flag => '旗';
 
   @override
-  String get chatIconName_camp => 'Camp';
+  String get chatIconName_camp => 'キャンプ';
 
   @override
-  String get chatIconName_waves => 'Waves';
+  String get chatIconName_waves => '波';
 
   @override
-  String get chatIconName_sailing => 'Sailing';
+  String get chatIconName_sailing => 'ヨット';
 
   @override
-  String get chatIconName_anchor => 'Anchor';
+  String get chatIconName_anchor => '錨';
 
   @override
-  String get chatIconName_hike => 'Hiking';
+  String get chatIconName_hike => 'ハイキング';
 
   @override
-  String get chatIconName_vehicle => 'Vehicle';
+  String get chatIconName_vehicle => '車';
 
   @override
-  String get chatIconName_motorcycle => 'Motorcycle';
+  String get chatIconName_motorcycle => 'バイク';
 
   @override
-  String get chatIconName_bicycle => 'Bicycle';
+  String get chatIconName_bicycle => '自転車';
 
   @override
-  String get chatIconName_boat => 'Boat';
+  String get chatIconName_boat => 'ボート';
 
   @override
-  String get chatIconName_aircraft => 'Aircraft';
+  String get chatIconName_aircraft => '飛行機';
 
   @override
-  String get chatIconName_city => 'City';
+  String get chatIconName_city => '都市';
 
   @override
-  String get chatIconName_home => 'Home';
+  String get chatIconName_home => '家';
 
   @override
-  String get chatIconName_group => 'Group';
+  String get chatIconName_group => 'グループ';
 
   @override
-  String get chatIconName_family => 'Family';
+  String get chatIconName_family => '家族';
 
   @override
-  String get chatIconName_heart => 'Heart';
+  String get chatIconName_heart => 'ハート';
 
   @override
-  String get chatIconName_star => 'Star';
+  String get chatIconName_star => '星';
 
   @override
-  String get chatIconName_chat => 'Chat';
+  String get chatIconName_chat => 'チャット';
 
   @override
-  String get chatIconName_news => 'News';
+  String get chatIconName_news => 'ニュース';
 
   @override
-  String get chatIconName_event => 'Event';
+  String get chatIconName_event => 'イベント';
 
   @override
-  String get chatIconName_fun => 'Fun';
+  String get chatIconName_fun => '遊び';
 
   @override
-  String get chatIconName_book => 'Book';
+  String get chatIconName_book => '本';
 
   @override
-  String get chatIconName_code => 'Code';
+  String get chatIconName_code => 'コード';
 
   @override
   String get contact_teleBlockedTitle => '無線機の設定でブロックされています';

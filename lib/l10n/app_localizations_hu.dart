@@ -205,7 +205,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String photo_waitingForHearer(int sent, int total) {
-    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+    return '$sent. csomag ($total közül): várakozás egy repeaterre, amely hallja ezt a rádiót';
   }
 
   @override
@@ -247,12 +247,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String photo_receivingFacts(String id, int got, int total) {
-    return '$id · $got of $total packets';
+    return '$id · $got/$total csomag';
   }
 
   @override
   String photo_receivingLost(int lost) {
-    return '$lost lost';
+    return '$lost elveszett';
   }
 
   @override
@@ -287,10 +287,10 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get photo_stopSending => 'Stop sending';
+  String get photo_stopSending => 'Küldés leállítása';
 
   @override
-  String get photo_sendStopped => 'Stopped';
+  String get photo_sendStopped => 'Leállítva';
 
   @override
   String photo_notSent(String error) {
@@ -304,7 +304,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get photo_errorNoAnswer => 'a rádió nem válaszolt';
 
   @override
-  String get photo_errorUnheard => 'no repeater heard this radio';
+  String get photo_errorUnheard =>
+      'egyetlen repeater sem hallotta ezt a rádiót';
 
   @override
   String photo_errorRefused(int code) {
@@ -409,26 +410,26 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ki: koppintson egy teljes képernyős fotóra a 4×-es nagyításhoz. Be: megnyitáskor nagyítódik.';
 
   @override
-  String get photo_liftWaits => 'Emergency: no wait between photos';
+  String get photo_liftWaits => 'Vészhelyzet: nincs várakozás a fotók között';
 
   @override
   String get photo_liftWaitsHint =>
-      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+      'Egy órán át a fotói az utolsó után várakozás nélkül mennek át repeatereken. Utána ismét várni kell.';
 
   @override
   String photo_liftWaitsLeft(int minutes) {
-    return 'On: $minutes more min, then the wait is back';
+    return 'Bekapcsolva: még $minutes perc, utána ismét várni kell';
   }
 
   @override
-  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+  String get photo_liftWaitsTitle => 'Feloldja a fotók közötti várakozást?';
 
   @override
   String get photo_liftWaitsBody =>
-      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+      'MeshCore-frekvenciákon a fotók mindenkivel osztoznak az éteren, és a köztük lévő várakozás helyet hagy az üzeneteknek. Csak vészhelyzetben oldja fel: a következő órában a fotói várakozás nélkül mennek át repeatereken. Utána ismét várni kell.';
 
   @override
-  String get photo_liftWaitsOn => 'Turn on';
+  String get photo_liftWaitsOn => 'Bekapcsolás';
 
   @override
   String get photo_rebuilding => 'Rekonstruálás… kb. 20 s';
@@ -1502,32 +1503,33 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_nodeNameUpdated => 'Neve frissítve';
 
   @override
-  String get blePin_title => 'Bluetooth PIN';
+  String get blePin_title => 'Bluetooth PIN-kód';
 
   @override
-  String get blePin_default => 'Radio\'s default';
+  String get blePin_default => 'A rádió alapértelmezése';
 
   @override
   String get blePin_defaultSubtitle =>
-      'Random on its screen, or 123456 if it has none';
+      'Véletlenszerű a kijelzőjén, vagy 123456, ha nincs kijelzője';
 
   @override
-  String get blePin_fixed => 'Fixed PIN';
+  String get blePin_fixed => 'Rögzített PIN-kód';
 
   @override
-  String get blePin_hint => '6 digits';
+  String get blePin_hint => '6 számjegy';
 
   @override
-  String get blePin_noLeadingZero => 'Can\'t start with 0';
+  String get blePin_noLeadingZero => 'Nem kezdődhet 0-val';
 
   @override
-  String get blePin_rebootNote => 'The radio uses it after a reboot.';
+  String get blePin_rebootNote => 'A rádió újraindítás után használja.';
 
   @override
-  String get blePin_saved => 'PIN saved. The radio uses it after a reboot.';
+  String get blePin_saved =>
+      'PIN-kód mentve. A rádió újraindítás után használja.';
 
   @override
-  String get blePin_failed => 'Couldn\'t save the PIN';
+  String get blePin_failed => 'Nem sikerült menteni a PIN-kódot';
 
   @override
   String get settings_radioSettings => 'Rádióbeállítások';
@@ -1887,40 +1889,41 @@ class AppLocalizationsHu extends AppLocalizations {
       'Minden csatornán küldő saját névszínt kap. Kikapcsolva mindenki a téma színét kapja.';
 
   @override
-  String get appSettings_mutedCount => 'Unread count on muted chats';
+  String get appSettings_mutedCount =>
+      'Olvasatlanok száma némított csevegéseknél';
 
   @override
-  String get colorName_red => 'Red';
+  String get colorName_red => 'Piros';
 
   @override
-  String get colorName_grey => 'Grey';
+  String get colorName_grey => 'Szürke';
 
   @override
-  String get colorName_blue => 'Blue';
+  String get colorName_blue => 'Kék';
 
   @override
-  String get colorName_teal => 'Teal';
+  String get colorName_teal => 'Kékeszöld';
 
   @override
-  String get colorName_green => 'Green';
+  String get colorName_green => 'Zöld';
 
   @override
-  String get colorName_amber => 'Amber';
+  String get colorName_amber => 'Borostyánsárga';
 
   @override
-  String get colorName_orange => 'Orange';
+  String get colorName_orange => 'Narancssárga';
 
   @override
-  String get colorName_pink => 'Pink';
+  String get colorName_pink => 'Rózsaszín';
 
   @override
-  String get colorName_purple => 'Purple';
+  String get colorName_purple => 'Lila';
 
   @override
-  String get colorName_indigo => 'Indigo';
+  String get colorName_indigo => 'Indigó';
 
   @override
-  String get colorName_brown => 'Brown';
+  String get colorName_brown => 'Barna';
 
   @override
   String get appSettings_showTextFormatting => 'Szövegformázás megjelenítése';
@@ -7748,34 +7751,34 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark the $count chats shown as read?',
-      one: 'Mark the 1 chat shown as read?',
+      other: 'A látható $count csevegés megjelölése olvasottként?',
+      one: 'A látható 1 csevegés megjelölése olvasottként?',
     );
     return '$_temp0';
   }
 
   @override
-  String get chats_filterAll => 'All';
+  String get chats_filterAll => 'Mind';
 
   @override
-  String get chats_filterUnread => 'Unread';
+  String get chats_filterUnread => 'Olvasatlan';
 
   @override
-  String get chats_filterChannels => 'Channels';
+  String get chats_filterChannels => 'Csatornák';
 
   @override
-  String get chats_filterPeople => 'People';
+  String get chats_filterPeople => 'Személyek';
 
   @override
-  String get chats_filterRooms => 'Rooms';
+  String get chats_filterRooms => 'Szobák';
 
   @override
   String chats_filterEmpty(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No channels',
-      'people': 'No chats with people',
-      'rooms': 'No rooms',
-      'other': 'No chats',
+      'channels': 'Nincs csatorna',
+      'people': 'Nincs csevegés személyekkel',
+      'rooms': 'Nincs szoba',
+      'other': 'Nincs csevegés',
     });
     return '$_temp0';
   }
@@ -7783,16 +7786,16 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String chats_filterEmptyUnread(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No unread channels',
-      'people': 'No unread chats with people',
-      'rooms': 'No unread rooms',
-      'other': 'No unread chats',
+      'channels': 'Nincs olvasatlan csatorna',
+      'people': 'Nincs olvasatlan csevegés személyekkel',
+      'rooms': 'Nincs olvasatlan szoba',
+      'other': 'Nincs olvasatlan csevegés',
     });
     return '$_temp0';
   }
 
   @override
-  String get chats_filterShowAll => 'Show all';
+  String get chats_filterShowAll => 'Összes megjelenítése';
 
   @override
   String get chats_draft => 'Piszkozat';
@@ -7804,75 +7807,75 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chats_muted => 'Némítva';
 
   @override
-  String get chats_pin => 'Pin';
+  String get chats_pin => 'Kitűzés';
 
   @override
-  String get chats_unpin => 'Unpin';
+  String get chats_unpin => 'Kitűzés megszüntetése';
 
   @override
-  String get chats_pinned => 'Pinned';
+  String get chats_pinned => 'Kitűzve';
 
   @override
   String chats_pinLimit(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You can pin up to $count chats',
-      one: 'You can pin 1 chat',
+      other: 'Legfeljebb $count csevegést tűzhet ki',
+      one: '1 csevegést tűzhet ki',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatIcon_change => 'Change icon';
+  String get chatIcon_change => 'Ikon módosítása';
 
   @override
-  String get chatIcon_onlyHere => 'Only on this phone';
+  String get chatIcon_onlyHere => 'Csak ezen a telefonon';
 
   @override
   String get chatIcon_emoji => 'Emoji';
 
   @override
-  String get chatIcon_icons => 'Icons';
+  String get chatIcon_icons => 'Ikonok';
 
   @override
-  String get chatIcon_photo => 'Photo';
+  String get chatIcon_photo => 'Fotó';
 
   @override
-  String get chatIcon_moreEmoji => 'More emoji';
+  String get chatIcon_moreEmoji => 'Több emoji';
 
   @override
-  String get chatIcon_pickEmoji => 'Pick an emoji';
+  String get chatIcon_pickEmoji => 'Emoji kiválasztása';
 
   @override
-  String get chatIcon_choosePhoto => 'Choose photo';
+  String get chatIcon_choosePhoto => 'Fotó kiválasztása';
 
   @override
-  String get chatIcon_takePhoto => 'Take photo';
+  String get chatIcon_takePhoto => 'Fotó készítése';
 
   @override
-  String get chatIcon_remove => 'Remove icon';
+  String get chatIcon_remove => 'Ikon eltávolítása';
 
   @override
-  String get chatIcon_cropTitle => 'Move and scale';
+  String get chatIcon_cropTitle => 'Mozgatás és méretezés';
 
   @override
-  String get chatIcon_usePhoto => 'Use photo';
+  String get chatIcon_usePhoto => 'Fotó használata';
 
   @override
   String get chatIconName_trax => 'MeshTrax';
 
   @override
-  String get chatIconName_tower => 'Tower';
+  String get chatIconName_tower => 'Torony';
 
   @override
-  String get chatIconName_radio => 'Radio';
+  String get chatIconName_radio => 'Rádió';
 
   @override
-  String get chatIconName_test => 'Test';
+  String get chatIconName_test => 'Teszt';
 
   @override
-  String get chatIconName_signal => 'Signal';
+  String get chatIconName_signal => 'Jel';
 
   @override
   String get chatIconName_bot => 'Bot';
@@ -7881,109 +7884,109 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chatIconName_sos => 'SOS';
 
   @override
-  String get chatIconName_alert => 'Alert';
+  String get chatIconName_alert => 'Figyelmeztetés';
 
   @override
-  String get chatIconName_medical => 'Medical';
+  String get chatIconName_medical => 'Egészségügy';
 
   @override
-  String get chatIconName_fire => 'Fire';
+  String get chatIconName_fire => 'Tűz';
 
   @override
-  String get chatIconName_quake => 'Earthquake';
+  String get chatIconName_quake => 'Földrengés';
 
   @override
-  String get chatIconName_power => 'Power';
+  String get chatIconName_power => 'Áram';
 
   @override
-  String get chatIconName_weather => 'Weather';
+  String get chatIconName_weather => 'Időjárás';
 
   @override
-  String get chatIconName_sun => 'Sun';
+  String get chatIconName_sun => 'Nap';
 
   @override
-  String get chatIconName_snow => 'Snow';
+  String get chatIconName_snow => 'Hó';
 
   @override
-  String get chatIconName_mountain => 'Mountain';
+  String get chatIconName_mountain => 'Hegyek';
 
   @override
-  String get chatIconName_forest => 'Forest';
+  String get chatIconName_forest => 'Erdő';
 
   @override
-  String get chatIconName_water => 'Water';
+  String get chatIconName_water => 'Víz';
 
   @override
-  String get chatIconName_map => 'Map';
+  String get chatIconName_map => 'Térkép';
 
   @override
-  String get chatIconName_flag => 'Flag';
+  String get chatIconName_flag => 'Zászló';
 
   @override
-  String get chatIconName_camp => 'Camp';
+  String get chatIconName_camp => 'Tábor';
 
   @override
-  String get chatIconName_waves => 'Waves';
+  String get chatIconName_waves => 'Hullámok';
 
   @override
-  String get chatIconName_sailing => 'Sailing';
+  String get chatIconName_sailing => 'Vitorlázás';
 
   @override
-  String get chatIconName_anchor => 'Anchor';
+  String get chatIconName_anchor => 'Horgony';
 
   @override
-  String get chatIconName_hike => 'Hiking';
+  String get chatIconName_hike => 'Túrázás';
 
   @override
-  String get chatIconName_vehicle => 'Vehicle';
+  String get chatIconName_vehicle => 'Jármű';
 
   @override
-  String get chatIconName_motorcycle => 'Motorcycle';
+  String get chatIconName_motorcycle => 'Motorkerékpár';
 
   @override
-  String get chatIconName_bicycle => 'Bicycle';
+  String get chatIconName_bicycle => 'Kerékpár';
 
   @override
-  String get chatIconName_boat => 'Boat';
+  String get chatIconName_boat => 'Hajó';
 
   @override
-  String get chatIconName_aircraft => 'Aircraft';
+  String get chatIconName_aircraft => 'Repülő';
 
   @override
-  String get chatIconName_city => 'City';
+  String get chatIconName_city => 'Város';
 
   @override
-  String get chatIconName_home => 'Home';
+  String get chatIconName_home => 'Otthon';
 
   @override
-  String get chatIconName_group => 'Group';
+  String get chatIconName_group => 'Csoport';
 
   @override
-  String get chatIconName_family => 'Family';
+  String get chatIconName_family => 'Család';
 
   @override
-  String get chatIconName_heart => 'Heart';
+  String get chatIconName_heart => 'Szív';
 
   @override
-  String get chatIconName_star => 'Star';
+  String get chatIconName_star => 'Csillag';
 
   @override
-  String get chatIconName_chat => 'Chat';
+  String get chatIconName_chat => 'Csevegés';
 
   @override
-  String get chatIconName_news => 'News';
+  String get chatIconName_news => 'Hírek';
 
   @override
-  String get chatIconName_event => 'Event';
+  String get chatIconName_event => 'Esemény';
 
   @override
-  String get chatIconName_fun => 'Fun';
+  String get chatIconName_fun => 'Szórakozás';
 
   @override
-  String get chatIconName_book => 'Book';
+  String get chatIconName_book => 'Könyv';
 
   @override
-  String get chatIconName_code => 'Code';
+  String get chatIconName_code => 'Kód';
 
   @override
   String get contact_teleBlockedTitle => 'A rádiója letiltja';

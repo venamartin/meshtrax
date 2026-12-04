@@ -192,7 +192,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String photo_waitingForHearer(int sent, int total) {
-    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+    return '数据包 $sent/$total：正在等待能收到此电台信号的转发节点';
   }
 
   @override
@@ -232,12 +232,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String photo_receivingFacts(String id, int got, int total) {
-    return '$id · $got of $total packets';
+    return '$id · $got/$total 个数据包';
   }
 
   @override
   String photo_receivingLost(int lost) {
-    return '$lost lost';
+    return '丢失 $lost 个';
   }
 
   @override
@@ -272,10 +272,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get photo_stopSending => 'Stop sending';
+  String get photo_stopSending => '停止发送';
 
   @override
-  String get photo_sendStopped => 'Stopped';
+  String get photo_sendStopped => '已停止';
 
   @override
   String photo_notSent(String error) {
@@ -289,7 +289,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get photo_errorNoAnswer => '电台没有响应';
 
   @override
-  String get photo_errorUnheard => 'no repeater heard this radio';
+  String get photo_errorUnheard => '没有转发节点收到此电台的信号';
 
   @override
   String photo_errorRefused(int code) {
@@ -387,26 +387,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get photo_enlargeAutomaticallyHint => '关闭：全屏时点按照片即可放大 4 倍。开启：打开时自动放大。';
 
   @override
-  String get photo_liftWaits => 'Emergency: no wait between photos';
+  String get photo_liftWaits => '紧急：照片间无需等待';
 
   @override
-  String get photo_liftWaitsHint =>
-      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+  String get photo_liftWaitsHint => '在一小时内，您经转发节点发送的照片无需在上一张之后等待。之后恢复等待。';
 
   @override
   String photo_liftWaitsLeft(int minutes) {
-    return 'On: $minutes more min, then the wait is back';
+    return '开启：还剩 $minutes 分钟，之后恢复等待';
   }
 
   @override
-  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+  String get photo_liftWaitsTitle => '解除照片等待？';
 
   @override
   String get photo_liftWaitsBody =>
-      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+      '在 MeshCore 频率上，照片与所有人共用频率，照片之间的等待能为消息留出空闲。请仅在紧急情况下解除：在接下来的一小时内，您经转发节点发送的照片无需等待。之后恢复等待。';
 
   @override
-  String get photo_liftWaitsOn => 'Turn on';
+  String get photo_liftWaitsOn => '开启';
 
   @override
   String get photo_rebuilding => '正在重建… 约 20 秒';
@@ -1426,32 +1425,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_nodeNameUpdated => '节点名称已更新';
 
   @override
-  String get blePin_title => 'Bluetooth PIN';
+  String get blePin_title => '蓝牙 PIN';
 
   @override
-  String get blePin_default => 'Radio\'s default';
+  String get blePin_default => '电台默认';
 
   @override
-  String get blePin_defaultSubtitle =>
-      'Random on its screen, or 123456 if it has none';
+  String get blePin_defaultSubtitle => '屏幕上显示的随机 PIN；没有屏幕则为 123456';
 
   @override
-  String get blePin_fixed => 'Fixed PIN';
+  String get blePin_fixed => '固定 PIN';
 
   @override
-  String get blePin_hint => '6 digits';
+  String get blePin_hint => '6 位数字';
 
   @override
-  String get blePin_noLeadingZero => 'Can\'t start with 0';
+  String get blePin_noLeadingZero => '不能以 0 开头';
 
   @override
-  String get blePin_rebootNote => 'The radio uses it after a reboot.';
+  String get blePin_rebootNote => '电台重启后使用此 PIN。';
 
   @override
-  String get blePin_saved => 'PIN saved. The radio uses it after a reboot.';
+  String get blePin_saved => 'PIN 已保存。电台重启后使用此 PIN。';
 
   @override
-  String get blePin_failed => 'Couldn\'t save the PIN';
+  String get blePin_failed => '无法保存 PIN';
 
   @override
   String get settings_radioSettings => '无线电设置';
@@ -1786,40 +1784,40 @@ class AppLocalizationsZh extends AppLocalizations {
       '为每位频道发送者分配各自的名称颜色。关闭后所有人都使用主题颜色。';
 
   @override
-  String get appSettings_mutedCount => 'Unread count on muted chats';
+  String get appSettings_mutedCount => '已静音聊天的未读数';
 
   @override
-  String get colorName_red => 'Red';
+  String get colorName_red => '红色';
 
   @override
-  String get colorName_grey => 'Grey';
+  String get colorName_grey => '灰色';
 
   @override
-  String get colorName_blue => 'Blue';
+  String get colorName_blue => '蓝色';
 
   @override
-  String get colorName_teal => 'Teal';
+  String get colorName_teal => '蓝绿色';
 
   @override
-  String get colorName_green => 'Green';
+  String get colorName_green => '绿色';
 
   @override
-  String get colorName_amber => 'Amber';
+  String get colorName_amber => '琥珀色';
 
   @override
-  String get colorName_orange => 'Orange';
+  String get colorName_orange => '橙色';
 
   @override
-  String get colorName_pink => 'Pink';
+  String get colorName_pink => '粉色';
 
   @override
-  String get colorName_purple => 'Purple';
+  String get colorName_purple => '紫色';
 
   @override
-  String get colorName_indigo => 'Indigo';
+  String get colorName_indigo => '靛蓝色';
 
   @override
-  String get colorName_brown => 'Brown';
+  String get colorName_brown => '棕色';
 
   @override
   String get appSettings_showTextFormatting => '显示文本格式';
@@ -7250,34 +7248,34 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark the $count chats shown as read?',
-      one: 'Mark the 1 chat shown as read?',
+      other: '将当前显示的 $count 个聊天标为已读？',
+      one: '将当前显示的 1 个聊天标为已读？',
     );
     return '$_temp0';
   }
 
   @override
-  String get chats_filterAll => 'All';
+  String get chats_filterAll => '全部';
 
   @override
-  String get chats_filterUnread => 'Unread';
+  String get chats_filterUnread => '未读';
 
   @override
-  String get chats_filterChannels => 'Channels';
+  String get chats_filterChannels => '频道';
 
   @override
-  String get chats_filterPeople => 'People';
+  String get chats_filterPeople => '个人';
 
   @override
-  String get chats_filterRooms => 'Rooms';
+  String get chats_filterRooms => '房间';
 
   @override
   String chats_filterEmpty(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No channels',
-      'people': 'No chats with people',
-      'rooms': 'No rooms',
-      'other': 'No chats',
+      'channels': '没有频道',
+      'people': '没有个人聊天',
+      'rooms': '没有房间',
+      'other': '没有聊天',
     });
     return '$_temp0';
   }
@@ -7285,16 +7283,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String chats_filterEmptyUnread(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No unread channels',
-      'people': 'No unread chats with people',
-      'rooms': 'No unread rooms',
-      'other': 'No unread chats',
+      'channels': '没有未读频道',
+      'people': '没有未读的个人聊天',
+      'rooms': '没有未读房间',
+      'other': '没有未读聊天',
     });
     return '$_temp0';
   }
 
   @override
-  String get chats_filterShowAll => 'Show all';
+  String get chats_filterShowAll => '显示全部';
 
   @override
   String get chats_draft => '草稿';
@@ -7306,186 +7304,186 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chats_muted => '已静音';
 
   @override
-  String get chats_pin => 'Pin';
+  String get chats_pin => '置顶';
 
   @override
-  String get chats_unpin => 'Unpin';
+  String get chats_unpin => '取消置顶';
 
   @override
-  String get chats_pinned => 'Pinned';
+  String get chats_pinned => '已置顶';
 
   @override
   String chats_pinLimit(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You can pin up to $count chats',
-      one: 'You can pin 1 chat',
+      other: '最多可置顶 $count 个聊天',
+      one: '只能置顶 1 个聊天',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatIcon_change => 'Change icon';
+  String get chatIcon_change => '更改图标';
 
   @override
-  String get chatIcon_onlyHere => 'Only on this phone';
+  String get chatIcon_onlyHere => '仅在这部手机上';
 
   @override
-  String get chatIcon_emoji => 'Emoji';
+  String get chatIcon_emoji => '表情';
 
   @override
-  String get chatIcon_icons => 'Icons';
+  String get chatIcon_icons => '图标';
 
   @override
-  String get chatIcon_photo => 'Photo';
+  String get chatIcon_photo => '照片';
 
   @override
-  String get chatIcon_moreEmoji => 'More emoji';
+  String get chatIcon_moreEmoji => '更多表情';
 
   @override
-  String get chatIcon_pickEmoji => 'Pick an emoji';
+  String get chatIcon_pickEmoji => '选择表情';
 
   @override
-  String get chatIcon_choosePhoto => 'Choose photo';
+  String get chatIcon_choosePhoto => '选择照片';
 
   @override
-  String get chatIcon_takePhoto => 'Take photo';
+  String get chatIcon_takePhoto => '拍照';
 
   @override
-  String get chatIcon_remove => 'Remove icon';
+  String get chatIcon_remove => '移除图标';
 
   @override
-  String get chatIcon_cropTitle => 'Move and scale';
+  String get chatIcon_cropTitle => '移动和缩放';
 
   @override
-  String get chatIcon_usePhoto => 'Use photo';
+  String get chatIcon_usePhoto => '使用照片';
 
   @override
   String get chatIconName_trax => 'MeshTrax';
 
   @override
-  String get chatIconName_tower => 'Tower';
+  String get chatIconName_tower => '信号塔';
 
   @override
-  String get chatIconName_radio => 'Radio';
+  String get chatIconName_radio => '电台';
 
   @override
-  String get chatIconName_test => 'Test';
+  String get chatIconName_test => '测试';
 
   @override
-  String get chatIconName_signal => 'Signal';
+  String get chatIconName_signal => '信号';
 
   @override
-  String get chatIconName_bot => 'Bot';
+  String get chatIconName_bot => '机器人';
 
   @override
   String get chatIconName_sos => 'SOS';
 
   @override
-  String get chatIconName_alert => 'Alert';
+  String get chatIconName_alert => '警报';
 
   @override
-  String get chatIconName_medical => 'Medical';
+  String get chatIconName_medical => '医疗';
 
   @override
-  String get chatIconName_fire => 'Fire';
+  String get chatIconName_fire => '火灾';
 
   @override
-  String get chatIconName_quake => 'Earthquake';
+  String get chatIconName_quake => '地震';
 
   @override
-  String get chatIconName_power => 'Power';
+  String get chatIconName_power => '电力';
 
   @override
-  String get chatIconName_weather => 'Weather';
+  String get chatIconName_weather => '天气';
 
   @override
-  String get chatIconName_sun => 'Sun';
+  String get chatIconName_sun => '太阳';
 
   @override
-  String get chatIconName_snow => 'Snow';
+  String get chatIconName_snow => '雪';
 
   @override
-  String get chatIconName_mountain => 'Mountain';
+  String get chatIconName_mountain => '山';
 
   @override
-  String get chatIconName_forest => 'Forest';
+  String get chatIconName_forest => '森林';
 
   @override
-  String get chatIconName_water => 'Water';
+  String get chatIconName_water => '水';
 
   @override
-  String get chatIconName_map => 'Map';
+  String get chatIconName_map => '地图';
 
   @override
-  String get chatIconName_flag => 'Flag';
+  String get chatIconName_flag => '旗帜';
 
   @override
-  String get chatIconName_camp => 'Camp';
+  String get chatIconName_camp => '露营';
 
   @override
-  String get chatIconName_waves => 'Waves';
+  String get chatIconName_waves => '波浪';
 
   @override
-  String get chatIconName_sailing => 'Sailing';
+  String get chatIconName_sailing => '帆船';
 
   @override
-  String get chatIconName_anchor => 'Anchor';
+  String get chatIconName_anchor => '锚';
 
   @override
-  String get chatIconName_hike => 'Hiking';
+  String get chatIconName_hike => '徒步';
 
   @override
-  String get chatIconName_vehicle => 'Vehicle';
+  String get chatIconName_vehicle => '车辆';
 
   @override
-  String get chatIconName_motorcycle => 'Motorcycle';
+  String get chatIconName_motorcycle => '摩托车';
 
   @override
-  String get chatIconName_bicycle => 'Bicycle';
+  String get chatIconName_bicycle => '自行车';
 
   @override
-  String get chatIconName_boat => 'Boat';
+  String get chatIconName_boat => '船';
 
   @override
-  String get chatIconName_aircraft => 'Aircraft';
+  String get chatIconName_aircraft => '飞机';
 
   @override
-  String get chatIconName_city => 'City';
+  String get chatIconName_city => '城市';
 
   @override
-  String get chatIconName_home => 'Home';
+  String get chatIconName_home => '家';
 
   @override
-  String get chatIconName_group => 'Group';
+  String get chatIconName_group => '群组';
 
   @override
-  String get chatIconName_family => 'Family';
+  String get chatIconName_family => '家庭';
 
   @override
-  String get chatIconName_heart => 'Heart';
+  String get chatIconName_heart => '爱心';
 
   @override
-  String get chatIconName_star => 'Star';
+  String get chatIconName_star => '星星';
 
   @override
-  String get chatIconName_chat => 'Chat';
+  String get chatIconName_chat => '聊天';
 
   @override
-  String get chatIconName_news => 'News';
+  String get chatIconName_news => '新闻';
 
   @override
-  String get chatIconName_event => 'Event';
+  String get chatIconName_event => '活动';
 
   @override
-  String get chatIconName_fun => 'Fun';
+  String get chatIconName_fun => '娱乐';
 
   @override
-  String get chatIconName_book => 'Book';
+  String get chatIconName_book => '书';
 
   @override
-  String get chatIconName_code => 'Code';
+  String get chatIconName_code => '代码';
 
   @override
   String get contact_teleBlockedTitle => '已被您的电台阻止';
