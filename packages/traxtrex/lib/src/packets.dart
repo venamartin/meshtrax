@@ -487,3 +487,37 @@ class TrexAssembly {
     );
   }
 }
+
+/// A request for the parts of share [shareId] (of [count] data parts) the
+/// asker is missing, for a channel request: the share id, the count and a
+/// 16-bit mask of [missing], little-endian. 5 bytes, so the request stays
+/// one cipher block.
+Uint8List trexPartsRequest(int shareId, int count, Iterable<int> missing) {
+  var mask = 0;
+  for (final i in missing) {
+    if (i < 16) mask |= 1 << i;
+  }
+  return Uint8List.fromList([
+    shareId & 0xFF,
+    shareId >> 8 & 0xFF,
+    count,
+    mask & 0xFF,
+    mask >> 8 & 0xFF,
+  ]);
+}
+
+/// [trexPartsRequest] read back; null when [body] isn't one.
+({int shareId, int count, List<int> missing})? readTrexPartsRequest(
+  Uint8List body,
+) {
+  if (body.length < 5) return null;
+  final mask = body[3] | body[4] << 8;
+  return (
+    shareId: body[0] | body[1] << 8,
+    count: body[2],
+    missing: [
+      for (var i = 0; i < 16; i++)
+        if (mask & 1 << i != 0) i,
+    ],
+  );
+}

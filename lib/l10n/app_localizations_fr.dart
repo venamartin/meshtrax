@@ -10331,4 +10331,50 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trex_cantRead => 'This Trex can\'t be read';
+
+  @override
+  String get trex_waitTitle => 'Wait to share';
+
+  @override
+  String trex_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Wait $minutes minutes',
+      one: 'Wait a minute',
+    );
+    return '$_temp0: on MeshCore frequencies, photos and Trex sent through repeaters share the air.';
+  }
+
+  @override
+  String trex_incoming(String name, int have, int count) {
+    return 'Trex from $name: $have of $count';
+  }
+
+  @override
+  String trex_incomingStart(String name) {
+    return 'Trex from $name';
+  }
+
+  @override
+  String get trex_askRest => 'Ask for the rest';
+
+  @override
+  String get trex_asked => 'Asked';
+
+  @override
+  String trex_aheadOfYou(String distance) {
+    return '$distance ahead of you on the Trex';
+  }
+
+  @override
+  String trex_behindYou(String distance) {
+    return '$distance behind you on the Trex';
+  }
+
+  @override
+  String get trex_withYou => 'With you on the Trex';
+
+  @override
+  String get trex_tripTrex => 'For the trip: follow it together';
 }

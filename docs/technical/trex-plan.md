@@ -30,7 +30,11 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - kind 5 in traxproto, and the packets in `traxtrex` (`buildTrexPackets`, `TrexAssembly`): line and waypoint parts, the repair packet, the retry byte at offset 8 set per sending (`trexPacketAgain`), and `sameTrexPacket` to know its own copies. The test set's 95 Trex take 2 to 10 packets with the repair packet, 3.4 on average
   - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log (the connector's `rawChannelDataListeners`, beside the photo hook) are put together for 20 minutes and filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
   - 1.13.0 drops kind 5 quietly, and so does 1.12.0
-- **Not built yet for R5:** asking for missing parts (a channel request kind of its own), a strip while a Trex comes in, the repeats and Delivered tick on the sender's row, the waits after packets through repeaters on MeshCore frequencies (`photo_rules.dart`), Open on the map before saving, and the trip's Trex
+  - asking for missing parts: channel request kind 2 (`trexPartsRequest`: share id, part count, a 16-bit mask of what's missing), from Ask for the rest on a strip above the composer while a Trex comes in; the sender gathers requests for 2 s, sends just those parts again, each a new copy, at most 3 rounds and 1 minute apart per part
+  - the repeats and Delivered tick on the sender's row, as a photo's (`PhotoRepeats`, `recordOwnRepeats`)
+  - on MeshCore frequencies a Trex through repeaters counts against the same waits as a photo (`photo_rules.dart`): they share the air
+  - Open on the map before saving (`TrexPreviewScreen`)
+  - the trip's Trex: one that comes in on the TRAX trip channel offers Follow (saved and followed); on the map, a person's card says how far ahead or behind you they are along the followed Trex
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

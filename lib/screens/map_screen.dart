@@ -82,10 +82,11 @@ import '../widgets/trex_layer.dart';
 import '../widgets/trex_progress_bar.dart';
 import '../widgets/trex_sheet.dart';
 import '../models/trex.dart';
+import '../services/trex_follow_service.dart';
 import '../services/trex_store.dart';
 import 'trex_screen.dart';
 import 'package:traxtrex/traxtrex.dart'
-    show TrexEditWaypoint, TrexLine, importToleranceM;
+    show TrexEditWaypoint, TrexLine, TrexMatcher, importToleranceM;
 import '../widgets/water_boat_dialog.dart';
 import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
@@ -3010,7 +3011,32 @@ class _MapScreenState extends State<MapScreen> {
     DateTimeHelper.timeWithDay(context, p.heard),
     _formatLastSeen(p.heard),
     ?_fromYou(p.place),
+    if (p.place case final place?) ?_alongTrex(context, place),
   ];
+
+  /// How far along the followed Trex [place] is from the radio: "2.3 km
+  /// behind you on the Trex". Null when no Trex is followed, or either is
+  /// more than 100 m off it.
+  String? _alongTrex(BuildContext context, LatLng place) {
+    final active = _trexStore?.active;
+    final mine = context.read<TrexFollowService?>()?.progress;
+    if (active == null || mine == null || mine.offM > 100) return null;
+    final theirs = TrexMatcher(
+      active.line,
+      reversed: _trexStore!.activeReversed,
+    ).match((lat: place.latitude, lon: place.longitude));
+    if (theirs.offM > 100) return null;
+    final l10n = context.l10n;
+    final apart = theirs.alongM - mine.alongM;
+    if (apart.abs() < 50) return l10n.trex_withYou;
+    final distance = GeoFormat.distanceText(
+      apart.abs(),
+      context.read<AppSettingsService>().settings.unitSystem,
+    );
+    return apart > 0
+        ? l10n.trex_aheadOfYou(distance)
+        : l10n.trex_behindYou(distance);
+  }
 
   /// Which way and how fast a person goes or how long they have stopped,
   /// how high they are and their radio's battery.

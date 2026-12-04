@@ -1333,6 +1333,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               ),
             ),
             PhotoReceivingStrip(channel: widget.channel),
+            TrexReceivingStrip(channelIndex: widget.channel.index),
             if (_showMentions)
               Consumer<MeshCoreConnector>(
                 builder: (context, connector, _) => MentionsOverlay(
@@ -1799,6 +1800,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           messageId: message.messageId,
                           senderName: message.senderName,
                           isOutgoing: isOutgoing,
+                          tripChannel:
+                              context.read<TraxService?>()?.tripChannel?.index ==
+                              widget.channel.index,
                         ),
                         if (!enableTracing && isOutgoing)
                           Align(

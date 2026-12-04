@@ -4713,5 +4713,20 @@
   "trex_fromSender": "From {name}",
   "@trex_fromSender": {"placeholders": {"name": {"type": "String"}}},
   "trex_saved": "Saved",
-  "trex_cantRead": "This Trex can't be read"
+  "trex_cantRead": "This Trex can't be read",
+  "trex_waitTitle": "Wait to share",
+  "trex_waitText": "{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos and Trex sent through repeaters share the air.",
+  "@trex_waitText": {"placeholders": {"minutes": {"type": "int"}}},
+  "trex_incoming": "Trex from {name}: {have} of {count}",
+  "@trex_incoming": {"placeholders": {"name": {"type": "String"}, "have": {"type": "int"}, "count": {"type": "int"}}},
+  "trex_incomingStart": "Trex from {name}",
+  "@trex_incomingStart": {"placeholders": {"name": {"type": "String"}}},
+  "trex_askRest": "Ask for the rest",
+  "trex_asked": "Asked",
+  "trex_aheadOfYou": "{distance} ahead of you on the Trex",
+  "@trex_aheadOfYou": {"placeholders": {"distance": {"type": "String"}}},
+  "trex_behindYou": "{distance} behind you on the Trex",
+  "@trex_behindYou": {"placeholders": {"distance": {"type": "String"}}},
+  "trex_withYou": "With you on the Trex",
+  "trex_tripTrex": "For the trip: follow it together"
 }

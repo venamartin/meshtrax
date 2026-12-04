@@ -425,7 +425,21 @@ void main() {
       await mesh.shares.load('out');
     });
     TrexMesh.sending.value = {'out': TrexSendState(2, packets.length)};
-    addTearDown(() => TrexMesh.sending.value = {});
+    TrexMesh.receiving.value = const [
+      TrexIncoming(
+        channelIndex: 0,
+        sender: 0x5678,
+        shareId: 9,
+        senderName: 'Alex',
+        have: 2,
+        count: 4,
+        asked: false,
+      ),
+    ];
+    addTearDown(() {
+      TrexMesh.sending.value = {};
+      TrexMesh.receiving.value = const [];
+    });
 
     Widget bubble(Widget child, {required bool mine}) => Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -449,6 +463,7 @@ void main() {
           Brightness.light,
           home: Scaffold(
             appBar: AppBar(title: const Text('Trip'), centerTitle: true),
+            bottomNavigationBar: const TrexReceivingStrip(channelIndex: 0),
             body: ListView(
               children: [
                 bubble(
@@ -456,6 +471,7 @@ void main() {
                     messageId: 'in',
                     senderName: 'Sam',
                     isOutgoing: false,
+                    tripChannel: true,
                   ),
                   mine: false,
                 ),

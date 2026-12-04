@@ -7,9 +7,12 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/trex.dart';
+import '../screens/trex_preview_screen.dart';
 import '../screens/trex_screen.dart';
 import '../services/app_settings_service.dart';
-import '../services/photo_rules.dart' show isOpenChannel;
+import '../services/photo_rules.dart'
+    show isOpenChannel, photoLastSentViaRepeaters, photoSendBlocked;
+import '../services/photo_store.dart';
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
 
@@ -22,11 +25,15 @@ class TrexMessageCard extends StatefulWidget {
     required this.messageId,
     required this.senderName,
     required this.isOutgoing,
+    this.tripChannel = false,
   });
 
   final String messageId;
   final String senderName;
   final bool isOutgoing;
+
+  /// On the TRAX trip channel: a Trex for the trip, offered to follow.
+  final bool tripChannel;
 
   @override
   State<TrexMessageCard> createState() => _TrexMessageCardState();
@@ -117,11 +124,57 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
               },
             ),
             if (!widget.isOutgoing) ...[
+              if (widget.tripChannel)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    l10n.trex_tripTrex,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
               const SizedBox(height: 8),
-              FilledButton.tonalIcon(
-                onPressed: _saved ? null : () => _save(share),
-                icon: Icon(_saved ? Icons.check : Icons.save_alt, size: 18),
-                label: Text(_saved ? l10n.trex_saved : l10n.common_save),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (widget.tripChannel && !_saved)
+                    FilledButton.tonalIcon(
+                      onPressed: () => _save(share, follow: true),
+                      icon: const Icon(Icons.navigation, size: 18),
+                      label: Text(l10n.trex_follow),
+                    ),
+                  widget.tripChannel && !_saved
+                      ? OutlinedButton.icon(
+                          onPressed: () => _save(share),
+                          icon: const Icon(Icons.save_alt, size: 18),
+                          label: Text(l10n.common_save),
+                        )
+                      : FilledButton.tonalIcon(
+                          onPressed: _saved ? null : () => _save(share),
+                          icon: Icon(
+                            _saved ? Icons.check : Icons.save_alt,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _saved ? l10n.trex_saved : l10n.common_save,
+                          ),
+                        ),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TrexPreviewScreen(
+                          name: share.name,
+                          line: share.line,
+                          waypoints: share.waypoints,
+                          colour: colour,
+                          onSave: _saved ? null : () => _save(share),
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.map, size: 18),
+                    label: Text(l10n.trex_open),
+                  ),
+                ],
               ),
             ],
           ],
@@ -130,16 +183,18 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     );
   }
 
-  Future<void> _save(TrexShare share) async {
+  Future<void> _save(TrexShare share, {bool follow = false}) async {
     final l10n = context.l10n;
     final navigator = Navigator.of(context);
-    final saved = await context.read<TrexStore>().addLine(
+    final store = context.read<TrexStore>();
+    final saved = await store.addLine(
       share.name.isEmpty ? l10n.trex_title : share.name,
       share.line,
       share.waypoints,
       source: TrexSource.radio,
       sourceText: l10n.trex_fromSender(widget.senderName),
     );
+    if (follow && saved != null) await store.follow(saved.id);
     if (!mounted) return;
     setState(() => _saved = true);
     showDismissibleSnackBar(
@@ -198,6 +253,31 @@ Future<void> shareTrex(BuildContext context, Trex t) async {
     ),
   );
   if (channel == null || !context.mounted) return;
+  final blocked =
+      PhotoStore.instance.waitsLifted ||
+          connector.isNearbyOnlyChannel(channel.index)
+      ? null
+      : photoSendBlocked(
+          freqKhz: connector.currentFreqHz,
+          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
+          now: DateTime.now(),
+        );
+  if (blocked != null) {
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l10n.trex_waitTitle),
+        content: Text(l10n.trex_waitText(blocked.minutes)),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(l10n.common_ok),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -217,4 +297,74 @@ Future<void> shareTrex(BuildContext context, Trex t) async {
     ),
   );
   if (ok == true) await mesh.send(channel, t);
+}
+
+/// The Trex coming in on [channelIndex], each a slim bar above the
+/// composer: who from, how many parts are here, and Ask for the rest.
+class TrexReceivingStrip extends StatelessWidget {
+  const TrexReceivingStrip({super.key, required this.channelIndex});
+
+  final int channelIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final mesh = context.read<TrexMesh?>();
+    return ValueListenableBuilder(
+      valueListenable: TrexMesh.receiving,
+      builder: (context, incoming, _) {
+        final here = [
+          for (final i in incoming)
+            if (i.channelIndex == channelIndex) i,
+        ];
+        if (here.isEmpty || mesh == null) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final i in here)
+              Material(
+                color: theme.colorScheme.surfaceContainerHigh,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          value: i.count == null || i.count == 0
+                              ? null
+                              : i.have / i.count!,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          i.count == null
+                              ? l10n.trex_incomingStart(i.senderName)
+                              : l10n.trex_incoming(
+                                  i.senderName,
+                                  i.have,
+                                  i.count!,
+                                ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: i.asked || i.count == null
+                            ? null
+                            : () => mesh.askForRest(i),
+                        child: Text(
+                          i.asked ? l10n.trex_asked : l10n.trex_askRest,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }

@@ -17218,6 +17218,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This Trex can\'t be read'**
   String get trex_cantRead;
+
+  /// No description provided for @trex_waitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait to share'**
+  String get trex_waitTitle;
+
+  /// No description provided for @trex_waitText.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos and Trex sent through repeaters share the air.'**
+  String trex_waitText(int minutes);
+
+  /// No description provided for @trex_incoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex from {name}: {have} of {count}'**
+  String trex_incoming(String name, int have, int count);
+
+  /// No description provided for @trex_incomingStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex from {name}'**
+  String trex_incomingStart(String name);
+
+  /// No description provided for @trex_askRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for the rest'**
+  String get trex_askRest;
+
+  /// No description provided for @trex_asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked'**
+  String get trex_asked;
+
+  /// No description provided for @trex_aheadOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} ahead of you on the Trex'**
+  String trex_aheadOfYou(String distance);
+
+  /// No description provided for @trex_behindYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} behind you on the Trex'**
+  String trex_behindYou(String distance);
+
+  /// No description provided for @trex_withYou.
+  ///
+  /// In en, this message translates to:
+  /// **'With you on the Trex'**
+  String get trex_withYou;
+
+  /// No description provided for @trex_tripTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'For the trip: follow it together'**
+  String get trex_tripTrex;
 }
 
 class _AppLocalizationsDelegate

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
+import 'package:meshtrax/models/channel_request.dart';
+import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:traxproto/traxproto.dart' show meshTraxDataType;
@@ -24,12 +26,22 @@ typedef Filed = ({String text, bool outgoing, String hash, int channel});
 class _Radio extends MeshCoreConnector {
   final filed = <Filed>[];
   final sent = <List<Uint8List>>[];
+  final groups = <String>[];
+
+  /// The retry byte of every copy handed over.
+  final retries = <int>[];
+  bool? delivered;
+
+  /// Each packet sent is heard back through one repeater.
+  var repeated = false;
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
   final datagrams = StreamController<ChannelDatagram>.broadcast();
 
   @override
   Stream<ChannelDatagram> get channelDatagrams => datagrams.stream;
+  @override
+  List<Channel> get channels => [_channel];
   @override
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
   @override
@@ -81,13 +93,25 @@ class _Radio extends MeshCoreConnector {
     void Function(int index, Uint8List path, int pathHashSize)? onCopy,
   }) async {
     sent.add(packets);
-    this.again = again;
-    this.same = same;
+    groups.add(groupId);
+    this.again ??= again;
+    this.same ??= same;
     for (var i = 0; i < packets.length; i++) {
+      if (again?.call(packets[i], 0) case final copy?) retries.add(copy[8]);
       onPacket?.call(i, ChannelPacketStep.sending);
+      if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
       onPacket?.call(i, ChannelPacketStep.done);
     }
   }
+
+  @override
+  Future<void> recordOwnRepeats(
+    String messageId, {
+    required int copies,
+    required List<Uint8List> paths,
+    required int pathHashSize,
+    required bool delivered,
+  }) async => this.delivered = delivered;
 }
 
 void main() {
@@ -117,6 +141,7 @@ void main() {
   );
 
   setUp(() {
+    ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('trexmesh');
     radio = _Radio();
     mesh = TrexMesh(radio, shares: TrexShareStore(folder: () async => dir))
@@ -207,11 +232,64 @@ void main() {
     expect(radio.filed.single.hash, startsWith('trex:own:'));
     final packets = radio.sent.single;
     expect(packets, hasLength(TrexMesh.packetsFor(trex)));
-    expect(radio.again!(packets[0], 3)![8], 3);
-    expect(radio.same!(radio.again!(packets[0], 2)!, packets[0]), isTrue);
+    expect(radio.retries, everyElement(0), reason: 'first copies');
+    expect(radio.again!(packets[0], 0)![8], 1, reason: 'the next copy');
+    expect(radio.same!(radio.again!(packets[0], 0)!, packets[0]), isTrue);
     expect(TrexMesh.sending.value.containsKey(id), isFalse);
     final share = await mesh.shares.load(id!);
     expect(share!.name, 'Ridge road');
     expect(share.waypoints.single.symbol, 'Flag');
+  });
+
+  test('a Trex coming in shows its parts; the rest can be asked for', () async {
+    final p = theirs();
+    hear(p.parts[0]);
+    await pumpEventQueue();
+    final incoming = TrexMesh.receiving.value.single;
+    expect(incoming.sender, 0x1234);
+    expect(incoming.have, 1);
+    expect(incoming.count, p.parts.length);
+    await mesh.askForRest(incoming);
+    final request = ChannelRequest.decode(radio.sent.last.single)!;
+    expect(request.kind, ChannelRequestKind.trexParts);
+    expect(request.asked, 0x1234);
+    final asked = readTrexPartsRequest(request.body)!;
+    expect(asked.shareId, 77);
+    expect(asked.missing, [for (var i = 1; i < p.parts.length; i++) i]);
+    expect(TrexMesh.receiving.value.single.asked, isTrue);
+  });
+
+  test('asked for parts of mine, those parts go again', () async {
+    await mesh.send(_channel, trex);
+    await pumpEventQueue();
+    final mine = radio.sent.single;
+    final shareId = mine[0][4] | mine[0][5] << 8;
+    radio.datagrams.add(
+      ChannelDatagram(
+        channel: _channel,
+        dataType: meshTraxDataType,
+        payload: ChannelRequest(
+          kind: ChannelRequestKind.trexParts,
+          id: 1,
+          asker: 0x1234,
+          asked: 0xAABB,
+          body: trexPartsRequest(shareId, mine.length - 1, [1]),
+        ).encode(),
+        receivedAt: DateTime.now(),
+        fromBacklog: false,
+      ),
+    );
+    await Future<void>.delayed(
+      TrexMesh.askGather + const Duration(milliseconds: 300),
+    );
+    expect(radio.groups.last, endsWith('-asked1'));
+    expect(radio.sent.last, [mine[1]]);
+  });
+
+  test('every part carried by a repeater: Delivered', () async {
+    radio.repeated = true;
+    await mesh.send(_channel, trex);
+    await pumpEventQueue();
+    expect(radio.delivered, isTrue);
   });
 }

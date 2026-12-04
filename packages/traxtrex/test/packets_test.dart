@@ -161,4 +161,14 @@ void main() {
     }
     expect(a.decode()!.line.lengthM, closeTo(long.lengthM, long.lengthM * 0.1));
   });
+
+  test('asking for missing parts: 5 bytes, read back the same', () {
+    final body = trexPartsRequest(0x1234, 9, [0, 3, 8]);
+    expect(body, hasLength(5));
+    final read = readTrexPartsRequest(body)!;
+    expect(read.shareId, 0x1234);
+    expect(read.count, 9);
+    expect(read.missing, [0, 3, 8]);
+    expect(readTrexPartsRequest(Uint8List(3)), isNull);
+  });
 }
