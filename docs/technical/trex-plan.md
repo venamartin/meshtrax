@@ -146,7 +146,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
   - its cover photo, from R6
 - **Sort:** Near me (the default when the radio has a position), Name, Newest, Length. Near me measures to the nearest point of the line, not to its start, with the bounds as a first cut. A search field matches names.
 - **Long-press a card:** the drag handle, a `SheetHeader`, then Follow, Rename, Colour and Export GPX. After a divider, Delete in red.
-- **Select several:** Export (one GPX with one `trk` each) and Delete. A big import that went wrong needs both.
+- **Select several:** Export (a zip of one GPX per Trex, see [Export GPX](#export-gpx)) and Delete. A big import that went wrong needs both.
 - **Empty:** "No Trex yet", with Import.
 
 ### A Trex's sheet
@@ -176,14 +176,15 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 ### Export GPX
 
-- **One Trex or several:** one GPX 1.1 file, written by `traxtrex` with `package:xml` in the schema's order, with the GPX 1.1 namespace. The closed plan found `gpx` 2.3.0's writer gets the namespace and the element order wrong.
+- **One Trex:** one GPX 1.1 file, written by `traxtrex` with `package:xml` in the schema's order, with the GPX 1.1 namespace (`writeGpx`). The closed plan found `gpx` 2.3.0's writer gets the namespace and the element order wrong.
+- **Several Trex:** a zip with one such file per Trex (`writeGpxZip`), named after each Trex. GPX can't say which track a waypoint belongs to, so in one shared file each waypoint goes back to whichever line is nearest. Measured on the test set (2026-12-04): all 95 in one file, 15 of them lost or gained waypoints to lines on the same roads.
 - **What it holds:**
   - `metadata`: the name and the time of export
   - one `trk` per Trex, with `name`, `desc` (the notes, then the source and copyright lines), and one `trkseg` per segment
   - `trkpt` with `ele` from our heights, left out where unknown
   - `wpt` with `name`, `desc` and `sym`
   - no extensions, so any app reads it
-- **Round trip:** importing an exported file gives back the same Trex, one per `trk`, with points within a few centimetres.
+- **Round trip:** importing an exported file gives back the same Trex, with points within a few centimetres. A point within a hair of the 5 m tolerance can drop when it's simplified again (2 of 16,969 on the test set).
 - **Out of the phone:** the share sheet or Save as, like the contacts export (`lib/utils/gpx_export.dart`).
 
 **Done when:** the 60 test files import as 95 Trex. Heights are worked out wherever contours are installed, flat below sea level, and shown as gaps where no pack covers. The list sorts nearest first. The sheet, layer and active Trex draw as the renders Martin approved. An exported file passes a GPX 1.1 schema check and imports back the same.
@@ -278,7 +279,7 @@ Its own screen, the full map with the Trex on it:
 Maybe (Martin, 2026-12-04):
 - **A group** is a name and an ordered list of Trex: "Death Valley, March", day 1 to 4.
 - **Picking a group** shows all its Trex on the map, and Follow goes from one to the next.
-- **Export** writes one GPX with a `trk` for each Trex.
+- **Export** writes a zip of one GPX per Trex, as for several Trex.
 - **Filter chips** in the Trex list, one per group.
 
 ## Working rules
