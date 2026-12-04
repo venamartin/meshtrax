@@ -102,7 +102,7 @@ Drift tables in `lib/storage/app_database.dart`, schema 12 to 13. Migrations cre
 
 **Not stored:** the original GPX file, its heights and its times. Export writes the Trex as MeshTrax keeps it.
 
-**Backups:** Trex are the user's own content, so they go in Android Auto Backup with the rest of the database. They are small. Photos ([R6](#r6-photos-on-a-trex)) are a separate question because of the 25 MB quota.
+**Backups:** Trex are the user's own content, so they go in Android Auto Backup with the rest of the database. They are small. Their photos don't ([R6](#r6-photos-on-a-trex)).
 
 ## Order of work
 
@@ -288,7 +288,11 @@ Its own screen, the full map with the Trex on it:
 
 - **Adding:** a photo from the phone, placed where it was taken (from its GPS data when it has some), where you are, or at a tapped point on the line. On Android, reading a photo's location needs `ACCESS_MEDIA_LOCATION`: check what `image_picker` keeps.
 - **Showing:** small thumbnails on the active Trex's line and a strip in its sheet. Any photo can be the card's cover.
-- **Kept:** in app storage at a standard size (1600 px JPEG, proposed) ([open question 9](#open-questions-for-martin)).
+- **Kept out of backups** (Martin, 2026-12-04). Android's Auto Backup gives an app 25 MB and backs up nothing for it once over, messages included. A Trex photo is 300–500 KB, so 50 would take it all.
+  - Each photo goes in `files/trex_photos/` at 1600 px JPEG, with a small thumbnail beside it.
+  - Both are excluded from cloud backup and device transfer in `data_extraction_rules.xml` and `backup_rules.xml`, as the map packs and photo model are. On iPhone they're kept out of iCloud, as the photo model is.
+  - What is backed up is the Trex and, for each photo, its place on the line and its caption: a few bytes. After a restore, each photo shows as "Photo not on this phone".
+  - Export with photos is how photos are kept safe, and the originals stay in the phone's gallery.
 - **Export:** GPX on its own as before, or a zip with the GPX and the photos, each photo a `wpt` with a `link` to its file.
 - **Not over the radio.** A photo over the mesh is its own message, which can already carry its position.
 
@@ -352,5 +356,5 @@ Recommendation first.
 6. **Sharing over the radio:** private channels and the trip channel (recommended), or public channels too.
 7. **Position while following:** the radio's, every 10 s while the app shows the map (recommended for R2). Or keep reading it with the screen off, or use the phone's GPS as a local fallback (the closed plan's decision 21, never built).
 8. **Order:** R1, R2, R3, R4, R5 (recommended), or radio sharing (R5) straight after R2.
-9. **Trex photos and backups:** kept out of Auto Backup (recommended), or in it with a size cap. Over the 25 MB quota, Android backs up nothing for the app, messages included.
+9. **Trex photos and backups:** decided (Martin, 2026-12-04): kept out of backups, with Export with photos as their backup. See [R6](#r6-photos-on-a-trex).
 10. **Drive time:** none for now (decided). Later, maybe an average speed you set per Trex.
