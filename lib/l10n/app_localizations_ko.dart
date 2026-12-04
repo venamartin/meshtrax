@@ -9834,4 +9834,63 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get trex_buildModeHint =>
       'The buttons below choose how it gets there.';
+
+  @override
+  String get trex_share => 'Share';
+
+  @override
+  String get trex_shareOn => 'Share on';
+
+  @override
+  String trex_shareTitle(String name, String channel) {
+    return 'Share $name on $channel?';
+  }
+
+  @override
+  String trex_shareText(int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets packets',
+      one: '1 packet',
+    );
+    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it.';
+  }
+
+  @override
+  String get trex_noPrivateChannel =>
+      'Trex go on private channels. Add one to share.';
+
+  @override
+  String get trex_notConnected => 'Connect a radio to share';
+
+  @override
+  String trex_sendingPacket(int packet, int packets) {
+    return 'Packet $packet of $packets';
+  }
+
+  @override
+  String get trex_notSent => 'Not sent';
+
+  @override
+  String trex_waypointCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waypoints',
+      one: '1 waypoint',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trex_fromSender(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get trex_saved => 'Saved';
+
+  @override
+  String get trex_cantRead => 'This Trex can\'t be read';
 }

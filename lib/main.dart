@@ -64,6 +64,7 @@ import 'widgets/remote_bench_pill.dart';
 import 'widgets/trax_dialogs.dart';
 import 'services/trex_follow_service.dart';
 import 'services/trex_heights_queue.dart';
+import 'services/trex_mesh.dart';
 import 'services/trex_store.dart';
 
 void main() async {
@@ -235,6 +236,7 @@ void main() async {
     maps: mapPacksService,
     settings: appSettingsService,
   ).start();
+  final trexMesh = TrexMesh(connector)..start();
   final trexFollow = TrexFollowService(
     store: trexStore,
     connector: connector,
@@ -270,6 +272,7 @@ void main() async {
       regionService: regionService,
       trexStore: trexStore,
       trexFollow: trexFollow,
+      trexMesh: trexMesh,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -338,6 +341,7 @@ class MeshTraxApp extends StatefulWidget {
   final RegionService regionService;
   final TrexStore? trexStore;
   final TrexFollowService? trexFollow;
+  final TrexMesh? trexMesh;
 
   const MeshTraxApp({
     super.key,
@@ -359,6 +363,7 @@ class MeshTraxApp extends StatefulWidget {
     required this.regionService,
     this.trexStore,
     this.trexFollow,
+    this.trexMesh,
   });
 
   @override
@@ -519,6 +524,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
           ChangeNotifierProvider.value(value: trex),
         if (widget.trexFollow case final follow?)
           ChangeNotifierProvider.value(value: follow),
+        if (widget.trexMesh case final mesh?) Provider.value(value: mesh),
         ChangeNotifierProvider(
           create: (_) => RadioAskService(
             widget.connector,

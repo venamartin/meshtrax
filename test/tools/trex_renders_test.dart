@@ -22,10 +22,12 @@ import 'package:meshtrax/screens/trex_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/trex_follow_service.dart';
+import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:meshtrax/services/trex_store.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_theme.dart';
+import 'package:meshtrax/widgets/trex_message_card.dart';
 import 'package:meshtrax/widgets/trex_progress_bar.dart';
 import 'package:meshtrax/widgets/trex_sheet.dart';
 import 'package:provider/provider.dart';
@@ -390,6 +392,88 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await shot(tester, 'trex-builder');
+  }, skip: _out.isEmpty);
+
+  testWidgets('A Trex in a chat', (tester) async {
+    await tester.runAsync(_loadFonts);
+    Directory(_out).createSync(recursive: true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    final tmp = Directory.systemTemp.createTempSync('trexshares');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final mesh = TrexMesh(
+      radio,
+      shares: TrexShareStore(folder: () async => tmp),
+    );
+    final ridge = seeded.all.firstWhere((t) => t.name == 'Ridge road');
+    final packets = buildTrexPackets(
+      name: ridge.name,
+      line: ridge.line,
+      waypoints: [
+        for (final w in ridge.waypoints)
+          TrexEditWaypoint(w.position, name: w.name, symbol: w.symbol),
+      ],
+      senderPrefix: 0x1234,
+      shareId: 4321,
+    ).all;
+    await tester.runAsync(() async {
+      await mesh.shares.save('in', packets);
+      await mesh.shares.save('out', packets);
+      await mesh.shares.load('in');
+      await mesh.shares.load('out');
+    });
+    TrexMesh.sending.value = {'out': TrexSendState(2, packets.length)};
+    addTearDown(() => TrexMesh.sending.value = {});
+
+    Widget bubble(Widget child, {required bool mine}) => Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(maxWidth: 300),
+        decoration: BoxDecoration(
+          color: mine ? const Color(0xFFD6E4FF) : const Color(0xFFEDEFF4),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: child,
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [Provider.value(value: mesh)],
+        child: app(
+          seeded,
+          Brightness.light,
+          home: Scaffold(
+            appBar: AppBar(title: const Text('Trip'), centerTitle: true),
+            body: ListView(
+              children: [
+                bubble(
+                  const TrexMessageCard(
+                    messageId: 'in',
+                    senderName: 'Sam',
+                    isOutgoing: false,
+                  ),
+                  mine: false,
+                ),
+                bubble(
+                  const TrexMessageCard(
+                    messageId: 'out',
+                    senderName: 'Me',
+                    isOutgoing: true,
+                  ),
+                  mine: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await shot(tester, 'trex-chat');
   }, skip: _out.isEmpty);
 }
 

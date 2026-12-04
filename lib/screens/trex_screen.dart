@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:traxtrex/traxtrex.dart' show TrailPoint;
+import 'package:traxtrex/traxtrex.dart' show TrailPoint, TrexLine;
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/geo_format.dart';
@@ -500,7 +500,7 @@ class _TrexCard extends StatelessWidget {
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: CustomPaint(painter: TrexLinePainter(trex, colour)),
+                child: CustomPaint(painter: TrexLinePainter(trex.line, colour)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -548,14 +548,14 @@ class _TrexCard extends StatelessWidget {
 /// A small picture of a Trex's line, drawn on its own (no map tiles, so it
 /// works with nothing downloaded), with its start and end marked.
 class TrexLinePainter extends CustomPainter {
-  TrexLinePainter(this.trex, this.colour);
+  TrexLinePainter(this.line, this.colour);
 
-  final Trex trex;
+  final TrexLine line;
   final Color colour;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final b = trex.bounds;
+    final b = line.bounds;
     final midLat = (b.minLat + b.maxLat) / 2;
     final cosLat = max(cos(midLat * pi / 180), 0.01);
     final w = max((b.maxLon - b.minLon) * cosLat, 1e-9);
@@ -573,7 +573,7 @@ class TrexLinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    for (final s in trex.line.segments) {
+    for (final s in line.segments) {
       final path = Path()..moveTo(at(s.first).dx, at(s.first).dy);
       for (final p in s.skip(1)) {
         final o = at(p);
@@ -582,12 +582,12 @@ class TrexLinePainter extends CustomPainter {
       canvas.drawPath(path, paint);
     }
     canvas.drawCircle(
-      at(trex.line.start),
+      at(line.start),
       3.5,
       Paint()..color = const Color(0xFF2E7D32),
     );
     canvas.drawCircle(
-      at(trex.line.end),
+      at(line.end),
       3.5,
       Paint()..color = const Color(0xFFC62828),
     );
@@ -595,5 +595,5 @@ class TrexLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TrexLinePainter old) =>
-      old.trex != trex || old.colour != colour;
+      old.line != line || old.colour != colour;
 }

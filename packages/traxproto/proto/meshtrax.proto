@@ -22,7 +22,8 @@
 //   2  TRAX ask      TraxAskGrowth below
 //   3  photo packet  docs/technical/photos.md, PhotoExtras below
 //   4  request       docs/technical/channel-requests.md
-//   5 to 15  free; 0 is never sent
+//   5  Trex packet   packages/traxtrex/lib/src/packets.dart
+//   6 to 15  free; 0 is never sent
 // A direct message and its answer are not channel packets: they go sealed
 // with the two radios' shared secret (lib/helpers/meshtrax_packet.dart),
 // where only MeshTrax opens them, under the app's own numbers 0x0175 and

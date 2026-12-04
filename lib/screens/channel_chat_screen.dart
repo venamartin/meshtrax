@@ -21,6 +21,8 @@ import '../helpers/message_facts.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
+import '../services/trex_mesh.dart';
+import '../widgets/trex_message_card.dart';
 import '../services/photo_store.dart';
 import '../widgets/photo_message_card.dart';
 import '../widgets/photo_receiving_strip.dart';
@@ -1792,6 +1794,17 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               ),
                           ],
                         ),
+                      ] else if (TrexMesh.isTrexMessage(message)) ...[
+                        TrexMessageCard(
+                          messageId: message.messageId,
+                          senderName: message.senderName,
+                          isOutgoing: isOutgoing,
+                        ),
+                        if (!enableTracing && isOutgoing)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: _statusIcon(context, message),
+                          ),
                       ] else ...[
                         if (cleanDisplayText.isNotEmpty)
                           Row(

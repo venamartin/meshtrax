@@ -1,0 +1,217 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/models/channel.dart';
+import 'package:meshtrax/models/channel_datagram.dart';
+import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/services/trex_mesh.dart';
+import 'package:traxproto/traxproto.dart' show meshTraxDataType;
+import 'package:traxtrex/traxtrex.dart';
+
+const _perM = 1 / 111195.0;
+
+TrailPoint east(double m, [double n = 0]) =>
+    (lat: 36.4 + n * _perM, lon: -116.8 + m * _perM / cos(36.4 * pi / 180));
+
+final _channel = Channel(index: 2, name: 'Trip', psk: Uint8List(16));
+
+typedef Filed = ({String text, bool outgoing, String hash, int channel});
+
+class _Radio extends MeshCoreConnector {
+  final filed = <Filed>[];
+  final sent = <List<Uint8List>>[];
+  Uint8List? Function(Uint8List, int)? again;
+  bool Function(Uint8List, Uint8List)? same;
+  final datagrams = StreamController<ChannelDatagram>.broadcast();
+
+  @override
+  Stream<ChannelDatagram> get channelDatagrams => datagrams.stream;
+  @override
+  Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
+  @override
+  String? get selfName => 'Me';
+  @override
+  bool get isConnected => true;
+  @override
+  bool isNearbyOnlyChannel(int channelIndex) => false;
+  @override
+  int estimatePacketAirtimeMs(int bytes) => 400;
+  @override
+  void waitForRepeats(String messageId, {required bool waiting}) {}
+
+  @override
+  Future<String?> ingestPhotoMessage({
+    required int channelIndex,
+    required String senderName,
+    required String text,
+    required bool isOutgoing,
+    required String packetHash,
+    int? hops,
+    bool notify = true,
+    String? messageId,
+  }) async {
+    filed.add((
+      text: text,
+      outgoing: isOutgoing,
+      hash: packetHash,
+      channel: channelIndex,
+    ));
+    return messageId ?? 'row${filed.length}';
+  }
+
+  @override
+  Future<void> sendChannelPackets({
+    required Channel channel,
+    required String groupId,
+    required int dataType,
+    required List<Uint8List> packets,
+    Uint8List? Function(Uint8List packet, int sendsBefore)? again,
+    bool Function(Uint8List copy, Uint8List sent)? same,
+    Duration gap = Duration.zero,
+    bool zeroHop = false,
+    bool once = false,
+    bool ahead = false,
+    Duration? againWithin,
+    DateTime? againUntil,
+    void Function(int index, ChannelPacketStep step)? onPacket,
+    void Function(int index, Uint8List path, int pathHashSize)? onCopy,
+  }) async {
+    sent.add(packets);
+    this.again = again;
+    this.same = same;
+    for (var i = 0; i < packets.length; i++) {
+      onPacket?.call(i, ChannelPacketStep.sending);
+      onPacket?.call(i, ChannelPacketStep.done);
+    }
+  }
+}
+
+void main() {
+  late Directory dir;
+  late _Radio radio;
+  late TrexMesh mesh;
+
+  final line = TrexLine([
+    [for (var m = 0.0; m <= 6000; m += 100) east(m, 200 * sin(m / 500))],
+  ]);
+  final trex = Trex(
+    id: 't',
+    name: 'Ridge road',
+    colour: trexColours[0],
+    source: TrexSource.gpx,
+    line: line,
+    createdAt: DateTime(2026, 12, 4),
+    waypoints: [
+      TrexWaypoint(
+        position: east(3000),
+        alongM: 3000,
+        offM: 0,
+        name: 'Gate',
+        symbol: 'Flag',
+      ),
+    ],
+  );
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('trexmesh');
+    radio = _Radio();
+    mesh = TrexMesh(radio, shares: TrexShareStore(folder: () async => dir))
+      ..start();
+  });
+
+  tearDown(() {
+    mesh.dispose();
+    dir.deleteSync(recursive: true);
+  });
+
+  /// Someone else's share, as heard in the radio's log.
+  void hear(Uint8List blob) {
+    for (final l in radio.rawChannelDataListeners) {
+      l(_channel.index, meshTraxDataType, blob, Uint8List(0), 1);
+    }
+  }
+
+  TrexPackets theirs() => buildTrexPackets(
+    name: 'Canyon loop',
+    line: line,
+    waypoints: [TrexEditWaypoint(east(1000), name: 'Spring')],
+    senderPrefix: 0x1234,
+    shareId: 77,
+  );
+
+  test('a share from someone else is filed once, packets kept', () async {
+    final p = theirs();
+    for (final b in p.parts.skip(1)) {
+      hear(b);
+    }
+    expect(radio.filed, isEmpty, reason: 'one part still missing');
+    hear(p.repair);
+    await pumpEventQueue();
+    expect(radio.filed, hasLength(1));
+    final row = radio.filed.single;
+    expect(row.outgoing, isFalse);
+    expect(row.channel, 2);
+    expect(row.hash, startsWith('trex:${0x1234}:77:'));
+    expect(row.text, contains('Canyon loop'));
+
+    final share = await mesh.shares.load('row1');
+    expect(share!.name, 'Canyon loop');
+    expect(share.waypoints.single.name, 'Spring');
+
+    for (final b in p.all) {
+      hear(b);
+    }
+    await pumpEventQueue();
+    expect(radio.filed, hasLength(1), reason: 'late copies are ignored');
+  });
+
+  test('live datagrams count too; my own packets heard back do not', () async {
+    final p = theirs();
+    for (final b in p.all) {
+      radio.datagrams.add(
+        ChannelDatagram(
+          channel: _channel,
+          dataType: meshTraxDataType,
+          payload: b,
+          receivedAt: DateTime.now(),
+          fromBacklog: false,
+        ),
+      );
+    }
+    await pumpEventQueue();
+    expect(radio.filed, hasLength(1));
+
+    final mine = buildTrexPackets(
+      name: 'Mine',
+      line: line,
+      waypoints: const [],
+      senderPrefix: 0xAABB,
+      shareId: 5,
+    );
+    for (final b in mine.all) {
+      hear(b);
+    }
+    await pumpEventQueue();
+    expect(radio.filed, hasLength(1));
+  });
+
+  test('sending files my row, then every packet as a photo goes', () async {
+    final id = await mesh.send(_channel, trex);
+    await pumpEventQueue();
+    expect(id, isNotNull);
+    expect(radio.filed.single.outgoing, isTrue);
+    expect(radio.filed.single.hash, startsWith('trex:own:'));
+    final packets = radio.sent.single;
+    expect(packets, hasLength(TrexMesh.packetsFor(trex)));
+    expect(radio.again!(packets[0], 3)![8], 3);
+    expect(radio.same!(radio.again!(packets[0], 2)!, packets[0]), isTrue);
+    expect(TrexMesh.sending.value.containsKey(id), isFalse);
+    final share = await mesh.shares.load(id!);
+    expect(share!.name, 'Ridge road');
+    expect(share.waypoints.single.symbol, 'Flag');
+  });
+}

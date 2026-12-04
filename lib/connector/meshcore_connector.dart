@@ -12963,10 +12963,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     int pathHashSize,
   )? onRawChannelData;
 
+  /// More hooks like [onRawChannelData], for each part of the app that
+  /// reads its own kind of packet from the log (Trex beside photos).
+  final rawChannelDataListeners =
+      <
+        void Function(
+          int channelIndex,
+          int dataType,
+          Uint8List blob,
+          Uint8List path,
+          int pathHashSize,
+        )
+      >[];
+
   void _handleRawGroupData(_RawPacket packet) {
     if (packet.payload.length < 4) return;
     final hook = onRawChannelData;
-    if (hook == null && _channelPackets.isEmpty) return;
+    if (hook == null &&
+        rawChannelDataListeners.isEmpty &&
+        _channelPackets.isEmpty) {
+      return;
+    }
     final channelHash = packet.payload[0];
     final encrypted = Uint8List.fromList(packet.payload.sublist(1));
     for (final channel in _channels) {
@@ -12985,6 +13002,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         return;
       }
       hook?.call(channel.index, dataType, blob, path, packet.hashSize);
+      for (final listener in List.of(rawChannelDataListeners)) {
+        listener(channel.index, dataType, blob, path, packet.hashSize);
+      }
       return;
     }
   }

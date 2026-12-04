@@ -4696,5 +4696,22 @@
   "trex_saveRoute": "Save as Trex",
   "trex_routeName": "To {destination}",
   "@trex_routeName": {"placeholders": {"destination": {"type": "String"}}},
-  "trex_buildModeHint": "The buttons below choose how it gets there."
+  "trex_buildModeHint": "The buttons below choose how it gets there.",
+  "trex_share": "Share",
+  "trex_shareOn": "Share on",
+  "trex_shareTitle": "Share {name} on {channel}?",
+  "@trex_shareTitle": {"placeholders": {"name": {"type": "String"}, "channel": {"type": "String"}}},
+  "trex_shareText": "{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it.",
+  "@trex_shareText": {"placeholders": {"packets": {"type": "int"}}},
+  "trex_noPrivateChannel": "Trex go on private channels. Add one to share.",
+  "trex_notConnected": "Connect a radio to share",
+  "trex_sendingPacket": "Packet {packet} of {packets}",
+  "@trex_sendingPacket": {"placeholders": {"packet": {"type": "int"}, "packets": {"type": "int"}}},
+  "trex_notSent": "Not sent",
+  "trex_waypointCount": "{count, plural, =1{1 waypoint} other{{count} waypoints}}",
+  "@trex_waypointCount": {"placeholders": {"count": {"type": "int"}}},
+  "trex_fromSender": "From {name}",
+  "@trex_fromSender": {"placeholders": {"name": {"type": "String"}}},
+  "trex_saved": "Saved",
+  "trex_cantRead": "This Trex can't be read"
 }

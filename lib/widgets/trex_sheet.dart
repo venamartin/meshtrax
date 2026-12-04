@@ -18,6 +18,7 @@ import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
 import 'elevation_profile.dart';
 import 'thing_sheet.dart';
+import 'trex_message_card.dart' show shareTrex;
 
 /// Opens the sheet of the Trex [id] over a screen that isn't a map (the
 /// Trex list), with Show on map.
@@ -144,6 +145,7 @@ class TrexSheet extends StatelessWidget {
         ],
         if (onShowOnMap != null)
           SheetAction(Icons.map, l10n.trex_showOnMap, onShowOnMap),
+        SheetAction(Icons.share, l10n.trex_share, () => shareTrex(context, t)),
         SheetAction(Icons.edit, l10n.trex_edit, () {
           final navigator = Navigator.of(context);
           navigator.pop();

@@ -17146,6 +17146,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The buttons below choose how it gets there.'**
   String get trex_buildModeHint;
+
+  /// No description provided for @trex_share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get trex_share;
+
+  /// No description provided for @trex_shareOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on'**
+  String get trex_shareOn;
+
+  /// No description provided for @trex_shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {name} on {channel}?'**
+  String trex_shareTitle(String name, String channel);
+
+  /// No description provided for @trex_shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it.'**
+  String trex_shareText(int packets);
+
+  /// No description provided for @trex_noPrivateChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex go on private channels. Add one to share.'**
+  String get trex_noPrivateChannel;
+
+  /// No description provided for @trex_notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to share'**
+  String get trex_notConnected;
+
+  /// No description provided for @trex_sendingPacket.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet {packet} of {packets}'**
+  String trex_sendingPacket(int packet, int packets);
+
+  /// No description provided for @trex_notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get trex_notSent;
+
+  /// No description provided for @trex_waypointCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waypoint} other{{count} waypoints}}'**
+  String trex_waypointCount(int count);
+
+  /// No description provided for @trex_fromSender.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String trex_fromSender(String name);
+
+  /// No description provided for @trex_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get trex_saved;
+
+  /// No description provided for @trex_cantRead.
+  ///
+  /// In en, this message translates to:
+  /// **'This Trex can\'t be read'**
+  String get trex_cantRead;
 }
 
 class _AppLocalizationsDelegate

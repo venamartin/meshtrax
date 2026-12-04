@@ -26,6 +26,11 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - the builder (New Trex on the Trex screen): tap stop by stop; each stretch Paved, Dirt or Hiking through offline routing with the route sheet's options, or Straight (dashed); straight where there's no routing data, saying so; Back to start, Return the same way, undo and redo; the length, the climb from the contours and what's off paths as it grows
   - Save as Trex on the route sheet's found route: its destination a waypoint, the routing data's credits as its source
   - a built Trex keeps its line only: its stops and which stretches were straight aren't kept yet (the plan's `stretches` column), so it edits afterwards point by point, as any Trex
+- **Built for R5:**
+  - kind 5 in traxproto, and the packets in `traxtrex` (`buildTrexPackets`, `TrexAssembly`): line and waypoint parts, the repair packet, the retry byte at offset 8 set per sending (`trexPacketAgain`), and `sameTrexPacket` to know its own copies. The test set's 95 Trex take 2 to 10 packets with the repair packet, 3.4 on average
+  - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log (the connector's `rawChannelDataListeners`, beside the photo hook) are put together for 20 minutes and filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
+  - 1.13.0 drops kind 5 quietly, and so does 1.12.0
+- **Not built yet for R5:** asking for missing parts (a channel request kind of its own), a strip while a Trex comes in, the repeats and Delivered tick on the sender's row, the waits after packets through repeaters on MeshCore frequencies (`photo_rules.dart`), Open on the map before saving, and the trip's Trex
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
