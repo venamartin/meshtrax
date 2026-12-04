@@ -227,7 +227,7 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusRoute(:final position) => position,
     MapFocusMember(:final place) || MapFocusNode(:final place) => place,
     MapFocusPickTrace(:final place) => place,
-    MapFocusTrace() => null,
+    MapFocusTrace() || MapFocusTrex() => null,
     null => widget.pickAround,
   };
 
@@ -361,7 +361,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
-    _trexStore = context.read<TrexStore?>()?..addListener(_onTrexShow);
+    _trexStore = context.read<TrexStore?>();
     _loadRemovedMarkers();
     _viewState = context.read<UiViewStateService>();
     // The Map tab goes to what it was asked to show, not to your GPS
@@ -491,7 +491,8 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusMember() ||
     MapFocusTrace() ||
     MapFocusPickTrace() ||
-    MapFocusNode() => null,
+    MapFocusNode() ||
+    MapFocusTrex() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -574,6 +575,8 @@ class _MapScreenState extends State<MapScreen> {
             .where((c) => c.publicKeyHex == key)
             .firstOrNull;
         if (node != null) _showNodeInfo(context, node);
+      case MapFocusTrex(:final id):
+        if (_trexStore?.byId(id) case final t?) _openTrex(t);
       case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }
@@ -581,7 +584,6 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
-    _trexStore?.removeListener(_onTrexShow);
     _viewState.openMaps.remove(_pageRoute);
     if (_saveCamera?.isActive ?? false) {
       _saveCamera!.cancel();
@@ -1457,6 +1459,7 @@ class _MapScreenState extends State<MapScreen> {
                               onTap: _openTrex,
                               reversed: trex.activeReversed,
                               backTo: _trexBackTo(),
+                              onWaypoint: _openTrexWaypoint,
                             ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)
@@ -3919,17 +3922,6 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  /// The Trex list's Show on map: once its screen is gone, the Trex's
-  /// sheet over the map.
-  void _onTrexShow() {
-    final id = _trexStore?.takeShow();
-    if (id == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final t = _trexStore?.byId(id);
-      if (t != null && mounted) _openTrex(t);
-    });
-  }
-
   /// From the radio to the nearest point of the followed Trex, while the
   /// radio is live and more than 100 m off it: the way back.
   ({TrailPoint from, TrailPoint to})? _trexBackTo() {
@@ -3965,6 +3957,24 @@ class _MapScreenState extends State<MapScreen> {
             LatLng(p.lat, p.lon).toOvm(),
             zoom: max(_mapController.camera?.zoom ?? 14, 14),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// A Trex's waypoint's sheet, the waypoint in view above it.
+  void _openTrexWaypoint(Trex t, TrexWaypoint w) {
+    unawaited(
+      _showPointSheet(
+        LatLng(w.position.lat, w.position.lon),
+        pin: false,
+        builder: (sheetContext) => TrexWaypointSheet(
+          trexId: t.id,
+          waypoint: w,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
         ),
       ),
     );

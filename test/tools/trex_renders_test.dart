@@ -1,3 +1,4 @@
+import 'dart:async';
 // Renders the Trex screens at phone size (1080 × 2340 at 2.625) with real
 // fonts, so they can be looked at before an APK is built. Made-up lines,
 // never real files. Skipped unless asked for:
@@ -322,6 +323,8 @@ void main() {
       if (!dark) {
         await tester.longPress(find.text('Canyon loop'));
         await shot(tester, 'trex-menu');
+        await tester.tap(find.text('Colour'));
+        await shot(tester, 'trex-colour');
         await closeSheet(tester);
 
         await tester.tap(find.text('Dry lake crossing'));
@@ -372,6 +375,21 @@ void main() {
     radio.notifyListeners();
     await tester.pump(const Duration(milliseconds: 100));
     await shot(tester, 'trex-stale');
+
+    final active = seeded.active!;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(_MapStandIn)),
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => TrexWaypointSheet(
+          trexId: active.id,
+          waypoint: active.waypoints[1],
+          onOpenTrex: () {},
+        ),
+      ),
+    );
+    await shot(tester, 'trex-waypoint');
   }, skip: _out.isEmpty);
 
   testWidgets('Editing a Trex', (tester) async {

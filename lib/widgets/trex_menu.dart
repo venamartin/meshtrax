@@ -155,27 +155,61 @@ Future<void> _rename(BuildContext context, Trex t) async {
 
 Future<void> _colour(BuildContext context, Trex t) async {
   final store = context.read<TrexStore>();
+  final l10n = context.l10n;
+  final names = [
+    l10n.trex_colourPurple,
+    l10n.trex_colourPink,
+    l10n.trex_colourTeal,
+    l10n.trex_colourBrown,
+    l10n.trex_colourOlive,
+    l10n.trex_colourIndigo,
+  ];
   final picked = await showModalBottomSheet<int>(
     context: context,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Wrap(
-          spacing: 12,
-          runSpacing: 12,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final c in trexColours)
-              InkResponse(
-                onTap: () => Navigator.pop(sheetContext, c),
-                child: CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Color(c),
-                  child: c == t.colour
-                      ? const Icon(Icons.check, color: Colors.white)
-                      : null,
-                ),
-              ),
+            SheetHeader(
+              color: Color(t.colour),
+              icon: Icons.route,
+              name: t.name,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.trex_colour,
+              style: Theme.of(sheetContext).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final (i, c) in trexColours.indexed)
+                  Tooltip(
+                    message: names[i],
+                    child: Semantics(
+                      button: true,
+                      selected: c == t.colour,
+                      label: names[i],
+                      child: InkResponse(
+                        onTap: () => Navigator.pop(sheetContext, c),
+                        child: CircleAvatar(
+                          radius: 22,
+                          backgroundColor: Color(c),
+                          child: c == t.colour
+                              ? const Icon(Icons.check, color: Colors.white)
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

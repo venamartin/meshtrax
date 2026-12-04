@@ -34,6 +34,10 @@ class _Radio extends MeshCoreConnector {
 
   /// Each packet sent is heard back through one repeater.
   var repeated = false;
+
+  /// The next sending stops with the radio gone, after its first packet.
+  var failNext = false;
+  final markedSent = <String>[];
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
   final datagrams = StreamController<ChannelDatagram>.broadcast();
@@ -92,6 +96,11 @@ class _Radio extends MeshCoreConnector {
     void Function(int index, ChannelPacketStep step)? onPacket,
     void Function(int index, Uint8List path, int pathHashSize)? onCopy,
   }) async {
+    if (failNext) {
+      failNext = false;
+      onPacket?.call(0, ChannelPacketStep.sending);
+      throw const ChannelPacketsFailed(connected: false);
+    }
     sent.add(packets);
     groups.add(groupId);
     this.again ??= again;
@@ -103,6 +112,12 @@ class _Radio extends MeshCoreConnector {
       onPacket?.call(i, ChannelPacketStep.done);
     }
   }
+
+  @override
+  Future<void> failOwnSend(String messageId) async {}
+
+  @override
+  Future<void> markOwnSent(String messageId) async => markedSent.add(messageId);
 
   @override
   Future<void> recordOwnRepeats(
@@ -118,6 +133,7 @@ void main() {
   late Directory dir;
   late _Radio radio;
   late TrexMesh mesh;
+  var now = DateTime(2026, 12, 4, 14);
 
   final line = TrexLine([
     [for (var m = 0.0; m <= 6000; m += 100) east(m, 200 * sin(m / 500))],
@@ -144,8 +160,12 @@ void main() {
     ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('trexmesh');
     radio = _Radio();
-    mesh = TrexMesh(radio, shares: TrexShareStore(folder: () async => dir))
-      ..start();
+    now = DateTime(2026, 12, 4, 14);
+    mesh = TrexMesh(
+      radio,
+      shares: TrexShareStore(folder: () async => dir),
+      clock: () => now,
+    )..start();
   });
 
   tearDown(() {
@@ -291,5 +311,47 @@ void main() {
     await mesh.send(_channel, trex);
     await pumpEventQueue();
     expect(radio.delivered, isTrue);
+  });
+
+  test(
+    'a Trex that never all arrives stays, said so, until put away',
+    () async {
+      final p = theirs();
+      hear(p.parts[0]);
+      await pumpEventQueue();
+      now = now.add(TrexMesh.window + const Duration(minutes: 1));
+      mesh.forgetOld();
+      final lost = TrexMesh.receiving.value.single;
+      expect(lost.lost, isTrue);
+      expect(lost.have, 1);
+      mesh.dismiss(lost);
+      expect(TrexMesh.receiving.value, isEmpty);
+
+      hear(p.parts[1]);
+      now = now.add(TrexMesh.lostFor + const Duration(minutes: 1));
+      mesh.forgetOld();
+      expect(TrexMesh.receiving.value, isEmpty, reason: 'gone after an hour');
+    },
+  );
+
+  test('not sent says why, and goes again as new copies', () async {
+    radio.failNext = true;
+    final id = (await mesh.send(_channel, trex))!;
+    await pumpEventQueue();
+    final failed = TrexMesh.sending.value[id]!;
+    expect(failed.failed, isTrue);
+    expect(failed.error, isNotNull);
+    expect(mesh.canSendAgain(id), isTrue);
+
+    await mesh.sendAgain(id);
+    await pumpEventQueue();
+    expect(radio.markedSent, [id]);
+    expect(radio.sent.single.first[8], 1, reason: 'went once: a new copy');
+    expect(radio.sent.single.skip(1).map((p) => p[8]), everyElement(0));
+    expect(TrexMesh.sending.value.containsKey(id), isFalse);
+
+    now = now.add(TrexMesh.window + const Duration(minutes: 1));
+    mesh.forgetOld();
+    expect(mesh.canSendAgain(id), isFalse);
   });
 }

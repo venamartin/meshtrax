@@ -66,3 +66,10 @@ class MapFocusNode extends MapFocus {
 
   const MapFocusNode(this.key, this.place);
 }
+
+/// A Trex's sheet, the whole Trex in view: Show on map in the Trex list.
+class MapFocusTrex extends MapFocus {
+  final String id;
+
+  const MapFocusTrex(this.id);
+}

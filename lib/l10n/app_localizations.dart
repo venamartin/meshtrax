@@ -16559,18 +16559,6 @@ abstract class AppLocalizations {
   /// **'{distance} away'**
   String trex_away(String distance);
 
-  /// No description provided for @trex_length.
-  ///
-  /// In en, this message translates to:
-  /// **'Length'**
-  String get trex_length;
-
-  /// No description provided for @trex_climb.
-  ///
-  /// In en, this message translates to:
-  /// **'Climb'**
-  String get trex_climb;
-
   /// No description provided for @trex_climbFact.
   ///
   /// In en, this message translates to:
@@ -16582,18 +16570,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Descent'**
   String get trex_descent;
-
-  /// No description provided for @trex_highest.
-  ///
-  /// In en, this message translates to:
-  /// **'Highest'**
-  String get trex_highest;
-
-  /// No description provided for @trex_lowest.
-  ///
-  /// In en, this message translates to:
-  /// **'Lowest'**
-  String get trex_lowest;
 
   /// No description provided for @trex_atLeast.
   ///
@@ -16730,7 +16706,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_waitingForPosition.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for your radio\'s position'**
+  /// **'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.'**
   String get trex_waitingForPosition;
 
   /// No description provided for @trex_offWarning.
@@ -17410,6 +17386,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.'**
   String get trexGuide_share;
+
+  /// No description provided for @trex_sendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get trex_sendAgain;
+
+  /// No description provided for @trex_incomingLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex from {name} didn\'t all arrive ({have} of {count})'**
+  String trex_incomingLost(String name, int have, int count);
+
+  /// No description provided for @tray_trex.
+  ///
+  /// In en, this message translates to:
+  /// **'Trex'**
+  String get tray_trex;
+
+  /// No description provided for @trex_pickToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a Trex'**
+  String get trex_pickToShare;
+
+  /// No description provided for @trex_openTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Trex'**
+  String get trex_openTrex;
+
+  /// No description provided for @trex_waypointAlong.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along {name}'**
+  String trex_waypointAlong(String distance, String name);
+
+  /// No description provided for @trex_selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get trex_selectAll;
+
+  /// No description provided for @trex_importCouldntRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {names}'**
+  String trex_importCouldntRead(String names);
+
+  /// No description provided for @trex_symbolPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get trex_symbolPlace;
+
+  /// No description provided for @trex_symbolFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get trex_symbolFlag;
+
+  /// No description provided for @trex_symbolCamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get trex_symbolCamp;
+
+  /// No description provided for @trex_symbolWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get trex_symbolWater;
+
+  /// No description provided for @trex_symbolLodge.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodge or hut'**
+  String get trex_symbolLodge;
+
+  /// No description provided for @trex_symbolMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get trex_symbolMine;
+
+  /// No description provided for @trex_symbolInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get trex_symbolInfo;
+
+  /// No description provided for @trex_colourPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get trex_colourPurple;
+
+  /// No description provided for @trex_colourPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get trex_colourPink;
+
+  /// No description provided for @trex_colourTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get trex_colourTeal;
+
+  /// No description provided for @trex_colourBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get trex_colourBrown;
+
+  /// No description provided for @trex_colourOlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Olive'**
+  String get trex_colourOlive;
+
+  /// No description provided for @trex_colourIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get trex_colourIndigo;
 }
 
 class _AppLocalizationsDelegate

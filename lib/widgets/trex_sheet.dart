@@ -106,32 +106,15 @@ class TrexSheet extends StatelessWidget {
         ),
         ?_coverage(context, t, settings),
       ],
+      // Length and climb are in the facts line, the highest and lowest on
+      // the profile: only the descent is new here.
       readouts: [
-        Readout(
-          label: l10n.trex_length,
-          icon: Icons.straighten,
-          value: GeoFormat.distanceText(t.lengthM, units),
-        ),
-        if (climb != null)
-          Readout(
-            label: l10n.trex_climb,
-            icon: Icons.trending_up,
-            value: climb,
-          ),
         if (t.descentM case final d?)
           Readout(
             label: l10n.trex_descent,
             icon: Icons.trending_down,
             value: height(d),
           ),
-        if (t.highestM case final h?)
-          Readout(
-            label: l10n.trex_highest,
-            icon: Icons.landscape,
-            value: height(h),
-          ),
-        if (t.lowestM case final h?)
-          Readout(label: l10n.trex_lowest, icon: Icons.south, value: height(h)),
       ],
       actions: [
         if (!following) ...[
@@ -354,11 +337,56 @@ String? trexClimbText(BuildContext context, Trex t, UnitSystem units) {
   return t.heightsAtLeast ? context.l10n.trex_atLeast(text) : text;
 }
 
+/// A Trex's waypoint tapped on the map: its icon and name, how far along
+/// the Trex it is (from the end it's followed from) and its note, with
+/// Open the Trex.
+class TrexWaypointSheet extends StatelessWidget {
+  const TrexWaypointSheet({
+    super.key,
+    required this.trexId,
+    required this.waypoint,
+    required this.onOpenTrex,
+  });
+
+  final String trexId;
+  final TrexWaypoint waypoint;
+  final VoidCallback onOpenTrex;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<TrexStore>();
+    final t = store.byId(trexId);
+    if (t == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final w = waypoint;
+    final reversed = store.active?.id == t.id && store.activeReversed;
+    return ThingSheet(
+      color: Color(t.colour),
+      icon: trexWaypointIcon(w.symbol),
+      name: w.name.isEmpty ? '—' : w.name,
+      facts: [
+        l10n.trex_waypointAlong(
+          GeoFormat.distanceText(
+            reversed ? t.lengthM - w.alongM : w.alongM,
+            units,
+          ),
+          t.name,
+        ),
+        if (w.offM > 500)
+          l10n.trex_offLine(GeoFormat.distanceText(w.offM, units)),
+      ],
+      body: [if (w.note.isNotEmpty && w.note != w.name) SelectableText(w.note)],
+      actions: [SheetAction(Icons.route, l10n.trex_openTrex, onOpenTrex)],
+    );
+  }
+}
+
 /// An icon for a GPX waypoint symbol (`sym`).
 IconData trexWaypointIcon(String symbol) {
   final s = symbol.toLowerCase();
   if (s.contains('flag')) return Icons.flag;
-  if (s.contains('camp')) return Icons.cabin;
+  if (s.contains('camp')) return Icons.festival;
   if (s.contains('lodge') || s.contains('hut')) return Icons.cottage;
   if (s.contains('mine')) return Icons.hardware;
   if (s.contains('water') || s.contains('spring')) return Icons.water_drop;

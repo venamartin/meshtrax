@@ -21,6 +21,7 @@ import '../helpers/message_facts.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
+import '../services/photo_rules.dart' show isOpenChannel;
 import '../services/trex_mesh.dart';
 import '../widgets/trex_message_card.dart';
 import '../services/photo_store.dart';
@@ -2595,6 +2596,16 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             () => DrawingComposeScreen.open(context, maxBytes: maxBytes),
           ),
         ),
+        if (!isOpenChannel(widget.channel) &&
+            context.read<TrexMesh?>() != null)
+          AttachTile(
+            icon: Icons.route,
+            label: l10n.tray_trex,
+            onTap: () {
+              setState(() => _trayOpen = false);
+              unawaited(shareTrexOn(context, widget.channel));
+            },
+          ),
         if (photosSupported &&
             PhotoStore.instance.photosEnabled &&
             PhotoMesh.of(connector).radioSupportsPhotos)

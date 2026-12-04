@@ -53,6 +53,14 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - How Trex works: a guide from the info button on the Trex screen and from the empty list, which also says "Trax are the tracks behind you. Trex are the routes ahead of you."
   - the editor: 48 dp handles, fewer as the map zooms out, a near miss picks the nearest one; the ends shown by a flag and the finish, here, in the builder and on the list's pictures, not by green and red; Split says it saves your changes
   - the builder's way to go labelled Paved, Dirt, Hiking and Straight, and not offered without routing data
+- **Fixed after the UX review, batch C:**
+  - a Trex that doesn't all arrive in its 20 minutes stays in the chat's strip for an hour as "Trex from Alex didn't all arrive (3 of 5)", until put away
+  - a Trex of mine not sent says why ("Not sent: not connected to a radio") and has Send again while its packets are kept, every packet that went before going as a new copy
+  - Trex in a private chat's attach tray: pick one and share it there
+  - a waypoint tapped on the map opens its own sheet: its name, how far along the Trex, its note, and Open the Trex
+  - Show on map from the Trex list goes to the map through `MapScreen.show` (`MapFocusTrex`), so a list opened from a chat opens a map, not the chat again; without a radio, the map without one under the list shows it
+  - the sheet's readouts don't repeat the facts line or the profile: only the descent
+  - the waypoint icons have names, and a camp is a tent, not a second house; the colour sheet has a title and named colours; Select all; import names the files it couldn't read; the name dialog selects the name and won't save an empty one; "Waiting for a position from your radio's GPS" says what it needs
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -214,7 +222,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 `ThingSheet` (`lib/widgets/thing_sheet.dart`), like every thing in the app:
 - **Top:** the Trex icon in its colour, the bold name, and the grey facts line.
-- **Readouts:** Length, Climb, Descent, Highest, Lowest.
+- **Readouts:** the descent. The length and climb are in the facts line (with "3.2 km off paths" for straight stretches), and the highest and lowest on the profile.
 - **The height profile:** `ElevationProfile`, with distances. Touching it marks that spot on the map.
 - **Waypoints in order:** each with its icon, name and distance from the start ("V0705 · 12.4 km"), so a guidebook's numbered waypoints line up with its mileage. Tapping one shows it on the map.
 - **Notes and source:** the notes, then the file's name and copyright line in grey.

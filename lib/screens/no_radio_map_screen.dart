@@ -79,6 +79,27 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
     );
   }
 
+  /// A Trex's waypoint's sheet.
+  void _openTrexWaypoint(Trex t, TrexWaypoint w) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        barrierColor: Colors.transparent,
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (sheetContext) => TrexWaypointSheet(
+          trexId: t.id,
+          waypoint: w,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
+        ),
+      ),
+    );
+  }
+
   void _onCameraChanged(MapCamera camera) {
     _saveCamera?.cancel();
     _saveCamera = Timer(const Duration(seconds: 1), () {
@@ -116,6 +137,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                       'dark',
                   onTap: _openTrex,
                   reversed: trex.activeReversed,
+                  onWaypoint: _openTrexWaypoint,
                 ),
             ],
           ),

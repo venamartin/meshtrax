@@ -737,6 +737,15 @@ class _WaypointFormState extends State<_WaypointForm> {
             children: [
               for (final s in _symbols)
                 IconButton(
+                  tooltip: switch (s) {
+                    'Flag' => l10n.trex_symbolFlag,
+                    'Campground' => l10n.trex_symbolCamp,
+                    'Water Source' => l10n.trex_symbolWater,
+                    'Lodge' => l10n.trex_symbolLodge,
+                    'Mine' => l10n.trex_symbolMine,
+                    'Information' => l10n.trex_symbolInfo,
+                    _ => l10n.trex_symbolPlace,
+                  },
                   isSelected: s == _symbol,
                   style: s == _symbol
                       ? IconButton.styleFrom(

@@ -19,6 +19,7 @@ import '../models/channel_datagram.dart';
 import '../models/trex.dart';
 import '../utils/app_logger.dart';
 import 'channel_requests.dart';
+import 'photo_mesh.dart' show PhotoSendException;
 import 'photo_repeats.dart';
 import 'photo_rules.dart'
     show
@@ -28,13 +29,19 @@ import 'photo_rules.dart'
         photoPacketGapFlood,
         photoRulesApply;
 
-/// Where a Trex being sent is: "Packet 2 of 5", or failed.
+/// Where a Trex being sent is: "Packet 2 of 5", or failed and why.
 class TrexSendState {
-  const TrexSendState(this.packet, this.packets, {this.failed = false});
+  const TrexSendState(
+    this.packet,
+    this.packets, {
+    this.failed = false,
+    this.error,
+  });
 
   final int packet;
   final int packets;
   final bool failed;
+  final PhotoSendException? error;
 }
 
 /// A Trex coming in on a channel, for the strip in its chat.
@@ -47,6 +54,7 @@ class TrexIncoming {
     required this.have,
     required this.count,
     required this.asked,
+    this.lost = false,
   });
 
   final int channelIndex;
@@ -60,6 +68,10 @@ class TrexIncoming {
 
   /// The rest was asked for.
   final bool asked;
+
+  /// Its time to come together ran out with parts missing: it won't
+  /// come now.
+  final bool lost;
 }
 
 /// Trex over the radio (docs/technical/trex-plan.md, R5): a Trex goes as
@@ -68,16 +80,26 @@ class TrexIncoming {
 /// one share are put together for 20 minutes; the repair packet rebuilds
 /// any one lost.
 class TrexMesh {
-  TrexMesh(this.connector, {TrexShareStore? shares, Random? random})
-    : shares = shares ?? TrexShareStore(),
-      _random = random ?? Random.secure();
+  TrexMesh(
+    this.connector, {
+    TrexShareStore? shares,
+    Random? random,
+    DateTime Function()? clock,
+  }) : shares = shares ?? TrexShareStore(),
+       _random = random ?? Random.secure(),
+       _now = clock ?? DateTime.now;
 
   final MeshCoreConnector connector;
   final TrexShareStore shares;
   final Random _random;
+  final DateTime Function() _now;
 
   /// How long a share's packets are put together for, as for a photo.
   static const window = Duration(minutes: 20);
+
+  /// How long a share that didn't all arrive stays in its strip, unless
+  /// put away sooner.
+  static const lostFor = Duration(hours: 1);
 
   /// The Trex being sent, by chat row.
   static final sending = ValueNotifier<Map<String, TrexSendState>>({});
@@ -105,7 +127,7 @@ class TrexMesh {
     connector.rawChannelDataListeners.add(_raw);
     ChannelRequests.of(connector)
         .register(ChannelRequestKind.trexParts, _onAsked);
-    _sweep = Timer.periodic(const Duration(minutes: 1), (_) => _forgetOld());
+    _sweep = Timer.periodic(const Duration(minutes: 1), (_) => forgetOld());
   }
 
   void dispose() {
@@ -164,6 +186,7 @@ class TrexMesh {
       milliseconds: connector.estimatePacketAirtimeMs(trexPacketBytes + 8),
     );
     final sent = _sent[shareId] = _SentTrex(
+      startedAt: _now(),
       messageId: id,
       idKey: channel.idKey,
       packets: packets,
@@ -183,9 +206,38 @@ class TrexMesh {
     return id;
   }
 
-  Future<void> _send(Channel channel, _SentTrex sent) async {
+  /// Whether my Trex [messageId], not sent, can go again: its packets are
+  /// kept for the window.
+  bool canSendAgain(String messageId) =>
+      _sent.values.any((s) => s.messageId == messageId);
+
+  /// Sends my Trex [messageId] again after it failed, every packet a new
+  /// copy so repeaters pass it on.
+  Future<void> sendAgain(String messageId) async {
+    final sent = _sent.values
+        .where((s) => s.messageId == messageId)
+        .firstOrNull;
+    final channel = sent == null
+        ? null
+        : connector.channels.where((c) => c.idKey == sent.idKey).firstOrNull;
+    if (sent == null || channel == null || !connector.isConnected) return;
+    await connector.markOwnSent(messageId);
+    connector.waitForRepeats(messageId, waiting: true);
+    unawaited(_send(channel, sent, again: true));
+  }
+
+  Future<void> _send(
+    Channel channel,
+    _SentTrex sent, {
+    bool again = false,
+  }) async {
     final id = sent.messageId;
-    final packets = sent.packets;
+    final packets = again
+        ? [
+            for (var i = 0; i < sent.packets.length; i++)
+              trexPacketAgain(sent.packets[i], sent.sends[i]),
+          ]
+        : sent.packets;
     void say(TrexSendState? s) {
       final next = Map.of(sending.value);
       if (s == null) {
@@ -229,7 +281,14 @@ class TrexMesh {
       say(null);
     } on ChannelPacketsFailed catch (why) {
       appLogger.warn('Trex $id not sent: $why', tag: 'Trex');
-      say(TrexSendState(0, packets.length, failed: true));
+      say(
+        TrexSendState(
+          0,
+          packets.length,
+          failed: true,
+          error: PhotoSendException.from(why),
+        ),
+      );
       await connector.failOwnSend(id);
     }
     connector.waitForRepeats(id, waiting: false);
@@ -285,7 +344,7 @@ class TrexMesh {
         sent == null ||
         sent.idKey != channel.idKey ||
         asked.count != sent.packets.length - 1 ||
-        DateTime.now().difference(sent.startedAt) >= window) {
+        _now().difference(sent.startedAt) >= window) {
       return;
     }
     sent.asked.addAll(asked.missing.where((i) => i < asked.count));
@@ -294,7 +353,7 @@ class TrexMesh {
 
   void _answer(_SentTrex sent, Channel channel) {
     sent.gather = null;
-    final now = DateTime.now();
+    final now = _now();
     final indexes = [
       for (final i in sent.asked.toList()..sort())
         if (sent.answered[i] == null ||
@@ -358,6 +417,14 @@ class TrexMesh {
     _publish();
   }
 
+  /// Puts away a share that didn't all arrive.
+  void dismiss(TrexIncoming incoming) {
+    _assemblies.remove(
+      '${incoming.channelIndex}:${incoming.sender}:${incoming.shareId}',
+    );
+    _publish();
+  }
+
   /// The shares coming in, for their strips.
   void _publish() {
     receiving.value = [
@@ -370,6 +437,7 @@ class TrexMesh {
           have: value.assembly.have,
           count: value.assembly.count,
           asked: value.asked,
+          lost: value.lost,
         ),
     ];
   }
@@ -396,17 +464,19 @@ class TrexMesh {
     if (_filed.containsKey(k)) return;
     final entry = _assemblies[k] ??= _Incoming(
       TrexAssembly(key.sender, key.shareId),
+      _now(),
     );
     final packet = Uint8List.fromList(blob);
     if (!entry.assembly.add(packet)) return;
     entry.packets.add(packet);
+    entry.lost = false;
     final share = entry.assembly.decode();
     if (share == null) {
       _publish();
       return;
     }
     _assemblies.remove(k);
-    _filed[k] = DateTime.now();
+    _filed[k] = _now();
     _publish();
     unawaited(_file(channelIndex, share, entry.packets));
   }
@@ -428,11 +498,27 @@ class TrexMesh {
     if (id != null) await shares.save(id, packets);
   }
 
-  void _forgetOld() {
-    final now = DateTime.now();
-    _assemblies.removeWhere((_, e) => now.difference(e.started) > window);
+  /// A share whose window ran out stays in its strip as not all arrived,
+  /// for [lostFor]; mine sent are forgotten, and with them Send again.
+  @visibleForTesting
+  void forgetOld() {
+    final now = _now();
+    _assemblies.removeWhere((_, e) => now.difference(e.started) > lostFor);
+    for (final e in _assemblies.values) {
+      if (now.difference(e.started) > window) e.lost = true;
+    }
     _filed.removeWhere((_, at) => now.difference(at) > window);
-    _sent.removeWhere((_, s) => now.difference(s.startedAt) > window);
+    final gone = [
+      for (final s in _sent.values)
+        if (now.difference(s.startedAt) > window) s.messageId,
+    ];
+    _sent.removeWhere((_, s) => gone.contains(s.messageId));
+    if (gone.any(sending.value.containsKey)) {
+      sending.value = {
+        for (final MapEntry(:key, :value) in sending.value.entries)
+          if (!gone.contains(key)) key: value,
+      };
+    }
     _publish();
   }
 
@@ -455,17 +541,19 @@ class TrexMesh {
 
 /// A share coming in: its packets, put together, and kept to save.
 class _Incoming {
-  _Incoming(this.assembly);
+  _Incoming(this.assembly, this.started);
 
   final TrexAssembly assembly;
-  final started = DateTime.now();
+  final DateTime started;
   final packets = <Uint8List>[];
   var asked = false;
+  var lost = false;
 }
 
 /// A Trex of mine sent, kept for the window to answer requests for parts.
 class _SentTrex {
   _SentTrex({
+    required this.startedAt,
     required this.messageId,
     required this.idKey,
     required this.packets,
@@ -480,7 +568,7 @@ class _SentTrex {
   final bool zeroHop;
   final Duration gap;
   final PhotoRepeats? repeats;
-  final startedAt = DateTime.now();
+  final DateTime startedAt;
 
   /// Copies of each part sent so far: the next copy's retry byte, so every
   /// copy is a new packet to the repeaters.
@@ -491,7 +579,7 @@ class _SentTrex {
   Timer? gather;
 
   Uint8List again(Uint8List packet) {
-    final i = packets.indexOf(packet);
+    final i = packets.indexWhere((p) => sameTrexPacket(packet, p));
     return trexPacketAgain(packet, i < 0 ? 0 : sends[i]);
   }
 }

@@ -114,18 +114,36 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
               builder: (context, sending, _) {
                 final s = sending[widget.messageId];
                 if (s == null) return const SizedBox.shrink();
+                final mesh = context.read<TrexMesh>();
+                final text = Text(
+                  !s.failed
+                      ? l10n.trex_sendingPacket(s.packet, s.packets)
+                      : s.error == null
+                      ? l10n.trex_notSent
+                      : l10n.photo_notSent(s.error!.text(l10n)),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: s.failed
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                );
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    s.failed
-                        ? l10n.trex_notSent
-                        : l10n.trex_sendingPacket(s.packet, s.packets),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: s.failed
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  child: s.failed && mesh.canSendAgain(widget.messageId)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            text,
+                            const SizedBox(height: 6),
+                            OutlinedButton.icon(
+                              onPressed: () => mesh.sendAgain(widget.messageId),
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: Text(l10n.trex_sendAgain),
+                            ),
+                          ],
+                        )
+                      : text,
                 );
               },
             ),
@@ -234,9 +252,53 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
   }
 }
 
-/// Share in a Trex's sheet: pick a private channel, see what it takes, and
-/// send. Trex go on private channels only, not Public or hashtag ones.
-Future<void> shareTrex(BuildContext context, Trex t) async {
+/// Trex in a chat's attach tray: pick one of yours and share it on
+/// [channel], a private one.
+Future<void> shareTrexOn(BuildContext context, Channel channel) async {
+  final l10n = context.l10n;
+  final all = context.read<TrexStore>().all;
+  if (all.isEmpty) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_empty));
+    return;
+  }
+  final units = context.read<AppSettingsService>().settings.unitSystem;
+  final t = await showModalBottomSheet<Trex>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (c) => ListView(
+      shrinkWrap: true,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            l10n.trex_pickToShare,
+            style: Theme.of(c).textTheme.titleLarge,
+          ),
+        ),
+        for (final t in all)
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Color(t.colour),
+              child: const Icon(Icons.route, color: Colors.white),
+            ),
+            title: Text(t.name),
+            subtitle: Text(GeoFormat.distanceText(t.lengthM, units)),
+            onTap: () => Navigator.pop(c, t),
+          ),
+      ],
+    ),
+  );
+  if (t != null && context.mounted) {
+    await shareTrex(context, t, channel: channel);
+  }
+}
+
+/// Share in a Trex's sheet: pick a private channel (unless [channel] is
+/// given), see what it takes, and send. Trex go on private channels only,
+/// not Public or hashtag ones.
+Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
   final l10n = context.l10n;
   final mesh = context.read<TrexMesh?>();
   final connector = mesh?.connector;
@@ -252,34 +314,36 @@ Future<void> shareTrex(BuildContext context, Trex t) async {
     showDismissibleSnackBar(context, content: Text(l10n.trex_noPrivateChannel));
     return;
   }
-  final channel = await showModalBottomSheet<Channel>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (c) => ListView(
-      shrinkWrap: true,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            l10n.trex_shareOn,
-            style: Theme.of(c).textTheme.titleLarge,
-          ),
+  final picked =
+      channel ??
+      await showModalBottomSheet<Channel>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (c) => ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                l10n.trex_shareOn,
+                style: Theme.of(c).textTheme.titleLarge,
+              ),
+            ),
+            for (final ch in channels)
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(ch.displayName),
+                onTap: () => Navigator.pop(c, ch),
+              ),
+          ],
         ),
-        for (final ch in channels)
-          ListTile(
-            leading: const Icon(Icons.forum_outlined),
-            title: Text(ch.displayName),
-            onTap: () => Navigator.pop(c, ch),
-          ),
-      ],
-    ),
-  );
-  if (channel == null || !context.mounted) return;
+      );
+  if (picked == null || !context.mounted) return;
   final blocked =
       PhotoStore.instance.waitsLifted ||
-          connector.isNearbyOnlyChannel(channel.index)
+          connector.isNearbyOnlyChannel(picked.index)
       ? null
       : photoSendBlocked(
           freqKhz: connector.currentFreqHz,
@@ -306,7 +370,7 @@ Future<void> shareTrex(BuildContext context, Trex t) async {
     context: context,
     builder: (c) => AlertDialog(
       icon: const Icon(Icons.route, size: 32),
-      title: Text(l10n.trex_shareTitle(t.name, channel.displayName)),
+      title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
       content: Text(l10n.trex_shareText(TrexMesh.packetsFor(t))),
       actions: [
         TextButton(
@@ -320,7 +384,7 @@ Future<void> shareTrex(BuildContext context, Trex t) async {
       ],
     ),
   );
-  if (ok == true) await mesh.send(channel, t);
+  if (ok == true) await mesh.send(picked, t);
 }
 
 /// The Trex coming in on [channelIndex], each a slim bar above the
@@ -367,6 +431,12 @@ class TrexReceivingStrip extends StatelessWidget {
                         child: Text(
                           i.count == null
                               ? l10n.trex_incomingStart(i.senderName)
+                              : i.lost
+                              ? l10n.trex_incomingLost(
+                                  i.senderName,
+                                  i.have,
+                                  i.count!,
+                                )
                               : l10n.trex_incoming(
                                   i.senderName,
                                   i.have,
@@ -374,14 +444,22 @@ class TrexReceivingStrip extends StatelessWidget {
                                 ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: i.asked || i.count == null
-                            ? null
-                            : () => mesh.askForRest(i),
-                        child: Text(
-                          i.asked ? l10n.trex_asked : l10n.trex_askRest,
+                      // Too late to ask: the sender has let it go.
+                      if (i.lost)
+                        IconButton(
+                          tooltip: l10n.common_close,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => mesh.dismiss(i),
+                        )
+                      else
+                        TextButton(
+                          onPressed: i.asked || i.count == null
+                              ? null
+                              : () => mesh.askForRest(i),
+                          child: Text(
+                            i.asked ? l10n.trex_asked : l10n.trex_askRest,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

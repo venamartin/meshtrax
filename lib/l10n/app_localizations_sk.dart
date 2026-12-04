@@ -9861,24 +9861,12 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
-  String get trex_length => 'Length';
-
-  @override
-  String get trex_climb => 'Climb';
-
-  @override
   String trex_climbFact(String height) {
     return '$height climb';
   }
 
   @override
   String get trex_descent => 'Descent';
-
-  @override
-  String get trex_highest => 'Highest';
-
-  @override
-  String get trex_lowest => 'Lowest';
 
   @override
   String trex_atLeast(String value) {
@@ -9962,7 +9950,8 @@ class AppLocalizationsSk extends AppLocalizations {
   String get trex_turnAround => 'Turn around';
 
   @override
-  String get trex_waitingForPosition => 'Waiting for your radio\'s position';
+  String get trex_waitingForPosition =>
+      'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.';
 
   @override
   String get trex_offWarning => 'Warn when off the Trex';
@@ -10407,4 +10396,73 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get trexGuide_share =>
       'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.';
+
+  @override
+  String get trex_sendAgain => 'Send again';
+
+  @override
+  String trex_incomingLost(String name, int have, int count) {
+    return 'Trex from $name didn\'t all arrive ($have of $count)';
+  }
+
+  @override
+  String get tray_trex => 'Trex';
+
+  @override
+  String get trex_pickToShare => 'Share a Trex';
+
+  @override
+  String get trex_openTrex => 'Open the Trex';
+
+  @override
+  String trex_waypointAlong(String distance, String name) {
+    return '$distance along $name';
+  }
+
+  @override
+  String get trex_selectAll => 'Select all';
+
+  @override
+  String trex_importCouldntRead(String names) {
+    return 'Couldn\'t read $names';
+  }
+
+  @override
+  String get trex_symbolPlace => 'Place';
+
+  @override
+  String get trex_symbolFlag => 'Flag';
+
+  @override
+  String get trex_symbolCamp => 'Camp';
+
+  @override
+  String get trex_symbolWater => 'Water';
+
+  @override
+  String get trex_symbolLodge => 'Lodge or hut';
+
+  @override
+  String get trex_symbolMine => 'Mine';
+
+  @override
+  String get trex_symbolInfo => 'Information';
+
+  @override
+  String get trex_colourPurple => 'Purple';
+
+  @override
+  String get trex_colourPink => 'Pink';
+
+  @override
+  String get trex_colourTeal => 'Teal';
+
+  @override
+  String get trex_colourBrown => 'Brown';
+
+  @override
+  String get trex_colourOlive => 'Olive';
+
+  @override
+  String get trex_colourIndigo => 'Indigo';
 }

@@ -1586,6 +1586,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (updated) notifyListeners();
   }
 
+  /// Marks my channel row [messageId] sent again after [failOwnSend]: it
+  /// goes again.
+  Future<void> markOwnSent(String messageId) async {
+    final (updated, _) = await _channelMessageStore.updateAnyByMessageId(
+      messageId,
+      (m) => m.isOutgoing && m.status == ChannelMessageStatus.failed
+          ? m.copyWith(status: ChannelMessageStatus.sent)
+          : m,
+    );
+    if (updated) notifyListeners();
+  }
+
   /// Writes on my channel row [messageId] what was heard of it, for a send
   /// that hears its own copies (a photo's packets): the [copies] heard, the
   /// [paths] they came through in [pathHashSize]-byte codes, and delivered

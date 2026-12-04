@@ -8,6 +8,7 @@ import 'package:traxtrex/traxtrex.dart' show TrailPoint, TrexLine;
 import '../connector/meshcore_connector.dart';
 import '../helpers/geo_format.dart';
 import '../l10n/l10n.dart';
+import '../models/map_focus.dart';
 import '../models/trex.dart';
 import '../services/app_settings_service.dart';
 import '../services/trex_import.dart';
@@ -15,6 +16,7 @@ import '../services/trex_store.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/trex_guide.dart';
 import '../widgets/trex_menu.dart';
+import 'map_screen.dart';
 import 'trex_builder_screen.dart';
 import '../widgets/trex_sheet.dart';
 
@@ -91,6 +93,13 @@ class _TrexScreenState extends State<TrexScreen> {
               : ExperimentalTitle(Text(l10n.trex_title)),
           actions: _selecting
               ? [
+                  IconButton(
+                    tooltip: l10n.trex_selectAll,
+                    icon: const Icon(Icons.select_all),
+                    onPressed: () => setState(
+                      () => _selected.addAll([for (final t in shown) t.id]),
+                    ),
+                  ),
                   IconButton(
                     tooltip: l10n.trex_exportGpx,
                     icon: const Icon(Icons.ios_share),
@@ -263,11 +272,20 @@ class _TrexScreenState extends State<TrexScreen> {
     if (!_selected.remove(id)) _selected.add(id);
   });
 
+  /// The Trex's sheet over a map: the map this list was opened over, or a
+  /// new one over a chat, as Show on map goes elsewhere. Without a radio,
+  /// the map without one under the list shows it.
   void _showOnMap(BuildContext context, String id) {
-    context.read<TrexStore>().show(id);
     final navigator = Navigator.of(context);
+    final store = context.read<TrexStore>();
+    final connected = context.read<MeshCoreConnector?>()?.isConnected ?? false;
     navigator.pop(); // the sheet
     navigator.pop(); // this screen
+    if (connected) {
+      MapScreen.show(navigator.context, MapFocusTrex(id));
+    } else {
+      store.show(id);
+    }
   }
 
   Future<void> _import(BuildContext context) async {
@@ -302,7 +320,9 @@ class _TrexScreenState extends State<TrexScreen> {
         if (r.duplicates > 0) l10n.trex_importDuplicates(r.duplicates),
         if (r.empty.isNotEmpty) l10n.trex_importEmpty(r.empty.length),
         if (r.unreadable.isNotEmpty)
-          l10n.trex_importUnreadable(r.unreadable.length),
+          r.unreadable.length <= 3
+              ? l10n.trex_importCouldntRead(r.unreadable.join(', '))
+              : l10n.trex_importUnreadable(r.unreadable.length),
       ];
       messenger.showSnackBar(
         SnackBar(

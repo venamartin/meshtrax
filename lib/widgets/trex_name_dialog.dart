@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 
-/// Asks for a Trex's name: a short form, Cancel and Save. The trimmed name,
-/// or null when cancelled or left empty.
+/// Asks for a Trex's name: a short form, the name there selected so typing
+/// replaces it, Cancel and Save (not while it's empty). The trimmed name,
+/// or null when cancelled.
 Future<String?> askTrexName(
   BuildContext context, {
   required String title,
@@ -29,7 +30,11 @@ class _NameDialog extends StatefulWidget {
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  late final _controller = TextEditingController(text: widget.initial);
+  late final _controller = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.initial.length,
+    );
 
   @override
   void dispose() {
@@ -46,7 +51,10 @@ class _NameDialogState extends State<_NameDialog> {
         controller: _controller,
         autofocus: true,
         textCapitalization: TextCapitalization.sentences,
-        onSubmitted: (v) => Navigator.pop(context, v),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (v) {
+          if (v.trim().isNotEmpty) Navigator.pop(context, v);
+        },
       ),
       actions: [
         TextButton(
@@ -54,7 +62,9 @@ class _NameDialogState extends State<_NameDialog> {
           child: Text(l10n.common_cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
+          onPressed: _controller.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, _controller.text),
           child: Text(l10n.common_save),
         ),
       ],

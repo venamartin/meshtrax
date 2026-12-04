@@ -12,8 +12,8 @@ import 'trex_sheet.dart' show trexWaypointIcon;
 /// either way: wider, with a light edge, arrows for its way, flags at its
 /// ends and its waypoints, the other way round when it's followed
 /// [reversed]; while the radio is off it, a dotted line to the nearest
-/// point ([backTo]). A straight stretch is dashed. Tapping a line or
-/// a waypoint calls [onTap].
+/// point ([backTo]). A straight stretch is dashed. Tapping a line calls
+/// [onTap]; a waypoint, [onWaypoint] when given.
 List<MapOverlay> trexOverlays({
   required List<Trex> all,
   required Trex? active,
@@ -22,6 +22,7 @@ List<MapOverlay> trexOverlays({
   required void Function(Trex trex) onTap,
   bool reversed = false,
   ({TrailPoint from, TrailPoint to})? backTo,
+  void Function(Trex trex, TrexWaypoint waypoint)? onWaypoint,
 }) {
   LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
   List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
@@ -155,7 +156,7 @@ List<MapOverlay> trexOverlays({
         size: const Size(24, 24),
         label: w.name.isEmpty ? null : w.name,
         labelMinZoom: 13,
-        onTap: () => onTap(t),
+        onTap: onWaypoint == null ? () => onTap(t) : () => onWaypoint(t, w),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: colour,
