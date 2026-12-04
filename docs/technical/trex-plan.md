@@ -2,6 +2,22 @@
 
 > **What this is:** The plan for Trex in MeshTrax: lines to follow, imported from GPX files, saved from your TRAX track, built on the map, or sent over the radio. It covers importing, the Trex list and layer, following a Trex, exporting GPX, the editor and builder, sharing over the radio, photos on a Trex and groups for a trip. Nothing here is built yet. It takes over from the closed saved-routes plan (#242), whose useful parts are folded in here.
 
+## Status
+
+On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
+- **Built for R1:**
+  - `traxtrex` (GPX in and out, the stored line)
+  - `traxlos` heights along a line
+  - the v13 tables, the store, import, export and the heights queue
+  - the Trex screen and sheet
+  - the Trex layer and the active Trex on both maps
+- **Not built yet for R1:**
+  - "Open with MeshTrax", the share target and drag and drop
+  - the small sheet that picks between lines under one tap (today the top line opens)
+  - the Trex in the store's backup tests
+- **Text:** English only. The other 17 languages come in Trex's own translation pass after 1.13.0.
+- **Renders:** `test/tools/trex_renders_test.dart` draws the screens at phone size, for review before an APK.
+
 ## The feature in one paragraph
 
 A **Trex** is a line on the map to follow, with a name, a colour, heights worked out from MeshTrax's own contours packs, and its waypoints. Trex come from GPX files (one Trex per track), from your own TRAX track, from the Trex builder, from the route sheet's found route, or from another MeshTrax over the radio. They live in a **Trex** list of cards, sorted nearest first, and show on the map in a **Trex** layer. Tapping one opens its sheet, with the height profile, the numbers and the waypoints in order along the way. **Follow** makes it the **active Trex**: drawn bold in its colour, kept on the map, with how far you've come, how far is left, and a warning when you leave it. Any Trex can be edited, exported as GPX and sent over the radio, where it costs about as much airtime as a photo.
