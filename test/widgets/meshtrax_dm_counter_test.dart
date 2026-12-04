@@ -77,6 +77,20 @@ void main() {
     expect(MeshTraxDmCounter.charactersLeft('x', packed: 1, bytesLeft: 0), 0);
   });
 
+  // 1.13.0 review: started from English alone, one Cyrillic letter read as
+  // about 173 characters left where some 55 fit, and Chinese worse.
+  test('the estimate starts from what the typed characters take', () {
+    for (final (letter, name) in [('ж', 'Cyrillic'), ('中', 'Chinese')]) {
+      var fits = 0;
+      for (var i = 1; i <= 200; i++) {
+        if (packed(letter * i) <= room) fits = i;
+      }
+      final guess = 1 + shown(letter);
+      expect((guess - fits).abs(), lessThanOrEqualTo(fits * 0.15 + 2),
+          reason: '$name: one typed, near what fits ($fits), not $guess');
+    }
+  });
+
   testWidgets('text Smaz cannot shrink: its characters take more room',
       (tester) async {
     await pump(tester);

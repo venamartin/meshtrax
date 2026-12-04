@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../models/chat_icon.dart';
 
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
+import 'chat_icon_photos.dart';
 
 class AppSettingsService extends ChangeNotifier {
   static const String _settingsKey = 'app_settings';
@@ -289,6 +291,18 @@ class AppSettingsService extends ChangeNotifier {
   Future<void> unpinChat(String key) async {
     final updated = [..._settings.pinnedChats.where((k) => k != key)];
     await updateSettings(_settings.copyWith(pinnedChats: updated));
+  }
+
+  /// A chat that is gone, a deleted contact or channel: its pin, its icon
+  /// and the icon's photo go too, wherever it was deleted from (1.13.0
+  /// review: from Select contact they stayed, and came back pinned with the
+  /// contact).
+  Future<void> forgetChat(String key) async {
+    await unpinChat(key);
+    final icon = _settings.chatIcons[key];
+    if (icon == null) return;
+    await setChatIcon(key, null);
+    if (icon.photo case final photo?) unawaited(ChatIconPhotos.delete(photo));
   }
 
   /// Null puts the chat's own icon back.

@@ -169,7 +169,8 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.onContextMenu == null) return widget.child;
+    final onContextMenu = widget.onContextMenu;
+    if (onContextMenu == null) return widget.child;
     return Listener(
       onPointerDown: _down,
       onPointerMove: _move,
@@ -178,7 +179,19 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
         _endPress();
         _pointer = null;
       },
-      child: widget.child,
+      // A finger or a pen, on a desktop touchscreen: a long press as on a
+      // phone, through the gestures, so a long press of its own inside (the
+      // amber check's) still comes first (1.13.0 review: they had no way to
+      // the menu).
+      child: GestureDetector(
+        supportedDevices: const {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.stylus,
+          PointerDeviceKind.invertedStylus,
+        },
+        onLongPressStart: (d) => onContextMenu(d.globalPosition),
+        child: widget.child,
+      ),
     );
   }
 }

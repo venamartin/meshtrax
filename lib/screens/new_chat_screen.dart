@@ -198,8 +198,11 @@ class _NewChatScreenState extends State<NewChatScreen> {
                       TextButton(
                         onPressed: () async {
                           Navigator.pop(dialogContext);
-                          if (!await connector.removeContact(contact) &&
-                              context.mounted) {
+                          final settings = context.read<AppSettingsService>();
+                          if (await connector.removeContact(contact)) {
+                            await settings.forgetChat(
+                                'contact:${contact.publicKeyHex}');
+                          } else if (context.mounted) {
                             showDismissibleSnackBar(
                               context,
                               content: Text(context.l10n

@@ -60,10 +60,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> hold(WidgetTester tester, Offset at) async {
-    final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+  Future<void> hold(
+    WidgetTester tester,
+    Offset at, {
+    PointerDeviceKind kind = PointerDeviceKind.mouse,
+  }) async {
+    final pointer = await tester.startGesture(at, kind: kind);
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
-    await mouse.up();
+    await pointer.up();
     await tester.pumpAndSettle();
   }
 
@@ -85,6 +89,35 @@ void main() {
     await pump(tester, 'on my way to the hut');
     await hold(tester, onText(tester));
     expect(log, ['menu']);
+  });
+
+  // 1.13.0 review: on a desktop touchscreen, or with a pen, a long press
+  // reached nothing once the bubble's own long press was left to the region.
+  // On the text itself a finger's long press selects, as selectable text
+  // does on a touchscreen; around it, and with a pen anywhere, the menu.
+  testWidgets('a long press with a finger around the text opens the menu',
+      (tester) async {
+    await pump(tester, 'on my way to the hut');
+    await hold(
+      tester,
+      tester.getTopLeft(find.byType(Container)) + const Offset(4, 4),
+      kind: PointerDeviceKind.touch,
+    );
+    expect(log, ['menu']);
+  });
+
+  testWidgets('a long press with a pen opens the menu, on the text too',
+      (tester) async {
+    await pump(tester, 'on my way to the hut');
+    await hold(tester, onText(tester), kind: PointerDeviceKind.stylus);
+    expect(log, ['menu']);
+  });
+
+  testWidgets('a tap with a finger is still a tap', (tester) async {
+    await pump(tester, 'on my way to the hut');
+    await tester.tapAt(onText(tester), kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect(log, ['path']);
   });
 
   testWidgets('a long press in a message with a list opens the menu',

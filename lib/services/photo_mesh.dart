@@ -373,6 +373,9 @@ class PhotoMesh {
     // with it.
     connector.onChannelMessageDeleted = (id) {
       unawaited(stopSending(id));
+      // Its packets all gone, it isn't going: still, asks for it get no
+      // answer (1.13.0 review: they went on being answered).
+      _forgetSent(id);
       sending.value = Map.of(sending.value)..remove(id);
       unawaited(PhotoStore.instance.forget(id));
     };
@@ -630,8 +633,9 @@ class PhotoMesh {
             same: samePhotoPacket,
             gap: photo.gap,
             zeroHop: photo.zeroHop,
-            againWithin:
-                photoReceiveWindow * 0.75 - now.difference(photo.startedAt),
+            // From the photo's first packet, however long the answer
+            // waits its turn behind other groups (1.13.0 review).
+            againUntil: photo.startedAt.add(photoReceiveWindow * 0.75),
             onPacket: (n, step) {
               if (step == ChannelPacketStep.sending ||
                   step == ChannelPacketStep.again) {
@@ -1003,6 +1007,16 @@ class PhotoMesh {
   /// says it was stopped and is marked not sent.
   Future<void> stopSending(String messageId) async {
     if (!isSending(messageId)) return;
+    _forgetSent(messageId);
+    connector.stopChannelPackets(messageId);
+    _say(messageId, PhotoSendStep.stopped);
+    connector.waitForRepeats(messageId, waiting: false);
+    await connector.failOwnSend(messageId);
+  }
+
+  /// Photo [messageId] of mine answers no more asks: its answers going stop,
+  /// and later asks for it are left alone.
+  void _forgetSent(String messageId) {
     for (final photo in [..._sentPhotos.values]) {
       if (photo.messageId != messageId) continue;
       _sentPhotos.remove(photo.imgId);
@@ -1011,10 +1025,6 @@ class PhotoMesh {
         connector.stopChannelPackets('$messageId-asked$round');
       }
     }
-    connector.stopChannelPackets(messageId);
-    _say(messageId, PhotoSendStep.stopped);
-    connector.waitForRepeats(messageId, waiting: false);
-    await connector.failOwnSend(messageId);
   }
 
   /// The id the chat row of photo [imgId] of mine gets: unique as any row's
@@ -1158,6 +1168,12 @@ class PhotoMesh {
       _say(messageId, PhotoSendStep.failed, error: PhotoSendException.from(why));
       await connector.failOwnSend(messageId);
       connector.waitForRepeats(messageId, waiting: false);
+      // No repeater heard this radio: nothing carried it, and its time
+      // through repeaters is given back as any such photo's is (1.13.0
+      // review: since #491 it stayed, and held the next photo 20 minutes).
+      if (why.unheard && sent != null) {
+        _giveBackIfNotCarried(sent, chunks.imgId);
+      }
       return;
     }
     if (_disposed) return;

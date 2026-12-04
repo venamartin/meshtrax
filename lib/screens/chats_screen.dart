@@ -14,7 +14,6 @@ import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/trax.dart';
 import '../services/app_settings_service.dart';
-import '../services/chat_icon_photos.dart';
 import '../services/notification_service.dart';
 import '../services/region_service.dart';
 import '../services/trax_service.dart';
@@ -660,13 +659,6 @@ class _ChatsScreenState extends State<ChatsScreen>
   );
 
   /// A deleted chat's icon goes with it.
-  Future<void> _forgetIcon(AppSettingsService settings, String key) async {
-    final icon = settings.settings.chatIcons[key];
-    if (icon == null) return;
-    await settings.setChatIcon(key, null);
-    if (icon.photo case final photo?) unawaited(ChatIconPhotos.delete(photo));
-  }
-
   void _showChatActions(
     BuildContext context,
     _ChatListItem item,
@@ -796,8 +788,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                     try {
                       await connector.deleteChannel(channel.index);
                       connector.clearMessagesForChannel(channel.index);
-                      await settingsService.unpinChat(item.pinKey);
-                      await _forgetIcon(settingsService, item.pinKey);
+                      await settingsService.forgetChat(item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
@@ -1018,8 +1009,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                       if (!await connector.removeContact(contact)) {
                         throw StateError('no answer from the radio');
                       }
-                      await settingsService.unpinChat(item.pinKey);
-                      await _forgetIcon(settingsService, item.pinKey);
+                      await settingsService.forgetChat(item.pinKey);
                       if (context.mounted) {
                         showDismissibleSnackBar(
                           context,
