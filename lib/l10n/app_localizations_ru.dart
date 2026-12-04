@@ -10072,4 +10072,155 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trex_download => 'Download';
+
+  @override
+  String get trex_saveMyTrack => 'Save my track as a Trex';
+
+  @override
+  String get trex_saveTrackTitle => 'Save your track as a Trex?';
+
+  @override
+  String get trex_saveTrackText =>
+      'The line behind you, to follow again or share. Breaks in it stay gaps.';
+
+  @override
+  String get trex_sinceTrax => 'Since TRAX mode started';
+
+  @override
+  String trex_lastHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'The last $hours hours',
+      one: 'The last hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trex_allKept(int hours) {
+    return 'All of it, the last $hours hours';
+  }
+
+  @override
+  String get trex_noTrackYet => 'No track to save yet';
+
+  @override
+  String trex_trackName(String when) {
+    return 'Track $when';
+  }
+
+  @override
+  String trex_savedAs(String name) {
+    return 'Saved as $name';
+  }
+
+  @override
+  String get trex_open => 'Open';
+
+  @override
+  String get trex_fromTrax => 'From your TRAX track';
+
+  @override
+  String get trex_edit => 'Edit';
+
+  @override
+  String get trex_editTitle => 'Edit Trex';
+
+  @override
+  String get trex_undo => 'Undo';
+
+  @override
+  String get trex_redo => 'Redo';
+
+  @override
+  String get trex_editHint =>
+      'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.';
+
+  @override
+  String get trex_pointHint => 'Tap the map to move this point.';
+
+  @override
+  String get trex_startHere => 'Start here';
+
+  @override
+  String get trex_endHere => 'End here';
+
+  @override
+  String get trex_splitHere => 'Split here';
+
+  @override
+  String get trex_deletePoint => 'Delete point';
+
+  @override
+  String get trex_keepTwoPoints => 'A line needs two points';
+
+  @override
+  String trex_splitTitle(String name) {
+    return 'Split $name here?';
+  }
+
+  @override
+  String get trex_splitText =>
+      'The part after this point becomes a Trex of its own.';
+
+  @override
+  String get trex_split => 'Split';
+
+  @override
+  String trex_splitPartName(String name) {
+    return '$name, part 2';
+  }
+
+  @override
+  String get trex_splitDone => 'Split in two';
+
+  @override
+  String get trex_join => 'Join another Trex';
+
+  @override
+  String trex_joinTitle(String name) {
+    return 'Join $name to the end?';
+  }
+
+  @override
+  String get trex_joinStraight => 'With a straight stretch between';
+
+  @override
+  String get trex_joinGap => 'With a gap between';
+
+  @override
+  String get trex_joinButton => 'Join';
+
+  @override
+  String get trex_waypoint => 'Waypoint';
+
+  @override
+  String get trex_waypointName => 'Name';
+
+  @override
+  String get trex_waypointNote => 'Note';
+
+  @override
+  String get trex_change => 'Change';
+
+  @override
+  String get trex_move => 'Move';
+
+  @override
+  String get trex_waypointMoveHint => 'Tap the map where the waypoint goes.';
+
+  @override
+  String get trex_leaveTitle => 'Leave without saving?';
+
+  @override
+  String trex_leaveText(String name) {
+    return 'Your changes to $name will be lost.';
+  }
+
+  @override
+  String get trex_keepEditing => 'Keep editing';
+
+  @override
+  String get trex_leave => 'Leave';
 }

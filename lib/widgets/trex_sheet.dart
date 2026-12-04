@@ -10,6 +10,7 @@ import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/trex.dart';
 import '../screens/offline_maps_screen.dart';
+import '../screens/trex_editor_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/map_packs_service.dart';
 import '../services/trex_follow_service.dart';
@@ -143,6 +144,15 @@ class TrexSheet extends StatelessWidget {
         ],
         if (onShowOnMap != null)
           SheetAction(Icons.map, l10n.trex_showOnMap, onShowOnMap),
+        SheetAction(Icons.edit, l10n.trex_edit, () {
+          final navigator = Navigator.of(context);
+          navigator.pop();
+          navigator.push(
+            MaterialPageRoute<void>(
+              builder: (_) => TrexEditorScreen(trexId: t.id),
+            ),
+          );
+        }),
         SheetAction(
           Icons.ios_share,
           l10n.trex_exportGpx,

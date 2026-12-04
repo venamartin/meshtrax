@@ -14,6 +14,7 @@ import '../services/trex_import.dart';
 import '../services/trex_store.dart';
 import '../utils/trex_export.dart';
 import '../widgets/thing_sheet.dart';
+import 'trex_editor_screen.dart';
 import '../widgets/trex_sheet.dart';
 
 enum TrexSort { nearMe, name, newest, length }
@@ -425,6 +426,16 @@ class _TrexScreenState extends State<TrexScreen> {
                 following ? Icons.close : Icons.navigation,
                 following ? l10n.trex_stopFollowing : l10n.trex_follow,
                 () => store.follow(following ? null : t.id),
+              ),
+              row(
+                Icons.edit_location_alt,
+                l10n.trex_edit,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => TrexEditorScreen(trexId: t.id),
+                  ),
+                ),
               ),
               row(Icons.edit, l10n.trex_rename, () => _rename(context, t)),
               row(Icons.palette, l10n.trex_colour, () => _colour(context, t)),

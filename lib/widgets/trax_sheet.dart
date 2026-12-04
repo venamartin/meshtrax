@@ -18,6 +18,7 @@ import '../screens/trax_settings_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/radio_ask_service.dart';
 import '../services/trax_beacon_service.dart';
+import '../services/trex_store.dart';
 import '../services/trax_service.dart';
 import '../services/trip_positions.dart';
 import '../services/trip_service.dart';
@@ -25,6 +26,7 @@ import 'experimental_title.dart';
 import 'line_of_sight_sheet.dart';
 import 'trax_dialogs.dart';
 import 'trax_guide.dart';
+import 'trex_save_track.dart';
 
 Future<void> showTraxSheet(BuildContext context) => showModalBottomSheet<void>(
   context: context,
@@ -286,6 +288,15 @@ class _TraxSheetState extends State<TraxSheet> {
       _sending(context, trax),
       if (trax.session?.saved == null)
         _note(context, Icons.restore, l10n.trax_noSaved),
+      if (context.watch<TrexStore?>() != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => saveTraxTrackAsTrex(context),
+            icon: const Icon(Icons.route, size: 18),
+            label: Text(l10n.trex_saveMyTrack),
+          ),
+        ),
       const SizedBox(height: 4),
       Row(
         children: [

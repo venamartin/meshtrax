@@ -141,4 +141,58 @@ void main() {
         .get();
     expect(rows, isEmpty);
   });
+
+  test(
+    'an edit is kept: new line, waypoints placed again, heights gone',
+    () async {
+      final store = TrexStore();
+      final t = (await store.addDrafts([
+        draft('Ridge road', waypoints: 1),
+      ], source: TrexSource.gpx)).added.single;
+      await store.setHeights(
+        t.id,
+        LineHeights(
+          heights: List.filled(LineHeights.sampleCount(t.lengthM, 30), 900.0),
+          stepM: 30,
+          lengthM: t.lengthM,
+          climbM: 0,
+          descentM: 0,
+          highestM: 900,
+          lowestM: 900,
+          atLeast: false,
+          unknownM: 0,
+        ),
+        'packs',
+      );
+      final longer = TrexLine([
+        [(lat: 36.40, lon: -116.80), (lat: 36.42, lon: -116.80)],
+      ]);
+      await store.saveEdit(t.id, longer, [
+        const TrexEditWaypoint((lat: 36.415, lon: -116.80), name: 'Camp'),
+        const TrexEditWaypoint((lat: 36.405, lon: -116.80), name: 'Gate'),
+      ]);
+      final again = TrexStore();
+      await again.load();
+      final e = again.byId(t.id)!;
+      expect(e.lengthM, closeTo(2224, 1));
+      expect(e.waypoints.map((w) => w.name), ['Gate', 'Camp']);
+      expect(e.waypoints.first.alongM, closeTo(556, 1));
+      expect(e.heights, isNull);
+      expect(e.heightsFrom, '');
+    },
+  );
+
+  test('a line becomes a Trex of its own', () async {
+    final store = TrexStore();
+    final added = await store.addLine(
+      'Track 4 Dec 14:02',
+      TrexLine([
+        [(lat: 36.40, lon: -116.80), (lat: 36.41, lon: -116.80)],
+      ]),
+      const [],
+      source: TrexSource.trax,
+    );
+    expect(added!.source, TrexSource.trax);
+    expect(store.all.single.name, 'Track 4 Dec 14:02');
+  });
 }

@@ -16792,6 +16792,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download'**
   String get trex_download;
+
+  /// No description provided for @trex_saveMyTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my track as a Trex'**
+  String get trex_saveMyTrack;
+
+  /// No description provided for @trex_saveTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your track as a Trex?'**
+  String get trex_saveTrackTitle;
+
+  /// No description provided for @trex_saveTrackText.
+  ///
+  /// In en, this message translates to:
+  /// **'The line behind you, to follow again or share. Breaks in it stay gaps.'**
+  String get trex_saveTrackText;
+
+  /// No description provided for @trex_sinceTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'Since TRAX mode started'**
+  String get trex_sinceTrax;
+
+  /// No description provided for @trex_lastHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{The last hour} other{The last {hours} hours}}'**
+  String trex_lastHours(int hours);
+
+  /// No description provided for @trex_allKept.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it, the last {hours} hours'**
+  String trex_allKept(int hours);
+
+  /// No description provided for @trex_noTrackYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No track to save yet'**
+  String get trex_noTrackYet;
+
+  /// No description provided for @trex_trackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track {when}'**
+  String trex_trackName(String when);
+
+  /// No description provided for @trex_savedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {name}'**
+  String trex_savedAs(String name);
+
+  /// No description provided for @trex_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get trex_open;
+
+  /// No description provided for @trex_fromTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'From your TRAX track'**
+  String get trex_fromTrax;
+
+  /// No description provided for @trex_edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get trex_edit;
+
+  /// No description provided for @trex_editTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Trex'**
+  String get trex_editTitle;
+
+  /// No description provided for @trex_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get trex_undo;
+
+  /// No description provided for @trex_redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get trex_redo;
+
+  /// No description provided for @trex_editHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.'**
+  String get trex_editHint;
+
+  /// No description provided for @trex_pointHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to move this point.'**
+  String get trex_pointHint;
+
+  /// No description provided for @trex_startHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get trex_startHere;
+
+  /// No description provided for @trex_endHere.
+  ///
+  /// In en, this message translates to:
+  /// **'End here'**
+  String get trex_endHere;
+
+  /// No description provided for @trex_splitHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Split here'**
+  String get trex_splitHere;
+
+  /// No description provided for @trex_deletePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete point'**
+  String get trex_deletePoint;
+
+  /// No description provided for @trex_keepTwoPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'A line needs two points'**
+  String get trex_keepTwoPoints;
+
+  /// No description provided for @trex_splitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {name} here?'**
+  String trex_splitTitle(String name);
+
+  /// No description provided for @trex_splitText.
+  ///
+  /// In en, this message translates to:
+  /// **'The part after this point becomes a Trex of its own.'**
+  String get trex_splitText;
+
+  /// No description provided for @trex_split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get trex_split;
+
+  /// No description provided for @trex_splitPartName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, part 2'**
+  String trex_splitPartName(String name);
+
+  /// No description provided for @trex_splitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Split in two'**
+  String get trex_splitDone;
+
+  /// No description provided for @trex_join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join another Trex'**
+  String get trex_join;
+
+  /// No description provided for @trex_joinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {name} to the end?'**
+  String trex_joinTitle(String name);
+
+  /// No description provided for @trex_joinStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'With a straight stretch between'**
+  String get trex_joinStraight;
+
+  /// No description provided for @trex_joinGap.
+  ///
+  /// In en, this message translates to:
+  /// **'With a gap between'**
+  String get trex_joinGap;
+
+  /// No description provided for @trex_joinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get trex_joinButton;
+
+  /// No description provided for @trex_waypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoint'**
+  String get trex_waypoint;
+
+  /// No description provided for @trex_waypointName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trex_waypointName;
+
+  /// No description provided for @trex_waypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get trex_waypointNote;
+
+  /// No description provided for @trex_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get trex_change;
+
+  /// No description provided for @trex_move.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get trex_move;
+
+  /// No description provided for @trex_waypointMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where the waypoint goes.'**
+  String get trex_waypointMoveHint;
+
+  /// No description provided for @trex_leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get trex_leaveTitle;
+
+  /// No description provided for @trex_leaveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to {name} will be lost.'**
+  String trex_leaveText(String name);
+
+  /// No description provided for @trex_keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get trex_keepEditing;
+
+  /// No description provided for @trex_leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get trex_leave;
 }
 
 class _AppLocalizationsDelegate

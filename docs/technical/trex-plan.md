@@ -18,6 +18,10 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Follow reversed and Turn around, with your spot on the profile
   - the off-Trex warning (vibration and notification after 30 s more than 100 m off; "Back on" within 75 m), with a switch in the sheet
   - the map coverage line in the sheet: map and contours missing along the Trex
+- **Built for R3:**
+  - Save my track as a Trex, from the TRAX sheet while TRAX mode is on (there is no sheet for your own dot)
+  - the editor: pick a point and tap where it goes, tap the line to add one, Start here, End here, Split here, Delete point, long-press for a waypoint, join another Trex, undo and redo, and a question before leaving unsaved
+  - Edit in the Trex sheet and the long-press menu
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -232,7 +236,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 ### Save my TRAX track
 
 - **Your Trax becomes a Trex:** the line behind you, kept to follow again or share.
-- **From** your own dot's sheet while TRAX mode is on: **Save as Trex**. It offers the track since TRAX mode started, or the last 2 hours. `TraxTrack` keeps its pieces for `keepHours`.
+- **From** the TRAX sheet while TRAX mode is on: **Save my track as a Trex** (built 2026-12-04; the map has no sheet for your own dot). TRAX's question asks how much: since TRAX mode started, the last 2 hours, or all of it (`keepHours`). `TraxTrack.lines(since:)` gives the stretches, each piece whole.
 - **Breaks stay gaps,** each piece a segment. Simplified at 5 m, with heights from contours, named with the date and time ("Track 4 Dec 14:02"). Rename it in the sheet.
 - **Only your own track.** Other people's shared trails are not saved as Trex (the closed plan's decision 6b). Someone who wants their trail kept shares it as a Trex themselves (R5).
 - **Later:** the recorder in [TRAX mode's not-built-yet list](trax-mode.md#not-built-yet) (start, stop, no cap) feeds the same Save.
@@ -240,9 +244,9 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 ### The editor
 
 Its own screen, the full map with the Trex on it:
-- **Points:** handles on a thinned set of the line's points (at 20 m, so a 1,000-point line stays usable). Drag one to move it, tap the line to add one, tap a handle then Delete to remove it.
-- **Trim:** drag either end along the line.
-- **Split** at a point into two Trex, and **Join** with another Trex end to end (a straight stretch between, dashed, or a gap).
+- **Points:** handles on a thinned set of the line's points (at 20 m, doubled until there are no more than 400), green at the start and red at the end. Tap one to pick it, then tap the map where it goes; tap the line to add one; Delete point removes it. Nothing on the map drags today, so moving is tap to pick and tap to place, as picking a location already is.
+- **Trim:** Start here and End here on a picked point.
+- **Split** at a picked point into two Trex, kept at once after a question (the part after it becomes "<name>, part 2"), and **Join** with another Trex end to end, from the menu (a straight stretch between, or a gap).
 - **Waypoints:** long-press the line to add one; tap one to rename it, change its icon or note, move it or delete it.
 - **Stretches:** each stretch between two handles is straight. With R4 it can follow paths.
 - **Undo and redo.**

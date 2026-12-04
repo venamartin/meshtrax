@@ -205,6 +205,106 @@ class TrexStore extends ChangeNotifier {
     );
   }
 
+  /// Keeps an edited line and its waypoints. The heights go, to be worked
+  /// out again for the new line.
+  Future<void> saveEdit(
+    String id,
+    TrexLine line,
+    List<TrexEditWaypoint> waypoints,
+  ) async {
+    final t = byId(id);
+    if (t == null || line.isEmpty) return;
+    final placed = placeWaypoints(line, waypoints);
+    final b = line.bounds;
+    await _db.transaction(() async {
+      await (_db.update(_db.trexRows)..where((r) => r.id.equals(id))).write(
+        TrexRowsCompanion(
+          line: Value(line.encode()),
+          lengthM: Value(line.lengthM),
+          minLat: Value(b.minLat),
+          minLon: Value(b.minLon),
+          maxLat: Value(b.maxLat),
+          maxLon: Value(b.maxLon),
+          heights: const Value(null),
+          climbM: const Value(null),
+          descentM: const Value(null),
+          highestM: const Value(null),
+          lowestM: const Value(null),
+          heightsUnknownM: const Value(null),
+          heightsAtLeast: const Value(false),
+          heightsFrom: const Value(''),
+          updatedAtMs: Value(_clock().millisecondsSinceEpoch),
+        ),
+      );
+      await (_db.delete(
+        _db.trexWaypointRows,
+      )..where((w) => w.trexId.equals(id))).go();
+      for (final w in placed) {
+        await _db
+            .into(_db.trexWaypointRows)
+            .insert(
+              TrexWaypointRowsCompanion.insert(
+                trexId: id,
+                name: Value(w.name ?? ''),
+                note: Value(w.note ?? ''),
+                symbol: Value(w.symbol ?? ''),
+                lat: w.position.lat,
+                lon: w.position.lon,
+                alongM: w.alongM,
+                offM: w.offM,
+              ),
+            );
+      }
+    });
+    final edited = Trex(
+      id: t.id,
+      name: t.name,
+      notes: t.notes,
+      colour: t.colour,
+      source: t.source,
+      sourceText: t.sourceText,
+      straight: t.straight,
+      line: line,
+      createdAt: t.createdAt,
+      waypoints: [
+        for (final w in placed)
+          TrexWaypoint(
+            position: w.position,
+            alongM: w.alongM,
+            offM: w.offM,
+            name: w.name ?? '',
+            note: w.note ?? '',
+            symbol: w.symbol ?? '',
+          ),
+      ],
+    );
+    _all = [for (final x in _all) x.id == id ? edited : x];
+    notifyListeners();
+  }
+
+  /// A new Trex from [line]: a split-off part, or a saved TRAX track.
+  Future<Trex?> addLine(
+    String name,
+    TrexLine line,
+    List<TrexEditWaypoint> waypoints, {
+    required TrexSource source,
+    String notes = '',
+    String sourceText = '',
+  }) async {
+    if (line.isEmpty) return null;
+    final r = await addDrafts([
+      TrexDraft(
+        name: name,
+        notes: notes,
+        line: line,
+        straight: false,
+        sourceText: sourceText,
+        waypoints: placeWaypoints(line, waypoints),
+      ),
+    ], source: source);
+    return r.added.isEmpty ? null : r.added.single;
+  }
+
   /// Takes the heights away, as when no contours pack is left. [from]
   /// marks them as tried with those packs, so a sum that failed isn't
   /// tried again until the packs change.

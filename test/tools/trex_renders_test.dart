@@ -16,8 +16,10 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/screens/trex_editor_screen.dart';
 import 'package:meshtrax/screens/trex_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/trex_follow_service.dart';
 import 'package:meshtrax/services/trex_store.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -28,9 +30,30 @@ import 'package:meshtrax/widgets/trex_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxlos/traxlos.dart' show LineHeights;
+import 'package:traxmap/traxmap.dart' hide LatLng, LatLngBounds;
 import 'package:traxtrex/traxtrex.dart';
 
+import '../helpers/map_fakes.dart';
+
 const _out = String.fromEnvironment('TREX_RENDERS');
+
+/// No downloads: the editor's map is drawn with nothing installed.
+class _NoDownloads implements PackDownloader {
+  @override
+  Stream<PackDownload> get updates => const Stream.empty();
+  @override
+  List<PackDownload> get downloads => const [];
+  @override
+  Future<void> start(DownloadItem item) async {}
+  @override
+  Future<void> pause(String packId) async {}
+  @override
+  Future<void> resume(String packId) async {}
+  @override
+  Future<void> cancel(String packId) async {}
+  @override
+  Future<void> finish(String id, {String? error}) async {}
+}
 
 class _Radio extends MeshCoreConnector {
   TrailPoint here = (lat: 36.45, lon: -116.85);
@@ -190,8 +213,10 @@ void main() {
     TrexStore store,
     Brightness brightness, {
     Widget home = const TrexScreen(),
+    MapPacksService? maps,
   }) => MultiProvider(
     providers: [
+      if (maps != null) ChangeNotifierProvider.value(value: maps),
       ChangeNotifierProvider<TrexStore>.value(value: store),
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
@@ -298,6 +323,47 @@ void main() {
     radio.notifyListeners();
     await tester.pump(const Duration(milliseconds: 100));
     await shot(tester, 'trex-off');
+  }, skip: _out.isEmpty);
+
+  testWidgets('Editing a Trex', (tester) async {
+    await tester.runAsync(_loadFonts);
+    Directory(_out).createSync(recursive: true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    final id = seeded.all.firstWhere((t) => t.name == 'Mine track').id;
+    final tmp = Directory.systemTemp.createTempSync('trexmap');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final maps = MapPacksService(
+      manager: PackManager(Directory('${tmp.path}/packs')),
+      downloader: _NoDownloads(),
+      cacheDir: tmp,
+      styles: StyleRegistry(MemoryStyles()),
+    );
+    await tester.pumpWidget(
+      app(
+        seeded,
+        Brightness.light,
+        home: TrexEditorScreen(trexId: id),
+        maps: maps,
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await shot(tester, 'trex-editor');
+
+    final handles = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey &&
+          '${(w.key! as ValueKey).value}'.startsWith('trex-handle'),
+    );
+    await tester.tap(handles.at(12));
+    await shot(tester, 'trex-editor-point');
+
+    await tester.longPressAt(const Offset(120, 300));
+    await shot(tester, 'trex-waypoint-form');
   }, skip: _out.isEmpty);
 }
 
