@@ -203,7 +203,7 @@ class _ChatsScreenState extends State<ChatsScreen>
   late final _filtersShown = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 250),
-    value: _desktop ? 1 : 0,
+    value: _desktop || _filtering ? 1 : 0,
   );
   late final _filtersSlide = CurvedAnimation(
     parent: _filtersShown,
@@ -221,6 +221,9 @@ class _ChatsScreenState extends State<ChatsScreen>
       _kind = kind;
       _keptUnread.clear();
     });
+    _viewState
+      ..chatsUnreadOnly = unreadOnly
+      ..chatsKind = kind?.name;
     _showFilters();
   }
 
@@ -327,6 +330,9 @@ class _ChatsScreenState extends State<ChatsScreen>
     if (_tabRoute == null) {
       _viewState = context.read<UiViewStateService>();
       _viewState.chatsTab = _tabRoute = ModalRoute.of(context);
+      // The filter chosen before the Map tab took Chats' place.
+      _unreadOnly = _viewState.chatsUnreadOnly;
+      _kind = _ChatKind.values.asNameMap()[_viewState.chatsKind];
     }
   }
 

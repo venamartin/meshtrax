@@ -127,7 +127,11 @@ class _Trax extends TraxService {
   Channel? get tripChannel => _trip;
 }
 
-Future<_Radio> _pumpChats(WidgetTester tester, {bool traxOn = false}) async {
+Future<_Radio> _pumpChats(
+  WidgetTester tester, {
+  bool traxOn = false,
+  UiViewStateService? view,
+}) async {
   final radio = _Radio();
   final trax = traxOn ? _Trax(radio) : null;
   addTearDown(() {
@@ -145,7 +149,7 @@ Future<_Radio> _pumpChats(WidgetTester tester, {bool traxOn = false}) async {
         if (trax != null)
           ChangeNotifierProvider<TraxService>.value(value: trax),
         ChangeNotifierProvider.value(value: AppSettingsService()),
-        ChangeNotifierProvider.value(value: UiViewStateService()),
+        ChangeNotifierProvider.value(value: view ?? UiViewStateService()),
         ChangeNotifierProvider.value(value: ChatTextScaleService()),
         ChangeNotifierProvider.value(value: PathGraphService()),
         ChangeNotifierProvider.value(value: MessageRetryService()),
@@ -280,6 +284,31 @@ void main() {
     await _tap(tester, 'Channels');
     expect(_shown(tester), {'#hiking', 'Ben'});
     expect(_filtersShow(tester), isTrue);
+  });
+
+  // Field, 2026-12-03: a filter chosen, then the Map tab and back to Chats,
+  // and the filters were gone.
+  testWidgets('a filter chosen stays when the map hands back to Chats', (
+    tester,
+  ) async {
+    final view = UiViewStateService();
+    await _pumpChats(tester, view: view);
+    await _pull(tester, 0.9);
+    await _tap(tester, 'Rooms');
+    expect(_shown(tester), {'Ridge room'});
+
+    // The map takes Chats' place and gives it back: Chats is built anew.
+    await tester.pumpWidget(const SizedBox());
+    await _pumpChats(tester, view: view);
+    expect(_filtersShow(tester), isTrue);
+    expect(_shown(tester), {'Ridge room'});
+
+    // Back on All, the next Chats starts on All with the filters away.
+    await _tap(tester, 'Rooms');
+    await tester.pumpWidget(const SizedBox());
+    await _pumpChats(tester, view: view);
+    expect(_shown(tester), containsAll(['Ridge room', 'Ben', 'Camp crew']));
+    expect(_filtersShow(tester), isFalse);
   });
 
   testWidgets('under Unread a chat read stays until the filter changes', (
