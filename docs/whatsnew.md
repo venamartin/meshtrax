@@ -2,6 +2,24 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.13.0
+
+- Chats: pull down for the filters, All or Unread and Channels, People or Rooms. With the filters showing, pull down again to mark the chats shown as read.
+- Pin up to 3 chats to the top.
+- Give a chat its own icon: an emoji, an icon or a photo. It stays on your phone; nobody else sees it.
+- Pick the colour of the unread count on muted chats in App Settings.
+- Photos (experimental): a photo coming in shows as a card above the message box, with who sent it and a ring that fills as its packets arrive.
+- Photos: the repair packet is on by default, so a photo still arrives when any one of its packets is lost.
+- Photos: a photo waits while no repeater hears your radio, and goes on when one does, instead of sending its packets for nothing.
+- Photos: stop a photo while it sends, from its long-press menu. While it goes, the line under it shows the packet going: its repeats, its check and who heard it.
+- Photos: in an emergency, lift the wait between photos for an hour in Photo settings. Reactions to a photo attach to it.
+- Direct messages between MeshTrax phones switch to MeshTrax sooner, and each one says which repeaters its sender hears best, so Pathfinder ends routes there. The MeshTrax counter counts characters.
+- A path trace waits before trying again as long as traces really take, learned on your phone.
+- Settings: see and set the radio's Bluetooth PIN.
+- On a computer, a click on a message opens its path; a right-click, Control-click or long press opens its menu.
+- Show on map from a repeater finds it even with the Repeaters layer off, and keeps it in view above its sheet.
+- Every new text is in all 18 languages.
+
 ## 1.12.1
 
 - **Update every phone in your group.** 1.12.0 and 1.12.1 can't read each other's TRAX locations, photos or requests.
