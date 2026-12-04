@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:path_provider/path_provider.dart';
 import 'package:traxlos/traxlos.dart' show LineHeights;
 import 'package:traxtrex/traxtrex.dart';
 import 'package:uuid/uuid.dart';
@@ -7,20 +11,29 @@ import 'package:uuid/uuid.dart';
 import '../models/trex.dart';
 import '../storage/app_database.dart';
 import '../storage/prefs_manager.dart';
+import '../utils/app_logger.dart';
 
 /// What an import kept.
 typedef TrexAdded = ({List<Trex> added, int duplicates});
 
 /// Every Trex on this phone, and which one is followed. Kept in the
-/// database (`TrexRows`, `TrexWaypointRows`); all of them are held in
-/// memory, as they're small (8 bytes a point).
+/// database (`TrexRows`, `TrexWaypointRows`, `TrexPhotoRows`); all of them
+/// are held in memory, as they're small (8 bytes a point). Their photos'
+/// pictures are files in [photoFolder] (files/trex_photos/ on Android),
+/// which backups leave out (docs/technical/trex-plan.md, R6).
 class TrexStore extends ChangeNotifier {
-  TrexStore({AppDatabase? db, DateTime Function()? clock})
-    : _dbOverride = db,
-      _clock = clock ?? DateTime.now;
+  TrexStore({
+    AppDatabase? db,
+    DateTime Function()? clock,
+    Future<Directory> Function()? photoFolder,
+  }) : _dbOverride = db,
+       _clock = clock ?? DateTime.now,
+       _photoFolder = photoFolder ?? _defaultPhotoFolder;
 
   final AppDatabase? _dbOverride;
   final DateTime Function() _clock;
+  final Future<Directory> Function() _photoFolder;
+  Directory? _photos;
   AppDatabase get _db => _dbOverride ?? AppDatabase.instance;
 
   static const _activeKey = 'trex_active_id';
@@ -48,6 +61,34 @@ class TrexStore extends ChangeNotifier {
   /// The followed Trex is followed from its end.
   bool get activeReversed => _activeReversed;
 
+  /// Where the pictures of Trex photos are kept, made the first time and
+  /// kept out of iCloud; Android's backup rules leave it out by name.
+  static Future<Directory> _defaultPhotoFolder() async {
+    final dir = Directory(
+      '${(await getApplicationSupportDirectory()).path}/trex_photos',
+    );
+    await dir.create(recursive: true);
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      try {
+        await const MethodChannel('meshtrax/storage')
+            .invokeMethod<void>('excludeFromBackup', dir.path);
+      } on Object catch (e) {
+        appLogger.warn('Could not keep Trex photos out of backups: $e');
+      }
+    }
+    return dir;
+  }
+
+  Future<Directory> _photoDir() async => _photos ??= await _photoFolder();
+
+  /// [p]'s picture; it may not be on this phone (a restored backup).
+  /// Null until [load].
+  File? photoFile(TrexPhoto p) {
+    final dir = _photos;
+    return dir == null ? null : File('${dir.path}/${p.file}');
+  }
+
   Future<void> load() async {
     final rows = await (_db.select(
       _db.trexRows,
@@ -55,11 +96,26 @@ class TrexStore extends ChangeNotifier {
     final points = await (_db.select(
       _db.trexWaypointRows,
     )..orderBy([(r) => OrderingTerm.asc(r.alongM)])).get();
+    final pictures = await (_db.select(
+      _db.trexPhotoRows,
+    )..orderBy([(r) => OrderingTerm.asc(r.alongM)])).get();
     final byTrex = <String, List<TrexWaypointRow>>{};
     for (final w in points) {
       (byTrex[w.trexId] ??= []).add(w);
     }
-    _all = [for (final r in rows) ?_fromRow(r, byTrex[r.id] ?? const [])];
+    final photosOf = <String, List<TrexPhotoRow>>{};
+    for (final p in pictures) {
+      (photosOf[p.trexId] ??= []).add(p);
+    }
+    try {
+      await _photoDir();
+    } on Object catch (e) {
+      appLogger.warn('No folder for Trex photos: $e');
+    }
+    _all = [
+      for (final r in rows)
+        ?_fromRow(r, byTrex[r.id] ?? const [], photosOf[r.id] ?? const []),
+    ];
     try {
       _activeId = PrefsManager.instance.getString(_activeKey);
       _activeReversed = PrefsManager.instance.getBool(_reversedKey) ?? false;
@@ -110,6 +166,16 @@ class TrexStore extends ChangeNotifier {
                 symbol: w.symbol ?? '',
               ),
           ],
+          photos: [
+            for (final p in d.photos)
+              await _savePicture(
+                p.jpeg,
+                p.position,
+                p.alongM,
+                p.offM,
+                p.caption,
+              ),
+          ].nonNulls.toList(),
         );
         await _insert(trex);
         added.add(trex);
@@ -160,6 +226,151 @@ class TrexStore extends ChangeNotifier {
             ),
           );
     }
+    for (final p in t.photos) {
+      await _insertPhoto(t.id, p);
+    }
+  }
+
+  Future<void> _insertPhoto(String trexId, TrexPhoto p) => _db
+      .into(_db.trexPhotoRows)
+      .insert(
+        TrexPhotoRowsCompanion.insert(
+          id: p.id,
+          trexId: trexId,
+          file: p.file,
+          caption: Value(p.caption),
+          lat: p.position.lat,
+          lon: p.position.lon,
+          alongM: p.alongM,
+          offM: p.offM,
+          createdAtMs: p.createdAt.millisecondsSinceEpoch,
+        ),
+      );
+
+  /// Writes [jpeg] to the photos folder: the photo, not yet on a Trex; null
+  /// when it can't be written.
+  Future<TrexPhoto?> _savePicture(
+    Uint8List jpeg,
+    TrailPoint at,
+    double alongM,
+    double offM,
+    String caption,
+  ) async {
+    final id = const Uuid().v4();
+    final file = '$id.jpg';
+    try {
+      await File('${(await _photoDir()).path}/$file').writeAsBytes(jpeg);
+    } on Object catch (e) {
+      appLogger.warn('Could not keep a Trex photo: $e');
+      return null;
+    }
+    return TrexPhoto(
+      id: id,
+      file: file,
+      position: at,
+      alongM: alongM,
+      offM: offM,
+      createdAt: _clock(),
+      caption: caption.trim(),
+    );
+  }
+
+  /// Adds the photo [jpeg] to Trex [trexId], taken at [at]: placed against
+  /// its line. Null when it can't be kept.
+  Future<TrexPhoto?> addPhoto(
+    String trexId,
+    Uint8List jpeg,
+    TrailPoint at, {
+    String caption = '',
+  }) async {
+    final t = byId(trexId);
+    if (t == null) return null;
+    final spot = t.line.nearest(at);
+    final photo = await _savePicture(jpeg, at, spot.alongM, spot.offM, caption);
+    if (photo == null) return null;
+    await _insertPhoto(trexId, photo);
+    _setPhotos(t, [...t.photos, photo]);
+    return photo;
+  }
+
+  Future<void> setPhotoCaption(String trexId, String photoId, String caption) =>
+      _changePhoto(
+        trexId,
+        photoId,
+        TrexPhotoRowsCompanion(caption: Value(caption.trim())),
+        (p) => p.copyWith(caption: caption.trim()),
+      );
+
+  /// Moves photo [photoId] to [at], placed against the line again.
+  Future<void> movePhoto(String trexId, String photoId, TrailPoint at) async {
+    final t = byId(trexId);
+    if (t == null) return;
+    final spot = t.line.nearest(at);
+    await _changePhoto(
+      trexId,
+      photoId,
+      TrexPhotoRowsCompanion(
+        lat: Value(at.lat),
+        lon: Value(at.lon),
+        alongM: Value(spot.alongM),
+        offM: Value(spot.offM),
+      ),
+      (p) => p.copyWith(position: at, alongM: spot.alongM, offM: spot.offM),
+    );
+  }
+
+  Future<void> _changePhoto(
+    String trexId,
+    String photoId,
+    TrexPhotoRowsCompanion change,
+    TrexPhoto Function(TrexPhoto) apply,
+  ) async {
+    final t = byId(trexId);
+    if (t == null) return;
+    await (_db.update(
+      _db.trexPhotoRows,
+    )..where((r) => r.id.equals(photoId))).write(change);
+    _setPhotos(t, [for (final p in t.photos) p.id == photoId ? apply(p) : p]);
+  }
+
+  /// Takes photo [photoId] off its Trex, and its picture off the phone.
+  Future<void> deletePhoto(String trexId, String photoId) async {
+    final t = byId(trexId);
+    if (t == null) return;
+    await (_db.delete(
+      _db.trexPhotoRows,
+    )..where((r) => r.id.equals(photoId))).go();
+    for (final p in t.photos.where((p) => p.id == photoId)) {
+      await _deletePicture(p);
+    }
+    if (t.coverPhotoId == photoId) await setCover(trexId, null);
+    final now = byId(trexId)!;
+    _setPhotos(now, [
+      for (final p in now.photos)
+        if (p.id != photoId) p,
+    ]);
+  }
+
+  Future<void> _deletePicture(TrexPhoto p) async {
+    try {
+      final f = photoFile(p);
+      if (f != null && await f.exists()) await f.delete();
+    } on Object catch (e) {
+      appLogger.warn('Could not delete a Trex photo: $e');
+    }
+  }
+
+  /// Shows photo [photoId] on the Trex's card; null for its line again.
+  Future<void> setCover(String trexId, String? photoId) => _update(
+    trexId,
+    TrexRowsCompanion(coverPhotoId: Value(photoId)),
+    (t) => _copy(t, coverPhotoId: () => photoId),
+  );
+
+  void _setPhotos(Trex t, List<TrexPhoto> photos) {
+    photos.sort((a, b) => a.alongM.compareTo(b.alongM));
+    _all = [for (final x in _all) x.id == t.id ? _copy(x, photos: photos) : x];
+    notifyListeners();
   }
 
   Future<void> rename(String id, String name) => _update(
@@ -214,8 +425,20 @@ class TrexStore extends ChangeNotifier {
     final t = byId(id);
     if (t == null || line.isEmpty) return;
     final placed = placeWaypoints(line, waypoints);
+    final photos = [
+      for (final p in t.photos)
+        if (line.nearest(p.position) case final spot)
+          p.copyWith(alongM: spot.alongM, offM: spot.offM),
+    ]..sort((a, b) => a.alongM.compareTo(b.alongM));
     final b = line.bounds;
     await _db.transaction(() async {
+      for (final p in photos) {
+        await (_db.update(
+          _db.trexPhotoRows,
+        )..where((r) => r.id.equals(p.id))).write(
+          TrexPhotoRowsCompanion(alongM: Value(p.alongM), offM: Value(p.offM)),
+        );
+      }
       await (_db.update(_db.trexRows)..where((r) => r.id.equals(id))).write(
         TrexRowsCompanion(
           line: Value(line.encode()),
@@ -276,6 +499,8 @@ class TrexStore extends ChangeNotifier {
             symbol: w.symbol ?? '',
           ),
       ],
+      photos: photos,
+      coverPhotoId: t.coverPhotoId,
     );
     _all = [for (final x in _all) x.id == id ? edited : x];
     notifyListeners();
@@ -329,6 +554,8 @@ class TrexStore extends ChangeNotifier {
       createdAt: t.createdAt,
       heightsFrom: from,
       waypoints: t.waypoints,
+      photos: t.photos,
+      coverPhotoId: t.coverPhotoId,
     ),
   );
 
@@ -355,8 +582,16 @@ class TrexStore extends ChangeNotifier {
       await (_db.delete(
         _db.trexWaypointRows,
       )..where((w) => w.trexId.isIn(gone))).go();
+      await (_db.delete(
+        _db.trexPhotoRows,
+      )..where((w) => w.trexId.isIn(gone))).go();
       await (_db.delete(_db.trexRows)..where((r) => r.id.isIn(gone))).go();
     });
+    for (final t in _all.where((t) => gone.contains(t.id))) {
+      for (final p in t.photos) {
+        await _deletePicture(p);
+      }
+    }
     _all = [
       for (final t in _all)
         if (!gone.contains(t.id)) t,
@@ -410,7 +645,11 @@ class TrexStore extends ChangeNotifier {
   static String _sameKey(String name, TrexLine line) =>
       '${name.trim().toLowerCase()}\u0000${String.fromCharCodes(line.encode())}';
 
-  Trex? _fromRow(TrexRow r, List<TrexWaypointRow> points) {
+  Trex? _fromRow(
+    TrexRow r,
+    List<TrexWaypointRow> points,
+    List<TrexPhotoRow> photos,
+  ) {
     final TrexLine line;
     try {
       line = TrexLine.decode(r.line, straight: r.straight);
@@ -448,6 +687,19 @@ class TrexStore extends ChangeNotifier {
             symbol: w.symbol,
           ),
       ],
+      photos: [
+        for (final p in photos)
+          TrexPhoto(
+            id: p.id,
+            file: p.file,
+            position: (lat: p.lat, lon: p.lon),
+            alongM: p.alongM,
+            offM: p.offM,
+            createdAt: DateTime.fromMillisecondsSinceEpoch(p.createdAtMs),
+            caption: p.caption,
+          ),
+      ],
+      coverPhotoId: r.coverPhotoId,
     );
   }
 
@@ -463,6 +715,8 @@ class TrexStore extends ChangeNotifier {
     double? heightsUnknownM,
     bool? heightsAtLeast,
     String? heightsFrom,
+    List<TrexPhoto>? photos,
+    String? Function()? coverPhotoId,
   }) => Trex(
     id: t.id,
     name: name ?? t.name,
@@ -481,5 +735,7 @@ class TrexStore extends ChangeNotifier {
     heightsAtLeast: heightsAtLeast ?? t.heightsAtLeast,
     heightsFrom: heightsFrom ?? t.heightsFrom,
     waypoints: t.waypoints,
+    photos: photos ?? t.photos,
+    coverPhotoId: coverPhotoId == null ? t.coverPhotoId : coverPhotoId(),
   );
 }

@@ -1,0 +1,541 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:traxtrex/traxtrex.dart' show TrailPoint, jpegGpsPosition;
+
+import '../connector/meshcore_connector.dart';
+import '../helpers/date_time_helper.dart';
+import '../helpers/geo_format.dart';
+import '../helpers/snack_bar_builder.dart';
+import '../l10n/l10n.dart';
+import '../models/trex.dart';
+import '../screens/trex_place_screen.dart';
+import '../services/app_settings_service.dart';
+import '../services/trex_store.dart';
+
+/// A Trex photo's picture at [width] logical pixels, or, when it isn't on
+/// this phone (a restored backup), a grey tile that says so.
+class TrexPhotoImage extends StatelessWidget {
+  const TrexPhotoImage(
+    this.photo, {
+    super.key,
+    required this.width,
+    this.fit = BoxFit.cover,
+    this.small = true,
+  });
+
+  final TrexPhoto photo;
+  final double width;
+  final BoxFit fit;
+
+  /// A thumbnail: the missing picture is an icon only.
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final file = context.read<TrexStore>().photoFile(photo);
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    Widget missing() => ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: small
+            ? Icon(
+                Icons.no_photography_outlined,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              )
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.no_photography_outlined, size: 48),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n.trex_photoMissing,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.l10n.trex_photoMissingHint,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+    if (file == null) return missing();
+    return Image.file(
+      file,
+      fit: fit,
+      cacheWidth: small ? (width * ratio).round() : null,
+      errorBuilder: (_, _, _) => missing(),
+    );
+  }
+}
+
+/// A Trex's photos in its sheet: Add photo, then each as a thumbnail that
+/// opens it.
+class TrexPhotoStrip extends StatelessWidget {
+  const TrexPhotoStrip({super.key, required this.trex});
+
+  final Trex trex;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.trex_photos, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 88,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              SizedBox(
+                width: 88,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () => addTrexPhoto(context, trex),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add_a_photo_outlined),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.trex_addPhoto,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              for (final p in trex.photos)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Semantics(
+                    button: true,
+                    label: p.caption.isEmpty ? l10n.trex_photos : p.caption,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => openTrexPhoto(context, trex.id, p.id),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox.square(
+                          dimension: 88,
+                          child: TrexPhotoImage(p, width: 88),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Adds a photo to [trex]: taken now or picked from the phone's photos (a
+/// 1600 px JPEG), placed where it was taken when it says, where the radio
+/// is, or at a point picked on the map, with a caption.
+Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
+  final l10n = context.l10n;
+  final store = context.read<TrexStore>();
+  final camera = Platform.isAndroid || Platform.isIOS;
+  final source = camera
+      ? await showModalBottomSheet<ImageSource>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.photo_camera_outlined),
+                  title: Text(l10n.trex_takePhoto),
+                  onTap: () => Navigator.pop(c, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: Text(l10n.trex_fromPhotos),
+                  onTap: () => Navigator.pop(c, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        )
+      : ImageSource.gallery;
+  if (source == null || !context.mounted) return;
+  final XFile? file;
+  try {
+    file = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 85,
+    );
+  } on PlatformException catch (e) {
+    if (context.mounted) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(
+          e.code == 'camera_access_denied'
+              ? l10n.photo_cameraDenied
+              : l10n.photo_pickFailed(e.message ?? e.code),
+        ),
+      );
+    }
+    return;
+  }
+  if (file == null || !context.mounted) return;
+  final jpeg = await file.readAsBytes();
+  if (!context.mounted) return;
+  final connector = context.read<MeshCoreConnector?>();
+  final here =
+      connector != null &&
+          connector.isConnected &&
+          connector.hasValidLocation(
+            connector.selfLatitude,
+            connector.selfLongitude,
+          )
+      ? (lat: connector.selfLatitude!, lon: connector.selfLongitude!)
+      : null;
+  final place = await showDialog<_Placed>(
+    context: context,
+    builder: (_) => _PlaceDialog(
+      trex: trex,
+      taken: jpegGpsPosition(jpeg),
+      here: here,
+      fromCamera: source == ImageSource.camera,
+    ),
+  );
+  if (place == null || !context.mounted) return;
+  var at = place.at;
+  if (at == null) {
+    at = await Navigator.of(context).push<TrailPoint>(
+      MaterialPageRoute(builder: (_) => TrexPlaceScreen(trex: trex)),
+    );
+    if (at == null || !context.mounted) return;
+  }
+  final added = await store.addPhoto(trex.id, jpeg, at, caption: place.caption);
+  if (!context.mounted) return;
+  showDismissibleSnackBar(
+    context,
+    content: Text(
+      added == null ? l10n.trex_photoNotKept : l10n.trex_photoAdded,
+    ),
+  );
+}
+
+/// Where a photo goes (null: pick it on the map) and its caption.
+typedef _Placed = ({TrailPoint? at, String caption});
+
+class _PlaceDialog extends StatefulWidget {
+  const _PlaceDialog({
+    required this.trex,
+    required this.taken,
+    required this.here,
+    required this.fromCamera,
+  });
+
+  final Trex trex;
+  final TrailPoint? taken;
+  final TrailPoint? here;
+  final bool fromCamera;
+
+  @override
+  State<_PlaceDialog> createState() => _PlaceDialogState();
+}
+
+enum _Where { taken, here, map }
+
+class _PlaceDialogState extends State<_PlaceDialog> {
+  final _caption = TextEditingController();
+  // Just taken, it was taken where you are; picked, where it says.
+  late var _where = widget.fromCamera && widget.here != null
+      ? _Where.here
+      : widget.taken != null
+      ? _Where.taken
+      : widget.here != null
+      ? _Where.here
+      : _Where.map;
+
+  @override
+  void dispose() {
+    _caption.dispose();
+    super.dispose();
+  }
+
+  String _against(TrailPoint p) {
+    final units = context.read<AppSettingsService>().settings.unitSystem;
+    final spot = widget.trex.line.nearest(p);
+    return spot.offM > 100
+        ? context.l10n.trex_offLine(GeoFormat.distanceText(spot.offM, units))
+        : context.l10n.trex_alongTrex(
+            GeoFormat.distanceText(spot.alongM, units),
+          );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget choice(_Where w, String title, String? subtitle) =>
+        RadioListTile<_Where>(
+          contentPadding: EdgeInsets.zero,
+          value: w,
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
+        );
+    return AlertDialog(
+      title: Text(l10n.trex_placePhotoTitle),
+      content: SingleChildScrollView(
+        child: RadioGroup<_Where>(
+          groupValue: _where,
+          onChanged: (w) => setState(() => _where = w ?? _where),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.taken case final t?)
+                choice(_Where.taken, l10n.trex_placeTaken, _against(t)),
+              if (widget.here case final h?)
+                choice(_Where.here, l10n.trex_placeHere, _against(h)),
+              choice(_Where.map, l10n.trex_placeOnMap, null),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _caption,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: l10n.trex_photoCaption),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop<_Placed>(context, (
+            at: switch (_where) {
+              _Where.taken => widget.taken,
+              _Where.here => widget.here,
+              _Where.map => null,
+            },
+            caption: _caption.text,
+          )),
+          child: Text(l10n.trex_add),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens photo [photoId] of Trex [trexId] on a screen of its own.
+Future<void> openTrexPhoto(
+  BuildContext context,
+  String trexId,
+  String photoId,
+) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => TrexPhotoScreen(trexId: trexId, photoId: photoId),
+  ),
+);
+
+/// A Trex photo, whole and zoomable, with its caption and where it is on
+/// the Trex: cover, caption, move and delete in the bar.
+class TrexPhotoScreen extends StatelessWidget {
+  const TrexPhotoScreen({
+    super.key,
+    required this.trexId,
+    required this.photoId,
+  });
+
+  final String trexId;
+  final String photoId;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<TrexStore>();
+    final t = store.byId(trexId);
+    final p = t?.photos.where((p) => p.id == photoId).firstOrNull;
+    if (t == null || p == null) return const Scaffold();
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final cover = t.coverPhotoId == p.id;
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        title: Text(p.caption.isEmpty ? t.name : p.caption),
+        actions: [
+          IconButton(
+            tooltip: cover ? l10n.trex_coverIs : l10n.trex_coverSet,
+            icon: Icon(cover ? Icons.star : Icons.star_border),
+            onPressed: () => store.setCover(t.id, cover ? null : p.id),
+          ),
+          IconButton(
+            tooltip: l10n.trex_photoCaption,
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () async {
+              final caption = await showDialog<String>(
+                context: context,
+                builder: (_) => _CaptionDialog(initial: p.caption),
+              );
+              if (caption != null) {
+                await store.setPhotoCaption(t.id, p.id, caption);
+              }
+            },
+          ),
+          IconButton(
+            tooltip: l10n.trex_movePhoto,
+            icon: const Icon(Icons.edit_location_alt_outlined),
+            onPressed: () async {
+              final at = await Navigator.of(context).push<TrailPoint>(
+                MaterialPageRoute(
+                  builder: (_) => TrexPlaceScreen(trex: t, from: p.position),
+                ),
+              );
+              if (at != null) await store.movePhoto(t.id, p.id, at);
+            },
+          ),
+          IconButton(
+            tooltip: l10n.common_delete,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _delete(context, store, t, p),
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 6,
+              child: Center(
+                child: TrexPhotoImage(
+                  p,
+                  width: MediaQuery.sizeOf(context).width,
+                  fit: BoxFit.contain,
+                  small: false,
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                l10n.trex_photoAt(
+                  GeoFormat.distanceText(p.alongM, units),
+                  t.name,
+                  DateTimeHelper.timeWithDay(context, p.createdAt),
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    TrexStore store,
+    Trex t,
+    TrexPhoto p,
+  ) async {
+    final l10n = context.l10n;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l10n.trex_deletePhotoTitle),
+        content: Text(l10n.trex_deletePhotoBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l10n.common_cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+              foregroundColor: Theme.of(c).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l10n.common_delete),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    await store.deletePhoto(t.id, p.id);
+    navigator.pop();
+  }
+}
+
+/// A photo's caption: empty is fine.
+class _CaptionDialog extends StatefulWidget {
+  const _CaptionDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_CaptionDialog> createState() => _CaptionDialogState();
+}
+
+class _CaptionDialogState extends State<_CaptionDialog> {
+  late final _controller = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.initial.length,
+    );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.trex_photoCaption),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.common_save),
+        ),
+      ],
+    );
+  }
+}

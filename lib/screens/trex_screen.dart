@@ -16,6 +16,7 @@ import '../services/trex_store.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/trex_guide.dart';
 import '../widgets/trex_menu.dart';
+import '../widgets/trex_photos.dart';
 import 'map_screen.dart';
 import 'trex_builder_screen.dart';
 import '../widgets/trex_sheet.dart';
@@ -381,13 +382,17 @@ class _TrexCard extends StatelessWidget {
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: CustomPaint(
-                  painter: TrexLinePainter(
-                    trex.line,
-                    colour,
-                    finish: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
+                clipBehavior: Clip.antiAlias,
+                // Its cover photo when it has one, else its line.
+                child: trex.cover == null
+                    ? CustomPaint(
+                        painter: TrexLinePainter(
+                          trex.line,
+                          colour,
+                          finish: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      )
+                    : TrexPhotoImage(trex.cover!, width: 64),
               ),
               const SizedBox(width: 12),
               Expanded(

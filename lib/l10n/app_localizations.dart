@@ -17512,6 +17512,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Indigo'**
   String get trex_colourIndigo;
+
+  /// No description provided for @trex_photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get trex_photos;
+
+  /// No description provided for @trex_addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get trex_addPhoto;
+
+  /// No description provided for @trex_takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get trex_takePhoto;
+
+  /// No description provided for @trex_fromPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'From your photos'**
+  String get trex_fromPhotos;
+
+  /// No description provided for @trex_placePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where was it taken?'**
+  String get trex_placePhotoTitle;
+
+  /// No description provided for @trex_placeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it was taken'**
+  String get trex_placeTaken;
+
+  /// No description provided for @trex_placeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where I am'**
+  String get trex_placeHere;
+
+  /// No description provided for @trex_placeOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on the map'**
+  String get trex_placeOnMap;
+
+  /// No description provided for @trex_alongTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along the Trex'**
+  String trex_alongTrex(String distance);
+
+  /// No description provided for @trex_photoCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get trex_photoCaption;
+
+  /// No description provided for @trex_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get trex_add;
+
+  /// No description provided for @trex_photoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get trex_photoAdded;
+
+  /// No description provided for @trex_photoNotKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo couldn\'t be kept'**
+  String get trex_photoNotKept;
+
+  /// No description provided for @trex_photoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo not on this phone'**
+  String get trex_photoMissing;
+
+  /// No description provided for @trex_photoMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos stay out of backups. Export with photos keeps them.'**
+  String get trex_photoMissingHint;
+
+  /// No description provided for @trex_coverSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the card'**
+  String get trex_coverSet;
+
+  /// No description provided for @trex_coverIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on the card'**
+  String get trex_coverIs;
+
+  /// No description provided for @trex_movePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get trex_movePhoto;
+
+  /// No description provided for @trex_deletePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo?'**
+  String get trex_deletePhotoTitle;
+
+  /// No description provided for @trex_deletePhotoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes off the Trex and off this phone.'**
+  String get trex_deletePhotoBody;
+
+  /// No description provided for @trex_placePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where the photo was taken.'**
+  String get trex_placePickHint;
+
+  /// No description provided for @trex_placeHereButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Place here'**
+  String get trex_placeHereButton;
+
+  /// No description provided for @trex_exportGpxOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX only'**
+  String get trex_exportGpxOnly;
+
+  /// No description provided for @trex_exportWithPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX with photos'**
+  String get trex_exportWithPhotos;
+
+  /// No description provided for @trex_photoAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along {name} · {time}'**
+  String trex_photoAt(String distance, String name, String time);
 }
 
 class _AppLocalizationsDelegate

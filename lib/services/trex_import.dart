@@ -63,14 +63,21 @@ List<({String name, List<TrexDraft>? drafts})> readTrexFile(TrexFile f) {
       return [(name: f.name, drafts: null)];
     }
   } else {
-    gpx = [(name: f.name, bytes: f.bytes)];
+    gpx = [(name: f.name, bytes: f.bytes, folder: '')];
   }
-  return [for (final g in gpx) (name: g.name, drafts: _drafts(g))];
+  // A zip MeshTrax exported with photos: they come back with their Trex.
+  final photos = isZip ? photosInZip(f.bytes) : const <String, Uint8List>{};
+  return [for (final g in gpx) (name: g.name, drafts: _drafts(g, photos))];
 }
 
-List<TrexDraft>? _drafts(ZippedGpx g) {
+List<TrexDraft>? _drafts(ZippedGpx g, Map<String, Uint8List> photos) {
   try {
-    return draftsFrom(readGpxBytes(g.bytes), fileName: g.name);
+    return draftsFrom(
+      readGpxBytes(g.bytes),
+      fileName: g.name,
+      photos: photos,
+      folder: g.folder,
+    );
   } on GpxReadException {
     return null;
   }

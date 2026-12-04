@@ -36,6 +36,44 @@ class TrexWaypoint {
   final String symbol;
 }
 
+/// A photo on a Trex, placed against its line. Its picture is the file
+/// [file] in the Trex photos folder, which backups leave out: after a
+/// restore the row is here and the picture isn't.
+class TrexPhoto {
+  const TrexPhoto({
+    required this.id,
+    required this.file,
+    required this.position,
+    required this.alongM,
+    required this.offM,
+    required this.createdAt,
+    this.caption = '',
+  });
+
+  final String id;
+  final String file;
+  final TrailPoint position;
+  final double alongM;
+  final double offM;
+  final DateTime createdAt;
+  final String caption;
+
+  TrexPhoto copyWith({
+    String? caption,
+    TrailPoint? position,
+    double? alongM,
+    double? offM,
+  }) => TrexPhoto(
+    id: id,
+    file: file,
+    position: position ?? this.position,
+    alongM: alongM ?? this.alongM,
+    offM: offM ?? this.offM,
+    createdAt: createdAt,
+    caption: caption ?? this.caption,
+  );
+}
+
 /// A line to follow: Trax are the tracks behind people, Trex the routes
 /// they follow (docs/technical/trex-plan.md).
 class Trex {
@@ -57,6 +95,8 @@ class Trex {
     this.heightsAtLeast = false,
     this.heightsFrom = '',
     this.waypoints = const [],
+    this.photos = const [],
+    this.coverPhotoId,
   });
 
   final String id;
@@ -88,6 +128,19 @@ class Trex {
 
   /// In order along the line.
   final List<TrexWaypoint> waypoints;
+
+  /// In order along the line.
+  final List<TrexPhoto> photos;
+
+  /// The photo its card shows, by id.
+  final String? coverPhotoId;
+
+  TrexPhoto? get cover {
+    for (final p in photos) {
+      if (p.id == coverPhotoId) return p;
+    }
+    return null;
+  }
 
   double get lengthM => line.lengthM;
   TrexBounds get bounds => line.bounds;

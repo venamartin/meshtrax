@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:traxshare/traxshare.dart' show TrailPoint;
 
@@ -29,6 +30,24 @@ class TrexDraftWaypoint {
   final String? symbol;
 }
 
+/// A photo of a Trex being imported: a waypoint whose link is a photo in
+/// the same zip, as MeshTrax exports them.
+class TrexDraftPhoto {
+  const TrexDraftPhoto({
+    required this.position,
+    required this.alongM,
+    required this.offM,
+    required this.jpeg,
+    this.caption = '',
+  });
+
+  final TrailPoint position;
+  final double alongM;
+  final double offM;
+  final Uint8List jpeg;
+  final String caption;
+}
+
 /// A Trex made from one track or route of a GPX file, not yet kept.
 class TrexDraft {
   const TrexDraft({
@@ -37,6 +56,7 @@ class TrexDraft {
     required this.sourceText,
     required this.waypoints,
     this.notes,
+    this.photos = const [],
   });
 
   final String name;
@@ -50,6 +70,9 @@ class TrexDraft {
 
   /// In order along the line.
   final List<TrexDraftWaypoint> waypoints;
+
+  /// In order along the line.
+  final List<TrexDraftPhoto> photos;
 }
 
 /// Douglas–Peucker tolerance for an imported line, metres.
@@ -61,8 +84,15 @@ const maxTrexPoints = 10000;
 /// One Trex per track and route in [file]: simplified, named, and with the
 /// file's waypoints each given to the Trex whose line passes nearest. A
 /// track with no line (fewer than two good points) gives none, and a file
-/// of waypoints only gives none at all.
-List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
+/// of waypoints only gives none at all. A waypoint whose link is one of
+/// [photos] (by its path in the zip the file came in, [folder] the GPX
+/// file's own) is that photo.
+List<TrexDraft> draftsFrom(
+  GpxFile file, {
+  required String fileName,
+  Map<String, Uint8List> photos = const {},
+  String folder = '',
+}) {
   final base = _baseName(file.name, fileName);
   final source = [
     fileName,
@@ -88,6 +118,7 @@ List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
   if (drafts.isEmpty) return const [];
 
   final waypoints = List.generate(drafts.length, (_) => <TrexDraftWaypoint>[]);
+  final pictures = List.generate(drafts.length, (_) => <TrexDraftPhoto>[]);
   for (final w in file.waypoints) {
     var best = 0;
     TrexSpot? spot;
@@ -97,6 +128,19 @@ List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
         spot = s;
         best = i;
       }
+    }
+    final jpeg = w.link == null ? null : photos[_inZip(folder, w.link!)];
+    if (jpeg != null) {
+      pictures[best].add(
+        TrexDraftPhoto(
+          position: w.position,
+          alongM: spot!.alongM,
+          offM: spot.offM,
+          jpeg: jpeg,
+          caption: w.name ?? '',
+        ),
+      );
+      continue;
     }
     waypoints[best].add(
       TrexDraftWaypoint(
@@ -118,8 +162,27 @@ List<TrexDraft> draftsFrom(GpxFile file, {required String fileName}) {
         sourceText: source,
         line: drafts[i].line,
         waypoints: waypoints[i]..sort((a, b) => a.alongM.compareTo(b.alongM)),
+        photos: pictures[i]..sort((a, b) => a.alongM.compareTo(b.alongM)),
       ),
   ];
+}
+
+/// [link], relative to [folder], as a path in the zip.
+String _inZip(String folder, String link) {
+  final parts = [
+    if (folder.isNotEmpty) ...folder.split('/'),
+    ...link.replaceAll(r'\', '/').split('/'),
+  ];
+  final out = <String>[];
+  for (final p in parts) {
+    if (p.isEmpty || p == '.') continue;
+    if (p == '..') {
+      if (out.isNotEmpty) out.removeLast();
+    } else {
+      out.add(p);
+    }
+  }
+  return out.join('/');
 }
 
 String _baseName(String? gpxName, String fileName) {

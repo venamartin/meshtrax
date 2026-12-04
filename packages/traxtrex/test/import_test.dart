@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'dart:typed_data';
+
 import 'package:test/test.dart';
 import 'package:traxtrex/traxtrex.dart';
 
@@ -102,5 +104,47 @@ void main() {
       fileName: 'z.gpx',
     ).single;
     expect(d.line.pointCount, lessThanOrEqualTo(maxTrexPoints));
+  });
+
+  test('exported with photos, the photos come back with their Trex', () {
+    final line = TrexLine([
+      [(lat: 36.40, lon: -116.80), (lat: 36.42, lon: -116.80)],
+    ]);
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 1, 2, 3]);
+    final zip = writeGpxZip(
+      [
+        TrexGpx(
+          name: 'Ridge road',
+          line: line,
+          waypoints: [
+            const TrexGpxWaypoint((lat: 36.41, lon: -116.80), name: 'Gate'),
+            const TrexGpxWaypoint(
+              (lat: 36.415, lon: -116.80),
+              name: 'The wash',
+              photo: 'photos/a.jpg',
+            ),
+          ],
+        ),
+      ],
+      time: DateTime.utc(2026, 12, 4),
+      files: {'photos/a.jpg': jpeg},
+    );
+    final photos = photosInZip(zip);
+    expect(photos.keys, ['photos/a.jpg']);
+    final g = gpxInZip(zip).single;
+    final d = draftsFrom(
+      readGpxBytes(g.bytes),
+      fileName: g.name,
+      photos: photos,
+      folder: g.folder,
+    ).single;
+    expect(d.waypoints.single.name, 'Gate');
+    expect(d.photos.single.caption, 'The wash');
+    expect(d.photos.single.jpeg, jpeg);
+    expect(d.photos.single.alongM, closeTo(1667.9, 1));
+
+    final lost = draftsFrom(readGpxBytes(g.bytes), fileName: g.name).single;
+    expect(lost.photos, isEmpty, reason: 'a link to nothing is a waypoint');
+    expect(lost.waypoints, hasLength(2));
   });
 }

@@ -20,6 +20,7 @@ import 'experimental_title.dart';
 import 'thing_sheet.dart';
 import 'trex_menu.dart';
 import 'trex_message_card.dart' show shareTrex;
+import 'trex_photos.dart';
 
 /// Opens the sheet of the Trex [id] over a screen that isn't a map (the
 /// Trex list), with Show on map.
@@ -174,6 +175,8 @@ class TrexSheet extends StatelessWidget {
                 value: settings.trexOffWarning,
                 onChanged: settingsService.setTrexOffWarning,
               ),
+            TrexPhotoStrip(trex: t),
+            const SizedBox(height: 12),
             if (t.waypoints.isNotEmpty) ...[
               Text(l10n.trex_waypoints, style: theme.textTheme.titleSmall),
               for (final w in reversed ? t.waypoints.reversed : t.waypoints)

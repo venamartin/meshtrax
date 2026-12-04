@@ -61,6 +61,14 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Show on map from the Trex list goes to the map through `MapScreen.show` (`MapFocusTrex`), so a list opened from a chat opens a map, not the chat again; without a radio, the map without one under the list shows it
   - the sheet's readouts don't repeat the facts line or the profile: only the descent
   - the waypoint icons have names, and a camp is a tent, not a second house; the colour sheet has a title and named colours; Select all; import names the files it couldn't read; the name dialog selects the name and won't save an empty one; "Waiting for a position from your radio's GPS" says what it needs
+- **Built for R6:**
+  - `TrexPhotoRows` (v13, still unreleased, so in the same schema) and a cover on `TrexRows`; the pictures are 1600 px JPEGs from `image_picker` in files/trex_photos/, left out of Android's cloud backup and device transfer and kept out of iCloud. Thumbnails aren't stored: Flutter decodes the picture small where it shows one
+  - Add photo in the sheet's Photos strip: take one or pick one, then where it was taken (from its EXIF GPS, read by traxtrex's `jpegGpsPosition`, when it still has one), where the radio is, or a point picked on a map of the Trex (`TrexPlaceScreen`), and a caption
+  - a photo's own screen: zoomable, with cover, caption, move and delete in its bar; after a restore, "Photo not on this phone"
+  - the followed Trex's photos as small pictures on the map; a cover photo on the list's card
+  - Export asks GPX only or GPX with photos (a zip, each photo a `wpt` linking to photos/), and importing that zip brings the photos back, so it is a real backup
+  - an edited line places its photos again; a deleted Trex or photo takes its pictures off the phone
+  - not built: `ACCESS_MEDIA_LOCATION`. Android may take a picked photo's location out before MeshTrax sees it (the system photo picker), so "where it was taken" needs checking on a phone; where you are and the map always work
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -339,14 +347,14 @@ Its own screen, the full map with the Trex on it:
 
 ## R6: photos on a Trex
 
-- **Adding:** a photo from the phone, placed where it was taken (from its GPS data when it has some), where you are, or at a tapped point on the line. On Android, reading a photo's location needs `ACCESS_MEDIA_LOCATION`: check what `image_picker` keeps.
+- **Adding:** a photo from the phone, placed where it was taken (from its GPS data when it has some), where you are, or at a tapped point on the line. On Android, reading a photo's location needs `ACCESS_MEDIA_LOCATION`: `image_picker` copies the GPS tags when it resizes, but Android may remove them first (see Status).
 - **Showing:** small thumbnails on the active Trex's line and a strip in its sheet. Any photo can be the card's cover.
 - **Kept out of backups** (Martin, 2026-12-04). Android's Auto Backup gives an app 25 MB and backs up nothing for it once over, messages included. A Trex photo is 300–500 KB, so 50 would take it all.
-  - Each photo goes in `files/trex_photos/` at 1600 px JPEG, with a small thumbnail beside it.
+  - Each photo goes in `files/trex_photos/` at 1600 px JPEG. Thumbnails are decoded small from it where they show.
   - Both are excluded from cloud backup and device transfer in `data_extraction_rules.xml` and `backup_rules.xml`, as the map packs and photo model are. On iPhone they're kept out of iCloud, as the photo model is.
   - What is backed up is the Trex and, for each photo, its place on the line and its caption: a few bytes. After a restore, each photo shows as "Photo not on this phone".
   - Export with photos is how photos are kept safe, and the originals stay in the phone's gallery.
-- **Export:** GPX on its own as before, or a zip with the GPX and the photos, each photo a `wpt` with a `link` to its file.
+- **Export:** GPX on its own as before, or a zip with the GPX and the photos, each photo a `wpt` with a `link` to its file. Importing that zip brings the photos back.
 - **Not over the radio.** A photo over the mesh is its own message, which can already carry its position.
 
 ## R7: groups of Trex for a trip

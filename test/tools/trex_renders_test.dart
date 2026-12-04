@@ -1,10 +1,10 @@
-import 'dart:async';
 // Renders the Trex screens at phone size (1080 × 2340 at 2.625) with real
 // fonts, so they can be looked at before an APK is built. Made-up lines,
 // never real files. Skipped unless asked for:
 //
 //   flutter test test/tools/trex_renders_test.dart \
 //     --dart-define=TREX_RENDERS=/path/to/folder
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -458,6 +458,67 @@ void main() {
     await shot(tester, 'trex-builder');
   }, skip: _out.isEmpty);
 
+  testWidgets('Photos on a Trex', (tester) async {
+    await tester.runAsync(_loadFonts);
+    Directory(_out).createSync(recursive: true);
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+
+    final dir = Directory.systemTemp.createTempSync('trexphotos');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = TrexStore(
+      clock: () => DateTime(2026, 12, 4, 14),
+      photoFolder: () async => dir,
+    );
+    late Trex ridge;
+    await tester.runAsync(() async {
+      await store.load();
+      ridge = store.all.firstWhere((t) => t.name == 'Ridge road');
+      for (final (i, along) in [3000.0, 9000.0, 15500.0, 26000.0].indexed) {
+        await store.addPhoto(
+          ridge.id,
+          await _scene(i),
+          ridge.line.pointAt(along),
+          caption: ['The gate', 'First view', 'Spring', 'Old mine'][i],
+        );
+      }
+      final first = store.byId(ridge.id)!.photos.first;
+      await store.setCover(ridge.id, first.id);
+      // Decoded now, on real time, at the sizes the screens ask for (a
+      // widget test's clock never finishes a picture's loading): whole,
+      // and as the card's and the strip's thumbnails.
+      for (final p in store.byId(ridge.id)!.photos) {
+        final file = FileImage(store.photoFile(p)!);
+        for (final ImageProvider<Object> image in [
+          file,
+          ResizeImage(file, width: (64 * 2.625).round()),
+          ResizeImage(file, width: (88 * 2.625).round()),
+        ]) {
+          await _decode(image);
+        }
+      }
+    });
+
+    await tester.pumpWidget(app(store, Brightness.light));
+    await tester.pumpAndSettle();
+    await shot(tester, 'trex-list-cover');
+
+    await tester.tap(find.text('Ridge road'));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    await shot(tester, 'trex-sheet-photos');
+
+    await tester.tap(find.bySemanticsLabel('Spring'));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await shot(tester, 'trex-photo');
+  }, skip: _out.isEmpty);
+
   testWidgets('A Trex in a chat', (tester) async {
     await tester.runAsync(_loadFonts);
     Directory(_out).createSync(recursive: true);
@@ -601,4 +662,58 @@ Future<void> seedTrex(TrexStore store) async {
     'renders',
   );
   await store.follow(byName['Ridge road']!.id);
+}
+
+/// A made-up landscape photo, as PNG bytes (any picture Flutter decodes
+/// stands in for a JPEG here).
+Future<Uint8List> _scene(int i) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const size = Size(800, 600);
+  final skies = [
+    const Color(0xFF90CAF9),
+    const Color(0xFFFFCC80),
+    const Color(0xFFB3E5FC),
+    const Color(0xFFCE93D8),
+  ];
+  canvas
+    ..drawRect(Offset.zero & size, Paint()..color = skies[i % 4])
+    ..drawPath(
+      Path()
+        ..moveTo(0, 420)
+        ..lineTo(200 + i * 60, 180)
+        ..lineTo(420, 380)
+        ..lineTo(620 - i * 30, 220)
+        ..lineTo(800, 400)
+        ..lineTo(800, 600)
+        ..lineTo(0, 600)
+        ..close(),
+      Paint()..color = const Color(0xFF8D6E63),
+    )
+    ..drawRect(
+      const Rect.fromLTWH(0, 500, 800, 100),
+      Paint()..color = const Color(0xFFD7CCC8),
+    );
+  final image = await recorder.endRecording().toImage(800, 600);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return png!.buffer.asUint8List();
+}
+
+/// [image] decoded into the image cache.
+Future<void> _decode(ImageProvider<Object> image) {
+  final done = Completer<void>();
+  final stream = image.resolve(ImageConfiguration.empty);
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (_, _) {
+      if (!done.isCompleted) done.complete();
+      stream.removeListener(listener);
+    },
+    onError: (_, _) {
+      if (!done.isCompleted) done.complete();
+    },
+  );
+  stream.addListener(listener);
+  return done.future;
 }

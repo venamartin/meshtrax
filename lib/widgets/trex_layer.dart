@@ -13,7 +13,8 @@ import 'trex_sheet.dart' show trexWaypointIcon;
 /// ends and its waypoints, the other way round when it's followed
 /// [reversed]; while the radio is off it, a dotted line to the nearest
 /// point ([backTo]). A straight stretch is dashed. Tapping a line calls
-/// [onTap]; a waypoint, [onWaypoint] when given.
+/// [onTap]; a waypoint, [onWaypoint] when given. The followed Trex's
+/// photos show as small pictures ([photo]) that open with [onPhoto].
 List<MapOverlay> trexOverlays({
   required List<Trex> all,
   required Trex? active,
@@ -23,6 +24,8 @@ List<MapOverlay> trexOverlays({
   bool reversed = false,
   ({TrailPoint from, TrailPoint to})? backTo,
   void Function(Trex trex, TrexWaypoint waypoint)? onWaypoint,
+  Widget Function(TrexPhoto photo)? photo,
+  void Function(Trex trex, TrexPhoto photo)? onPhoto,
 }) {
   LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
   List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
@@ -146,6 +149,29 @@ List<MapOverlay> trexOverlays({
         ),
       ),
     );
+
+  if (photo != null) {
+    for (final p in t.photos) {
+      out.add(
+        MapMarker(
+          id: 'trex-photo:${p.id}',
+          position: at(p.position),
+          size: const Size(40, 40),
+          onTap: onPhoto == null ? null : () => onPhoto(t, p),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: edge, width: 2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: photo(p),
+            ),
+          ),
+        ),
+      );
+    }
+  }
 
   for (var i = 0; i < t.waypoints.length; i++) {
     final w = t.waypoints[i];

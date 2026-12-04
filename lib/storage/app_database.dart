@@ -326,8 +326,35 @@ class TrexRows extends Table {
   /// The contours packs the heights came from, so a newer pack starts the
   /// sum again.
   TextColumn get heightsFrom => text().withDefault(const Constant(''))();
+
+  /// The photo its card shows; null for the picture of its line.
+  TextColumn get coverPhotoId => text().nullable()();
   IntColumn get createdAtMs => integer()();
   IntColumn get updatedAtMs => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A Trex's photos, placed against its line. The pictures are files in
+/// trex_photos/, kept out of backups: a restored phone has these rows and
+/// not the photos.
+@TableIndex(name: 'idx_trex_photo_trex', columns: {#trexId, #alongM})
+class TrexPhotoRows extends Table {
+  TextColumn get id => text()();
+  TextColumn get trexId => text()();
+
+  /// Its file's name in trex_photos/.
+  TextColumn get file => text()();
+  TextColumn get caption => text().withDefault(const Constant(''))();
+  RealColumn get lat => real()();
+  RealColumn get lon => real()();
+
+  /// Metres from the start of the line to its point nearest the photo,
+  /// and how far off the line the photo is.
+  RealColumn get alongM => real()();
+  RealColumn get offM => real()();
+  IntColumn get createdAtMs => integer()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -367,6 +394,7 @@ class TrexWaypointRows extends Table {
     MessageDeleteRows,
     TrexRows,
     TrexWaypointRows,
+    TrexPhotoRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -562,11 +590,13 @@ class AppDatabase extends _$AppDatabase {
           // Preferences not loaded (a test): no flag to clear.
         }
       }
-      // v13: Trex, the lines people follow, and their waypoints.
+      // v13: Trex, the lines people follow, their waypoints and photos.
       if (from < 13) {
         await m.createTable(trexRows);
         await m.createTable(trexWaypointRows);
+        await m.createTable(trexPhotoRows);
         await _createIndexIfMissing(idxTrexWaypointTrex);
+        await _createIndexIfMissing(idxTrexPhotoTrex);
       }
     },
     beforeOpen: (details) async {

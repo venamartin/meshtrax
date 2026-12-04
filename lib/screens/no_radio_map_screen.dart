@@ -14,6 +14,7 @@ import '../widgets/app_map.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
 import '../widgets/trex_layer.dart';
+import '../widgets/trex_photos.dart';
 import '../widgets/trex_sheet.dart';
 
 /// The map without a radio, opened from the scanner: downloaded maps and
@@ -138,6 +139,8 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                   onTap: _openTrex,
                   reversed: trex.activeReversed,
                   onWaypoint: _openTrexWaypoint,
+                  photo: (p) => TrexPhotoImage(p, width: 40),
+                  onPhoto: (t, p) => openTrexPhoto(context, t.id, p.id),
                 ),
             ],
           ),

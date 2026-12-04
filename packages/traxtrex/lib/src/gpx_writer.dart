@@ -5,12 +5,21 @@ import 'line.dart';
 
 /// A waypoint to write.
 class TrexGpxWaypoint {
-  const TrexGpxWaypoint(this.position, {this.name, this.note, this.symbol});
+  const TrexGpxWaypoint(
+    this.position, {
+    this.name,
+    this.note,
+    this.symbol,
+    this.photo,
+  });
 
   final TrailPoint position;
   final String? name;
   final String? note;
   final String? symbol;
+
+  /// A photo's file beside the GPX file, as a `link` (a Trex's photo).
+  final String? photo;
 }
 
 /// A Trex to write: one `trk`.
@@ -70,6 +79,13 @@ String writeGpx(List<TrexGpx> trex, {required DateTime time, String? title}) {
             nest: () {
               if (_has(w.name)) b.element('name', nest: w.name);
               if (_has(w.note)) b.element('desc', nest: w.note);
+              if (_has(w.photo)) {
+                b.element(
+                  'link',
+                  attributes: {'href': w.photo!},
+                  nest: () => b.element('type', nest: 'image/jpeg'),
+                );
+              }
               if (_has(w.symbol)) b.element('sym', nest: w.symbol);
             },
           );

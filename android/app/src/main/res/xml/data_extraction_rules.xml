@@ -6,18 +6,21 @@
      40 MB and holds contact names and the start of messages: it stays out
      too. So does the note of where the maps are (files/maps-storage.json):
      it names this phone's SD card. MeshTrax's folder on an SD card is in no
-     backup. -->
+     backup. Trex photos (files/trex_photos/) are the user's own, but 50 of
+     them would fill the quota: Export with photos is their backup. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="maps/" />
         <exclude domain="root" path="app_flutter/ft8/" />
         <exclude domain="file" path="debug_log/" />
         <exclude domain="file" path="maps-storage.json" />
+        <exclude domain="file" path="trex_photos/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="maps/" />
         <exclude domain="root" path="app_flutter/ft8/" />
         <exclude domain="file" path="debug_log/" />
         <exclude domain="file" path="maps-storage.json" />
+        <exclude domain="file" path="trex_photos/" />
     </device-transfer>
 </data-extraction-rules>

@@ -10538,4 +10538,85 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get trex_colourIndigo => 'Indigo';
+
+  @override
+  String get trex_photos => 'Photos';
+
+  @override
+  String get trex_addPhoto => 'Add photo';
+
+  @override
+  String get trex_takePhoto => 'Take a photo';
+
+  @override
+  String get trex_fromPhotos => 'From your photos';
+
+  @override
+  String get trex_placePhotoTitle => 'Where was it taken?';
+
+  @override
+  String get trex_placeTaken => 'Where it was taken';
+
+  @override
+  String get trex_placeHere => 'Where I am';
+
+  @override
+  String get trex_placeOnMap => 'Pick on the map';
+
+  @override
+  String trex_alongTrex(String distance) {
+    return '$distance along the Trex';
+  }
+
+  @override
+  String get trex_photoCaption => 'Caption';
+
+  @override
+  String get trex_add => 'Add';
+
+  @override
+  String get trex_photoAdded => 'Photo added';
+
+  @override
+  String get trex_photoNotKept => 'The photo couldn\'t be kept';
+
+  @override
+  String get trex_photoMissing => 'Photo not on this phone';
+
+  @override
+  String get trex_photoMissingHint =>
+      'Photos stay out of backups. Export with photos keeps them.';
+
+  @override
+  String get trex_coverSet => 'Show on the card';
+
+  @override
+  String get trex_coverIs => 'Shown on the card';
+
+  @override
+  String get trex_movePhoto => 'Move';
+
+  @override
+  String get trex_deletePhotoTitle => 'Delete this photo?';
+
+  @override
+  String get trex_deletePhotoBody =>
+      'It comes off the Trex and off this phone.';
+
+  @override
+  String get trex_placePickHint => 'Tap the map where the photo was taken.';
+
+  @override
+  String get trex_placeHereButton => 'Place here';
+
+  @override
+  String get trex_exportGpxOnly => 'GPX only';
+
+  @override
+  String get trex_exportWithPhotos => 'GPX with photos';
+
+  @override
+  String trex_photoAt(String distance, String name, String time) {
+    return '$distance along $name · $time';
+  }
 }

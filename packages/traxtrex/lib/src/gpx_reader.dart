@@ -48,6 +48,10 @@ class GpxWaypoint {
   String? description;
   String? comment;
   String? symbol;
+
+  /// Its first `link`'s `href`: a photo's file beside a GPX file that
+  /// MeshTrax exported with photos.
+  String? link;
 }
 
 /// What MeshTrax reads from a GPX file: lines, waypoints and where the file
@@ -152,6 +156,8 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
         file.copyright = attrOf(e, 'author');
       case 'link' when parent == 'metadata':
         file.link = attrOf(e, 'href');
+      case 'link' when parent == 'wpt':
+        waypoint?.link ??= attrOf(e, 'href');
     }
     if (!e.isSelfClosing) path.add(name);
     textBuffer.clear();

@@ -9,8 +9,17 @@ import 'gpx_writer.dart';
 /// its own waypoints (GPX can't say which track a waypoint belongs to).
 /// Files are named after the Trex, made safe for any file system, with
 /// " 2", " 3" after names already used.
-Uint8List writeGpxZip(List<TrexGpx> trex, {required DateTime time}) {
+///
+/// [files] go in beside them, by their path in the zip: a Trex's photos.
+Uint8List writeGpxZip(
+  List<TrexGpx> trex, {
+  required DateTime time,
+  Map<String, Uint8List> files = const {},
+}) {
   final archive = Archive();
+  for (final MapEntry(:key, :value) in files.entries) {
+    archive.add(ArchiveFile.bytes(key, value));
+  }
   final used = <String>{};
   for (final t in trex) {
     final base = safeFileName(t.name);
@@ -34,8 +43,49 @@ String safeFileName(String name) {
   return s.isEmpty ? 'Trex' : s;
 }
 
-/// A GPX file found inside a zip.
-typedef ZippedGpx = ({String name, Uint8List bytes});
+/// A GPX file found inside a zip, and the folder it's in there ('' at
+/// the top).
+typedef ZippedGpx = ({String name, Uint8List bytes, String folder});
+
+/// The JPEG photos in [zip], by their path in it ("photos/x.jpg"), as
+/// MeshTrax's export with photos puts them; none when it isn't a zip. At
+/// most [maxTotalBytes] in all, each at most [maxFileBytes]: the rest are
+/// left out.
+Map<String, Uint8List> photosInZip(
+  Uint8List zip, {
+  int maxTotalBytes = 200 * 1024 * 1024,
+  int maxFileBytes = 20 * 1024 * 1024,
+}) {
+  if (zip.length < 4 || zip[0] != 0x50 || zip[1] != 0x4B) return const {};
+  final Archive archive;
+  try {
+    archive = ZipDecoder().decodeBytes(zip);
+  } catch (_) {
+    return const {};
+  }
+  final found = <String, Uint8List>{};
+  var total = 0;
+  for (final f in archive.files) {
+    final path = f.name.replaceAll(r'\', '/');
+    final lower = path.toLowerCase();
+    if (!f.isFile ||
+        path.split('/').any((p) => p == '__MACOSX' || p.startsWith('.')) ||
+        !(lower.endsWith('.jpg') || lower.endsWith('.jpeg')) ||
+        f.size > maxFileBytes ||
+        total + f.size > maxTotalBytes) {
+      continue;
+    }
+    try {
+      final bytes = f.readBytes();
+      if (bytes == null || bytes.length > maxFileBytes) continue;
+      total += bytes.length;
+      found[path] = bytes;
+    } catch (_) {
+      continue;
+    }
+  }
+  return found;
+}
 
 /// Every `.gpx` file in [zip], in folders too, in the zip's order. macOS's
 /// `__MACOSX` copies and hidden files are skipped, and so is everything
@@ -78,7 +128,11 @@ List<ZippedGpx> gpxInZip(
     if (bytes.length > maxFileBytes || total > maxTotalBytes) {
       throw const GpxReadException(GpxProblem.badZip);
     }
-    found.add((name: parts.last, bytes: bytes));
+    found.add((
+      name: parts.last,
+      bytes: bytes,
+      folder: parts.sublist(0, parts.length - 1).join('/'),
+    ));
   }
   return found;
 }

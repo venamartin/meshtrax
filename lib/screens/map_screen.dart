@@ -80,6 +80,7 @@ import '../widgets/speed_card.dart';
 import '../widgets/trace_level_chip.dart';
 import '../widgets/trex_layer.dart';
 import '../widgets/trex_progress_bar.dart';
+import '../widgets/trex_photos.dart';
 import '../widgets/trex_sheet.dart';
 import '../models/trex.dart';
 import '../services/trex_follow_service.dart';
@@ -1460,6 +1461,8 @@ class _MapScreenState extends State<MapScreen> {
                               reversed: trex.activeReversed,
                               backTo: _trexBackTo(),
                               onWaypoint: _openTrexWaypoint,
+                              photo: (p) => TrexPhotoImage(p, width: 40),
+                              onPhoto: (t, p) => openTrexPhoto(context, t.id, p.id),
                             ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)

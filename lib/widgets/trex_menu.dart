@@ -100,16 +100,48 @@ Future<void> showTrexMenu(
 }
 
 /// Exports [trex] as GPX through the share sheet, saying so when it
-/// fails.
+/// fails. When any has photos, asks first: GPX only, or with photos.
 Future<void> exportTrexFrom(BuildContext context, List<Trex> trex) async {
+  final l10n = context.l10n;
+  final store = context.read<TrexStore>();
   final box = context.findRenderObject() as RenderBox?;
   final origin = box == null || !box.hasSize
       ? null
       : box.localToGlobal(Offset.zero) & box.size;
   final messenger = ScaffoldMessenger.of(context);
-  final failed = context.l10n.trex_exportFailed;
-  if (!await exportTrex(trex, sharePositionOrigin: origin)) {
-    messenger.showSnackBar(SnackBar(content: Text(failed)));
+  var photos = false;
+  if (trex.any((t) => t.photos.isNotEmpty)) {
+    final choice = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.route),
+              title: Text(l10n.trex_exportGpxOnly),
+              onTap: () => Navigator.pop(c, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.trex_exportWithPhotos),
+              subtitle: Text(l10n.trex_photoMissingHint),
+              onTap: () => Navigator.pop(c, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+    photos = choice;
+  }
+  if (!await exportTrex(
+    trex,
+    sharePositionOrigin: origin,
+    photoFile: photos ? store.photoFile : null,
+  )) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.trex_exportFailed)));
   }
 }
 

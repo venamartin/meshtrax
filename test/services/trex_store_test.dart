@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/trex_store.dart';
@@ -226,5 +229,118 @@ void main() {
     expect(again.byId(added.id)!.line.straight, [
       [true, false],
     ]);
+  });
+
+  group('photos', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('trexphotos'));
+    tearDown(() => dir.deleteSync(recursive: true));
+    TrexStore photoStore() => TrexStore(photoFolder: () async => dir);
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 1, 2, 3]);
+
+    test('kept as files, placed on the line, read back', () async {
+      final store = photoStore();
+      await store.load();
+      final t = (await store.addDrafts([
+        draft('Ridge road'),
+      ], source: TrexSource.gpx)).added.single;
+      final p = (await store.addPhoto(t.id, jpeg, (
+        lat: 36.405,
+        lon: -116.801,
+      ), caption: ' Gate '))!;
+      expect(p.caption, 'Gate');
+      expect(p.alongM, closeTo(556, 1));
+      expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
+
+      await store.setPhotoCaption(t.id, p.id, 'The gate');
+      await store.setCover(t.id, p.id);
+      await store.movePhoto(t.id, p.id, (lat: 36.408, lon: -116.80));
+      final again = photoStore();
+      await again.load();
+      final back = again.byId(t.id)!;
+      expect(back.photos.single.caption, 'The gate');
+      expect(back.photos.single.alongM, closeTo(890, 1));
+      expect(back.cover?.id, p.id);
+    });
+
+    test(
+      'a deleted photo goes from the phone; so do a deleted Trex\'s',
+      () async {
+        final store = photoStore();
+        await store.load();
+        final t = (await store.addDrafts([
+          draft('Ridge road'),
+        ], source: TrexSource.gpx)).added.single;
+        final a = (await store.addPhoto(t.id, jpeg, (
+          lat: 36.401,
+          lon: -116.80,
+        )))!;
+        final b = (await store.addPhoto(t.id, jpeg, (
+          lat: 36.402,
+          lon: -116.80,
+        )))!;
+        await store.setCover(t.id, a.id);
+        await store.deletePhoto(t.id, a.id);
+        expect(store.photoFile(a)!.existsSync(), isFalse);
+        expect(store.byId(t.id)!.photos.map((p) => p.id), [b.id]);
+        expect(store.byId(t.id)!.coverPhotoId, isNull);
+
+        await store.delete([t.id]);
+        expect(store.photoFile(b)!.existsSync(), isFalse);
+        final again = photoStore();
+        await again.load();
+        expect(again.all, isEmpty);
+      },
+    );
+
+    test(
+      'an edited line places them again; a restore without files keeps rows',
+      () async {
+        final store = photoStore();
+        await store.load();
+        final t = (await store.addDrafts([
+          draft('Ridge road'),
+        ], source: TrexSource.gpx)).added.single;
+        final p = (await store.addPhoto(t.id, jpeg, (
+          lat: 36.405,
+          lon: -116.80,
+        )))!;
+        await store.saveEdit(t.id, t.line.reversed(), const []);
+        expect(store.byId(t.id)!.photos.single.alongM, closeTo(556, 1));
+
+        store.photoFile(p)!.deleteSync();
+        final restored = photoStore();
+        await restored.load();
+        final back = restored.byId(t.id)!.photos.single;
+        expect(restored.photoFile(back)!.existsSync(), isFalse);
+      },
+    );
+
+    test('photos that came in a zip are kept with their Trex', () async {
+      final store = photoStore();
+      await store.load();
+      final d = draft('Ridge road');
+      final withPhoto = TrexDraft(
+        name: d.name,
+        line: d.line,
+        sourceText: d.sourceText,
+        waypoints: d.waypoints,
+        photos: [
+          TrexDraftPhoto(
+            position: (lat: 36.405, lon: -116.80),
+            alongM: 556,
+            offM: 0,
+            jpeg: jpeg,
+            caption: 'Gate',
+          ),
+        ],
+      );
+      final t = (await store.addDrafts([
+        withPhoto,
+      ], source: TrexSource.gpx)).added.single;
+      final p = t.photos.single;
+      expect(p.caption, 'Gate');
+      expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
+    });
   });
 }
