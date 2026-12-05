@@ -3964,12 +3964,18 @@ class _MapScreenState extends State<MapScreen> {
       _showPointSheet(
         null,
         pin: false,
-        builder: (_) => TrexSheet(
-          trexId: t.id,
-          onWaypoint: (p, sheetHeight) => _mapController.fitPoints(
-            [LatLng(p.lat, p.lon).toOvm()],
-            padding: EdgeInsets.only(bottom: min(sheetHeight, height * 0.75)),
-            maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
+        // Half the screen at most, the rest scrolling, so the map shows.
+        builder: (_) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: height * 0.5 - kMinInteractiveDimension,
+          ),
+          child: TrexSheet(
+            trexId: t.id,
+            onWaypoint: (p, sheetHeight) => _mapController.fitPoints(
+              [LatLng(p.lat, p.lon).toOvm()],
+              padding: EdgeInsets.only(bottom: sheetHeight),
+              maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
+            ),
           ),
         ),
       ),

@@ -98,6 +98,12 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - store: the backup matches a photo by place and the time it was added, each kept photo once, so two at one spot both come back; a kept Trex is also known by its line as its GPX imports again (`reimported`), so a built or edited Trex's backup comes back to it, not as a copy; heights worked out for a line an edit has replaced are worked out again; a Trex's packets are saved before its chat row, so its card can read them
   - editor: a waypoint keeps its GPX symbol unless another is picked; any edit (Undo, Redo, Delete) ends a waypoint's move
   - map: Show on map from the Trex list goes to the radio's map under it even with the radio gone; a waypoint tapped in a Trex's sheet goes above the sheet; Save in a received Trex's preview no longer needs its chat card, which a busy chat may have scrolled away
+- **Tried on the Android emulator (2026-12-05, a Pixel 9 on Android 16, over an install of 1.12.0, no radio):** the database upgrade, importing Martin's 60 files at once (95 Trex in about 2 s), again (95 already kept) and as a zip, the list, a sheet, Show on map, Follow, the editor, the builder and Export GPX's share sheet all work; with California's maps and contours downloaded, heights come within seconds. What it showed, fixed:
+  - Android's file picker names a GPX file "x.bin" (it has no type for GPX), so a Trex's source read "x.bin": a file that reads as GPX is kept as "x.gpx"
+  - over a map, a Trex's sheet stands half the screen at most and scrolls (`_openTrex` in both maps), so the Trex stays in view above it; it covered 70%, and all of the map for a Trex of many waypoints
+  - a single point fitted with padding (`FlutterMapRenderer.fit`) is placed for the zoom the map gives, not the zoom asked for: with no map downloaded the zoom stops short, and a waypoint tapped in the sheet landed behind it
+  - the builder's four ways (Paved, Dirt, Hiking, Straight) fit one line on a phone; "Straight" broke in two
+  - not done: waypoints show on the map only for the followed Trex, so a waypoint tapped in another Trex's sheet moves the map there with no pin to show it
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

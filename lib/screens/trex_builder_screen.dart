@@ -370,13 +370,24 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
               const SizedBox(height: 8),
               SegmentedButton<PathType?>(
                 showSelectedIcon: false,
+                // Four on a phone's width: tight, and a long word shrinks
+                // rather than breaking in two.
+                style: SegmentedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
                 segments: [
-                  for (final t in PathType.values)
+                  for (final label in [
+                    for (final t in PathType.values)
+                      (t as PathType?, pathTypeLabel(context, t)),
+                    (null, l10n.trex_straight),
+                  ])
                     ButtonSegment(
-                      value: t,
-                      label: Text(pathTypeLabel(context, t)),
+                      value: label.$1,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label.$2, maxLines: 1, softWrap: false),
+                      ),
                     ),
-                  ButtonSegment(value: null, label: Text(l10n.trex_straight)),
                 ],
                 selected: {_next},
                 onSelectionChanged: (s) => setState(() => _next = s.single),
