@@ -119,7 +119,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - the builder's and editor's cards spanned a phone held sideways and covered the map: they stay 420 wide; the builder moves the map when its card covers the stop just added; a built Trex starts where its first stretch starts, where the flag stayed on the tap; after a Join the editor shows the whole line
   - held sideways, Show on map fitted the Trex into almost nothing and showed all of California: the room left above the sheet is measured on the map (`trexFitAboveSheet`)
   - the smaller things, fixed after: "at least" is said only where part of the Trex has no heights; the followed Trex's arrows stand 160 px apart at the map's zoom, where 20 of them ran into one chain zoomed out; in the editor a waypoint on a segment's end stands above its flag, and waypoints are over the handles, so they can be tapped; the Join list is nearest the line's end first, with how far each is and a search; the sheet's Download links open Offline maps on the region the Trex is in
-  - not fixed, Android's doing: a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there
+  - left as it is (Martin, 2026-12-05): on Android a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there and the photo is placed on the map
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
