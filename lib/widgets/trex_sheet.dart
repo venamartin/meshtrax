@@ -275,8 +275,7 @@ class TrexSheet extends StatelessWidget {
     final type = MapType.parse(settings.mapType) ?? MapType.osm;
     final steps = max(1, (t.lengthM / 1000).ceil());
     var missing = 0;
-    for (var i = 0; i <= steps; i++) {
-      final p = t.line.pointAt(t.lengthM * i / steps);
+    for (final p in t.line.evenly(steps)) {
       if (!maps.downloadedAt(type, LatLng(p.lat, p.lon))) missing++;
     }
     final noMapM = t.lengthM * missing / (steps + 1);

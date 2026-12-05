@@ -48,17 +48,32 @@ class _TrexScreenState extends State<TrexScreen> {
       ? (lat: c.selfLatitude!, lon: c.selfLongitude!)
       : null;
 
+  /// How far each Trex is from [me], worked out again only when the
+  /// position or the Trex change: it walks every line.
+  Map<String, double> _awayFrom(TrailPoint me, List<Trex> all) {
+    if (me != _awayMe || !identical(all, _awayOf)) {
+      _awayMe = me;
+      _awayOf = all;
+      _away = {for (final t in all) t.id: t.distanceTo(me)};
+    }
+    return _away;
+  }
+
+  TrailPoint? _awayMe;
+  List<Trex>? _awayOf;
+  var _away = const <String, double>{};
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final store = context.watch<TrexStore>();
     final units = context.watch<AppSettingsService>().settings.unitSystem;
-    final me = _myPosition(context.watch<MeshCoreConnector>());
+    // Only its position: the radio says many other things, many times.
+    final me = context.select<MeshCoreConnector, TrailPoint?>(_myPosition);
     final sort = _sort ?? (me == null ? TrexSort.newest : TrexSort.nearMe);
-    final away = <String, double>{
-      if (me != null && sort == TrexSort.nearMe)
-        for (final t in store.all) t.id: t.distanceTo(me),
-    };
+    final away = me != null && sort == TrexSort.nearMe
+        ? _awayFrom(me, store.all)
+        : const <String, double>{};
     final query = _search.trim().toLowerCase();
     final shown = [
       for (final t in store.all)

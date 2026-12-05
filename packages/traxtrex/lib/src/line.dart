@@ -129,8 +129,10 @@ class TrexLine {
 
   /// Every segment cut where it turns between following paths and running
   /// straight: each run's points (its ends shared with its neighbours) and
-  /// which it is.
-  List<({List<TrailPoint> points, bool straight})> get runs {
+  /// which it is. Worked out once: the maps ask for it every time they draw.
+  late final List<({List<TrailPoint> points, bool straight})> runs = _runs();
+
+  List<({List<TrailPoint> points, bool straight})> _runs() {
     final out = <({List<TrailPoint> points, bool straight})>[];
     for (var s = 0; s < segments.length; s++) {
       final seg = segments[s], flags = straightOf(s);
@@ -285,6 +287,30 @@ class TrexLine {
       }
     }
     return best ?? TrexSpot(p, 0, double.infinity);
+  }
+
+  /// [steps] + 1 points evenly along the line, its ends among them: one
+  /// walk of the line, where [pointAt] walks it for every point.
+  List<TrailPoint> evenly(int steps) {
+    final out = <TrailPoint>[];
+    final total = lengthM;
+    var along = 0.0;
+    for (final s in segments) {
+      for (var i = 0; i + 1 < s.length; i++) {
+        final piece = distanceM(s[i], s[i + 1]);
+        while (out.length <= steps &&
+            total * out.length / steps <= along + piece) {
+          final left = total * out.length / steps - along;
+          out.add(_lerp(s[i], s[i + 1], piece == 0 ? 0 : left / piece));
+        }
+        along += piece;
+      }
+    }
+    // What rounding left short of the end.
+    while (out.length <= steps && segments.isNotEmpty) {
+      out.add(end);
+    }
+    return out;
   }
 
   /// The point [alongM] metres along the line (gaps left out), held to its

@@ -10,6 +10,8 @@ import 'trex_sheet.dart' show trexWaypointIcon;
 /// The zoom from which a map shows the followed Trex's photos.
 const trexPhotoMinZoom = 14.0;
 
+final _mapPoints = Expando<List<LatLng>>();
+
 /// The Trex on a map (docs/technical/trex-plan.md, "On the map"): every Trex
 /// thin and muted when [showAll], and the followed one, [active], drawn
 /// either way: wider, with a light edge, arrows for its way, flags at its
@@ -35,7 +37,10 @@ List<MapOverlay> trexOverlays({
   void Function(Trex trex, TrexPhoto photo)? onPhoto,
 }) {
   LatLng at(TrailPoint p) => LatLng(p.lat, p.lon);
-  List<LatLng> points(List<TrailPoint> s) => [for (final p in s) at(p)];
+  // A line's lists stay the same ones, so each is turned once, not every
+  // time the map draws.
+  List<LatLng> points(List<TrailPoint> s) =>
+      _mapPoints[s] ??= [for (final p in s) at(p)];
   MapLinePattern pattern(bool straight) =>
       straight ? MapLinePattern.dashed : MapLinePattern.solid;
 

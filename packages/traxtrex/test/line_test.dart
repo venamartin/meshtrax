@@ -18,6 +18,26 @@ List<TrailPoint> east(TrailPoint from, int n, {double stepM = 100}) => [
 void main() {
   const a = (lat: 36.4570, lon: -116.8660);
 
+  test('evenly: the same points as pointAt, in one walk', () {
+    final line = TrexLine([
+      east(a, 8),
+      east((lat: a.lat + 0.01, lon: a.lon), 5, stepM: 250),
+    ]);
+    for (final steps in [1, 3, 17]) {
+      final points = line.evenly(steps);
+      expect(points, hasLength(steps + 1));
+      for (var i = 0; i <= steps; i++) {
+        expect(
+          distanceM(points[i], line.pointAt(line.lengthM * i / steps)),
+          lessThan(0.01),
+        );
+      }
+    }
+    expect(line.evenly(4).first, line.start);
+    expect(line.evenly(4).last, line.end);
+    expect(identical(line.runs, line.runs), isTrue);
+  });
+
   group('distanceM', () {
     test('a degree of latitude is about 111.2 km', () {
       expect(distanceM(a, (lat: a.lat + 1, lon: a.lon)), closeTo(111195, 5));
