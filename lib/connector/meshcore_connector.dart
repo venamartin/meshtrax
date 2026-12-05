@@ -11687,8 +11687,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
-    if (route != null && !forStandardDm) {
-      _watchAckPassOn(contact, route, routeBytes, packet, payload, delayMs);
+    if (!forStandardDm) {
+      _watchAck(contact, route, routeBytes, packet, payload, delayMs);
     }
     return route == null
         ? 'by flood'
@@ -11697,41 +11697,73 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             : 'on ${PathHelper.formatPathHex(routeBytes, stride: route.hashSize)}';
   }
 
-  /// ACKs of MeshTrax DMs whose first repeater is listened for passing them
-  /// on, by payload ([_watchAckPassOn]).
+  /// ACKs of MeshTrax DMs listened for as they are passed on, by payload
+  /// ([_watchAck]).
   final Map<String, Timer> _meshTraxAckWatches = {};
 
-  /// The ACK of a MeshTrax DM went on a route whose first repeater this
-  /// radio hears: it gets the watch a DM gets (MessageRetryService). Not
-  /// heard passing it on, the same packet goes once more: a repeater that
+  /// The ACK of a MeshTrax DM is listened for as it is passed on, as a DM
+  /// is (MessageRetryService): on a route, by its first repeater, when this
+  /// radio hears that one; as a flood, by any repeater, while this radio
+  /// hears one. Not heard, the same packet goes once more: a repeater that
   /// passed the first on drops it, and one that missed it passes it on now.
   /// One ACK lost costs the sender a whole try (field, 2026-12-01: the ACK
   /// of a DM that arrived at once never got back, and the DM was delivered
-  /// 36 s later). The ACK of a standard DM is not watched: the radio
-  /// answers that DM itself. A flooded ACK has many ways back.
-  void _watchAckPassOn(Contact contact, PathSelection route,
-      List<int> routeBytes, Uint8List packet, Uint8List payload, int delayMs) {
-    final width = route.hashSize;
-    // A 1-byte code is shared by too many repeaters to say which was heard.
-    if (route.hopCount <= 0 || width < 2 || routeBytes.length < width) return;
-    final firstHop = routeBytes.sublist(0, width);
-    if (!_hearsPassOnBy(firstHop, width)) return;
-    // Its copy, less that repeater's code, must fit the radio's RX log.
-    if (packet.length - width + 3 > maxFrameSize) return;
+  /// 36 s later), and for a flooded DM another flood of it (review,
+  /// 2026-12-05: a flooded ACK went once, unwatched). The ACK of a standard
+  /// DM is not watched: the radio answers that DM itself.
+  void _watchAck(Contact contact, PathSelection? route, List<int> routeBytes,
+      Uint8List packet, Uint8List payload, int delayMs) {
+    final int waitMs;
+    final String unheard;
+    if (route == null) {
+      final now = DateTime.now();
+      final width = _pathHashByteWidth;
+      if (!_hearsOwnCopies ||
+          !_heardFrom.values.any((at) =>
+              now.difference(at) <= MessageRetryService.repeaterHeardWindow)) {
+        return;
+      }
+      // A repeater's copy, with its code added, must fit the radio's RX log.
+      if (packet.length + width + 3 > maxFrameSize) return;
+      waitMs = meshTraxAckEchoWaitMs ??
+          TimeoutHelper.echoWaitMs(
+            _estimateAirtimeMs(packet.length + width),
+            Duration.millisecondsPerMinute,
+          );
+      unheard = 'No repeater was heard passing the flooded MeshTrax ACK to '
+          '${contact.name} on';
+    } else {
+      final width = route.hashSize;
+      // A 1-byte code is shared by too many repeaters to say which was
+      // heard.
+      if (route.hopCount <= 0 || width < 2 || routeBytes.length < width) {
+        return;
+      }
+      final firstHop = routeBytes.sublist(0, width);
+      if (!_hearsPassOnBy(firstHop, width)) return;
+      // Its copy, less that repeater's code, must fit the radio's RX log.
+      if (packet.length - width + 3 > maxFrameSize) return;
+      waitMs = TimeoutHelper.passOnWaitMs(_estimateAirtimeMs(packet.length));
+      unheard = '${PathHelper.hopHex(firstHop)} was not heard passing the '
+          'MeshTrax ACK to ${contact.name} on';
+    }
     final key = String.fromCharCodes(payload);
     _meshTraxAckWatches.remove(key)?.cancel();
-    final waitMs = delayMs +
-        TimeoutHelper.passOnWaitMs(_estimateAirtimeMs(packet.length));
-    _meshTraxAckWatches[key] = Timer(Duration(milliseconds: waitMs), () {
+    _meshTraxAckWatches[key] =
+        Timer(Duration(milliseconds: delayMs + waitMs), () {
       if (_meshTraxAckWatches.remove(key) == null) return;
       _appDebugLogService?.info(
-        '${PathHelper.hopHex(firstHop)} was not heard passing the MeshTrax '
-        'ACK to ${contact.name} on: sending the same ACK once more',
+        '$unheard: sending the same ACK once more',
         tag: 'Connector',
       );
       _queueRawPackets([packet], 0);
     });
   }
+
+  /// How long a repeater's copy of a flooded ACK is listened for; a test
+  /// shortens it.
+  @visibleForTesting
+  int? meshTraxAckEchoWaitMs;
 
   /// A standard DM from a chat contact: this phone answers it with a
   /// MeshTrax ACK that answers no message (number 0), beside the radio's
@@ -12571,12 +12603,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// the RX log, and that repeater was heard within
   /// [MessageRetryService.repeaterHeardWindow]. A repeater that hears this
   /// radio and is not heard by it says nothing by its silence.
-  bool _hearsPassOnBy(List<int> hop, int width) {
-    final opener = _passingCopyOpener;
+  /// Whether a copy of a MeshTrax packet of mine can be told as mine when
+  /// the radio logs it.
+  bool get _hearsOwnCopies {
     final me = _selfPublicKey;
-    if (opener == null || me == null || !listEquals(opener.selfKey, me)) {
-      return false;
-    }
+    return me != null &&
+        listEquals(_passingCopyOpener?.selfKey, me);
+  }
+
+  bool _hearsPassOnBy(List<int> hop, int width) {
+    if (!_hearsOwnCopies) return false;
     final code = _hexOf(Uint8List.fromList(hop));
     final now = DateTime.now();
     // A sighting names at least the hop's bytes: a 1-byte flood hop "BE"

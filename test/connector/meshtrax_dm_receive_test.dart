@@ -565,6 +565,46 @@ void main() {
           ['flood', 'flood', 'flood', 'flood']);
     });
 
+    // Review, 2026-12-05: the flooded ACK went once, with nothing listening
+    // for a repeater's copy of it, where the routed ACK it replaced was
+    // listened for. Lost at this radio's own doorstep, it cost the sender
+    // another flood of the whole DM.
+    group('a flooded ACK is listened for', () {
+      Future<Uint8List> floodedAck({String came = '77771000'}) async {
+        await connect();
+        c.graphRouteCandidates = (_) => const [];
+        c.meshTraxAckEchoWaitMs = 300;
+        c.handleFrameForTest(_rxLog(_flooded(_dm(), came)));
+        final ack = (await rawPackets(1)).single;
+        expect(wayOf(ack), 'flood');
+        return ack;
+      }
+
+      test('no repeater heard passing it on: the same packet goes once more, '
+          'and no more', () async {
+        final ack = await floodedAck();
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        expect(c.rawPackets, [ack, ack]);
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        expect(c.rawPackets, hasLength(2));
+      });
+
+      test('a repeater heard passing it on: it goes once', () async {
+        final ack = await floodedAck();
+        c.handleFrameForTest(_rxLog(_flooded(ack.sublist(4), '1000')));
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        expect(c.rawPackets, hasLength(1));
+      });
+
+      test('no repeater heard here at all: it goes once, its silence says '
+          'nothing', () async {
+        // Their flood, heard straight from them.
+        await floodedAck(came: '');
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        expect(c.rawPackets, hasLength(1));
+      });
+    });
+
     test('the ACK of a flooded DM waits for the other copies and says the way '
         'of the copy heard best', () async {
       await connect();

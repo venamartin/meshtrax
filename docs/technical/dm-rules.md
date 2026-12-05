@@ -102,7 +102,7 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 | Routed, version 1 | The same, but it carries no way: by a route that ends at a repeater on their list, the best first |
 | As a flood | By flood, after 2 seconds, so the DM's own copies have passed. It says the way of the copy heard best. A routed ACK back along the flood's way needs every link of it: 2 of 16 arrived in the field (2026-11-30), and in the route study (2026-12-04) a DM's first flood answered so delivered 3 times in 48, answered by flood 32 in 53. MeshCore answers its own flooded DMs by flood too |
 | With a route the user pinned, or Pathfinder off | By the radio's stored route |
-| Its first repeater not heard passing it on | A routed ACK whose first repeater this phone has heard lately is listened for, as a DM is. Not heard passing it on: the same packet goes once more, and no more. One lost ACK costs the sender a whole try. The ACK of a standard DM, and a flooded ACK, are not listened for |
+| Not heard passed on | An ACK is listened for, as a DM is: a routed one for its first repeater's copy, when this phone has heard that repeater lately; a flooded one for any repeater's copy, while this phone has heard a repeater lately (about 10 seconds). Not heard: the same packet goes once more, and no more. One lost ACK costs the sender a whole try, and for a flooded DM another flood of it. The ACK of a standard DM is not listened for |
 
 The DM's list reaches Pathfinder before its ACK's route is chosen.
 
