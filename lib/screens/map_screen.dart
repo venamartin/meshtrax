@@ -3966,9 +3966,10 @@ class _MapScreenState extends State<MapScreen> {
         pin: false,
         builder: (_) => TrexSheet(
           trexId: t.id,
-          onWaypoint: (p) => _mapController.move(
-            LatLng(p.lat, p.lon).toOvm(),
-            zoom: max(_mapController.camera?.zoom ?? 14, 14),
+          onWaypoint: (p, sheetHeight) => _mapController.fitPoints(
+            [LatLng(p.lat, p.lon).toOvm()],
+            padding: EdgeInsets.only(bottom: min(sheetHeight, height * 0.75)),
+            maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
           ),
         ),
       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -62,10 +63,10 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   void _openTrex(Trex t) {
     final b = t.bounds;
     final height = MediaQuery.sizeOf(context).height;
-    _controller.fitPoints(
-      [LatLng(b.minLat, b.minLon), LatLng(b.maxLat, b.maxLon)],
-      padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
-    );
+    _controller.fitPoints([
+      LatLng(b.minLat, b.minLon),
+      LatLng(b.maxLat, b.maxLon),
+    ], padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5));
     unawaited(
       showModalBottomSheet<void>(
         context: context,
@@ -75,7 +76,11 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
         useSafeArea: true,
         builder: (_) => TrexSheet(
           trexId: t.id,
-          onWaypoint: (p) => _controller.move(LatLng(p.lat, p.lon)),
+          onWaypoint: (p, sheetHeight) => _controller.fitPoints(
+            [LatLng(p.lat, p.lon)],
+            padding: EdgeInsets.only(bottom: min(sheetHeight, height * 0.75)),
+            maxZoom: max(_controller.camera?.zoom ?? 14, 14),
+          ),
         ),
       ),
     );
@@ -153,18 +158,14 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                 ...trexOverlays(
                   all: trex.all,
                   active: trex.active,
-                  showAll: context
-                      .watch<AppSettingsService>()
-                      .settings
-                      .mapTrex,
+                  showAll: context.watch<AppSettingsService>().settings.mapTrex,
                   dark:
                       context.watch<AppSettingsService>().settings.mapTheme ==
                       'dark',
                   onTap: _openTrex,
                   reversed: trex.activeReversed,
                   onWaypoint: _openTrexWaypoint,
-                  photo:
-                      _trexPhotos ?? (last?.zoom ?? 1) >= trexPhotoMinZoom
+                  photo: _trexPhotos ?? (last?.zoom ?? 1) >= trexPhotoMinZoom
                       ? (p) => TrexPhotoImage(p, width: 40)
                       : null,
                   onPhoto: _openTrexPhoto,

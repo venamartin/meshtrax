@@ -50,8 +50,9 @@ class TrexSheet extends StatelessWidget {
   final String trexId;
   final VoidCallback? onShowOnMap;
 
-  /// A waypoint tapped in the list: the map shows it.
-  final void Function(TrailPoint position)? onWaypoint;
+  /// A waypoint tapped in the list, and how much of the screen's bottom
+  /// the sheet covers: the map shows it above.
+  final void Function(TrailPoint position, double sheetHeight)? onWaypoint;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +190,12 @@ class TrexSheet extends StatelessWidget {
                   ),
                   onTap: onWaypoint == null
                       ? null
-                      : () => onWaypoint!(w.position),
+                      : () => onWaypoint!(
+                          w.position,
+                          // The drag handle sits above the sheet's content.
+                          (context.size?.height ?? 0) +
+                              kMinInteractiveDimension,
+                        ),
                 ),
               const SizedBox(height: 8),
             ],

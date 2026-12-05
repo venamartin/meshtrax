@@ -50,6 +50,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     final theme = Theme.of(context);
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     final store = context.watch<TrexStore>();
+    final sender = widget.senderName;
     return FutureBuilder<TrexShare?>(
       future: _share,
       builder: (context, snap) {
@@ -163,13 +164,16 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                 children: [
                   if (widget.tripChannel && !following)
                     FilledButton.tonalIcon(
-                      onPressed: () => _save(share, follow: true),
+                      onPressed: () =>
+                          _saveShare(context, share, sender, follow: true),
                       icon: const Icon(Icons.navigation, size: 18),
                       label: Text(l10n.trex_follow),
                     ),
                   widget.tripChannel && !following
                       ? OutlinedButton.icon(
-                          onPressed: kept != null ? null : () => _save(share),
+                          onPressed: kept != null
+                              ? null
+                              : () => _saveShare(context, share, sender),
                           icon: Icon(
                             kept != null ? Icons.check : Icons.save_alt,
                             size: 18,
@@ -179,7 +183,9 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                           ),
                         )
                       : FilledButton.tonalIcon(
-                          onPressed: kept != null ? null : () => _save(share),
+                          onPressed: kept != null
+                              ? null
+                              : () => _saveShare(context, share, sender),
                           icon: Icon(
                             kept != null ? Icons.check : Icons.save_alt,
                             size: 18,
@@ -191,12 +197,14 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                   OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => TrexPreviewScreen(
+                        builder: (preview) => TrexPreviewScreen(
                           name: share.name,
                           line: share.line,
                           waypoints: share.waypoints,
                           colour: colour,
-                          onSave: kept != null ? null : () => _save(share),
+                          onSave: kept != null
+                              ? null
+                              : () => _saveShare(preview, share, sender),
                         ),
                       ),
                     ),
@@ -214,42 +222,55 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
 
   String _name(TrexShare share) =>
       share.name.isEmpty ? context.l10n.trex_title : share.name;
+}
 
-  /// Keeps [share] unless it's kept already, and with [follow] follows it.
-  Future<void> _save(TrexShare share, {bool follow = false}) async {
-    final l10n = context.l10n;
-    final navigator = Navigator.of(context);
-    final store = context.read<TrexStore>();
-    final kept = store.findSame(_name(share), share.line);
-    final saved =
-        kept ??
-        await store.addLine(
-          _name(share),
-          share.line,
-          share.waypoints,
-          source: TrexSource.radio,
-          sourceText: l10n.trex_fromSender(widget.senderName),
-        );
-    if (follow && saved != null) await store.follow(saved.id);
-    if (!mounted) return;
-    if (kept != null) {
-      showDismissibleSnackBar(
-        context,
-        content: Text(l10n.trex_followingName(kept.name)),
+/// Keeps [share] from [sender] unless it's kept already, and with [follow]
+/// follows it, saying so. [from] is the card or the preview over it, which
+/// may outlive the card: a busy chat scrolls it away.
+Future<void> _saveShare(
+  BuildContext from,
+  TrexShare share,
+  String sender, {
+  bool follow = false,
+}) async {
+  final l10n = from.l10n;
+  final navigator = Navigator.of(from);
+  final messenger = ScaffoldMessenger.of(from);
+  final store = from.read<TrexStore>();
+  final name = share.name.isEmpty ? l10n.trex_title : share.name;
+  final kept = store.findSame(name, share.line);
+  final saved =
+      kept ??
+      await store.addLine(
+        name,
+        share.line,
+        share.waypoints,
+        source: TrexSource.radio,
+        sourceText: l10n.trex_fromSender(sender),
       );
-      return;
-    }
-    showDismissibleSnackBar(
-      context,
-      content: Text(l10n.trex_savedAs(saved?.name ?? share.name)),
-      action: SnackBarAction(
-        label: l10n.trex_open,
-        onPressed: () => navigator.push(
-          MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
-        ),
+  if (follow && saved != null) await store.follow(saved.id);
+  void say(String text, {SnackBarAction? action}) => messenger.showSnackBar(
+    SnackBar(
+      content: GestureDetector(
+        onTap: messenger.hideCurrentSnackBar,
+        child: Text(text),
       ),
-    );
+      action: action,
+    ),
+  );
+  if (kept != null) {
+    say(l10n.trex_followingName(kept.name));
+    return;
   }
+  say(
+    l10n.trex_savedAs(saved?.name ?? name),
+    action: SnackBarAction(
+      label: l10n.trex_open,
+      onPressed: () => navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
+      ),
+    ),
+  );
 }
 
 /// Trex in a chat's attach tray: pick one of yours and share it on

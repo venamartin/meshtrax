@@ -13,6 +13,7 @@ import '../models/trex.dart';
 import '../services/app_settings_service.dart';
 import '../services/trex_import.dart';
 import '../services/trex_store.dart';
+import '../services/ui_view_state_service.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/trex_guide.dart';
 import '../widgets/trex_menu.dart';
@@ -278,10 +279,17 @@ class _TrexScreenState extends State<TrexScreen> {
   void _showOnMap(BuildContext context, String id) {
     final navigator = Navigator.of(context);
     final store = context.read<TrexStore>();
+    final openMaps = context.read<UiViewStateService>().openMaps;
     final connected = context.read<MeshCoreConnector?>()?.isConnected ?? false;
     navigator.pop(); // the sheet
     navigator.pop(); // this screen
-    if (connected) {
+    Route<Object?>? under;
+    navigator.popUntil((route) {
+      under = route;
+      return true;
+    });
+    // The radio's map shows it even when the radio has gone meanwhile.
+    if (connected || openMaps.containsKey(under)) {
       MapScreen.show(navigator.context, MapFocusTrex(id));
     } else {
       store.show(id);
