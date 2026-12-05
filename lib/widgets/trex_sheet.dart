@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart' show LatLng, MapType, PackKind;
-import 'package:traxtrex/traxtrex.dart' show TrailPoint;
+import 'package:traxtrex/traxtrex.dart' show TrailPoint, trexSymbolOf;
 
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
@@ -392,13 +392,12 @@ class TrexWaypointSheet extends StatelessWidget {
 }
 
 /// An icon for a GPX waypoint symbol (`sym`).
-IconData trexWaypointIcon(String symbol) {
-  final s = symbol.toLowerCase();
-  if (s.contains('flag')) return Icons.flag;
-  if (s.contains('camp')) return Icons.festival;
-  if (s.contains('lodge') || s.contains('hut')) return Icons.cottage;
-  if (s.contains('mine')) return Icons.hardware;
-  if (s.contains('water') || s.contains('spring')) return Icons.water_drop;
-  if (s.contains('info')) return Icons.info_outline;
-  return Icons.place;
-}
+IconData trexWaypointIcon(String symbol) => switch (trexSymbolOf(symbol)) {
+  'Flag' => Icons.flag,
+  'Campground' => Icons.festival,
+  'Lodge' => Icons.cottage,
+  'Mine' => Icons.hardware,
+  'Water Source' => Icons.water_drop,
+  'Information' => Icons.info_outline,
+  _ => Icons.place,
+};

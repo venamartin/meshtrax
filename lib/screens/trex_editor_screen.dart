@@ -31,16 +31,6 @@ class TrexEditorScreen extends StatefulWidget {
 }
 
 /// GPX symbols a waypoint can take, each with its icon.
-const _symbols = [
-  '',
-  'Flag',
-  'Campground',
-  'Water Source',
-  'Lodge',
-  'Mine',
-  'Information',
-];
-
 class _TrexEditorScreenState extends State<TrexEditorScreen> {
   final _controller = OfflineMapController();
   final _barKey = GlobalKey();
@@ -747,7 +737,7 @@ class _WaypointFormState extends State<_WaypointForm> {
           Wrap(
             spacing: 4,
             children: [
-              for (final s in _symbols)
+              for (final s in trexSymbols)
                 IconButton(
                   tooltip: switch (s) {
                     'Flag' => l10n.trex_symbolFlag,

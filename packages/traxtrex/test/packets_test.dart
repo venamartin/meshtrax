@@ -252,6 +252,28 @@ void main() {
     );
   });
 
+  test("a GPX symbol's own name goes as the icon it shows as", () {
+    final p = buildTrexPackets(
+      name: 'Icons',
+      line: line,
+      waypoints: [
+        TrexEditWaypoint(at(1000, 0), name: 'Pass', symbol: 'Flag, Blue'),
+        TrexEditWaypoint(at(2000, 0), name: 'Tap', symbol: 'Drinking Water'),
+        TrexEditWaypoint(at(3000, 0), name: 'Top', symbol: 'Summit'),
+      ],
+      senderPrefix: 0xA1B2,
+      shareId: 0x1234,
+    );
+    expect(receive(p.all)!.waypoints.map((w) => w.symbol), [
+      'Flag',
+      'Water Source',
+      '',
+    ]);
+    for (final s in trexSymbols) {
+      expect(trexSymbolOf(s), s);
+    }
+  });
+
   test('waypoints past 16 parts are left out, and said so', () {
     final many = [
       for (var i = 0; i < 80; i++)

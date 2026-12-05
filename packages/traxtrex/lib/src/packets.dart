@@ -94,7 +94,10 @@ const _header = 9;
 const _maxContent = trexPacketBytes - _header - 1;
 const _maxName = 31;
 const _maxWaypointName = 24;
-const _symbols = [
+
+/// The waypoint icons a Trex has, by their code on the wire: none, then
+/// these GPX symbol names.
+const trexSymbols = [
   '',
   'Flag',
   'Campground',
@@ -103,6 +106,19 @@ const _symbols = [
   'Mine',
   'Information',
 ];
+
+/// The one of [trexSymbols] a GPX symbol (`sym`) shows as: "Flag, Blue" is
+/// a Flag and "Drinking Water" a Water Source; '' for the rest.
+String trexSymbolOf(String symbol) {
+  final s = symbol.toLowerCase();
+  if (s.contains('flag')) return 'Flag';
+  if (s.contains('camp')) return 'Campground';
+  if (s.contains('lodge') || s.contains('hut')) return 'Lodge';
+  if (s.contains('mine')) return 'Mine';
+  if (s.contains('water') || s.contains('spring')) return 'Water Source';
+  if (s.contains('info')) return 'Information';
+  return '';
+}
 
 /// [name], [line] and [waypoints] as Trex packets from [senderPrefix],
 /// share [shareId]. A line of more than [trexMaxLineParts] segments has
@@ -370,7 +386,7 @@ Uint8List _cutName(String name) {
     final name = _cutTo(w.name, _maxWaypointName);
     final one = BytesBuilder()
       ..add([index & 0xFF, index >> 8 & 0xFF])
-      ..addByte(max(0, _symbols.indexOf(w.symbol)))
+      ..addByte(trexSymbols.indexOf(trexSymbolOf(w.symbol)))
       ..addByte(step.length)
       ..add(step)
       ..addByte(name.length)
@@ -577,7 +593,7 @@ class TrexAssembly {
           TrexEditWaypoint(
             at ?? sent[index],
             name: wName,
-            symbol: symbol < _symbols.length ? _symbols[symbol] : '',
+            symbol: symbol < trexSymbols.length ? trexSymbols[symbol] : '',
           ),
         );
       }
