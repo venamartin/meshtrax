@@ -590,6 +590,32 @@ class TrexStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A split: Trex [id] keeps [line] and [waypoints], and [rest] becomes a
+  /// Trex of its own named [partName], with the photos nearer it. All of it
+  /// kept or none of it, so a half-made split can't lose the rest. The new
+  /// Trex; null when [id] is gone.
+  Future<Trex?> split(
+    String id,
+    TrexLine line,
+    List<TrexEditWaypoint> waypoints,
+    TrexEditState rest,
+    String partName,
+  ) => _db.transaction(() async {
+    final t = byId(id);
+    if (t == null) return null;
+    await saveEdit(id, line, waypoints);
+    final part = await addLine(
+      partName,
+      rest.line,
+      rest.waypoints,
+      source: t.source,
+      notes: t.notes,
+      sourceText: t.sourceText,
+    );
+    if (part != null) await splitPhotos(id, part.id);
+    return part;
+  });
+
   /// After a split: moves each photo of Trex [fromId] that is nearer the
   /// line of the split-off part [toId] to it, with the cover if it goes.
   Future<void> splitPhotos(String fromId, String toId) async {

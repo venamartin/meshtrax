@@ -177,20 +177,35 @@ class TrexEditor {
     return true;
   }
 
-  /// Cuts off the line before [alongM] metres along it.
+  /// Cuts off the line before [alongM] metres along it, and with it the
+  /// waypoints nearer the part cut off.
   bool trimStart(double alongM) {
-    final (_, after) = _cut(alongM);
+    final (before, after) = _cut(alongM);
     if (after.isEmpty) return false;
-    _push(after);
+    _push(after, _nearer(after, before));
     return true;
   }
 
-  /// Cuts off the line after [alongM] metres along it.
+  /// Cuts off the line after [alongM] metres along it, and with it the
+  /// waypoints nearer the part cut off.
   bool trimEnd(double alongM) {
-    final (before, _) = _cut(alongM);
+    final (before, after) = _cut(alongM);
     if (before.isEmpty) return false;
-    _push(before);
+    _push(before, _nearer(before, after));
     return true;
+  }
+
+  /// The waypoints no nearer [other] than [kept].
+  List<TrexEditWaypoint> _nearer(TrexLine kept, TrexLine other) => [
+    for (final w in waypoints)
+      if (kept.nearest(w.position).offM <= other.nearest(w.position).offM) w,
+  ];
+
+  /// Whether [state] is the one shown or one before it: a change made,
+  /// and not undone.
+  bool reached(TrexEditState state) {
+    final i = _states.indexOf(state);
+    return i >= 0 && i <= _at;
   }
 
   /// Splits the line at [alongM]: this editor keeps the first part and
@@ -200,12 +215,11 @@ class TrexEditor {
   TrexEditState? splitAt(double alongM) {
     final (before, after) = _cut(alongM);
     if (before.isEmpty || after.isEmpty) return null;
-    final mine = <TrexEditWaypoint>[], theirs = <TrexEditWaypoint>[];
-    for (final w in waypoints) {
-      final a = before.nearest(w.position).offM;
-      final b = after.nearest(w.position).offM;
-      (a <= b ? mine : theirs).add(w);
-    }
+    final mine = _nearer(before, after);
+    final theirs = [
+      for (final w in waypoints)
+        if (!mine.contains(w)) w,
+    ];
     _push(before, mine);
     return TrexEditState(after, theirs);
   }

@@ -77,6 +77,41 @@ void main() {
     expect(e.trimEnd(0), isFalse);
   });
 
+  test('a trim takes the waypoints of the part cut off; undo brings them', () {
+    final e = TrexEditor(straight(), [
+      TrexEditWaypoint(east(100, 5), name: 'Gate'),
+      TrexEditWaypoint(east(600, 5), name: 'Spring'),
+      TrexEditWaypoint(east(900, 5), name: 'Camp'),
+    ]);
+    expect(e.trimEnd(700), isTrue);
+    expect(e.waypoints.map((w) => w.name), ['Gate', 'Spring']);
+    expect(e.trimStart(300), isTrue);
+    expect(e.waypoints.map((w) => w.name), ['Spring']);
+    e
+      ..undo()
+      ..undo();
+    expect(e.waypoints.map((w) => w.name), ['Gate', 'Spring', 'Camp']);
+  });
+
+  test('reached: a change made and not undone', () {
+    final e = TrexEditor(straight(), const []);
+    e.trimEnd(700);
+    final trimmed = e.state;
+    expect(e.reached(trimmed), isTrue);
+    e.undo();
+    expect(e.reached(trimmed), isFalse);
+    e.redo();
+    expect(e.reached(trimmed), isTrue);
+    e
+      ..undo()
+      ..trimEnd(500);
+    expect(
+      e.reached(trimmed),
+      isFalse,
+      reason: 'another change took its place',
+    );
+  });
+
   test('a cut at a point keeps no doubled point', () {
     final e = TrexEditor(straight(), const []);
     e.trimStart(300);

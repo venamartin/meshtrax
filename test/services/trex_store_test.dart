@@ -384,14 +384,17 @@ void main() {
       final second = TrexLine([
         [(lat: 36.405, lon: -116.80), (lat: 36.41, lon: -116.80)],
       ]);
-      await store.saveEdit(t.id, first, const []);
-      final part = (await store.addLine(
-        'Ridge road 2',
-        second,
+      // One step: the first part trimmed, the second kept, the photos
+      // moved.
+      final part = (await store.split(
+        t.id,
+        first,
         const [],
-        source: TrexSource.gpx,
+        TrexEditState(second, const []),
+        'Ridge road 2',
       ))!;
-      await store.splitPhotos(t.id, part.id);
+      expect(part.notes, 'Rocky');
+      expect(store.byId(t.id)!.lengthM, closeTo(first.lengthM, 1));
       expect(store.byId(t.id)!.photos.map((p) => p.id), [near.id]);
       expect(store.byId(t.id)!.coverPhotoId, isNull);
       final moved = store.byId(part.id)!.photos.single;

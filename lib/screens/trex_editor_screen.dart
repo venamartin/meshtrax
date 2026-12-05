@@ -44,8 +44,15 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
   int? _movingWaypoint;
   var _saving = false;
 
-  /// The Trex joined on, whose photos come along when saved.
-  final _joined = <String>{};
+  /// The Trex joined on, each by the edit that joined it: its photos come
+  /// along when saved, unless the join was undone.
+  final _joined = <TrexEditState, String>{};
+
+  /// The Trex joined on and still joined.
+  List<String> get _joinedNow => [
+    for (final MapEntry(:key, :value) in _joined.entries)
+      if (_editor.reached(key)) value,
+  ];
 
   /// A tap this near the line, in pixels, is on it.
   static const _onLinePx = 24.0;
@@ -184,23 +191,28 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    final joined = _joinedNow;
     final rest = _editor.splitAt(_editor.alongOf(r));
     if (rest == null) return;
     // A split is kept at once: the other part is a Trex of its own.
-    await store.saveEdit(_trex.id, _editor.line, _editor.waypoints);
-    final part = await store.addLine(
+    final part = await store.split(
+      _trex.id,
+      _editor.line,
+      _editor.waypoints,
+      rest,
       l10n.trex_splitPartName(_trex.name),
-      rest.line,
-      rest.waypoints,
-      source: _trex.source,
-      notes: _trex.notes,
-      sourceText: _trex.sourceText,
     );
-    if (part != null) await store.splitPhotos(_trex.id, part.id);
+    // And with it the joins made before: their photos, on the part they
+    // are on.
+    for (final id in joined) {
+      await store.copyJoinedPhotos(id, _trex.id);
+      if (part != null) await store.copyJoinedPhotos(id, part.id);
+    }
     if (!mounted) return;
     setState(() {
-      _trex = store.byId(_trex.id)!;
+      _trex = store.byId(_trex.id) ?? _trex;
       _editor = TrexEditor(_editor.line, _editor.waypoints);
+      _joined.clear();
       _picked = null;
     });
     showDismissibleSnackBar(context, content: Text(l10n.trex_splitDone));
@@ -279,10 +291,9 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
         ),
       ),
     );
-    if (ok != true) return;
-    _joined.add(other.id);
-    _change(
-      () => _editor.join(other.line, [
+    if (ok != true || !mounted) return;
+    _change(() {
+      _editor.join(other.line, [
         for (final w in other.waypoints)
           TrexEditWaypoint(
             w.position,
@@ -290,17 +301,17 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
             note: w.note,
             symbol: w.symbol,
           ),
-      ], gap: gap),
-    );
+      ], gap: gap);
+      _joined[_editor.state] = other.id;
+    });
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
     final store = context.read<TrexStore>();
     await store.saveEdit(_trex.id, _editor.line, _editor.waypoints);
-    // A joined Trex's photos on the line now come along (an undone join's
-    // are far from it).
-    for (final id in _joined) {
+    // A joined Trex's photos on the line now come along.
+    for (final id in _joinedNow) {
       await store.copyJoinedPhotos(id, _trex.id);
     }
     if (!mounted) return;
