@@ -115,7 +115,11 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
     return h;
   }
 
-  void _change(VoidCallback edit) => setState(edit);
+  /// An edit. It ends a waypoint's move, whose index it may shift.
+  void _change(VoidCallback edit) => setState(() {
+    edit();
+    _movingWaypoint = null;
+  });
 
   void _onTap(LatLng at) {
     final p = _point(at);
@@ -708,9 +712,9 @@ class _WaypointForm extends StatefulWidget {
 class _WaypointFormState extends State<_WaypointForm> {
   late final _name = TextEditingController(text: widget.waypoint.name);
   late final _note = TextEditingController(text: widget.waypoint.note);
-  late var _symbol = _symbols.contains(widget.waypoint.symbol)
-      ? widget.waypoint.symbol
-      : '';
+
+  /// The GPX symbol, kept as it came unless another is picked.
+  late var _symbol = widget.waypoint.symbol;
 
   @override
   void dispose() {
@@ -722,6 +726,7 @@ class _WaypointFormState extends State<_WaypointForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final shown = trexWaypointIcon(_symbol);
     return AlertDialog(
       title: Text(l10n.trex_waypoint),
       content: Column(
@@ -753,8 +758,8 @@ class _WaypointFormState extends State<_WaypointForm> {
                     'Information' => l10n.trex_symbolInfo,
                     _ => l10n.trex_symbolPlace,
                   },
-                  isSelected: s == _symbol,
-                  style: s == _symbol
+                  isSelected: trexWaypointIcon(s) == shown,
+                  style: trexWaypointIcon(s) == shown
                       ? IconButton.styleFrom(
                           backgroundColor: Theme.of(context)
                               .colorScheme
