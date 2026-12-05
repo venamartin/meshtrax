@@ -10740,12 +10740,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return best.codes.contains(last);
   }
 
-  bool _meshTraxHasFreshBest(Contact contact) {
-    final best = _meshTraxTheirBest[contact.publicKeyHex];
-    return best != null &&
-        DateTime.now().difference(best.at) <= _meshTraxTheirBestFor;
-  }
-
   void _noteMeshTraxTheirBest(Contact contact, Uint8List hears, int width) {
     final entry = width + 1;
     final codes = [
@@ -11369,10 +11363,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _meshTraxTriesArrived.remove(_meshTraxTriesArrived.keys.first);
     }
     // A flooded try comes as several copies. Its ACK waits a moment
-    // ([meshTraxFloodAnswerWaitMs]) and goes back the way of the copy
-    // heard best: the first copy came the shortest way, often over the
-    // weakest link (field, 2026-11-30: answered the instant the first copy
-    // came, 2 of 16 such ACKs arrived).
+    // ([meshTraxFloodAnswerWaitMs]), so as not to flood among them, and
+    // says the way of the copy heard best ([DirectAck.cameBy]): the first
+    // copy came the shortest way, often over the weakest link.
     final tryKey = '$message:${dm.tryNumber}';
     // A routed try heard first straight from them: its repeater's copy has
     // fewer hops ahead. Heard, the repeat is over and the ACK goes now.
@@ -11432,23 +11425,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         ),
         TimeoutHelper.ackDelayMs,
         message: message,
-        // One routed ACK for a flooded message. They flooded it again:
-        // that ACK did not reach them, and each further one goes by flood
-        // (owner, 2026-11-30; one flood of mine in place of theirs, three
-        // to seven a message that day).
-        byFlood:
-            packet.isFlood && !_remember(_meshTraxFloodAnswered, message),
+        // A flooded message is answered by flood, as MeshCore answers its
+        // own flooded DMs. A routed ACK back along the flood's way needs
+        // every link of it (field, 2026-11-30: 2 of 16 arrived; route
+        // study, 2026-12-04: a DM's first flood, answered so, delivered 3
+        // of 48, answered by flood 32 of 53).
+        byFlood: packet.isFlood,
         cameByWidth: packet.isFlood ? packet.hashSize : codeBytes,
         back: _meshTraxWayBack(
             packet, travelled, dm.route, dm.routeHops, codeBytes),
-        // The repeater that heard them first, while they have not said
-        // which they hear: their list, in Pathfinder, orders the routes.
-        door: packet.isFlood &&
-                !_meshTraxHasFreshBest(contact) &&
-                travelled != null &&
-                travelled.start.length >= codeBytes
-            ? travelled.start.sublist(0, codeBytes)
-            : null,
       );
       final ackRoute = _meshTraxAckRoute[message];
       if (ackRoute != null) {
@@ -11500,8 +11485,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _meshTraxFloodCopies.remove(tryKey);
       if (!isConnected || _selfPublicKey == null) return;
       appLogger.info(
-        'MeshTrax DM from ${contact.name} came as a flood: answered by the '
-        'copy heard best, ${copy.snrByte.toSigned(8) / 4} dB',
+        'MeshTrax DM from ${contact.name} came as a flood: answered by '
+        'flood, the copy heard best at ${copy.snrByte.toSigned(8) / 4} dB',
         tag: 'Connector',
       );
       answer(copy.packet, copy.travelled, copy.snrByte);
@@ -11524,8 +11509,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         void Function({required bool heard}) answer,
         Timer timer,
       })>{};
-  // Messages whose flooded copy has been answered once.
-  final _meshTraxFloodAnswered = <String>{};
 
   /// Sends [ack] to [contact] on this phone's own way to them, written
   /// into the ACK. Returns how it went, for the log.
@@ -11538,6 +11521,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// different ways, so a way that lost one ACK is not given the next:
   /// first the way their packet itself came, turned round ([back]), then
   /// Pathfinder's best, then its next for each further try, then by flood.
+  /// [byFlood]: a flooded DM's, with Pathfinder running.
   ///
   /// [back] goes first because the packet is the newest thing known of
   /// where they are, and it is theirs for certain: Pathfinder's records
@@ -11564,7 +11548,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     int delayMs, {
     String? message,
     PathSelection? back,
-    List<int>? door,
     bool byFlood = false,
     bool forStandardDm = false,
     int? cameByWidth,
@@ -11596,27 +11579,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           : _meshTraxAckWays[message] ??= <String>{};
       _cap(_meshTraxAckWays);
       final untried = pathfinder.where((r) => !tried.contains(_ackRouteKey(r)));
-      // The way their packet came, turned round, before any record. Then,
-      // when their DM came as a flood: the repeater that heard it first is
-      // where they are now, whatever the records say of where they were,
-      // and the ACK goes by a route that ends there, else by flood.
+      // The way their packet came, turned round, before any record.
       route = back != null &&
               !tried.contains(_ackRouteKey(back)) &&
               _meshTraxEndsTheirWay(contact, back)
           ? back
-          : door == null
-          ? untried.firstOrNull
-          : untried
-              .where((r) =>
-                  r.hopCount > 0 &&
-                  listEquals<int>(
-                    r.pathBytes.sublist(
-                      (r.hopCount - 1) * r.hashSize,
-                      r.hopCount * r.hashSize,
-                    ),
-                    door,
-                  ))
-              .firstOrNull;
+          : untried.firstOrNull;
       tried.add(_ackRouteKey(route));
       if (message != null) {
         _meshTraxAckRoute.remove(message);
