@@ -343,6 +343,8 @@ class TrexSheet extends StatelessWidget {
       context,
       content: Text(said),
       action: SnackBarAction(label: context.l10n.trex_undo, onPressed: undo),
+      duration: const Duration(seconds: 6),
+      persist: false,
     );
     Navigator.pop(context);
   }

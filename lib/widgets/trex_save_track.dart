@@ -106,5 +106,7 @@ Future<void> saveTraxTrackAsTrex(BuildContext context) async {
         MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
       ),
     ),
+    duration: const Duration(seconds: 6),
+    persist: false,
   );
 }

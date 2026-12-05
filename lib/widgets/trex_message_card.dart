@@ -256,6 +256,8 @@ Future<void> _saveShare(
         child: Text(text),
       ),
       action: action,
+      duration: Duration(seconds: action == null ? 4 : 6),
+      persist: false,
     ),
   );
   if (kept != null) {
