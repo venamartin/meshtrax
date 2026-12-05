@@ -170,6 +170,21 @@ Uint8List _selfInfo({int freqKhz = 920000}) {
   return w.toBytes();
 }
 
+/// A saved contact named [name], whose key starts with [keyStart].
+Uint8List _contact(String name, List<int> keyStart) {
+  final w = BytesBuilder();
+  w.addByte(respCodeContact);
+  w.add([...keyStart, ...List.filled(32 - keyStart.length, 0x11)]);
+  w.addByte(advTypeChat);
+  w.addByte(0);
+  w.addByte(0xFF);
+  w.add(Uint8List(maxPathSize));
+  w.add(Uint8List(maxNameSize)..setRange(0, name.length, name.codeUnits));
+  w.add([1, 0, 0, 0]);
+  w.add(Uint8List(8));
+  return w.toBytes();
+}
+
 Uint8List _channelInfo() => Uint8List.fromList([
   respCodeChannelInfo,
   ...buildSetChannelFrame(1, 'Trip', _psk).sublist(1),
@@ -1604,5 +1619,30 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(photoPackets(r), hasLength(4));
     });
+  });
+
+  // Field, 2026-12-04: a sender's advert came after their photo, and the
+  // photo kept "Node xxxx".
+  test("a photo filed before its sender was known takes the sender's name",
+      () async {
+    final r = await radio((_, _) => false);
+    final id = await r.ingestPhotoMessage(
+      channelIndex: 1,
+      senderName: 'Node a1b2',
+      text: '📷 Photo #3a',
+      isOutgoing: false,
+      packetHash: 'photo:a1b2:3a:1:x',
+      notify: false,
+    );
+    final mesh = PhotoMesh.of(r);
+    await mesh.nameUnknownSenders();
+    expect((await photoRow(r)).senderName, 'Node a1b2');
+
+    r.handleFrameForTest(_contact('Offgrid', [0xa1, 0xb2]));
+    await pumpEventQueue(times: 200);
+    await mesh.nameUnknownSenders();
+    final row = await photoRow(r);
+    expect(row.messageId, id);
+    expect(row.senderName, 'Offgrid');
   });
 }
