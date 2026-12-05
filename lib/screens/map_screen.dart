@@ -185,6 +185,10 @@ class _MapScreenState extends State<MapScreen> {
   /// camera first moves.
   bool? _trexPhotos;
 
+  /// The Trex whose sheet is open, and that sheet.
+  String? _openedTrex;
+  Object? _trexSheet;
+
   /// Who was messaged lately, either way ([_messagedWithin]).
   Set<String> _messaged = const {};
 
@@ -580,8 +584,15 @@ class _MapScreenState extends State<MapScreen> {
             .where((c) => c.publicKeyHex == key)
             .firstOrNull;
         if (node != null) _showNodeInfo(context, node);
-      case MapFocusTrex(:final id):
-        if (_trexStore?.byId(id) case final t?) _openTrex(t);
+      case MapFocusTrex(:final id, :final waypoint):
+        if (_trexStore?.byId(id) case final t?) {
+          _openTrex(
+            t,
+            waypoint: waypoint == null
+                ? null
+                : (lat: waypoint.latitude, lon: waypoint.longitude),
+          );
+        }
       case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }
@@ -1461,6 +1472,9 @@ class _MapScreenState extends State<MapScreen> {
                             ...trexOverlays(
                               all: trex.all,
                               active: trex.active,
+                              opened: _openedTrex == null
+                                  ? null
+                                  : trex.byId(_openedTrex!),
                               showAll: settings.mapTrex,
                               dark: mapDark,
                               onTap: _openTrex,
@@ -3946,12 +3960,24 @@ class _MapScreenState extends State<MapScreen> {
     return p.offM > 100 ? (from: here, to: p.point) : null;
   }
 
+  /// A waypoint in view above a sheet that covers [covered] of the map.
+  void _showTrexWaypoint(TrailPoint p, double covered) =>
+      _mapController.fitPoints(
+        [LatLng(p.lat, p.lon).toOvm()],
+        padding: EdgeInsets.only(bottom: covered),
+        maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
+      );
+
   /// A Trex's sheet, the whole Trex in view above it unless [fit] is false
-  /// (from the progress bar: the map stays on the radio).
-  void _openTrex(Trex t, {bool fit = true}) {
+  /// (from the progress bar: the map stays on the radio), or its
+  /// [waypoint]. While the sheet is open, the map draws the Trex with its
+  /// waypoints.
+  void _openTrex(Trex t, {bool fit = true, TrailPoint? waypoint}) {
     final b = t.bounds;
     final height = MediaQuery.sizeOf(context).height;
-    if (fit) {
+    if (waypoint != null) {
+      _showTrexWaypoint(waypoint, height * 0.5);
+    } else if (fit) {
       _mapController.fitPoints(
         [
           LatLng(b.minLat, b.minLon).toOvm(),
@@ -3960,6 +3986,11 @@ class _MapScreenState extends State<MapScreen> {
         padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
       );
     }
+    final sheet = Object();
+    setState(() {
+      _trexSheet = sheet;
+      _openedTrex = t.id;
+    });
     unawaited(
       _showPointSheet(
         null,
@@ -3969,16 +4000,14 @@ class _MapScreenState extends State<MapScreen> {
           constraints: BoxConstraints(
             maxHeight: height * 0.5 - kMinInteractiveDimension,
           ),
-          child: TrexSheet(
-            trexId: t.id,
-            onWaypoint: (p, sheetHeight) => _mapController.fitPoints(
-              [LatLng(p.lat, p.lon).toOvm()],
-              padding: EdgeInsets.only(bottom: sheetHeight),
-              maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
-            ),
-          ),
+          child: TrexSheet(trexId: t.id, onWaypoint: _showTrexWaypoint),
         ),
-      ),
+      ).whenComplete(() {
+        // Unless another Trex's sheet has opened since.
+        if (mounted && identical(_trexSheet, sheet)) {
+          setState(() => _openedTrex = null);
+        }
+      }),
     );
   }
 

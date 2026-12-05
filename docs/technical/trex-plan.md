@@ -103,7 +103,8 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - over a map, a Trex's sheet stands half the screen at most and scrolls (`_openTrex` in both maps), so the Trex stays in view above it; it covered 70%, and all of the map for a Trex of many waypoints
   - a single point fitted with padding (`FlutterMapRenderer.fit`) is placed for the zoom the map gives, not the zoom asked for: with no map downloaded the zoom stops short, and a waypoint tapped in the sheet landed behind it
   - the builder's four ways (Paved, Dirt, Hiking, Straight) fit one line on a phone; "Straight" broke in two
-  - not done: waypoints show on the map only for the followed Trex, so a waypoint tapped in another Trex's sheet moves the map there with no pin to show it
+  - waypoints showed on the map only for the followed Trex, so one tapped in another Trex's sheet moved the map there with no pin to show it: the Trex whose sheet is open (`opened` in `trexOverlays`) is drawn in full colour with its waypoints, whether or not the Trex layer is on, until its sheet closes
+  - a waypoint in the sheet opened from the Trex list did nothing: it goes to the map as Show on map does, with that waypoint in view above the sheet (`MapFocusTrex.waypoint`, `TrexStore.show`)
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

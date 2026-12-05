@@ -68,8 +68,10 @@ class MapFocusNode extends MapFocus {
 }
 
 /// A Trex's sheet, the whole Trex in view: Show on map in the Trex list.
+/// With [waypoint], that waypoint of it in view instead: one tapped there.
 class MapFocusTrex extends MapFocus {
   final String id;
+  final LatLng? waypoint;
 
-  const MapFocusTrex(this.id);
+  const MapFocusTrex(this.id, {this.waypoint});
 }

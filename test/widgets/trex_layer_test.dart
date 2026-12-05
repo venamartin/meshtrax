@@ -83,4 +83,61 @@ void main() {
       MapLinePattern.dashed,
     ]);
   });
+
+  test('the Trex whose sheet is open is drawn with its waypoints', () {
+    final other = Trex(
+      id: 'o',
+      name: 'Canyon loop',
+      colour: trexColours[1],
+      source: TrexSource.gpx,
+      line: TrexLine([
+        [(lat: 36.50, lon: -116.80), (lat: 36.52, lon: -116.80)],
+      ]),
+      createdAt: DateTime(2026, 12, 4),
+      waypoints: [
+        TrexWaypoint(
+          position: (lat: 36.51, lon: -116.80),
+          alongM: 1100,
+          offM: 0,
+          name: 'Spring',
+          symbol: 'Water Source',
+        ),
+      ],
+    );
+    List<MapOverlay> draw({Trex? opened, bool showAll = false}) => trexOverlays(
+      all: [trex, other],
+      active: trex,
+      opened: opened,
+      showAll: showAll,
+      dark: false,
+      onTap: (_) {},
+    );
+    Iterable<String> pins(List<MapOverlay> o) => o
+        .whereType<MapMarker>()
+        .where((m) => m.id.startsWith('trex-waypoint'))
+        .map((m) => m.label ?? '');
+    Iterable<MapLine> linesOf(List<MapOverlay> o) =>
+        o.whereType<MapLine>().where((l) => l.id.startsWith('trex:o:'));
+
+    // Not followed, the Trex layer off: nothing of it.
+    expect(linesOf(draw()), isEmpty);
+    expect(pins(draw()), isEmpty);
+
+    // Its sheet open: its line in full colour and its waypoint, either way.
+    for (final showAll in [false, true]) {
+      final o = draw(opened: other, showAll: showAll);
+      expect(linesOf(o), hasLength(1));
+      expect(linesOf(o).single.color.a, 1);
+      expect(pins(o), ['Spring']);
+    }
+
+    // The layer on, its sheet closed: muted, no waypoints.
+    expect(linesOf(draw(showAll: true)).single.color.a, closeTo(0.6, 0.01));
+    expect(pins(draw(showAll: true)), isEmpty);
+
+    // The followed one's sheet open: drawn once, as followed.
+    final own = draw(opened: trex);
+    expect(own.where((o) => o.id.startsWith('trex:t:')), isEmpty);
+    expect(own.where((o) => o.id == 'trex-start'), hasLength(1));
+  });
 }

@@ -42,6 +42,19 @@ void main() {
 
   tearDown(PrefsManager.reset);
 
+  test('a map is asked to show a Trex, or a waypoint of it, once', () async {
+    final store = TrexStore();
+    await store.load();
+    var asked = 0;
+    store.addListener(() => asked++);
+    store.show('a');
+    expect(asked, 1);
+    expect(store.takeShow(), (id: 'a', waypoint: null));
+    expect(store.takeShow(), isNull);
+    store.show('a', waypoint: (lat: 36.4, lon: -116.8));
+    expect(store.takeShow()!.waypoint, (lat: 36.4, lon: -116.8));
+  });
+
   test('keeps drafts newest first, each in the next colour', () async {
     final store = TrexStore(clock: () => DateTime(2026, 12, 4, 14));
     await store.load();

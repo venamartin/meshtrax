@@ -711,20 +711,20 @@ class TrexStore extends ChangeNotifier {
     ),
   );
 
-  String? _showId;
+  ({String id, TrailPoint? waypoint})? _show;
 
   /// Asks the map to show the Trex [id] with its sheet: the Trex list's
-  /// Show on map.
-  void show(String id) {
-    _showId = id;
+  /// Show on map. With [waypoint], that waypoint of it, tapped there.
+  void show(String id, {TrailPoint? waypoint}) {
+    _show = (id: id, waypoint: waypoint);
     notifyListeners();
   }
 
   /// The Trex a map was asked to show, once.
-  String? takeShow() {
-    final id = _showId;
-    _showId = null;
-    return id;
+  ({String id, TrailPoint? waypoint})? takeShow() {
+    final show = _show;
+    _show = null;
+    return show;
   }
 
   Future<void> delete(Iterable<String> ids) async {

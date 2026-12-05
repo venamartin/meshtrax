@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxtrex/traxtrex.dart' show TrailPoint, TrexLine;
@@ -211,6 +212,8 @@ class _TrexScreenState extends State<TrexScreen> {
                               context,
                               t.id,
                               onShowOnMap: () => _showOnMap(context, t.id),
+                              onWaypoint: (p) =>
+                                  _showOnMap(context, t.id, waypoint: p),
                             ),
                       onLongPress: () => _selecting
                           ? _toggle(t.id)
@@ -276,7 +279,7 @@ class _TrexScreenState extends State<TrexScreen> {
   /// The Trex's sheet over a map: the map this list was opened over, or a
   /// new one over a chat, as Show on map goes elsewhere. Without a radio,
   /// the map without one under the list shows it.
-  void _showOnMap(BuildContext context, String id) {
+  void _showOnMap(BuildContext context, String id, {TrailPoint? waypoint}) {
     final navigator = Navigator.of(context);
     final store = context.read<TrexStore>();
     final openMaps = context.read<UiViewStateService>().openMaps;
@@ -290,9 +293,17 @@ class _TrexScreenState extends State<TrexScreen> {
     });
     // The radio's map shows it even when the radio has gone meanwhile.
     if (connected || openMaps.containsKey(under)) {
-      MapScreen.show(navigator.context, MapFocusTrex(id));
+      MapScreen.show(
+        navigator.context,
+        MapFocusTrex(
+          id,
+          waypoint: waypoint == null
+              ? null
+              : LatLng(waypoint.lat, waypoint.lon),
+        ),
+      );
     } else {
-      store.show(id);
+      store.show(id, waypoint: waypoint);
     }
   }
 

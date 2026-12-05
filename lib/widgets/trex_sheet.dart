@@ -28,12 +28,17 @@ Future<void> showTrexSheet(
   BuildContext context,
   String id, {
   VoidCallback? onShowOnMap,
+  void Function(TrailPoint position)? onWaypoint,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (_) => TrexSheet(trexId: id, onShowOnMap: onShowOnMap),
+  builder: (_) => TrexSheet(
+    trexId: id,
+    onShowOnMap: onShowOnMap,
+    onWaypoint: onWaypoint == null ? null : (p, _) => onWaypoint(p),
+  ),
 );
 
 /// A Trex's sheet (docs/technical/trex-plan.md, "A Trex's sheet"): its

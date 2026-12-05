@@ -16,7 +16,9 @@ const trexPhotoMinZoom = 14.0;
 /// ends and its waypoints, the other way round when it's followed
 /// [reversed]; while the radio is off it, a dotted line to the nearest
 /// point ([backTo]). A straight stretch is dashed. Tapping a line calls
-/// [onTap]; a waypoint, [onWaypoint] when given. The followed Trex's
+/// [onTap]; a waypoint, [onWaypoint] when given. The Trex whose sheet is
+/// open, [opened], is drawn either way too, in full colour with its
+/// waypoints, so one picked in its sheet shows where it is. The followed Trex's
 /// photos show as small pictures ([photo]) that open with [onPhoto]; a map
 /// gives [photo] from [trexPhotoMinZoom] in, so they don't hide the line.
 List<MapOverlay> trexOverlays({
@@ -25,6 +27,7 @@ List<MapOverlay> trexOverlays({
   required bool showAll,
   required bool dark,
   required void Function(Trex trex) onTap,
+  Trex? opened,
   bool reversed = false,
   ({TrailPoint from, TrailPoint to})? backTo,
   void Function(Trex trex, TrexWaypoint waypoint)? onWaypoint,
@@ -36,30 +39,54 @@ List<MapOverlay> trexOverlays({
   MapLinePattern pattern(bool straight) =>
       straight ? MapLinePattern.dashed : MapLinePattern.solid;
 
-  final out = <MapOverlay>[];
-  if (showAll) {
-    for (final t in all) {
-      if (t.id == active?.id) continue;
-      final runs = t.line.runs;
-      for (var i = 0; i < runs.length; i++) {
-        out.add(
-          MapLine(
-            id: 'trex:${t.id}:$i',
-            points: points(runs[i].points),
-            color: Color(t.colour).withValues(alpha: 0.6),
-            width: 3,
-            pattern: pattern(runs[i].straight),
-            onTap: () => onTap(t),
+  final edge = dark ? const Color(0xE6000000) : const Color(0xE6FFFFFF);
+  List<MapOverlay> waypoints(Trex t) => [
+    for (final (i, w) in t.waypoints.indexed)
+      MapMarker(
+        id: 'trex-waypoint:${t.id}:$i',
+        position: at(w.position),
+        size: const Size(24, 24),
+        label: w.name.isEmpty ? null : w.name,
+        labelMinZoom: 13,
+        onTap: onWaypoint == null ? () => onTap(t) : () => onWaypoint(t, w),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color(t.colour),
+            shape: BoxShape.circle,
+            border: Border.all(color: edge, width: 2),
           ),
-        );
-      }
+          child: Icon(
+            trexWaypointIcon(w.symbol),
+            size: 14,
+            color: Colors.white,
+          ),
+        ),
+      ),
+  ];
+
+  final out = <MapOverlay>[];
+  final open = opened?.id == active?.id ? null : opened;
+  for (final t in [if (showAll) ...all.where((t) => t.id != open?.id), ?open]) {
+    if (t.id == active?.id) continue;
+    final runs = t.line.runs;
+    for (var i = 0; i < runs.length; i++) {
+      out.add(
+        MapLine(
+          id: 'trex:${t.id}:$i',
+          points: points(runs[i].points),
+          color: Color(t.colour).withValues(alpha: t == open ? 1 : 0.6),
+          width: t == open ? 4 : 3,
+          pattern: pattern(runs[i].straight),
+          onTap: () => onTap(t),
+        ),
+      );
     }
   }
+  if (open != null) out.addAll(waypoints(open));
 
   final t = active;
   if (t == null) return out;
   final colour = Color(t.colour);
-  final edge = dark ? const Color(0xE6000000) : const Color(0xE6FFFFFF);
   for (var i = 0; i < t.line.segments.length; i++) {
     out.add(
       MapLine(
@@ -177,30 +204,5 @@ List<MapOverlay> trexOverlays({
     }
   }
 
-  for (var i = 0; i < t.waypoints.length; i++) {
-    final w = t.waypoints[i];
-    out.add(
-      MapMarker(
-        id: 'trex-waypoint:$i',
-        position: at(w.position),
-        size: const Size(24, 24),
-        label: w.name.isEmpty ? null : w.name,
-        labelMinZoom: 13,
-        onTap: onWaypoint == null ? () => onTap(t) : () => onWaypoint(t, w),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colour,
-            shape: BoxShape.circle,
-            border: Border.all(color: edge, width: 2),
-          ),
-          child: Icon(
-            trexWaypointIcon(w.symbol),
-            size: 14,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-  return out;
+  return out..addAll(waypoints(t));
 }

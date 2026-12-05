@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart';
+import 'package:traxtrex/traxtrex.dart' show TrailPoint;
 
 import '../l10n/l10n.dart';
 import '../models/trex.dart';
@@ -35,6 +36,10 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   bool? _trexPhotos;
   TrexStore? _trexStore;
 
+  /// The Trex whose sheet is open, and that sheet.
+  String? _openedTrex;
+  Object? _trexSheet;
+
   @override
   void initState() {
     super.initState();
@@ -51,22 +56,39 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   /// The Trex list's Show on map: once its screen is gone, the Trex's
   /// sheet over the map.
   void _onTrexShow() {
-    final id = _trexStore?.takeShow();
-    if (id == null) return;
+    final show = _trexStore?.takeShow();
+    if (show == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final t = _trexStore?.byId(id);
-      if (t != null && mounted) _openTrex(t);
+      final t = _trexStore?.byId(show.id);
+      if (t != null && mounted) _openTrex(t, waypoint: show.waypoint);
     });
   }
 
-  /// A Trex's sheet, the whole Trex in view above it.
-  void _openTrex(Trex t) {
+  /// A waypoint in view above a sheet that covers [covered] of the map.
+  void _showWaypoint(TrailPoint p, double covered) => _controller.fitPoints(
+    [LatLng(p.lat, p.lon)],
+    padding: EdgeInsets.only(bottom: covered),
+    maxZoom: max(_controller.camera?.zoom ?? 14, 14),
+  );
+
+  /// A Trex's sheet, the whole Trex in view above it, or its [waypoint].
+  /// While the sheet is open, the map draws the Trex with its waypoints.
+  void _openTrex(Trex t, {TrailPoint? waypoint}) {
     final b = t.bounds;
     final height = MediaQuery.sizeOf(context).height;
-    _controller.fitPoints([
-      LatLng(b.minLat, b.minLon),
-      LatLng(b.maxLat, b.maxLon),
-    ], padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5));
+    if (waypoint != null) {
+      _showWaypoint(waypoint, height * 0.5);
+    } else {
+      _controller.fitPoints([
+        LatLng(b.minLat, b.minLon),
+        LatLng(b.maxLat, b.maxLon),
+      ], padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5));
+    }
+    final sheet = Object();
+    setState(() {
+      _trexSheet = sheet;
+      _openedTrex = t.id;
+    });
     unawaited(
       showModalBottomSheet<void>(
         context: context,
@@ -79,16 +101,14 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
           constraints: BoxConstraints(
             maxHeight: height * 0.5 - kMinInteractiveDimension,
           ),
-          child: TrexSheet(
-            trexId: t.id,
-            onWaypoint: (p, sheetHeight) => _controller.fitPoints(
-              [LatLng(p.lat, p.lon)],
-              padding: EdgeInsets.only(bottom: sheetHeight),
-              maxZoom: max(_controller.camera?.zoom ?? 14, 14),
-            ),
-          ),
+          child: TrexSheet(trexId: t.id, onWaypoint: _showWaypoint),
         ),
-      ),
+      ).whenComplete(() {
+        // Unless another Trex's sheet has opened since.
+        if (mounted && identical(_trexSheet, sheet)) {
+          setState(() => _openedTrex = null);
+        }
+      }),
     );
   }
 
@@ -164,6 +184,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                 ...trexOverlays(
                   all: trex.all,
                   active: trex.active,
+                  opened: _openedTrex == null ? null : trex.byId(_openedTrex!),
                   showAll: context.watch<AppSettingsService>().settings.mapTrex,
                   dark:
                       context.watch<AppSettingsService>().settings.mapTheme ==
