@@ -41,6 +41,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
   final _controller = OfflineMapController();
   final _build = TrexBuild();
   final _barKey = GlobalKey();
+  final _mapKey = GlobalKey();
   final _covered = ValueNotifier<double>(0);
   LosWorker? _heights;
 
@@ -119,6 +120,27 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
       _finding = false;
     });
     _workOutClimb();
+    _keepClear(_build.stops.last);
+  }
+
+  /// Moves the map when the card, as it stands after this change, covers
+  /// [p]: the stop just added stays in view above it.
+  void _keepClear(TrailPoint p) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final card = _barKey.currentContext?.findRenderObject() as RenderBox?;
+      final map = _mapKey.currentContext?.findRenderObject() as RenderBox?;
+      final at = _controller.toScreen(_latLng(p));
+      if (card == null || map == null || at == null) return;
+      _measureBar();
+      final covered = card.localToGlobal(Offset.zero) & card.size;
+      if (!covered.inflate(24).contains(map.localToGlobal(at))) return;
+      _controller.fitPoints(
+        [_latLng(p)],
+        padding: EdgeInsets.only(bottom: _covered.value),
+        maxZoom: _controller.camera?.zoom,
+      );
+    });
   }
 
   /// The climb from the installed contours, worked out in the background
@@ -299,6 +321,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
         body: Stack(
           children: [
             AppMap(
+              key: _mapKey,
               controller: _controller,
               controlsWidth: MapControls.width,
               initialCamera:
@@ -314,7 +337,16 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
               left: 16,
               right: 16 + MapControls.width,
               bottom: 16 + MediaQuery.paddingOf(context).bottom,
-              child: KeyedSubtree(key: _barKey, child: _bar(context)),
+              // No wider than on a phone held upright: sideways, the map
+              // stays in view beside it.
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: KeyedSubtree(key: _barKey, child: _bar(context)),
+                ),
+              ),
             ),
           ],
         ),

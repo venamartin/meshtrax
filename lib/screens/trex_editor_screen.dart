@@ -228,6 +228,7 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (c) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -304,6 +305,13 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
       ], gap: gap);
       _joined[_editor.state] = other.id;
     });
+    // The part joined on may be far off the screen: the whole line, above
+    // the card.
+    final b = _editor.line.bounds;
+    _controller.fitPoints([
+      LatLng(b.minLat, b.minLon),
+      LatLng(b.maxLat, b.maxLon),
+    ], padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + _covered.value));
   }
 
   Future<void> _save() async {
@@ -554,9 +562,18 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
               left: 16,
               right: 16 + MapControls.width,
               bottom: 16 + MediaQuery.paddingOf(context).bottom,
-              child: KeyedSubtree(
-                key: _barKey,
-                child: _bar(context, picked, hint),
+              // No wider than on a phone held upright: sideways, the map
+              // stays in view beside it.
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: KeyedSubtree(
+                    key: _barKey,
+                    child: _bar(context, picked, hint),
+                  ),
+                ),
               ),
             ),
           ],

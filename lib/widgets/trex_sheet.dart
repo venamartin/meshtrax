@@ -345,7 +345,8 @@ class TrexSheet extends StatelessWidget {
 /// heights are worked out.
 String? trexClimbText(BuildContext context, Trex t, UnitSystem units) {
   final c = t.climbM;
-  if (c == null) return null;
+  // Nothing known of its heights: no climb to say, not "at least 0 m".
+  if (c == null || (c == 0 && t.heightsAtLeast)) return null;
   final text = GeoFormat.heightText(c, units);
   return t.heightsAtLeast ? context.l10n.trex_atLeast(text) : text;
 }

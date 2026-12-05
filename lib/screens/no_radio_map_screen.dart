@@ -32,6 +32,7 @@ class NoRadioMapScreen extends StatefulWidget {
 
 class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   final _controller = OfflineMapController();
+  final _mapKey = GlobalKey();
   Timer? _saveCamera;
   bool? _trexPhotos;
   TrexStore? _trexStore;
@@ -82,7 +83,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
       _controller.fitPoints([
         LatLng(b.minLat, b.minLon),
         LatLng(b.maxLat, b.maxLon),
-      ], padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5));
+      ], padding: trexFitAboveSheet(context, _mapKey, height * 0.5));
     }
     final sheet = Object();
     setState(() {
@@ -171,6 +172,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
       body: Stack(
         children: [
           AppMap(
+            key: _mapKey,
             controller: _controller,
             controlsWidth: MapControls.width,
             initialCamera:

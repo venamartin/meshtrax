@@ -98,9 +98,15 @@ class TrexBuild {
   void start(TrailPoint p) => _push([p], const []);
 
   /// The next stop, reached by [stretch]; it ends where the stretch ends
-  /// (a router can stop short of the point tapped).
-  void add(TrexStretch stretch) =>
-      _push([...stops, stretch.points.last], [...stretches, stretch]);
+  /// (a router can stop short of the point tapped), and the first one
+  /// starts where its stretch starts, so the start is on the line too.
+  void add(TrexStretch stretch) => _push(
+    [
+      if (stretches.isEmpty) stretch.points.first else ...stops,
+      stretch.points.last,
+    ],
+    [...stretches, stretch],
+  );
 
   /// Back to the first stop by [stretch]: a loop.
   void backToStart(TrexStretch stretch) => add(stretch);

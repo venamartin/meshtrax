@@ -12,6 +12,28 @@ const trexPhotoMinZoom = 14.0;
 
 final _mapPoints = Expando<List<LatLng>>();
 
+/// The room to leave round a Trex fitted on the map of [mapKey] above a
+/// sheet [sheetHeight] tall: the sheet's part of the map below, and
+/// margins that shrink where little of the map is left above it, as on a
+/// phone held sideways.
+EdgeInsets trexFitAboveSheet(
+  BuildContext context,
+  GlobalKey mapKey,
+  double sheetHeight,
+) {
+  final box = mapKey.currentContext?.findRenderObject() as RenderBox?;
+  if (box == null || !box.hasSize) {
+    return EdgeInsets.fromLTRB(40, 40, 40, 40 + sheetHeight);
+  }
+  final sheetTop = MediaQuery.sizeOf(context).height - sheetHeight;
+  final covered = max(
+    0.0,
+    box.localToGlobal(Offset.zero).dy + box.size.height - sheetTop,
+  );
+  final margin = ((box.size.height - covered) * 0.15).clamp(8.0, 40.0);
+  return EdgeInsets.fromLTRB(margin, margin, margin, margin + covered);
+}
+
 /// The Trex on a map (docs/technical/trex-plan.md, "On the map"): every Trex
 /// thin and muted when [showAll], and the followed one, [active], drawn
 /// either way: wider, with a light edge, arrows for its way, flags at its

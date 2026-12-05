@@ -171,7 +171,11 @@ class _TrexScreenState extends State<TrexScreen> {
                     ),
                 ],
         ),
-        floatingActionButton: _selecting || store.all.isEmpty
+        // Not over the keyboard: it would sit on what is being searched.
+        floatingActionButton:
+            _selecting ||
+                store.all.isEmpty ||
+                MediaQuery.viewInsetsOf(context).bottom > 0
             ? null
             : FloatingActionButton.extended(
                 onPressed: _importing ? null : () => _import(context),
@@ -206,6 +210,10 @@ class _TrexScreenState extends State<TrexScreen> {
                         border: const OutlineInputBorder(),
                         isDense: true,
                       ),
+                      // A tap on a Trex puts the keyboard away, and it
+                      // stays away when its sheet closes.
+                      onTapOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
                       onChanged: (v) => setState(() => _search = v),
                     ),
                   ),

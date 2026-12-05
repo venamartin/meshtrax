@@ -3985,7 +3985,7 @@ class _MapScreenState extends State<MapScreen> {
           LatLng(b.minLat, b.minLon).toOvm(),
           LatLng(b.maxLat, b.maxLon).toOvm(),
         ],
-        padding: EdgeInsets.fromLTRB(40, 40, 40, 40 + height * 0.5),
+        padding: trexFitAboveSheet(context, _mapKey, height * 0.5),
       );
     }
     final sheet = Object();

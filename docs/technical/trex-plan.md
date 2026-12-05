@@ -112,6 +112,13 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - a split is one transaction (`TrexStore.split`); a join undone before Save no longer brings the other Trex's photos (`TrexEditor.reached`)
   - a second Save as Trex of the same thing says "Already in Trex"; a deleted Trex chat row stops going and takes its packets file; heights worked out again as unknown clear the highest and lowest in memory too
   - speed with many or long Trex: a line's runs and map points are made once (`TrexLine.runs`), the list listens for the radio's position only and keeps its distances, and the sheet's coverage walks the line once (`TrexLine.evenly`)
+- **A walk through every flow on the emulator (2026-12-05, a debug build, so layout overflows would show and be logged; none were):** the guide, import, the list (sort, search, select, delete), a sheet, Show on map, colour, rename, Follow, the editor (move a point, add a waypoint, Join, leave unsaved), the builder with trail routing, a photo from the phone's photos (placed on the map, cover, the photo screen), Export GPX with photos, 1.3x text and the phone held sideways. What it showed, fixed:
+  - the editor's Join list ran under the status bar (no `useSafeArea`)
+  - a Trex with no contours under it read "at least 0 m climb": it says no climb
+  - the list's search took the keyboard back each time a sheet closed, and Import sat over the keyboard: the search lets go on a tap outside it, and Import hides while the keyboard is up
+  - the builder's and editor's cards spanned a phone held sideways and covered the map: they stay 420 wide; the builder moves the map when its card covers the stop just added; a built Trex starts where its first stretch starts, where the flag stayed on the tap; after a Join the editor shows the whole line
+  - held sideways, Show on map fitted the Trex into almost nothing and showed all of California: the room left above the sheet is measured on the map (`trexFitAboveSheet`)
+  - not fixed, Android's doing: a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

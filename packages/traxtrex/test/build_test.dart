@@ -21,6 +21,17 @@ void main() {
     expect(b.allStraight, isFalse);
   });
 
+  test('the first stretch starting off the tap moves the start onto it', () {
+    final b = TrexBuild()
+      ..start(east(0, 80))
+      ..add(TrexStretch([east(20), east(400)], straight: false));
+    expect(b.stops, [east(20), east(400)]);
+    expect(b.line.start, east(20));
+    // Later stops stay where they are: the step to a stretch is straight.
+    b.add(TrexStretch([east(430), east(700)], straight: false));
+    expect(b.stops, [east(20), east(400), east(700)]);
+  });
+
   test('a stretch that stops short moves the stop to where it ended', () {
     final b = TrexBuild()..start(east(0));
     b.add(TrexStretch([east(0), east(450)], straight: false));
