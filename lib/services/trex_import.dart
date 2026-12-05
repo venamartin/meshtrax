@@ -67,12 +67,25 @@ List<({String name, List<TrexDraft>? drafts})> readTrexFile(TrexFile f) {
       return [(name: f.name, drafts: null)];
     }
   } else {
-    gpx = [(name: f.name, bytes: f.bytes, folder: '')];
+    gpx = [(name: _gpxName(f.name), bytes: f.bytes, folder: '')];
   }
   // A zip MeshTrax exported with photos: they come back with their Trex.
   final photos = isZip ? photosInZip(f.bytes) : const <String, Uint8List>{};
-  return [for (final g in gpx) (name: g.name, drafts: _drafts(g, photos))];
+  return [
+    for (final g in gpx)
+      if (_drafts(g, photos) case final drafts?)
+        (name: g.name, drafts: drafts)
+      else
+        // Not GPX after all: under the name it was picked by.
+        (name: isZip ? g.name : f.name, drafts: null),
+  ];
 }
+
+/// Android's file picker hands over a file whose type it doesn't know,
+/// as GPX is, named "x.bin": [name] as the GPX file it is.
+String _gpxName(String name) => name.toLowerCase().endsWith('.bin')
+    ? '${name.substring(0, name.length - 4)}.gpx'
+    : name;
 
 List<TrexDraft>? _drafts(ZippedGpx g, Map<String, Uint8List> photos) {
   try {

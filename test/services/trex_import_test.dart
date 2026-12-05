@@ -56,4 +56,14 @@ void main() {
     expect(again.added, isEmpty);
     expect(again.duplicates, 2);
   });
+
+  test("Android's picker names a GPX file .bin: it is kept as .gpx", () {
+    final read = readTrexFile((name: 'ridge.bin', bytes: bytesOf(twoTracks)));
+    expect(read.single.name, 'ridge.gpx');
+    expect(read.single.drafts!.first.sourceText, 'ridge.gpx');
+
+    final not = readTrexFile((name: 'notes.bin', bytes: bytesOf('not gpx')));
+    expect(not.single.name, 'notes.bin');
+    expect(not.single.drafts, isNull);
+  });
 }
