@@ -9,9 +9,11 @@ import '../services/app_settings_service.dart';
 import '../widgets/app_map.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
+import '../widgets/trex_sheet.dart' show trexWaypointIcon;
 
-/// Where a Trex photo was taken, picked on a map of the Trex: tap, then
-/// Place here. Pops with the point, from [from] when moving one.
+/// Where a Trex photo was taken, picked on a map of the Trex and its
+/// waypoints: tap, then Place here. Pops with the point, from [from] when
+/// moving one.
 class TrexPlaceScreen extends StatefulWidget {
   const TrexPlaceScreen({super.key, required this.trex, this.from});
 
@@ -81,6 +83,27 @@ class _TrexPlaceScreenState extends State<TrexPlaceScreen> {
                   pattern: run.straight
                       ? MapLinePattern.dashed
                       : MapLinePattern.solid,
+                ),
+              for (final (i, w) in t.waypoints.indexed)
+                MapMarker(
+                  id: 'place-waypoint:$i',
+                  position: _latLng(w.position),
+                  size: const Size(24, 24),
+                  label: w.name.isEmpty ? null : w.name,
+                  labelMinZoom: 13,
+                  interactive: false,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colour,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: edge, width: 2),
+                    ),
+                    child: Icon(
+                      trexWaypointIcon(w.symbol),
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               if (_at case final at?)
                 MapMarker(

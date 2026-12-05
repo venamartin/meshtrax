@@ -24,10 +24,13 @@ void main() {
       ]),
       createdAt: DateTime(2026, 12, 4),
       photos: [photo('here', 36.402), photo('restored', 36.404)],
+      coverPhotoId: 'here',
     );
 
     expect(trexGpx(t).waypoints, isEmpty);
     final linked = trexGpx(t, photos: {'photos/here.jpg'}).waypoints;
     expect(linked.map((w) => w.photo), ['photos/here.jpg']);
+    expect(linked.single.time, DateTime(2026, 12, 4));
+    expect(linked.single.cover, isTrue);
   });
 }

@@ -11,6 +11,8 @@ class TrexGpxWaypoint {
     this.note,
     this.symbol,
     this.photo,
+    this.time,
+    this.cover = false,
   });
 
   final TrailPoint position;
@@ -20,6 +22,12 @@ class TrexGpxWaypoint {
 
   /// A photo's file beside the GPX file, as a `link` (a Trex's photo).
   final String? photo;
+
+  /// When it was added, as `time`.
+  final DateTime? time;
+
+  /// The photo on the Trex's card: `type` "cover".
+  final bool cover;
 }
 
 /// A Trex to write: one `trk`.
@@ -77,6 +85,9 @@ String writeGpx(List<TrexGpx> trex, {required DateTime time, String? title}) {
             'wpt',
             attributes: _position(w.position),
             nest: () {
+              if (w.time case final time?) {
+                b.element('time', nest: time.toUtc().toIso8601String());
+              }
               if (_has(w.name)) b.element('name', nest: w.name);
               if (_has(w.note)) b.element('desc', nest: w.note);
               if (_has(w.photo)) {
@@ -87,6 +98,7 @@ String writeGpx(List<TrexGpx> trex, {required DateTime time, String? title}) {
                 );
               }
               if (_has(w.symbol)) b.element('sym', nest: w.symbol);
+              if (w.cover) b.element('type', nest: 'cover');
             },
           );
         }

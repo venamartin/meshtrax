@@ -332,6 +332,8 @@ void main() {
             offM: 0,
             jpeg: jpeg,
             caption: 'Gate',
+            time: DateTime(2026, 11, 2, 9, 30),
+            cover: true,
           ),
         ],
       );
@@ -340,7 +342,12 @@ void main() {
       ], source: TrexSource.gpx)).added.single;
       final p = t.photos.single;
       expect(p.caption, 'Gate');
+      expect(p.createdAt, DateTime(2026, 11, 2, 9, 30));
+      expect(t.coverPhotoId, p.id);
       expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
+      final reloaded = photoStore();
+      await reloaded.load();
+      expect(reloaded.byId(t.id)!.cover?.id, p.id);
     });
 
     test('a split moves each photo to its part; a join copies them', () async {

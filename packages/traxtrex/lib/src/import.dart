@@ -39,6 +39,8 @@ class TrexDraftPhoto {
     required this.offM,
     required this.jpeg,
     this.caption = '',
+    this.time,
+    this.cover = false,
   });
 
   final TrailPoint position;
@@ -46,6 +48,12 @@ class TrexDraftPhoto {
   final double offM;
   final Uint8List jpeg;
   final String caption;
+
+  /// When it was added, as exported; null for now.
+  final DateTime? time;
+
+  /// It was the Trex's cover.
+  final bool cover;
 }
 
 /// A Trex made from one track or route of a GPX file, not yet kept.
@@ -138,6 +146,8 @@ List<TrexDraft> draftsFrom(
           offM: spot.offM,
           jpeg: jpeg,
           caption: w.name ?? '',
+          time: w.time,
+          cover: w.type == 'cover',
         ),
       );
       continue;

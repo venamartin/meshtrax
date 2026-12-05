@@ -54,6 +54,7 @@ class TrexFollowService extends ChangeNotifier {
   var _watch = OffTrexWatch();
   TrexProgress? _progress;
   ({double lat, double lon})? _lastPosition;
+  DateTime? _lastAt;
   var _viewing = false;
 
   /// Where the radio is on the followed Trex; null before a position.
@@ -72,13 +73,15 @@ class TrexFollowService extends ChangeNotifier {
   bool get connected => _connector.isConnected;
   bool get gpsOn => _connector.gpsOn;
 
-  /// When the radio's position last changed.
-  DateTime? get positionAt => _connector.selfGpsChangedAt;
+  /// When the radio's position last changed; kept from the last progress
+  /// once the radio has gone.
+  DateTime? get positionAt => _connector.selfGpsChangedAt ?? _lastAt;
 
   /// The radio's position the progress is for.
   TrailPoint? get here => _lastPosition;
 
   var _wasLive = false;
+  var _wasConnected = false;
 
   void start() {
     _store.addListener(_onStore);
@@ -124,6 +127,7 @@ class TrexFollowService extends ChangeNotifier {
     _watch = OffTrexWatch();
     _progress = null;
     _lastPosition = null;
+    _lastAt = null;
     _setViewing(t != null);
     _onPosition();
     notifyListeners();
@@ -143,8 +147,10 @@ class TrexFollowService extends ChangeNotifier {
     final matcher = _matcher, t = _trex;
     if (matcher == null || t == null) return;
     final liveNow = live;
-    final liveChanged = liveNow != _wasLive;
+    // The bar says so when either changes.
+    final liveChanged = liveNow != _wasLive || connected != _wasConnected;
     _wasLive = liveNow;
+    _wasConnected = connected;
     final lat = _connector.selfLatitude, lon = _connector.selfLongitude;
     final here = _connector.hasValidLocation(lat, lon)
         ? (lat: lat!, lon: lon!)
@@ -154,6 +160,7 @@ class TrexFollowService extends ChangeNotifier {
       return;
     }
     _lastPosition = here;
+    _lastAt = _connector.selfGpsChangedAt ?? _clock();
     final p = _progress = matcher.match(here);
     // A position typed in, or one that may be old, never warns.
     final alert = liveNow ? _watch.update(p.offM, _clock()) : null;

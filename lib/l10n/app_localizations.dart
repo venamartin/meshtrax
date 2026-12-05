@@ -17132,7 +17132,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_shareText.
   ///
   /// In en, this message translates to:
-  /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it.'**
+  /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.'**
   String trex_shareText(int packets);
 
   /// No description provided for @trex_noPrivateChannel.
@@ -17254,6 +17254,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connect your radio to follow'**
   String get trex_notConnectedFollow;
+
+  /// No description provided for @trex_notConnectedLastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio not connected · last known {time}'**
+  String trex_notConnectedLastKnown(String time);
 
   /// No description provided for @trex_lastKnown.
   ///
@@ -17398,6 +17404,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.'**
   String get trexGuide_share;
+
+  /// No description provided for @trexGuide_photosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get trexGuide_photosTitle;
+
+  /// No description provided for @trexGuide_photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos to a Trex from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the Trex.'**
+  String get trexGuide_photos;
 
   /// No description provided for @trex_sendAgain.
   ///
@@ -17570,7 +17588,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_placeTaken.
   ///
   /// In en, this message translates to:
-  /// **'Where it was taken'**
+  /// **'From the photo'**
   String get trex_placeTaken;
 
   /// No description provided for @trex_placeHere.
@@ -17603,6 +17621,30 @@ abstract class AppLocalizations {
   /// **'Add'**
   String get trex_add;
 
+  /// No description provided for @trex_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get trex_next;
+
+  /// No description provided for @trex_photoBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos stay out of backups: Export GPX with photos keeps them.'**
+  String get trex_photoBackupHint;
+
+  /// No description provided for @trex_photoAddedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {date}'**
+  String trex_photoAddedOn(String date);
+
+  /// No description provided for @trex_photoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {distance} along'**
+  String trex_photoLabel(String name, String distance);
+
   /// No description provided for @trex_photoAdded.
   ///
   /// In en, this message translates to:
@@ -17630,25 +17672,25 @@ abstract class AppLocalizations {
   /// No description provided for @trex_photoMissingHint.
   ///
   /// In en, this message translates to:
-  /// **'Photos stay out of backups. Export with photos keeps them.'**
+  /// **'Photos stay out of backups. Export GPX with photos keeps them.'**
   String get trex_photoMissingHint;
 
   /// No description provided for @trex_photoBringBack.
   ///
   /// In en, this message translates to:
-  /// **'Import the zip you exported with photos to bring it back.'**
+  /// **'Import the zip from Export GPX with photos to bring it back.'**
   String get trex_photoBringBack;
 
   /// No description provided for @trex_coverSet.
   ///
   /// In en, this message translates to:
-  /// **'Show on the card'**
+  /// **'Use as cover'**
   String get trex_coverSet;
 
   /// No description provided for @trex_coverIs.
   ///
   /// In en, this message translates to:
-  /// **'Shown on the card'**
+  /// **'Cover photo'**
   String get trex_coverIs;
 
   /// No description provided for @trex_movePhoto.
@@ -17696,7 +17738,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_photoAt.
   ///
   /// In en, this message translates to:
-  /// **'{distance} along {name} · {time}'**
+  /// **'{distance} along {name} · added {time}'**
   String trex_photoAt(String distance, String name, String time);
 }
 

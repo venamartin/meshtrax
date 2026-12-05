@@ -13,7 +13,7 @@ import 'platform_info.dart';
 
 /// One Trex as GPX: its line, MeshTrax's heights, its waypoints, and each
 /// photo whose path is in [photos] as a waypoint linking to it in photos/
-/// beside the file.
+/// beside the file, with when it was added and whether it's the cover.
 TrexGpx trexGpx(Trex t, {Set<String> photos = const {}}) => TrexGpx(
   name: t.name,
   notes: t.notes,
@@ -30,6 +30,8 @@ TrexGpx trexGpx(Trex t, {Set<String> photos = const {}}) => TrexGpx(
           name: p.caption,
           symbol: 'Photo',
           photo: _inZip(p),
+          time: p.createdAt,
+          cover: p.id == t.coverPhotoId,
         ),
   ],
 );

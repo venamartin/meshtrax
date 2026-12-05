@@ -86,8 +86,15 @@ class TrexPhotoImage extends StatelessWidget {
   }
 }
 
+/// How far along [t] photo [p] is, from the end it's followed from.
+double _alongM(TrexStore store, Trex t, TrexPhoto p) =>
+    store.active?.id == t.id && store.activeReversed
+    ? t.lengthM - p.alongM
+    : p.alongM;
+
 /// A Trex's photos in its sheet: Add photo, then each as a thumbnail that
-/// opens it; with none yet, Add photo alone.
+/// opens it, in the order they come from the end it's followed from; with
+/// none yet, Add photo alone.
 class TrexPhotoStrip extends StatelessWidget {
   const TrexPhotoStrip({super.key, required this.trex});
 
@@ -97,6 +104,9 @@ class TrexPhotoStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final store = context.watch<TrexStore>();
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final reversed = store.active?.id == trex.id && store.activeReversed;
     if (trex.photos.isEmpty) {
       return OutlinedButton.icon(
         onPressed: () => addTrexPhoto(context, trex),
@@ -138,14 +148,15 @@ class TrexPhotoStrip extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final p in trex.photos)
+              for (final p in reversed ? trex.photos.reversed : trex.photos)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
                   child: Semantics(
                     button: true,
-                    label: p.caption.isEmpty
-                        ? l10n.trex_photoUntitled
-                        : p.caption,
+                    label: l10n.trex_photoLabel(
+                      p.caption.isEmpty ? l10n.trex_photoUntitled : p.caption,
+                      GeoFormat.distanceText(_alongM(store, trex, p), units),
+                    ),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(8),
                       onTap: () => openTrexPhoto(context, trex.id, p.id),
@@ -260,6 +271,7 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
         );
     if (!context.mounted) return;
   }
+  final first = store.all.every((t) => t.photos.isEmpty);
   final added = await store.addPhoto(
     trex.id,
     jpeg,
@@ -272,9 +284,11 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
     content: Text(
       added == null
           ? l10n.trex_photoNotKept
-          : saved
-          ? l10n.trex_photoAddedSaved
-          : l10n.trex_photoAdded,
+          : [
+              saved ? l10n.trex_photoAddedSaved : l10n.trex_photoAdded,
+              // The first one: where its backup is.
+              if (first) l10n.trex_photoBackupHint,
+            ].join('\n'),
     ),
   );
 }
@@ -381,7 +395,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
             },
             caption: _caption.text,
           )),
-          child: Text(l10n.trex_add),
+          child: Text(_where == _Where.map ? l10n.trex_next : l10n.trex_add),
         ),
       ],
     );
@@ -410,7 +424,6 @@ class TrexPhotoSheet extends StatelessWidget {
     if (t == null || p == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     final units = context.watch<AppSettingsService>().settings.unitSystem;
-    final reversed = store.active?.id == t.id && store.activeReversed;
     void open() => openTrexPhoto(context, t.id, p.id);
     return ThingSheet(
       color: Color(t.colour),
@@ -418,13 +431,10 @@ class TrexPhotoSheet extends StatelessWidget {
       name: p.caption.isEmpty ? l10n.trex_photoUntitled : p.caption,
       facts: [
         l10n.trex_waypointAlong(
-          GeoFormat.distanceText(
-            reversed ? t.lengthM - p.alongM : p.alongM,
-            units,
-          ),
+          GeoFormat.distanceText(_alongM(store, t, p), units),
           t.name,
         ),
-        DateTimeHelper.timeWithDay(context, p.createdAt),
+        l10n.trex_photoAddedOn(_added(context, p)),
       ],
       body: [
         Semantics(
@@ -454,6 +464,11 @@ class TrexPhotoSheet extends StatelessWidget {
     );
   }
 }
+
+/// When [p] was added, with its date: a photo can be from another year.
+String _added(BuildContext context, TrexPhoto p) =>
+    '${DateTimeHelper.date(context, p.createdAt)} '
+    '${DateTimeHelper.time(context, p.createdAt)}';
 
 /// Opens photo [photoId] of Trex [trexId] on a screen of its own.
 Future<void> openTrexPhoto(
@@ -519,9 +534,9 @@ class TrexPhotoScreen extends StatelessWidget {
                 children: [
                   Text(
                     l10n.trex_photoAt(
-                      GeoFormat.distanceText(p.alongM, units),
+                      GeoFormat.distanceText(_alongM(store, t, p), units),
                       t.name,
-                      DateTimeHelper.timeWithDay(context, p.createdAt),
+                      _added(context, p),
                     ),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

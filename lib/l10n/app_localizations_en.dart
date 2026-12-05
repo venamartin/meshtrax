@@ -10124,7 +10124,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$packets packets',
       one: '1 packet',
     );
-    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it.';
+    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.';
   }
 
   @override
@@ -10215,6 +10215,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trex_notConnectedFollow => 'Connect your radio to follow';
+
+  @override
+  String trex_notConnectedLastKnown(String time) {
+    return 'Radio not connected · last known $time';
+  }
 
   @override
   String trex_lastKnown(String time) {
@@ -10316,6 +10321,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.';
 
   @override
+  String get trexGuide_photosTitle => 'Photos';
+
+  @override
+  String get trexGuide_photos =>
+      'Add photos to a Trex from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the Trex.';
+
+  @override
   String get trex_sendAgain => 'Send again';
 
   @override
@@ -10406,7 +10418,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trex_placePhotoTitle => 'Where was it taken?';
 
   @override
-  String get trex_placeTaken => 'Where it was taken';
+  String get trex_placeTaken => 'From the photo';
 
   @override
   String get trex_placeHere => 'Where I am';
@@ -10426,6 +10438,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trex_add => 'Add';
 
   @override
+  String get trex_next => 'Next';
+
+  @override
+  String get trex_photoBackupHint =>
+      'Photos stay out of backups: Export GPX with photos keeps them.';
+
+  @override
+  String trex_photoAddedOn(String date) {
+    return 'Added $date';
+  }
+
+  @override
+  String trex_photoLabel(String name, String distance) {
+    return '$name, $distance along';
+  }
+
+  @override
   String get trex_photoAdded => 'Photo added';
 
   @override
@@ -10440,17 +10469,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trex_photoMissingHint =>
-      'Photos stay out of backups. Export with photos keeps them.';
+      'Photos stay out of backups. Export GPX with photos keeps them.';
 
   @override
   String get trex_photoBringBack =>
-      'Import the zip you exported with photos to bring it back.';
+      'Import the zip from Export GPX with photos to bring it back.';
 
   @override
-  String get trex_coverSet => 'Show on the card';
+  String get trex_coverSet => 'Use as cover';
 
   @override
-  String get trex_coverIs => 'Shown on the card';
+  String get trex_coverIs => 'Cover photo';
 
   @override
   String get trex_movePhoto => 'Move';
@@ -10476,6 +10505,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trex_photoAt(String distance, String name, String time) {
-    return '$distance along $name · $time';
+    return '$distance along $name · added $time';
   }
 }

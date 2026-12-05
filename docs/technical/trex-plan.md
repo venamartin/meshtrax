@@ -83,6 +83,16 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - a split moves each photo to the part it is nearer (`splitPhotos`), the cover with it; a join, once saved, copies the joined Trex's photos that are on the line now (`copyJoinedPhotos`), as the joined one stays a Trex of its own
   - in the sheet, the photos come after the waypoints; with none, it's an Add photo button, not an empty strip
   - the card draws the line over its cover photo, with a white edge, so its shape and colour still show; a picture not on this phone shows as a plain picture icon, not a crossed-out camera, and the card shows just the line
+- **Fixed after the second UX review, batch F (polish):**
+  - words: "Where was it taken?" is answered "From the photo"; "Use as cover" and "Cover photo"; one name for the backup, "Export GPX with photos"; the place question's button says Next when the map comes next
+  - the guide has a Photos step, and the first photo added says where its backup is
+  - a photo's `wpt` in Export GPX with photos has its `time` and, for the cover, `type` "cover"; imported, a photo keeps its date and the cover comes back. The photo screen and sheet say "added" with the date and year
+  - Share says the notes and photos stay on this phone
+  - followed from the end, the photo strip runs from the end and the photo screen and sheet count from it
+  - the radio gone mid-follow leaves the bar's numbers greyed as last known: "Radio not connected · last known 13:42"
+  - the place map shows the waypoints, to place a photo "at the spring"
+  - a screen reader hears each thumbnail as "Spring, 15 km along"
+  - not done, device-only: a camera shot lost when Android stops MeshTrax while the camera is open (`retrieveLostData`), and how long a big Export GPX with photos zip takes to build with no progress shown
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

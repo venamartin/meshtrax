@@ -63,15 +63,17 @@ class _NoDownloads implements PackDownloader {
 class _Radio extends MeshCoreConnector {
   TrailPoint here = (lat: 36.45, lon: -116.85);
   var stale = false;
+  var connected = true;
 
   @override
-  bool get isConnected => true;
+  bool get isConnected => connected;
   @override
   bool get gpsOn => true;
   @override
   bool get selfPositionMayBeOld => stale;
   @override
-  DateTime? get selfGpsChangedAt => DateTime(2026, 12, 4, 13, 42);
+  DateTime? get selfGpsChangedAt =>
+      connected ? DateTime(2026, 12, 4, 13, 42) : null;
 
   @override
   double? get selfLatitude => here.lat;
@@ -377,6 +379,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await shot(tester, 'trex-stale');
 
+    // The radio gone mid-follow: the numbers as last known.
+    radio.here = on;
+    radio.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+    radio.connected = false;
+    radio.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+    await shot(tester, 'trex-disconnected');
+    radio.connected = true;
+    radio.stale = false;
+    radio.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+
     final active = seeded.active!;
     unawaited(
       showModalBottomSheet<void>(
@@ -516,7 +531,7 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'trex-sheet-photos');
 
-    await tester.tap(find.bySemanticsLabel('Spring'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Spring, ')));
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await shot(tester, 'trex-photo');

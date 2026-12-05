@@ -11,8 +11,8 @@ import '../services/trex_store.dart';
 /// A slim bar over the map while a Trex is followed: its name small, then
 /// what matters at a glance big ("37 km to go", or "1.4 km off the Trex"),
 /// then the next waypoint or the way back. While the radio's position
-/// isn't live it says why, the numbers greyed. A tap opens the Trex's
-/// sheet.
+/// isn't live it says why, the numbers as last known greyed. A tap opens
+/// the Trex's sheet.
 class TrexProgressBar extends StatelessWidget {
   const TrexProgressBar({super.key, required this.onTap});
 
@@ -38,12 +38,13 @@ class TrexProgressBar extends StatelessWidget {
     final off = live && p != null && p.offM > 100;
 
     // Big: the number that matters; small: what goes with it. Without a
-    // position, one plain line says why.
+    // position, one plain line says why. A radio gone mid-follow leaves
+    // the numbers as last known.
     String? big, small;
     String? why;
-    if (!follow.connected) {
+    if (!follow.connected && p == null) {
       why = l10n.trex_notConnectedFollow;
-    } else if (!follow.gpsOn) {
+    } else if (follow.connected && !follow.gpsOn) {
       why = l10n.trex_gpsOff;
     } else if (p == null) {
       why = l10n.trex_waitingForPosition;
@@ -60,7 +61,10 @@ class TrexProgressBar extends StatelessWidget {
             );
     }
     if (big != null && !live && at != null) {
-      small = l10n.trex_lastKnown(DateTimeHelper.timeWithDay(context, at));
+      final time = DateTimeHelper.timeWithDay(context, at);
+      small = follow.connected
+          ? l10n.trex_lastKnown(time)
+          : l10n.trex_notConnectedLastKnown(time);
     }
 
     final quiet = off ? scheme.onErrorContainer : scheme.onSurfaceVariant;

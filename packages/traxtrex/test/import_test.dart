@@ -118,10 +118,12 @@ void main() {
           line: line,
           waypoints: [
             const TrexGpxWaypoint((lat: 36.41, lon: -116.80), name: 'Gate'),
-            const TrexGpxWaypoint(
+            TrexGpxWaypoint(
               (lat: 36.415, lon: -116.80),
               name: 'The wash',
               photo: 'photos/a.jpg',
+              time: DateTime.utc(2026, 11, 2, 9, 30),
+              cover: true,
             ),
           ],
         ),
@@ -142,6 +144,8 @@ void main() {
     expect(d.photos.single.caption, 'The wash');
     expect(d.photos.single.jpeg, jpeg);
     expect(d.photos.single.alongM, closeTo(1667.9, 1));
+    expect(d.photos.single.time, DateTime.utc(2026, 11, 2, 9, 30));
+    expect(d.photos.single.cover, isTrue);
 
     final lost = draftsFrom(readGpxBytes(g.bytes), fileName: g.name).single;
     expect(lost.photos, isEmpty, reason: 'a link to nothing is a waypoint');

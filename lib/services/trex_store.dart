@@ -150,6 +150,21 @@ class TrexStore extends ChangeNotifier {
           if (old[key] case final id?) photos += await _bringBack(id, d.photos);
           continue;
         }
+        final pictures = <TrexPhoto>[];
+        String? cover;
+        for (final p in d.photos) {
+          final photo = await _savePicture(
+            p.jpeg,
+            p.position,
+            p.alongM,
+            p.offM,
+            p.caption,
+            at: p.time,
+          );
+          if (photo == null) continue;
+          pictures.add(photo);
+          if (p.cover) cover = photo.id;
+        }
         final trex = Trex(
           id: const Uuid().v4(),
           name: d.name,
@@ -172,16 +187,8 @@ class TrexStore extends ChangeNotifier {
                 symbol: w.symbol ?? '',
               ),
           ],
-          photos: [
-            for (final p in d.photos)
-              await _savePicture(
-                p.jpeg,
-                p.position,
-                p.alongM,
-                p.offM,
-                p.caption,
-              ),
-          ].nonNulls.toList(),
+          photos: pictures,
+          coverPhotoId: cover,
         );
         await _insert(trex);
         added.add(trex);
@@ -212,10 +219,12 @@ class TrexStore extends ChangeNotifier {
           d.alongM,
           d.offM,
           d.caption,
+          at: d.time,
         );
         if (p == null) continue;
         await _insertPhoto(trexId, p);
         _setPhotos(t, [...t.photos, p]);
+        if (d.cover && t.coverPhotoId == null) await setCover(trexId, p.id);
         n++;
         continue;
       }
@@ -248,6 +257,7 @@ class TrexStore extends ChangeNotifier {
             source: t.source.name,
             sourceText: Value(t.sourceText),
             straight: Value(t.line.encodeStraight()),
+            coverPhotoId: Value(t.coverPhotoId),
             line: t.line.encode(),
             lengthM: t.lengthM,
             minLat: b.minLat,
@@ -312,20 +322,21 @@ class TrexStore extends ChangeNotifier {
   /// when it can't be written.
   Future<TrexPhoto?> _savePicture(
     Uint8List jpeg,
-    TrailPoint at,
+    TrailPoint position,
     double alongM,
     double offM,
-    String caption,
-  ) async {
+    String caption, {
+    DateTime? at,
+  }) async {
     final file = await _writePicture(jpeg);
     if (file == null) return null;
     return TrexPhoto(
       id: const Uuid().v4(),
       file: file,
-      position: at,
+      position: position,
       alongM: alongM,
       offM: offM,
-      createdAt: _clock(),
+      createdAt: at ?? _clock(),
       caption: caption.trim(),
     );
   }

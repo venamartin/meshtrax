@@ -52,11 +52,17 @@ class GpxWaypoint {
   /// Its first `link`'s `href`: a photo's file beside a GPX file that
   /// MeshTrax exported with photos.
   String? link;
+
+  /// Its `time`.
+  DateTime? time;
+
+  /// Its `type`: "cover" for the photo on a Trex's card.
+  String? type;
 }
 
 /// What MeshTrax reads from a GPX file: lines, waypoints and where the file
-/// came from. Heights, times and every extension are left out: a Trex's
-/// heights come from the contours packs.
+/// came from. Heights, track times and every extension are left out: a
+/// Trex's heights come from the contours packs.
 class GpxFile {
   String? name;
   String? description;
@@ -193,6 +199,10 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
         waypoint?.comment = text();
       case ('wpt', 'sym'):
         waypoint?.symbol = text();
+      case ('wpt', 'time'):
+        waypoint?.time = DateTime.tryParse(value);
+      case ('wpt', 'type'):
+        waypoint?.type = text();
       // GPX 1.1 keeps these in metadata; GPX 1.0 at the top.
       case ('metadata' || 'gpx', 'name'):
         file.name = text();
