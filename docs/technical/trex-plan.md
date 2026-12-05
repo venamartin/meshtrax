@@ -65,7 +65,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - `TrexPhotoRows` (v13, still unreleased, so in the same schema) and a cover on `TrexRows`; the pictures are 1600 px JPEGs from `image_picker` in files/trex_photos/, left out of Android's cloud backup and device transfer and kept out of iCloud. Thumbnails aren't stored: Flutter decodes the picture small where it shows one
   - Add photo in the sheet's Photos strip: take one or pick one, then where it was taken (from its EXIF GPS, read by traxtrex's `jpegGpsPosition`, when it still has one), where the radio is, or a point picked on a map of the Trex (`TrexPlaceScreen`), and a caption
   - a photo's own screen: zoomable, with cover, caption, move and delete in its bar; after a restore, "Photo not on this phone"
-  - the followed Trex's photos as small pictures on the map; a cover photo on the list's card
+  - the followed Trex's photos as small pictures on the map; a cover photo on the list's card (batch E: from zoom 14, with the line over the cover)
   - Export asks GPX only or GPX with photos (a zip, each photo a `wpt` linking to photos/), and importing that zip brings the photos back, so it is a real backup
   - an edited line places its photos again; a deleted Trex or photo takes its pictures off the phone
   - not built: `ACCESS_MEDIA_LOCATION`. Android may take a picked photo's location out before MeshTrax sees it (the system photo picker), so "where it was taken" needs checking on a phone; where you are and the map always work
@@ -77,6 +77,12 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Export with photos links only the photos it puts in the zip, so one missing on this phone doesn't come back as a stray waypoint
   - "Where I am" is offered only when the radio's GPS is on and fresh, not for an old or typed-in position. The first choice is where the photo says it was taken; a photo just taken without that, where you are; one picked without it, the map
   - Back from the map comes back to the question with the caption kept, and a tap outside it doesn't throw the photo away
+- **Fixed after the second UX review, batch E (the photo look):**
+  - the photo screen's actions are labelled buttons under the photo (Show on the card, Caption, Move, and Delete in red), not bare icons in its bar
+  - photos on the map show from zoom 14 in (`trexPhotoMinZoom`), so zoomed out they don't hide the line; tapped, a photo opens its sheet (`TrexPhotoSheet`: the picture, how far along, Open photo, Open the Trex) with the photo in view above it, as a waypoint does
+  - a split moves each photo to the part it is nearer (`splitPhotos`), the cover with it; a join, once saved, copies the joined Trex's photos that are on the line now (`copyJoinedPhotos`), as the joined one stays a Trex of its own
+  - in the sheet, the photos come after the waypoints; with none, it's an Add photo button, not an empty strip
+  - the card draws the line over its cover photo, with a white edge, so its shape and colour still show; a picture not on this phone shows as a plain picture icon, not a crossed-out camera, and the card shows just the line
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

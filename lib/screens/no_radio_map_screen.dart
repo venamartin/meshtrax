@@ -31,6 +31,7 @@ class NoRadioMapScreen extends StatefulWidget {
 class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   final _controller = OfflineMapController();
   Timer? _saveCamera;
+  bool? _trexPhotos;
   TrexStore? _trexStore;
 
   @override
@@ -101,7 +102,30 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
     );
   }
 
+  /// A Trex photo's sheet.
+  void _openTrexPhoto(Trex t, TrexPhoto p) {
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        barrierColor: Colors.transparent,
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (sheetContext) => TrexPhotoSheet(
+          trexId: t.id,
+          photoId: p.id,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
+        ),
+      ),
+    );
+  }
+
   void _onCameraChanged(MapCamera camera) {
+    final photos = camera.zoom >= trexPhotoMinZoom;
+    if (photos != _trexPhotos) setState(() => _trexPhotos = photos);
     _saveCamera?.cancel();
     _saveCamera = Timer(const Duration(seconds: 1), () {
       if (mounted) context.read<UiViewStateService>().setMapCamera(camera);
@@ -139,8 +163,11 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                   onTap: _openTrex,
                   reversed: trex.activeReversed,
                   onWaypoint: _openTrexWaypoint,
-                  photo: (p) => TrexPhotoImage(p, width: 40),
-                  onPhoto: (t, p) => openTrexPhoto(context, t.id, p.id),
+                  photo:
+                      _trexPhotos ?? (last?.zoom ?? 1) >= trexPhotoMinZoom
+                      ? (p) => TrexPhotoImage(p, width: 40)
+                      : null,
+                  onPhoto: _openTrexPhoto,
                 ),
             ],
           ),

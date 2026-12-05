@@ -4784,6 +4784,8 @@
   "trex_colourIndigo": "Indigo",
   "trex_photos": "Photos",
   "trex_addPhoto": "Add photo",
+  "trex_photoUntitled": "Photo",
+  "trex_openPhoto": "Open photo",
   "trex_takePhoto": "Take a photo",
   "trex_fromPhotos": "From your photos",
   "trex_placePhotoTitle": "Where was it taken?",

@@ -16,9 +16,11 @@ import '../screens/trex_place_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/photo_save.dart';
 import '../services/trex_store.dart';
+import 'thing_sheet.dart';
 
 /// A Trex photo's picture at [width] logical pixels, or, when it isn't on
-/// this phone (a restored backup), a grey tile that says so.
+/// this phone (a restored backup), a grey tile that says so, or
+/// [placeholder].
 class TrexPhotoImage extends StatelessWidget {
   const TrexPhotoImage(
     this.photo, {
@@ -26,6 +28,7 @@ class TrexPhotoImage extends StatelessWidget {
     required this.width,
     this.fit = BoxFit.cover,
     this.small = true,
+    this.placeholder,
   });
 
   final TrexPhoto photo;
@@ -35,39 +38,44 @@ class TrexPhotoImage extends StatelessWidget {
   /// A thumbnail: the missing picture is an icon only.
   final bool small;
 
+  /// What shows when the picture isn't on this phone.
+  final Widget? placeholder;
+
   @override
   Widget build(BuildContext context) {
     final file = context.read<TrexStore>().photoFile(photo);
     final ratio = MediaQuery.devicePixelRatioOf(context);
-    Widget missing() => ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: small
-            ? Icon(
-                Icons.no_photography_outlined,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              )
-            : Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.no_photography_outlined, size: 48),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.l10n.trex_photoMissing,
-                      style: Theme.of(context).textTheme.titleMedium,
+    Widget missing() =>
+        placeholder ??
+        ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Center(
+            child: small
+                ? Icon(
+                    Icons.image_outlined,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.no_photography_outlined, size: 48),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.trex_photoMissing,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.l10n.trex_photoBringBack,
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.l10n.trex_photoBringBack,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-      ),
-    );
+                  ),
+          ),
+        );
     if (file == null) return missing();
     return Image.file(
       file,
@@ -79,7 +87,7 @@ class TrexPhotoImage extends StatelessWidget {
 }
 
 /// A Trex's photos in its sheet: Add photo, then each as a thumbnail that
-/// opens it.
+/// opens it; with none yet, Add photo alone.
 class TrexPhotoStrip extends StatelessWidget {
   const TrexPhotoStrip({super.key, required this.trex});
 
@@ -89,6 +97,13 @@ class TrexPhotoStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    if (trex.photos.isEmpty) {
+      return OutlinedButton.icon(
+        onPressed: () => addTrexPhoto(context, trex),
+        icon: const Icon(Icons.add_a_photo_outlined),
+        label: Text(l10n.trex_addPhoto),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -117,7 +132,7 @@ class TrexPhotoStrip extends StatelessWidget {
                       Text(
                         l10n.trex_addPhoto,
                         textAlign: TextAlign.center,
-                        style: theme.textTheme.labelSmall,
+                        style: theme.textTheme.labelMedium,
                       ),
                     ],
                   ),
@@ -128,7 +143,9 @@ class TrexPhotoStrip extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 8),
                   child: Semantics(
                     button: true,
-                    label: p.caption.isEmpty ? l10n.trex_photos : p.caption,
+                    label: p.caption.isEmpty
+                        ? l10n.trex_photoUntitled
+                        : p.caption,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(8),
                       onTap: () => openTrexPhoto(context, trex.id, p.id),
@@ -243,7 +260,12 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
         );
     if (!context.mounted) return;
   }
-  final added = await store.addPhoto(trex.id, jpeg, at, caption: place!.caption);
+  final added = await store.addPhoto(
+    trex.id,
+    jpeg,
+    at,
+    caption: place!.caption,
+  );
   if (!context.mounted) return;
   showDismissibleSnackBar(
     context,
@@ -366,6 +388,73 @@ class _PlaceDialogState extends State<_PlaceDialog> {
   }
 }
 
+/// A Trex photo tapped on the map: its picture, how far along the Trex,
+/// and Open photo (whole, to zoom and change) or Open the Trex.
+class TrexPhotoSheet extends StatelessWidget {
+  const TrexPhotoSheet({
+    super.key,
+    required this.trexId,
+    required this.photoId,
+    required this.onOpenTrex,
+  });
+
+  final String trexId;
+  final String photoId;
+  final VoidCallback onOpenTrex;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<TrexStore>();
+    final t = store.byId(trexId);
+    final p = t?.photos.where((p) => p.id == photoId).firstOrNull;
+    if (t == null || p == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final reversed = store.active?.id == t.id && store.activeReversed;
+    void open() => openTrexPhoto(context, t.id, p.id);
+    return ThingSheet(
+      color: Color(t.colour),
+      icon: Icons.photo_camera_outlined,
+      name: p.caption.isEmpty ? l10n.trex_photoUntitled : p.caption,
+      facts: [
+        l10n.trex_waypointAlong(
+          GeoFormat.distanceText(
+            reversed ? t.lengthM - p.alongM : p.alongM,
+            units,
+          ),
+          t.name,
+        ),
+        DateTimeHelper.timeWithDay(context, p.createdAt),
+      ],
+      body: [
+        Semantics(
+          button: true,
+          label: l10n.trex_openPhoto,
+          child: InkWell(
+            onTap: open,
+            borderRadius: BorderRadius.circular(12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 200,
+                width: double.infinity,
+                child: TrexPhotoImage(
+                  p,
+                  width: MediaQuery.sizeOf(context).width,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+      actions: [
+        SheetAction(Icons.photo_outlined, l10n.trex_openPhoto, open),
+        SheetAction(Icons.route, l10n.trex_openTrex, onOpenTrex),
+      ],
+    );
+  }
+}
+
 /// Opens photo [photoId] of Trex [trexId] on a screen of its own.
 Future<void> openTrexPhoto(
   BuildContext context,
@@ -399,47 +488,11 @@ class TrexPhotoScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     final cover = t.coverPhotoId == p.id;
+    final red = theme.colorScheme.error;
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: Text(p.caption.isEmpty ? t.name : p.caption),
-        actions: [
-          IconButton(
-            tooltip: cover ? l10n.trex_coverIs : l10n.trex_coverSet,
-            icon: Icon(cover ? Icons.star : Icons.star_border),
-            onPressed: () => store.setCover(t.id, cover ? null : p.id),
-          ),
-          IconButton(
-            tooltip: l10n.trex_photoCaption,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () async {
-              final caption = await showDialog<String>(
-                context: context,
-                builder: (_) => _CaptionDialog(initial: p.caption),
-              );
-              if (caption != null) {
-                await store.setPhotoCaption(t.id, p.id, caption);
-              }
-            },
-          ),
-          IconButton(
-            tooltip: l10n.trex_movePhoto,
-            icon: const Icon(Icons.edit_location_alt_outlined),
-            onPressed: () async {
-              final at = await Navigator.of(context).push<TrailPoint>(
-                MaterialPageRoute(
-                  builder: (_) => TrexPlaceScreen(trex: t, from: p.position),
-                ),
-              );
-              if (at != null) await store.movePhoto(t.id, p.id, at);
-            },
-          ),
-          IconButton(
-            tooltip: l10n.common_delete,
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _delete(context, store, t, p),
-          ),
-        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -461,15 +514,75 @@ class TrexPhotoScreen extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(
-                l10n.trex_photoAt(
-                  GeoFormat.distanceText(p.alongM, units),
-                  t.name,
-                  DateTimeHelper.timeWithDay(context, p.createdAt),
-                ),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.trex_photoAt(
+                      GeoFormat.distanceText(p.alongM, units),
+                      t.name,
+                      DateTimeHelper.timeWithDay(context, p.createdAt),
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            store.setCover(t.id, cover ? null : p.id),
+                        icon: Icon(cover ? Icons.star : Icons.star_border),
+                        label: Text(
+                          cover ? l10n.trex_coverIs : l10n.trex_coverSet,
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final caption = await showDialog<String>(
+                            context: context,
+                            builder: (_) => _CaptionDialog(initial: p.caption),
+                          );
+                          if (caption != null) {
+                            await store.setPhotoCaption(t.id, p.id, caption);
+                          }
+                        },
+                        icon: const Icon(Icons.short_text),
+                        label: Text(l10n.trex_photoCaption),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final at = await Navigator.of(context)
+                              .push<TrailPoint>(
+                                MaterialPageRoute(
+                                  builder: (_) => TrexPlaceScreen(
+                                    trex: t,
+                                    from: p.position,
+                                  ),
+                                ),
+                              );
+                          if (at != null) {
+                            await store.movePhoto(t.id, p.id, at);
+                          }
+                        },
+                        icon: const Icon(Icons.place_outlined),
+                        label: Text(l10n.trex_movePhoto),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: red,
+                          side: BorderSide(color: red),
+                        ),
+                        onPressed: () => _delete(context, store, t, p),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l10n.common_delete),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

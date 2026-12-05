@@ -17537,6 +17537,18 @@ abstract class AppLocalizations {
   /// **'Add photo'**
   String get trex_addPhoto;
 
+  /// No description provided for @trex_photoUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get trex_photoUntitled;
+
+  /// No description provided for @trex_openPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Open photo'**
+  String get trex_openPhoto;
+
   /// No description provided for @trex_takePhoto.
   ///
   /// In en, this message translates to:

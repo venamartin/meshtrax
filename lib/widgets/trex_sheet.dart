@@ -175,8 +175,6 @@ class TrexSheet extends StatelessWidget {
                 value: settings.trexOffWarning,
                 onChanged: settingsService.setTrexOffWarning,
               ),
-            TrexPhotoStrip(trex: t),
-            const SizedBox(height: 12),
             if (t.waypoints.isNotEmpty) ...[
               Text(l10n.trex_waypoints, style: theme.textTheme.titleSmall),
               for (final w in reversed ? t.waypoints.reversed : t.waypoints)
@@ -195,6 +193,8 @@ class TrexSheet extends StatelessWidget {
                 ),
               const SizedBox(height: 8),
             ],
+            TrexPhotoStrip(trex: t),
+            const SizedBox(height: 12),
             if (t.notes.isNotEmpty) ...[
               SelectableText(t.notes),
               const SizedBox(height: 8),

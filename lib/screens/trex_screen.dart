@@ -211,8 +211,7 @@ class _TrexScreenState extends State<TrexScreen> {
                               t.id,
                               onShowOnMap: () => _showOnMap(context, t.id),
                             ),
-                      onLongPress: () =>
-                          _selecting
+                      onLongPress: () => _selecting
                           ? _toggle(t.id)
                           : showTrexMenu(
                               context,
@@ -384,16 +383,26 @@ class _TrexCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 clipBehavior: Clip.antiAlias,
-                // Its cover photo when it has one, else its line.
-                child: trex.cover == null
-                    ? CustomPaint(
-                        painter: TrexLinePainter(
-                          trex.line,
-                          colour,
-                          finish: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      )
-                    : TrexPhotoImage(trex.cover!, width: 64),
+                // Its line, over its cover photo when it has one.
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (trex.cover case final cover?)
+                      TrexPhotoImage(
+                        cover,
+                        width: 64,
+                        placeholder: const SizedBox.shrink(),
+                      ),
+                    CustomPaint(
+                      painter: TrexLinePainter(
+                        trex.line,
+                        colour,
+                        finish: theme.colorScheme.onSurface,
+                        edge: trex.cover == null ? null : Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -440,13 +449,15 @@ class _TrexCard extends StatelessWidget {
 
 /// A small picture of a Trex's line, drawn on its own (no map tiles, so it
 /// works with nothing downloaded), with its start flagged and its end
-/// marked as the finish in [finish], as the map marks them.
+/// marked as the finish in [finish], as the map marks them. Over a photo,
+/// the line has an [edge] so it shows on any picture.
 class TrexLinePainter extends CustomPainter {
-  TrexLinePainter(this.line, this.colour, {required this.finish});
+  TrexLinePainter(this.line, this.colour, {required this.finish, this.edge});
 
   final TrexLine line;
   final Color colour;
   final Color finish;
+  final Color? edge;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -468,20 +479,36 @@ class TrexLinePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    for (final s in line.segments) {
-      final path = Path()..moveTo(at(s.first).dx, at(s.first).dy);
-      for (final p in s.skip(1)) {
-        final o = at(p);
-        path.lineTo(o.dx, o.dy);
+    final paths = [
+      for (final s in line.segments)
+        Path()..addPolygon([for (final p in s) at(p)], false),
+    ];
+    if (edge case final edge?) {
+      final under = Paint()
+        ..color = edge
+        ..strokeWidth = 5
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round;
+      for (final path in paths) {
+        canvas.drawPath(path, under);
       }
+    }
+    for (final path in paths) {
       canvas.drawPath(path, paint);
     }
-    _glyph(canvas, Icons.sports_score, at(line.end), finish);
-    _glyph(canvas, Icons.flag, at(line.start), const Color(0xFF2E7D32));
+    _glyph(canvas, Icons.sports_score, at(line.end), finish, edge);
+    _glyph(canvas, Icons.flag, at(line.start), const Color(0xFF2E7D32), edge);
   }
 
-  /// [icon] with its foot at [at].
-  static void _glyph(Canvas canvas, IconData icon, Offset at, Color color) {
+  /// [icon] with its foot at [at], with a glow of [edge] when given.
+  static void _glyph(
+    Canvas canvas,
+    IconData icon,
+    Offset at,
+    Color color,
+    Color? edge,
+  ) {
     final text = TextPainter(
       text: TextSpan(
         text: String.fromCharCode(icon.codePoint),
@@ -490,6 +517,7 @@ class TrexLinePainter extends CustomPainter {
           package: icon.fontPackage,
           fontSize: 14,
           color: color,
+          shadows: edge == null ? null : [Shadow(color: edge, blurRadius: 3)],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -500,5 +528,8 @@ class TrexLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TrexLinePainter old) =>
-      old.line != line || old.colour != colour || old.finish != finish;
+      old.line != line ||
+      old.colour != colour ||
+      old.finish != finish ||
+      old.edge != edge;
 }

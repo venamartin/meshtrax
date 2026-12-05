@@ -10502,6 +10502,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trex_addPhoto => 'Add photo';
 
   @override
+  String get trex_photoUntitled => 'Photo';
+
+  @override
+  String get trex_openPhoto => 'Open photo';
+
+  @override
   String get trex_takePhoto => 'Take a photo';
 
   @override

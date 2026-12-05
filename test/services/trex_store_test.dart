@@ -343,6 +343,62 @@ void main() {
       expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
     });
 
+    test('a split moves each photo to its part; a join copies them', () async {
+      final store = photoStore();
+      await store.load();
+      final t = (await store.addDrafts([
+        draft('Ridge road'),
+      ], source: TrexSource.gpx)).added.single;
+      final near = (await store.addPhoto(t.id, jpeg, (
+        lat: 36.402,
+        lon: -116.80,
+      )))!;
+      final far = (await store.addPhoto(t.id, jpeg, (
+        lat: 36.408,
+        lon: -116.80,
+      )))!;
+      await store.setCover(t.id, far.id);
+      final first = TrexLine([
+        [(lat: 36.40, lon: -116.80), (lat: 36.405, lon: -116.80)],
+      ]);
+      final second = TrexLine([
+        [(lat: 36.405, lon: -116.80), (lat: 36.41, lon: -116.80)],
+      ]);
+      await store.saveEdit(t.id, first, const []);
+      final part = (await store.addLine(
+        'Ridge road 2',
+        second,
+        const [],
+        source: TrexSource.gpx,
+      ))!;
+      await store.splitPhotos(t.id, part.id);
+      expect(store.byId(t.id)!.photos.map((p) => p.id), [near.id]);
+      expect(store.byId(t.id)!.coverPhotoId, isNull);
+      final moved = store.byId(part.id)!.photos.single;
+      expect(moved.id, far.id);
+      expect(moved.alongM, closeTo(334, 1));
+      expect(store.byId(part.id)!.coverPhotoId, far.id);
+      final reloaded = photoStore();
+      await reloaded.load();
+      expect(reloaded.byId(part.id)!.photos.single.id, far.id);
+
+      // Joined back: the part's photo is copied, and the part keeps its own.
+      await store.saveEdit(
+        t.id,
+        TrexLine([
+          [(lat: 36.40, lon: -116.80), (lat: 36.41, lon: -116.80)],
+        ]),
+        const [],
+      );
+      expect(await store.copyJoinedPhotos(part.id, t.id), 1);
+      final joined = store.byId(t.id)!.photos;
+      expect(joined, hasLength(2));
+      expect(joined.last.alongM, closeTo(890, 1));
+      expect(joined.last.file, isNot(far.file));
+      expect(store.photoFile(joined.last)!.readAsBytesSync(), jpeg);
+      expect(store.byId(part.id)!.photos, hasLength(1));
+    });
+
     test('the backup zip after a restore brings the photos back', () async {
       TrexDraftPhoto photo(double lat, String caption) => TrexDraftPhoto(
         position: (lat: lat, lon: -116.80),

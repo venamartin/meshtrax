@@ -7,6 +7,9 @@ import 'package:traxtrex/traxtrex.dart' show TrailPoint;
 import '../models/trex.dart';
 import 'trex_sheet.dart' show trexWaypointIcon;
 
+/// The zoom from which a map shows the followed Trex's photos.
+const trexPhotoMinZoom = 14.0;
+
 /// The Trex on a map (docs/technical/trex-plan.md, "On the map"): every Trex
 /// thin and muted when [showAll], and the followed one, [active], drawn
 /// either way: wider, with a light edge, arrows for its way, flags at its
@@ -14,7 +17,8 @@ import 'trex_sheet.dart' show trexWaypointIcon;
 /// [reversed]; while the radio is off it, a dotted line to the nearest
 /// point ([backTo]). A straight stretch is dashed. Tapping a line calls
 /// [onTap]; a waypoint, [onWaypoint] when given. The followed Trex's
-/// photos show as small pictures ([photo]) that open with [onPhoto].
+/// photos show as small pictures ([photo]) that open with [onPhoto]; a map
+/// gives [photo] from [trexPhotoMinZoom] in, so they don't hide the line.
 List<MapOverlay> trexOverlays({
   required List<Trex> all,
   required Trex? active,

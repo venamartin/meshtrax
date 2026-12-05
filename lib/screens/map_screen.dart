@@ -181,6 +181,10 @@ class _MapScreenState extends State<MapScreen> {
   /// until the map reports it.
   int? _markerTier;
 
+  /// Zoomed in enough for the followed Trex's photos; null until the
+  /// camera first moves.
+  bool? _trexPhotos;
+
   /// Who was messaged lately, either way ([_messagedWithin]).
   Set<String> _messaged = const {};
 
@@ -763,6 +767,8 @@ class _MapScreenState extends State<MapScreen> {
   void _onCameraChanged(MapCamera camera) {
     final tier = _tierAt(camera.zoom);
     if (tier != _markerTier) setState(() => _markerTier = tier);
+    final photos = camera.zoom >= trexPhotoMinZoom;
+    if (photos != _trexPhotos) setState(() => _trexPhotos = photos);
     // An answered trace's levels show where they fit, so they follow the
     // zoom (in quarter steps).
     final zoom = (camera.zoom * 4).round() / 4;
@@ -1461,8 +1467,12 @@ class _MapScreenState extends State<MapScreen> {
                               reversed: trex.activeReversed,
                               backTo: _trexBackTo(),
                               onWaypoint: _openTrexWaypoint,
-                              photo: (p) => TrexPhotoImage(p, width: 40),
-                              onPhoto: (t, p) => openTrexPhoto(context, t.id, p.id),
+                              photo:
+                                  _trexPhotos ??
+                                      startCamera.zoom >= trexPhotoMinZoom
+                                  ? (p) => TrexPhotoImage(p, width: 40)
+                                  : null,
+                              onPhoto: _openTrexPhoto,
                             ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)
@@ -3960,6 +3970,24 @@ class _MapScreenState extends State<MapScreen> {
             LatLng(p.lat, p.lon).toOvm(),
             zoom: max(_mapController.camera?.zoom ?? 14, 14),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// A Trex photo's sheet, the photo in view above it.
+  void _openTrexPhoto(Trex t, TrexPhoto p) {
+    unawaited(
+      _showPointSheet(
+        LatLng(p.position.lat, p.position.lon),
+        pin: false,
+        builder: (sheetContext) => TrexPhotoSheet(
+          trexId: t.id,
+          photoId: p.id,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
         ),
       ),
     );

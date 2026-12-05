@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -319,7 +320,7 @@ class TrexStore extends ChangeNotifier {
     final file = await _writePicture(jpeg);
     if (file == null) return null;
     return TrexPhoto(
-      id: file.substring(0, file.length - 4),
+      id: const Uuid().v4(),
       file: file,
       position: at,
       alongM: alongM,
@@ -558,6 +559,74 @@ class TrexStore extends ChangeNotifier {
     );
     _all = [for (final x in _all) x.id == id ? edited : x];
     notifyListeners();
+  }
+
+  /// After a split: moves each photo of Trex [fromId] that is nearer the
+  /// line of the split-off part [toId] to it, with the cover if it goes.
+  Future<void> splitPhotos(String fromId, String toId) async {
+    final from = byId(fromId), to = byId(toId);
+    if (from == null || to == null) return;
+    final moving = <TrexPhoto>[], staying = <TrexPhoto>[];
+    for (final p in from.photos) {
+      final there = to.line.nearest(p.position);
+      if (there.offM < from.line.nearest(p.position).offM) {
+        moving.add(p.copyWith(alongM: there.alongM, offM: there.offM));
+      } else {
+        staying.add(p);
+      }
+    }
+    if (moving.isEmpty) return;
+    await _db.transaction(() async {
+      for (final p in moving) {
+        await (_db.update(
+          _db.trexPhotoRows,
+        )..where((r) => r.id.equals(p.id))).write(
+          TrexPhotoRowsCompanion(
+            trexId: Value(toId),
+            alongM: Value(p.alongM),
+            offM: Value(p.offM),
+          ),
+        );
+      }
+    });
+    _setPhotos(from, staying);
+    _setPhotos(byId(toId)!, [...to.photos, ...moving]);
+    final cover = from.coverPhotoId;
+    if (cover != null && moving.any((p) => p.id == cover)) {
+      await setCover(fromId, null);
+      await setCover(toId, cover);
+    }
+  }
+
+  /// After a join, saved: copies to Trex [toId] each photo of the joined
+  /// Trex [fromId] that is on its line now. The joined one keeps its own,
+  /// as it stays a Trex of its own. How many.
+  Future<int> copyJoinedPhotos(String fromId, String toId) async {
+    final from = byId(fromId);
+    if (from == null || byId(toId) == null) return 0;
+    var n = 0;
+    for (final p in from.photos) {
+      final to = byId(toId)!;
+      if (to.line.nearest(p.position).offM > max(p.offM, 50)) continue;
+      final f = photoFile(p);
+      if (f == null || !await f.exists()) continue;
+      final file = await _writePicture(await f.readAsBytes());
+      if (file == null) continue;
+      final spot = to.line.nearest(p.position);
+      final placed = TrexPhoto(
+        id: const Uuid().v4(),
+        file: file,
+        position: p.position,
+        alongM: spot.alongM,
+        offM: spot.offM,
+        createdAt: p.createdAt,
+        caption: p.caption,
+      );
+      await _insertPhoto(toId, placed);
+      _setPhotos(to, [...to.photos, placed]);
+      n++;
+    }
+    return n;
   }
 
   /// A new Trex from [line]: a split-off part, or a saved TRAX track.

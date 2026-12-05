@@ -29,6 +29,7 @@ import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_theme.dart';
 import 'package:meshtrax/widgets/trex_message_card.dart';
+import 'package:meshtrax/widgets/trex_photos.dart' show TrexPhotoSheet;
 import 'package:meshtrax/widgets/trex_progress_bar.dart';
 import 'package:meshtrax/widgets/trex_sheet.dart';
 import 'package:provider/provider.dart';
@@ -487,13 +488,15 @@ void main() {
       await store.setCover(ridge.id, first.id);
       // Decoded now, on real time, at the sizes the screens ask for (a
       // widget test's clock never finishes a picture's loading): whole,
-      // and as the card's and the strip's thumbnails.
+      // and as the card's, the strip's and the map sheet's pictures.
       for (final p in store.byId(ridge.id)!.photos) {
         final file = FileImage(store.photoFile(p)!);
         for (final ImageProvider<Object> image in [
           file,
           ResizeImage(file, width: (64 * 2.625).round()),
           ResizeImage(file, width: (88 * 2.625).round()),
+          // The map's photo sheet: a screen wide.
+          ResizeImage(file, width: 1080),
         ]) {
           await _decode(image);
         }
@@ -508,7 +511,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(
       find.byType(SingleChildScrollView).last,
-      const Offset(0, -600),
+      const Offset(0, -1400),
     );
     await tester.pumpAndSettle();
     await shot(tester, 'trex-sheet-photos');
@@ -517,6 +520,47 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     await shot(tester, 'trex-photo');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await closeSheet(tester);
+
+    await tester.longPress(find.text('Ridge road'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await shot(tester, 'trex-delete-photos');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // The sheet a photo on the map opens.
+    final spring = store.byId(ridge.id)!.photos[2];
+    await tester.pumpWidget(
+      app(
+        store,
+        Brightness.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  useSafeArea: true,
+                  builder: (_) => TrexPhotoSheet(
+                    trexId: ridge.id,
+                    photoId: spring.id,
+                    onOpenTrex: () {},
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await shot(tester, 'trex-photo-sheet');
   }, skip: _out.isEmpty);
 
   testWidgets('A Trex in a chat', (tester) async {
