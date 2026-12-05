@@ -78,7 +78,8 @@ enum TrexAlert { offTrex, backOnTrex }
 
 /// Says when someone has been more than [offM] from the Trex for [after],
 /// and when they're back within [backM] (nearer, so a position wavering
-/// at the edge doesn't warn again and again).
+/// at the edge doesn't warn again and again). Only once they have been on
+/// it: on the way to its start, they aren't off it.
 class OffTrexWatch {
   OffTrexWatch({
     this.offM = 100,
@@ -91,11 +92,20 @@ class OffTrexWatch {
   final Duration after;
   DateTime? _offSince;
   var _warned = false;
+  var _beenOn = false;
 
   /// Off the Trex long enough to have been warned.
   bool get warned => _warned;
 
+  /// How long until [update] warns if they stay off it; null when it isn't
+  /// counting. Time alone brings the warning, so whoever stands still off
+  /// the Trex is asked again then.
+  Duration? dueIn(DateTime now) =>
+      _warned || _offSince == null ? null : after - now.difference(_offSince!);
+
   TrexAlert? update(double metresOff, DateTime now) {
+    if (metresOff <= offM) _beenOn = true;
+    if (!_beenOn) return null;
     if (metresOff <= backM || (!_warned && metresOff <= offM)) {
       _offSince = null;
       if (_warned) {

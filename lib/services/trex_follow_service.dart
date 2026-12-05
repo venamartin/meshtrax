@@ -83,6 +83,10 @@ class TrexFollowService extends ChangeNotifier {
   var _wasLive = false;
   var _wasConnected = false;
 
+  /// Asks again when the 30 s off the Trex are up, should no new position
+  /// come: stopped off it.
+  Timer? _offTimer;
+
   void start() {
     _store.addListener(_onStore);
     _connector.addListener(_onPosition);
@@ -93,6 +97,7 @@ class TrexFollowService extends ChangeNotifier {
   void dispose() {
     _store.removeListener(_onStore);
     _connector.removeListener(_onPosition);
+    _offTimer?.cancel();
     _setViewing(false);
     super.dispose();
   }
@@ -125,6 +130,8 @@ class TrexFollowService extends ChangeNotifier {
     _reversed = reversed;
     _matcher = t == null ? null : TrexMatcher(t.line, reversed: reversed);
     _watch = OffTrexWatch();
+    _offTimer?.cancel();
+    _offTimer = null;
     _progress = null;
     _lastPosition = null;
     _lastAt = null;
@@ -155,15 +162,29 @@ class TrexFollowService extends ChangeNotifier {
     final here = _connector.hasValidLocation(lat, lon)
         ? (lat: lat!, lon: lon!)
         : null;
-    if (here == null || here == _lastPosition) {
+    final moved = here != null && here != _lastPosition;
+    if (moved) {
+      _lastPosition = here;
+      _lastAt = _connector.selfGpsChangedAt ?? _clock();
+      _progress = matcher.match(here);
+    }
+    final p = _progress;
+    _offTimer?.cancel();
+    _offTimer = null;
+    if (here == null || p == null) {
       if (liveChanged) notifyListeners();
       return;
     }
-    _lastPosition = here;
-    _lastAt = _connector.selfGpsChangedAt ?? _clock();
-    final p = _progress = matcher.match(here);
-    // A position typed in, or one that may be old, never warns.
-    final alert = liveNow ? _watch.update(p.offM, _clock()) : null;
+    // A position typed in, or one that may be old, never warns. Standing
+    // still off the Trex does: the same position, asked again when the 30 s
+    // are up.
+    final now = _clock();
+    final alert = liveNow ? _watch.update(p.offM, now) : null;
+    if (liveNow) {
+      if (_watch.dueIn(now) case final due?) {
+        _offTimer = Timer(due, _onPosition);
+      }
+    }
     if (alert != null && _settings.settings.trexOffWarning) {
       unawaited(HapticFeedback.vibrate());
       _alert(
@@ -173,7 +194,7 @@ class TrexFollowService extends ChangeNotifier {
         back: alert == TrexAlert.backOnTrex,
       );
     }
-    notifyListeners();
+    if (moved || liveChanged || alert != null) notifyListeners();
   }
 
   static void _notify({

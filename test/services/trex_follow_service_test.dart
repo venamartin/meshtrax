@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/trex.dart';
@@ -143,9 +144,38 @@ void main() {
     expect(alerts.last, 'back on Ridge road');
   });
 
+  test('never on it yet, no warning: on the way to its start', () async {
+    await store.follow(id);
+    await radio.moveTo(east(-85000, 250));
+    now = now.add(const Duration(minutes: 1));
+    await radio.moveTo(east(-84000, 250));
+    expect(follow.progress!.offM, greaterThan(80000));
+    expect(alerts, isEmpty);
+    expect(follow.warnedOff, isFalse);
+  });
+
+  test(
+    'stopped off it, the warning still comes when the 30 s are up',
+    () async {
+      await store.follow(id);
+      await radio.moveTo(east(800, 5));
+      fakeAsync((async) {
+        // Off it, and no new position after that.
+        radio.at = east(800, 250);
+        radio.notifyListeners();
+        async.elapse(const Duration(seconds: 1));
+        expect(alerts, isEmpty);
+        now = now.add(const Duration(seconds: 31));
+        async.elapse(const Duration(seconds: 30));
+        expect(alerts, ['off Ridge road by 250 m, S']);
+      });
+    },
+  );
+
   test('no warning with the switch off', () async {
     await settings.setTrexOffWarning(false);
     await store.follow(id);
+    await radio.moveTo(east(800, 5));
     await radio.moveTo(east(800, 250));
     now = now.add(const Duration(minutes: 1));
     await radio.moveTo(east(810, 250));
@@ -162,6 +192,7 @@ void main() {
 
   test('a position that may be old shows progress but never warns', () async {
     await store.follow(id);
+    await radio.moveTo(east(800, 5));
     radio.stale = true;
     await radio.moveTo(east(800, 250));
     now = now.add(const Duration(minutes: 1));

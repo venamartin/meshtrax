@@ -83,17 +83,35 @@ void main() {
     final t0 = DateTime(2026, 12, 4, 14);
     DateTime s(int seconds) => t0.add(Duration(seconds: seconds));
 
+    /// A watch of someone who has been on the Trex.
+    OffTrexWatch onIt() => OffTrexWatch()..update(10, s(-60));
+
     test('warns after 30 s more than 100 m off, once', () {
-      final w = OffTrexWatch();
+      final w = onIt();
+      expect(w.dueIn(s(0)), isNull);
       expect(w.update(150, s(0)), isNull);
+      expect(w.dueIn(s(10)), const Duration(seconds: 20));
       expect(w.update(160, s(20)), isNull);
       expect(w.update(170, s(30)), TrexAlert.offTrex);
       expect(w.update(180, s(40)), isNull);
       expect(w.warned, isTrue);
+      expect(w.dueIn(s(40)), isNull);
+    });
+
+    test('never on it yet, it never warns: on the way to its start', () {
+      final w = OffTrexWatch();
+      expect(w.update(85000, s(0)), isNull);
+      expect(w.update(84000, s(60)), isNull);
+      expect(w.dueIn(s(60)), isNull);
+      expect(w.warned, isFalse);
+      // On it at the trailhead, then off it: now it counts.
+      expect(w.update(40, s(3600)), isNull);
+      expect(w.update(150, s(3700)), isNull);
+      expect(w.update(150, s(3730)), TrexAlert.offTrex);
     });
 
     test('a short excursion never warns', () {
-      final w = OffTrexWatch();
+      final w = onIt();
       expect(w.update(150, s(0)), isNull);
       expect(w.update(20, s(20)), isNull);
       expect(w.update(150, s(25)), isNull);
@@ -102,7 +120,7 @@ void main() {
     });
 
     test('back on within 75 m, not at the 100 m edge', () {
-      final w = OffTrexWatch();
+      final w = onIt();
       w.update(200, s(0));
       expect(w.update(200, s(30)), TrexAlert.offTrex);
       expect(w.update(90, s(40)), isNull);
