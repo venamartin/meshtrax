@@ -2519,7 +2519,8 @@ void main() {
             )
             .data,
     ];
-    expect(texts.take(2), contains('Path Trace'), reason: 'with the tools');
+    expect(texts.first, 'TREX', reason: 'at the top, under TRAX mode');
+    expect(texts.take(3), contains('Path Trace'), reason: 'with the tools');
     expect(texts.last, 'What the icons mean');
     await tester.tap(find.text('What the icons mean'));
     for (var i = 0; i < 10; i++) {

@@ -1277,6 +1277,21 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                               onTap: () => showTraxSheet(context),
                             ),
+                          PopupMenuItem(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.route),
+                                const SizedBox(width: 8),
+                                Text(context.l10n.trex_title),
+                              ],
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TrexScreen(),
+                              ),
+                            ),
+                          ),
                           // The map's tools first: the reach from you,
                           // where a tap on the map or a name gives the line
                           // to it, and a path trace, in the menu since
@@ -1336,21 +1351,6 @@ class _MapScreenState extends State<MapScreen> {
                                 ),
                               ),
                             ),
-                          PopupMenuItem(
-                            child: Row(
-                              children: [
-                                const Icon(Icons.route),
-                                const SizedBox(width: 8),
-                                Text(context.l10n.trex_title),
-                              ],
-                            ),
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const TrexScreen(),
-                              ),
-                            ),
-                          ),
                           PopupMenuItem(
                             child: Row(
                               children: [
