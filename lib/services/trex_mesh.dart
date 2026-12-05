@@ -564,7 +564,7 @@ class TrexMesh {
   /// keeps two of the same name apart (same-text rows within five minutes
   /// are merged).
   static String _text(String name, int shareId) =>
-      '🗺 Trex: $name #${shareId.toRadixString(16)}';
+      '🗺 TREX: $name #${shareId.toRadixString(16)}';
 }
 
 /// A share coming in: its packets, put together, and kept to save.

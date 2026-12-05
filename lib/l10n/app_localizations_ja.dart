@@ -9374,7 +9374,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get traxGuide_dontShowAgain => '今後は表示しない';
 
   @override
-  String get trex_title => 'Trex';
+  String get trex_title => 'TREX';
 
   @override
   String get trex_import => 'Import';
@@ -9383,14 +9383,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_importing => 'Importing…';
 
   @override
-  String get trex_empty => 'No Trex yet';
+  String get trex_empty => 'No TREX yet';
 
   @override
   String get trex_emptyHint =>
       'Import GPX files, or a zip of them, to see them on the map and follow them.';
 
   @override
-  String get trex_search => 'Search Trex';
+  String get trex_search => 'Search TREX';
 
   @override
   String get trex_sort => 'Sort';
@@ -9409,12 +9409,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_importAdded(int count) {
-    return '$count Trex imported';
+    return '$count TREX imported';
   }
 
   @override
   String trex_importDuplicates(int count) {
-    return '$count already in Trex';
+    return '$count already in TREX';
   }
 
   @override
@@ -9489,7 +9489,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_offLine(String distance) {
-    return '$distance off the Trex';
+    return '$distance off the TREX';
   }
 
   @override
@@ -9523,8 +9523,8 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count Trex?',
-      one: 'Delete this Trex?',
+      other: 'Delete $count TREX?',
+      one: 'Delete this TREX?',
     );
     return '$_temp0';
   }
@@ -9547,10 +9547,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_exportFailed => 'Not exported';
 
   @override
-  String get mapLayers_trex => 'Trex';
+  String get mapLayers_trex => 'TREX';
 
   @override
-  String get mapLayers_allTrex => 'All Trex';
+  String get mapLayers_allTrex => 'All TREX';
 
   @override
   String get trex_followReversed => 'Follow from the end';
@@ -9563,7 +9563,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.';
 
   @override
-  String get trex_offWarning => 'Warn when off the Trex';
+  String get trex_offWarning => 'Warn when off the TREX';
 
   @override
   String trex_offWarningHint(String distance) {
@@ -9577,22 +9577,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_noMap(String distance) {
-    return 'No map downloaded for $distance of this Trex';
+    return 'No map downloaded for $distance of this TREX';
   }
 
   @override
   String trex_noContoursFor(String distance) {
-    return 'No contours for $distance of this Trex';
+    return 'No contours for $distance of this TREX';
   }
 
   @override
   String get trex_download => 'Download';
 
   @override
-  String get trex_saveMyTrack => 'Save my track as a Trex';
+  String get trex_saveMyTrack => 'Save my track as a TREX';
 
   @override
-  String get trex_saveTrackTitle => 'Save your track as a Trex?';
+  String get trex_saveTrackTitle => 'Save your track as a TREX?';
 
   @override
   String get trex_saveTrackText =>
@@ -9626,7 +9626,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get trex_alreadyKept => 'Already in Trex';
+  String get trex_alreadyKept => 'Already in TREX';
 
   @override
   String trex_savedAs(String name) {
@@ -9643,7 +9643,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_edit => 'Edit';
 
   @override
-  String get trex_editTitle => 'Edit Trex';
+  String get trex_editTitle => 'Edit TREX';
 
   @override
   String get trex_undo => 'Undo';
@@ -9680,7 +9680,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trex_splitText =>
-      'The part after this point becomes a Trex of its own. Your changes so far are saved with it, and can\'t be undone after.';
+      'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.';
 
   @override
   String get trex_split => 'Split';
@@ -9694,7 +9694,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_splitDone => 'Split in two';
 
   @override
-  String get trex_join => 'Join another Trex';
+  String get trex_join => 'Join another TREX';
 
   @override
   String trex_joinTitle(String name) {
@@ -9743,16 +9743,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_leave => 'Leave';
 
   @override
-  String get trex_new => 'New Trex';
+  String get trex_new => 'New TREX';
 
   @override
-  String get trex_newTitle => 'New Trex';
+  String get trex_newTitle => 'New TREX';
 
   @override
-  String get trex_newName => 'New Trex';
+  String get trex_newName => 'New TREX';
 
   @override
-  String get trex_nameTitle => 'Name this Trex';
+  String get trex_nameTitle => 'Name this TREX';
 
   @override
   String get trex_noRouteHere => 'No way along paths here: a straight stretch';
@@ -9785,10 +9785,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_returnSameWay => 'Return the same way';
 
   @override
-  String get trex_leaveNewText => 'This new Trex will be lost.';
+  String get trex_leaveNewText => 'This new TREX will be lost.';
 
   @override
-  String get trex_saveRoute => 'Save as Trex';
+  String get trex_saveRoute => 'Save as TREX';
 
   @override
   String trex_routeName(String destination) {
@@ -9834,7 +9834,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trex_noPrivateChannel =>
-      'Trex go on private channels. Add one to share.';
+      'TREX go on private channels. Add one to share.';
 
   @override
   String get trex_notConnected => 'Connect a radio to share';
@@ -9867,7 +9867,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_saved => 'Saved';
 
   @override
-  String get trex_cantRead => 'This Trex can\'t be read';
+  String get trex_cantRead => 'This TREX can\'t be read';
 
   @override
   String get trex_waitTitle => 'Wait to share';
@@ -9880,17 +9880,17 @@ class AppLocalizationsJa extends AppLocalizations {
       other: 'Wait $minutes minutes',
       one: 'Wait a minute',
     );
-    return '$_temp0: on MeshCore frequencies, photos and Trex sent through repeaters share the air.';
+    return '$_temp0: on MeshCore frequencies, photos and TREX sent through repeaters share the air.';
   }
 
   @override
   String trex_incoming(String name, int have, int count) {
-    return 'Trex from $name: $have of $count';
+    return 'TREX from $name: $have of $count';
   }
 
   @override
   String trex_incomingStart(String name) {
-    return 'Trex from $name';
+    return 'TREX from $name';
   }
 
   @override
@@ -9901,16 +9901,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_aheadOfYou(String distance) {
-    return '$distance ahead of you on the Trex';
+    return '$distance ahead of you on the TREX';
   }
 
   @override
   String trex_behindYou(String distance) {
-    return '$distance behind you on the Trex';
+    return '$distance behind you on the TREX';
   }
 
   @override
-  String get trex_withYou => 'With you on the Trex';
+  String get trex_withYou => 'With you on the TREX';
 
   @override
   String get trex_tripTrex => 'For the trip: follow it together';
@@ -9953,7 +9953,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_offTrexAlertWay(String distance, String name, String direction) {
-    return 'Off Trex: $distance from $name. It\'s to the $direction.';
+    return 'Off TREX: $distance from $name. It\'s to the $direction.';
   }
 
   @override
@@ -9973,31 +9973,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trex_whatIs =>
-      'Trax are the tracks behind you. Trex are the routes ahead of you.';
+      'TRAX are the tracks behind you. TREX are the routes ahead of you.';
 
   @override
-  String get trexGuide_title => 'How Trex works';
+  String get trexGuide_title => 'How TREX works';
 
   @override
   String get trexGuide_lead =>
-      'Trax are the tracks behind people. Trex are the routes they follow: a line on the map, its waypoints and its heights.';
+      'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.';
 
   @override
   String get trexGuide_getTitle => 'Get one';
 
   @override
   String get trexGuide_get =>
-      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New Trex, or save one a friend shared in a chat.';
+      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.';
 
   @override
   String get trexGuide_followTitle => 'Follow it';
 
   @override
   String get trexGuide_follow =>
-      'Tap a Trex, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
+      'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
 
   @override
-  String get trexGuide_offTitle => 'Off the Trex';
+  String get trexGuide_offTitle => 'Off the TREX';
 
   @override
   String trexGuide_off(String distance) {
@@ -10016,38 +10016,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trexGuide_heights =>
-      'The climb and the height profile come from your contours packs, not from the file, so every Trex is measured the same way.';
+      'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.';
 
   @override
   String get trexGuide_shareTitle => 'Share it';
 
   @override
   String get trexGuide_share =>
-      'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.';
+      'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.';
 
   @override
   String get trexGuide_photosTitle => 'Photos';
 
   @override
   String get trexGuide_photos =>
-      'Add photos to a Trex from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the Trex.';
+      'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.';
 
   @override
   String get trex_sendAgain => 'Send again';
 
   @override
   String trex_incomingLost(String name, int have, int count) {
-    return 'Trex from $name didn\'t all arrive ($have of $count)';
+    return 'TREX from $name didn\'t all arrive ($have of $count)';
   }
 
   @override
-  String get tray_trex => 'Trex';
+  String get tray_trex => 'TREX';
 
   @override
-  String get trex_pickToShare => 'Share a Trex';
+  String get trex_pickToShare => 'Share a TREX';
 
   @override
-  String get trex_openTrex => 'Open the Trex';
+  String get trex_openTrex => 'Open the TREX';
 
   @override
   String trex_waypointAlong(String distance, String name) {
@@ -10133,7 +10133,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trex_alongTrex(String distance) {
-    return '$distance along the Trex';
+    return '$distance along the TREX';
   }
 
   @override
@@ -10194,7 +10194,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trex_deletePhotoBody =>
-      'It comes off the Trex and off this phone.';
+      'It comes off the TREX and off this phone.';
 
   @override
   String get trex_placePickHint => 'Tap the map where the photo was taken.';

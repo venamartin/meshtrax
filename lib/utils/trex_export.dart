@@ -63,7 +63,7 @@ Future<bool> exportTrex(
           time: time,
           files: files,
         );
-  final name = trex.length == 1 ? safeFileName(trex.single.name) : 'Trex';
+  final name = trex.length == 1 ? safeFileName(trex.single.name) : 'TREX';
   final ext = one ? 'gpx' : 'zip';
   final mime = one ? 'application/gpx+xml' : 'application/zip';
   try {
@@ -83,7 +83,7 @@ Future<bool> exportTrex(
     try {
       final result = await SharePlus.instance.share(
         ShareParams(
-          subject: one ? trex.single.name : 'Trex',
+          subject: one ? trex.single.name : 'TREX',
           files: [XFile(file.path, mimeType: mime)],
           sharePositionOrigin: sharePositionOrigin,
         ),

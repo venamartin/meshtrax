@@ -201,7 +201,7 @@ String _baseName(String? gpxName, String fileName) {
   final file = fileName.split(RegExp(r'[/\\]')).last;
   final dot = file.lastIndexOf('.');
   final stem = dot > 0 ? file.substring(0, dot) : file;
-  return stem.isEmpty ? 'Trex' : stem;
+  return stem.isEmpty ? 'TREX' : stem;
 }
 
 String? _notes(GpxTrack t) {

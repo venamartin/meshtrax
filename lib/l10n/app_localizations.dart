@@ -16460,7 +16460,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_title.
   ///
   /// In en, this message translates to:
-  /// **'Trex'**
+  /// **'TREX'**
   String get trex_title;
 
   /// No description provided for @trex_import.
@@ -16478,7 +16478,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_empty.
   ///
   /// In en, this message translates to:
-  /// **'No Trex yet'**
+  /// **'No TREX yet'**
   String get trex_empty;
 
   /// No description provided for @trex_emptyHint.
@@ -16490,7 +16490,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_search.
   ///
   /// In en, this message translates to:
-  /// **'Search Trex'**
+  /// **'Search TREX'**
   String get trex_search;
 
   /// No description provided for @trex_sort.
@@ -16526,13 +16526,13 @@ abstract class AppLocalizations {
   /// No description provided for @trex_importAdded.
   ///
   /// In en, this message translates to:
-  /// **'{count} Trex imported'**
+  /// **'{count} TREX imported'**
   String trex_importAdded(int count);
 
   /// No description provided for @trex_importDuplicates.
   ///
   /// In en, this message translates to:
-  /// **'{count} already in Trex'**
+  /// **'{count} already in TREX'**
   String trex_importDuplicates(int count);
 
   /// No description provided for @trex_importPhotos.
@@ -16616,7 +16616,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_offLine.
   ///
   /// In en, this message translates to:
-  /// **'{distance} off the Trex'**
+  /// **'{distance} off the TREX'**
   String trex_offLine(String distance);
 
   /// No description provided for @trex_follow.
@@ -16670,7 +16670,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_deleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Delete this Trex?} other{Delete {count} Trex?}}'**
+  /// **'{count, plural, =1{Delete this TREX?} other{Delete {count} TREX?}}'**
   String trex_deleteTitle(int count);
 
   /// No description provided for @trex_deleteBody.
@@ -16694,13 +16694,13 @@ abstract class AppLocalizations {
   /// No description provided for @mapLayers_trex.
   ///
   /// In en, this message translates to:
-  /// **'Trex'**
+  /// **'TREX'**
   String get mapLayers_trex;
 
   /// No description provided for @mapLayers_allTrex.
   ///
   /// In en, this message translates to:
-  /// **'All Trex'**
+  /// **'All TREX'**
   String get mapLayers_allTrex;
 
   /// No description provided for @trex_followReversed.
@@ -16724,7 +16724,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_offWarning.
   ///
   /// In en, this message translates to:
-  /// **'Warn when off the Trex'**
+  /// **'Warn when off the TREX'**
   String get trex_offWarning;
 
   /// No description provided for @trex_offWarningHint.
@@ -16742,13 +16742,13 @@ abstract class AppLocalizations {
   /// No description provided for @trex_noMap.
   ///
   /// In en, this message translates to:
-  /// **'No map downloaded for {distance} of this Trex'**
+  /// **'No map downloaded for {distance} of this TREX'**
   String trex_noMap(String distance);
 
   /// No description provided for @trex_noContoursFor.
   ///
   /// In en, this message translates to:
-  /// **'No contours for {distance} of this Trex'**
+  /// **'No contours for {distance} of this TREX'**
   String trex_noContoursFor(String distance);
 
   /// No description provided for @trex_download.
@@ -16760,13 +16760,13 @@ abstract class AppLocalizations {
   /// No description provided for @trex_saveMyTrack.
   ///
   /// In en, this message translates to:
-  /// **'Save my track as a Trex'**
+  /// **'Save my track as a TREX'**
   String get trex_saveMyTrack;
 
   /// No description provided for @trex_saveTrackTitle.
   ///
   /// In en, this message translates to:
-  /// **'Save your track as a Trex?'**
+  /// **'Save your track as a TREX?'**
   String get trex_saveTrackTitle;
 
   /// No description provided for @trex_saveTrackText.
@@ -16808,7 +16808,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_alreadyKept.
   ///
   /// In en, this message translates to:
-  /// **'Already in Trex'**
+  /// **'Already in TREX'**
   String get trex_alreadyKept;
 
   /// No description provided for @trex_savedAs.
@@ -16838,7 +16838,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_editTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit Trex'**
+  /// **'Edit TREX'**
   String get trex_editTitle;
 
   /// No description provided for @trex_undo.
@@ -16904,7 +16904,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_splitText.
   ///
   /// In en, this message translates to:
-  /// **'The part after this point becomes a Trex of its own. Your changes so far are saved with it, and can\'t be undone after.'**
+  /// **'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.'**
   String get trex_splitText;
 
   /// No description provided for @trex_split.
@@ -16928,7 +16928,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_join.
   ///
   /// In en, this message translates to:
-  /// **'Join another Trex'**
+  /// **'Join another TREX'**
   String get trex_join;
 
   /// No description provided for @trex_joinTitle.
@@ -17018,25 +17018,25 @@ abstract class AppLocalizations {
   /// No description provided for @trex_new.
   ///
   /// In en, this message translates to:
-  /// **'New Trex'**
+  /// **'New TREX'**
   String get trex_new;
 
   /// No description provided for @trex_newTitle.
   ///
   /// In en, this message translates to:
-  /// **'New Trex'**
+  /// **'New TREX'**
   String get trex_newTitle;
 
   /// No description provided for @trex_newName.
   ///
   /// In en, this message translates to:
-  /// **'New Trex'**
+  /// **'New TREX'**
   String get trex_newName;
 
   /// No description provided for @trex_nameTitle.
   ///
   /// In en, this message translates to:
-  /// **'Name this Trex'**
+  /// **'Name this TREX'**
   String get trex_nameTitle;
 
   /// No description provided for @trex_noRouteHere.
@@ -17096,13 +17096,13 @@ abstract class AppLocalizations {
   /// No description provided for @trex_leaveNewText.
   ///
   /// In en, this message translates to:
-  /// **'This new Trex will be lost.'**
+  /// **'This new TREX will be lost.'**
   String get trex_leaveNewText;
 
   /// No description provided for @trex_saveRoute.
   ///
   /// In en, this message translates to:
-  /// **'Save as Trex'**
+  /// **'Save as TREX'**
   String get trex_saveRoute;
 
   /// No description provided for @trex_routeName.
@@ -17150,7 +17150,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_noPrivateChannel.
   ///
   /// In en, this message translates to:
-  /// **'Trex go on private channels. Add one to share.'**
+  /// **'TREX go on private channels. Add one to share.'**
   String get trex_noPrivateChannel;
 
   /// No description provided for @trex_notConnected.
@@ -17192,7 +17192,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_cantRead.
   ///
   /// In en, this message translates to:
-  /// **'This Trex can\'t be read'**
+  /// **'This TREX can\'t be read'**
   String get trex_cantRead;
 
   /// No description provided for @trex_waitTitle.
@@ -17204,19 +17204,19 @@ abstract class AppLocalizations {
   /// No description provided for @trex_waitText.
   ///
   /// In en, this message translates to:
-  /// **'{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos and Trex sent through repeaters share the air.'**
+  /// **'{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos and TREX sent through repeaters share the air.'**
   String trex_waitText(int minutes);
 
   /// No description provided for @trex_incoming.
   ///
   /// In en, this message translates to:
-  /// **'Trex from {name}: {have} of {count}'**
+  /// **'TREX from {name}: {have} of {count}'**
   String trex_incoming(String name, int have, int count);
 
   /// No description provided for @trex_incomingStart.
   ///
   /// In en, this message translates to:
-  /// **'Trex from {name}'**
+  /// **'TREX from {name}'**
   String trex_incomingStart(String name);
 
   /// No description provided for @trex_askRest.
@@ -17234,19 +17234,19 @@ abstract class AppLocalizations {
   /// No description provided for @trex_aheadOfYou.
   ///
   /// In en, this message translates to:
-  /// **'{distance} ahead of you on the Trex'**
+  /// **'{distance} ahead of you on the TREX'**
   String trex_aheadOfYou(String distance);
 
   /// No description provided for @trex_behindYou.
   ///
   /// In en, this message translates to:
-  /// **'{distance} behind you on the Trex'**
+  /// **'{distance} behind you on the TREX'**
   String trex_behindYou(String distance);
 
   /// No description provided for @trex_withYou.
   ///
   /// In en, this message translates to:
-  /// **'With you on the Trex'**
+  /// **'With you on the TREX'**
   String get trex_withYou;
 
   /// No description provided for @trex_tripTrex.
@@ -17306,7 +17306,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_offTrexAlertWay.
   ///
   /// In en, this message translates to:
-  /// **'Off Trex: {distance} from {name}. It\'s to the {direction}.'**
+  /// **'Off TREX: {distance} from {name}. It\'s to the {direction}.'**
   String trex_offTrexAlertWay(String distance, String name, String direction);
 
   /// No description provided for @trex_stoppedFollowing.
@@ -17330,19 +17330,19 @@ abstract class AppLocalizations {
   /// No description provided for @trex_whatIs.
   ///
   /// In en, this message translates to:
-  /// **'Trax are the tracks behind you. Trex are the routes ahead of you.'**
+  /// **'TRAX are the tracks behind you. TREX are the routes ahead of you.'**
   String get trex_whatIs;
 
   /// No description provided for @trexGuide_title.
   ///
   /// In en, this message translates to:
-  /// **'How Trex works'**
+  /// **'How TREX works'**
   String get trexGuide_title;
 
   /// No description provided for @trexGuide_lead.
   ///
   /// In en, this message translates to:
-  /// **'Trax are the tracks behind people. Trex are the routes they follow: a line on the map, its waypoints and its heights.'**
+  /// **'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.'**
   String get trexGuide_lead;
 
   /// No description provided for @trexGuide_getTitle.
@@ -17354,7 +17354,7 @@ abstract class AppLocalizations {
   /// No description provided for @trexGuide_get.
   ///
   /// In en, this message translates to:
-  /// **'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New Trex, or save one a friend shared in a chat.'**
+  /// **'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.'**
   String get trexGuide_get;
 
   /// No description provided for @trexGuide_followTitle.
@@ -17366,13 +17366,13 @@ abstract class AppLocalizations {
   /// No description provided for @trexGuide_follow.
   ///
   /// In en, this message translates to:
-  /// **'Tap a Trex, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.'**
+  /// **'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.'**
   String get trexGuide_follow;
 
   /// No description provided for @trexGuide_offTitle.
   ///
   /// In en, this message translates to:
-  /// **'Off the Trex'**
+  /// **'Off the TREX'**
   String get trexGuide_offTitle;
 
   /// No description provided for @trexGuide_off.
@@ -17402,7 +17402,7 @@ abstract class AppLocalizations {
   /// No description provided for @trexGuide_heights.
   ///
   /// In en, this message translates to:
-  /// **'The climb and the height profile come from your contours packs, not from the file, so every Trex is measured the same way.'**
+  /// **'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.'**
   String get trexGuide_heights;
 
   /// No description provided for @trexGuide_shareTitle.
@@ -17414,7 +17414,7 @@ abstract class AppLocalizations {
   /// No description provided for @trexGuide_share.
   ///
   /// In en, this message translates to:
-  /// **'Share sends a Trex over the radio on a private channel, in a few packets, at a photo\'s pace.'**
+  /// **'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.'**
   String get trexGuide_share;
 
   /// No description provided for @trexGuide_photosTitle.
@@ -17426,7 +17426,7 @@ abstract class AppLocalizations {
   /// No description provided for @trexGuide_photos.
   ///
   /// In en, this message translates to:
-  /// **'Add photos to a Trex from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the Trex.'**
+  /// **'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.'**
   String get trexGuide_photos;
 
   /// No description provided for @trex_sendAgain.
@@ -17438,25 +17438,25 @@ abstract class AppLocalizations {
   /// No description provided for @trex_incomingLost.
   ///
   /// In en, this message translates to:
-  /// **'Trex from {name} didn\'t all arrive ({have} of {count})'**
+  /// **'TREX from {name} didn\'t all arrive ({have} of {count})'**
   String trex_incomingLost(String name, int have, int count);
 
   /// No description provided for @tray_trex.
   ///
   /// In en, this message translates to:
-  /// **'Trex'**
+  /// **'TREX'**
   String get tray_trex;
 
   /// No description provided for @trex_pickToShare.
   ///
   /// In en, this message translates to:
-  /// **'Share a Trex'**
+  /// **'Share a TREX'**
   String get trex_pickToShare;
 
   /// No description provided for @trex_openTrex.
   ///
   /// In en, this message translates to:
-  /// **'Open the Trex'**
+  /// **'Open the TREX'**
   String get trex_openTrex;
 
   /// No description provided for @trex_waypointAlong.
@@ -17618,7 +17618,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_alongTrex.
   ///
   /// In en, this message translates to:
-  /// **'{distance} along the Trex'**
+  /// **'{distance} along the TREX'**
   String trex_alongTrex(String distance);
 
   /// No description provided for @trex_photoCaption.
@@ -17720,7 +17720,7 @@ abstract class AppLocalizations {
   /// No description provided for @trex_deletePhotoBody.
   ///
   /// In en, this message translates to:
-  /// **'It comes off the Trex and off this phone.'**
+  /// **'It comes off the TREX and off this phone.'**
   String get trex_deletePhotoBody;
 
   /// No description provided for @trex_placePickHint.

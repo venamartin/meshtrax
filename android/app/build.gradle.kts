@@ -31,7 +31,7 @@ android {
         // Play Store package name (immutable once the app is created in the
         // Play Console). The code namespace above can differ from this.
         applicationId = if (trexTest) "com.vena.meshtrax.trex" else "com.vena.meshtrax"
-        manifestPlaceholders["appLabel"] = if (trexTest) "MeshTrax Trex" else "MeshTrax"
+        manifestPlaceholders["appLabel"] = if (trexTest) "MeshTrax TREX" else "MeshTrax"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

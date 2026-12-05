@@ -40,7 +40,7 @@ String safeFileName(String name) {
       .trim()
       .replaceAll(RegExp(r'^\.+|\.+$'), '');
   if (s.length > 80) s = s.substring(0, 80).trim();
-  return s.isEmpty ? 'Trex' : s;
+  return s.isEmpty ? 'TREX' : s;
 }
 
 /// A GPX file found inside a zip, and the folder it's in there ('' at

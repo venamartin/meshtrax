@@ -48,7 +48,7 @@ void main() {
     expect(files.map((f) => f.name), [
       'Up _ down.gpx',
       'Up _ down 2.gpx',
-      'Trex.gpx',
+      'TREX.gpx',
     ]);
     final back = [
       for (final f in files)

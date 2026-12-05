@@ -342,7 +342,7 @@ void main() {
 
     await tester.pumpWidget(app(empty, Brightness.light));
     await shot(tester, 'trex-empty');
-    await tester.tap(find.text('How Trex works'));
+    await tester.tap(find.text('How TREX works'));
     await shot(tester, 'trex-guide');
   }, skip: _out.isEmpty);
 
