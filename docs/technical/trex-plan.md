@@ -120,7 +120,9 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - held sideways, Show on map fitted the Trex into almost nothing and showed all of California: the room left above the sheet is measured on the map (`trexFitAboveSheet`)
   - the smaller things, fixed after: "at least" is said only where part of the Trex has no heights; the followed Trex's arrows stand 160 px apart at the map's zoom, where 20 of them ran into one chain zoomed out; in the editor a waypoint on a segment's end stands above its flag, and waypoints are over the handles, so they can be tapped; the Join list is nearest the line's end first, with how far each is and a search; the sheet's Download links open Offline maps on the region the Trex is in
   - left as it is (Martin, 2026-12-05): on Android a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there and the photo is placed on the map
-- **The test app (2026-12-05):** built with `trexTest` as an arm64 APK. Checked on the APK: package `com.vena.meshtrax.trex`, the name "MeshTrax Trex", the debug key, and every provider and permission under the new package, so nothing clashes with MeshTrax. On the emulator it installed beside MeshTrax and started empty. Inside the app the title still reads MeshTrax. On Martin's go it went on both of his Android phones over USB, beside MeshTrax 1.13.0, which stayed as it was on each.
+- **The test app (2026-12-05):** built with `trexTest` as an arm64 APK. Checked on the APK: package `com.vena.meshtrax.trex`, the name "MeshTrax TREX", the debug key, and every provider and permission under the new package, so nothing clashes with MeshTrax. On the emulator it installed beside MeshTrax and started empty. Inside the app the title still reads MeshTrax. On Martin's go it went on both of his Android phones over USB, beside MeshTrax 1.13.0, which stayed as it was on each.
+- **On screen the name is TREX** (Martin, 2026-12-05): in capitals, as TRAX is, in every text, the default name of an unnamed one and the file a whole export makes. Code, file names and this plan keep "Trex".
+- **Trex's messages with a button** (Undo, Open) close by themselves after 6 s (Martin, 2026-12-05). The Material package keeps a message with a button until it's dismissed, and the rest of the app still does.
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -266,7 +268,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 ### The Trex screen
 
-- **Opened from** the Map screen's menu, the Trex layer's row in the layers sheet, and the route sheet's Save ([open question 1](#open-questions-for-martin)).
+- **Opened from** the Map screen's menu and the Chats menu, right under TRAX mode in both (Martin, 2026-12-05), the Trex layer's row in the layers sheet, and the route sheet's Save ([open question 1](#open-questions-for-martin)).
 - **Cards**, in the app's look:
   - a small picture of the line, drawn on its own (no map tiles, so it works with nothing downloaded), with its start and end marked
   - the name in bold
@@ -422,7 +424,7 @@ Maybe (Martin, 2026-12-04):
 - **Git:** a worktree from `origin/master`. Stage named files only, commit locally, and push only when Martin says. "Ship it" is as in CLAUDE.md. Never commit `private/`.
 - **APKs** for Martin's phone: `./buildapk.sh arm64` only. A worktree gets `giphy.key` and `android/key.properties` as links to `~/.config/meshtrax/`; never print or copy them.
 - **A Trex test APK never replaces MeshTrax** (Martin, 2026-12-04). It opens database v13, and the release app can't open that again, so a phone would lose its messages and settings.
-  - It's a separate app: package `com.vena.meshtrax.trex`, named "MeshTrax Trex", signed with the debug key and never the upload key, even where `android/key.properties` is linked.
+  - It's a separate app: package `com.vena.meshtrax.trex`, named "MeshTrax TREX", signed with the debug key and never the upload key, even where `android/key.properties` is linked.
   - Built with `flutter build apk --release --split-per-abi --target-platform android-arm64 --android-project-arg=trexTest=true`. Without that argument the build is MeshTrax as before.
   - It installs beside MeshTrax with its own data and starts empty. The release app and its database are never touched.
   - Only one of the two can be connected to the radio at a time.
@@ -430,7 +432,7 @@ Maybe (Martin, 2026-12-04):
 - **Look before an APK:** render each new screen at phone size with real fonts and show Martin the pictures first. Widget tests use a block font and hide layout problems.
 - **Text:**
   - plain words on screen, no other apps named
-  - every new string in all 18 `lib/l10n/app_*.arb` files, with "Trex" left as it is in each
+  - every new string in all 18 `lib/l10n/app_*.arb` files, with "TREX" left as it is in each
   - distances and heights through `GeoFormat` in the user's units, dates through `DateTimeHelper`, coordinates in the user's format
 - **Code:** Material from `package:material_ui/material_ui.dart`. The look-and-feel rules in CLAUDE.md: thing sheets, drag handles, `SafeArea`, long-press menus.
 - **Tests:**
