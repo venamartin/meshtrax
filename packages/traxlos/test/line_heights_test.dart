@@ -67,10 +67,11 @@ void main() {
       [p(750), p(2250), p(750, 2100)],
     ]);
     // The turn is between the 160 and 180 ft lines: the hilltop drawn there
-    // doesn't count, so climb is a floor, flagged "at least".
+    // doesn't count, so climb is a floor. Every line has such tops, so it
+    // isn't flagged "at least": that is for ground with no pack under it.
     expect(r.climbM, closeTo(50 * ft, 1 * ft));
     expect(r.descentM, closeTo(50 * ft, 1 * ft));
-    expect(r.atLeast, isTrue);
+    expect(r.atLeast, isFalse);
     expect(r.highestM, greaterThan(160 * ft));
     expect(r.heights.last, closeTo(110 * ft, 1 * ft));
   });

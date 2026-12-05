@@ -84,6 +84,23 @@ void main() {
     ]);
   });
 
+  test('zoomed out, the arrows thin so they stay apart', () {
+    // 2.2 km: at zoom 16 (1 px is about a metre) 14 arrows 160 px apart;
+    // at zoom 10 the whole Trex is 36 px, and one arrow says its way.
+    int arrows(double? zoom) => trexOverlays(
+      all: [trex],
+      active: trex,
+      showAll: false,
+      dark: false,
+      onTap: (_) {},
+      zoom: zoom,
+    ).where((o) => o.id.startsWith('trex-arrow')).length;
+    expect(arrows(null), 3);
+    expect(arrows(16), inInclusiveRange(12, 16));
+    expect(arrows(13), 2);
+    expect(arrows(10), 1);
+  });
+
   test('the Trex whose sheet is open is drawn with its waypoints', () {
     final other = Trex(
       id: 'o',

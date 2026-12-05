@@ -35,6 +35,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   final _mapKey = GlobalKey();
   Timer? _saveCamera;
   bool? _trexPhotos;
+  int? _trexZoom;
   TrexStore? _trexStore;
 
   /// The Trex whose sheet is open, and that sheet.
@@ -157,7 +158,13 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
 
   void _onCameraChanged(MapCamera camera) {
     final photos = camera.zoom >= trexPhotoMinZoom;
-    if (photos != _trexPhotos) setState(() => _trexPhotos = photos);
+    final zoom = camera.zoom.round();
+    if (photos != _trexPhotos || zoom != _trexZoom) {
+      setState(() {
+        _trexPhotos = photos;
+        _trexZoom = zoom;
+      });
+    }
     _saveCamera?.cancel();
     _saveCamera = Timer(const Duration(seconds: 1), () {
       if (mounted) context.read<UiViewStateService>().setMapCamera(camera);
@@ -187,6 +194,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
                   all: trex.all,
                   active: trex.active,
                   opened: _openedTrex == null ? null : trex.byId(_openedTrex!),
+                  zoom: _trexZoom?.toDouble() ?? last?.zoom,
                   showAll: context.watch<AppSettingsService>().settings.mapTrex,
                   dark:
                       context.watch<AppSettingsService>().settings.mapTheme ==

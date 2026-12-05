@@ -253,12 +253,7 @@ class TrexSheet extends StatelessWidget {
       children: [
         Expanded(child: Text(l10n.trex_noContours)),
         TextButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  const OfflineMapsScreen(initialTab: OfflineMapsTab.maps),
-            ),
-          ),
+          onPressed: () => _openOfflineMaps(context, t.line.start),
           child: Text(l10n.trex_downloadContours),
         ),
       ],
@@ -275,11 +270,15 @@ class TrexSheet extends StatelessWidget {
     final type = MapType.parse(settings.mapType) ?? MapType.osm;
     final steps = max(1, (t.lengthM / 1000).ceil());
     var missing = 0;
+    TrailPoint? firstMissing;
     for (final p in t.line.evenly(steps)) {
-      if (!maps.downloadedAt(type, LatLng(p.lat, p.lon))) missing++;
+      if (maps.downloadedAt(type, LatLng(p.lat, p.lon))) continue;
+      missing++;
+      firstMissing ??= p;
     }
     final noMapM = t.lengthM * missing / (steps + 1);
-    final noContoursM = t.heights == null ? 0.0 : t.heightsUnknownM ?? 0;
+    // With no height known at all, the line above has said so already.
+    final noContoursM = t.highestM == null ? 0.0 : t.heightsUnknownM ?? 0;
     final lines = [
       if (noMapM > 0) l10n.trex_noMap(distance(noMapM)),
       if (noContoursM > 100) l10n.trex_noContoursFor(distance(noContoursM)),
@@ -291,15 +290,29 @@ class TrexSheet extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: Text(lines.join('\n'))),
         TextButton(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) =>
-                  const OfflineMapsScreen(initialTab: OfflineMapsTab.maps),
-            ),
-          ),
+          onPressed: () =>
+              _openOfflineMaps(context, firstMissing ?? t.line.start),
           child: Text(l10n.trex_download),
         ),
       ],
+    );
+  }
+
+  /// Offline maps, on the region [at] is in: where the Trex needs a map,
+  /// not the list of the whole world.
+  void _openOfflineMaps(BuildContext context, TrailPoint at) {
+    final region = context
+        .read<MapPacksService?>()
+        ?.regions
+        ?.regionAt(LatLng(at.lat, at.lon))
+        ?.path;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OfflineMapsScreen(
+          initialTab: OfflineMapsTab.maps,
+          initialRegionPath: region,
+        ),
+      ),
     );
   }
 

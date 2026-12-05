@@ -185,6 +185,10 @@ class _MapScreenState extends State<MapScreen> {
   /// camera first moves.
   bool? _trexPhotos;
 
+  /// The map's whole zoom level, so the followed Trex's arrows thin as it
+  /// zooms out.
+  int? _trexZoom;
+
   /// The Trex whose sheet is open, and that sheet.
   String? _openedTrex;
   Object? _trexSheet;
@@ -779,7 +783,13 @@ class _MapScreenState extends State<MapScreen> {
     final tier = _tierAt(camera.zoom);
     if (tier != _markerTier) setState(() => _markerTier = tier);
     final photos = camera.zoom >= trexPhotoMinZoom;
-    if (photos != _trexPhotos) setState(() => _trexPhotos = photos);
+    final trexZoom = camera.zoom.round();
+    if (photos != _trexPhotos || trexZoom != _trexZoom) {
+      setState(() {
+        _trexPhotos = photos;
+        _trexZoom = trexZoom;
+      });
+    }
     // An answered trace's levels show where they fit, so they follow the
     // zoom (in quarter steps).
     final zoom = (camera.zoom * 4).round() / 4;
@@ -1475,6 +1485,7 @@ class _MapScreenState extends State<MapScreen> {
                               opened: _openedTrex == null
                                   ? null
                                   : trex.byId(_openedTrex!),
+                              zoom: _trexZoom?.toDouble() ?? startCamera.zoom,
                               showAll: settings.mapTrex,
                               dark: mapDark,
                               onTap: _openTrex,

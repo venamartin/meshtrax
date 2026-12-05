@@ -44,7 +44,8 @@ EdgeInsets trexFitAboveSheet(
 /// open, [opened], is drawn either way too, in full colour with its
 /// waypoints, so one picked in its sheet shows where it is. The followed Trex's
 /// photos show as small pictures ([photo]) that open with [onPhoto]; a map
-/// gives [photo] from [trexPhotoMinZoom] in, so they don't hide the line.
+/// gives [photo] from [trexPhotoMinZoom] in, so they don't hide the line,
+/// and its [zoom], so the arrows thin as it zooms out.
 List<MapOverlay> trexOverlays({
   required List<Trex> all,
   required Trex? active,
@@ -52,6 +53,7 @@ List<MapOverlay> trexOverlays({
   required bool dark,
   required void Function(Trex trex) onTap,
   Trex? opened,
+  double? zoom,
   bool reversed = false,
   ({TrailPoint from, TrailPoint to})? backTo,
   void Function(Trex trex, TrexWaypoint waypoint)? onWaypoint,
@@ -139,9 +141,19 @@ List<MapOverlay> trexOverlays({
     );
   }
 
-  // Arrows for its way, evenly along it: one every 2 km, 3 to 20 of them.
+  // Arrows for its way, evenly along it: 160 px apart at the map's [zoom],
+  // so zoomed out they don't run into one chain; 20 at most. Without a
+  // zoom, one every 2 km, 3 at least.
   final length = t.lengthM;
-  final arrows = (length / 2000).round().clamp(3, 20);
+  final arrows = zoom == null
+      ? (length / 2000).round().clamp(3, 20)
+      : (length /
+                (160 *
+                    78271.517 *
+                    cos(t.line.start.lat * pi / 180) /
+                    pow(2, zoom)))
+            .round()
+            .clamp(1, 20);
   for (var k = 0; k < arrows && length > 0; k++) {
     final along = (k + 0.5) * length / arrows;
     final a = t.line.pointAt(along - 15), b = t.line.pointAt(along + 15);

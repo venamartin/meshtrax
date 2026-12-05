@@ -36,9 +36,10 @@ class LineHeights {
   final double? highestM;
   final double? lowestM;
 
-  /// The climb and descent may be more than given: a hilltop may stand
-  /// higher than drawn, lines may be missing, or part of the line has no
-  /// pack under it.
+  /// The climb and descent may be well more than given: part of the line
+  /// has no pack under it. Not said for what every sum leaves out, a
+  /// hilltop standing up to an interval higher than drawn: nearly every
+  /// line has one, and a word on all of them tells nothing.
   final bool atLeast;
 
   /// Metres of line no installed pack covers.
@@ -99,7 +100,6 @@ LineHeights lineHeightsFrom(List<ProfileData> segments, {double stepM = 30}) {
     double? last;
     for (var k = 0; k < p.count; k++) {
       final kind = p.kind[k];
-      if (kind & (PointKind.crest | PointKind.uncertain) != 0) atLeast = true;
       if (k + 1 < p.count &&
           kind & PointKind.unknown != 0 &&
           p.kind[k + 1] & PointKind.unknown != 0) {

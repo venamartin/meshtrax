@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart';
 import 'package:traxtrex/traxtrex.dart' hide distanceM;
+import 'package:traxtrex/traxtrex.dart' as trex show distanceM;
 
+import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
+import '../models/app_settings.dart';
 import '../models/trex.dart';
 import '../services/app_settings_service.dart';
 import '../services/trex_store.dart';
@@ -110,6 +113,22 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
       h = _editor.handles(toleranceM: tolerance);
     }
     return h;
+  }
+
+  /// Whether [p] is within a handle's size of a segment's end, where the
+  /// start or finish flag stands.
+  bool _atAnEnd(TrailPoint p) {
+    final camera = _controller.camera;
+    if (camera == null) return false;
+    final near =
+        24 *
+        78271.517 *
+        cos(camera.center.latitude * pi / 180) /
+        pow(2, camera.zoom);
+    return _editor.line.segments.any(
+      (s) =>
+          trex.distanceM(p, s.first) < near || trex.distanceM(p, s.last) < near,
+    );
   }
 
   /// An edit. It ends a waypoint's move, whose index it may shift.
@@ -220,38 +239,26 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
 
   Future<void> _join() async {
     final l10n = context.l10n;
+    final end = _editor.line.end;
+    // Nearest this line's end first: the ones worth joining on.
     final others = [
       for (final t in context.read<TrexStore>().all)
-        if (t.id != _trex.id) t,
-    ];
+        if (t.id != _trex.id)
+          (
+            trex: t,
+            awayM: min(
+              trex.distanceM(end, t.line.start),
+              trex.distanceM(end, t.line.end),
+            ),
+          ),
+    ]..sort((a, b) => a.awayM.compareTo(b.awayM));
+    final units = context.read<AppSettingsService>().settings.unitSystem;
     final other = await showModalBottomSheet<Trex>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (c) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                l10n.trex_join,
-                style: Theme.of(c).textTheme.titleLarge,
-              ),
-            ),
-            for (final t in others)
-              ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Color(t.colour),
-                  child: const Icon(Icons.route, color: Colors.white),
-                ),
-                title: Text(t.name),
-                onTap: () => Navigator.pop(c, t),
-              ),
-          ],
-        ),
-      ),
+      builder: (c) => _JoinSheet(others: others, units: units),
     );
     if (other == null || !mounted) return;
     var gap = false;
@@ -430,11 +437,29 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
           width: 5,
           pattern: run.straight ? MapLinePattern.dashed : MapLinePattern.solid,
         ),
+      for (final r in handles)
+        MapMarker(
+          id: 'edit-handle:${r.segment}:${r.index}',
+          position: _latLng(_editor.pointOf(r)),
+          size: const Size(48, 48),
+          onTap: () => setState(() {
+            _movingWaypoint = null;
+            _picked = _picked == r ? null : r;
+          }),
+          child: Center(
+            key: ValueKey('trex-handle-${r.segment}-${r.index}'),
+            child: _handle(r, colour, edge),
+          ),
+        ),
       for (var i = 0; i < _editor.waypoints.length; i++)
         MapMarker(
           id: 'edit-waypoint:$i',
           position: _latLng(_editor.waypoints[i].position),
           size: const Size(28, 28),
+          // On a segment's end, above its flag, not under it.
+          anchor: _atAnEnd(_editor.waypoints[i].position)
+              ? const Alignment(0, 2.4)
+              : Alignment.center,
           label: _editor.waypoints[i].name.isEmpty
               ? null
               : _editor.waypoints[i].name,
@@ -451,20 +476,6 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
               size: 16,
               color: Colors.white,
             ),
-          ),
-        ),
-      for (final r in handles)
-        MapMarker(
-          id: 'edit-handle:${r.segment}:${r.index}',
-          position: _latLng(_editor.pointOf(r)),
-          size: const Size(48, 48),
-          onTap: () => setState(() {
-            _movingWaypoint = null;
-            _picked = _picked == r ? null : r;
-          }),
-          child: Center(
-            key: ValueKey('trex-handle-${r.segment}-${r.index}'),
-            child: _handle(r, colour, edge),
           ),
         ),
     ];
@@ -547,7 +558,8 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
                   north: b.maxLat,
                   east: b.maxLon,
                 ),
-                padding: const EdgeInsets.fromLTRB(40, 40, 40, 160),
+                // Room at the top for a waypoint standing above the start.
+                padding: const EdgeInsets.fromLTRB(40, 72, 40, 160),
               ),
               onTap: _onTap,
               onLongPress: _onLongPress,
@@ -808,6 +820,74 @@ class _WaypointFormState extends State<_WaypointForm> {
           child: Text(l10n.common_save),
         ),
       ],
+    );
+  }
+}
+
+/// The Trex to join on: nearest the edited line's end first, each with how
+/// far off it is, and a search once the list is long.
+class _JoinSheet extends StatefulWidget {
+  const _JoinSheet({required this.others, required this.units});
+
+  final List<({Trex trex, double awayM})> others;
+  final UnitSystem units;
+
+  @override
+  State<_JoinSheet> createState() => _JoinSheetState();
+}
+
+class _JoinSheetState extends State<_JoinSheet> {
+  var _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final query = _search.trim().toLowerCase();
+    final shown = [
+      for (final o in widget.others)
+        if (query.isEmpty || o.trex.name.toLowerCase().contains(query)) o,
+    ];
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              l10n.trex_join,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          if (widget.others.length > 8)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: l10n.trex_search,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+            ),
+          for (final o in shown)
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Color(o.trex.colour),
+                child: const Icon(Icons.route, color: Colors.white),
+              ),
+              title: Text(o.trex.name),
+              subtitle: Text(
+                [
+                  GeoFormat.distanceText(o.trex.lengthM, widget.units),
+                  l10n.trex_away(GeoFormat.distanceText(o.awayM, widget.units)),
+                ].join(' · '),
+              ),
+              onTap: () => Navigator.pop(context, o.trex),
+            ),
+        ],
+      ),
     );
   }
 }
