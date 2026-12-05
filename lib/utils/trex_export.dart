@@ -39,9 +39,9 @@ TrexGpx trexGpx(Trex t, {Set<String> photos = const {}}) => TrexGpx(
 /// Shares [trex] as GPX: one Trex as a .gpx file, several as a zip of one
 /// file each (docs/technical/trex-plan.md, "Export GPX"). With [photos]
 /// (each photo's file from [photoFile]) it's always a zip, the photos in
-/// its photos/ folder: their backup. Windows saves instead, as sharing
-/// there fails and leaves the window disabled. False when it wasn't shared
-/// or saved.
+/// its photos/ folder: their backup. Windows and Linux save instead:
+/// sharing fails on Windows and leaves the window disabled, and Linux
+/// can't share a file at all. False when it wasn't shared or saved.
 Future<bool> exportTrex(
   List<Trex> trex, {
   Rect? sharePositionOrigin,
@@ -67,7 +67,7 @@ Future<bool> exportTrex(
   final ext = one ? 'gpx' : 'zip';
   final mime = one ? 'application/gpx+xml' : 'application/zip';
   try {
-    if (PlatformInfo.isWindows) {
+    if (PlatformInfo.isWindows || PlatformInfo.isLinux) {
       final saved = await FileSaver.instance.saveAs(
         name: name,
         bytes: bytes,
