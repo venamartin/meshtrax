@@ -462,6 +462,19 @@ void main() {
           estDelivery: est,
         );
 
+    /// [payload] routed, with no repeater ahead.
+    Uint8List routed(Uint8List payload) => _rxLog(Uint8List.fromList(
+        [(payloadTypeGRPDATA << 2) | 0x02, 0x40, ...payload]));
+
+    /// A routed DM whose route is carried as its ends only, so it says no
+    /// way back: its ACK goes Pathfinder's way.
+    Uint8List routedNoWayBack({int number = 7, int tryNumber = 0}) =>
+        routed(_dm(
+            number: number,
+            tryNumber: tryNumber,
+            route: _hex('A277AD7710007777'),
+            routeHops: 6));
+
     /// How the raw-send frame [frame] goes: its route as hex, or 'flood'.
     String wayOf(Uint8List frame) {
       if (frame[2] & 0x03 != 0x02) return 'flood';
@@ -473,16 +486,14 @@ void main() {
           .toUpperCase();
     }
 
-    test('no route from Pathfinder: the way their flood came, turned round, '
-        'then a flood, never the route the radio holds', () async {
+    test('no route from Pathfinder: a flooded DM is answered by flood, never '
+        'the route the radio holds', () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
       c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
-      expect(wayOf((await rawPackets(1)).single), '10007777',
+      final frame = (await rawPackets(1)).single;
+      expect(wayOf(frame), 'flood',
           reason: 'the stored route BEEF,AD77,A277 leads to where they were');
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
-      final frame = (await rawPackets(2))[1];
-      expect(wayOf(frame), 'flood', reason: 'that way lost the first ACK');
       final ack = DirectAck.decode(unframeDirect(
               MeshTraxPacket.open(secret, frame.sublist(4))!.blob)!
           .message)!;
@@ -535,38 +546,27 @@ void main() {
       expect(wayOf((await rawPackets(1)).single), '10007777');
     });
 
-    // Owner, 2026-11-30, after a drive where 2 of 16 routed ACKs of flooded
-    // DMs arrived and each loss cost three to seven floods of the sender's:
-    // one routed ACK for a flooded message, then by flood.
-    test('a message flooded again is answered by flood: the routed ACK of '
-        'the try before did not reach them', () async {
+    // Field, 2026-11-30: 2 of 16 routed ACKs of flooded DMs arrived, and
+    // each loss cost three to seven floods of the sender's. Route study,
+    // 2026-12-04: a DM's first flood, answered on the way it came, turned
+    // round, delivered 3 times in 48; answered by flood, 32 in 53. MeshCore
+    // answers its own flooded DMs by flood too.
+    test('every flooded try is answered by flood, whatever routes Pathfinder '
+        'has', () async {
       await connect();
       c.graphRouteCandidates =
           (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
-      for (var t = 0; t < 4; t++) {
-        c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: t), '77771000')));
-        await rawPackets(t + 1);
+      for (final (n, t) in [(7, 0), (7, 1), (7, 2), (8, 0)]) {
+        c.handleFrameForTest(
+            _rxLog(_flooded(_dm(number: n, tryNumber: t), '77771000')));
+        await rawPackets(c.rawPackets.length + 1);
       }
       expect([for (final f in c.rawPackets) wayOf(f)],
-          ['10007777', 'flood', 'flood', 'flood']);
+          ['flood', 'flood', 'flood', 'flood']);
     });
 
-    test('the next flooded message gets its one routed ACK again', () async {
-      await connect();
-      c.graphRouteCandidates = (_) => const [];
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 7), '77771000')));
-      await rawPackets(1);
-      c.handleFrameForTest(
-          _rxLog(_flooded(_dm(number: 7, tryNumber: 1), '77771000')));
-      await rawPackets(2);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), '77771000')));
-      await rawPackets(3);
-      expect([for (final f in c.rawPackets) wayOf(f)],
-          ['10007777', 'flood', '10007777']);
-    });
-
-    test('the ACK of a flooded DM waits for the other copies and goes back '
-        'the way of the copy heard best', () async {
+    test('the ACK of a flooded DM waits for the other copies and says the way '
+        'of the copy heard best', () async {
       await connect();
       c.graphRouteCandidates = (_) => const [];
       c.meshTraxFloodAnswerWaitMs = 60;
@@ -579,9 +579,9 @@ void main() {
       expect(c.rawPackets, isEmpty, reason: 'it waits for the copies');
       final acks = await rawPackets(1);
       expect(acks, hasLength(1));
-      expect(wayOf(acks.single), 'A277BEEF');
+      expect(wayOf(acks.single), 'flood');
       final ack = DirectAck.decode(unframeDirect(
-              MeshTraxPacket.open(secret, acks.single.sublist(8))!.blob)!
+              MeshTraxPacket.open(secret, acks.single.sublist(4))!.blob)!
           .message)!;
       expect(ack.cameBy, _hex('BEEFA277'));
       expect(ack.level, 12, reason: 'how well that copy was heard');
@@ -646,9 +646,9 @@ void main() {
       await connect();
       c.graphRouteCandidates =
           (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 7), '77771000')));
+      c.handleFrameForTest(routedNoWayBack(number: 7));
       await rawPackets(1);
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), '77771000')));
+      c.handleFrameForTest(routedNoWayBack(number: 8));
       await rawPackets(2);
       expect([for (final f in c.rawPackets) wayOf(f)], ['10007777', '10007777']);
     });
@@ -663,17 +663,17 @@ void main() {
       final lost = <String>[];
       c.onMeshTraxAckLost = (contact, route) => lost.add(
           '${contact.name}:${PathHelper.formatPathHex(route.pathBytes, stride: 2)}');
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
+      c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
       // Another copy of the same try says nothing.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '1000BEEF')));
+      c.handleFrameForTest(routedNoWayBack());
       expect(lost, isEmpty);
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
       expect(lost, ['A:1000,7777']);
-      // The second try's ACK went by flood, and a flood has no route to
-      // hold anything against.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 2), '77771000')));
+      // The second try came as a flood and its ACK went by flood, which has
+      // no route to hold anything against.
+      c.handleFrameForTest(routedNoWayBack(tryNumber: 2));
       await rawPackets(3);
       expect(lost, ['A:1000,7777']);
     });
@@ -689,7 +689,7 @@ void main() {
       c.onMeshTraxAckArrived = (_, route) => arrived.add(hops(route));
       c.onMeshTraxAckLost = (_, route) => lost.add(hops(route));
       // Message 7: try 0 answered by 1000,7777, try 1 by flood.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), '77771000')));
+      c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
@@ -752,13 +752,10 @@ void main() {
       final path = List.generate(32, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // The ACK goes the way the flood came, turned round: 32 repeaters,
-      // written out in full.
+      // A DM routed over 32 repeaters is answered the way it came, turned
+      // round, written out in full.
       final back = PathHelper.reverseHops(Uint8List.fromList(path), stride: 2);
-      c.handleFrameForTest(_rxLog(Uint8List.fromList([
-        (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 32, ...path,
-        ..._dm(),
-      ])));
+      c.handleFrameForTest(routed(_dm(route: Uint8List.fromList(path))));
       final frame = (await rawPackets(1)).single;
       expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes),
           reason: 'the ACK on the 32 repeaters turned round can be heard too');
@@ -845,25 +842,6 @@ void main() {
           startsWith('${a.publicKeyHex}:14:'));
     });
 
-    // Owner's review, 2026-11-28. Field, the same day: he had driven away,
-    // his flooded DM came through AA77, and the ACK went on A277 alone, the
-    // route with the best record, to where he no longer was.
-    test('a flooded DM is answered by the repeater that just heard them, '
-        'whatever the records say', () async {
-      await connect();
-      c.graphRouteCandidates =
-          (_) => [way('A277', 0.95), way('A277AA77', 0.4)];
-      c.handleFrameForTest(_rxLog(_flooded(_dm(), 'AA77A277')));
-      expect(wayOf((await rawPackets(1)).single), 'A277AA77');
-      // No route of Pathfinder's ends where they are now: the way the flood
-      // came, turned round, then a flood, and never the old favourite.
-      c.handleFrameForTest(_rxLog(_flooded(_dm(number: 8), 'BEEFA277')));
-      expect(wayOf((await rawPackets(2))[1]), 'A277BEEF');
-      c.handleFrameForTest(
-          _rxLog(_flooded(_dm(number: 8, tryNumber: 1), 'BEEFA277')));
-      expect(wayOf((await rawPackets(3))[2]), 'flood');
-    });
-
     test('a route the user pinned is used as the radio holds it', () async {
       await connect();
       c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
@@ -875,21 +853,19 @@ void main() {
 
     // Owner, 2026-12-01: "the most important thing to know from whomever
     // sends something ... is what repeaters the sender hears best".
-    test('their list fresh: the way their flood came, turned round, goes '
-        'first only when it ends at a repeater on it', () async {
+    test('their list fresh: the way their DM came, turned round, goes first '
+        'only when it ends at a repeater on it', () async {
       await connect();
       c.graphRouteCandidates = (_) => [way('C0DE1000', 0.6)];
-      c.handleFrameForTest(_rxLog(_flooded(
-          _dm(number: 1, hears: _hex('100090'), version: directVersion1),
-          '77771000')));
+      c.handleFrameForTest(routed(_dm(
+          number: 1, route: _hex('77771000'), hears: _hex('100090'))));
       expect(wayOf((await rawPackets(1)).single), 'C0DE1000',
           reason: 'turned round it ends at 7777, which heard them; they '
               'hear 1000');
-      c.handleFrameForTest(_rxLog(_flooded(
-          _dm(number: 2, hears: _hex('777790'), version: directVersion1),
-          '77771000')));
+      c.handleFrameForTest(routed(_dm(
+          number: 2, route: _hex('77771000'), hears: _hex('777790'))));
       expect(wayOf((await rawPackets(2))[1]), '10007777',
-          reason: 'they hear 7777: the way their flood came leads');
+          reason: 'they hear 7777: the way their DM came leads');
     });
 
     test('a routed version-1 DM with no hops left is not taken as heard '
