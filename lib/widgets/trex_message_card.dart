@@ -366,12 +366,19 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
     );
     return;
   }
+  final packets = TrexMesh.packetsFor(t);
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       icon: const Icon(Icons.route, size: 32),
       title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
-      content: Text(l10n.trex_shareText(TrexMesh.packetsFor(t))),
+      content: Text(
+        [
+          l10n.trex_shareText(packets.all.length),
+          if (packets.waypointsLeftOut > 0)
+            l10n.trex_shareWaypointsLeftOut(packets.waypointsLeftOut),
+        ].join('\n\n'),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(c, false),

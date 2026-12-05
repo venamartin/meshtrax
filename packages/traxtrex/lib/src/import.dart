@@ -229,7 +229,11 @@ TrexLine _simplified(
   var tolerance = importToleranceM;
   while (true) {
     final thin = line.simplified(tolerance);
-    if (thin.pointCount <= maxTrexPoints) return thin;
+    // Every segment keeps its two ends, however thin.
+    if (thin.pointCount <= maxTrexPoints ||
+        thin.pointCount == 2 * thin.segments.length) {
+      return thin;
+    }
     tolerance *= 2;
   }
 }

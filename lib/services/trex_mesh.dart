@@ -143,8 +143,8 @@ class TrexMesh {
   static bool isTrexMessage(ChannelMessage m) =>
       m.packetHash?.startsWith('trex:') ?? false;
 
-  /// How many packets [t] takes, the repair packet included.
-  static int packetsFor(Trex t) => _packets(t, 0, 0).all.length;
+  /// [t]'s packets, as a share would send them.
+  static TrexPackets packetsFor(Trex t) => _packets(t, 0, 0);
 
   static TrexPackets _packets(Trex t, int sender, int shareId) =>
       buildTrexPackets(

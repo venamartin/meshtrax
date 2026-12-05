@@ -106,6 +106,20 @@ void main() {
     expect(d.line.pointCount, lessThanOrEqualTo(maxTrexPoints));
   });
 
+  test('a track of more segments than fit is thinned as far as it goes', () {
+    final perM = 1 / (6371008.8 * pi / 180);
+    final segments = [
+      for (var i = 0; i < 5001; i++)
+        '<trkseg><trkpt lat="36" lon="${-116 + i * 20 * perM}"/>'
+            '<trkpt lat="36" lon="${-116 + (i * 20 + 10) * perM}"/></trkseg>',
+    ].join();
+    final d = draftsFrom(
+      readGpx('<gpx><trk>$segments</trk></gpx>'),
+      fileName: 's.gpx',
+    ).single;
+    expect(d.line.segments, hasLength(5001));
+  });
+
   test('exported with photos, the photos come back with their Trex', () {
     final line = TrexLine([
       [(lat: 36.40, lon: -116.80), (lat: 36.42, lon: -116.80)],

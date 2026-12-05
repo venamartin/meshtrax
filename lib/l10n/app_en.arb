@@ -4696,6 +4696,8 @@
   "@trex_shareTitle": {"placeholders": {"name": {"type": "String"}, "channel": {"type": "String"}}},
   "trex_shareText": "{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.",
   "@trex_shareText": {"placeholders": {"packets": {"type": "int"}}},
+  "trex_shareWaypointsLeftOut": "{count, plural, =1{The last waypoint doesn't fit, so it isn't sent.} other{The last {count} waypoints don't fit, so they aren't sent.}}",
+  "@trex_shareWaypointsLeftOut": {"placeholders": {"count": {"type": "int"}}},
   "trex_noPrivateChannel": "Trex go on private channels. Add one to share.",
   "trex_notConnected": "Connect a radio to share",
   "trex_sendingPacket": "Packet {packet} of {packets}",

@@ -17135,6 +17135,12 @@ abstract class AppLocalizations {
   /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.'**
   String trex_shareText(int packets);
 
+  /// No description provided for @trex_shareWaypointsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The last waypoint doesn\'t fit, so it isn\'t sent.} other{The last {count} waypoints don\'t fit, so they aren\'t sent.}}'**
+  String trex_shareWaypointsLeftOut(int count);
+
   /// No description provided for @trex_noPrivateChannel.
   ///
   /// In en, this message translates to:

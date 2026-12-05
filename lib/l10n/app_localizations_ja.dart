@@ -9819,6 +9819,17 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String trex_shareWaypointsLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The last $count waypoints don\'t fit, so they aren\'t sent.',
+      one: 'The last waypoint doesn\'t fit, so it isn\'t sent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get trex_noPrivateChannel =>
       'Trex go on private channels. Add one to share.';
 

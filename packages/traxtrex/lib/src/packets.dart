@@ -18,6 +18,10 @@ const trexPacketBytes = 157;
 /// Most packets a Trex's line takes; past it the line is thinned harder.
 const trexMaxLineParts = 8;
 
+/// Most data parts a Trex takes: a parts request asks for them by a 16-bit
+/// mask ([trexPartsRequest]).
+const trexMaxParts = 16;
+
 /// What a Trex packet carries: byte 3's high 4 bits.
 enum TrexPartType { line, waypoints, repair, straight }
 
@@ -54,10 +58,13 @@ enum TrexPartType { line, waypoints, repair, straight }
 /// The repair packet: the XOR of the data parts' content lengths, then the
 /// XOR of their contents, each padded with zeros to the longest.
 class TrexPackets {
-  const TrexPackets(this.parts, this.repair);
+  const TrexPackets(this.parts, this.repair, {this.waypointsLeftOut = 0});
 
   final List<Uint8List> parts;
   final Uint8List repair;
+
+  /// The last waypoints, which didn't fit in [trexMaxParts].
+  final int waypointsLeftOut;
 
   List<Uint8List> get all => [...parts, repair];
 }
@@ -98,9 +105,11 @@ const _symbols = [
 ];
 
 /// [name], [line] and [waypoints] as Trex packets from [senderPrefix],
-/// share [shareId]. The line is thinned from 10 m, more when it needs more
-/// than [trexMaxLineParts] packets, on a grid of max(8, tolerance / 2) m;
-/// where it turns between paths and straight stays.
+/// share [shareId]. A line of more than [trexMaxLineParts] segments has
+/// its shortest gaps joined, straight across. The line is thinned from
+/// 10 m, more when it needs more than [trexMaxLineParts] packets, on a grid
+/// of tolerance / 2 m (8 to 255); where it turns between paths and straight
+/// stays. Waypoints past [trexMaxParts] in all are left out.
 TrexPackets buildTrexPackets({
   required String name,
   required TrexLine line,
@@ -108,24 +117,29 @@ TrexPackets buildTrexPackets({
   required int senderPrefix,
   required int shareId,
 }) {
+  final joined = _joinGaps(line, trexMaxLineParts);
   var tolerance = 10.0;
-  List<Uint8List> lineParts;
+  List<Uint8List> lineParts, straightParts;
   List<TrailPoint> sent;
-  TrexLine thin;
   while (true) {
-    final grid = max(8, tolerance ~/ 2);
-    thin = line.simplified(tolerance);
-    final r = _lineContents(_cutName(name), thin.segments, grid);
+    final thin = joined.simplified(tolerance);
+    final r = _lineContents(_cutName(name), thin.segments, _grid(tolerance));
     lineParts = r.contents;
     sent = r.points;
-    if (lineParts.length <= trexMaxLineParts) break;
+    straightParts = _straightContents(thin.straightRanges());
+    if (lineParts.length <= trexMaxLineParts &&
+        lineParts.length + straightParts.length <= trexMaxParts) {
+      break;
+    }
     tolerance *= 1.5;
   }
-  final contents = [
-    ...lineParts,
-    ..._waypointContents(waypoints, sent, max(8, tolerance ~/ 2)),
-    ..._straightContents(thin.straightRanges()),
-  ];
+  final wp = _waypointContents(
+    waypoints,
+    sent,
+    _grid(tolerance),
+    room: trexMaxParts - lineParts.length - straightParts.length,
+  );
+  final contents = [...lineParts, ...wp.contents, ...straightParts];
   final parts = [
     for (var i = 0; i < contents.length; i++)
       _packet(
@@ -147,7 +161,39 @@ TrexPackets buildTrexPackets({
       contents.length,
       _xorAll(contents),
     ),
+    waypointsLeftOut: waypoints.length - wp.kept,
   );
+}
+
+/// Metres a point steps by on the wire, which goes as one byte.
+int _grid(double tolerance) => (tolerance ~/ 2).clamp(8, 255);
+
+/// [line] with its shortest gaps joined by a straight edge until it has at
+/// most [most] segments.
+TrexLine _joinGaps(TrexLine line, int most) {
+  if (line.segments.length <= most) return line;
+  final segments = [
+    for (final s in line.segments) [...s],
+  ];
+  final flags = [
+    for (var s = 0; s < segments.length; s++) [...line.straightOf(s)],
+  ];
+  while (segments.length > most) {
+    var at = 0;
+    var shortest = double.infinity;
+    for (var i = 0; i + 1 < segments.length; i++) {
+      final gap = distanceM(segments[i].last, segments[i + 1].first);
+      if (gap < shortest) {
+        shortest = gap;
+        at = i;
+      }
+    }
+    segments[at].addAll(segments.removeAt(at + 1));
+    flags[at]
+      ..add(true)
+      ..addAll(flags.removeAt(at + 1));
+  }
+  return TrexLine(segments, straight: flags);
 }
 
 /// [packet] as its [retry]th sending (0 the first time): the retry byte
@@ -266,15 +312,20 @@ Uint8List _cutName(String name) {
   return (contents: contents, points: sent);
 }
 
-List<Uint8List> _waypointContents(
+/// The waypoint parts, at most [room] of them, and how many waypoints
+/// they hold: the first that fit.
+({List<Uint8List> contents, int kept}) _waypointContents(
   List<TrexEditWaypoint> waypoints,
   List<TrailPoint> sent,
-  int grid,
-) {
-  if (waypoints.isEmpty || sent.isEmpty) return const [];
+  int grid, {
+  required int room,
+}) {
+  if (waypoints.isEmpty || sent.isEmpty || room <= 0) {
+    return (contents: const [], kept: 0);
+  }
   final out = <Uint8List>[];
   var b = BytesBuilder();
-  var count = 0;
+  var count = 0, kept = 0;
   void flush() {
     if (count == 0) return;
     out.add(
@@ -310,12 +361,16 @@ List<Uint8List> _waypointContents(
       ..addByte(name.length)
       ..add(name);
     final bytes = one.toBytes();
-    if (3 + b.length + bytes.length > _maxContent) flush();
+    if (3 + b.length + bytes.length > _maxContent) {
+      flush();
+      if (out.length == room) break;
+    }
     b.add(bytes);
     count++;
+    kept++;
   }
   flush();
-  return out;
+  return (contents: out, kept: kept);
 }
 
 List<Uint8List> _straightContents(List<({int start, int count})> ranges) {
@@ -388,15 +443,17 @@ class TrexAssembly {
     }
     final type = TrexPartType.values.elementAtOrNull(blob[3] >> 4);
     if (type == null) return false;
-    _count ??= blob[7];
+    final count = blob[7];
+    if (count == 0 || count != (_count ?? count)) return false;
     final content = Uint8List.sublistView(blob, _header);
     if (type == TrexPartType.repair) {
-      if (_repair != null) return false;
+      if (_repair != null || content.isEmpty) return false;
       _repair = Uint8List.fromList(content);
     } else {
-      if (_contents.containsKey(blob[6])) return false;
+      if (blob[6] >= count || _contents.containsKey(blob[6])) return false;
       _contents[blob[6]] = Uint8List.fromList(content);
     }
+    _count = count;
     _rebuild();
     return true;
   }
@@ -409,6 +466,7 @@ class TrexAssembly {
     final lost = missing.single;
     var length = repair[0];
     final bytes = Uint8List.fromList(repair.sublist(1));
+    if (_contents.values.any((c) => c.length > bytes.length)) return;
     for (final c in _contents.values) {
       length ^= c.length;
       for (var i = 0; i < c.length; i++) {

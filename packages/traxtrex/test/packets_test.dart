@@ -191,6 +191,85 @@ void main() {
     expect(a.decode()!.line.lengthM, closeTo(long.lengthM, long.lengthM * 0.1));
   });
 
+  test('more than 8 segments: the shortest gaps joined, straight across', () {
+    // 800 m segments, 200 m apart, but 600 m before the sixth.
+    final many = TrexLine([
+      for (var i = 0; i < 12; i++)
+        [
+          for (var m = 0.0; m <= 800; m += 50)
+            at(i * 1000 + (i >= 5 ? 400 : 0) + m, 100 * sin(m / 200)),
+        ],
+    ]);
+    final share = receive(build(of: many).all)!;
+    final segments = share.line.segments;
+    expect(segments, hasLength(trexMaxLineParts));
+    // Four 200 m gaps joined, each a little diagonal (76 m north).
+    expect(share.line.straightM, closeTo(4 * 214, 20));
+    final gaps = [
+      for (var i = 0; i + 1 < segments.length; i++)
+        distanceM(segments[i].last, segments[i + 1].first),
+    ];
+    expect(gaps.where((g) => g > 500), hasLength(1));
+  });
+
+  test('a very long line keeps its grid in one byte', () {
+    final far = TrexLine([
+      [
+        for (var m = 0.0; m <= 2400000; m += 50)
+          at(m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+      ],
+    ]);
+    final share = receive(build(of: far).all)!;
+    expect(
+      distanceM(share.line.segments.last.last, far.segments.last.last),
+      lessThan(300),
+    );
+  });
+
+  test('waypoints past 16 parts are left out, and said so', () {
+    final many = [
+      for (var i = 0; i < 80; i++)
+        TrexEditWaypoint(
+          at(i * 150.0, 0),
+          name: 'Waypoint number $i',
+          symbol: 'Flag',
+        ),
+    ];
+    final p = buildTrexPackets(
+      name: 'Many',
+      line: line,
+      waypoints: many,
+      senderPrefix: 0xA1B2,
+      shareId: 0x1234,
+    );
+    expect(p.parts, hasLength(trexMaxParts));
+    expect(p.waypointsLeftOut, greaterThan(0));
+    final share = receive(p.all)!;
+    expect(share.waypoints, hasLength(80 - p.waypointsLeftOut));
+    expect(share.waypoints.first.name, 'Waypoint number 0');
+    expect(build().waypointsLeftOut, 0);
+  });
+
+  test('parts that make no sense are turned away, never thrown', () {
+    final p = build();
+    Uint8List changed(Uint8List b, int at, int to) =>
+        Uint8List.fromList(b)..[at] = to;
+    final a = TrexAssembly(0xA1B2, 0x1234);
+    expect(a.add(changed(p.parts[0], 6, p.parts.length + 3)), isFalse);
+    expect(a.add(changed(p.parts[0], 7, p.parts.length + 1)), isTrue);
+    expect(a.add(p.parts[1]), isFalse, reason: 'its count differs');
+    expect(a.decode(), isNull);
+
+    final b = TrexAssembly(0xA1B2, 0x1234);
+    expect(b.add(Uint8List.fromList(p.repair.sublist(0, 9))), isFalse);
+    final shortRepair = Uint8List.fromList(p.repair.sublist(0, 11));
+    expect(b.add(shortRepair), isTrue);
+    for (final part in p.parts.skip(1)) {
+      b.add(part);
+    }
+    expect(b.decode(), isNull);
+  });
+
   test('asking for missing parts: 5 bytes, read back the same', () {
     final body = trexPartsRequest(0x1234, 9, [0, 3, 8]);
     expect(body, hasLength(5));

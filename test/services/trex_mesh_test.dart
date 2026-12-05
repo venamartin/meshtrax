@@ -251,7 +251,7 @@ void main() {
     expect(radio.filed.single.outgoing, isTrue);
     expect(radio.filed.single.hash, startsWith('trex:own:'));
     final packets = radio.sent.single;
-    expect(packets, hasLength(TrexMesh.packetsFor(trex)));
+    expect(packets, hasLength(TrexMesh.packetsFor(trex).all.length));
     expect(radio.retries, everyElement(0), reason: 'first copies');
     expect(radio.again!(packets[0], 0)![8], 1, reason: 'the next copy');
     expect(radio.same!(radio.again!(packets[0], 0)!, packets[0]), isTrue);
