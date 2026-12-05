@@ -3411,8 +3411,6 @@
   "iconHelp_outline": "Körvonal: GPS ki",
   "iconHelp_dashed": "Szaggatott: még nincs GPS-pozíció",
   "iconHelp_red": "Piros: nincs pozíció, és valaki láthatja",
-  "locationNote_title": "Egyetlen helyzetgomb",
-  "locationNote_body": "A GPS és a „Ki láthatja a helyzetemet” mostantól egyetlen gomb. Az alakja mutatja, ki láthatja a helyzetét. A kitöltött azt jelenti, hogy a GPS be van kapcsolva.",
   "traxGuide_title": "Hogyan működik a TRAX",
   "traxGuide_lead": "A TRAX csak a rádiókon keresztül osztja meg, ki hol van: mobilhálózat és repeaterek nélkül. Tegyük fel, hogy Ön elöl halad, a barátai Ön mögött jönnek, holnap pedig még többen csatlakoznak.",
   "traxGuide_beforeTitle": "Indulás előtt",

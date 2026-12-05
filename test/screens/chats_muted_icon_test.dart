@@ -21,7 +21,6 @@ import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/unread_badge.dart';
 
 // Owner, 2026-11-30: "add a channel mute icon in the chats screen for
@@ -159,7 +158,7 @@ bool _mutedRow(WidgetTester tester, String title) => find
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

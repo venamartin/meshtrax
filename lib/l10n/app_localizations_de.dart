@@ -9728,13 +9728,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get iconHelp_red => 'Rot: kein Fix, und jemand kann ihn sehen';
 
   @override
-  String get locationNote_title => 'Eine Standort-Schaltfläche';
-
-  @override
-  String get locationNote_body =>
-      'GPS und „Wer meinen Standort sehen kann“ sind jetzt eine Schaltfläche. Die Form zeigt, wer Ihren Standort sehen kann. Gefüllt bedeutet: GPS ist an.';
-
-  @override
   String get traxGuide_title => 'So funktioniert TRAX';
 
   @override

@@ -9630,13 +9630,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get iconHelp_red => 'Röd: ingen fix, och någon kan se den';
 
   @override
-  String get locationNote_title => 'En platsknapp';
-
-  @override
-  String get locationNote_body =>
-      'GPS och Vem kan se min plats är nu en knapp. Formen visar vem som kan se din plats. Ifylld betyder att GPS är på.';
-
-  @override
   String get traxGuide_title => 'Så fungerar TRAX';
 
   @override

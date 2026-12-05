@@ -9671,13 +9671,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get iconHelp_red => 'Rood: geen fix, en iemand kan die zien';
 
   @override
-  String get locationNote_title => 'Eén locatieknop';
-
-  @override
-  String get locationNote_body =>
-      'GPS en Wie mijn locatie kan zien zijn nu één knop. De vorm laat zien wie je locatie kan zien. Gevuld betekent dat GPS aan staat.';
-
-  @override
   String get traxGuide_title => 'Zo werkt TRAX';
 
   @override

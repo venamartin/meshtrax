@@ -30,7 +30,6 @@ import 'package:meshtrax/widgets/contact_info_dialog.dart';
 import 'package:meshtrax/widgets/contact_tile.dart';
 import 'package:meshtrax/widgets/mention_composer.dart';
 import 'package:meshtrax/widgets/nickname_pill.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 
 // The owner wanted to note who is behind a radio: a name beside the radio
 // name in the lists and under a chat's title, and a note (2026-11-14). Then
@@ -118,7 +117,6 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
-      LocationButtonNote.prefKey: true,
     });
     PrefsManager.reset();
     await PrefsManager.initialize();
