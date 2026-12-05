@@ -212,6 +212,32 @@ void main() {
     expect(gaps.where((g) => g > 500), hasLength(1));
   });
 
+  test('hundreds of segments still go: as paths all along', () {
+    // Joined straight across, the ends of 300 runs alone don't fit 8
+    // packets, so the line goes without its straight stretches.
+    final many = TrexLine([
+      for (var i = 0; i < 300; i++)
+        [
+          for (var m = 0.0; m <= 200; m += 50)
+            at(i * 250 + (i >= 100 ? 500 : 0) + m, 30 * sin(m / 60)),
+        ],
+    ]);
+    final p = build(of: many);
+    // Eight for the line, and the waypoints.
+    expect(p.parts, hasLength(trexMaxLineParts + 1));
+    final share = receive(p.all)!;
+    expect(share.line.segments, hasLength(trexMaxLineParts));
+    expect(share.line.straight, isNull);
+    expect(
+      distanceM(share.line.segments.first.first, many.segments.first.first),
+      lessThan(300),
+    );
+    expect(
+      distanceM(share.line.segments.last.last, many.segments.last.last),
+      lessThan(300),
+    );
+  });
+
   test('a very long line keeps its grid in one byte', () {
     final far = TrexLine([
       [

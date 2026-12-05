@@ -109,7 +109,8 @@ const _symbols = [
 /// its shortest gaps joined, straight across. The line is thinned from
 /// 10 m, more when it needs more than [trexMaxLineParts] packets, on a grid
 /// of tolerance / 2 m (8 to 255); where it turns between paths and straight
-/// stays. Waypoints past [trexMaxParts] in all are left out.
+/// stays, unless it turns too often to fit at all: then it goes as paths
+/// all along. Waypoints past [trexMaxParts] in all are left out.
 TrexPackets buildTrexPackets({
   required String name,
   required TrexLine line,
@@ -117,12 +118,12 @@ TrexPackets buildTrexPackets({
   required int senderPrefix,
   required int shareId,
 }) {
-  final joined = _joinGaps(line, trexMaxLineParts);
+  var shape = _joinGaps(line, trexMaxLineParts);
   var tolerance = 10.0;
   List<Uint8List> lineParts, straightParts;
   List<TrailPoint> sent;
   while (true) {
-    final thin = joined.simplified(tolerance);
+    final thin = shape.simplified(tolerance);
     final r = _lineContents(_cutName(name), thin.segments, _grid(tolerance));
     lineParts = r.contents;
     sent = r.points;
@@ -130,6 +131,15 @@ TrexPackets buildTrexPackets({
     if (lineParts.length <= trexMaxLineParts &&
         lineParts.length + straightParts.length <= trexMaxParts) {
       break;
+    }
+    // Thinned to the ends of its runs and still too much: it turns between
+    // paths and straight too often to send, so it goes as paths all along,
+    // which thin to two points a segment.
+    if (shape.straight != null &&
+        thin.pointCount == shape.runs.length + shape.segments.length) {
+      shape = TrexLine(shape.segments);
+      tolerance = 10.0;
+      continue;
     }
     tolerance *= 1.5;
   }
@@ -171,27 +181,32 @@ int _grid(double tolerance) => (tolerance ~/ 2).clamp(8, 255);
 /// [line] with its shortest gaps joined by a straight edge until it has at
 /// most [most] segments.
 TrexLine _joinGaps(TrexLine line, int most) {
-  if (line.segments.length <= most) return line;
+  final all = line.segments;
+  if (all.length <= most) return line;
+  final gaps = [
+    for (var i = 0; i + 1 < all.length; i++)
+      distanceM(all[i].last, all[i + 1].first),
+  ];
+  // The widest gaps stay gaps.
+  final widest = [for (var i = 0; i < gaps.length; i++) i]
+    ..sort((a, b) => gaps[b].compareTo(gaps[a]));
+  final stay = widest.take(most - 1).toSet();
   final segments = [
-    for (final s in line.segments) [...s],
+    [...all[0]],
   ];
   final flags = [
-    for (var s = 0; s < segments.length; s++) [...line.straightOf(s)],
+    [...line.straightOf(0)],
   ];
-  while (segments.length > most) {
-    var at = 0;
-    var shortest = double.infinity;
-    for (var i = 0; i + 1 < segments.length; i++) {
-      final gap = distanceM(segments[i].last, segments[i + 1].first);
-      if (gap < shortest) {
-        shortest = gap;
-        at = i;
-      }
+  for (var i = 1; i < all.length; i++) {
+    if (stay.contains(i - 1)) {
+      segments.add([...all[i]]);
+      flags.add([...line.straightOf(i)]);
+    } else {
+      segments.last.addAll(all[i]);
+      flags.last
+        ..add(true)
+        ..addAll(line.straightOf(i));
     }
-    segments[at].addAll(segments.removeAt(at + 1));
-    flags[at]
-      ..add(true)
-      ..addAll(flags.removeAt(at + 1));
   }
   return TrexLine(segments, straight: flags);
 }

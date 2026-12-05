@@ -406,6 +406,31 @@ void main() {
       ),
     );
     await shot(tester, 'trex-waypoint');
+    Navigator.of(tester.element(find.byType(_MapStandIn))).pop();
+    await tester.pumpAndSettle();
+
+    // A waypoint tapped in the Trex's sheet says how much of the screen the
+    // sheet covers, so the map shows it above.
+    double? covered;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: tester.element(find.byType(_MapStandIn)),
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (_) => TrexSheet(
+          trexId: active.id,
+          onWaypoint: (_, sheetHeight) => covered = sheetHeight,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('V0702 Spring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('V0702 Spring'));
+    final sheet = tester.getSize(find.byType(TrexSheet)).height;
+    expect(covered, sheet + kMinInteractiveDimension);
+    expect(covered, inInclusiveRange(300, 2340 / 2.625));
   }, skip: _out.isEmpty);
 
   testWidgets('Editing a Trex', (tester) async {
