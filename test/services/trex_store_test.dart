@@ -458,5 +458,74 @@ void main() {
         photos.map((p) => p.file),
       );
     });
+
+    test('two photos at one spot both come back, each its own', () async {
+      final at = DateTime(2026, 12, 5, 10);
+      final other = Uint8List.fromList([...jpeg, 9]);
+      TrexDraftPhoto photo(String caption, Uint8List bytes, int s) =>
+          TrexDraftPhoto(
+            position: (lat: 36.405, lon: -116.80),
+            alongM: 0,
+            offM: 0,
+            jpeg: bytes,
+            caption: caption,
+            time: at.add(Duration(seconds: s)),
+          );
+      final d = draft('Ridge road');
+      TrexDraft backup(List<TrexDraftPhoto> photos) => TrexDraft(
+        name: d.name,
+        line: d.line,
+        sourceText: d.sourceText,
+        waypoints: d.waypoints,
+        photos: photos,
+      );
+      final store = photoStore();
+      await store.load();
+      final t = (await store.addDrafts([
+        backup([photo('View', jpeg, 0), photo('Friends', other, 5)]),
+      ], source: TrexSource.gpx)).added.single;
+      for (final p in t.photos) {
+        store.photoFile(p)!.deleteSync();
+      }
+
+      final r = await store.addDrafts([
+        backup([photo('Friends', other, 5), photo('View', jpeg, 0)]),
+      ], source: TrexSource.gpx);
+      expect(r.photos, 2);
+      final photos = store.byId(t.id)!.photos;
+      expect(photos, hasLength(2));
+      final byCaption = {for (final p in photos) p.caption: p};
+      expect(store.photoFile(byCaption['View']!)!.readAsBytesSync(), jpeg);
+      expect(store.photoFile(byCaption['Friends']!)!.readAsBytesSync(), other);
+    });
+
+    test(
+      'the backup of a built Trex comes back to it, not as a copy',
+      () async {
+        final store = photoStore();
+        await store.load();
+        // A point every 10 m in a straight line: an import keeps its ends.
+        final built = (await store.addLine(
+          'Built',
+          TrexLine([
+            [
+              for (var m = 0; m <= 2000; m += 10)
+                (lat: 36.40 + m / 111195, lon: -116.80),
+            ],
+          ]),
+          const [],
+          source: TrexSource.built,
+        ))!;
+        final gpx = writeGpx([
+          TrexGpx(name: built.name, line: built.line),
+        ], time: DateTime(2026, 12, 5));
+        final r = await store.addDrafts(
+          draftsFrom(readGpx(gpx), fileName: 'Built.gpx'),
+          source: TrexSource.gpx,
+        );
+        expect(r.added, isEmpty);
+        expect(r.duplicates, 1);
+      },
+    );
   });
 }

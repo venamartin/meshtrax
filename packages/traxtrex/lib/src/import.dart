@@ -213,6 +213,11 @@ String? _notes(GpxTrack t) {
   return parts.isEmpty ? null : parts.join('\n');
 }
 
+/// [line] as its exported GPX imports again: every edge following paths,
+/// thinned as an import thins.
+TrexLine reimported(TrexLine line) =>
+    _simplified(line.segments, straight: false);
+
 /// [segments] simplified at [importToleranceM], doubled until the whole
 /// line keeps no more than [maxTrexPoints]; every edge [straight] for a
 /// route.

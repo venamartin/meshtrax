@@ -170,6 +170,8 @@ class TrexMesh {
     final sender = connector.selfName ?? 'Me';
     final messageId =
         '${now.millisecondsSinceEpoch}_${sender.hashCode}_trex$shareId';
+    // Saved before the chat row, so its card finds them.
+    await shares.save(messageId, packets);
     final id = await connector.ingestPhotoMessage(
       channelIndex: channel.index,
       senderName: sender,
@@ -178,8 +180,10 @@ class TrexMesh {
       packetHash: 'trex:own:$shareId:${now.millisecondsSinceEpoch}',
       messageId: messageId,
     );
-    if (id == null) return null;
-    await shares.save(id, packets);
+    if (id == null) {
+      await shares.delete(messageId);
+      return null;
+    }
     connector.waitForRepeats(id, waiting: true);
     final zeroHop = connector.isNearbyOnlyChannel(channel.index);
     final airtime = Duration(
@@ -487,15 +491,21 @@ class TrexMesh {
     List<Uint8List> packets,
   ) async {
     final now = DateTime.now();
+    final sender = _senderName(share.senderPrefix);
+    final messageId =
+        '${now.millisecondsSinceEpoch}_${sender.hashCode}_trex${share.shareId}';
+    // Saved before the chat row, so its card finds them.
+    await shares.save(messageId, packets);
     final id = await connector.ingestPhotoMessage(
       channelIndex: channelIndex,
-      senderName: _senderName(share.senderPrefix),
+      senderName: sender,
       text: _text(share.name, share.shareId),
       isOutgoing: false,
       packetHash:
           'trex:${share.senderPrefix}:${share.shareId}:${now.millisecondsSinceEpoch}',
+      messageId: messageId,
     );
-    if (id != null) await shares.save(id, packets);
+    if (id == null) await shares.delete(messageId);
   }
 
   /// A share whose window ran out stays in its strip as not all arrived,
@@ -607,6 +617,12 @@ class TrexShareStore {
         ..add(p);
     }
     await (await _file(id)).writeAsBytes(b.toBytes(), flush: true);
+    _cache.remove(id);
+  }
+
+  Future<void> delete(String id) async {
+    final f = await _file(id);
+    if (await f.exists()) await f.delete();
     _cache.remove(id);
   }
 

@@ -21,10 +21,20 @@ TrailPoint east(double m, [double n = 0]) =>
 
 final _channel = Channel(index: 2, name: 'Trip', psk: Uint8List(16));
 
-typedef Filed = ({String text, bool outgoing, String hash, int channel});
+typedef Filed = ({
+  String id,
+  String text,
+  bool outgoing,
+  String hash,
+  int channel,
+  TrexShare? readable,
+});
 
 class _Radio extends MeshCoreConnector {
   final filed = <Filed>[];
+
+  /// The Trex as its chat card would read it the moment its row is filed.
+  late Future<TrexShare?> Function(String id) cardReads;
   final sent = <List<Uint8List>>[];
   final groups = <String>[];
 
@@ -70,13 +80,16 @@ class _Radio extends MeshCoreConnector {
     bool notify = true,
     String? messageId,
   }) async {
+    final id = messageId ?? 'row${filed.length + 1}';
     filed.add((
+      id: id,
       text: text,
       outgoing: isOutgoing,
       hash: packetHash,
       channel: channelIndex,
+      readable: await cardReads(id),
     ));
-    return messageId ?? 'row${filed.length}';
+    return id;
   }
 
   @override
@@ -166,6 +179,7 @@ void main() {
       shares: TrexShareStore(folder: () async => dir),
       clock: () => now,
     )..start();
+    radio.cardReads = mesh.shares.load;
   });
 
   tearDown(() {
@@ -203,7 +217,8 @@ void main() {
     expect(row.hash, startsWith('trex:${0x1234}:77:'));
     expect(row.text, contains('Canyon loop'));
 
-    final share = await mesh.shares.load('row1');
+    expect(row.readable, isNotNull, reason: 'packets saved before the row');
+    final share = await mesh.shares.load(row.id);
     expect(share!.name, 'Canyon loop');
     expect(share.waypoints.single.name, 'Spring');
 
@@ -250,6 +265,7 @@ void main() {
     expect(id, isNotNull);
     expect(radio.filed.single.outgoing, isTrue);
     expect(radio.filed.single.hash, startsWith('trex:own:'));
+    expect(radio.filed.single.readable, isNotNull);
     final packets = radio.sent.single;
     expect(packets, hasLength(TrexMesh.packetsFor(trex).all.length));
     expect(radio.retries, everyElement(0), reason: 'first copies');

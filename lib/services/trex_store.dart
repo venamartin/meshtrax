@@ -14,7 +14,6 @@ import '../storage/app_database.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 
-/// What an import kept.
 /// The Trex an import kept, how many it skipped as kept already, and how
 /// many photos it brought back to those.
 typedef TrexAdded = ({List<Trex> added, int duplicates, int photos});
@@ -139,7 +138,13 @@ class TrexStore extends ChangeNotifier {
     final now = _clock();
     final added = <Trex>[];
     var duplicates = 0, photos = 0;
-    final old = {for (final t in _all) _sameKey(t.name, t.line): t.id};
+    // A kept Trex as it is, and as its exported GPX comes back.
+    final old = {
+      for (final t in _all) ...{
+        _sameKey(t.name, t.line): t.id,
+        _sameKey(t.name, reimported(t.line)): t.id,
+      },
+    };
     final kept = {...old.keys};
     var colour = _all.length;
     await _db.transaction(() async {
@@ -200,18 +205,29 @@ class TrexStore extends ChangeNotifier {
   }
 
   /// Puts [photos] back on kept Trex [trexId]: the picture of one it has
-  /// but this phone doesn't, and any it hasn't got at all. How many.
+  /// but this phone doesn't, and any it hasn't got at all. How many. A
+  /// photo is the one at the same place, added at the same time when the
+  /// backup says.
   Future<int> _bringBack(String trexId, List<TrexDraftPhoto> photos) async {
     var n = 0;
+    final matched = <String>{};
     for (final d in photos) {
       final t = byId(trexId)!;
-      final same = t.photos
-          .where(
-            (p) =>
-                (p.position.lat - d.position.lat).abs() < 1e-5 &&
-                (p.position.lon - d.position.lon).abs() < 1e-5,
-          )
-          .firstOrNull;
+      final here = t.photos.where(
+        (p) =>
+            !matched.contains(p.id) &&
+            (p.position.lat - d.position.lat).abs() < 1e-5 &&
+            (p.position.lon - d.position.lon).abs() < 1e-5,
+      );
+      final same = d.time == null
+          ? here.firstOrNull
+          : here
+                .where(
+                  (p) =>
+                      p.createdAt.difference(d.time!).abs() <
+                      const Duration(seconds: 1),
+                )
+                .firstOrNull;
       if (same == null) {
         final p = await _savePicture(
           d.jpeg,
@@ -222,12 +238,14 @@ class TrexStore extends ChangeNotifier {
           at: d.time,
         );
         if (p == null) continue;
+        matched.add(p.id);
         await _insertPhoto(trexId, p);
         _setPhotos(t, [...t.photos, p]);
         if (d.cover && t.coverPhotoId == null) await setCover(trexId, p.id);
         n++;
         continue;
       }
+      matched.add(same.id);
       if (photoFile(same) case final f? when await f.exists()) continue;
       // A new file, so a picture shown as missing loads again.
       final file = await _writePicture(d.jpeg);
