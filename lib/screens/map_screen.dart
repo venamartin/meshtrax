@@ -3942,10 +3942,12 @@ class _MapScreenState extends State<MapScreen> {
       source: TrexSource.found,
       sourceText: credits.join('\n'),
     );
-    if (saved == null || !mounted) return;
+    if (!mounted) return;
     showDismissibleSnackBar(
       context,
-      content: Text(l10n.trex_savedAs(saved.name)),
+      content: Text(
+        saved == null ? l10n.trex_alreadyKept : l10n.trex_savedAs(saved.name),
+      ),
     );
   }
 

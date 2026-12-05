@@ -16805,6 +16805,12 @@ abstract class AppLocalizations {
   /// **'Track {when}'**
   String trex_trackName(String when);
 
+  /// No description provided for @trex_alreadyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in Trex'**
+  String get trex_alreadyKept;
+
   /// No description provided for @trex_savedAs.
   ///
   /// In en, this message translates to:

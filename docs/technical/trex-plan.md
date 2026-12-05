@@ -105,6 +105,13 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - the builder's four ways (Paved, Dirt, Hiking, Straight) fit one line on a phone; "Straight" broke in two
   - waypoints showed on the map only for the followed Trex, so one tapped in another Trex's sheet moved the map there with no pin to show it: the Trex whose sheet is open (`opened` in `trexOverlays`) is drawn in full colour with its waypoints, whether or not the Trex layer is on, until its sheet closes
   - a waypoint in the sheet opened from the Trex list did nothing: it goes to the map as Show on map does, with that waypoint in view above the sheet (`MapFocusTrex.waypoint`, `TrexStore.show`)
+- **Fixed after a review of the whole branch (review 4):**
+  - Export GPX saves through the file dialog on Linux as on Windows: share_plus can't share a file there, so it always said "Not exported"
+  - the off-Trex warning counts only once a position has been on the Trex (`OffTrexWatch`): Follow at home warned 30 s later, and so did every start with a Trex still followed. And it comes while stopped: the service asks again when the 30 s are up (`dueIn`), where it only looked when a new position came
+  - a trim takes the waypoints nearer the part cut off, as a split does; photos stay, as nothing deletes a picture unasked
+  - a split is one transaction (`TrexStore.split`); a join undone before Save no longer brings the other Trex's photos (`TrexEditor.reached`)
+  - a second Save as Trex of the same thing says "Already in Trex"; a deleted Trex chat row stops going and takes its packets file; heights worked out again as unknown clear the highest and lowest in memory too
+  - speed with many or long Trex: a line's runs and map points are made once (`TrexLine.runs`), the list listens for the radio's position only and keeps its distances, and the sheet's coverage walks the line once (`TrexLine.evenly`)
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)

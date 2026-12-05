@@ -202,6 +202,20 @@ void main() {
     shareId: 77,
   );
 
+  test('a deleted row takes its packets, and stops answering', () async {
+    final id = (await mesh.send(_channel, trex))!;
+    await pumpEventQueue();
+    expect(await mesh.shares.load(id), isNotNull);
+    expect(mesh.canSendAgain(id), isTrue);
+    for (final listener in radio.channelMessageDeletedListeners) {
+      listener(id);
+    }
+    await pumpEventQueue();
+    expect(mesh.canSendAgain(id), isFalse);
+    expect(await mesh.shares.load(id), isNull);
+    expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
   test('a share from someone else is filed once, packets kept', () async {
     final p = theirs();
     for (final b in p.parts.skip(1)) {

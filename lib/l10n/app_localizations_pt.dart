@@ -10042,6 +10042,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get trex_alreadyKept => 'Already in Trex';
+
+  @override
   String trex_savedAs(String name) {
     return 'Saved as $name';
   }

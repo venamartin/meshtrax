@@ -165,8 +165,17 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
       initial: l10n.trex_newName,
     );
     if (name == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
-    await store.addLine(name, _build.line, const [], source: TrexSource.built);
+    final saved = await store.addLine(
+      name,
+      _build.line,
+      const [],
+      source: TrexSource.built,
+    );
+    if (saved == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.trex_alreadyKept)));
+    }
     if (mounted) Navigator.pop(context);
   }
 

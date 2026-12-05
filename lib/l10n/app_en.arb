@@ -4632,6 +4632,7 @@
   "trex_noTrackYet": "No track to save yet",
   "trex_trackName": "Track {when}",
   "@trex_trackName": {"placeholders": {"when": {"type": "String"}}},
+  "trex_alreadyKept": "Already in Trex",
   "trex_savedAs": "Saved as {name}",
   "@trex_savedAs": {"placeholders": {"name": {"type": "String"}}},
   "trex_open": "Open",

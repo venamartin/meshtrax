@@ -1845,12 +1845,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _channelOrphanRows[channel.idKey]
         ?.removeWhere((o) => o.messageId == message.messageId);
     onChannelMessageDeleted?.call(message.messageId);
+    for (final listener in List.of(channelMessageDeletedListeners)) {
+      listener(message.messageId);
+    }
     notifyListeners();
   }
 
   /// Told the id of each channel message the user deletes, so a photo's
   /// files go with it.
   void Function(String messageId)? onChannelMessageDeleted;
+
+  /// More hooks like [onChannelMessageDeleted], for each part of the app
+  /// that keeps files for its rows (Trex beside photos).
+  final channelMessageDeletedListeners = <void Function(String messageId)>[];
 
   /// The names and note the user gave a contact, if any.
   ContactNote? contactNote(String publicKeyHex) =>

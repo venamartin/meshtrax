@@ -125,6 +125,7 @@ class TrexMesh {
       (d) => _take(d.channel.index, d.dataType, d.payload),
     );
     connector.rawChannelDataListeners.add(_raw);
+    connector.channelMessageDeletedListeners.add(_onDeleted);
     ChannelRequests.of(connector)
         .register(ChannelRequestKind.trexParts, _onAsked);
     _sweep = Timer.periodic(const Duration(minutes: 1), (_) => forgetOld());
@@ -133,10 +134,27 @@ class TrexMesh {
   void dispose() {
     unawaited(_datagrams?.cancel());
     connector.rawChannelDataListeners.remove(_raw);
+    connector.channelMessageDeletedListeners.remove(_onDeleted);
     _sweep?.cancel();
     for (final s in _sent.values) {
       s.gather?.cancel();
     }
+  }
+
+  /// A Trex's chat row was deleted: it stops going, requests for its
+  /// parts get no answer, and its packets leave the phone.
+  void _onDeleted(String messageId) {
+    final mine = _sent.values.any((s) => s.messageId == messageId);
+    if (mine) connector.stopChannelPackets(messageId);
+    _sent.removeWhere((_, s) {
+      if (s.messageId != messageId) return false;
+      s.gather?.cancel();
+      return true;
+    });
+    if (sending.value.containsKey(messageId)) {
+      sending.value = Map.of(sending.value)..remove(messageId);
+    }
+    unawaited(shares.delete(messageId));
   }
 
   /// Whether a chat row is a Trex's: its packet hash says so.

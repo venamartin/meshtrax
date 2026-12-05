@@ -91,7 +91,11 @@ Future<void> saveTraxTrackAsTrex(BuildContext context) async {
     source: TrexSource.trax,
     sourceText: l10n.trex_fromTrax,
   );
-  if (saved == null || !context.mounted) return;
+  if (!context.mounted) return;
+  if (saved == null) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_alreadyKept));
+    return;
+  }
   final navigator = Navigator.of(context);
   showDismissibleSnackBar(
     context,

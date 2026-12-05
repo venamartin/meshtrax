@@ -135,6 +135,33 @@ void main() {
     expect(t.heightsFrom, 'norcal-contours-20ft@3');
     expect(t.heights!.at(0), 900);
     expect(t.heights!.at(t.lengthM), closeTo(937, 1));
+
+    expect(store.byId(id)!.highestM, 937);
+    // Worked out again with no contours under it: the highest and lowest
+    // go, here as in the database.
+    await store.setHeights(
+      id,
+      LineHeights(
+        heights: List.filled(
+          LineHeights.sampleCount(line.lengthM, 30),
+          double.nan,
+        ),
+        stepM: 30,
+        lengthM: line.lengthM,
+        climbM: 37,
+        descentM: 0,
+        highestM: null,
+        lowestM: null,
+        atLeast: true,
+        unknownM: line.lengthM,
+      ),
+      'norcal-contours-20ft@3',
+    );
+    expect(store.byId(id)!.highestM, isNull);
+    expect(store.byId(id)!.lowestM, isNull);
+    final cleared = TrexStore();
+    await cleared.load();
+    expect(cleared.byId(id)!.highestM, isNull);
   });
 
   test('follow is kept, and deleting the followed Trex stops it', () async {
