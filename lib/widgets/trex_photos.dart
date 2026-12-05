@@ -14,6 +14,7 @@ import '../l10n/l10n.dart';
 import '../models/trex.dart';
 import '../screens/trex_place_screen.dart';
 import '../services/app_settings_service.dart';
+import '../services/photo_save.dart';
 import '../services/trex_store.dart';
 
 /// A Trex photo's picture at [width] logical pixels, or, when it isn't on
@@ -59,7 +60,7 @@ class TrexPhotoImage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      context.l10n.trex_photoMissingHint,
+                      context.l10n.trex_photoBringBack,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -149,9 +150,10 @@ class TrexPhotoStrip extends StatelessWidget {
   }
 }
 
-/// Adds a photo to [trex]: taken now or picked from the phone's photos (a
-/// 1600 px JPEG), placed where it was taken when it says, where the radio
-/// is, or at a point picked on the map, with a caption.
+/// Adds a photo to [trex]: taken now (and kept in the phone's photos too)
+/// or picked from them (a 1600 px JPEG), placed where it was taken when it
+/// says, where the radio is, or at a point picked on the map, with a
+/// caption.
 Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
   final l10n = context.l10n;
   final store = context.read<TrexStore>();
@@ -203,40 +205,54 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
   }
   if (file == null || !context.mounted) return;
   final jpeg = await file.readAsBytes();
+  // Taken here, the app's copy would be the only one.
+  final saved = source == ImageSource.camera && await savePhotoPicture(jpeg);
   if (!context.mounted) return;
   final connector = context.read<MeshCoreConnector?>();
+  // Where the radio is, only when its GPS says so now: an old or typed-in
+  // position isn't where the photo was taken.
   final here =
       connector != null &&
           connector.isConnected &&
-          connector.hasValidLocation(
-            connector.selfLatitude,
-            connector.selfLongitude,
-          )
+          connector.gpsOn &&
+          !connector.selfPositionMayBeOld &&
+          connector.hasSelfPosition
       ? (lat: connector.selfLatitude!, lon: connector.selfLongitude!)
       : null;
-  final place = await showDialog<_Placed>(
-    context: context,
-    builder: (_) => _PlaceDialog(
-      trex: trex,
-      taken: jpegGpsPosition(jpeg),
-      here: here,
-      fromCamera: source == ImageSource.camera,
-    ),
-  );
-  if (place == null || !context.mounted) return;
-  var at = place.at;
-  if (at == null) {
-    at = await Navigator.of(context).push<TrailPoint>(
-      MaterialPageRoute(builder: (_) => TrexPlaceScreen(trex: trex)),
+  final taken = jpegGpsPosition(jpeg);
+  _Placed? place;
+  TrailPoint? at;
+  // Back from the map comes back to the question, not out.
+  while (at == null) {
+    place = await showDialog<_Placed>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _PlaceDialog(
+        trex: trex,
+        taken: taken,
+        here: here,
+        fromCamera: source == ImageSource.camera,
+        last: place,
+      ),
     );
-    if (at == null || !context.mounted) return;
+    if (place == null || !context.mounted) return;
+    at =
+        place.at ??
+        await Navigator.of(context).push<TrailPoint>(
+          MaterialPageRoute(builder: (_) => TrexPlaceScreen(trex: trex)),
+        );
+    if (!context.mounted) return;
   }
-  final added = await store.addPhoto(trex.id, jpeg, at, caption: place.caption);
+  final added = await store.addPhoto(trex.id, jpeg, at, caption: place!.caption);
   if (!context.mounted) return;
   showDismissibleSnackBar(
     context,
     content: Text(
-      added == null ? l10n.trex_photoNotKept : l10n.trex_photoAdded,
+      added == null
+          ? l10n.trex_photoNotKept
+          : saved
+          ? l10n.trex_photoAddedSaved
+          : l10n.trex_photoAdded,
     ),
   );
 }
@@ -250,12 +266,16 @@ class _PlaceDialog extends StatefulWidget {
     required this.taken,
     required this.here,
     required this.fromCamera,
+    this.last,
   });
 
   final Trex trex;
   final TrailPoint? taken;
   final TrailPoint? here;
   final bool fromCamera;
+
+  /// What was answered before going to the map and back.
+  final _Placed? last;
 
   @override
   State<_PlaceDialog> createState() => _PlaceDialogState();
@@ -264,13 +284,14 @@ class _PlaceDialog extends StatefulWidget {
 enum _Where { taken, here, map }
 
 class _PlaceDialogState extends State<_PlaceDialog> {
-  final _caption = TextEditingController();
-  // Just taken, it was taken where you are; picked, where it says.
-  late var _where = widget.fromCamera && widget.here != null
-      ? _Where.here
+  late final _caption = TextEditingController(text: widget.last?.caption);
+  // Where it says it was taken; just taken, where you are; picked from the
+  // phone's photos without a place, it could be anywhere.
+  late var _where = widget.last != null
+      ? _Where.map
       : widget.taken != null
       ? _Where.taken
-      : widget.here != null
+      : widget.fromCamera && widget.here != null
       ? _Where.here
       : _Where.map;
 

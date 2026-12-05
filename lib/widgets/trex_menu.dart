@@ -145,15 +145,22 @@ Future<void> exportTrexFrom(BuildContext context, List<Trex> trex) async {
   }
 }
 
-/// Deletes the Trex [ids] after asking; true when they went.
+/// Deletes the Trex [ids] after asking, saying how many photos go with
+/// them; true when they went.
 Future<bool> deleteTrexAsked(BuildContext context, List<String> ids) async {
   final l10n = context.l10n;
   final store = context.read<TrexStore>();
+  final photos = ids.fold(
+    0,
+    (n, id) => n + (store.byId(id)?.photos.length ?? 0),
+  );
   final sure = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(l10n.trex_deleteTitle(ids.length)),
-      content: Text(l10n.trex_deleteBody),
+      content: Text(
+        photos == 0 ? l10n.trex_deleteBody : l10n.trex_deleteBodyPhotos(photos),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),

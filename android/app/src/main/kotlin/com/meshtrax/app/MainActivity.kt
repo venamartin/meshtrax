@@ -106,12 +106,16 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    // A PNG into Pictures/MeshTrax through MediaStore, which needs no
-    // permission on Android 10 and later. False when it couldn't be saved.
+    // A PNG or JPEG into Pictures/MeshTrax through MediaStore, which needs
+    // no permission on Android 10 and later. False when it couldn't be saved.
     private fun saveToPhotos(png: ByteArray): Boolean {
+        val jpeg = png.size > 2 && png[0] == 0xFF.toByte() && png[1] == 0xD8.toByte()
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "MeshTrax ${System.currentTimeMillis()}.png")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(
+                MediaStore.Images.Media.DISPLAY_NAME,
+                "MeshTrax ${System.currentTimeMillis()}.${if (jpeg) "jpg" else "png"}",
+            )
+            put(MediaStore.Images.Media.MIME_TYPE, if (jpeg) "image/jpeg" else "image/png")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/MeshTrax")
                 put(MediaStore.Images.Media.IS_PENDING, 1)

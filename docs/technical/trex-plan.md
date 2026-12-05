@@ -69,6 +69,14 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Export asks GPX only or GPX with photos (a zip, each photo a `wpt` linking to photos/), and importing that zip brings the photos back, so it is a real backup
   - an edited line places its photos again; a deleted Trex or photo takes its pictures off the phone
   - not built: `ACCESS_MEDIA_LOCATION`. Android may take a picked photo's location out before MeshTrax sees it (the system photo picker), so "where it was taken" needs checking on a phone; where you are and the map always work
+- **Fixed after the second UX review, batch D (photos not lost):**
+  - a photo taken in MeshTrax is kept in the phone's photos too (Pictures/MeshTrax on Android, through the `saveToPhotos` the photo viewer uses), so the app's copy isn't the only one
+  - Delete says how many photos go with the Trex
+  - Trex photos move to a new phone in an Android 12+ device transfer (no quota there); they stay out of cloud backup. Android 11's rules can't tell the two apart, so there they stay out of both
+  - importing the backup zip after a restore: the Trex is already kept, so it's skipped, but its photos come back to it ("2 photos brought back"), each missing picture under a new file name so it shows at once, and any photo it hasn't got is added
+  - Export with photos links only the photos it puts in the zip, so one missing on this phone doesn't come back as a stray waypoint
+  - "Where I am" is offered only when the radio's GPS is on and fresh, not for an old or typed-in position. The first choice is where the photo says it was taken; a photo just taken without that, where you are; one picked without it, the map
+  - Back from the map comes back to the question with the caption kept, and a tap outside it doesn't throw the photo away
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -351,9 +359,9 @@ Its own screen, the full map with the Trex on it:
 - **Showing:** small thumbnails on the active Trex's line and a strip in its sheet. Any photo can be the card's cover.
 - **Kept out of backups** (Martin, 2026-12-04). Android's Auto Backup gives an app 25 MB and backs up nothing for it once over, messages included. A Trex photo is 300–500 KB, so 50 would take it all.
   - Each photo goes in `files/trex_photos/` at 1600 px JPEG. Thumbnails are decoded small from it where they show.
-  - Both are excluded from cloud backup and device transfer in `data_extraction_rules.xml` and `backup_rules.xml`, as the map packs and photo model are. On iPhone they're kept out of iCloud, as the photo model is.
-  - What is backed up is the Trex and, for each photo, its place on the line and its caption: a few bytes. After a restore, each photo shows as "Photo not on this phone".
-  - Export with photos is how photos are kept safe, and the originals stay in the phone's gallery.
+  - Both are excluded from cloud backup in `data_extraction_rules.xml` and `backup_rules.xml`, as the map packs and photo model are; an Android 12+ device transfer takes them (batch D). On iPhone they're kept out of iCloud, as the photo model is.
+  - What is backed up is the Trex and, for each photo, its place on the line and its caption: a few bytes. After a restore, each photo shows as "Photo not on this phone" until the backup zip is imported.
+  - Export with photos is how photos are kept safe, and the originals stay in the phone's gallery: a photo taken in MeshTrax is saved there too.
 - **Export:** GPX on its own as before, or a zip with the GPX and the photos, each photo a `wpt` with a `link` to its file. Importing that zip brings the photos back.
 - **Not over the radio.** A photo over the mesh is its own message, which can already carry its position.
 

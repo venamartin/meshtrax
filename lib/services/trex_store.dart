@@ -14,7 +14,9 @@ import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 
 /// What an import kept.
-typedef TrexAdded = ({List<Trex> added, int duplicates});
+/// The Trex an import kept, how many it skipped as kept already, and how
+/// many photos it brought back to those.
+typedef TrexAdded = ({List<Trex> added, int duplicates, int photos});
 
 /// Every Trex on this phone, and which one is followed. Kept in the
 /// database (`TrexRows`, `TrexWaypointRows`, `TrexPhotoRows`); all of them
@@ -126,22 +128,25 @@ class TrexStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Keeps [drafts] as Trex, skipping any with the same name and line as
-  /// one already kept, each in the next colour.
+  /// Keeps [drafts] as Trex, each in the next colour. One with the same
+  /// name and line as one already kept is skipped, but its photos come
+  /// back to that one: a backup imported after a restore.
   Future<TrexAdded> addDrafts(
     List<TrexDraft> drafts, {
     required TrexSource source,
   }) async {
     final now = _clock();
     final added = <Trex>[];
-    var duplicates = 0;
-    final kept = {for (final t in _all) _sameKey(t.name, t.line)};
+    var duplicates = 0, photos = 0;
+    final old = {for (final t in _all) _sameKey(t.name, t.line): t.id};
+    final kept = {...old.keys};
     var colour = _all.length;
     await _db.transaction(() async {
       for (final d in drafts) {
         final key = _sameKey(d.name, d.line);
         if (!kept.add(key)) {
           duplicates++;
+          if (old[key] case final id?) photos += await _bringBack(id, d.photos);
           continue;
         }
         final trex = Trex(
@@ -183,7 +188,49 @@ class TrexStore extends ChangeNotifier {
     });
     _all = [...added.reversed, ..._all];
     notifyListeners();
-    return (added: added, duplicates: duplicates);
+    return (added: added, duplicates: duplicates, photos: photos);
+  }
+
+  /// Puts [photos] back on kept Trex [trexId]: the picture of one it has
+  /// but this phone doesn't, and any it hasn't got at all. How many.
+  Future<int> _bringBack(String trexId, List<TrexDraftPhoto> photos) async {
+    var n = 0;
+    for (final d in photos) {
+      final t = byId(trexId)!;
+      final same = t.photos
+          .where(
+            (p) =>
+                (p.position.lat - d.position.lat).abs() < 1e-5 &&
+                (p.position.lon - d.position.lon).abs() < 1e-5,
+          )
+          .firstOrNull;
+      if (same == null) {
+        final p = await _savePicture(
+          d.jpeg,
+          d.position,
+          d.alongM,
+          d.offM,
+          d.caption,
+        );
+        if (p == null) continue;
+        await _insertPhoto(trexId, p);
+        _setPhotos(t, [...t.photos, p]);
+        n++;
+        continue;
+      }
+      if (photoFile(same) case final f? when await f.exists()) continue;
+      // A new file, so a picture shown as missing loads again.
+      final file = await _writePicture(d.jpeg);
+      if (file == null) continue;
+      await _changePhoto(
+        trexId,
+        same.id,
+        TrexPhotoRowsCompanion(file: Value(file)),
+        (p) => p.copyWith(file: file),
+      );
+      n++;
+    }
+    return n;
   }
 
   Future<void> _insert(Trex t) async {
@@ -247,6 +294,19 @@ class TrexStore extends ChangeNotifier {
         ),
       );
 
+  /// Writes [jpeg] to the photos folder under a new name; null when it
+  /// can't be written.
+  Future<String?> _writePicture(Uint8List jpeg) async {
+    final file = '${const Uuid().v4()}.jpg';
+    try {
+      await File('${(await _photoDir()).path}/$file').writeAsBytes(jpeg);
+    } on Object catch (e) {
+      appLogger.warn('Could not keep a Trex photo: $e');
+      return null;
+    }
+    return file;
+  }
+
   /// Writes [jpeg] to the photos folder: the photo, not yet on a Trex; null
   /// when it can't be written.
   Future<TrexPhoto?> _savePicture(
@@ -256,16 +316,10 @@ class TrexStore extends ChangeNotifier {
     double offM,
     String caption,
   ) async {
-    final id = const Uuid().v4();
-    final file = '$id.jpg';
-    try {
-      await File('${(await _photoDir()).path}/$file').writeAsBytes(jpeg);
-    } on Object catch (e) {
-      appLogger.warn('Could not keep a Trex photo: $e');
-      return null;
-    }
+    final file = await _writePicture(jpeg);
+    if (file == null) return null;
     return TrexPhoto(
-      id: id,
+      id: file.substring(0, file.length - 4),
       file: file,
       position: at,
       alongM: alongM,

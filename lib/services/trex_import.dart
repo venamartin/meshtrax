@@ -16,6 +16,9 @@ class TrexImportResult {
   /// Trex already kept, by name and line.
   int duplicates = 0;
 
+  /// Photos brought back to Trex already kept, from a backup zip.
+  int photos = 0;
+
   /// GPX files with no line in them (waypoints only, or nothing).
   final empty = <String>[];
 
@@ -45,6 +48,7 @@ Future<TrexImportResult> importTrexFiles(
       final kept = await store.addDrafts(r.drafts!, source: TrexSource.gpx);
       result.added.addAll(kept.added);
       result.duplicates += kept.duplicates;
+      result.photos += kept.photos;
     }
   }
   return result;

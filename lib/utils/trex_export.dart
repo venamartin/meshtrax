@@ -11,9 +11,10 @@ import 'package:traxtrex/traxtrex.dart';
 import '../models/trex.dart';
 import 'platform_info.dart';
 
-/// One Trex as GPX: its line, MeshTrax's heights, its waypoints, and with
-/// [photos] each photo as a waypoint linking to photos/ beside the file.
-TrexGpx trexGpx(Trex t, {bool photos = false}) => TrexGpx(
+/// One Trex as GPX: its line, MeshTrax's heights, its waypoints, and each
+/// photo whose path is in [photos] as a waypoint linking to it in photos/
+/// beside the file.
+TrexGpx trexGpx(Trex t, {Set<String> photos = const {}}) => TrexGpx(
   name: t.name,
   notes: t.notes,
   sourceText: t.sourceText,
@@ -22,13 +23,13 @@ TrexGpx trexGpx(Trex t, {bool photos = false}) => TrexGpx(
   waypoints: [
     for (final w in t.waypoints)
       TrexGpxWaypoint(w.position, name: w.name, note: w.note, symbol: w.symbol),
-    if (photos)
-      for (final p in t.photos)
+    for (final p in t.photos)
+      if (photos.contains(_inZip(p)))
         TrexGpxWaypoint(
           p.position,
           name: p.caption,
           symbol: 'Photo',
-          photo: 'photos/${p.file}',
+          photo: _inZip(p),
         ),
   ],
 );
@@ -47,16 +48,18 @@ Future<bool> exportTrex(
 }) async {
   if (kIsWeb || trex.isEmpty) return false;
   final time = now ?? DateTime.now();
-  final photos = photoFile != null;
-  final one = trex.length == 1 && !photos;
+  final one = trex.length == 1 && photoFile == null;
+  final files = photoFile == null
+      ? const <String, Uint8List>{}
+      : await _photoFiles(trex, photoFile);
   final Uint8List bytes = one
       ? Uint8List.fromList(
           utf8.encode(writeGpx([trexGpx(trex.single)], time: time)),
         )
       : writeGpxZip(
-          [for (final t in trex) trexGpx(t, photos: photos)],
+          [for (final t in trex) trexGpx(t, photos: files.keys.toSet())],
           time: time,
-          files: photos ? await _photoFiles(trex, photoFile) : const {},
+          files: files,
         );
   final name = trex.length == 1 ? safeFileName(trex.single.name) : 'Trex';
   final ext = one ? 'gpx' : 'zip';
@@ -93,6 +96,8 @@ Future<bool> exportTrex(
   }
 }
 
+String _inZip(TrexPhoto p) => 'photos/${p.file}';
+
 /// The photos of [trex] that are on this phone, by their path in the zip.
 Future<Map<String, Uint8List>> _photoFiles(
   List<Trex> trex,
@@ -101,5 +106,5 @@ Future<Map<String, Uint8List>> _photoFiles(
   for (final t in trex)
     for (final p in t.photos)
       if (photoFile(p) case final f? when await f.exists())
-        'photos/${p.file}': await f.readAsBytes(),
+        _inZip(p): await f.readAsBytes(),
 };

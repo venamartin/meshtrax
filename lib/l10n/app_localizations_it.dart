@@ -9865,6 +9865,17 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String trex_importPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos brought back',
+      one: '1 photo brought back',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String trex_importEmpty(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9967,6 +9978,17 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get trex_deleteBody => 'This can\'t be undone.';
+
+  @override
+  String trex_deleteBodyPhotos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos go too. This can\'t be undone.',
+      one: 'Its photo goes too. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get trex_exportFailed => 'Not exported';
@@ -10539,6 +10561,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get trex_photoAdded => 'Photo added';
 
   @override
+  String get trex_photoAddedSaved =>
+      'Photo added, and kept in your phone\'s photos';
+
+  @override
   String get trex_photoNotKept => 'The photo couldn\'t be kept';
 
   @override
@@ -10547,6 +10573,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get trex_photoMissingHint =>
       'Photos stay out of backups. Export with photos keeps them.';
+
+  @override
+  String get trex_photoBringBack =>
+      'Import the zip you exported with photos to bring it back.';
 
   @override
   String get trex_coverSet => 'Show on the card';

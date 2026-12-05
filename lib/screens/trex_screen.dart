@@ -319,6 +319,7 @@ class _TrexScreenState extends State<TrexScreen> {
       final parts = [
         if (r.added.isNotEmpty) l10n.trex_importAdded(r.added.length),
         if (r.duplicates > 0) l10n.trex_importDuplicates(r.duplicates),
+        if (r.photos > 0) l10n.trex_importPhotos(r.photos),
         if (r.empty.isNotEmpty) l10n.trex_importEmpty(r.empty.length),
         if (r.unreadable.isNotEmpty)
           r.unreadable.length <= 3

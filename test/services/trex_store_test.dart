@@ -342,5 +342,58 @@ void main() {
       expect(p.caption, 'Gate');
       expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
     });
+
+    test('the backup zip after a restore brings the photos back', () async {
+      TrexDraftPhoto photo(double lat, String caption) => TrexDraftPhoto(
+        position: (lat: lat, lon: -116.80),
+        alongM: 0,
+        offM: 0,
+        jpeg: jpeg,
+        caption: caption,
+      );
+      final d = draft('Ridge road');
+      TrexDraft backup(List<TrexDraftPhoto> photos) => TrexDraft(
+        name: d.name,
+        line: d.line,
+        sourceText: d.sourceText,
+        waypoints: d.waypoints,
+        photos: photos,
+      );
+      final store = photoStore();
+      await store.load();
+      final t = (await store.addDrafts([
+        backup([photo(36.405, 'Gate')]),
+      ], source: TrexSource.gpx)).added.single;
+      final gate = t.photos.single;
+      // A restore: the rows came back, the picture didn't.
+      store.photoFile(gate)!.deleteSync();
+
+      final r = await store.addDrafts([
+        backup([photo(36.405, 'Gate'), photo(36.408, 'Spring')]),
+      ], source: TrexSource.gpx);
+      expect(r.added, isEmpty);
+      expect(r.duplicates, 1);
+      expect(r.photos, 2);
+      final photos = store.byId(t.id)!.photos;
+      expect(photos.map((p) => p.caption), ['Gate', 'Spring']);
+      expect(photos.first.id, gate.id);
+      for (final p in photos) {
+        expect(store.photoFile(p)!.readAsBytesSync(), jpeg);
+      }
+
+      // Imported again: nothing more to bring back.
+      final again = await store.addDrafts([
+        backup([photo(36.405, 'Gate'), photo(36.408, 'Spring')]),
+      ], source: TrexSource.gpx);
+      expect(again.photos, 0);
+      expect(store.byId(t.id)!.photos, hasLength(2));
+
+      final reloaded = photoStore();
+      await reloaded.load();
+      expect(
+        reloaded.byId(t.id)!.photos.map((p) => p.file),
+        photos.map((p) => p.file),
+      );
+    });
   });
 }

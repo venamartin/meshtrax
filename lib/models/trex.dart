@@ -59,13 +59,14 @@ class TrexPhoto {
   final String caption;
 
   TrexPhoto copyWith({
+    String? file,
     String? caption,
     TrailPoint? position,
     double? alongM,
     double? offM,
   }) => TrexPhoto(
     id: id,
-    file: file,
+    file: file ?? this.file,
     position: position ?? this.position,
     alongM: alongM ?? this.alongM,
     offM: offM ?? this.offM,

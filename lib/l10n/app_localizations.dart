@@ -16535,6 +16535,12 @@ abstract class AppLocalizations {
   /// **'{count} already in Trex'**
   String trex_importDuplicates(int count);
 
+  /// No description provided for @trex_importPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo brought back} other{{count} photos brought back}}'**
+  String trex_importPhotos(int count);
+
   /// No description provided for @trex_importEmpty.
   ///
   /// In en, this message translates to:
@@ -16672,6 +16678,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This can\'t be undone.'**
   String get trex_deleteBody;
+
+  /// No description provided for @trex_deleteBodyPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its photo goes too. This can\'t be undone.} other{{count} photos go too. This can\'t be undone.}}'**
+  String trex_deleteBodyPhotos(int count);
 
   /// No description provided for @trex_exportFailed.
   ///
@@ -17585,6 +17597,12 @@ abstract class AppLocalizations {
   /// **'Photo added'**
   String get trex_photoAdded;
 
+  /// No description provided for @trex_photoAddedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added, and kept in your phone\'s photos'**
+  String get trex_photoAddedSaved;
+
   /// No description provided for @trex_photoNotKept.
   ///
   /// In en, this message translates to:
@@ -17602,6 +17620,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photos stay out of backups. Export with photos keeps them.'**
   String get trex_photoMissingHint;
+
+  /// No description provided for @trex_photoBringBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the zip you exported with photos to bring it back.'**
+  String get trex_photoBringBack;
 
   /// No description provided for @trex_coverSet.
   ///
