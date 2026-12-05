@@ -120,6 +120,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - held sideways, Show on map fitted the Trex into almost nothing and showed all of California: the room left above the sheet is measured on the map (`trexFitAboveSheet`)
   - the smaller things, fixed after: "at least" is said only where part of the Trex has no heights; the followed Trex's arrows stand 160 px apart at the map's zoom, where 20 of them ran into one chain zoomed out; in the editor a waypoint on a segment's end stands above its flag, and waypoints are over the handles, so they can be tapped; the Join list is nearest the line's end first, with how far each is and a search; the sheet's Download links open Offline maps on the region the Trex is in
   - left as it is (Martin, 2026-12-05): on Android a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there and the photo is placed on the map
+- **The test app (2026-12-05):** built with `trexTest` as an arm64 APK. Checked on the APK: package `com.vena.meshtrax.trex`, the name "MeshTrax Trex", the debug key, and every provider and permission under the new package, so nothing clashes with MeshTrax. On the emulator it installed beside MeshTrax and started empty. Inside the app the title still reads MeshTrax. Not on a phone yet.
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -421,7 +422,8 @@ Maybe (Martin, 2026-12-04):
 - **Git:** a worktree from `origin/master`. Stage named files only, commit locally, and push only when Martin says. "Ship it" is as in CLAUDE.md. Never commit `private/`.
 - **APKs** for Martin's phone: `./buildapk.sh arm64` only. A worktree gets `giphy.key` and `android/key.properties` as links to `~/.config/meshtrax/`; never print or copy them.
 - **A Trex test APK never replaces MeshTrax** (Martin, 2026-12-04). It opens database v13, and the release app can't open that again, so a phone would lose its messages and settings.
-  - It's a separate app: package `com.vena.meshtrax.trex`, named "MeshTrax Trex", signed with the debug key and never the upload key. A Gradle switch for this is added when the first Trex APK is built.
+  - It's a separate app: package `com.vena.meshtrax.trex`, named "MeshTrax Trex", signed with the debug key and never the upload key, even where `android/key.properties` is linked.
+  - Built with `flutter build apk --release --split-per-abi --target-platform android-arm64 --android-project-arg=trexTest=true`. Without that argument the build is MeshTrax as before.
   - It installs beside MeshTrax with its own data and starts empty. The release app and its database are never touched.
   - Only one of the two can be connected to the radio at a time.
   - It goes on a phone only on Martin's go.
