@@ -109,7 +109,8 @@ class _MapStandIn extends StatelessWidget {
   );
 }
 
-/// The SDK's own Roboto and Material Icons, found beside flutter_tester.
+/// The SDK's own Roboto and Material Icons, found beside flutter_tester,
+/// and the app's TREX icon.
 Future<void> _loadFonts() async {
   final exe = Platform.resolvedExecutable;
   final cache = exe.substring(
@@ -127,6 +128,9 @@ Future<void> _loadFonts() async {
   await (FontLoader(
     'MaterialIcons',
   )..addFont(font('MaterialIcons-Regular.otf'))).load();
+  await (FontLoader(
+    'TrexIcons',
+  )..addFont(rootBundle.load('assets/fonts/TrexIcons.ttf'))).load();
 }
 
 /// A made-up winding line [km] long heading [bearing] from near the

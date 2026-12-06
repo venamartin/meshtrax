@@ -10,6 +10,7 @@ import '../connector/meshcore_connector.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/trax_icons.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/map_focus.dart';
 import '../models/trax.dart';
@@ -293,7 +294,7 @@ class _TraxSheetState extends State<TraxSheet> {
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             onPressed: () => saveTraxTrackAsTrex(context),
-            icon: const Icon(Icons.route, size: 18),
+            icon: const Icon(trexIcon, size: 18),
             label: Text(l10n.trex_saveMyTrack),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/trex.dart';
 import '../screens/trex_editor_screen.dart';
@@ -52,7 +53,7 @@ Future<void> showTrexMenu(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: SheetHeader(
                 color: Color(t.colour),
-                icon: Icons.route,
+                icon: trexIcon,
                 name: t.name,
               ),
             ),
@@ -119,7 +120,7 @@ Future<void> exportTrexFrom(BuildContext context, List<Trex> trex) async {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.route),
+              leading: const Icon(trexIcon),
               title: Text(l10n.trex_exportGpxOnly),
               onTap: () => Navigator.pop(c, false),
             ),
@@ -215,7 +216,7 @@ Future<void> _colour(BuildContext context, Trex t) async {
           children: [
             SheetHeader(
               color: Color(t.colour),
-              icon: Icons.route,
+              icon: trexIcon,
               name: t.name,
             ),
             const SizedBox(height: 16),

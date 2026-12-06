@@ -7,6 +7,7 @@ import 'package:traxtrex/traxtrex.dart' show TrailPoint, trexSymbolOf;
 
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/trex.dart';
@@ -84,7 +85,7 @@ class TrexSheet extends StatelessWidget {
 
     return ThingSheet(
       color: colour,
-      icon: Icons.route,
+      icon: trexIcon,
       name: t.name,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -406,7 +407,7 @@ class TrexWaypointSheet extends StatelessWidget {
           l10n.trex_offLine(GeoFormat.distanceText(w.offM, units)),
       ],
       body: [if (w.note.isNotEmpty && w.note != w.name) SelectableText(w.note)],
-      actions: [SheetAction(Icons.route, l10n.trex_openTrex, onOpenTrex)],
+      actions: [SheetAction(trexIcon, l10n.trex_openTrex, onOpenTrex)],
     );
   }
 }

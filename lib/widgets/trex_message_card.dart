@@ -4,6 +4,7 @@ import 'package:traxtrex/traxtrex.dart';
 
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/trex.dart';
@@ -304,7 +305,7 @@ Future<void> shareTrexOn(BuildContext context, Channel channel) async {
           ListTile(
             leading: CircleAvatar(
               backgroundColor: Color(t.colour),
-              child: const Icon(Icons.route, color: Colors.white),
+              child: const Icon(trexIcon, color: Colors.white),
             ),
             title: Text(t.name),
             subtitle: Text(GeoFormat.distanceText(t.lengthM, units)),
@@ -393,7 +394,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      icon: const Icon(Icons.route, size: 32),
+      icon: const Icon(trexIcon, size: 32),
       title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
       content: Text(
         [

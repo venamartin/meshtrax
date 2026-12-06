@@ -10,6 +10,7 @@ import '../connector/meshcore_connector.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/trex.dart';
 import '../screens/trex_place_screen.dart';
@@ -459,7 +460,7 @@ class TrexPhotoSheet extends StatelessWidget {
       ],
       actions: [
         SheetAction(Icons.photo_outlined, l10n.trex_openPhoto, open),
-        SheetAction(Icons.route, l10n.trex_openTrex, onOpenTrex),
+        SheetAction(trexIcon, l10n.trex_openTrex, onOpenTrex),
       ],
     );
   }

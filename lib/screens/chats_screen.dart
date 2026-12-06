@@ -27,6 +27,7 @@ import '../utils/telemetry_dialog.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/gif_helper.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/battery_sleep_dialog.dart';
@@ -1349,7 +1350,7 @@ class _ChatsScreenState extends State<ChatsScreen>
                     PopupMenuItem(
                       child: Row(
                         children: [
-                          const Icon(Icons.route),
+                          const Icon(trexIcon),
                           const SizedBox(width: 8),
                           Text(context.l10n.trex_title),
                         ],

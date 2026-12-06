@@ -8,6 +8,7 @@ import 'package:traxtrex/traxtrex.dart' as trex show distanceM;
 
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/trex.dart';
@@ -875,7 +876,7 @@ class _JoinSheetState extends State<_JoinSheet> {
             ListTile(
               leading: CircleAvatar(
                 backgroundColor: Color(o.trex.colour),
-                child: const Icon(Icons.route, color: Colors.white),
+                child: const Icon(trexIcon, color: Colors.white),
               ),
               title: Text(o.trex.name),
               subtitle: Text(

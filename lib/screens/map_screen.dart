@@ -104,6 +104,7 @@ import 'path_graph_screen.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
 import '../helpers/trax_icons.dart';
+import '../helpers/trex_icon.dart';
 import 'repeater_hub_screen.dart';
 import 'settings_screen.dart';
 import 'map_search_screen.dart';
@@ -1280,7 +1281,7 @@ class _MapScreenState extends State<MapScreen> {
                           PopupMenuItem(
                             child: Row(
                               children: [
-                                const Icon(Icons.route),
+                                const Icon(trexIcon),
                                 const SizedBox(width: 8),
                                 Text(context.l10n.trex_title),
                               ],
@@ -4220,7 +4221,7 @@ class _MapScreenState extends State<MapScreen> {
           final store?,
         ) when !_routing)
           (
-            icon: Icons.route,
+            icon: trexIcon,
             label: context.l10n.trex_saveRoute,
             onPressed: () => unawaited(_saveRouteAsTrex(r, to, store)),
           ),

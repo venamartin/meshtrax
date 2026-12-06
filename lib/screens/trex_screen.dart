@@ -8,6 +8,7 @@ import 'package:traxtrex/traxtrex.dart' show TrailPoint, TrexLine;
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/geo_format.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/map_focus.dart';
 import '../models/trex.dart';
@@ -261,7 +262,7 @@ class _TrexScreenState extends State<TrexScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.route, size: 56, color: theme.colorScheme.outline),
+            Icon(trexIcon, size: 56, color: theme.colorScheme.outline),
             const SizedBox(height: 12),
             Text(l10n.trex_empty, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),

@@ -5,6 +5,7 @@ import 'package:traxtrex/traxtrex.dart';
 
 import '../helpers/date_time_helper.dart';
 import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/trex.dart';
 import '../screens/trex_screen.dart';
@@ -32,7 +33,7 @@ Future<void> saveTraxTrackAsTrex(BuildContext context) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => AlertDialog(
-        icon: const Icon(Icons.route, size: 32),
+        icon: const Icon(trexIcon, size: 32),
         title: Text(l10n.trex_saveTrackTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,

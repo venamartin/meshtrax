@@ -205,6 +205,11 @@ flutter:
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf
+    # The TREX icon (lib/helpers/trex_icon.dart), drawn by
+    # tool/make_trex_icon.py.
+    - family: TrexIcons
+      fonts:
+        - asset: assets/fonts/TrexIcons.ttf
 
 flutter_launcher_icons:
   android: true
