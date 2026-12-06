@@ -1853,6 +1853,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                             ],
                           ],
                         ),
+                        if (PhotoMesh.isIncompleteLine(message))
+                          PhotoIncompleteAsk(message: message),
                         if (gifId != null) ...[
                           const SizedBox(height: 8),
                           Stack(

@@ -92,11 +92,11 @@ void main() {
     test('counts the repair packet only once it came', () {
       expect(
         PhotoMesh.incompleteText(en, failure()),
-        '📷 Photo #3a incomplete: 3 of 5 packets',
+        '📷 Photo 3a incomplete: 3 of 5 packets',
       );
       expect(
         PhotoMesh.incompleteText(en, failure(got: 1, parity: false)),
-        '📷 Photo #3a incomplete: 1 of 4 packets',
+        '📷 Photo 3a incomplete: 1 of 4 packets',
       );
     });
 
@@ -109,7 +109,7 @@ void main() {
             reason: ImageReassemblyFailureReason.unsupportedFormat,
           ),
         ),
-        '📷 Photo #3a needs a newer MeshTrax',
+        '📷 Photo 3a needs a newer MeshTrax',
       );
     });
 

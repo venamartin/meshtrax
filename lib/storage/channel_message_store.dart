@@ -979,6 +979,19 @@ class ChannelMessageStore {
         .go();
   }
 
+  /// Removes the row filed under [packetHash], if any: a photo's
+  /// "incomplete" line, once its rest came.
+  Future<void> deleteByPacketHash(String idKey, String packetHash) async {
+    if (publicKeyHex.isEmpty) return;
+    await (_db.delete(_db.channelMessageRows)..where(
+          (r) =>
+              r.nodeScope.equals(publicKeyHex) &
+              r.channelIdKey.equals(idKey) &
+              r.packetHash.equals(packetHash),
+        ))
+        .go();
+  }
+
   Future<List<ChannelMessage>> loadChannelMessages(String idKey) async {
     if (publicKeyHex.isEmpty) {
       appLogger.warn(
