@@ -143,6 +143,17 @@ class Trex {
     return null;
   }
 
+  /// What to show of [w]'s note: nothing when it only says its name again,
+  /// or what [notes] already say (a file's copyright on every waypoint).
+  String noteOf(TrexWaypoint w) {
+    final note = w.note.trim();
+    final repeats =
+        note == w.name ||
+        note == notes.trim() ||
+        notes.split('\n').any((line) => line.trim() == note);
+    return repeats ? '' : note;
+  }
+
   double get lengthM => line.lengthM;
   TrexBounds get bounds => line.bounds;
 

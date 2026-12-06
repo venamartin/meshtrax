@@ -190,7 +190,7 @@ class TrexSheet extends StatelessWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(trexWaypointIcon(w.symbol), color: colour),
                   title: Text(w.name.isEmpty ? '—' : w.name),
-                  subtitle: _waypointNote(context, w, units),
+                  subtitle: _waypointNote(context, t, w, units),
                   trailing: Text(
                     GeoFormat.distanceText(fromStart(w.alongM), units),
                   ),
@@ -317,14 +317,17 @@ class TrexSheet extends StatelessWidget {
     );
   }
 
-  Widget? _waypointNote(BuildContext context, TrexWaypoint w, UnitSystem u) {
+  Widget? _waypointNote(
+    BuildContext context,
+    Trex t,
+    TrexWaypoint w,
+    UnitSystem u,
+  ) {
+    final note = t.noteOf(w);
     final off = w.offM > 500
         ? context.l10n.trex_offLine(GeoFormat.distanceText(w.offM, u))
         : null;
-    final text = [
-      if (w.note.isNotEmpty && w.note != w.name) w.note,
-      ?off,
-    ].join(' · ');
+    final text = [if (note.isNotEmpty) note, ?off].join(' · ');
     return text.isEmpty
         ? null
         : Text(text, maxLines: 2, overflow: TextOverflow.ellipsis);
@@ -390,6 +393,7 @@ class TrexWaypointSheet extends StatelessWidget {
     final l10n = context.l10n;
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     final w = waypoint;
+    final note = t.noteOf(w);
     final reversed = store.active?.id == t.id && store.activeReversed;
     return ThingSheet(
       color: Color(t.colour),
@@ -406,7 +410,7 @@ class TrexWaypointSheet extends StatelessWidget {
         if (w.offM > 500)
           l10n.trex_offLine(GeoFormat.distanceText(w.offM, units)),
       ],
-      body: [if (w.note.isNotEmpty && w.note != w.name) SelectableText(w.note)],
+      body: [if (note.isNotEmpty) SelectableText(note)],
       actions: [SheetAction(trexIcon, l10n.trex_openTrex, onOpenTrex)],
     );
   }
