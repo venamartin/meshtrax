@@ -9395,4 +9395,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => '다시 보지 않기';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

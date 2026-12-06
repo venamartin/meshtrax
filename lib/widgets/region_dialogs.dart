@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../helpers/date_time_helper.dart';
 import '../helpers/region_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../screens/regions_screen.dart';
+import '../services/heard_service.dart';
 import '../services/region_service.dart';
 import '../services/trax_service.dart';
 import 'region_label.dart';
@@ -152,6 +154,7 @@ class _ChannelRegionDialog extends StatelessWidget {
                 ],
               ),
             ),
+            if (RegionHelper.isRegionName(current)) _ObserverSwitch(current!),
             ListTile(
               leading: const Icon(Icons.add),
               title: Text(l10n.regions_add),
@@ -178,6 +181,46 @@ class _ChannelRegionDialog extends StatelessWidget {
           child: Text(l10n.common_close),
         ),
       ],
+    );
+  }
+}
+
+/// Whether sends in [region] are checked with observers, while Check sends
+/// with observers is on (owner, 2026-12-04: observers at the edge of "vena"
+/// heard a text now and then and no photo). Under it, what the app has
+/// learned of the region, or that the user turned it off.
+class _ObserverSwitch extends StatelessWidget {
+  const _ObserverSwitch(this.region);
+
+  final String region;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ListenableBuilder(
+      listenable: HeardService.instance,
+      builder: (context, _) {
+        final heard = HeardService.instance;
+        if (!heard.enabled) return const SizedBox.shrink();
+        final on = heard.checksRegion(region);
+        final quietUntil = heard.regionQuietUntil(region);
+        return SwitchListTile(
+          title: Text(l10n.channelRegion_observers(region)),
+          subtitle: Text(
+            !on
+                ? l10n.channelRegion_observersOff
+                : quietUntil != null
+                ? l10n.channelRegion_observersQuiet(
+                    HeardService.regionMissesBeforeQuiet,
+                    DateTimeHelper.dayAndTime(context, quietUntil),
+                  )
+                : l10n.channelRegion_observersOn,
+          ),
+          value: on,
+          onChanged: (value) =>
+              unawaited(heard.setChecksRegion(region, value)),
+        );
+      },
     );
   }
 }

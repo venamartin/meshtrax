@@ -77,6 +77,35 @@ void main() {
 
   const unheard = Duration(seconds: 91);
 
+  /// A photo of mine in [region], its [packets] going out [gap] apart.
+  String photo(
+    FakeAsync async, {
+    String? region,
+    int packets = 4,
+    Duration gap = const Duration(seconds: 16),
+    int? heardPacket,
+  }) {
+    final id = 'p${n++}_photo';
+    if (!HeardService.instance.startPhoto(id, region: region)) return id;
+    for (var i = 0; i < packets; i++) {
+      HeardService.instance.trackPhotoPacket(
+        id,
+        i,
+        _key,
+        0xFF00,
+        Uint8List.fromList([n, i]),
+      );
+      if (i == heardPacket) {
+        HeardService.instance.heardForTest(
+          HeardService.photoPacketId(id, i),
+          const [Sighting(observer: 'Ridge')],
+        );
+      }
+      if (i < packets - 1) async.elapse(gap);
+    }
+    return id;
+  }
+
   test('a send in a region is checked while the region is unknown',
       () async {
     await attach();
@@ -182,4 +211,110 @@ void main() {
     await HeardService.instance.setServer('https://live.chattamesh.com');
     expect(HeardService.instance.regionQuietForTest('sf'), isFalse);
   });
+
+  // Owner, 2026-12-04: photo #07 in "vena" sent each packet twice; the
+  // region had only taught the app from texts, and photos never.
+  group('photos', () {
+    test('3 photos in a row no observer heard make the region quiet',
+        () async {
+      await attach();
+      fakeAsync((async) {
+        for (var i = 0; i < 3; i++) {
+          photo(async, region: 'vena');
+          async.elapse(unheard);
+        }
+        expect(HeardService.instance.regionQuietForTest('vena'), isTrue);
+        expect(
+          HeardService.instance.startPhoto('next', region: 'vena'),
+          isFalse,
+          reason: 'not asked about',
+        );
+      });
+    });
+
+    test('a photo counts once, by the last ask of its last packet', () async {
+      await attach();
+      fakeAsync((async) {
+        // 10 packets, a minute apart: longer than one packet's asks.
+        photo(async, region: 'vena', packets: 10, gap: const Duration(minutes: 1));
+        photo(async, region: 'vena', packets: 10, gap: const Duration(minutes: 1));
+        async.elapse(unheard);
+        expect(
+          HeardService.instance.regionQuietForTest('vena'),
+          isFalse,
+          reason: '2 photos, not 20 packets',
+        );
+      });
+    });
+
+    test('a photo an observer heard any packet of starts the region over',
+        () async {
+      await attach();
+      fakeAsync((async) {
+        photo(async, region: 'vena');
+        async.elapse(unheard);
+        photo(async, region: 'vena');
+        async.elapse(unheard);
+        photo(async, region: 'vena', heardPacket: 1);
+        async.elapse(unheard);
+        photo(async, region: 'vena');
+        async.elapse(unheard);
+        expect(HeardService.instance.regionQuietForTest('vena'), isFalse);
+      });
+    });
+  });
+
+  test('a quiet region is tried again after 48 hours, not 1', () async {
+    await attach();
+    final start = DateTime.now();
+    addTearDown(() => HeardService.now = DateTime.now);
+    fakeAsync((async) {
+      HeardService.now = () => start.add(async.elapsed);
+      for (var i = 0; i < 3; i++) {
+        send(region: 'sf');
+        async.elapse(unheard);
+      }
+      async.elapse(const Duration(hours: 25));
+      expect(HeardService.instance.regionQuietForTest('sf'), isTrue);
+      expect(HeardService.instance.regionQuietUntil('sf'), isNotNull);
+      async.elapse(const Duration(hours: 23));
+      expect(HeardService.instance.regionQuietForTest('sf'), isFalse);
+      expect(HeardService.instance.regionQuietUntil('sf'), isNull);
+      // An observer added meanwhile: the region is checked again.
+      ear(send(region: 'sf'));
+      expect(HeardService.instance.regionQuietForTest('sf'), isFalse);
+    });
+  });
+
+  group('the switch', () {
+    test('off: no checks and no resend in that region, and it lasts',
+        () async {
+      await attach();
+      ear(send(region: 'vena'));
+      await HeardService.instance.setChecksRegion('vena', false);
+      expect(HeardService.instance.checksRegion('vena'), isFalse);
+      final id = send(region: 'vena');
+      expect(HeardService.instance.checkingForTest(id), isFalse);
+      expect(radio.mayResendAfterOneRepeater!(id), isFalse,
+          reason: 'though an observer heard this radio there');
+      expect(HeardService.instance.startPhoto('ph', region: 'vena'), isFalse);
+      expect(HeardService.instance.checkingForTest(send(region: 'sf')), isTrue,
+          reason: 'other regions as before');
+
+      HeardService.resetForTesting();
+      HeardService.instance.attach(radio);
+      expect(HeardService.instance.checksRegion('vena'), isFalse);
+      await HeardService.instance.setServer('https://live.chattamesh.com');
+      expect(HeardService.instance.checksRegion('vena'), isFalse,
+          reason: "the owner's choice, not learned from a server");
+    });
+
+    test('on again: checked as before', () async {
+      await attach(prefs: {'heard_check_regions_off': ['vena']});
+      expect(HeardService.instance.checksRegion('vena'), isFalse);
+      await HeardService.instance.setChecksRegion('vena', true);
+      expect(HeardService.instance.checkingForTest(send(region: 'vena')), isTrue);
+    });
+  });
 }
+

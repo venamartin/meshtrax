@@ -137,9 +137,11 @@ Asked for by the owner on 2026-11-21: the observer check (traxheard) must know w
 **No server says which regions its observers cover**, so the app learns it from its own sends (`lib/services/heard_service.dart`):
 
 - An ear proves observers hear this radio **in that message's region** only (the proof is kept per radio and region).
-- A send in a region nobody has learned yet is checked as usual. **3 unheard sends in a row** there, and the region counts as having no observer for a day: its channels get no observer check and no resend after one repeater.
-- After the day, one send is checked again: an ear clears it, no ear means another quiet day.
-- Nothing shows on screen (owner's choice). Picking another observer server starts over. "Nearby only" channels are never checked.
+- A send in a region nobody has learned yet is checked as usual. **3 unheard sends in a row** there, and the region counts as having no observer for 48 hours: its channels get no observer check and no resend after one repeater. A photo counts as one send: unheard when no observer heard any of its packets by the last ask of its last packet (owner, 2026-12-04: photos had taught nothing, so a region only photos went to was checked for ever).
+- After the 48 hours, one send is checked again, so an observer added since is found: an ear clears it, no ear means another 48 hours (a day until 2026-12-04).
+- **A switch per region** (owner, 2026-12-04), in a channel's Region popup under the regions while Check sends with observers is on: **Check with observers in <region>**. Off, sends in that region get no observer check and no resend after one repeater, whatever the app has learned; it applies to every channel in the region and is kept when the observer server changes. One grey line under it says what the app has learned ("No observer heard the last 3 sends here. Trying again Sunday 18:00") or that it is off. (Until then nothing showed on screen.)
+- Picking another observer server starts over what was learned. "Nearby only" channels are never checked.
+- Field case, 2026-12-04: one observer at the edge of "vena" heard a text, so every photo packet that only A277 carried waited for an observer and went once more; none was heard. A photo's extra send that no observer heard now stops the rest of that photo from getting one (`HeardService._photosResent`).
 
 ## Pitfalls
 
