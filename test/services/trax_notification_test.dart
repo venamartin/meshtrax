@@ -20,7 +20,7 @@ void main() {
     final details = NotificationService.traxAndroidDetails(l10n);
     expect(details.channelId, NotificationService.traxChannelId);
     expect(details.channelId, isNot('meshtrax_channels'));
-    expect(details.channelName, 'TRAX mode');
+    expect(details.channelName, 'TRAX');
     expect(details.importance, Importance.defaultImportance);
     expect(details.priority, Priority.defaultPriority);
     expect(details.audioAttributesUsage, AudioAttributesUsage.notification);

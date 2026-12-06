@@ -148,7 +148,7 @@ void main() {
     );
   });
 
-  testWidgets('TREX is in the menu, right under TRAX mode', (tester) async {
+  testWidgets('TREX is in the menu, right under TRAX', (tester) async {
     final radio = _Radio();
     addTearDown(radio.dispose);
     final trax = TraxService(radio);
@@ -180,7 +180,7 @@ void main() {
     expect(
       tester.getTopLeft(find.widgetWithText(PopupMenuItem<void>, 'TREX')).dy,
       tester
-          .getBottomLeft(find.widgetWithText(PopupMenuItem<void>, 'TRAX mode'))
+          .getBottomLeft(find.widgetWithText(PopupMenuItem<void>, 'TRAX'))
           .dy,
     );
   });
@@ -229,7 +229,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.adaptive.more));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    final item = find.widgetWithText(PopupMenuItem<void>, 'TRAX mode');
+    final item = find.widgetWithText(PopupMenuItem<void>, 'TRAX');
     expect(item, findsOneWidget);
     expect(
       tester

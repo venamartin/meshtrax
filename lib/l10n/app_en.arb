@@ -438,7 +438,7 @@
   "healthCheck_promptRun": "Run check",
   "healthCheck_promptLater": "Not now",
   "settings_title": "Settings",
-  "trax_title": "TRAX mode",
+  "trax_title": "TRAX",
   "trax_isOn": "TRAX mode is on",
   "trax_isOff": "TRAX mode is off",
   "trax_intro": "Moves your radio to the group's frequency. The regular mesh can't hear you until you leave.",

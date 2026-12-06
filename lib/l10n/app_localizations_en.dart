@@ -1086,7 +1086,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings_title => 'Settings';
 
   @override
-  String get trax_title => 'TRAX mode';
+  String get trax_title => 'TRAX';
 
   @override
   String get trax_isOn => 'TRAX mode is on';

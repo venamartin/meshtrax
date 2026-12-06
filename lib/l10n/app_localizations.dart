@@ -1886,7 +1886,7 @@ abstract class AppLocalizations {
   /// No description provided for @trax_title.
   ///
   /// In en, this message translates to:
-  /// **'TRAX mode'**
+  /// **'TRAX'**
   String get trax_title;
 
   /// No description provided for @trax_isOn.

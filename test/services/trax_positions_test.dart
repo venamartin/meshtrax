@@ -2403,7 +2403,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.adaptive.more));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.widgetWithText(PopupMenuItem, 'TRAX mode'));
+      await tester.tap(find.widgetWithText(PopupMenuItem, 'TRAX'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(TraxSheet), findsOneWidget);
