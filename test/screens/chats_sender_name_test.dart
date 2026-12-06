@@ -20,7 +20,6 @@ import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-03: a very long user name in the Chats preview can leave no
 // room for the message; cap it (chosen: 40% of the line).
@@ -133,7 +132,7 @@ Future<void> _pumpChats(WidgetTester tester) async {
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

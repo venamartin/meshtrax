@@ -20,7 +20,6 @@ import 'package:meshtrax/services/trax_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-03: Chats filters All | Unread and Channels, People, Rooms,
 // brought in by a pull down that never marks read, however far it goes, with
@@ -213,7 +212,7 @@ Future<void> _tap(WidgetTester tester, String chip) async {
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

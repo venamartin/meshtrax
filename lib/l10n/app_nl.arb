@@ -3373,8 +3373,6 @@
   "iconHelp_outline": "Omtrek: GPS uit",
   "iconHelp_dashed": "Gestippeld: nog geen GPS-fix",
   "iconHelp_red": "Rood: geen fix, en iemand kan die zien",
-  "locationNote_title": "Eén locatieknop",
-  "locationNote_body": "GPS en Wie mijn locatie kan zien zijn nu één knop. De vorm laat zien wie je locatie kan zien. Gevuld betekent dat GPS aan staat.",
   "traxGuide_title": "Zo werkt TRAX",
   "traxGuide_lead": "TRAX deelt waar iedereen is, alleen via jullie radio's: geen mobiel netwerk, geen repeaters. Stel, jij loopt voorop, vrienden lopen achter je, en morgen komen er meer bij.",
   "traxGuide_beforeTitle": "Voor vertrek",

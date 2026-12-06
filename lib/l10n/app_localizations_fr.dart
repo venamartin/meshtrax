@@ -9749,13 +9749,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get iconHelp_red => 'Rouge : pas de fix, et quelqu\'un peut la voir';
 
   @override
-  String get locationNote_title => 'Un seul bouton de position';
-
-  @override
-  String get locationNote_body =>
-      'GPS et « Qui peut voir ma position » ne forment plus qu\'un seul bouton. Sa forme indique qui peut voir votre position. Plein signifie que le GPS est activé.';
-
-  @override
   String get traxGuide_title => 'Comment fonctionne TRAX';
 
   @override

@@ -3373,8 +3373,6 @@
   "iconHelp_outline": "Obrys: GPS vypnuté",
   "iconHelp_dashed": "Prerušovaná: zatiaľ bez polohy z GPS",
   "iconHelp_red": "Červená: bez polohy a niekto ju vidí",
-  "locationNote_title": "Jedno tlačidlo polohy",
-  "locationNote_body": "GPS a „Kto vidí moju polohu“ sú teraz jedno tlačidlo. Jeho tvar ukazuje, kto vidí vašu polohu. Vyplnené znamená, že GPS je zapnuté.",
   "traxGuide_title": "Ako funguje TRAX",
   "traxGuide_lead": "TRAX zdieľa, kde kto je, len cez vaše rádiá: bez mobilného signálu, bez opakovačov. Povedzme, že idete vpredu, priatelia sú za vami a zajtra sa pridajú ďalší.",
   "traxGuide_beforeTitle": "Pred odchodom",

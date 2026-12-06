@@ -320,17 +320,8 @@ class _ChatsScreenState extends State<ChatsScreen>
         }
       };
       _connector.addListener(_connectorListener);
-      if (mounted) unawaited(_showStartupPrompts());
+      if (mounted) unawaited(showBatterySleepWarningIfNeeded(context));
     });
-  }
-
-  Future<void> _showStartupPrompts() async {
-    await showBatterySleepWarningIfNeeded(context);
-    if (mounted &&
-        (ModalRoute.of(context)?.isCurrent ?? false) &&
-        _connector.isConnected) {
-      await LocationButtonNote.showOnce(context);
-    }
   }
 
   @override

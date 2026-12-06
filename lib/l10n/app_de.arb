@@ -3401,8 +3401,6 @@
   "iconHelp_outline": "Umriss: GPS aus",
   "iconHelp_dashed": "Gestrichelt: noch kein GPS-Fix",
   "iconHelp_red": "Rot: kein Fix, und jemand kann ihn sehen",
-  "locationNote_title": "Eine Standort-Schaltfläche",
-  "locationNote_body": "GPS und „Wer meinen Standort sehen kann“ sind jetzt eine Schaltfläche. Die Form zeigt, wer Ihren Standort sehen kann. Gefüllt bedeutet: GPS ist an.",
   "traxGuide_title": "So funktioniert TRAX",
   "traxGuide_lead": "TRAX teilt allein über Ihre Funkgeräte, wo alle sind: ohne Mobilfunknetz, ohne Repeater. Angenommen, Sie gehen vorne, Freunde sind hinter Ihnen, und morgen kommen weitere dazu.",
   "traxGuide_beforeTitle": "Vor dem Aufbruch",

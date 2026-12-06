@@ -3373,8 +3373,6 @@
   "iconHelp_outline": "Contorno: GPS spento",
   "iconHelp_dashed": "Tratteggiato: ancora nessun fix GPS",
   "iconHelp_red": "Rosso: nessun fix, e qualcuno può vederla",
-  "locationNote_title": "Un solo pulsante per la posizione",
-  "locationNote_body": "GPS e «Chi può vedere la mia posizione» ora sono un unico pulsante. La sua forma indica chi può vedere la tua posizione. Pieno significa che il GPS è attivo.",
   "traxGuide_title": "Come funziona TRAX",
   "traxGuide_lead": "TRAX condivide dove si trova ognuno solo via radio: niente rete cellulare, niente ripetitori. Mettiamo che tu sia davanti, che degli amici siano dietro di te e che altri si uniscano domani.",
   "traxGuide_beforeTitle": "Prima di partire",

@@ -3378,8 +3378,6 @@
   "iconHelp_outline": "空心：GPS 已关闭",
   "iconHelp_dashed": "虚线：尚未 GPS 定位",
   "iconHelp_red": "红色：未定位，且有人能看到",
-  "locationNote_title": "位置按钮合而为一",
-  "locationNote_body": "“GPS”和“谁能看到我的位置”现在合并为一个按钮。它的形状表示谁能看到您的位置。实心表示 GPS 已开启。",
   "traxGuide_title": "TRAX 如何运作",
   "traxGuide_lead": "TRAX 仅通过各自的电台共享每个人的位置：不需要手机信号，也不需要转发节点。假设您走在最前面，朋友们在您后面，明天还有更多人加入。",
   "traxGuide_beforeTitle": "出发前",

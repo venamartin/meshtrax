@@ -9726,13 +9726,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get iconHelp_red => 'Rosso: nessun fix, e qualcuno può vederla';
 
   @override
-  String get locationNote_title => 'Un solo pulsante per la posizione';
-
-  @override
-  String get locationNote_body =>
-      'GPS e «Chi può vedere la mia posizione» ora sono un unico pulsante. La sua forma indica chi può vedere la tua posizione. Pieno significa che il GPS è attivo.';
-
-  @override
   String get traxGuide_title => 'Come funziona TRAX';
 
   @override
