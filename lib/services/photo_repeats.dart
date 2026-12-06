@@ -26,6 +26,9 @@ class PhotoRepeats {
 
   final Set<int> _passedOn = {};
 
+  /// Copies heard of each packet, by index.
+  final Map<int, int> _copiesOf = {};
+
   /// The paths the copies came through, each once, first heard first.
   final List<Uint8List> paths = [];
 
@@ -56,6 +59,7 @@ class PhotoRepeats {
     Set<String> repeaters = const {},
   }) {
     copies++;
+    _copiesOf[index] = copiesOf(index) + 1;
     pathHashSize = width;
     if (!paths.any((p) => _same(p, path))) paths.add(Uint8List.fromList(path));
     if (repeaters.isNotEmpty) _passedOn.add(index);
@@ -69,6 +73,9 @@ class PhotoRepeats {
       _firstHops.add(PathHelper.hopHex(path.sublist(0, width)));
 
   bool passedOn(int index) => _passedOn.contains(index);
+
+  /// Copies heard of packet [index], every one, car repeaters' too.
+  int copiesOf(int index) => _copiesOf[index] ?? 0;
 
   /// How many of the [packets] a repeater was heard passing on.
   int get passedOnCount => _passedOn.length;

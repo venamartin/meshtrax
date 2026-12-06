@@ -253,6 +253,14 @@ class _MapScreenState extends State<MapScreen> {
     (null, null) => null,
   };
 
+  /// The node Show on map went to, by its whole key: drawn whatever the
+  /// layers and filters say, until the map is asked to show something else
+  /// (owner, 2026-12-04: the repeater wasn't there with Repeaters off).
+  late String? _foundKey = switch (widget.focus) {
+    MapFocusNode(:final key) => key,
+    _ => null,
+  };
+
   /// This map's route, in [UiViewStateService.openMaps] while it is open.
   ModalRoute<Object?>? _pageRoute;
 
@@ -534,6 +542,7 @@ class _MapScreenState extends State<MapScreen> {
     }
     setState(() {
       _pin = _pinOf(focus);
+      _foundKey = focus is MapFocusNode ? focus.key : null;
       _followMe = false;
       _followOf = null;
     });
@@ -584,11 +593,13 @@ class _MapScreenState extends State<MapScreen> {
         });
         unawaited(_moveTo(place, _focusZoom));
       case MapFocusNode(:final key, :final place):
-        _mapController.move(place.toOvm(), zoom: _focusZoom);
+        final moved = _moveTo(place, _focusZoom);
         final node = _connector.allContacts
             .where((c) => c.publicKeyHex == key)
             .firstOrNull;
-        if (node != null) _showNodeInfo(context, node);
+        // In the middle of the map left above its sheet, not where the sheet
+        // comes up (owner, 2026-12-04).
+        if (node != null) _showNodeInfo(context, node, centerAfter: moved);
       case MapFocusTrex(:final id, :final waypoint):
         if (_trexStore?.byId(id) case final t?) {
           _openTrex(
@@ -974,6 +985,11 @@ class _MapScreenState extends State<MapScreen> {
           for (final c in contactsWithLocation)
             if (!memberKeys.contains(c.publicKeyHex)) c,
         ];
+        final found = _foundKey == null || memberKeys.contains(_foundKey)
+            ? null
+            : allContactsWithLocation
+                  .where((c) => c.publicKeyHex == _foundKey)
+                  .firstOrNull;
         // Shown one size up: who was messaged lately and the repeaters
         // heard directly.
         final known = {
@@ -1561,6 +1577,7 @@ class _MapScreenState extends State<MapScreen> {
                               settings,
                               connector.pathHashByteWidth,
                               known,
+                              found: found,
                             ),
                             // The group's people above the mesh's nodes.
                             ..._tripNodes(members),
@@ -2009,19 +2026,24 @@ class _MapScreenState extends State<MapScreen> {
     ];
   }
 
+  /// The nodes the layers and filters show, and the one Show on map went to,
+  /// [found], whatever they say. In the overlaps view the overlaps are
+  /// [_overlapMarkers], so here only [found] if it isn't one.
   List<_Node> _contactNodes(
     List<Contact> contacts,
     AppSettings settings,
     int stride,
-    Set<String> known,
-  ) {
-    if (settings.mapShowOverlaps && !_isBuildingPathTrace) return const [];
+    Set<String> known, {
+    Contact? found,
+  }) {
+    final shown = _filterContactsBySettings(contacts, settings, stride);
     return [
-      for (final contact in _filterContactsBySettings(
-        contacts,
-        settings,
-        stride,
-      ))
+      for (final contact in [
+        if (!settings.mapShowOverlaps || _isBuildingPathTrace) ...shown,
+        if (found != null &&
+            !shown.any((c) => c.publicKeyHex == found.publicKeyHex))
+          found,
+      ])
         (
           id: 'node:${contact.publicKeyHex}',
           at: LatLng(contact.latitude!, contact.longitude!),
@@ -2678,11 +2700,13 @@ class _MapScreenState extends State<MapScreen> {
 
   /// A tapped node's sheet over the map, the node clear of it: a person's
   /// as on their member card, then Chat; a repeater's with Line of sight
-  /// first.
+  /// first. With [centerAfter] (a move to the node from elsewhere), the node
+  /// goes in the middle of the map left above the sheet once it is done.
   void _showNodeInfo(
     BuildContext context,
     Contact contact, {
     LatLng? guessedPosition,
+    Future<void>? centerAfter,
   }) {
     final place = contact.type == advTypeChat
         ? _person(
@@ -2697,6 +2721,7 @@ class _MapScreenState extends State<MapScreen> {
       _showPointSheet(
         place ?? guessedPosition,
         pin: false,
+        centerAfter: centerAfter,
         builder: (sheetContext) => _Ticking(
           builder: (context) =>
               _nodeSheet(context, sheetContext, contact, guessedPosition),

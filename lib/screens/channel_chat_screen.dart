@@ -2001,22 +2001,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                   color: Colors.grey[600],
                                 ),
                               ),
-                              if (message.repeatCount > 0) ...[
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.repeat,
-                                  size: 12,
-                                  color: Colors.grey[600],
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${message.repeatCount}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                              ],
+                              _followPacket(
+                                message,
+                                whole: _repeatCount(message.repeatCount),
+                                packet: (going) => _repeatCount(going.copies),
+                              ),
                               if (isOutgoing) ...[
                                 const SizedBox(width: 4),
                                 if (_isRetrying(context, message)) ...[
@@ -2130,17 +2119,25 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
 
   Widget _statusIcon(BuildContext context, ChannelMessage message) {
     final unheard = _isUnheard(context, message);
-    return _withHeardEar(
+    return _followPacket(
       message,
-      ListenableBuilder(
-        listenable: HeardService.instance,
-        builder: (context, _) => MessageStatusIcon(
-          isAcked: message.status == ChannelMessageStatus.sent ||
-              message.status == ChannelMessageStatus.delivered,
-          isDelivered: message.status == ChannelMessageStatus.delivered,
-          isFailed: message.status == ChannelMessageStatus.failed,
-          isUnheard: unheard && !_observerHeard(message),
-          unheardHint: _unheardHint(context, message),
+      packet: (going) => _packetStatus(
+        message,
+        going,
+        MessageStatusIcon(isAcked: true, isDelivered: going.passedOn),
+      ),
+      whole: _withHeardEar(
+        message,
+        ListenableBuilder(
+          listenable: HeardService.instance,
+          builder: (context, _) => MessageStatusIcon(
+            isAcked: message.status == ChannelMessageStatus.sent ||
+                message.status == ChannelMessageStatus.delivered,
+            isDelivered: message.status == ChannelMessageStatus.delivered,
+            isFailed: message.status == ChannelMessageStatus.failed,
+            isUnheard: unheard && !_observerHeard(message),
+            unheardHint: _unheardHint(context, message),
+          ),
         ),
       ),
     );
@@ -2148,31 +2145,93 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
 
   Widget _tracingStatusIcon(BuildContext context, ChannelMessage message) {
     final unheard = _isUnheard(context, message);
-    return _withHeardEar(
+    return _followPacket(
       message,
-      ListenableBuilder(
-        listenable: HeardService.instance,
-        builder: (context, _) {
-          final failed = message.status == ChannelMessageStatus.failed;
-          if (failed || (unheard && !_observerHeard(message))) {
-            return MessageStatusIcon(
-              isAcked: true,
-              isFailed: failed,
-              isUnheard: true,
-              unheardHint: _unheardHint(context, message),
-            );
-          }
-          return Icon(
-            switch (message.status) {
-              ChannelMessageStatus.delivered => Icons.done_all,
-              ChannelMessageStatus.sent => Icons.check,
-              _ => Icons.schedule,
-            },
-            size: 14,
-            color: Colors.grey[600],
-          );
-        },
+      packet: (going) => _packetStatus(
+        message,
+        going,
+        Icon(
+          going.passedOn ? Icons.done_all : Icons.check,
+          size: 14,
+          color: Colors.grey[600],
+        ),
       ),
+      whole: _withHeardEar(
+        message,
+        ListenableBuilder(
+          listenable: HeardService.instance,
+          builder: (context, _) {
+            final failed = message.status == ChannelMessageStatus.failed;
+            if (failed || (unheard && !_observerHeard(message))) {
+              return MessageStatusIcon(
+                isAcked: true,
+                isFailed: failed,
+                isUnheard: true,
+                unheardHint: _unheardHint(context, message),
+              );
+            }
+            return Icon(
+              switch (message.status) {
+                ChannelMessageStatus.delivered => Icons.done_all,
+                ChannelMessageStatus.sent => Icons.check,
+                _ => Icons.schedule,
+              },
+              size: 14,
+              color: Colors.grey[600],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// A photo of mine while its packets go shows the packet going: its
+  /// copies, its check and its ear, from each packet afresh; the photo's
+  /// once the last is done (Martin, 2026-12-03: the row mixed the packets
+  /// before with the one going). [whole] otherwise.
+  Widget _followPacket(
+    ChannelMessage message, {
+    required Widget whole,
+    required Widget Function(PhotoSendState going) packet,
+  }) {
+    if (!message.isOutgoing || !PhotoMesh.isPhotoMessage(message)) {
+      return whole;
+    }
+    return ValueListenableBuilder(
+      valueListenable: PhotoMesh.sending,
+      builder: (context, sending, _) {
+        final going = sending[message.messageId];
+        return going == null ||
+                going.packet == 0 ||
+                !PhotoMesh.isSending(message.messageId)
+            ? whole
+            : packet(going);
+      },
+    );
+  }
+
+  /// The packet going's [check], then the grey ear when observers heard it.
+  static Widget _packetStatus(
+    ChannelMessage message,
+    PhotoSendState going,
+    Widget check,
+  ) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [check, HeardEar(message.messageId, packet: going.packet - 1)],
+  );
+
+  /// The repeat mark and the [copies] heard; nothing for none.
+  static Widget _repeatCount(int copies) {
+    if (copies == 0) return const SizedBox.shrink();
+    final grey = Colors.grey[600];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: 6),
+        Icon(Icons.repeat, size: 12, color: grey),
+        const SizedBox(width: 2),
+        Text('$copies', style: TextStyle(fontSize: 11, color: grey)),
+      ],
     );
   }
 

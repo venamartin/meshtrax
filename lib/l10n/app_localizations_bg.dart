@@ -204,7 +204,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String photo_waitingForHearer(int sent, int total) {
-    return 'Packet $sent of $total: waiting for a repeater that hears this radio';
+    return 'Пакет $sent от $total: чакаме повторител, който чува това радио';
   }
 
   @override
@@ -245,12 +245,12 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String photo_receivingFacts(String id, int got, int total) {
-    return '$id · $got of $total packets';
+    return '$id · $got от $total пакета';
   }
 
   @override
   String photo_receivingLost(int lost) {
-    return '$lost lost';
+    return 'загубени: $lost';
   }
 
   @override
@@ -285,10 +285,10 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
-  String get photo_stopSending => 'Stop sending';
+  String get photo_stopSending => 'Спри изпращането';
 
   @override
-  String get photo_sendStopped => 'Stopped';
+  String get photo_sendStopped => 'Спряно';
 
   @override
   String photo_notSent(String error) {
@@ -302,7 +302,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get photo_errorNoAnswer => 'радиото не отговори';
 
   @override
-  String get photo_errorUnheard => 'no repeater heard this radio';
+  String get photo_errorUnheard => 'никой повторител не чу това радио';
 
   @override
   String photo_errorRefused(int code) {
@@ -426,26 +426,27 @@ class AppLocalizationsBg extends AppLocalizations {
       'Изключено: докоснете снимка на цял екран, за да я увеличите 4×. Включено: увеличава се при отваряне.';
 
   @override
-  String get photo_liftWaits => 'Emergency: no wait between photos';
+  String get photo_liftWaits => 'Спешно: без чакане между снимките';
 
   @override
   String get photo_liftWaitsHint =>
-      'For one hour, your photos go through repeaters without the wait after your last one. Then the wait is back.';
+      'В продължение на един час снимките ви минават през повторители без чакане след последната. След това чакането се връща.';
 
   @override
   String photo_liftWaitsLeft(int minutes) {
-    return 'On: $minutes more min, then the wait is back';
+    return 'Включено: още $minutes мин, после чакането се връща';
   }
 
   @override
-  String get photo_liftWaitsTitle => 'Lift the photo waits?';
+  String get photo_liftWaitsTitle =>
+      'Да се премахне ли чакането между снимките?';
 
   @override
   String get photo_liftWaitsBody =>
-      'On MeshCore frequencies, photos share the air with everyone, and the wait between them keeps it clear for messages. Lift it only in an emergency: for the next hour, your photos go through repeaters without waiting. Then the wait is back.';
+      'На честотите на MeshCore снимките делят ефира с всички, а чакането между тях го оставя свободен за съобщения. Премахвайте го само при спешен случай: през следващия час снимките ви минават през повторители без чакане. След това чакането се връща.';
 
   @override
-  String get photo_liftWaitsOn => 'Turn on';
+  String get photo_liftWaitsOn => 'Включи';
 
   @override
   String get photo_rebuilding => 'Реконструиране… около 20 с';
@@ -1523,32 +1524,33 @@ class AppLocalizationsBg extends AppLocalizations {
   String get settings_nodeNameUpdated => 'Името е актуализирано';
 
   @override
-  String get blePin_title => 'Bluetooth PIN';
+  String get blePin_title => 'PIN за Bluetooth';
 
   @override
-  String get blePin_default => 'Radio\'s default';
+  String get blePin_default => 'По подразбиране';
 
   @override
   String get blePin_defaultSubtitle =>
-      'Random on its screen, or 123456 if it has none';
+      'Случаен на екрана на радиото или 123456, ако няма екран';
 
   @override
-  String get blePin_fixed => 'Fixed PIN';
+  String get blePin_fixed => 'Фиксиран PIN';
 
   @override
-  String get blePin_hint => '6 digits';
+  String get blePin_hint => '6 цифри';
 
   @override
-  String get blePin_noLeadingZero => 'Can\'t start with 0';
+  String get blePin_noLeadingZero => 'Не може да започва с 0';
 
   @override
-  String get blePin_rebootNote => 'The radio uses it after a reboot.';
+  String get blePin_rebootNote => 'Радиото ще го използва след рестарт.';
 
   @override
-  String get blePin_saved => 'PIN saved. The radio uses it after a reboot.';
+  String get blePin_saved =>
+      'PIN кодът е запазен. Радиото ще го използва след рестарт.';
 
   @override
-  String get blePin_failed => 'Couldn\'t save the PIN';
+  String get blePin_failed => 'PIN кодът не можа да се запази';
 
   @override
   String get settings_radioSettings => 'Настройки на радиопредавателя';
@@ -1909,40 +1911,40 @@ class AppLocalizationsBg extends AppLocalizations {
       'Всеки подател в канал получава свой цвят на името. Когато е изключено, всички са в цвета на темата.';
 
   @override
-  String get appSettings_mutedCount => 'Unread count on muted chats';
+  String get appSettings_mutedCount => 'Брой непрочетени в заглушените чатове';
 
   @override
-  String get colorName_red => 'Red';
+  String get colorName_red => 'Червен';
 
   @override
-  String get colorName_grey => 'Grey';
+  String get colorName_grey => 'Сив';
 
   @override
-  String get colorName_blue => 'Blue';
+  String get colorName_blue => 'Син';
 
   @override
-  String get colorName_teal => 'Teal';
+  String get colorName_teal => 'Тюркоазен';
 
   @override
-  String get colorName_green => 'Green';
+  String get colorName_green => 'Зелен';
 
   @override
-  String get colorName_amber => 'Amber';
+  String get colorName_amber => 'Кехлибарен';
 
   @override
-  String get colorName_orange => 'Orange';
+  String get colorName_orange => 'Оранжев';
 
   @override
-  String get colorName_pink => 'Pink';
+  String get colorName_pink => 'Розов';
 
   @override
-  String get colorName_purple => 'Purple';
+  String get colorName_purple => 'Лилав';
 
   @override
-  String get colorName_indigo => 'Indigo';
+  String get colorName_indigo => 'Индиго';
 
   @override
-  String get colorName_brown => 'Brown';
+  String get colorName_brown => 'Кафяв';
 
   @override
   String get appSettings_showTextFormatting =>
@@ -7751,34 +7753,34 @@ class AppLocalizationsBg extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Mark the $count chats shown as read?',
-      one: 'Mark the 1 chat shown as read?',
+      other: 'Да се маркират ли $count показани чата като прочетени?',
+      one: 'Да се маркира ли 1 показан чат като прочетен?',
     );
     return '$_temp0';
   }
 
   @override
-  String get chats_filterAll => 'All';
+  String get chats_filterAll => 'Всички';
 
   @override
-  String get chats_filterUnread => 'Unread';
+  String get chats_filterUnread => 'Непрочетени';
 
   @override
-  String get chats_filterChannels => 'Channels';
+  String get chats_filterChannels => 'Канали';
 
   @override
-  String get chats_filterPeople => 'People';
+  String get chats_filterPeople => 'Хора';
 
   @override
-  String get chats_filterRooms => 'Rooms';
+  String get chats_filterRooms => 'Стаи';
 
   @override
   String chats_filterEmpty(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No channels',
-      'people': 'No chats with people',
-      'rooms': 'No rooms',
-      'other': 'No chats',
+      'channels': 'Няма канали',
+      'people': 'Няма чатове с хора',
+      'rooms': 'Няма стаи',
+      'other': 'Няма чатове',
     });
     return '$_temp0';
   }
@@ -7786,16 +7788,16 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String chats_filterEmptyUnread(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'channels': 'No unread channels',
-      'people': 'No unread chats with people',
-      'rooms': 'No unread rooms',
-      'other': 'No unread chats',
+      'channels': 'Няма непрочетени канали',
+      'people': 'Няма непрочетени чатове с хора',
+      'rooms': 'Няма непрочетени стаи',
+      'other': 'Няма непрочетени чатове',
     });
     return '$_temp0';
   }
 
   @override
-  String get chats_filterShowAll => 'Show all';
+  String get chats_filterShowAll => 'Покажи всички';
 
   @override
   String get chats_draft => 'Чернова';
@@ -7807,186 +7809,186 @@ class AppLocalizationsBg extends AppLocalizations {
   String get chats_muted => 'Заглушен';
 
   @override
-  String get chats_pin => 'Pin';
+  String get chats_pin => 'Закачи';
 
   @override
-  String get chats_unpin => 'Unpin';
+  String get chats_unpin => 'Откачи';
 
   @override
-  String get chats_pinned => 'Pinned';
+  String get chats_pinned => 'Закачен';
 
   @override
   String chats_pinLimit(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'You can pin up to $count chats',
-      one: 'You can pin 1 chat',
+      other: 'Можете да закачите до $count чата',
+      one: 'Можете да закачите само 1 чат',
     );
     return '$_temp0';
   }
 
   @override
-  String get chatIcon_change => 'Change icon';
+  String get chatIcon_change => 'Промени иконата';
 
   @override
-  String get chatIcon_onlyHere => 'Only on this phone';
+  String get chatIcon_onlyHere => 'Само на този телефон';
 
   @override
-  String get chatIcon_emoji => 'Emoji';
+  String get chatIcon_emoji => 'Емоджи';
 
   @override
-  String get chatIcon_icons => 'Icons';
+  String get chatIcon_icons => 'Икони';
 
   @override
-  String get chatIcon_photo => 'Photo';
+  String get chatIcon_photo => 'Снимка';
 
   @override
-  String get chatIcon_moreEmoji => 'More emoji';
+  String get chatIcon_moreEmoji => 'Още емоджи';
 
   @override
-  String get chatIcon_pickEmoji => 'Pick an emoji';
+  String get chatIcon_pickEmoji => 'Изберете емоджи';
 
   @override
-  String get chatIcon_choosePhoto => 'Choose photo';
+  String get chatIcon_choosePhoto => 'Избери снимка';
 
   @override
-  String get chatIcon_takePhoto => 'Take photo';
+  String get chatIcon_takePhoto => 'Направи снимка';
 
   @override
-  String get chatIcon_remove => 'Remove icon';
+  String get chatIcon_remove => 'Премахни иконата';
 
   @override
-  String get chatIcon_cropTitle => 'Move and scale';
+  String get chatIcon_cropTitle => 'Местене и мащабиране';
 
   @override
-  String get chatIcon_usePhoto => 'Use photo';
+  String get chatIcon_usePhoto => 'Използвай снимката';
 
   @override
   String get chatIconName_trax => 'MeshTrax';
 
   @override
-  String get chatIconName_tower => 'Tower';
+  String get chatIconName_tower => 'Кула';
 
   @override
-  String get chatIconName_radio => 'Radio';
+  String get chatIconName_radio => 'Радио';
 
   @override
-  String get chatIconName_test => 'Test';
+  String get chatIconName_test => 'Тест';
 
   @override
-  String get chatIconName_signal => 'Signal';
+  String get chatIconName_signal => 'Сигнал';
 
   @override
-  String get chatIconName_bot => 'Bot';
+  String get chatIconName_bot => 'Бот';
 
   @override
   String get chatIconName_sos => 'SOS';
 
   @override
-  String get chatIconName_alert => 'Alert';
+  String get chatIconName_alert => 'Предупреждение';
 
   @override
-  String get chatIconName_medical => 'Medical';
+  String get chatIconName_medical => 'Медицина';
 
   @override
-  String get chatIconName_fire => 'Fire';
+  String get chatIconName_fire => 'Пожар';
 
   @override
-  String get chatIconName_quake => 'Earthquake';
+  String get chatIconName_quake => 'Земетресение';
 
   @override
-  String get chatIconName_power => 'Power';
+  String get chatIconName_power => 'Електричество';
 
   @override
-  String get chatIconName_weather => 'Weather';
+  String get chatIconName_weather => 'Времето';
 
   @override
-  String get chatIconName_sun => 'Sun';
+  String get chatIconName_sun => 'Слънце';
 
   @override
-  String get chatIconName_snow => 'Snow';
+  String get chatIconName_snow => 'Сняг';
 
   @override
-  String get chatIconName_mountain => 'Mountain';
+  String get chatIconName_mountain => 'Планина';
 
   @override
-  String get chatIconName_forest => 'Forest';
+  String get chatIconName_forest => 'Гора';
 
   @override
-  String get chatIconName_water => 'Water';
+  String get chatIconName_water => 'Вода';
 
   @override
-  String get chatIconName_map => 'Map';
+  String get chatIconName_map => 'Карта';
 
   @override
-  String get chatIconName_flag => 'Flag';
+  String get chatIconName_flag => 'Знаме';
 
   @override
-  String get chatIconName_camp => 'Camp';
+  String get chatIconName_camp => 'Лагер';
 
   @override
-  String get chatIconName_waves => 'Waves';
+  String get chatIconName_waves => 'Вълни';
 
   @override
-  String get chatIconName_sailing => 'Sailing';
+  String get chatIconName_sailing => 'Ветроходство';
 
   @override
-  String get chatIconName_anchor => 'Anchor';
+  String get chatIconName_anchor => 'Котва';
 
   @override
-  String get chatIconName_hike => 'Hiking';
+  String get chatIconName_hike => 'Туризъм';
 
   @override
-  String get chatIconName_vehicle => 'Vehicle';
+  String get chatIconName_vehicle => 'Автомобил';
 
   @override
-  String get chatIconName_motorcycle => 'Motorcycle';
+  String get chatIconName_motorcycle => 'Мотоциклет';
 
   @override
-  String get chatIconName_bicycle => 'Bicycle';
+  String get chatIconName_bicycle => 'Велосипед';
 
   @override
-  String get chatIconName_boat => 'Boat';
+  String get chatIconName_boat => 'Лодка';
 
   @override
-  String get chatIconName_aircraft => 'Aircraft';
+  String get chatIconName_aircraft => 'Самолет';
 
   @override
-  String get chatIconName_city => 'City';
+  String get chatIconName_city => 'Град';
 
   @override
-  String get chatIconName_home => 'Home';
+  String get chatIconName_home => 'Дом';
 
   @override
-  String get chatIconName_group => 'Group';
+  String get chatIconName_group => 'Група';
 
   @override
-  String get chatIconName_family => 'Family';
+  String get chatIconName_family => 'Семейство';
 
   @override
-  String get chatIconName_heart => 'Heart';
+  String get chatIconName_heart => 'Сърце';
 
   @override
-  String get chatIconName_star => 'Star';
+  String get chatIconName_star => 'Звезда';
 
   @override
-  String get chatIconName_chat => 'Chat';
+  String get chatIconName_chat => 'Чат';
 
   @override
-  String get chatIconName_news => 'News';
+  String get chatIconName_news => 'Новини';
 
   @override
-  String get chatIconName_event => 'Event';
+  String get chatIconName_event => 'Събитие';
 
   @override
-  String get chatIconName_fun => 'Fun';
+  String get chatIconName_fun => 'Забавление';
 
   @override
-  String get chatIconName_book => 'Book';
+  String get chatIconName_book => 'Книга';
 
   @override
-  String get chatIconName_code => 'Code';
+  String get chatIconName_code => 'Код';
 
   @override
   String get contact_teleBlockedTitle => 'Блокирано от радиото ви';
@@ -9703,13 +9705,6 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get iconHelp_red => 'Червена: няма позиция, а някой може да го вижда';
-
-  @override
-  String get locationNote_title => 'Един бутон за местоположение';
-
-  @override
-  String get locationNote_body =>
-      '„GPS“ и „Кой вижда местоположението ми“ вече са един бутон. Формата му показва кой вижда местоположението ви. Запълнен означава, че GPS е включен.';
 
   @override
   String get traxGuide_title => 'Как работи TRAX';

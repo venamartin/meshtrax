@@ -27,7 +27,6 @@ import 'package:meshtrax/services/trax_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/my_location_button.dart';
 import 'package:meshtrax/widgets/trax_button.dart';
 
@@ -95,7 +94,6 @@ class _Radio extends MeshCoreConnector {
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
-      LocationButtonNote.prefKey: true,
     });
     PrefsManager.reset();
     await PrefsManager.initialize();

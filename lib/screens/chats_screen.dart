@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -154,8 +155,8 @@ double get _markReadPull =>
     defaultTargetPlatform == TargetPlatform.iOS ? 1 / 6 : 1 / 4;
 
 /// A pull down past the top of the list moves the list this much of the
-/// finger's way, so marking read takes a quarter more pull and comes well
-/// after the filters (Martin, 2026-12-03).
+/// finger's way, so marking read takes a quarter more pull (Martin,
+/// 2026-12-03).
 const _topPullWeight = 0.8;
 
 class _HeavyTopPull extends ScrollPhysics {
@@ -194,9 +195,9 @@ class _ChatsScreenState extends State<ChatsScreen>
   late UiViewStateService _viewState;
   ModalRoute<Object?>? _tabRoute;
 
-  // The filters (Martin, 2026-12-03): on a phone a pull down brings them in
-  // on the way to marking read; they stay while one is chosen, and on All
-  // slide away after 30 s or a clear all. A desktop shows them.
+  // The filters (Martin, 2026-12-03): on a phone a pull down brings them in;
+  // they stay while one is chosen, and on All slide away after 30 s or a
+  // clear all. A desktop shows them.
   bool _unreadOnly = false;
   _ChatKind? _kind;
   // Under Unread, a chat read since stays until the filter changes or Chats
@@ -214,6 +215,10 @@ class _ChatsScreenState extends State<ChatsScreen>
   Timer? _hideFilters;
   // How far the pull down from the top of the list has come.
   double? _pull;
+  // A pull that starts with the filters hidden only brings them in, however
+  // far it goes; the next pull marks read (Martin, 2026-12-03: one pull did
+  // both, and a pull for the filters went on to mark read).
+  bool _pullMarksRead = true;
 
   bool get _filtering => _unreadOnly || _kind != null;
 
@@ -238,9 +243,13 @@ class _ChatsScreenState extends State<ChatsScreen>
 
   /// Follows a pull down the way the pull to mark read does, and brings the
   /// filters in after a finger's travel of 80% of Flutter's own mark-read
-  /// pull, as it will be with them in. The heavier pull asks at 125%.
+  /// pull, as it will be with them in.
   bool _onListScroll(ScrollNotification n) {
-    if (n.depth != 0 || _filtering || _desktop) return false;
+    if (n.depth != 0) return false;
+    if (n case ScrollStartNotification(dragDetails: _?)) {
+      _pullMarksRead = _filtersShown.isForwardOrCompleted;
+    }
+    if (_filtering || _desktop) return false;
     final pull = _pull;
     switch (n) {
       case ScrollStartNotification(:final dragDetails, :final metrics):
@@ -263,6 +272,7 @@ class _ChatsScreenState extends State<ChatsScreen>
         (n.metrics.viewportDimension - _filtersHeight);
     if (_pull case final p? when p >= revealAt) {
       _pull = null;
+      if (!_pullMarksRead) HapticFeedback.lightImpact();
       _showFilters();
     }
     return false;
@@ -312,17 +322,8 @@ class _ChatsScreenState extends State<ChatsScreen>
         }
       };
       _connector.addListener(_connectorListener);
-      if (mounted) unawaited(_showStartupPrompts());
+      if (mounted) unawaited(showBatterySleepWarningIfNeeded(context));
     });
-  }
-
-  Future<void> _showStartupPrompts() async {
-    await showBatterySleepWarningIfNeeded(context);
-    if (mounted &&
-        (ModalRoute.of(context)?.isCurrent ?? false) &&
-        _connector.isConnected) {
-      await LocationButtonNote.showOnce(context);
-    }
   }
 
   @override
@@ -1509,9 +1510,11 @@ class _ChatsScreenState extends State<ChatsScreen>
                             ],
                           ),
                         )
-                      // A pull down shows the filters on the way to marking
-                      // the chats shown read.
+                      // With the filters in, a pull down marks the chats
+                      // shown read.
                       : RefreshIndicator(
+                          notificationPredicate: (n) =>
+                              n.depth == 0 && _pullMarksRead,
                           onRefresh: () =>
                               _confirmMarkAllRead(connector, markShown),
                           child: _ChatList(

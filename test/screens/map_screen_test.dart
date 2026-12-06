@@ -342,6 +342,7 @@ void main() {
     Size view = const Size(800, 900),
     UiViewStateService? viewState,
     PathGraphService? pathGraph,
+    bool repeaters = true,
   }) async {
     tester.view.physicalSize = view;
     tester.view.devicePixelRatio = 1;
@@ -353,7 +354,7 @@ void main() {
           ChangeNotifierProvider(
             create: (_) =>
                 AppSettingsService()
-                  ..setMapShowRepeaters(true)
+                  ..setMapShowRepeaters(repeaters)
                   ..setMapShowOtherNodes(true)
                   ..setMapShowMarkers(true)
                   ..setMapShowGuessedLocations(guessedLocationsOn)
@@ -841,6 +842,36 @@ void main() {
       expect(find.text('41.85, -71.35'), findsOneWidget);
       expect(overlay<MapMarker>(tester, 'sheet-pin').position, point);
       final (at, middle) = whereAndMiddle(tester, point);
+      expect(at, closeTo(middle, 1));
+    });
+
+    // Owner, 2026-12-04: Show on map from Manage Repeater, with the
+    // Repeaters layer off, showed no repeater, and the sheet came up over it.
+    testWidgets('Show on map from a repeater: the repeater with its layer '
+        'off, in the middle of the map above its sheet', (tester) async {
+      final hill = _node('Hill', advTypeRepeater, 4, 41.82, -71.41);
+      final ridge = _node('Ridge', advTypeRepeater, 5, 41.83, -71.40);
+      await pumpMap(
+        tester,
+        _FakeConnector(nodes: [hill, ridge]),
+        screen: MapScreen(
+          focus: MapFocusNode(hill.publicKeyHex, const ll.LatLng(41.82, -71.41)),
+        ),
+        repeaters: false,
+      );
+      await settle(tester, 40);
+
+      final ids = [for (final o in overlays(tester)) o.id];
+      expect(ids, contains('node:${hill.publicKeyHex}'));
+      expect(ids, isNot(contains('node:${ridge.publicKeyHex}')));
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Hill'),
+        ),
+        findsOneWidget,
+      );
+      final (at, middle) = whereAndMiddle(tester, const LatLng(41.82, -71.41));
       expect(at, closeTo(middle, 1));
     });
   });

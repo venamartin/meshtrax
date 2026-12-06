@@ -5065,6 +5065,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return message.messageId;
   }
 
+  /// Renames received photos filed under a stand-in name
+  /// ([ChannelMessageStore.renamePhotoSenders]).
+  Future<int> renamePhotoSenders(
+    String like,
+    String? Function(int prefix, String filedAs) rename,
+  ) => _channelMessageStore.renamePhotoSenders(like, rename);
+
   /// Whether the user blocked [senderName].
   bool isSenderBlocked(String senderName) =>
       _appSettingsService?.isSenderBlocked(senderName) ?? false;

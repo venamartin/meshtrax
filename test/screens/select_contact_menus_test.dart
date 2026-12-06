@@ -13,7 +13,6 @@ import 'package:meshtrax/screens/new_chat_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-02: the + menu's contact menus get the app's look too
 // (look only, no Pin there).
@@ -113,7 +112,7 @@ Future<void> _expectAboveNavBar(
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

@@ -9583,13 +9583,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iconHelp_red => 'Red: no fix, and someone can see it';
 
   @override
-  String get locationNote_title => 'One location button';
-
-  @override
-  String get locationNote_body =>
-      'GPS and Who can see my location are now one button. Its shape shows who can see your location. Filled means GPS is on.';
-
-  @override
   String get traxGuide_title => 'How TRAX works';
 
   @override
