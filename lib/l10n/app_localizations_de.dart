@@ -10004,9 +10004,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mapLayers_trex => 'TREX';
 
   @override
-  String get mapLayers_allTrex => 'All TREX';
-
-  @override
   String get trex_followReversed => 'Follow from the end';
 
   @override

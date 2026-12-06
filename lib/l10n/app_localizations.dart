@@ -16697,12 +16697,6 @@ abstract class AppLocalizations {
   /// **'TREX'**
   String get mapLayers_trex;
 
-  /// No description provided for @mapLayers_allTrex.
-  ///
-  /// In en, this message translates to:
-  /// **'All TREX'**
-  String get mapLayers_allTrex;
-
   /// No description provided for @trex_followReversed.
   ///
   /// In en, this message translates to:

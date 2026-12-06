@@ -4607,7 +4607,6 @@
   "@trex_deleteBodyPhotos": {"placeholders": {"count": {"type": "int"}}},
   "trex_exportFailed": "Not exported",
   "mapLayers_trex": "TREX",
-  "mapLayers_allTrex": "All TREX",
   "trex_followReversed": "Follow from the end",
   "trex_turnAround": "Turn around",
   "trex_waitingForPosition": "Waiting for a position from your radio's GPS. It needs a clear view of the sky.",

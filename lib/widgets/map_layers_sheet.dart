@@ -4,7 +4,6 @@ import 'package:traxmap/traxmap.dart';
 
 import '../l10n/l10n.dart';
 import '../screens/offline_maps_screen.dart';
-import '../screens/trex_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/map_packs_service.dart';
 import '../services/poi_service.dart';
@@ -229,22 +228,8 @@ class MapLayersSheet extends StatelessWidget {
                   onTap: () =>
                       settingsService.setMapDownloadedAreas(!downloadedAreas),
                 ),
-              ],
-            ),
-            const Divider(height: 16),
-            MapLayerSection(
-              title: l10n.mapLayers_trex,
-              trailing: TextButton(
-                onPressed: () => Navigator.of(context)
-                  ..pop()
-                  ..push(
-                    MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
-                  ),
-                child: Text(l10n.mapLayers_allTrex),
-              ),
-              children: [
                 MapLayerTile(
-                  picture: const _TrexPicture(),
+                  picture: _picture('trex'),
                   label: l10n.mapLayers_trex,
                   selected: settings.mapTrex,
                   onTap: () => settingsService.setMapTrex(!settings.mapTrex),
@@ -263,48 +248,6 @@ class MapLayersSheet extends StatelessWidget {
 
   static Widget _picture(String name) =>
       Image.asset('assets/map_layers/$name.webp', fit: BoxFit.cover);
-}
-
-/// Two Trex lines, one followed (wider, with an edge) and one not.
-class _TrexPicture extends StatelessWidget {
-  const _TrexPicture();
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFF2EFE9),
-    child: CustomPaint(painter: _TrexPicturePainter()),
-  );
-}
-
-class _TrexPicturePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    Path wiggle(double y, double amp) {
-      final step = size.width / 8;
-      final path = Path()..moveTo(0, y);
-      for (var k = 1; k <= 8; k++) {
-        path.lineTo(k * step, y + (k.isEven ? amp : -amp));
-      }
-      return path;
-    }
-
-    Paint line(Color c, double w) => Paint()
-      ..color = c
-      ..strokeWidth = w
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(
-      wiggle(size.height * 0.3, size.height * 0.08),
-      line(const Color(0x9900897B), size.width * 0.04),
-    );
-    final followed = wiggle(size.height * 0.65, -size.height * 0.1);
-    canvas
-      ..drawPath(followed, line(Colors.white, size.width * 0.11))
-      ..drawPath(followed, line(const Color(0xFF8E24AA), size.width * 0.06));
-  }
-
-  @override
-  bool shouldRepaint(_TrexPicturePainter oldDelegate) => false;
 }
 
 /// A wide view of the standard map with a downloaded area outlined on it,
