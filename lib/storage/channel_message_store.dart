@@ -391,6 +391,45 @@ class ChannelMessageStore {
     });
   }
 
+  /// Renames received photos, every channel's: a photo carries only its
+  /// sender's key prefix, so one from a node not heard yet was filed under a
+  /// stand-in name. [rename] gets each photo row whose sender name is
+  /// [like] (an SQL LIKE pattern) with its sender's prefix, and returns the
+  /// new name, or null to leave it. Returns how many rows changed.
+  Future<int> renamePhotoSenders(
+    String like,
+    String? Function(int prefix, String filedAs) rename,
+  ) async {
+    if (publicKeyHex.isEmpty) return 0;
+    final rows =
+        await (_db.select(_db.channelMessageRows)..where(
+              (r) =>
+                  r.nodeScope.equals(publicKeyHex) &
+                  r.msgKind.equals(2) &
+                  r.senderName.like(like),
+            ))
+            .get();
+    var renamed = 0;
+    for (final row in rows) {
+      final prefix = int.tryParse(
+        row.photoKey?.split(':').first ?? '',
+        radix: 16,
+      );
+      final name = prefix == null || row.senderName == null
+          ? null
+          : rename(prefix, row.senderName!);
+      if (name == null) continue;
+      if (await updatePayload(
+        row.channelIdKey,
+        row.messageId,
+        (m) => m.copyWith(senderName: name),
+      )) {
+        renamed++;
+      }
+    }
+    return renamed;
+  }
+
   /// Fails own sends still `pending` from before [cutoff]: their attempt
   /// timers died with the process that started them, so nothing else will
   /// ever settle them. Returns how many rows changed.

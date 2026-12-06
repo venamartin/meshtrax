@@ -389,6 +389,7 @@ class PhotoMesh {
     _sweep = Timer.periodic(const Duration(seconds: 5), (_) {
       _reassembler?.evictExpired();
       _showReceiving();
+      unawaited(nameUnknownSenders());
       _sentPhotos.removeWhere(
         (_, p) => DateTime.now().difference(p.startedAt) >= photoReceiveWindow,
       );
@@ -811,6 +812,27 @@ class PhotoMesh {
       );
     }
     return _reassembler;
+  }
+
+  /// Contacts saved and heard at the last look for photos' senders
+  /// ([nameUnknownSenders]).
+  int _contactsSeen = -1;
+
+  /// Photos filed under "Node xxxx" take their sender's name once a node
+  /// with that key prefix is known, at launch and when one is added: the
+  /// sender's advert can come after their photo (field, 2026-12-04).
+  @visibleForTesting
+  Future<void> nameUnknownSenders() async {
+    final saved = connector.contacts;
+    final heard = connector.discoveredContacts;
+    if (saved.length + heard.length == _contactsSeen) return;
+    _contactsSeen = saved.length + heard.length;
+    await connector.renamePhotoSenders(
+      _l10n.photo_unknownSender('%'),
+      (prefix, filedAs) => filedAs == _l10n.photo_unknownSender(_hex4(prefix))
+          ? nodeNameFor(prefix, saved: saved, heard: heard)
+          : null,
+    );
   }
 
   /// The node whose public key starts with [prefix], else "Node xxxx".
