@@ -122,6 +122,8 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - left as it is (Martin, 2026-12-05): on Android a photo picked from the phone's photos comes without its place, as the system's photo picker takes it out, so "From the photo" is never offered there and the photo is placed on the map
 - **The test app (2026-12-05):** built with `trexTest` as an arm64 APK. Checked on the APK: package `com.vena.meshtrax.trex`, the name "MeshTrax TREX", the debug key, and every provider and permission under the new package, so nothing clashes with MeshTrax. On the emulator it installed beside MeshTrax and started empty. Inside the app the title still reads MeshTrax. On Martin's go it went on both of his Android phones over USB, beside MeshTrax 1.13.0, which stayed as it was on each.
 - **On screen the name is TREX** (Martin, 2026-12-05): in capitals, as TRAX is, in every text, the default name of an unnamed one and the file a whole export makes. Code, file names and this plan keep "Trex".
+- **The TREX icon** (Martin, 2026-12-05): as TRAX has its boot print, TREX has the circles and dashed lines from the app icon's background. The small icon is the figure's first four circles as a zigzag (`trexIcon`, `lib/helpers/trex_icon.dart`), since all seven blur at menu size, and it's everywhere TREX had the stock route icon: both menus, the sheets' headers, the chat card, the dialogs, the empty list. It's a one-glyph font, so it goes wherever an icon does. `tool/make_trex_icon.py` draws the font and the layers picture.
+- **TRAX's title is "TRAX"** (Martin, 2026-12-05), not "TRAX mode", so the two menu entries read TRAX and TREX. The title is one text (`trax_title`), so the TRAX sheet's heading while it's off, its start dialog, its chat card's top line, the icon help and Android's notification channel say TRAX too. Sentences keep "TRAX mode" ("TRAX mode is on"). English only until the translation pass.
 - **Trex's messages with a button** (Undo, Open) close by themselves after 6 s (Martin, 2026-12-05). The Material package keeps a message with a button until it's dismissed, and the rest of the app still does.
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop
@@ -180,7 +182,7 @@ Trex are used where help is far away: remote desert, no cell service, often no r
 - **On screen:**
   - Trax are behind you, Trex are ahead of you. The help says it in those words, and the two never swap: a member's line from TRAX mode is never called a Trex, and a Trex is never called a track.
   - "Trex" names both the feature and each one: "a Trex", "Import Trex", "Active Trex", "Off Trex", "Trex layer".
-  - It's written Trex, never TREX, so it looks unlike TRAX. Every language keeps it as it is, as TRAX is kept.
+  - It's written TREX, in capitals as TRAX is (Martin, 2026-12-05; before that "Trex", to look unlike TRAX). Every language keeps it as it is, as TRAX is kept.
   - "Waypoint" and "Follow" are plain words and are translated.
   - A route the route sheet finds (Route here) stays a route; Save makes it a Trex.
 - **l10n prefix:** `trex_`. It isn't used today.
@@ -268,7 +270,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 ### The Trex screen
 
-- **Opened from** the Map screen's menu and the Chats menu, right under TRAX mode in both (Martin, 2026-12-05), the Trex layer's row in the layers sheet, and the route sheet's Save ([open question 1](#open-questions-for-martin)).
+- **Opened from** the Map screen's menu and the Chats menu, right under TRAX mode in both, the first screen's menu under Map, which is the way in with no radio connected (Martin, 2026-12-05), and the route sheet's Save ([open question 1](#open-questions-for-martin)).
 - **Cards**, in the app's look:
   - a small picture of the line, drawn on its own (no map tiles, so it works with nothing downloaded), with its start and end marked
   - the name in bold
@@ -294,7 +296,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 ### On the map
 
 - **Tapping a Trex's line,** within about 16 dp of it, opens its sheet with the Trex in view above it. Where several lines are under the tap, a small sheet lists them first.
-- **The Trex layer:** a switch in the layers sheet, on the Node Map and the no-radio map. It draws every Trex thin and muted in its colour, without waypoints. It turns on after the first import ([open question 4](#open-questions-for-martin)).
+- **The Trex layer:** a tile in the layers sheet's Map details, right after Downloaded areas, with no heading of its own (Martin, 2026-12-05), on the Node Map and the no-radio map. Its picture is the app icon's background as it is: the seven circles and their dashed lines on black (`assets/map_layers/trex.webp`). It draws every Trex thin and muted in its colour, without waypoints. It turns on after the first import ([open question 4](#open-questions-for-martin)).
 - **The active Trex:**
   - drawn wider in its colour with a light edge, so it reads on every map
   - arrows along it for its direction
