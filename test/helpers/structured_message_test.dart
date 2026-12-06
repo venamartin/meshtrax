@@ -751,9 +751,35 @@ void main() {
       expect(StructuredMessage.parse('@[Bob] $line'), isA<ShareMessage>());
     });
 
+    test('text beside it on its line becomes the note', () {
+      // As seen on Public: the code pasted, then a word typed after it.
+      const repeater = '4000💥 RIDGE & VALLEY';
+      final code = '<${key.toLowerCase()}:2:$repeater>';
+      final after =
+          StructuredMessage.parse('$code more testing') as ShareMessage;
+      expect(after.kind, ShareKind.repeater);
+      expect(after.name, repeater);
+      expect(after.keyHex, key.toLowerCase());
+      expect(after.note, 'more testing');
+      expect(after.textForm, code);
+      final again = StructuredMessage.parse(after.toWire()) as ShareMessage;
+      expect((again.name, again.note), (repeater, 'more testing'));
+
+      expect(
+        (StructuredMessage.parse('our repeater: $code') as ShareMessage).note,
+        'our repeater:',
+      );
+      final inside = StructuredMessage.parse(
+        'add me $line thanks\nsee you',
+      ) as ShareMessage;
+      expect(inside.name, name);
+      expect(inside.note, 'add me thanks');
+      expect(inside.extraText, ['see you']);
+    });
+
     test('anything else stays text', () {
-      // Inside a sentence.
-      expect(StructuredMessage.parse('add me $line thanks'), isNull);
+      // Two in one line.
+      expect(StructuredMessage.parse('$line or $line'), isNull);
       // A type that is not a node.
       expect(StructuredMessage.parse('<$key:7:$name>'), isNull);
       // A short key, or no name.
