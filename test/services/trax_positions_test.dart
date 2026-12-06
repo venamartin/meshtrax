@@ -1665,7 +1665,7 @@ void main() {
         bool following() =>
             tester.widget<MapControls>(find.byType(MapControls)).following;
         expect(following(), isFalse);
-        await tester.tap(find.byTooltip('My location'));
+        await tester.tap(mapButton('My location'));
         await settle(tester);
         expect(following(), isTrue);
 
@@ -1731,7 +1731,7 @@ void main() {
         expect(find.byType(SpeedCard), findsNothing);
         expect(creditsLeft(), MapControls.width);
 
-        await tester.tap(find.byTooltip('My location'));
+        await tester.tap(mapButton('My location'));
         await settle(tester);
         expect(find.byType(SpeedCard), findsOneWidget);
         expect(radio.speedViewers, 1);
@@ -1742,7 +1742,7 @@ void main() {
           find.descendant(of: card, matching: find.text('-86 m')),
           findsOneWidget,
         );
-        final group = find.byTooltip('TRAX group');
+        final group = mapButton('TRAX group');
         expect(
           tester.getBottomLeft(card).dy,
           lessThan(tester.getTopLeft(group).dy),
@@ -1774,7 +1774,7 @@ void main() {
         expect(group, findsNothing);
         expect(
           tester.getBottomLeft(card).dy,
-          closeTo(tester.getBottomLeft(find.byTooltip('Map layers')).dy, 0.5),
+          closeTo(tester.getBottomLeft(mapButton('Map layers')).dy, 0.5),
         );
         expect(creditsLeft(), MapControls.speedWidth);
 
@@ -1878,12 +1878,12 @@ void main() {
           );
         await pumpApp(tester, const MapScreen());
 
-        final button = find.byTooltip('TRAX group');
+        final button = mapButton('TRAX group');
         final at = tester.getCenter(button);
         expect(at.dx, lessThan(100), reason: 'at the left');
         expect(
           tester.getBottomLeft(button).dy,
-          closeTo(tester.getBottomLeft(find.byTooltip('Map layers')).dy, 0.5),
+          closeTo(tester.getBottomLeft(mapButton('Map layers')).dy, 0.5),
           reason: 'level with the layers button',
         );
         expect(
@@ -1965,7 +1965,7 @@ void main() {
           ..add(_bytes(_later(0x77, sentAt: ago(1)), receivedAt: ago(1)));
         await pumpApp(tester, const MapScreen());
 
-        await tester.tap(find.byTooltip('TRAX group'));
+        await tester.tap(mapButton('TRAX group'));
         await settle(tester);
         expect(find.text('Update MeshTrax to see Cy'), findsOneWidget);
         expect(find.text('Cy: no location yet'), findsNothing);
@@ -2095,7 +2095,7 @@ void main() {
       await tester.tapAt(const Offset(10, 10));
       await settle();
 
-      await tester.tap(find.byTooltip('TRAX group'));
+      await tester.tap(mapButton('TRAX group'));
       await settle();
       await tester.tap(find.text('Cy: no location yet'));
       await settle();
@@ -2140,7 +2140,7 @@ void main() {
       expect(avatar, findsOneWidget, reason: 'card');
       await tester.tapAt(const Offset(10, 10));
       await settle();
-      await tester.tap(find.byTooltip('TRAX group'));
+      await tester.tap(mapButton('TRAX group'));
       await settle();
       expect(avatar, findsOneWidget, reason: 'list');
       await stopServices(tester);
