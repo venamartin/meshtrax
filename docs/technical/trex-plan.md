@@ -132,7 +132,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - photos first, on master, by UMBUNTU 1; then this branch takes master and `TrexMesh` becomes a thin user of the package. Until then a Trex is shared as built
   - the go for this branch's step is given (Martin, 2026-12-06: "When traxdtp is done, go ahead and incorporate it"): once it is on master, merge master in and move Trex onto it, as local commits here. It doesn't cover a push or an install on a phone
 - **Not built yet for R1:**
-  - "Open with MeshTrax", the share target and drag and drop
+  - "Open with MeshTrax", the share target and drag and drop: later, maybe (Martin, 2026-12-06). Off the mesh a Trex goes as Export GPX through the share sheet and comes in by Import, and picking the file by hand is fine for now
   - the small sheet that picks between lines under one tap (today the top line opens)
   - the Trex in the store's backup tests
   - straight stretches in Export GPX: it writes every Trex as a track, so they come back solid from the file
