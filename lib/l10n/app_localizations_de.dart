@@ -9695,6 +9695,65 @@ class AppLocalizationsDe extends AppLocalizations {
   String get myLocation_canAsk => 'Kann fragen';
 
   @override
+  String get myLocation_gpsFix => 'GPS fix';
+
+  @override
+  String get myLocation_fix3d => '3D fix';
+
+  @override
+  String get myLocation_fix2d => '2D fix';
+
+  @override
+  String get myLocation_fixNow => 'Fix';
+
+  @override
+  String get myLocation_noFixNow => 'No fix';
+
+  @override
+  String get myLocation_satellitesLabel => 'Satellites in use';
+
+  @override
+  String myLocation_satellites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satellites',
+      one: '1 satellite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myLocation_searchingLabel => 'Searching for a fix';
+
+  @override
+  String myLocation_searching(String time) {
+    return 'Searching $time';
+  }
+
+  @override
+  String get myLocation_gpsPeriod => 'GPS period';
+
+  @override
+  String myLocation_every(String time) {
+    return 'Every $time';
+  }
+
+  @override
+  String get myLocation_nextFixLabel => 'Next fix';
+
+  @override
+  String myLocation_nextFix(String time) {
+    return 'Next fix in $time';
+  }
+
+  @override
+  String get myLocation_gpsSwitch => 'GPS switch';
+
+  @override
+  String get myLocation_switchedOff => 'Off on the radio';
+
+  @override
   String get iconHelp_title => 'Was die Symbole bedeuten';
 
   @override

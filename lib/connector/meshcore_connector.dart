@@ -23,9 +23,11 @@ import '../models/device_backup.dart';
 import '../models/message.dart';
 import '../utils/restore_settings.dart';
 import '../models/path_selection.dart';
+import '../models/radio_gps_status.dart';
 import '../helpers/advert_signature.dart';
 import '../helpers/cayenne_lpp.dart';
 import '../helpers/channel_packet.dart';
+import '../helpers/firmware_version.dart';
 import '../helpers/gif_helper.dart';
 import '../helpers/gps_reading_check.dart';
 import '../helpers/structured_message.dart';
@@ -1323,6 +1325,24 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool get supportsCompanionRadioStats => (_firmwareVerCode ?? 0) >= 8;
 
   bool get supportsCompanionCli => (_firmwareVerCode ?? 0) >= 14;
+
+  /// The `gps` CLI commands: firmware 1.19, whose ver code is still 14.
+  bool get supportsGpsStatus =>
+      supportsCompanionCli && firmwareAtLeast(_firmwareVersion, 1, 19);
+
+  /// The GPS as the radio reports it, or null on older firmware or when it
+  /// does not answer.
+  Future<RadioGpsStatus?> readGpsStatus() async {
+    if (!isConnected || !supportsGpsStatus) return null;
+    try {
+      final state = CliReply(await companionCli.run('gps')).value;
+      final fix = CliReply(await companionCli.run('gps fix')).value;
+      final diag = CliReply(await companionCli.run('gps diag')).value;
+      return RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
+    } on TimeoutException {
+      return null;
+    }
+  }
 
   /// CMD_SET_DEVICE_PIN and the PIN in the device info: firmware 1.4.0
   /// (ver 3) and newer.

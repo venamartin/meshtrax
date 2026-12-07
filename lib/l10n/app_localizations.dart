@@ -16217,6 +16217,96 @@ abstract class AppLocalizations {
   /// **'Can ask'**
   String get myLocation_canAsk;
 
+  /// No description provided for @myLocation_gpsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS fix'**
+  String get myLocation_gpsFix;
+
+  /// No description provided for @myLocation_fix3d.
+  ///
+  /// In en, this message translates to:
+  /// **'3D fix'**
+  String get myLocation_fix3d;
+
+  /// No description provided for @myLocation_fix2d.
+  ///
+  /// In en, this message translates to:
+  /// **'2D fix'**
+  String get myLocation_fix2d;
+
+  /// No description provided for @myLocation_fixNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix'**
+  String get myLocation_fixNow;
+
+  /// No description provided for @myLocation_noFixNow.
+  ///
+  /// In en, this message translates to:
+  /// **'No fix'**
+  String get myLocation_noFixNow;
+
+  /// No description provided for @myLocation_satellitesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Satellites in use'**
+  String get myLocation_satellitesLabel;
+
+  /// No description provided for @myLocation_satellites.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 satellite} other{{count} satellites}}'**
+  String myLocation_satellites(int count);
+
+  /// No description provided for @myLocation_searchingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for a fix'**
+  String get myLocation_searchingLabel;
+
+  /// No description provided for @myLocation_searching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching {time}'**
+  String myLocation_searching(String time);
+
+  /// No description provided for @myLocation_gpsPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS period'**
+  String get myLocation_gpsPeriod;
+
+  /// No description provided for @myLocation_every.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {time}'**
+  String myLocation_every(String time);
+
+  /// No description provided for @myLocation_nextFixLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next fix'**
+  String get myLocation_nextFixLabel;
+
+  /// No description provided for @myLocation_nextFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Next fix in {time}'**
+  String myLocation_nextFix(String time);
+
+  /// No description provided for @myLocation_gpsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS switch'**
+  String get myLocation_gpsSwitch;
+
+  /// No description provided for @myLocation_switchedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off on the radio'**
+  String get myLocation_switchedOff;
+
   /// No description provided for @iconHelp_title.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../connector/meshcore_protocol.dart';
+import '../helpers/firmware_version.dart';
 import 'contact.dart';
 import 'contact_note.dart';
 
@@ -137,20 +138,12 @@ bool firmwareSupports(RadioSetting setting, int? verCode, String? version) {
     RadioSetting.multiAcks => vc >= 7 && !(version ?? '').contains('1.7.3'),
     // ver_code 8 covers 1.10–1.12; only 1.12 has CMD 58/59.
     RadioSetting.autoAdd =>
-      vc >= 9 || (vc == 8 && _versionAtLeast(version, 1, 12)),
+      vc >= 9 || (vc == 8 && firmwareAtLeast(version, 1, 12)),
     RadioSetting.clientRepeat => vc >= 9,
     RadioSetting.pathHash || RadioSetting.autoAddMaxHops => vc >= 10,
     RadioSetting.floodScope => vc >= 11,
     RadioSetting.cliSettings => vc >= 14,
   };
-}
-
-bool _versionAtLeast(String? version, int major, int minor) {
-  final m = RegExp(r'(\d+)\.(\d+)').firstMatch(version ?? '');
-  if (m == null) return false;
-  final a = int.parse(m.group(1)!);
-  final b = int.parse(m.group(2)!);
-  return a > major || (a == major && b >= minor);
 }
 
 /// Snapshot of everything restorable on the radio over the companion protocol.

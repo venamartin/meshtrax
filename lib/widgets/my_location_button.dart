@@ -8,6 +8,7 @@ import '../connector/meshcore_protocol.dart';
 import '../helpers/position_text.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
+import '../models/radio_gps_status.dart';
 import '../screens/location_people_screen.dart';
 import '../screens/settings_screen.dart';
 import '../services/app_settings_service.dart';
@@ -15,6 +16,7 @@ import 'app_bar.dart';
 import 'icon_help.dart';
 import 'location_icon.dart';
 import 'snr_indicator.dart';
+import 'thing_sheet.dart';
 
 /// What the My location icon shows, from the radio's settings.
 typedef LocationLook = ({
@@ -118,6 +120,12 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   // Keeps "Fix 4 s ago" counting.
   Timer? _tick;
 
+  /// The GPS as the radio reports it, every few seconds (firmware 1.19).
+  RadioGpsStatus? _gps;
+  DateTime? _gpsAt;
+  Timer? _gpsPoll;
+  bool _reading = false;
+
   @override
   void initState() {
     super.initState();
@@ -126,13 +134,32 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+    unawaited(_readGps());
+    _gpsPoll = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(_readGps()),
+    );
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    _gpsPoll?.cancel();
     _connector.removeSelfPositionViewer();
     super.dispose();
+  }
+
+  Future<void> _readGps() async {
+    if (_reading || !_connector.gpsOn || !_connector.supportsGpsStatus) return;
+    _reading = true;
+    final status = await _connector.readGpsStatus();
+    _reading = false;
+    if (mounted && status != null) {
+      setState(() {
+        _gps = status;
+        _gpsAt = DateTime.now();
+      });
+    }
   }
 
   @override
@@ -141,7 +168,26 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = context.watch<MeshCoreConnector>();
-    final look = locationLookOf(c);
+    // Firmware 1.19 says itself whether its GPS has a fix, and when it had
+    // its last one; older radios are judged by their position changing.
+    final gps = c.gpsOn && (_gps?.on ?? false) ? _gps : null;
+    final radioLastFix = gps?.fixAge == null
+        ? null
+        : _gpsAt!.subtract(gps!.fixAge!);
+    final judged = locationLookOf(c);
+    final look = gps == null || !judged.hasGps
+        ? judged
+        : (
+            audience: judged.audience,
+            gps:
+                gps.fix ||
+                    (gps.activity == GpsActivity.waiting &&
+                        radioLastFix != null)
+                ? LocationGps.on
+                : LocationGps.noFix,
+            hasGps: true,
+            everyone: judged.everyone,
+          );
     final quiet = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -187,10 +233,29 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               title: Text(l10n.myLocation_radioGps),
-              subtitle: Text(_gpsText(context, c, look)),
+              subtitle: Text(
+                _gpsText(
+                  context,
+                  c,
+                  look,
+                  gps == null ? c.selfGpsChangedAt : radioLastFix,
+                ),
+              ),
               value: c.gpsOn,
-              onChanged: (on) => unawaited(c.setGps(on)),
+              onChanged: (on) async {
+                await c.setGps(on);
+                if (on) unawaited(_readGps());
+              },
             ),
+            if (gps != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _gpsReadouts(l10n, scheme, gps),
+                ),
+              ),
             const Divider(height: 1, indent: 24, endIndent: 24),
           ],
           SwitchListTile(
@@ -274,15 +339,78 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     );
   }
 
+  /// What the radio says of its GPS: the fix, satellites, how long it has
+  /// searched and its period.
+  List<Readout> _gpsReadouts(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    RadioGpsStatus gps,
+  ) {
+    String span(Duration d) => formatAgo(DateTime.now().subtract(d));
+    if (gps.activity == GpsActivity.switchedOff) {
+      return [
+        Readout(
+          label: l10n.myLocation_gpsSwitch,
+          icon: Icons.gps_off,
+          value: l10n.myLocation_switchedOff,
+          color: scheme.error,
+        ),
+      ];
+    }
+    // Periodic mode, the receiver off until its next fix.
+    final waiting = gps.activity == GpsActivity.waiting;
+    final next = waiting && gps.period != null && gps.fixAge != null
+        ? gps.period! - gps.fixAge!
+        : null;
+    return [
+      if (!waiting)
+        Readout(
+          label: l10n.myLocation_gpsFix,
+          icon: gps.fix ? Icons.gps_fixed : Icons.gps_not_fixed,
+          value: gps.fix
+              ? switch (gps.fixMode) {
+                  3 => l10n.myLocation_fix3d,
+                  2 => l10n.myLocation_fix2d,
+                  _ => l10n.myLocation_fixNow,
+                }
+              : l10n.myLocation_noFixNow,
+        ),
+      if (gps.satellites case final n? when !waiting)
+        Readout(
+          label: l10n.myLocation_satellitesLabel,
+          icon: Icons.satellite_alt,
+          value: l10n.myLocation_satellites(n),
+        ),
+      if (gps.searching case final s? when !gps.fix && !waiting)
+        Readout(
+          label: l10n.myLocation_searchingLabel,
+          icon: Icons.hourglass_empty,
+          value: l10n.myLocation_searching(span(s)),
+        ),
+      if (gps.period case final p?)
+        Readout(
+          label: l10n.myLocation_gpsPeriod,
+          icon: Icons.schedule,
+          value: l10n.myLocation_every(span(p)),
+        ),
+      if (next != null && next > Duration.zero)
+        Readout(
+          label: l10n.myLocation_nextFixLabel,
+          icon: Icons.update,
+          value: l10n.myLocation_nextFix(span(next)),
+        ),
+    ];
+  }
+
   /// "Fix 4s ago · 36.4570, -116.8660", "No fix yet. Last fix 14:02.",
   /// "Off saves battery. Last fix 14:02."
   String _gpsText(
     BuildContext context,
     MeshCoreConnector c,
     LocationLook look,
+    DateTime? changed,
   ) {
     final l10n = context.l10n;
-    final changed = c.selfGpsChangedAt;
     final reading = c.selfGps.value;
     if (look.gps == LocationGps.on && changed != null && reading != null) {
       final format = coordFormatOf(context.read<AppSettingsService>().settings);
