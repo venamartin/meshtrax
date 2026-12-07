@@ -33,6 +33,22 @@ void main() {
     },
   );
 
+  test('a read that failed is tried again when next asked for', () async {
+    var reads = 0;
+    final service = WorldPlacesService(
+      load: () async {
+        if (++reads == 1) throw const FormatException('not a places file');
+        return bundled();
+      },
+    );
+    expect(service.places, isNull);
+    await pumpEventQueue();
+    expect(service.places, isNull, reason: 'asked again: read again');
+    await pumpEventQueue();
+    expect(reads, 2);
+    expect(service.places, isNotNull);
+  });
+
   test('a Trex is named by the states it passes through', () {
     final places = bundled();
     String of(List<TrailPoint> points) =>

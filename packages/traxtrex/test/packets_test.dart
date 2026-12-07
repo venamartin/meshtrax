@@ -304,6 +304,13 @@ void main() {
     );
     // Without the part its line starts in.
     expect(readTrexBodies(p.bodies.sublist(1)), isNull);
+    // A line of a first point and nothing after it: no line.
+    expect(
+      readTrexBodies([
+        Uint8List.fromList([0, 3, 1, 0x78, 0x80, 0, 0, 0x80, 0, 0, 8, 0]),
+      ]),
+      isNull,
+    );
     // Each part cut short anywhere, and each byte of it changed.
     final random = Random(7);
     for (var i = 0; i < p.bodies.length; i++) {

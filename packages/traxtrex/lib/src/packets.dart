@@ -420,7 +420,8 @@ Uint8List _cutTo(String s, int maxBytes) {
 }
 
 /// The Trex [bodies] hold ([TrexBodies]), every part of it in order; null
-/// when they make no sense, or hold no line.
+/// when they make no sense, or hold no line: none at all, or segments of a
+/// first point and nothing after it.
 TrexShare? readTrexBodies(List<Uint8List> bodies) {
   try {
     return _read(bodies);
@@ -482,7 +483,6 @@ TrexShare? _read(List<Uint8List> bodies) {
     if (points == null) return null;
     segments.last.addAll(points);
   }
-  if (segments.isEmpty) return null;
   final sent = [for (final s in segments) ...s];
   final waypoints = <TrexEditWaypoint>[];
   for (final c in waypointParts) {
@@ -515,13 +515,11 @@ TrexShare? _read(List<Uint8List> bodies) {
       );
     }
   }
-  return TrexShare(
-    name: name,
-    line: TrexLine.withRanges(segments, [
-      for (final r in straight)
-        if (r.start < sent.length)
-          (start: r.start, count: min(r.count, sent.length - r.start)),
-    ]),
-    waypoints: waypoints,
-  );
+  final line = TrexLine.withRanges(segments, [
+    for (final r in straight)
+      if (r.start < sent.length)
+        (start: r.start, count: min(r.count, sent.length - r.start)),
+  ]);
+  if (line.isEmpty) return null;
+  return TrexShare(name: name, line: line, waypoints: waypoints);
 }

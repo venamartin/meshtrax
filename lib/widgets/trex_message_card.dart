@@ -131,7 +131,9 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                 }
                 final mesh = context.read<TrexMesh>();
                 final text = Text(
-                  !s.failed
+                  s.waiting
+                      ? l10n.photo_waitingToSend
+                      : !s.failed
                       ? l10n.trex_sendingPacket(s.packet, s.packets)
                       : s.error == null
                       ? l10n.trex_notSent
@@ -365,6 +367,10 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
   final connector = mesh?.connector;
   if (mesh == null || connector == null || !connector.isConnected) {
     showDismissibleSnackBar(context, content: Text(l10n.trex_notConnected));
+    return;
+  }
+  if (!mesh.radioSupported) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_radioTooOld));
     return;
   }
   final channels = [

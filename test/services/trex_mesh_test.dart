@@ -50,6 +50,11 @@ class _Radio extends MeshCoreConnector {
   /// The next sending stops with the radio gone, after its first packet.
   var failNext = false;
   final markedSent = <String>[];
+
+  /// Rows filed without a notification.
+  final quiet = <String>[];
+  final blocked = <String>{};
+  var firmware = 11;
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
   final datagrams = StreamController<ChannelDatagram>.broadcast();
@@ -62,6 +67,10 @@ class _Radio extends MeshCoreConnector {
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
   @override
   String get selfPublicKeyHex => 'aabb0102';
+  @override
+  int? get firmwareVerCode => firmware;
+  @override
+  bool isSenderBlocked(String senderName) => blocked.contains(senderName);
   @override
   String? get selfName => 'Me';
   @override
@@ -85,6 +94,7 @@ class _Radio extends MeshCoreConnector {
     String? messageId,
   }) async {
     final id = messageId ?? 'row${filed.length + 1}';
+    if (!notify) quiet.add(id);
     filed.add((
       id: id,
       text: text,
@@ -577,5 +587,67 @@ void main() {
     final file = File('${dir.path}/trex_packets.json');
     expect(file.readAsStringSync(), contains('"aabb0102"'));
     expect(File('${dir.path}/photo_packets.json').existsSync(), isFalse);
+  });
+
+  test("a blocked sender's Trex has no strip and is not filed", () async {
+    radio.blocked.add('1234');
+    final p = theirs();
+    hear(p[0]);
+    await pumpEventQueue();
+    expect(TrexMesh.receiving.value, isEmpty);
+    for (final b in p.skip(1)) {
+      hear(b);
+    }
+    await pumpEventQueue();
+    expect(radio.filed, isEmpty);
+    expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
+  test('a Trex that came whole but cannot be read is filed quietly', () async {
+    // A part of a type this version does not know, and no line.
+    final p = trexLayout.build(
+      bodies: [
+        Uint8List.fromList([9, 1, 2, 3]),
+      ],
+      senderPrefix: 0x1234,
+      id: 78,
+    );
+    for (final b in p) {
+      hear(b);
+    }
+    await pumpEventQueue();
+    final row = radio.filed.single;
+    expect(row.text, '🗺 TREX 4e');
+    expect(row.readable, isNull, reason: 'its card says it cannot be read');
+    expect(radio.quiet, [row.id]);
+    expect(TrexMesh.receiving.value, isEmpty);
+  });
+
+  test(
+    'Send again says it waits at once, and a second tap does nothing',
+    () async {
+      radio.failNext = true;
+      final id = (await mesh.send(_channel, trex))!;
+      await pumpEventQueue();
+      expect(TrexMesh.sending.value[id]!.failed, isTrue);
+
+      final again = mesh.sendAgain(id);
+      expect(TrexMesh.sending.value[id]!.waiting, isTrue);
+      await mesh.sendAgain(id);
+      await again;
+      await pumpEventQueue();
+      expect(radio.markedSent, [id]);
+      expect(radio.groups, [id], reason: 'it went once');
+      expect(TrexMesh.sending.value.containsKey(id), isFalse);
+    },
+  );
+
+  test('a radio whose firmware cannot carry one sends none', () async {
+    radio.firmware = 10;
+    expect(mesh.radioSupported, isFalse);
+    expect(await mesh.send(_channel, trex), isNull);
+    expect(radio.filed, isEmpty);
+    radio.firmware = 11;
+    expect(mesh.radioSupported, isTrue);
   });
 }

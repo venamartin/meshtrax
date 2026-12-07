@@ -64,6 +64,7 @@ import '../widgets/message_status_icon.dart';
 import '../widgets/nickname_pill.dart';
 import '../widgets/swipe_reply_bubble.dart';
 import '../helpers/structured_message.dart';
+import '../helpers/trex_icon.dart';
 import '../widgets/composer_attach_tray.dart';
 import '../widgets/paste_conversion_bar.dart';
 import '../widgets/pinned_messages_bar.dart';
@@ -2659,7 +2660,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         if (!isOpenChannel(widget.channel) &&
             context.read<TrexMesh?>() != null)
           AttachTile(
-            icon: Icons.route,
+            icon: trexIcon,
             label: l10n.tray_trex,
             onTap: () {
               setState(() => _trayOpen = false);

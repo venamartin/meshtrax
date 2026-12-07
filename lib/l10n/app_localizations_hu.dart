@@ -10362,6 +10362,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get trex_notConnected => 'Connect a radio to share';
 
   @override
+  String get trex_radioTooOld =>
+      'This radio\'s firmware is too old to share a TREX. It needs 1.15 or newer.';
+
+  @override
   String trex_sendingPacket(int packet, int packets) {
     return 'Packet $packet of $packets';
   }
