@@ -1467,6 +1467,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get blePin_failed => 'PINを保存できませんでした';
 
   @override
+  String get bleName_title => 'Bluetooth name';
+
+  @override
+  String get bleName_label => 'Name';
+
+  @override
+  String get bleName_help =>
+      'The name this radio shows when you look for it over Bluetooth. Leave it empty for the radio\'s own name. The radio uses it after a reboot. A radio with a name of its own shows in the scan only with the filter button on.';
+
+  @override
+  String get bleName_badChars => 'A name can\'t have [ ] \\ : , ? or * in it';
+
+  @override
+  String get bleName_tooLong => 'That name is too long';
+
+  @override
+  String get bleName_saved => 'Name saved. The radio uses it after a reboot.';
+
+  @override
+  String get bleName_failed => 'The radio didn\'t take the name';
+
+  @override
+  String get buzzer_title => 'Buzzer';
+
+  @override
+  String get buzzer_subtitle =>
+      'The radio beeps for a message, and when one of yours is delivered';
+
+  @override
+  String get buzzer_failed => 'The radio didn\'t change its buzzer';
+
+  @override
   String get settings_radioSettings => 'ラジオ設定';
 
   @override
@@ -3214,6 +3246,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get repeater_guest => '繰り返し送信に関する情報';
+
+  @override
+  String get repeater_readOnly => 'Repeater Information, read-only';
 
   @override
   String get room_guest => 'ルームサーバーに関する情報';

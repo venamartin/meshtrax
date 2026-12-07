@@ -71,7 +71,7 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
       context: context,
       builder: (context) => RepeaterLoginDialog(
         repeater: contact,
-        onLogin: (password, isAdmin) {
+        onLogin: (password, isAdmin, role) {
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -79,6 +79,7 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
                 repeater: contact,
                 password: password,
                 isAdmin: isAdmin,
+                role: role,
               ),
             ),
           );

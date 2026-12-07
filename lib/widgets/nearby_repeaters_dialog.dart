@@ -642,7 +642,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       context: context,
       builder: (_) => RepeaterLoginDialog(
         repeater: target,
-        onLogin: (password, isAdmin) {
+        onLogin: (password, isAdmin, role) {
           navigator.pop(); // this dialog
           navigator.push(
             MaterialPageRoute(
@@ -650,6 +650,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
                 repeater: target,
                 password: password,
                 isAdmin: isAdmin,
+                role: role,
               ),
             ),
           );

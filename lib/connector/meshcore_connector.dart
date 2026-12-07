@@ -1335,6 +1335,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool? get hasWifi => _hasWifi;
   bool? _hasWifi;
 
+  /// The name the radio advertises over Bluetooth, firmware 1.19+: null
+  /// until it answered `get ble.name`, which older firmware does not know.
+  String? get bleName => _bleName;
+  String? _bleName;
+
+  /// Whether the radio's buzzer sounds, on a board that has one, firmware
+  /// 1.19+: null where `get buzzer` is not known.
+  bool? get buzzerOn => _buzzerOn;
+  bool? _buzzerOn;
+
   final SecondAppDetector _secondAppDetector = SecondAppDetector();
   bool _secondAppSeen = false;
   bool _secondAppDismissed = false;
@@ -1439,6 +1449,63 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       return; // No answer: stays unknown until the next connect.
     }
     notifyListeners();
+  }
+
+  @visibleForTesting
+  Future<void> probeCliSettingsForTest() => _probeCliSettings();
+
+  /// The settings firmware 1.19 added to the radio's CLI: each is shown
+  /// only where the radio answers its `get`.
+  Future<void> _probeCliSettings() async {
+    if (!supportsCompanionCli) return;
+    try {
+      final name = CliReply(await companionCli.run('get ble.name'));
+      _bleName = name.kind == CliReplyKind.value ? name.value : null;
+      final buzzer = CliReply(await companionCli.run('get buzzer'));
+      _buzzerOn = buzzer.kind == CliReplyKind.value
+          ? buzzer.value == 'on'
+          : null;
+    } catch (_) {
+      return; // No answer: they stay unknown until the next connect.
+    }
+    notifyListeners();
+  }
+
+  /// Sets the name the radio advertises over Bluetooth; empty, back to its
+  /// own ("MeshCore-" and the node's name). The radio uses it from its
+  /// next reboot. False: the radio did not take it.
+  Future<bool> setBleName(String name) async {
+    try {
+      final reply = CliReply(
+        await companionCli.run(
+          name.isEmpty ? 'set ble.name' : 'set ble.name $name',
+        ),
+      );
+      if (reply.kind != CliReplyKind.value && reply.kind != CliReplyKind.ok) {
+        return false;
+      }
+      final now = CliReply(await companionCli.run('get ble.name'));
+      if (now.kind == CliReplyKind.value) _bleName = now.value;
+    } catch (_) {
+      return false;
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Turns the radio's buzzer on or off. False: the radio did not take it.
+  Future<bool> setBuzzer(bool on) async {
+    try {
+      final reply = CliReply(
+        await companionCli.run('set buzzer ${on ? 'on' : 'off'}'),
+      );
+      if (reply.kind != CliReplyKind.ok) return false;
+    } catch (_) {
+      return false;
+    }
+    _buzzerOn = on;
+    notifyListeners();
+    return true;
   }
 
   int? get currentFreqHz => _currentFreqHz;
@@ -2821,7 +2888,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         // advertiser, so apply the same name filter here.
         ..addAll(
           showAll
-              ? results.where((result) => _advertisedName(result).isNotEmpty)
+              ? radiosFirst(
+                  results.where(
+                    (result) => _advertisedName(result).isNotEmpty,
+                  ),
+                )
               : PlatformInfo.isWindows
               ? results.where(_advertisesMeshCoreName)
               : results,
@@ -2860,6 +2931,31 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return MeshCoreUuids.deviceNamePrefixes.any(
       (keyword) => lower.contains(keyword.toLowerCase()),
     );
+  }
+
+  /// [results] with the radios first, for the scan that shows every device
+  /// (the scanner's filter button): those advertising a known name, then
+  /// those advertising the radios' own service under another name, then
+  /// the rest. Firmware 1.19 lets the user set the Bluetooth name
+  /// (`set ble.name`), and a renamed radio advertises it with no
+  /// "MeshCore-" before it: it shows only in this scan (owner, 2026-12-07),
+  /// right after the known names, where other gadgets don't push it down.
+  @visibleForTesting
+  static List<ScanResult> radiosFirst(Iterable<ScanResult> results) {
+    final service = Guid(MeshCoreUuids.service);
+    final named = <ScanResult>[];
+    final renamed = <ScanResult>[];
+    final rest = <ScanResult>[];
+    for (final result in results) {
+      if (_advertisesMeshCoreName(result)) {
+        named.add(result);
+      } else if (result.advertisementData.serviceUuids.contains(service)) {
+        renamed.add(result);
+      } else {
+        rest.add(result);
+      }
+    }
+    return [...named, ...renamed, ...rest];
   }
 
   Future<void> _loadLinuxSystemDevicesForScan({required bool showAll}) async {
@@ -4696,6 +4792,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _radioDefaultRegionKnown = false;
     _firmwareVersion = null;
     _hasWifi = null;
+    _bleName = null;
+    _buzzerOn = null;
     _resetSecondApp();
     _requestSentClaims.clear();
     _autoAddUsers = false;
@@ -16152,7 +16250,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         !_pendingDeferredChannelSyncAfterContacts &&
         !_pendingChannelSyncAfterQueueSync) {
       _initialSyncComplete = true;
-      unawaited(_probeWifi());
+      unawaited(_probeWifi().then((_) => _probeCliSettings()));
       unawaited(_clearLeftoverRegion());
       unawaited(_preparePassingCopies().then((_) => _applyAckMode()));
       if (_contactFullResyncPending) {
