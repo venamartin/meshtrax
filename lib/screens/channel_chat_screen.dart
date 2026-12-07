@@ -1138,7 +1138,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                       case final region?)
                     InkWell(
                       onTap: () =>
-                          showChannelRegionDialog(context, widget.channel),
+                          showChannelRegionSheet(context, widget.channel),
                       child: RegionLabel(region),
                     ),
                 ],
@@ -1193,7 +1193,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             icon: const Icon(Icons.more_vert),
             onSelected: (value) {
               if (value == 'region') {
-                showChannelRegionDialog(context, widget.channel);
+                showChannelRegionSheet(context, widget.channel);
               } else if (value == 'clearChat') {
                 final connector = context.read<MeshCoreConnector>();
                 ClearChatDialog.show(context).then((choice) {

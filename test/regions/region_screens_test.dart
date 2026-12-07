@@ -93,11 +93,11 @@ Future<void> _pump(
   await tester.pump();
 }
 
-/// A page with one button that opens the channel's region dialog.
+/// A page with one button that opens the channel's region sheet.
 Widget _opener() => Scaffold(
       body: Builder(
         builder: (context) => TextButton(
-          onPressed: () => showChannelRegionDialog(context, _channel),
+          onPressed: () => showChannelRegionSheet(context, _channel),
           child: const Text('open'),
         ),
       ),
@@ -115,7 +115,26 @@ void main() {
     await regions.load();
   });
 
-  group("the channel's region dialog", () {
+  group("the channel's region sheet", () {
+    // Owner, 2026-12-07: the centred popup was clunky. A sheet as the
+    // rest of the app has them: closed by a drag or a tap outside, its
+    // actions as buttons.
+    testWidgets('is a bottom sheet, with buttons and no Close row',
+        (tester) async {
+      await _pump(tester, _Connector(), regions, _opener());
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Close'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Add region'), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Manage regions'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('picks a region and closes', (tester) async {
       await regions.add('sf');
       await regions.add('bayarea');
