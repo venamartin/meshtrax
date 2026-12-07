@@ -9123,13 +9123,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iconHelp_red => '红色：未定位，且有人能看到';
 
   @override
-  String get locationNote_title => '位置按钮合而为一';
-
-  @override
-  String get locationNote_body =>
-      '“GPS”和“谁能看到我的位置”现在合并为一个按钮。它的形状表示谁能看到您的位置。实心表示 GPS 已开启。';
-
-  @override
   String get traxGuide_title => 'TRAX 如何运作';
 
   @override
@@ -9218,4 +9211,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => '不再显示';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

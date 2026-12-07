@@ -140,6 +140,10 @@ class MeshCoreQr {
 
   static final _contactText = RegExp(r'^<([0-9a-fA-F]{64}):([1-4]):(.+)>$');
 
+  /// A `<public key:type:name>` inside longer text; [parseContactText]
+  /// reads the match.
+  static final contactTextIn = RegExp(r'<[0-9a-fA-F]{64}:[1-4]:[^<>\r\n]+>');
+
   /// A contact card: `meshcore://` and the hex of a raw advert packet, as
   /// the firmware's `card` command and CMD_EXPORT_CONTACT give it. The
   /// signature is not checked, so a card is trusted as far as a

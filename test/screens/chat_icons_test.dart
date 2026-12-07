@@ -23,7 +23,6 @@ import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/chat_avatar.dart';
 import 'package:meshtrax/widgets/contact_tile.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 import 'package:meshtrax/widgets/trax_dialogs.dart';
 
 // Owner, 2026-12-02: icons for channels and contacts, bigger circles, an
@@ -163,7 +162,7 @@ Finder _colour(int c) => _inSheet(
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

@@ -9671,13 +9671,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get iconHelp_red => 'Rood: geen fix, en iemand kan die zien';
 
   @override
-  String get locationNote_title => 'Eén locatieknop';
-
-  @override
-  String get locationNote_body =>
-      'GPS en Wie mijn locatie kan zien zijn nu één knop. De vorm laat zien wie je locatie kan zien. Gevuld betekent dat GPS aan staat.';
-
-  @override
   String get traxGuide_title => 'Zo werkt TRAX';
 
   @override
@@ -9770,4 +9763,22 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => 'Niet meer tonen';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

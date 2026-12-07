@@ -3411,8 +3411,6 @@
   "iconHelp_outline": "Kontur: GPS wyłączony",
   "iconHelp_dashed": "Przerywana: jeszcze bez pozycji GPS",
   "iconHelp_red": "Czerwona: brak pozycji, a ktoś ją widzi",
-  "locationNote_title": "Jeden przycisk lokalizacji",
-  "locationNote_body": "GPS i „Kto widzi moją lokalizację” to teraz jeden przycisk. Jego kształt pokazuje, kto widzi Twoją lokalizację. Wypełniony oznacza, że GPS jest włączony.",
   "traxGuide_title": "Jak działa TRAX",
   "traxGuide_lead": "TRAX udostępnia położenie wszystkich wyłącznie przez Wasze radia: bez zasięgu komórkowego, bez przekaźników. Załóżmy, że idziesz na przedzie, znajomi są za Tobą, a jutro dołączą kolejni.",
   "traxGuide_beforeTitle": "Przed wyjściem",

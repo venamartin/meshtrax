@@ -9726,13 +9726,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get iconHelp_red => 'Rosso: nessun fix, e qualcuno può vederla';
 
   @override
-  String get locationNote_title => 'Un solo pulsante per la posizione';
-
-  @override
-  String get locationNote_body =>
-      'GPS e «Chi può vedere la mia posizione» ora sono un unico pulsante. La sua forma indica chi può vedere la tua posizione. Pieno significa che il GPS è attivo.';
-
-  @override
   String get traxGuide_title => 'Come funziona TRAX';
 
   @override
@@ -9826,4 +9819,22 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => 'Non mostrare più';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

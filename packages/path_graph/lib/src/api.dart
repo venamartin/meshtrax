@@ -1230,6 +1230,10 @@ class PathGraph {
   }
 
   /// Proven egress refresh; supersede/slash only in a failure episode.
+  /// An answer that reached this radio was heard too: the repeater's own
+  /// zero-hop transmission, as an answer to another's request is
+  /// ([observeRepeaterHeard]). Its level is the answer's [rxSnr], filed
+  /// with the proof.
   void observeDiscoverResults(
     List<DiscoverResponse> responses, {
     required bool failureEpisode,
@@ -1246,6 +1250,7 @@ class PathGraph {
       failureEpisode: failureEpisode,
     );
     for (final r in responses) {
+      _evidence.recordLastHop(self, r.repeaterHash, _arrivalMillis);
       _notePlace(r.repeaterHash, uplinkSnr: r.uplinkSnr);
     }
     _scheduleFlush();

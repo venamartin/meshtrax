@@ -9583,13 +9583,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iconHelp_red => 'Red: no fix, and someone can see it';
 
   @override
-  String get locationNote_title => 'One location button';
-
-  @override
-  String get locationNote_body =>
-      'GPS and Who can see my location are now one button. Its shape shows who can see your location. Filled means GPS is on.';
-
-  @override
   String get traxGuide_title => 'How TRAX works';
 
   @override
@@ -9681,4 +9674,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => 'Don\'t show this again';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

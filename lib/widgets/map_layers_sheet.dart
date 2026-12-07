@@ -410,17 +410,17 @@ class MapLayerTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                _Caption(
                   label,
-                  textAlign: TextAlign.center,
+                  width: width,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: selected ? scheme.primary : null,
                   ),
                 ),
                 if (note case final note?)
-                  Text(
+                  _Caption(
                     note,
-                    textAlign: TextAlign.center,
+                    width: width,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: scheme.outline,
                     ),
@@ -430,6 +430,59 @@ class MapLayerTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A line of a [MapLayerTile]'s caption, [width] wide: where its longest
+/// word is wider than the tile it is drawn a little smaller, so it breaks
+/// between words and not inside one ("Downloaded areas" broke before its
+/// last d). A word that would have to go below [_smallest] is left to break.
+class _Caption extends StatelessWidget {
+  final String text;
+  final double width;
+  final TextStyle? style;
+
+  const _Caption(this.text, {required this.width, required this.style});
+
+  /// The smallest a caption is drawn, as it shows on the screen.
+  static const _smallest = 9.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style.merge(this.style);
+    final scaler = MediaQuery.textScalerOf(context);
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+    );
+    var widest = 0.0;
+    for (final word in text.split(' ')) {
+      painter
+        ..text = TextSpan(text: word, style: style)
+        ..layout();
+      if (painter.width > widest) widest = painter.width;
+    }
+    painter.dispose();
+    final size = style.fontSize;
+    // A pixel to spare: a width is not exactly in step with the size.
+    final fit = (width - 1) / widest;
+    final shrink =
+        size != null &&
+        widest > width &&
+        scaler.scale(size * fit) >= _smallest;
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: shrink
+          ? style.copyWith(
+              fontSize: size * fit,
+              letterSpacing: switch (style.letterSpacing) {
+                final spacing? => spacing * fit,
+                null => null,
+              },
+            )
+          : style,
     );
   }
 }

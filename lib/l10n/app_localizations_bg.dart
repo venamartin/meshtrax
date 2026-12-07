@@ -9707,13 +9707,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get iconHelp_red => 'Червена: няма позиция, а някой може да го вижда';
 
   @override
-  String get locationNote_title => 'Един бутон за местоположение';
-
-  @override
-  String get locationNote_body =>
-      '„GPS“ и „Кой вижда местоположението ми“ вече са един бутон. Формата му показва кой вижда местоположението ви. Запълнен означава, че GPS е включен.';
-
-  @override
   String get traxGuide_title => 'Как работи TRAX';
 
   @override
@@ -9807,4 +9800,22 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => 'Да не се показва повече';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

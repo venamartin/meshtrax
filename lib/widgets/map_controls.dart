@@ -111,6 +111,16 @@ class MapControls extends StatelessWidget {
       duration: const Duration(milliseconds: 300),
       child: button,
     );
+    // On a phone or tablet the buttons show no label: a held button acts as
+    // a tap, and a pen held over one leaves no label behind (Android never
+    // tells Flutter that the pen has left, so the label stayed until the app
+    // was restarted; owner, 2026-12-05). A screen reader gets the name from
+    // the icon there, as it does from the label on a desktop.
+    Icon icon(IconData data, String name, {double? size}) =>
+        Icon(data, size: size, semanticLabel: _desktop ? null : name);
+    final fullScreenName = fullScreen
+        ? l10n.map_leaveFullScreen
+        : l10n.map_fullScreen;
     final buttons = Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,
@@ -121,17 +131,18 @@ class MapControls extends StatelessWidget {
               heroTag: null,
               tooltip: l10n.map_search,
               onPressed: onSearch,
-              child: const Icon(Icons.search),
+              child: icon(Icons.search, l10n.map_search),
             ),
           ),
         if (onFullScreen != null)
           FloatingActionButton.small(
             heroTag: null,
-            tooltip: fullScreen
-                ? l10n.map_leaveFullScreen
-                : l10n.map_fullScreen,
+            tooltip: fullScreenName,
             onPressed: onFullScreen,
-            child: Icon(fullScreen ? Icons.fullscreen_exit : Icons.fullscreen),
+            child: icon(
+              fullScreen ? Icons.fullscreen_exit : Icons.fullscreen,
+              fullScreenName,
+            ),
           ),
         if (_desktop)
           fade(
@@ -164,14 +175,17 @@ class MapControls extends StatelessWidget {
               onPressed: onMyLocation,
               backgroundColor: following ? scheme.primary : null,
               foregroundColor: following ? scheme.onPrimary : null,
-              child: Icon(gpsOff ? Icons.location_disabled : Icons.my_location),
+              child: icon(
+                gpsOff ? Icons.location_disabled : Icons.my_location,
+                l10n.map_myLocation,
+              ),
             ),
           ),
         fade(
           FloatingActionButton(
             onPressed: onLayers,
             tooltip: l10n.mapLayers_title,
-            child: const Icon(Icons.layers_outlined),
+            child: icon(Icons.layers_outlined, l10n.mapLayers_title),
           ),
         ),
       ],
@@ -212,7 +226,11 @@ class MapControls extends StatelessWidget {
                               heroTag: null,
                               tooltip: l10n.trax_group,
                               onPressed: group,
-                              child: const Icon(Icons.groups, size: 32),
+                              child: icon(
+                                Icons.groups,
+                                l10n.trax_group,
+                                size: 32,
+                              ),
                             ),
                           ),
                       ],
@@ -224,12 +242,13 @@ class MapControls extends StatelessWidget {
               );
             },
           );
+    final quiet = TooltipVisibility(visible: _desktop, child: all);
     final touch = onTouch;
-    if (touch == null) return all;
+    if (touch == null) return quiet;
     return Listener(
       onPointerDown: (_) => touch(),
       onPointerHover: (_) => touch(),
-      child: all,
+      child: quiet,
     );
   }
 }

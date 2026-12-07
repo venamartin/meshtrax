@@ -610,6 +610,41 @@ void main() {
     });
   });
 
+  // A photo carries only its sender's key prefix: one from a node not heard
+  // yet is filed as "Node xxxx" and renamed once the node is known.
+  group('renamePhotoSenders', () {
+    String? toAnn(int prefix, String filedAs) =>
+        prefix == 0xa1b2 && filedAs == 'Node a1b2' ? 'Ann' : null;
+
+    Future<String?> nameOf(String idKey, String id) async =>
+        (await store.findByMessageId(idKey, id))?.senderName;
+
+    test("renames that sender's photos in every channel, and only those",
+        () async {
+      await store.upsertMessage(
+          idKeyA,
+          msg('📷 Photo #3a',
+              id: 'p1', hash: 'photo:a1b2:58:1:x', name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyB,
+          msg('📷 Photo #3b',
+              id: 'p2', hash: 'photo-incomplete:a1b2:59:2', name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('📷 Photo #3c',
+              id: 'other', hash: 'photo:c3d4:60:3:x', name: 'Node c3d4'));
+      await store.upsertMessage(
+          idKeyA, msg('Node a1b2', id: 'text', name: 'Node a1b2'));
+
+      expect(await store.renamePhotoSenders('Node %', toAnn), 2);
+      expect(await nameOf(idKeyA, 'p1'), 'Ann');
+      expect(await nameOf(idKeyB, 'p2'), 'Ann');
+      expect(await nameOf(idKeyA, 'other'), 'Node c3d4');
+      expect(await nameOf(idKeyA, 'text'), 'Node a1b2');
+      expect(await store.renamePhotoSenders('Node %', toAnn), 0);
+    });
+  });
+
   test('messages arriving later get later stamps', () async {
     // Same sender timestamp on both: ordering must come from arrival, not the
     // sender's clock, which is the entire point of the column.

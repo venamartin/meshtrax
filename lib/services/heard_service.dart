@@ -39,6 +39,7 @@ class HeardService extends ChangeNotifier {
   static const _keyHeard = 'heard_check_heard';
   static const _keyLastEar = 'heard_check_last_ear';
   static const _keyRegions = 'heard_check_regions';
+  static const _keyRegionsOff = 'heard_check_regions_off';
 
   /// Messages whose observers are kept, newest last.
   static const _keptMessages = 300;
@@ -56,9 +57,11 @@ class HeardService extends ChangeNotifier {
   /// Sends in a region, in a row, that no observer heard before the
   /// region counts as having none: its channels go unchecked, and get no
   /// resend after one repeater, for [regionQuietFor]. Then one send is
-  /// checked again; unheard, the region is quiet for another day.
+  /// checked again, so an observer added since is found; unheard, the
+  /// region is quiet for another 48 hours (owner, 2026-12-04; a day
+  /// before).
   static const regionMissesBeforeQuiet = 3;
-  static const regionQuietFor = Duration(days: 1);
+  static const regionQuietFor = Duration(hours: 48);
 
   /// The region rule's clock; tests move it.
   @visibleForTesting
@@ -99,6 +102,16 @@ class HeardService extends ChangeNotifier {
   final _photoPacket = <String, (String, int)>{};
   final _photoPackets = <String, List<String>>{};
   final _photoPacketsHeard = <String, Map<int, Set<String>>>{};
+
+  /// Photos of mine one of whose packets went out once more after only
+  /// one repeater.
+  final _photosResent = <String>{};
+
+  /// Regions the user turned observer checks off in: no check there, and
+  /// no resend after one repeater (owner, 2026-12-04: observers at the
+  /// edge of "vena" heard a text now and then and no photo packet, so
+  /// each packet went twice).
+  final _regionsOff = <String>{};
 
   /// Per mesh|region (mesh| for a whole mesh): unheard sends in a row, and
   /// until when it counts as having no observer.
@@ -145,6 +158,9 @@ class HeardService extends ChangeNotifier {
     } catch (e) {
       appLogger.warn('Unreadable last observer times: $e', tag: 'Heard');
     }
+    _regionsOff
+      ..clear()
+      ..addAll(prefs.getStringList(_keyRegionsOff) ?? const []);
     try {
       final saved = jsonDecode(prefs.getString(_keyRegions) ?? '{}') as Map;
       for (final MapEntry(:key, :value) in saved.entries) {
@@ -184,6 +200,28 @@ class HeardService extends ChangeNotifier {
     await PrefsManager.instance.setString(_keyServer, _server);
     await PrefsManager.instance.remove(_keyLastEar);
     await PrefsManager.instance.remove(_keyRegions);
+  }
+
+  /// Whether sends in [region] are checked with observers: on unless the
+  /// user turned it off. The app still learns a region with no observer
+  /// ([regionQuietUntil]).
+  bool checksRegion(String region) => !_regionsOff.contains(region);
+
+  Future<void> setChecksRegion(String region, bool on) async {
+    if (on ? !_regionsOff.remove(region) : !_regionsOff.add(region)) return;
+    notifyListeners();
+    await PrefsManager.instance.setStringList(
+      _keyRegionsOff,
+      _regionsOff.toList()..sort(),
+    );
+  }
+
+  /// Until when [region], on the mesh the radio is on now, counts as
+  /// having no observer, learned from sends no observer heard; null while
+  /// it is checked.
+  DateTime? regionQuietUntil(String region) {
+    final until = _regions[_areaFor(_meshKey, region) ?? region]?.quietUntil;
+    return until != null && now().isBefore(until) ? until : null;
   }
 
   /// Whether the server at [address] answers: it is asked about one
@@ -266,6 +304,7 @@ class HeardService extends ChangeNotifier {
       final old = _photoPackets.keys.first;
       _photoPackets.remove(old)?.forEach(_photoPacket.remove);
       _photoPacketsHeard.remove(old);
+      _photosResent.remove(old);
     }
     return true;
   }
@@ -293,6 +332,18 @@ class HeardService extends ChangeNotifier {
     _checker.track(id, hash);
     _photoPacket[id] = (messageId, index);
     if (!ids.contains(id)) ids.add(id);
+    // The photo counts as one send towards its area going quiet: unheard
+    // if no observer heard any of its packets by the last ask of the last
+    // one to go (owner, 2026-12-04: a photo had taught nothing, so a region
+    // only photos went to was checked for ever).
+    final area = _sendArea[messageId];
+    if (area != null && (_photoPacketsHeard[messageId]?.isEmpty ?? true)) {
+      _learnTimers.remove(messageId)?.cancel();
+      _learnTimers[messageId] = Timer(
+        _checker.askAfter.last + const Duration(seconds: 30),
+        () => _regionMissed(messageId, area),
+      );
+    }
     appLogger.info(
       'Observer check for packet ${index + 1} of photo $messageId: $hash',
       tag: 'Heard',
@@ -386,6 +437,7 @@ class HeardService extends ChangeNotifier {
     final area = _areaFor(mesh, region);
     if (mesh != null) _keep(_sendMesh, messageId, mesh);
     if (region != null) _keep(_sendRegion, messageId, region);
+    if (region != null && _regionsOff.contains(region)) return false;
     if (area == null) return true;
     _keep(_sendArea, messageId, area);
     if (_regionQuiet(area)) return false;
@@ -438,6 +490,7 @@ class HeardService extends ChangeNotifier {
       _regions[area] = (misses: misses, quietUntil: null);
     }
     _saveRegions();
+    notifyListeners();
   }
 
   void _saveRegions() => unawaited(
@@ -477,15 +530,27 @@ class HeardService extends ChangeNotifier {
 
   /// Whether channel message [messageId], which only one repeater carried,
   /// may go out once more: an observer heard this radio on that message's
-  /// mesh, in its region, within [proofWindow]; its area isn't quiet; and
-  /// fewer than [missesBeforeBackOff] such resends in a row on that mesh
-  /// went unheard.
+  /// mesh, in its region, within [proofWindow]; the user didn't turn checks
+  /// off in its region, and its area isn't quiet; fewer than
+  /// [missesBeforeBackOff] such resends in a row on that mesh went
+  /// unheard; and,
+  /// for a photo, none of its packets went once more yet unless an
+  /// observer heard one of them.
   bool _mayResendAfterOneRepeater(String messageId) {
     if (!_enabled || _observerServer == null) return false;
+    final region = _sendRegion[messageId];
+    if (region != null && _regionsOff.contains(region)) return false;
     final mesh = _meshOfSend(messageId);
     if ((_misses[mesh] ?? 0) >= missesBeforeBackOff) return false;
     final area = _sendArea[messageId];
     if (area != null && _regionQuiet(area)) return false;
+    // One packet sent once more with no observer hearing any is enough to
+    // know they don't hear this photo (owner, 2026-12-04: #07 in "vena",
+    // every packet twice).
+    if (_photosResent.contains(messageId) &&
+        (_photoPacketsHeard[messageId]?.isEmpty ?? true)) {
+      return false;
+    }
     final heardAt = _lastEar[_laneOf(messageId)];
     return heardAt != null && DateTime.now().difference(heardAt) < proofWindow;
   }
@@ -494,6 +559,7 @@ class HeardService extends ChangeNotifier {
   /// resend, by the resend's last ask.
   void _onResentAfterOneRepeater(String messageId) {
     final mesh = _meshOfSend(messageId);
+    if (_photoPackets.containsKey(messageId)) _photosResent.add(messageId);
     _missTimers.remove(messageId)?.cancel();
     _missTimers[messageId] = Timer(
       _checker.askAfter.last + const Duration(seconds: 30),

@@ -9274,13 +9274,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get iconHelp_red => '赤：測位なし、誰かが見られる状態';
 
   @override
-  String get locationNote_title => '位置ボタンが1つになりました';
-
-  @override
-  String get locationNote_body =>
-      '「GPS」と「位置情報を見られる人」が1つのボタンになりました。形で、誰があなたの位置を見られるかがわかります。塗りつぶしはGPSがオンという意味です。';
-
-  @override
   String get traxGuide_title => 'TRAXのしくみ';
 
   @override
@@ -9371,4 +9364,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => '今後は表示しない';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }

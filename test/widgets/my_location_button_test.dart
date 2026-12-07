@@ -482,15 +482,10 @@ void main() {
     );
   });
 
-  testWidgets('the help names every icon; the note comes once and opens it', (
-    tester,
-  ) async {
+  testWidgets('the help names every icon', (tester) async {
     await pump(tester, _Radio());
     final context = tester.element(find.byType(MyLocationButton));
-    LocationButtonNote.showOnce(context);
-    await tester.pumpAndSettle();
-    expect(find.text('One location button'), findsOneWidget);
-    await tester.tap(find.text('What the icons mean'));
+    showIconHelp(context);
     await tester.pumpAndSettle();
     expect(find.byType(IconHelp), findsOneWidget);
     for (final text in [
@@ -512,9 +507,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    LocationButtonNote.showOnce(context);
-    await tester.pumpAndSettle();
-    expect(find.text('One location button'), findsNothing);
+    expect(find.byType(IconHelp), findsNothing);
   });
 }

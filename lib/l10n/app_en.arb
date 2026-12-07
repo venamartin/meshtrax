@@ -4525,8 +4525,6 @@
   "iconHelp_outline": "Outline: GPS off",
   "iconHelp_dashed": "Dashed: no GPS fix yet",
   "iconHelp_red": "Red: no fix, and someone can see it",
-  "locationNote_title": "One location button",
-  "locationNote_body": "GPS and Who can see my location are now one button. Its shape shows who can see your location. Filled means GPS is on.",
   "traxGuide_title": "How TRAX works",
   "traxGuide_lead": "TRAX shares where everyone is over your radios alone: no cell service, no repeaters. Say you're out front, friends are behind you, and more join tomorrow.",
   "traxGuide_beforeTitle": "Before you go",
@@ -4554,5 +4552,13 @@
   "traxGuide_theirTrack": "Their track, while their card is open",
   "traxGuide_tripChannel": "The trip channel",
   "traxGuide_tripChannelText": "First in Chats while TRAX is on.",
-  "traxGuide_dontShowAgain": "Don't show this again"
+  "traxGuide_dontShowAgain": "Don't show this again",
+  "channelRegion_observers": "Check with observers in {region}",
+  "@channelRegion_observers": {"description": "Switch in a channel's Region popup, under the regions, shown while Check sends with observers is on: whether this phone asks the observer server whether its sends in this region were heard. It applies to every channel in the region.", "placeholders": {"region": {"type": "String"}}},
+  "channelRegion_observersOn": "Asks observers whether each send here was heard",
+  "@channelRegion_observersOn": {"description": "Under the switch Check with observers in {region}, when it is on."},
+  "channelRegion_observersOff": "No observer checks here, and no extra send after only one repeater",
+  "@channelRegion_observersOff": {"description": "Under the switch Check with observers in {region}, when it is off."},
+  "channelRegion_observersQuiet": "No observer heard the last {count} sends here. Trying again {when}",
+  "@channelRegion_observersQuiet": {"description": "Under the switch Check with observers in {region}, while it is on but the app has learned that no observer hears this region: it checks one send again at {when}, a day and time.", "placeholders": {"count": {"type": "int"}, "when": {"type": "String"}}}
 }

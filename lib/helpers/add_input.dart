@@ -78,7 +78,6 @@ class AddInput {
 
   static final _channelLink =
       RegExp(r'meshcore://channel/add\S*', caseSensitive: false);
-  static final _contactText = RegExp(r'<[0-9a-fA-F]{64}:[1-4]:[^<>\r\n]+>');
   static final _key = RegExp(r'^[0-9a-fA-F]{64}$');
   static final _secret =
       RegExp(r'(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])');
@@ -107,7 +106,7 @@ class AddInput {
     final contact =
         MeshCoreQr.parseContactParams(t) ?? MeshCoreQr.parseAdvertCard(t);
     if (contact != null) return ContactFound(contact);
-    final card = _contactText.firstMatch(t);
+    final card = MeshCoreQr.contactTextIn.firstMatch(t);
     final fromText =
         card == null ? null : MeshCoreQr.parseContactText(card.group(0)!);
     if (fromText != null) return ContactFound(fromText);

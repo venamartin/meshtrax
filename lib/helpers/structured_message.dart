@@ -1236,8 +1236,9 @@ enum ShareKind { channel, contact, repeater, room, sensor }
 
 /// A `meshcore://channel/add` or `meshcore://contact/add` link, or another
 /// app's `<public key:type:name>`, alone or with up to two lines of text
-/// around it, shown as a card with a join or add button. A link inside a
-/// longer message stays a tappable link.
+/// around it, shown as a card with a join or add button. The
+/// `<public key:type:name>` may also have text beside it on its line; a
+/// link inside a longer line stays a tappable link.
 class ShareMessage extends StructuredMessage {
   final ShareKind kind;
   final String name;
@@ -1249,7 +1250,7 @@ class ShareMessage extends StructuredMessage {
   final String url;
   final String? note;
 
-  /// Another app's `<public key:type:name>` line as it came; [url] is the
+  /// Another app's `<public key:type:name>` as it came; [url] is the
   /// contact/add link it amounts to.
   final String? textForm;
 
@@ -1265,17 +1266,26 @@ class ShareMessage extends StructuredMessage {
 
   static final _link = RegExp(r'^meshcore://\S+$', caseSensitive: false);
 
+  /// The only `<public key:type:name>` in [line], or the whole line when it
+  /// is one with a `<` or `>` in the name.
+  static String? _contactCode(String line) {
+    final codes = MeshCoreQr.contactTextIn.allMatches(line).toList();
+    if (codes.length > 1) return null;
+    final code = codes.isEmpty ? line : codes.single.group(0)!;
+    return MeshCoreQr.parseContactText(code) == null ? null : code;
+  }
+
   /// The share in [lines] when exactly one of them is a valid meshcore://
-  /// link; the other lines become the note.
+  /// link or holds a `<public key:type:name>`; the other lines, and the
+  /// text beside that code, become the note.
   static ShareMessage? fromLines(List<String> lines) {
     final links = lines
-        .where(
-          (l) => _link.hasMatch(l) || MeshCoreQr.parseContactText(l) != null,
-        )
+        .where((l) => _link.hasMatch(l) || _contactCode(l) != null)
         .toList();
     if (links.length != 1) return null;
     final line = links.single;
-    final text = MeshCoreQr.parseContactText(line);
+    final code = _link.hasMatch(line) ? null : _contactCode(line);
+    final text = code == null ? null : MeshCoreQr.parseContactText(code);
     final url = text == null
         ? line
         : MeshCoreQr.encodeContact(text.name, text.pubKeyHex, text.type);
@@ -1306,14 +1316,20 @@ class ShareMessage extends StructuredMessage {
       // A malformed query (bad % escape) is just text.
       return null;
     }
-    final free = lines.where((l) => l != line).toList();
+    final beside = code == null
+        ? ''
+        : line.replaceFirst(code, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final free = [
+      for (final l in lines)
+        if (l != line) l else if (beside.isNotEmpty) beside,
+    ];
     return ShareMessage(
       kind: kind,
       name: name.trim(),
       keyHex: keyHex,
       url: url,
       note: free.isNotEmpty ? free.first : null,
-      textForm: text == null ? null : line,
+      textForm: code,
       extraText: free.skip(1).toList(),
     );
   }

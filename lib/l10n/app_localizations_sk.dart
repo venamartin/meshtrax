@@ -9699,13 +9699,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get iconHelp_red => 'Červená: bez polohy a niekto ju vidí';
 
   @override
-  String get locationNote_title => 'Jedno tlačidlo polohy';
-
-  @override
-  String get locationNote_body =>
-      'GPS a „Kto vidí moju polohu“ sú teraz jedno tlačidlo. Jeho tvar ukazuje, kto vidí vašu polohu. Vyplnené znamená, že GPS je zapnuté.';
-
-  @override
   String get traxGuide_title => 'Ako funguje TRAX';
 
   @override
@@ -9798,4 +9791,22 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get traxGuide_dontShowAgain => 'Už nezobrazovať';
+
+  @override
+  String channelRegion_observers(String region) {
+    return 'Check with observers in $region';
+  }
+
+  @override
+  String get channelRegion_observersOn =>
+      'Asks observers whether each send here was heard';
+
+  @override
+  String get channelRegion_observersOff =>
+      'No observer checks here, and no extra send after only one repeater';
+
+  @override
+  String channelRegion_observersQuiet(int count, String when) {
+    return 'No observer heard the last $count sends here. Trying again $when';
+  }
 }
