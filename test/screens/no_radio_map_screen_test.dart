@@ -98,7 +98,7 @@ void main() {
 
   testWidgets('the layers sheet has no node types', (tester) async {
     await pumpScreen(tester);
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -111,15 +111,15 @@ void main() {
 
   testWidgets('no radio: no My location', (tester) async {
     await pumpScreen(tester);
-    expect(find.byTooltip('My location'), findsNothing);
-    expect(find.byTooltip('Map layers'), findsOneWidget);
+    expect(mapButton('My location'), findsNothing);
+    expect(mapButton('Map layers'), findsOneWidget);
   });
 
   testWidgets('the layers sheet scrolls with the mouse wheel when short', (
     tester,
   ) async {
     await pumpScreen(tester, size: const Size(800, 300));
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -135,7 +135,7 @@ void main() {
     tester,
   ) async {
     Future<void> openLayers() async {
-      await tester.tap(find.byTooltip('Map layers'));
+      await tester.tap(mapButton('Map layers'));
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
