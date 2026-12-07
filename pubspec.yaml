@@ -89,6 +89,9 @@ dependencies:
   # Offline vector maps: renders and downloads map packs (docs/technical/offline-maps-notes.md)
   traxmap:
     path: packages/traxmap
+  # Data transfer: a thing sent as packets, put together again, the rest asked for
+  traxdtp:
+    path: packages/traxdtp
   # Photos over the mesh: packets with a repair packet, and the entropy coder
   traxpix:
     path: packages/traxpix

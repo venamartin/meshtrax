@@ -4822,5 +4822,13 @@
   "trex_exportGpxOnly": "GPX only",
   "trex_exportWithPhotos": "GPX with photos",
   "trex_photoAt": "{distance} along {name} · added {time}",
-  "@trex_photoAt": {"placeholders": {"distance": {"type": "String"}, "name": {"type": "String"}, "time": {"type": "String"}}}
+  "@trex_photoAt": {"placeholders": {"distance": {"type": "String"}, "name": {"type": "String"}, "time": {"type": "String"}}},
+  "channelRegion_observers": "Check with observers in {region}",
+  "@channelRegion_observers": {"description": "Switch in a channel's Region popup, under the regions, shown while Check sends with observers is on: whether this phone asks the observer server whether its sends in this region were heard. It applies to every channel in the region.", "placeholders": {"region": {"type": "String"}}},
+  "channelRegion_observersOn": "Asks observers whether each send here was heard",
+  "@channelRegion_observersOn": {"description": "Under the switch Check with observers in {region}, when it is on."},
+  "channelRegion_observersOff": "No observer checks here, and no extra send after only one repeater",
+  "@channelRegion_observersOff": {"description": "Under the switch Check with observers in {region}, when it is off."},
+  "channelRegion_observersQuiet": "No observer heard the last {count} sends here. Trying again {when}",
+  "@channelRegion_observersQuiet": {"description": "Under the switch Check with observers in {region}, while it is on but the app has learned that no observer hears this region: it checks one send again at {when}, a day and time.", "placeholders": {"count": {"type": "int"}, "when": {"type": "String"}}}
 }

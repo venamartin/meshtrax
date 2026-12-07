@@ -830,7 +830,7 @@ void main() {
       tester,
     ) async {
       await showMap(tester);
-      await tester.tap(find.byTooltip('Search'));
+      await tester.tap(mapButton('Search'));
       await settle(tester);
       await tester.enterText(find.byType(TextField), '41.85, -71.35');
       await settle(tester);
@@ -1113,7 +1113,7 @@ void main() {
       expect(middle.dy, closeTo(map.center.dy, 1));
       // Nothing to slide: the directions are listed.
       expect(shown('Turn left onto Main Street'), findsOneWidget);
-      expect(find.byTooltip('Map layers').hitTestable(), findsOneWidget);
+      expect(mapButton('Map layers').hitTestable(), findsOneWidget);
 
       // Turned upright, the same map has the sheet over its bottom.
       final state = tester.state(find.byType(AppMap));
@@ -1131,7 +1131,7 @@ void main() {
       await showRoute(tester, steps: steps);
 
       final close = tester.getRect(find.byTooltip('Clear route'));
-      final layers = tester.getRect(find.byTooltip('Map layers'));
+      final layers = tester.getRect(mapButton('Map layers'));
       expect(layers.overlaps(close), isFalse);
       expect(
         tester.getRect(find.byType(MapControls)).bottom,
@@ -1140,7 +1140,7 @@ void main() {
 
       // Over the whole map it leaves them no room: they go.
       await tap(tester, find.text('Directions'));
-      expect(find.byTooltip('Map layers').hitTestable(), findsNothing);
+      expect(mapButton('Map layers').hitTestable(), findsNothing);
       expect(find.byTooltip('Clear route').hitTestable(), findsOneWidget);
     });
 
@@ -2033,7 +2033,7 @@ void main() {
         }
       }
 
-      await tester.tap(find.byTooltip('Map layers'));
+      await tester.tap(mapButton('Map layers'));
       await settle();
       final guessed = tester
           .widget<MapLayersSheet>(find.byType(MapLayersSheet))
@@ -2567,7 +2567,7 @@ void main() {
     final settings = tester
         .element(find.byType(MapScreen))
         .read<AppSettingsService>();
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -2600,7 +2600,7 @@ void main() {
     final settings = tester
         .element(find.byType(MapScreen))
         .read<AppSettingsService>();
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -2626,7 +2626,7 @@ void main() {
     final settings = tester
         .element(find.byType(MapScreen))
         .read<AppSettingsService>();
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -2652,7 +2652,7 @@ void main() {
       _FakeConnector(nodes: const []),
       view: const Size(360, 800),
     );
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -2718,7 +2718,7 @@ void main() {
     tester,
   ) async {
     await pumpMap(tester, _FakeConnector(nodes: const []));
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -2749,7 +2749,7 @@ void main() {
         gps: '1',
       ),
     );
-    await tester.tap(find.byTooltip('My location'));
+    await tester.tap(mapButton('My location'));
     await tester.pump();
     expect(camera(tester).center.latitude, closeTo(41.81, 1e-6));
     expect(
@@ -2772,7 +2772,7 @@ void main() {
     );
     await pumpMap(tester, connector);
     expect(overlay<MapMarker>(tester, 'self').label, 'You');
-    await tester.tap(find.byTooltip('My location'));
+    await tester.tap(mapButton('My location'));
     await tester.pump();
     expect(find.text('Turn on GPS?'), findsOneWidget);
     await tester.tap(find.text('Turn on'));
@@ -2788,7 +2788,7 @@ void main() {
       tester,
       _FakeConnector(nodes: const [], self: const ll.LatLng(0, 0), gps: '1'),
     );
-    await tester.tap(find.byTooltip('My location'));
+    await tester.tap(mapButton('My location'));
     await tester.pump();
     expect(find.textContaining('No location yet'), findsOneWidget);
   });
@@ -2800,7 +2800,7 @@ void main() {
       tester,
       _FakeConnector(nodes: const [], self: const ll.LatLng(41.81, -71.42)),
     );
-    expect(find.byTooltip('My location'), findsNothing);
+    expect(mapButton('My location'), findsNothing);
     expect(overlay<MapMarker>(tester, 'self').label, 'You');
   });
 
@@ -2861,7 +2861,7 @@ void main() {
           .controller!
           .move(const LatLng(40, -100), zoom: 6);
       await tester.pump();
-      await tester.tap(find.byTooltip('My location'));
+      await tester.tap(mapButton('My location'));
       await tester.pump();
       expect(camera(tester).center.latitude, closeTo(41.81, 1e-6));
     });
@@ -3036,7 +3036,7 @@ void main() {
       ),
     );
     expect(find.byTooltip('Zoom in'), findsNothing);
-    expect(find.byTooltip('My location'), findsOneWidget);
+    expect(mapButton('My location'), findsOneWidget);
   });
 
   testWidgets(
@@ -3067,7 +3067,7 @@ void main() {
     expect(find.textContaining('Nodes:'), findsNothing);
     expect(find.byTooltip('Legend'), findsNothing, reason: 'not on the map');
 
-    await tester.tap(find.byTooltip('Map layers'));
+    await tester.tap(mapButton('Map layers'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -3384,7 +3384,7 @@ void main() {
       ),
       findsNothing,
     );
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(mapButton('Search'));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -3433,7 +3433,7 @@ void main() {
       tester,
     ) async {
       await showMap(tester);
-      await tester.tap(find.byTooltip('Full screen'));
+      await tester.tap(mapButton('Full screen'));
       await settle(tester);
       expect(full(tester), isTrue);
       expect(system, ['setEnabledSystemUIMode SystemUiMode.immersiveSticky']);
@@ -3441,10 +3441,10 @@ void main() {
         find.text('To leave full screen, press Back or tap the same button.'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Search'), findsOneWidget, reason: 'still there');
+      expect(mapButton('Search'), findsOneWidget, reason: 'still there');
 
       // The same button, in the same place, brings everything back.
-      await tester.tap(find.byTooltip('Leave full screen'));
+      await tester.tap(mapButton('Leave full screen'));
       await settle(tester);
       expect(full(tester), isFalse);
       expect(find.byType(QuickSwitchBar), findsOneWidget);
@@ -3455,7 +3455,7 @@ void main() {
 
     testWidgets('Back leaves it before it leaves the map', (tester) async {
       await showMap(tester);
-      await tester.tap(find.byTooltip('Full screen'));
+      await tester.tap(mapButton('Full screen'));
       await settle(tester);
       await tester.binding.handlePopRoute();
       await settle(tester);
@@ -3501,7 +3501,7 @@ void main() {
       tester,
     ) async {
       await showMap(tester);
-      await tester.tap(find.byTooltip('Full screen'));
+      await tester.tap(mapButton('Full screen'));
       await settle(tester);
       await tester.pumpWidget(const SizedBox());
       expect(system.last, startsWith('setEnabledSystemUIOverlays'));
@@ -3510,27 +3510,27 @@ void main() {
     testWidgets('its buttons fade when left alone, but not the way out', (
       tester,
     ) async {
-      double opacity(String tooltip) => tester
+      double opacity(Finder button) => tester
           .widget<AnimatedOpacity>(
             find.ancestor(
-              of: find.byTooltip(tooltip),
+              of: button,
               matching: find.byType(AnimatedOpacity),
             ),
           )
           .opacity;
 
       await showMap(tester);
-      await tester.tap(find.byTooltip('Full screen'));
+      await tester.tap(mapButton('Full screen'));
       await settle(tester);
-      expect(opacity('Search'), 1);
+      expect(opacity(mapButton('Search')), 1);
 
       await tester.pump(const Duration(seconds: 5));
-      expect(opacity('Search'), MapControls.fadedOpacity);
-      expect(opacity('Map layers'), MapControls.fadedOpacity);
-      expect(opacity('Filter Nodes'), MapControls.fadedOpacity);
+      expect(opacity(mapButton('Search')), MapControls.fadedOpacity);
+      expect(opacity(mapButton('Map layers')), MapControls.fadedOpacity);
+      expect(opacity(find.byTooltip('Filter Nodes')), MapControls.fadedOpacity);
       expect(
         find.ancestor(
-          of: find.byTooltip('Leave full screen'),
+          of: mapButton('Leave full screen'),
           matching: find.byType(AnimatedOpacity),
         ),
         findsNothing,
@@ -3540,22 +3540,22 @@ void main() {
       // A touch on the map brings them back, and they fade again later.
       await tester.tapAt(tester.getCenter(find.byType(AppMap)));
       await tester.pump();
-      expect(opacity('Search'), 1);
+      expect(opacity(mapButton('Search')), 1);
       await tester.pump(const Duration(seconds: 5));
-      expect(opacity('Search'), MapControls.fadedOpacity);
+      expect(opacity(mapButton('Search')), MapControls.fadedOpacity);
 
       // A faded button still works.
-      await tester.tap(find.byTooltip('Search'));
+      await tester.tap(mapButton('Search'));
       await settle(tester);
       expect(find.byType(TextField), findsOneWidget);
       await tester.binding.handlePopRoute();
       await settle(tester);
 
       // Out of full screen they never fade.
-      await tester.tap(find.byTooltip('Leave full screen'));
+      await tester.tap(mapButton('Leave full screen'));
       await settle(tester);
       await tester.pump(const Duration(seconds: 5));
-      expect(opacity('Search'), 1);
+      expect(opacity(mapButton('Search')), 1);
     });
 
     // A map opened from a chat (Navigate, a card's Map) had none (owner,
@@ -3570,7 +3570,7 @@ void main() {
           focus: MapFocusPoint(ll.LatLng(41.8, -71.4)),
         ),
       );
-      await tester.tap(find.byTooltip('Full screen'));
+      await tester.tap(mapButton('Full screen'));
       await settle(tester);
       expect(find.byType(AppBar), findsNothing);
       expect(system, ['setEnabledSystemUIMode SystemUiMode.immersiveSticky']);
@@ -3584,7 +3584,7 @@ void main() {
 
     testWidgets('a map picking a position has none', (tester) async {
       await showMap(tester, screen: const MapScreen(pickPosition: true));
-      expect(find.byTooltip('Full screen'), findsNothing);
+      expect(mapButton('Full screen'), findsNothing);
     });
   });
 }

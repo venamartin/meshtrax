@@ -486,6 +486,64 @@ void main() {
     expect({for (final f in c.ours) f.join(',')}, hasLength(3));
   });
 
+  // Simulator, 2026-12-05 to 07: the first hello arrived 31 of 58 times,
+  // and in 9 of 42 runs neither phone's did, so both sent standard DMs for
+  // the whole run. A hello went once with nothing listening for a
+  // repeater's copy of it, where the ACK of a MeshTrax DM is listened for.
+  group('a hello is listened for, as the ACK of a MeshTrax DM is', () {
+    final theirDm = firmwareDmFlooded.sublist(4);
+
+    Future<Uint8List> floodedHello({List<int>? came}) async {
+      c.meshTraxAckEchoWaitMs = 600;
+      c.handleFrameForTest(_rxLog(came ?? firmwareDmFlooded));
+      await until(() => c.ours.isNotEmpty);
+      expect(flooded(c.ours.single), isTrue);
+      return c.ours.single;
+    }
+
+    test('no repeater heard passing it on: the same packet goes once more, '
+        'and no more', () async {
+      final hello = await floodedHello();
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(c.ours, [hello, hello],
+          reason: 'a repeater that passed the first on drops it');
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(c.ours, hasLength(2));
+    });
+
+    test('a repeater heard passing it on: it goes once', () async {
+      final hello = await floodedHello();
+      c.handleFrameForTest(
+          _rxLog([hello[2], 0x41, 0x10, 0x00, ...hello.sublist(4)]));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(c.ours, hasLength(1));
+    });
+
+    test('no repeater heard here at all: it goes once, its silence says '
+        'nothing', () async {
+      // Their DM, heard straight from them.
+      await floodedHello(came: [0x09, 0x00, ...theirDm]);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(c.ours, hasLength(1));
+    });
+
+    test('a routed one, its first repeater not heard passing it on: once '
+        'more', () async {
+      await floodedHello(came: [0x09, 0x00, ...theirDm]);
+      c.ageMeshTraxHellosForTest(const Duration(minutes: 11));
+      // Their next DM comes through BEEF, the first repeater of the route
+      // to them: it is heard here.
+      c.handleFrameForTest(_rxLog([0x09, 0x41, 0xBE, 0xEF, ...theirDm]));
+      await until(() => c.ours.length > 1);
+      final routed = c.ours[1];
+      expect(flooded(routed), isFalse);
+      await Future<void>.delayed(const Duration(seconds: 3));
+      expect(c.ours.sublist(1), [routed, routed]);
+      await Future<void>.delayed(const Duration(seconds: 3));
+      expect(c.ours, hasLength(3), reason: 'once more, no more');
+    });
+  });
+
   // Field, 2026-12-01: a contact's phone learned of mine from my MeshTrax
   // ACK, then got three standard DMs of mine and sent back no MeshTrax ACK,
   // as it already knew mine ran MeshTrax; my phone learned of theirs only

@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:io' show File, Platform;
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
     show ValueNotifier, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart' show MethodChannel;
+import 'package:traxdtp/traxdtp.dart';
 import 'package:traxpix/traxpix.dart';
-import 'package:traxproto/traxproto.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
@@ -19,9 +18,10 @@ import '../models/channel_message.dart';
 import '../models/channel_request.dart';
 import '../models/contact.dart';
 import '../utils/app_logger.dart';
-import 'channel_requests.dart';
+import 'dtp_mesh.dart';
 import 'heard_service.dart';
 import 'notification_service.dart';
+import 'photo_kept.dart';
 import 'photo_reassembler.dart';
 import 'photo_repeats.dart';
 import 'photo_rules.dart';
@@ -107,7 +107,9 @@ typedef PhotoSendState = ({
 /// the rest can be asked for now. [asking]: a tap's ask waits its turn
 /// ([PhotoMesh.askForRest]). [othersAsked]: others had asked for every
 /// packet lost, so this phone waits for that answer. [asked]: how many this
-/// phone asked for last.
+/// phone asked for last. [incompleteSince]: when the chat said it was
+/// incomplete, at the end of its window; its packets are kept, and the rest
+/// can still be asked for from that line ([PhotoMesh.incompleteOf]).
 typedef PhotoReceiving = ({
   ImageStreamKey key,
   String senderName,
@@ -118,63 +120,8 @@ typedef PhotoReceiving = ({
   bool asking,
   bool othersAsked,
   int asked,
+  DateTime? incompleteSince,
 });
-
-/// A photo of mine, kept for [photoReceiveWindow] so the packets a receiver
-/// asks for can go again.
-class _SentPhoto {
-  _SentPhoto({
-    required this.messageId,
-    required this.imgId,
-    required this.idKey,
-    required this.blobs,
-    required this.hasRepair,
-    required this.gap,
-    required this.zeroHop,
-    this.repeats,
-  }) : sends = List.filled(blobs.length, 0);
-
-  final String messageId;
-  final int imgId;
-  final String idKey;
-  final List<Uint8List> blobs;
-  final bool hasRepair;
-  final Duration gap;
-  final bool zeroHop;
-
-  /// What repeaters passed on; null zero hop.
-  final PhotoRepeats? repeats;
-
-  /// When its first packet went.
-  DateTime startedAt = DateTime.now();
-
-  /// How many copies of each packet went: its own sends and the ones asked
-  /// for alike.
-  final List<int> sends;
-
-  /// [packet] of this photo as it goes now: its retry byte counts every copy
-  /// of it that went before, so no two copies are one packet on the air,
-  /// which repeaters would pass on only once. Null once the byte's 16 counts
-  /// were all used: a copy now would be one the repeaters already had.
-  Uint8List? copy(Uint8List packet) {
-    final index = parseImageChunkHeader(packet)?.index;
-    if (index == null || index >= sends.length) return packet;
-    if (sends[index] > 15) return null;
-    return photoPacketAgain(packet, sends[index]);
-  }
-
-  /// When each packet last went again because it was asked for.
-  final Map<int, DateTime> answered = {};
-
-  /// Packets asked for, waiting for [PhotoMesh.askGather] to pass.
-  int asked = 0;
-  Timer? gather;
-
-  /// Times packets went again because they were asked for.
-  int rounds = 0;
-
-  int get dataPackets => hasRepair ? blobs.length - 1 : blobs.length;
-}
 
 /// Photos run the model with LiteRT, which MeshTrax takes for iOS, macOS and
 /// 64-bit Arm Android only (packages/traxpix_litert). iPhones with less than
@@ -233,8 +180,9 @@ String _hex4(int prefix) => prefix.toRadixString(16).padLeft(4, '0');
 
 /// Files received photos in their channel's chat, and hands the chat the
 /// photos of mine to send: traxpix makes the packets and rebuilds photos
-/// from them, the chat sends them ([MeshCoreConnector.sendChannelPackets]).
-/// One per app run, made at launch.
+/// from them, and [DtpMesh] takes them to and from the radio, where the chat
+/// sends them ([MeshCoreConnector.sendChannelPackets]). One per app run,
+/// made at launch.
 class PhotoMesh {
   static PhotoMesh? _instance;
 
@@ -246,6 +194,8 @@ class PhotoMesh {
   static void resetForTest() {
     _instance?.dispose();
     _instance = null;
+    receiveWindow = photoReceiveWindow;
+    PhotoKept.forgetForTest();
     sending.value = const {};
     receiving.value = const [];
   }
@@ -253,9 +203,15 @@ class PhotoMesh {
   /// Makes photo [imgId] of mine as if its first packet went [by] earlier.
   @visibleForTesting
   void ageSentPhotoForTest(int imgId, Duration by) {
-    final photo = _sentPhotos[imgId]!;
+    final photo = _dtp.sent[imgId]!;
     photo.startedAt = photo.startedAt.subtract(by);
+    _changed = true;
   }
+
+  /// How long a photo counts as coming in ([photoReceiveWindow]); tests
+  /// shorten it.
+  @visibleForTesting
+  static Duration receiveWindow = photoReceiveWindow;
 
   /// The photos of mine whose packets are still going, by chat row, with
   /// what each is doing. One that failed stays, to say why.
@@ -271,10 +227,10 @@ class PhotoMesh {
   /// lost: longer than a sender spends on one packet under a message's rules.
   static Duration askSilence = const Duration(minutes: 3);
 
-  /// How long after a photo's first packet its rest can be asked for: the
-  /// answer still has to come within the receiver's window
-  /// ([photoReceiveWindow]).
-  static Duration askWithin = const Duration(minutes: 15);
+  /// How long after a photo's first packet its rest can be asked for
+  /// ([photoAskWindow]): the receiver keeps what came, and the sender the
+  /// photo, a little longer ([photoKeepFor]).
+  static Duration askWithin = photoAskWindow;
 
   /// After asking, how long before the rest can be asked for again; and the
   /// least time between two answers of the same packet.
@@ -285,21 +241,44 @@ class PhotoMesh {
   /// and the others hear it; tests shorten them.
   static Duration askWaitLeast = const Duration(seconds: 5);
   static Duration askWaitMost = const Duration(seconds: 30);
-  static final math.Random _random = math.Random();
 
   /// How long the sender gathers what a photo's receivers ask for before
   /// the packets go again; tests shorten it.
   static Duration askGather = const Duration(seconds: 10);
 
   /// At most so many times a photo's packets go again because they were
-  /// asked for.
-  static const int askRounds = 3;
+  /// asked for: with a day to ask in, its receivers ask hours apart.
+  static const int askRounds = 6;
+
+  /// The times above, as they are now, for traxdtp's rules.
+  static DtpRules get _rules => DtpRules(
+    window: photoReceiveWindow,
+    askWithin: askWithin,
+    keepFor: photoKeepFor,
+    askSilence: askSilence,
+    askRest: askRest,
+    askWaitLeast: askWaitLeast,
+    askWaitMost: askWaitMost,
+    askGather: askGather,
+    askRounds: askRounds,
+  );
 
   final MeshCoreConnector connector;
-  ImageReassembler? _reassembler;
-  int? _reassemblerPrefix;
-  late final StreamSubscription<ChannelDatagram> _datagrams;
-  final ImageIdAllocator _ids = ImageIdAllocator();
+
+  /// Takes in photo packets, sends mine and keeps them, and asks for and
+  /// answers with lost ones.
+  late final DtpMesh _dtp;
+
+  /// What this phone keeps across a restart ([PhotoKept]); null until read.
+  PhotoKept? _kept;
+
+  /// The radio whose kept photos are in hand, and its received ones still
+  /// waiting for their channel to be known.
+  String? _keptFor;
+  List<Map<String, Object?>> _toRestore = const [];
+
+  /// Something kept changed since it was last written.
+  bool _changed = false;
 
   /// The reassembler only gives up on a photo when the next packet arrives,
   /// so this asks it every few seconds: an incomplete photo then shows
@@ -327,336 +306,259 @@ class PhotoMesh {
   Future<void> _writes = Future<void>.value();
   final Set<PhotoRepeats> _toWrite = {};
 
-  /// My photos whose packets can still be asked for, by image id.
-  final Map<int, _SentPhoto> _sentPhotos = {};
-
-  /// The photos being received whose rest I asked for: when, and how many
-  /// packets; none when others had asked for them all.
-  final Map<ImageStreamKey, ({DateTime at, int packets})> _asked = {};
-
-  /// The photos being received whose asks wait their turn.
-  final Set<ImageStreamKey> _asking = {};
-
-  /// What others asked the senders of photos being received here for:
-  /// when, and the packets, one bit each.
-  final Map<ImageStreamKey, List<({DateTime at, int packets})>> _othersAsks =
-      {};
-
-  /// Whether channel data of [dataType] is a photo packet: TRAX and requests
-  /// share the data type.
-  static bool _isPhoto(int dataType, List<int> blob) =>
-      dataType == meshTraxDataType &&
-      MeshTraxKind.of(blob) == MeshTraxKind.photo;
-
   PhotoMesh._(this.connector) {
-    _datagrams = connector.channelDatagrams.listen((d) {
-      if (!_isPhoto(d.dataType, d.payload)) return;
-      // Path length 0xFF: it came direct, which a photo does only zero hop.
-      final hops = PathHelper.pathLenHops(d.pathLen);
-      _ensureReassembler()?.addChunk(
-        d.payload,
-        channelIndex: d.channel.index,
-        hops: hops < 0 ? 0 : hops,
-      );
-      _showReceiving();
+    _dtp = DtpMesh(
+      connector,
+      layout: photoLayout,
+      requestKind: ChannelRequestKind.photoPackets,
+      rules: () => _rules,
+      newReassembler: _newReassembler,
+      onReceiving: _showReceiving,
+      onKept: () => _changed = true,
+      log: _log,
+    );
+    connector.channelMessageDeletedListeners.add(_onDeleted);
+    _sweep = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(_tick()),
+    );
+    _loaded = PhotoKept.load().then((kept) {
+      _kept = kept;
+      _takeKept();
     });
-    // The radio's raw log too: there a photo sent through repeaters reaches
-    // every radio along the way, not only the last. Packets heard both ways
-    // arrive twice, which the reassembler ignores. The chat takes copies of
-    // packets of mine it's still listening for before they get here.
-    connector.onRawChannelData = (channelIndex, dataType, blob, path, width) {
-      if (!_isPhoto(dataType, blob)) return;
-      _ensureReassembler()?.addChunk(
-        blob,
-        channelIndex: channelIndex,
-        hops: PathHelper.getHopCount(path, stride: width),
+  }
+
+  /// What was kept across the last restart has been read.
+  late final Future<void> _loaded;
+
+  /// Every few seconds: photos past their window are said incomplete, mine
+  /// past [photoKeepFor] are forgotten, and what changed is written.
+  Future<void> _tick() {
+    _dtp.sweep();
+    _showReceiving();
+    unawaited(nameUnknownSenders());
+    _takeKept();
+    return _keep();
+  }
+
+  /// The sweep, now, once what was kept has been read.
+  @visibleForTesting
+  Future<void> sweepForTest() async {
+    await _loaded;
+    await _tick();
+  }
+
+  /// Closes the app as far as photos go: what is kept is written, and the
+  /// next [of] reads it back.
+  @visibleForTesting
+  static Future<void> restartForTest() async {
+    await _instance?.sweepForTest();
+    _instance?.dispose();
+    _instance = null;
+    sending.value = const {};
+    receiving.value = const [];
+  }
+
+  /// Takes back what this radio kept before the app was last closed: its
+  /// next photo's id and the photos it sent at once, the photos it was
+  /// receiving as their channels become known.
+  void _takeKept() {
+    final kept = _kept;
+    final radio = connector.selfPublicKeyHex;
+    if (kept == null || radio.isEmpty || _disposed) return;
+    final now = DateTime.now();
+    if (_keptFor != radio) {
+      // Another radio now: its own photos and ids.
+      if (_keptFor != null) _dtp.forgetRadio();
+      _keptFor = radio;
+      _dtp.nextId ??= kept.nextId(radio);
+      for (final json in kept.sent(radio)) {
+        final photo = _sentFromJson(json);
+        if (photo != null && now.difference(photo.startedAt) < photoKeepFor) {
+          _dtp.sent.putIfAbsent(photo.id, () => photo);
+        }
+      }
+      _toRestore = kept.received(radio);
+    }
+    final reassembler = _dtp.reassembler;
+    if (_toRestore.isEmpty || reassembler == null) return;
+    final waiting = <Map<String, Object?>>[];
+    final held = <DtpHeld>[];
+    for (final json in _toRestore) {
+      final index = connector.channels
+          .where((c) => c.idKey == json['c'])
+          .firstOrNull
+          ?.index;
+      final photo = index == null ? null : _heldFromJson(json, index);
+      if (index == null) {
+        waiting.add(json);
+      } else if (photo != null &&
+          now.difference(photo.firstSeen) < photoKeepFor) {
+        held.add(photo);
+      }
+    }
+    _toRestore = waiting;
+    if (held.isEmpty) return;
+    reassembler.restore(held);
+    _showReceiving();
+  }
+
+  /// Writes what this radio keeps, when it changed.
+  Future<void> _keep() async {
+    final kept = _kept;
+    final radio = connector.selfPublicKeyHex;
+    if (!_changed || kept == null || _keptFor != radio || _disposed) return;
+    _changed = false;
+    await kept.save(
+      radio,
+      received: [
+        // The ones whose channel isn't known yet stay kept as they were.
+        ..._toRestore,
+        for (final photo in _dtp.held)
+          if (_dtp.channelOf(photo.key) case final channel?)
+            _heldToJson(photo, channel.idKey),
+      ],
+      sent: [for (final photo in _dtp.sent.values) _sentToJson(photo)],
+      nextId: _dtp.nextId,
+    );
+  }
+
+  /// A photo of mine as it is kept across a restart ([PhotoKept]): what the
+  /// repeaters passed on is not, which only its first sending shows.
+  static Map<String, Object?> _sentToJson(DtpMeshSent photo) => {
+    'm': photo.messageId,
+    'i': photo.id,
+    'c': photo.idKey,
+    'b': [for (final blob in photo.blobs) PhotoKept.bytes(blob)],
+    'r': photo.hasRepair,
+    'g': photo.gap.inMilliseconds,
+    'z': photo.zeroHop,
+    't': photo.startedAt.millisecondsSinceEpoch,
+    'n': photo.rounds,
+    's': photo.sends,
+  };
+
+  static DtpMeshSent? _sentFromJson(Map<String, Object?> json) {
+    if (json case {
+      'm': final String messageId,
+      'i': final int imgId,
+      'c': final String idKey,
+      'b': final List<Object?> blobs,
+      'r': final bool hasRepair,
+      'g': final int gap,
+      'z': final bool zeroHop,
+      't': final int startedAt,
+      'n': final int rounds,
+      's': final List<Object?> sends,
+    }) {
+      final packets = [for (final blob in blobs) PhotoKept.bytesOf(blob)];
+      if (packets.contains(null) || sends.length != packets.length) return null;
+      final photo = DtpMeshSent(
+        layout: photoLayout,
+        id: imgId,
+        blobs: packets.cast<Uint8List>(),
+        hasRepair: hasRepair,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
+        messageId: messageId,
+        idKey: idKey,
+        gap: Duration(milliseconds: gap),
+        zeroHop: zeroHop,
+      )..rounds = rounds;
+      for (var i = 0; i < sends.length; i++) {
+        photo.sends[i] = sends[i] is int ? sends[i]! as int : 0;
+      }
+      return photo;
+    }
+    return null;
+  }
+
+  static Map<String, Object?> _heldToJson(DtpHeld photo, String idKey) => {
+    'p': photo.key.senderPrefix,
+    'i': photo.key.id,
+    'c': idKey,
+    'n': photo.total,
+    'b': {
+      for (final MapEntry(:key, :value) in photo.bodies.entries)
+        '$key': PhotoKept.bytes(value),
+    },
+    if (photo.parityBody case final parity?) 'r': PhotoKept.bytes(parity),
+    'f': photo.firstSeen.millisecondsSinceEpoch,
+    'l': photo.lastSeen.millisecondsSinceEpoch,
+    'x': photo.highest,
+    'h': ?photo.fewestHops,
+    's': ?photo.incompleteSince?.millisecondsSinceEpoch,
+    'd': ?photo.completedAt?.millisecondsSinceEpoch,
+  };
+
+  static DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
+    DateTime? at(Object? ms) =>
+        ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    if (json case {
+      'p': final int prefix,
+      'i': final int imgId,
+      'n': final int total,
+      'b': final Map<String, Object?> bodies,
+      'f': final int first,
+      'l': final int last,
+      'x': final int highest,
+    }) {
+      if (total < 1 || total > 15) return null;
+      final data = <int, Uint8List>{};
+      for (final MapEntry(:key, :value) in bodies.entries) {
+        final index = int.tryParse(key);
+        final body = PhotoKept.bytesOf(value);
+        if (index == null || index < 0 || index >= total || body == null) {
+          return null;
+        }
+        data[index] = body;
+      }
+      return DtpHeld(
+        key: ImageStreamKey(
+          senderPrefix: prefix,
+          imgId: imgId,
+          channelIndex: channelIndex,
+        ),
+        total: total,
+        bodies: data,
+        parityBody: PhotoKept.bytesOf(json['r']),
+        firstSeen: at(first)!,
+        lastSeen: at(last)!,
+        highest: highest,
+        fewestHops: json['h'] is int ? json['h']! as int : null,
+        incompleteSince: at(json['s']),
+        completedAt: at(json['d']),
       );
-      _showReceiving();
-    };
-    // A deleted photo message stops going, and takes its picture and bytes
-    // with it.
-    connector.onChannelMessageDeleted = (id) {
-      unawaited(stopSending(id));
-      // Its packets all gone, it isn't going: still, asks for it get no
-      // answer (1.13.0 review: they went on being answered).
-      _forgetSent(id);
-      sending.value = Map.of(sending.value)..remove(id);
-      unawaited(PhotoStore.instance.forget(id));
-    };
-    ChannelRequests.of(connector)
-      ..register(ChannelRequestKind.photoPackets, _onPacketsAsked)
-      ..overhear(ChannelRequestKind.photoPackets, _onPacketsOverheard);
-    _sweep = Timer.periodic(const Duration(seconds: 5), (_) {
-      _reassembler?.evictExpired();
-      _showReceiving();
-      unawaited(nameUnknownSenders());
-      _sentPhotos.removeWhere(
-        (_, p) => DateTime.now().difference(p.startedAt) >= photoReceiveWindow,
-      );
-    });
+    }
+    return null;
   }
 
   /// The photos being received, for the chat ([receiving]).
   void _showReceiving() {
-    final now = DateTime.now();
-    final pending = _reassembler?.receiving ?? const <ImageReceiving>[];
-    _asked.removeWhere((key, _) => !pending.any((r) => r.key == key));
-    _othersAsks.removeWhere((key, _) => !pending.any((r) => r.key == key));
     receiving.value = [
-      for (final r in pending)
+      for (final r in _dtp.receiving)
         if (!connector.isSenderBlocked(_senderName(r.key.senderPrefix)))
-          () {
-            final lost = _lostBits(r, now);
-            final asked = _asked[r.key];
-            final resting = asked != null && now.difference(asked.at) < askRest;
-            final asking = _asking.contains(r.key);
-            return (
-              key: r.key,
-              senderName: _senderName(r.key.senderPrefix),
-              received: r.received,
-              total: r.total,
-              lost: _bitCount(lost),
-              canAsk:
-                  lost != 0 &&
-                  now.difference(r.firstSeen) < askWithin &&
-                  !asking &&
-                  !resting,
-              asking: asking,
-              othersAsked: resting && asked.packets == 0,
-              asked: asked?.packets ?? 0,
-            );
-          }(),
+          (
+            key: ImageStreamKey.of(r.key),
+            senderName: _senderName(r.key.senderPrefix),
+            received: r.received,
+            total: r.total,
+            lost: r.lost,
+            canAsk: r.canAsk,
+            asking: r.asking,
+            othersAsked: r.othersAsked,
+            asked: r.asked,
+            incompleteSince: r.incompleteSince,
+          ),
     ];
   }
-
-  /// The packets of photo [r] known lost by [now], one bit each: a missing
-  /// one below the highest that came, as a sender finishes with a packet
-  /// before the next; all that are missing once nothing came for
-  /// [askSilence]. None while the repair packet may still come and rebuild
-  /// the one lost.
-  static int _lostBits(ImageReceiving r, DateTime now) {
-    final silent = now.difference(r.lastSeen) >= askSilence;
-    final lost = silent
-        ? r.missing
-        : r.missing & ((1 << r.highest.clamp(0, 16)) - 1);
-    final repairMayCome = !r.hasParity && !silent;
-    return repairMayCome && _bitCount(lost) <= 1 ? 0 : lost;
-  }
-
-  static int _bitCount(int bits) {
-    var count = 0;
-    for (var b = bits; b != 0; b &= b - 1) {
-      count++;
-    }
-    return count;
-  }
-
-  static List<int> _bitIndexes(int bits) => [
-    for (var i = 0; i < 16; i++)
-      if (bits & (1 << i) != 0) i,
-  ];
-
-  /// The packets of [bits] as the log names them, from 1: "2, 3".
-  static String _packetList(int bits) =>
-      _bitIndexes(bits).map((i) => i + 1).join(', ');
-
-  ImageReceiving? _receivingPhoto(ImageStreamKey key) =>
-      _reassembler?.receiving.where((r) => r.key == key).firstOrNull;
-
-  Channel? _channelOf(ImageStreamKey key) =>
-      connector.channels.where((c) => c.index == key.channelIndex).firstOrNull;
 
   /// Asks the sender of photo [key], being received, for the packets known
-  /// lost ([PhotoReceiving.lost]), with one request through the chat. The
-  /// ask first waits [askWaitLeast] to [askWaitMost], at random, and then
-  /// leaves out the packets others asked for within [askRest]
-  /// ([_onPacketsOverheard]): their answer brings those. So of the
-  /// receivers missing the same packets, about one asks. With every packet
-  /// lost asked for already, nothing goes, and the rest can be asked for
-  /// again after [askRest], as after an ask. False when nothing can be
-  /// asked for, or the radio didn't take the ask.
-  Future<bool> askForRest(ImageStreamKey key) async {
-    if (_asking.contains(key)) return true;
-    final r = _receivingPhoto(key);
-    if (r == null ||
-        _channelOf(key) == null ||
-        _lostBits(r, DateTime.now()) == 0) {
-      return false;
-    }
-    final spread = askWaitMost - askWaitLeast;
-    final wait = spread > Duration.zero
-        ? askWaitLeast + spread * _random.nextDouble()
-        : askWaitLeast;
-    _asking.add(key);
-    _showReceiving();
-    _log(
-      'asking ${_hex4(key.senderPrefix)} for the rest of '
-      '${idText(key.imgId)} in ${wait.inSeconds} s, unless someone else '
-      'does first',
-    );
-    await Future<void>.delayed(wait);
-    _asking.remove(key);
-    if (_disposed) return true;
-    final now = DateTime.now();
-    final photo = _receivingPhoto(key);
-    final channel = _channelOf(key);
-    final lost = photo == null ? 0 : _lostBits(photo, now);
-    // In whole by now, or given up on: nothing to ask.
-    if (photo == null || lost == 0 || channel == null) {
-      _showReceiving();
-      return channel != null;
-    }
-    var others = 0;
-    for (final a
-        in _othersAsks[key] ?? const <({DateTime at, int packets})>[]) {
-      if (now.difference(a.at) < askRest) others |= a.packets;
-    }
-    final mine = lost & ~others;
-    _asked[key] = (at: now, packets: _bitCount(mine));
-    _showReceiving();
-    if (mine == 0) {
-      _log(
-        'someone asked ${_hex4(key.senderPrefix)} for packets '
-        '${_packetList(lost)} of ${idText(key.imgId)}: waiting for that '
-        'answer',
-      );
-      return true;
-    }
-    _log(
-      'asking ${_hex4(key.senderPrefix)} for packets ${_packetList(mine)} of '
-      '${idText(key.imgId)}'
-      '${lost & others != 0 ? '; someone asked for ${_packetList(lost & others)}' : ''}',
-    );
-    try {
-      final sent = await ChannelRequests.of(connector).send(
-        channel,
-        kind: ChannelRequestKind.photoPackets,
-        asked: key.senderPrefix,
-        body: photoPacketsRequest(
-          imgId: key.imgId,
-          total: photo.total,
-          missing: mine,
-        ),
-      );
-      if (sent != null) return true;
-    } on ChannelPacketsFailed catch (why) {
-      _log('could not ask for the rest of ${idText(key.imgId)}: $why');
-    }
-    // Nothing went, so the rest can be asked for again at once.
-    _asked.remove(key);
-    _showReceiving();
-    return false;
-  }
-
-  /// Another receiver on [channel] asked the sender of a photo coming in
-  /// here too for some of its packets: an ask of mine leaves those to that
-  /// answer ([askForRest]).
-  void _onPacketsOverheard(Channel channel, ChannelRequest request) {
-    final asked = readPhotoPacketsRequest(request.body);
-    if (asked == null) return;
-    final key = ImageStreamKey(
-      senderPrefix: request.asked,
-      imgId: asked.imgId,
-      channelIndex: channel.index,
-    );
-    final photo = _receivingPhoto(key);
-    if (photo == null || photo.total != asked.total) return;
-    final now = DateTime.now();
-    (_othersAsks[key] ??= [])
-      ..removeWhere((a) => now.difference(a.at) >= askRest)
-      ..add((at: now, packets: asked.missing));
-    _log(
-      '${_hex4(request.asker)} asked ${_hex4(request.asked)} for packets '
-      '${_packetList(asked.missing)} of ${idText(asked.imgId)}',
-    );
-  }
-
-  /// A receiver on [channel] asks for packets of a photo of mine: they go
-  /// again once [askGather] has passed, gathered with any other asks for
-  /// it, each at most once per [askRest] and in at most [askRounds] rounds,
-  /// while the receivers still keep the rest ([photoReceiveWindow]).
-  void _onPacketsAsked(Channel channel, ChannelRequest request) {
-    final asked = readPhotoPacketsRequest(request.body);
-    final photo = asked == null ? null : _sentPhotos[asked.imgId];
-    if (asked == null ||
-        photo == null ||
-        photo.idKey != channel.idKey ||
-        photo.dataPackets != asked.total ||
-        DateTime.now().difference(photo.startedAt) >= photoReceiveWindow) {
-      return;
-    }
-    final wanted = asked.missing & ((1 << photo.blobs.length) - 1);
-    if (wanted == 0) return;
-    _log(
-      '${_hex4(request.asker)} asked for packets ${_packetList(wanted)} of '
-      '${idText(photo.imgId)}',
-    );
-    photo.asked |= wanted;
-    photo.gather ??= Timer(askGather, () => _answer(photo, channel));
-  }
-
-  /// Sends again the packets of [photo] its receivers asked for, in their
-  /// turn after any photo still going, each with its retry byte counting the
-  /// copies before it ([_SentPhoto.copy]). Each follows a channel text's
-  /// rules, as the photo's own packets do: no repeat heard, it goes again,
-  /// while the receivers still keep the photo.
-  void _answer(_SentPhoto photo, Channel channel) {
-    photo.gather = null;
-    final now = DateTime.now();
-    final indexes = [
-      for (final i in _bitIndexes(photo.asked))
-        if (photo.answered[i] == null ||
-            now.difference(photo.answered[i]!) >= askRest)
-          i,
-    ];
-    photo.asked = 0;
-    if (indexes.isEmpty ||
-        _disposed ||
-        now.difference(photo.startedAt) >= photoReceiveWindow) {
-      return;
-    }
-    if (photo.rounds >= askRounds) {
-      _log('${idText(photo.imgId)} was asked for too often: not sent again');
-      return;
-    }
-    photo.rounds++;
-    for (final i in indexes) {
-      photo.answered[i] = now;
-    }
-    _log(
-      'sending packets ${indexes.map((i) => i + 1).join(', ')} of '
-      '${idText(photo.imgId)} again, as asked',
-    );
-    unawaited(
-      connector
-          .sendChannelPackets(
-            channel: channel,
-            groupId: '${photo.messageId}-asked${photo.rounds}',
-            dataType: meshTraxDataType,
-            packets: [for (final i in indexes) photo.blobs[i]],
-            again: (packet, _) => photo.copy(packet),
-            same: samePhotoPacket,
-            gap: photo.gap,
-            zeroHop: photo.zeroHop,
-            // From the photo's first packet, however long the answer
-            // waits its turn behind other groups (1.13.0 review).
-            againUntil: photo.startedAt.add(photoReceiveWindow * 0.75),
-            onPacket: (n, step) {
-              if (step == ChannelPacketStep.sending ||
-                  step == ChannelPacketStep.again) {
-                photo.sends[indexes[n]]++;
-              }
-            },
-            onCopy: photo.repeats == null || _disposed
-                ? null
-                : (n, path, width) =>
-                      _heardOwnPacket(photo.repeats!, indexes[n], path, width),
-          )
-          .catchError(
-            (Object e) => _log('could not send ${idText(photo.imgId)} again: $e'),
-          ),
-    );
-  }
+  /// lost ([PhotoReceiving.lost]), with one request through the chat
+  /// ([DtpMesh.askForRest]): after a wait of [askWaitLeast] to
+  /// [askWaitMost], and without the packets others asked for within
+  /// [askRest]. False when nothing can be asked for, or the radio didn't
+  /// take the ask.
+  Future<bool> askForRest(ImageStreamKey key) => _dtp.askForRest(key);
 
   /// A repeater passed on packet [index] of photo [sent] of mine, heard
   /// through [path]. Its first repeater heard this radio directly, which
@@ -758,9 +660,38 @@ class PhotoMesh {
   static AppLocalizations get _l10n =>
       lookupAppLocalizations(NotificationService().locale);
 
-  /// "#3a": how the chat names photo [imgId].
-  static String idText(int imgId) =>
-      '#${imgId.toRadixString(16).padLeft(2, '0')}';
+  /// "3a": how the chat names photo [imgId]. Up to 1.13.0 it was "#3a",
+  /// which the chat drew as a hashtag channel (owner, 2026-12-05).
+  static String idText(int imgId) => imgId.toRadixString(16).padLeft(2, '0');
+
+  /// The packet hash the chat line of a photo reported incomplete at [at] is
+  /// filed under ([_fileIncomplete]).
+  static String _incompleteHash(ImageStreamKey key, DateTime at) =>
+      'photo-incomplete:${key.senderPrefix.toRadixString(16)}:${key.imgId}:'
+      '${at.millisecondsSinceEpoch}';
+
+  /// Whether [message] is the chat line of a photo that came incomplete.
+  static bool isIncompleteLine(ChannelMessage message) =>
+      message.packetHash?.startsWith('photo-incomplete:') ?? false;
+
+  /// The photo whose "incomplete" line [message] is, while its packets are
+  /// still kept, of [receiving]: its rest can be asked for from the line.
+  static PhotoReceiving? incompleteOf(
+    ChannelMessage message,
+    List<PhotoReceiving> receiving,
+  ) {
+    final hash = message.packetHash;
+    if (!isIncompleteLine(message)) return null;
+    for (final r in receiving) {
+      final since = r.incompleteSince;
+      if (since != null &&
+          r.key.channelIndex == message.channelIndex &&
+          _incompleteHash(r.key, since) == hash) {
+        return r;
+      }
+    }
+    return null;
+  }
 
   /// What the chat shows for a photo that didn't arrive whole: quietly, with
   /// no retry and nothing partial. Counts the repair packet, which MeshTrax
@@ -783,36 +714,39 @@ class PhotoMesh {
   /// Companion firmware 1.15 (version code 11) added channel datagrams.
   bool get radioSupportsPhotos => (connector.firmwareVerCode ?? 0) >= 11;
 
-  /// The reassembler for this radio's own sender prefix, made again when the
-  /// radio changes; null while the radio's key is unknown.
-  ImageReassembler? _ensureReassembler() {
-    final prefix = senderPrefixFromKey(connector.selfPublicKey);
-    if (prefix == null) return null;
-    if (_reassembler == null || _reassemblerPrefix != prefix) {
-      _reassemblerPrefix = prefix;
-      _reassembler = ImageReassembler(
-        selfPrefix: prefix,
-        onImage: (r) {
-          unawaited(_fileReceived(r));
-          _log(
-            'received from ${_hex4(r.key.senderPrefix)} on channel '
-            '${r.key.channelIndex}: ${r.data.length} bytes, '
-            '${r.chunkCount} packets'
-            '${r.recoveredWithParity ? ', one lost packet rebuilt from the repair packet' : ''}',
-          );
-        },
-        onFailed: (f) {
-          unawaited(_fileIncomplete(f));
-          _log(
-            'incomplete photo from ${_hex4(f.key.senderPrefix)}: '
-            '${f.receivedDataChunks} of ${f.total} data packets'
-            '${f.hadParity ? ' plus the repair packet' : ''} (${f.reason.name})',
-          );
-        },
+  /// The reassembler for a radio whose sender prefix is [prefix]: it files
+  /// the photos that come whole, and the ones that don't.
+  ImageReassembler _newReassembler(int prefix) => ImageReassembler(
+    selfPrefix: prefix,
+    ttl: receiveWindow,
+    onImage: (r) {
+      unawaited(_fileReceived(r));
+      // The rest came after the chat said it was incomplete: that line
+      // goes, the photo takes its place.
+      if (r.incompleteSince case final since?) {
+        unawaited(
+          connector.removePhotoLine(
+            channelIndex: r.key.channelIndex,
+            packetHash: _incompleteHash(r.key, since),
+          ),
+        );
+      }
+      _log(
+        'received from ${_hex4(r.key.senderPrefix)} on channel '
+        '${r.key.channelIndex}: ${r.data.length} bytes, '
+        '${r.chunkCount} packets'
+        '${r.recoveredWithParity ? ', one lost packet rebuilt from the repair packet' : ''}',
       );
-    }
-    return _reassembler;
-  }
+    },
+    onFailed: (f) {
+      unawaited(_fileIncomplete(f));
+      _log(
+        'incomplete photo from ${_hex4(f.key.senderPrefix)}: '
+        '${f.receivedDataChunks} of ${f.total} data packets'
+        '${f.hadParity ? ' plus the repair packet' : ''} (${f.reason.name})',
+      );
+    },
+  );
 
   /// Contacts saved and heard at the last look for photos' senders
   /// ([nameUnknownSenders]).
@@ -940,9 +874,7 @@ class PhotoMesh {
       text: incompleteText(_l10n, f),
       isOutgoing: false,
       hops: f.fewestHops,
-      packetHash:
-          'photo-incomplete:${prefix.toRadixString(16)}:${f.key.imgId}:'
-          '${f.expiredAt.millisecondsSinceEpoch}',
+      packetHash: _incompleteHash(f.key, f.expiredAt),
       notify: false,
     );
   }
@@ -987,7 +919,7 @@ class PhotoMesh {
         hasExtras: !extras.isEmpty,
       ),
       senderPrefix: prefix,
-      imgId: _ids.next(),
+      imgId: _dtp.takeId(),
       parity: repairPacket,
     );
     final senderName = connector.selfName ?? 'Me';
@@ -1048,24 +980,11 @@ class PhotoMesh {
   /// says it was stopped and is marked not sent.
   Future<void> stopSending(String messageId) async {
     if (!isSending(messageId)) return;
-    _forgetSent(messageId);
+    _dtp.forgetSent(messageId);
     connector.stopChannelPackets(messageId);
     _say(messageId, PhotoSendStep.stopped);
     connector.waitForRepeats(messageId, waiting: false);
     await connector.failOwnSend(messageId);
-  }
-
-  /// Photo [messageId] of mine answers no more asks: its answers going stop,
-  /// and later asks for it are left alone.
-  void _forgetSent(String messageId) {
-    for (final photo in [..._sentPhotos.values]) {
-      if (photo.messageId != messageId) continue;
-      _sentPhotos.remove(photo.imgId);
-      photo.gather?.cancel();
-      for (var round = 1; round <= photo.rounds; round++) {
-        connector.stopChannelPackets('$messageId-asked$round');
-      }
-    }
   }
 
   /// The id the chat row of photo [imgId] of mine gets: unique as any row's
@@ -1123,39 +1042,22 @@ class PhotoMesh {
             hasRepair: chunks.hasParity,
             messageId: messageId,
           );
-    final photo = _sentPhotos[chunks.imgId] = _SentPhoto(
-      messageId: messageId,
-      imgId: chunks.imgId,
-      idKey: channel.idKey,
-      blobs: chunks.blobs,
-      hasRepair: chunks.hasParity,
-      gap: gap,
-      zeroHop: zeroHop,
-      repeats: sent,
-    );
     final sw = Stopwatch();
     try {
-      await connector.sendChannelPackets(
+      await _dtp.send(
         channel: channel,
-        groupId: messageId,
-        dataType: meshTraxDataType,
+        messageId: messageId,
+        id: chunks.imgId,
         packets: chunks.blobs,
-        again: (packet, _) => photo.copy(packet),
-        same: samePhotoPacket,
+        hasRepair: chunks.hasParity,
         gap: gap,
         zeroHop: zeroHop,
-        againWithin: photoReceiveWindow * 0.75,
         onPacket: (index, step) {
-          if (step == ChannelPacketStep.sending ||
-              step == ChannelPacketStep.again) {
-            photo.sends[index]++;
-          }
           if (_disposed) return;
           final repair = chunks.hasParity && index == packets - 1;
           switch (step) {
             case ChannelPacketStep.sending || ChannelPacketStep.again:
               if (index == 0 && step == ChannelPacketStep.sending) {
-                photo.startedAt = DateTime.now();
                 sw.start();
                 if (sent != null) unawaited(_count(sent));
               }
@@ -1255,12 +1157,21 @@ class PhotoMesh {
 
   void _log(String line) => appLogger.info(line, tag: 'Photos');
 
+  /// A deleted photo message stops going, and takes its picture and bytes
+  /// with it.
+  void _onDeleted(String id) {
+    unawaited(stopSending(id));
+    // Its packets all gone, it isn't going: still, asks for it get no
+    // answer (1.13.0 review: they went on being answered).
+    _dtp.forgetSent(id);
+    sending.value = Map.of(sending.value)..remove(id);
+    unawaited(PhotoStore.instance.forget(id));
+  }
+
   void dispose() {
     _disposed = true;
-    _datagrams.cancel();
     _sweep.cancel();
-    for (final photo in _sentPhotos.values) {
-      photo.gather?.cancel();
-    }
+    connector.channelMessageDeletedListeners.remove(_onDeleted);
+    _dtp.dispose();
   }
 }

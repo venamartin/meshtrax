@@ -17734,6 +17734,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{distance} along {name} · added {time}'**
   String trex_photoAt(String distance, String name, String time);
+
+  /// Switch in a channel's Region popup, under the regions, shown while Check sends with observers is on: whether this phone asks the observer server whether its sends in this region were heard. It applies to every channel in the region.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with observers in {region}'**
+  String channelRegion_observers(String region);
+
+  /// Under the switch Check with observers in {region}, when it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks observers whether each send here was heard'**
+  String get channelRegion_observersOn;
+
+  /// Under the switch Check with observers in {region}, when it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'No observer checks here, and no extra send after only one repeater'**
+  String get channelRegion_observersOff;
+
+  /// Under the switch Check with observers in {region}, while it is on but the app has learned that no observer hears this region: it checks one send again at {when}, a day and time.
+  ///
+  /// In en, this message translates to:
+  /// **'No observer heard the last {count} sends here. Trying again {when}'**
+  String channelRegion_observersQuiet(int count, String when);
 }
 
 class _AppLocalizationsDelegate

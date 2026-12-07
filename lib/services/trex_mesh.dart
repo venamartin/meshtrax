@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:traxpix/traxpix.dart' show senderPrefixFromKey;
+import 'package:traxdtp/traxdtp.dart' show senderPrefixFromKey;
 import 'package:traxproto/traxproto.dart' show MeshTraxKind, meshTraxDataType;
 import 'package:traxtrex/traxtrex.dart';
 

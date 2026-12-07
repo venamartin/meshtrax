@@ -102,12 +102,12 @@ void main() {
       await regions.saveReport('00' * 32, ['SF', 'sf']);
     });
 
-    testWidgets("the channel's Region dialog counts the carriers",
+    testWidgets("the channel's Region sheet counts the carriers",
         (tester) async {
       await regions.add('sf');
       await regions.add('la');
       await pump(
-          tester, opener((c) => showChannelRegionDialog(c, _channel)));
+          tester, opener((c) => showChannelRegionSheet(c, _channel)));
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text('2 nearby repeaters'), findsOneWidget);
