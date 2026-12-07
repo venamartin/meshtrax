@@ -143,6 +143,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - the states are the maps' own, for any feature to use, not Trex's (Martin, 2026-12-07: "Keep maps in one spot"): `WorldPlaces` in `packages/traxmap` reads `assets/world/states.bin`, bundled beside the base map, and `WorldPlacesService` hands it to the app
   - the file holds 4,590 states and provinces in 253 countries from Natural Earth (public domain), the base map's own source, thinned to 1.4 MB. Its layout is described with `WorldPlaces`
   - its making belongs with the base map's, in mapmaker, and the app repo holds no tool for it (Martin, 2026-12-07: "Let MESHTRAX PI know it will talk with mapmaker. Keep the map making code in one place"). The one-off tool that made the first file went to MESHTRAX PI in a message that day; its text is also in commit 815568b8
+  - as MESHTRAX PI reports (2026-12-07): mapmaker has the tool, the layout and the check values, and Martin answered there that the names stay English, the small pieces stay as Natural Earth has them, and the file stays bundled in the app beside `world.pmtiles`. All three are as built
   - borders are right to about 700 m, so a state counts once about a kilometre of the line is in it
   - names are English. Some countries come in small pieces (the United Kingdom by district, Slovenia by municipality), so a Trex there can list several
   - not yet: the places in the search, in the sheet, or sent over the radio
