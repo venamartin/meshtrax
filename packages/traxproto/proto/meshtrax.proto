@@ -92,6 +92,14 @@ message DirectMessage {
   // bytes at any distance; the receiver's own graph knows the middle. 0,
   // not sent: `route` is the whole route.
   uint32 route_hops = 11;
+
+  // The newest message of the receiver's that reached the sender, by its
+  // `number`, and every try of it that has arrived so far, bit n for try n
+  // (as DirectAck.tries_arrived): that message is delivered, though none of
+  // its answers may have reached the receiver. Sent for 15 minutes after it
+  // arrived, as long as a late answer still counts. 0, not sent: none.
+  uint32 got = 12;
+  uint32 got_tries = 13;
 }
 
 // The answer to a DirectMessage: data type 0x0176, sealed the same way,

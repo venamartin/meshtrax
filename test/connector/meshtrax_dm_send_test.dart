@@ -156,7 +156,14 @@ Uint8List _ackFromA({
 ]);
 
 /// A MeshTrax DM from A, heard as A277 passes it on.
-Uint8List _dmFromA({int number = 7, int version = directVersion0}) => _rxLog([
+Uint8List _dmFromA({
+  int number = 7,
+  int tryNumber = 0,
+  int version = directVersion0,
+  int got = 0,
+  int gotTries = 0,
+}) =>
+    _rxLog([
   (payloadTypeGRPDATA << 2) | 0x01,
   0x41, 0xA2, 0x77,
   ...MeshTraxPacket.seal(
@@ -167,9 +174,12 @@ Uint8List _dmFromA({int number = 7, int version = directVersion0}) => _rxLog([
     blob: frameDirect(
       DirectMessage(
         number: number,
+        tryNumber: tryNumber,
         time: 1796170000,
         packing: textPlain,
         text: Uint8List.fromList(utf8.encode('from A')),
+        got: got,
+        gotTries: gotTries,
       ).encode(),
       senderSortsAbove: false,
       version: version,
@@ -683,6 +693,132 @@ void main() {
     await until(() => c.ours.length == 2);
     final second = DirectMessage.decode(opened(c.ours[1]).message)!;
     expect(second.ackHeardOf, (number: first.number, tryNumber: 0));
+  });
+
+  // Owner, 2026-12-06: "I think we should always include it. It seems like
+  // a free way to get an extra ACK out."
+  group('a DM says which DM of theirs arrived', () {
+    List<DirectMessage> dms() => [
+          for (final o in c.ours.map(openedAny))
+            if (o.dataType == dataTypeMeshTraxDm)
+              DirectMessage.decode(o.message)!,
+        ];
+
+    setUp(() {
+      c.meshTraxBest = (_) => _hex('BEEF88A27790');
+      c.handleFrameForTest(_ackFromA(readsVersion1: true));
+    });
+
+    test('mine names the last DM of theirs, and its tries that arrived',
+        () async {
+      c.handleFrameForTest(_dmFromA(number: 41, version: directVersion1));
+      c.handleFrameForTest(
+          _dmFromA(number: 41, tryNumber: 2, version: directVersion1));
+      await c.sendMessage(a, 'reply');
+      await until(() => dms().isNotEmpty);
+      expect(dms().single.got, 41);
+      expect(dms().single.gotTries, 5, reason: 'tries 0 and 2');
+    });
+
+    test('none of theirs has arrived: mine names none', () async {
+      await c.sendMessage(a, 'first word');
+      await until(() => dms().isNotEmpty);
+      expect(dms().single.got, 0);
+      expect(dms().single.gotTries, 0);
+    });
+
+    test('15 minutes on it tells them nothing: mine names none', () async {
+      c.handleFrameForTest(_dmFromA(number: 41, version: directVersion1));
+      c.ageMeshTraxGotForTest(const Duration(minutes: 14));
+      await c.sendMessage(a, 'soon');
+      await until(() => dms().isNotEmpty);
+      expect(dms().single.got, 41);
+      c.handleFrameForTest(
+          _ackFromA(number: dms().single.number, readsVersion1: true));
+      c.ageMeshTraxGotForTest(const Duration(minutes: 2));
+      await c.sendMessage(a, 'late');
+      await until(() => dms().length == 2);
+      expect(openedAny(c.ours.last).version, directVersion1);
+      expect(dms()[1].got, 0);
+    });
+
+    test('to 1.12.1, version 0: mine names none', () async {
+      // Version 0 without the bit: they are on 1.12.1.
+      c.handleFrameForTest(_dmFromA(number: 41));
+      await c.sendMessage(a, 'reply');
+      await until(() => dms().isNotEmpty);
+      expect(openedAny(c.ours.last).version, directVersion0);
+      expect(dms().single.got, 0);
+    });
+
+    test('a text of the full room: it gives way last, and goes with seven '
+        'bytes less', () async {
+      // The radio holds no route: the tries flood, as the box assumes.
+      c.handleFrameForTest(
+          Uint8List.fromList([respCodeContactsStart, 1, 0, 0, 0]));
+      c.handleFrameForTest(_contactFrame(route: false));
+      c.handleFrameForTest(
+          Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
+      a = c.contacts.single;
+      // A number as the clock gives it in December 2026: seven bytes to say.
+      c.handleFrameForTest(
+          _dmFromA(number: 29325538, version: directVersion1));
+      final room = c.meshTraxDmTextRoomFor(a);
+      String text(int n) => List.generate(n, (i) => 'Q7#Z'[i % 4]).join();
+      await c.sendMessage(a, text(room));
+      await until(() => dms().isNotEmpty);
+      expect(c.firmwareDms, isEmpty);
+      expect(dms().single.got, 0);
+      expect(dms().single.hears.sublist(0, 3), _hex('BEEF88'));
+      c.handleFrameForTest(
+          _ackFromA(number: dms().single.number, readsVersion1: true));
+
+      await c.sendMessage(a, text(room - 7));
+      await until(() => dms().length == 2);
+      expect(dms()[1].got, 29325538);
+      expect(dms()[1].hears.sublist(0, 3), _hex('BEEF88'));
+    });
+
+    test('theirs names my DM: it is delivered, though no ACK came',
+        () async {
+      await c.sendMessage(a, 'did it get there');
+      await until(() => dms().isNotEmpty);
+      final dm = dms().single;
+      // Another message, or a try never sent, changes nothing.
+      c.handleFrameForTest(_dmFromA(
+          number: 41, version: directVersion1, got: dm.number + 1, gotTries: 1));
+      c.handleFrameForTest(_dmFromA(
+          number: 42, version: directVersion1, got: dm.number, gotTries: 2));
+      await settle();
+      expect((await mine('did it get there')).status, MessageStatus.sent);
+
+      c.handleFrameForTest(_dmFromA(
+          number: 43, version: directVersion1, got: dm.number, gotTries: 1));
+      await settle();
+      expect((await mine('did it get there')).status, MessageStatus.delivered);
+    });
+
+    test('theirs names two tries of my DM: Pathfinder is told the earlier '
+        'one arrived', () async {
+      retry.setMaxRetries(3);
+      final arrived = <List<int>>[];
+      c.onMeshTraxTryArrived = (contact, route) => arrived
+          .add(route.pathBytes.sublist(0, route.hopCount * route.hashSize));
+      await c.sendMessage(a, 'twice');
+      for (var i = 0; i < 900 && !dms().any((d) => d.tryNumber == 1); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      final number = dms().first.number;
+      c.handleFrameForTest(_dmFromA(
+          number: 41, version: directVersion1, got: number, gotTries: 3));
+      await settle();
+      expect(arrived, [routeToA]);
+      expect((await mine('twice')).status, MessageStatus.delivered);
+      // Said once.
+      c.handleFrameForTest(_dmFromA(
+          number: 42, version: directVersion1, got: number, gotTries: 3));
+      expect(arrived, hasLength(1));
+    }, timeout: const Timeout(Duration(minutes: 4)));
   });
 
   test('with that note to carry, a text of the full room still goes as '

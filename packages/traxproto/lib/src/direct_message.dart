@@ -100,6 +100,8 @@ class DirectMessage {
     List<int>? text,
     this.ackHeard = 0,
     this.routeHops = 0,
+    this.got = 0,
+    this.gotTries = 0,
   })  : route = Uint8List.fromList(route ?? const []),
         hears = Uint8List.fromList(hears ?? const []),
         heardBy = Uint8List.fromList(heardBy ?? const []),
@@ -116,6 +118,8 @@ class DirectMessage {
   Uint8List text;
   int ackHeard;
   int routeHops;
+  int got;
+  int gotTries;
 
   /// [ackHeard] for the answer to try [tryNumber] of the message numbered
   /// [answered], in a message numbered [number]. 0 when it cannot be said:
@@ -146,6 +150,8 @@ class DirectMessage {
     if (text.isNotEmpty) w.writeField(9, PbFieldType.OY, text);
     if (ackHeard != 0) w.writeField(10, PbFieldType.OU3, ackHeard.toUnsigned(32));
     if (routeHops != 0) w.writeField(11, PbFieldType.OU3, routeHops);
+    if (got != 0) w.writeField(12, PbFieldType.OU3, got.toUnsigned(32));
+    if (gotTries != 0) w.writeField(13, PbFieldType.OU3, gotTries.toUnsigned(32));
     return w.toBuffer();
   }
 
@@ -180,6 +186,10 @@ class DirectMessage {
           m.ackHeard = r.readUint32();
         } else if (tag == _tag(11, WIRETYPE_VARINT)) {
           m.routeHops = r.readUint32();
+        } else if (tag == _tag(12, WIRETYPE_VARINT)) {
+          m.got = r.readUint32();
+        } else if (tag == _tag(13, WIRETYPE_VARINT)) {
+          m.gotTries = r.readUint32();
         } else if (!_skip(r, tag)) {
           return null;
         }
