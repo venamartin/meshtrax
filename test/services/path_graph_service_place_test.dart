@@ -7,6 +7,7 @@ import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/path_graph/place_cell.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:path_graph/path_graph.dart' show DiscoverResponse;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // The graph learns where the radio is only as a cell, and only from a
@@ -227,5 +228,21 @@ void main() {
         reason: 'codes of another width than the graph name nothing');
     await service.stop();
     expect(c.meshTraxBest, isNull, reason: 'Pathfinder off: no list');
+  });
+
+  // Simulator, 2026-12-07: a phone's repeater had answered its Discover 38 s
+  // before, heard at +1.0 dB, and the phone still had none to name: its
+  // MeshTrax DM went as a standard DM.
+  test('the list told to a contact has a repeater that answered my '
+      'Discover, at the level its answer came in', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    final now = DateTime(2026, 12, 7, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    service.graph!.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'E8C5', uplinkSnr: -0.5, rxSnr: 1)],
+        failureEpisode: false);
+    expect(c.meshTraxBest!(2), [0xE8, 0xC5, 128 + 1]);
+    await service.stop();
   });
 }
