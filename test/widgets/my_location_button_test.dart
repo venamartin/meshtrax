@@ -10,6 +10,7 @@ import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
+import 'package:meshtrax/models/radio_gps_status.dart';
 import 'package:meshtrax/models/trax.dart';
 import 'package:meshtrax/screens/location_people_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
@@ -38,6 +39,9 @@ class _Radio extends MeshCoreConnector {
   String? gps;
   bool fresh;
   bool connected = true;
+
+  /// The GPS as firmware 1.19 reports it; null on older firmware.
+  RadioGpsStatus? gpsStatus;
   final List<Contact> saved;
   final latest = <String, Message>{};
 
@@ -115,6 +119,11 @@ class _Radio extends MeshCoreConnector {
     saved[i] = saved[i].copyWith(flags: flags);
     notifyListeners();
   }
+
+  @override
+  bool get supportsGpsStatus => gpsStatus != null;
+  @override
+  Future<RadioGpsStatus?> readGpsStatus() async => gpsStatus;
 
   @override
   void addSelfPositionViewer() => viewers++;
@@ -350,6 +359,85 @@ void main() {
     final screen = tester.view.physicalSize.height / ratio;
     final row = tester.getRect(find.text('What the icons mean'));
     expect(row.bottom, lessThanOrEqualTo(screen - 144 / ratio));
+  });
+
+  // Martin, 2026-12-07: "In the my location slider, can we have some of the
+  // status indicators of the gps (number of satellites...)".
+  testWidgets('firmware 1.19: the fix, satellites, search time and period '
+      'as the radio reports them', (tester) async {
+    RadioGpsStatus status(String state, String fix, [String diag = '']) =>
+        RadioGpsStatus.parse(state: state, fix: fix, diag: diag)!;
+    final radio = _Radio(gps: '1', fresh: true)
+      ..gpsStatus = status(
+        'on, active, 9 sats 1s ago, continuous',
+        'Fix (9 sat): 1.0, 2.0',
+        'sat:9 fm:3',
+      );
+    radio.selfGps.value = (
+      latitude: 36.457,
+      longitude: -116.866,
+      altitude: 0,
+      at: DateTime.now(),
+    );
+    await pump(tester, radio);
+    await openSheet(tester);
+    expect(find.text('3D fix'), findsOneWidget);
+    expect(find.text('9 satellites'), findsOneWidget);
+    expect(find.textContaining('Searching'), findsNothing);
+    expect(find.textContaining('Every'), findsNothing);
+
+    Future<void> next(RadioGpsStatus s) async {
+      radio.gpsStatus = s;
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+    }
+
+    await next(
+      status(
+        'on, active, 4 sats 12m ago, continuous',
+        'Fix 12m ago (4 sat), acq 3m: 1.0, 2.0',
+        'sat:3 fm:1',
+      ),
+    );
+    expect(find.text('No fix'), findsOneWidget);
+    expect(find.text('3 satellites'), findsOneWidget);
+    expect(find.text('Searching 3m'), findsOneWidget);
+    expect(find.text('Only you · GPS on, no fix yet'), findsOneWidget);
+    expect(find.textContaining('No fix yet. Last fix '), findsOneWidget);
+
+    await next(
+      status(
+        'on, waiting, 8 sats 6m ago, periodic (900s)',
+        'Fix 6m ago (8 sat): 1.0, 2.0',
+      ),
+    );
+    // The position holds still between fixes, and that is no lost fix.
+    radio.fresh = false;
+    await tester.pump();
+    expect(find.text('Only you · GPS on'), findsOneWidget);
+    expect(find.textContaining('Fix 6m ago · '), findsOneWidget);
+    expect(find.text('Every 15m'), findsOneWidget);
+    expect(find.text('Next fix in 9m'), findsOneWidget);
+    expect(
+      find.textContaining('satellite'),
+      findsNothing,
+      reason: 'the receiver is off until its next fix',
+    );
+
+    await next(status('on, off(hw), no fix, continuous', 'No fix'));
+    expect(find.text('Off on the radio'), findsOneWidget);
+    expect(find.text('No fix'), findsNothing);
+
+    await tapText(tester, 'Radio GPS');
+    expect(find.text('Off on the radio'), findsNothing);
+  });
+
+  testWidgets('older firmware: no readouts from the radio', (tester) async {
+    await pump(tester, _Radio(gps: '1', fresh: true));
+    await openSheet(tester);
+    expect(find.text('Radio GPS'), findsOneWidget);
+    expect(find.textContaining('satellite'), findsNothing);
+    expect(find.text('3D fix'), findsNothing);
   });
 
   testWidgets('a radio with no GPS has no GPS row', (tester) async {
