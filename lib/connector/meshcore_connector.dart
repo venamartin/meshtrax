@@ -11687,9 +11687,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
-    if (!forStandardDm) {
-      _watchAck(contact, route, routeBytes, packet, payload, delayMs);
-    }
+    _watchAck(contact, route, routeBytes, packet, payload, delayMs);
     return route == null
         ? 'by flood'
         : route.hopCount == 0
@@ -11697,20 +11695,23 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             : 'on ${PathHelper.formatPathHex(routeBytes, stride: route.hashSize)}';
   }
 
-  /// ACKs of MeshTrax DMs listened for as they are passed on, by payload
+  /// MeshTrax ACKs listened for as they are passed on, by payload
   /// ([_watchAck]).
   final Map<String, Timer> _meshTraxAckWatches = {};
 
-  /// The ACK of a MeshTrax DM is listened for as it is passed on, as a DM
-  /// is (MessageRetryService): on a route, by its first repeater, when this
+  /// Every MeshTrax ACK is listened for as it is passed on, as a DM is
+  /// (MessageRetryService): on a route, by its first repeater, when this
   /// radio hears that one; as a flood, by any repeater, while this radio
   /// hears one. Not heard, the same packet goes once more: a repeater that
   /// passed the first on drops it, and one that missed it passes it on now.
   /// One ACK lost costs the sender a whole try (field, 2026-12-01: the ACK
   /// of a DM that arrived at once never got back, and the DM was delivered
   /// 36 s later), and for a flooded DM another flood of it (review,
-  /// 2026-12-05: a flooded ACK went once, unwatched). The ACK of a standard
-  /// DM is not watched: the radio answers that DM itself.
+  /// 2026-12-05: a flooded ACK went once, unwatched). The one sent back
+  /// for a standard DM ([_meshTraxHello]) is the only packet that tells
+  /// their phone this one runs MeshTrax: lost, both phones stay on standard
+  /// DMs (simulator, 2026-12-05 to 07: the first one arrived 31 of 58
+  /// times, and in 9 of 42 runs neither phone's did).
   void _watchAck(Contact contact, PathSelection? route, List<int> routeBytes,
       Uint8List packet, Uint8List payload, int delayMs) {
     final int waitMs;
