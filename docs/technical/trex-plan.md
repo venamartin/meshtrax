@@ -159,6 +159,9 @@ On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its data
   - borders are right to about 700 m, so a state counts once about a kilometre of the line is in it
   - names are English. Some countries come in small pieces (the United Kingdom by district, Slovenia by municipality), so a Trex there can list several
   - not yet: the places in the search, in the sheet, or sent over the radio
+- **Fixed after the first test in MeshTrax on phones (Martin, 2026-12-07):**
+  - a zip in a Google Drive folder could not be picked. Android's picker goes by the type each storage app gives a file and greys out the rest, and Drive calls a zip made on Windows `application/x-zip-compressed` and a GPX file almost anything. So on Android any file can be picked (`trexImportTypes`), and the import names the ones it could not read, as it did. Elsewhere the dialog still shows GPX and zip files
+  - the sender's card, once its packets have gone, is the one the others get: Open, Saved, and on the trip channel Follow. The line on air is thinned, so it isn't the sender's own line: a row of mine keeps the id of the Trex it was made from (`TrexShareStore.sentFrom`, a file beside the share), and Follow on it follows my own Trex. A row sent before this, or whose Trex was deleted since, offers Save of what was sent, as a receiver's does
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop: later, maybe (Martin, 2026-12-06). Off the mesh a Trex goes as Export GPX through the share sheet and comes in by Import, and picking the file by hand is fine for now
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -272,7 +275,7 @@ R5 can come before R3 and R4 if sharing matters more on the next trip ([open que
 
 ### Import
 
-- **Where:** **Import** on the Trex screen opens the file picker (`file_selector`), several files at once, `.gpx` and `.zip`. Later: "Open with MeshTrax" and the share target on Android, and drag and drop on desktop.
+- **Where:** **Import** on the Trex screen opens the file picker (`file_selector`), several files at once, `.gpx` and `.zip`. On Android the picker offers every file, since it can only filter by the type a storage app reports (see Status). Later: "Open with MeshTrax" and the share target on Android, and drag and drop on desktop.
 - **Reading** (`traxtrex`, in an isolate): our own reader on `package:xml`'s event parser, not `gpx` 2.3.0. That one throws away a whole file over one empty `<ele>` or `<time>` and builds every height and time we don't use. It reads:
   - `trk` with its `name`, `desc` and `cmt`; each `trkseg` and its `trkpt` latitude and longitude
   - `rte` with its `name` and `rtept`
@@ -423,7 +426,7 @@ Its own screen, the full map with the Trex on it:
 ### In the chat
 
 - **Send:** **Share** in the Trex's sheet picks a channel, shows the size ("5 packets, about like a photo"), and sends the parts as a photo's packets go (`sendChannelPackets`): one at a time, the radio quiet first, the same repeat checks and retries.
-- **The sender's card:** the line, name and length, with the photo card's line under it ("Packet 2 of 5").
+- **The sender's card:** the line, name and length, with the photo card's line under it ("Packet 2 of 5"). Once every packet has gone it is the receiver's card, for the sender's own Trex: **Open**, and on the trip channel **Follow**.
 - **The receiver's card:** a ring of the parts as they arrive, then "Trex from <sender>: Poker Flat, 46.7 km", with **Open** (the map, with the Trex's sheet) and **Save** (to Trex).
 - **Channels:** private channels and the trip channel ([open question 6](#open-questions-for-martin)). Not in direct messages for now.
 - **Older MeshTrax:** each part of the app checks its own kind (`MeshTraxKind.of`), so 1.13.0 should drop kind 5 quietly. Test it against 1.13.0 before R5 ships.

@@ -204,7 +204,7 @@ class TrexMesh {
     final messageId =
         '${now.millisecondsSinceEpoch}_${sender.hashCode}_trex$shareId';
     // Saved before the chat row, so its card finds them.
-    await shares.save(messageId, bodies);
+    await shares.save(messageId, bodies, from: t.id);
     final id = await connector.ingestPhotoMessage(
       channelIndex: channel.index,
       senderName: sender,
@@ -456,13 +456,15 @@ class TrexMesh {
 }
 
 /// The bodies of the packets of every Trex shared in chats, by chat row:
-/// enough to show its card and save it. Files in the app's support folder.
+/// enough to show its card and save it, and for a row of mine the Trex it
+/// was made from. Files in the app's support folder.
 class TrexShareStore {
   TrexShareStore({Future<Directory> Function()? folder})
     : _folder = folder ?? (() async => getApplicationSupportDirectory());
 
   final Future<Directory> Function() _folder;
   final _cache = <String, TrexShare?>{};
+  final _sentFrom = <String, String?>{};
 
   Future<File> _file(String id) async {
     final dir = Directory('${(await _folder()).path}/trex_shares');
@@ -470,21 +472,39 @@ class TrexShareStore {
     return File('${dir.path}/${id.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_')}');
   }
 
-  Future<void> save(String id, List<Uint8List> bodies) async {
+  /// [from]: the Trex of mine that the row sends. What goes over the radio
+  /// is a thinned line, so it can't be matched to that Trex afterwards.
+  Future<void> save(String id, List<Uint8List> bodies, {String? from}) async {
     final b = BytesBuilder();
     for (final body in bodies) {
       b
         ..addByte(body.length)
         ..add(body);
     }
-    await (await _file(id)).writeAsBytes(b.toBytes(), flush: true);
+    final f = await _file(id);
+    await f.writeAsBytes(b.toBytes(), flush: true);
+    if (from != null) await _from(f).writeAsString(from, flush: true);
     _cache.remove(id);
+    _sentFrom[id] = from;
   }
 
   Future<void> delete(String id) async {
     final f = await _file(id);
-    if (await f.exists()) await f.delete();
+    for (final file in [f, _from(f)]) {
+      if (await file.exists()) await file.delete();
+    }
     _cache.remove(id);
+    _sentFrom.remove(id);
+  }
+
+  File _from(File share) => File('${share.path}.from');
+
+  /// The id of the Trex of mine that the chat row [id] sent; null for one
+  /// that came in.
+  Future<String?> sentFrom(String id) async {
+    if (_sentFrom.containsKey(id)) return _sentFrom[id];
+    final f = _from(await _file(id));
+    return _sentFrom[id] = await f.exists() ? await f.readAsString() : null;
   }
 
   /// The Trex of the chat row [id]; null when it isn't here, or can't be

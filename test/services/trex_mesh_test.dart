@@ -284,6 +284,7 @@ void main() {
     final share = await mesh.shares.load(row.id);
     expect(share!.name, 'Canyon loop');
     expect(share.waypoints.single.name, 'Spring');
+    expect(await mesh.shares.sentFrom(row.id), isNull);
 
     for (final b in p) {
       hear(b);
@@ -340,6 +341,14 @@ void main() {
     final share = await mesh.shares.load(id!);
     expect(share!.name, 'Ridge road');
     expect(share.waypoints.single.symbol, 'Flag');
+    expect(await mesh.shares.sentFrom(id), trex.id);
+  });
+
+  test('my row still knows its Trex after the app was closed', () async {
+    final id = (await mesh.send(_channel, trex))!;
+    await pumpEventQueue();
+    await restart();
+    expect(await mesh.shares.sentFrom(id), trex.id);
   });
 
   test(

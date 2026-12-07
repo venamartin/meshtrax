@@ -1800,7 +1800,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         TrexMessageCard(
                           messageId: message.messageId,
                           senderName: message.senderName,
-                          isOutgoing: isOutgoing,
                           tripChannel:
                               context.read<TraxService?>()?.tripChannel?.index ==
                               widget.channel.index,

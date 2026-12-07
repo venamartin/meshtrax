@@ -19,6 +19,7 @@ import '../services/trex_import.dart';
 import '../services/trex_store.dart';
 import '../services/ui_view_state_service.dart';
 import '../services/world_places_service.dart';
+import '../utils/platform_info.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/trex_guide.dart';
 import '../widgets/trex_menu.dart';
@@ -352,20 +353,7 @@ class _TrexScreenState extends State<TrexScreen> {
     final store = context.read<TrexStore>();
     final messenger = ScaffoldMessenger.of(context);
     final files = await openFiles(
-      acceptedTypeGroups: const [
-        XTypeGroup(
-          label: 'GPX',
-          extensions: ['gpx', 'zip'],
-          mimeTypes: [
-            'application/gpx+xml',
-            'application/zip',
-            'application/xml',
-            'text/xml',
-            'application/octet-stream',
-          ],
-          uniformTypeIdentifiers: ['public.data'],
-        ),
-      ],
+      acceptedTypeGroups: trexImportTypes(android: PlatformInfo.isAndroid),
     );
     if (files.isEmpty) return;
     setState(() => _importing = true);

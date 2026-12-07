@@ -634,8 +634,16 @@ void main() {
     await tester.runAsync(() async {
       await mesh.shares.save('in', share.bodies);
       await mesh.shares.save('out', share.bodies);
+      // One of mine that has gone, and isn't followed.
+      final canyon = seeded.all.firstWhere((t) => t.name == 'Canyon loop');
+      await mesh.shares.save(
+        'gone',
+        TrexMesh.bodiesFor(canyon).bodies,
+        from: canyon.id,
+      );
       await mesh.shares.load('in');
       await mesh.shares.load('out');
+      await mesh.shares.load('gone');
     });
     TrexMesh.sending.value = {'out': TrexSendState(2, share.packets)};
     TrexMesh.receiving.value = [
@@ -691,7 +699,6 @@ void main() {
                   const TrexMessageCard(
                     messageId: 'in',
                     senderName: 'Sam',
-                    isOutgoing: false,
                     tripChannel: true,
                   ),
                   mine: false,
@@ -700,7 +707,14 @@ void main() {
                   const TrexMessageCard(
                     messageId: 'out',
                     senderName: 'Me',
-                    isOutgoing: true,
+                  ),
+                  mine: true,
+                ),
+                bubble(
+                  const TrexMessageCard(
+                    messageId: 'gone',
+                    senderName: 'Me',
+                    tripChannel: true,
                   ),
                   mine: true,
                 ),
