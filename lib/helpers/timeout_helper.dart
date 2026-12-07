@@ -140,6 +140,11 @@ class TimeoutHelper {
   /// it sends the ACK for a message it opened.
   static const int ackDelayMs = 200;
 
+  /// How long after a try was sent its ACK still counts, a message given
+  /// up as failed included. A MeshTrax DM says for as long which message of
+  /// theirs arrived here ([DirectMessage.got]): later it tells them nothing.
+  static const Duration lateAckWindow = Duration(minutes: 15);
+
   /// How long the ACK of a MeshTrax DM that came as a flood waits for the
   /// flood's other copies, so it can go back the way of the copy heard
   /// best (owner, 2026-11-30: 2 seconds). Field, the same day: most copies
