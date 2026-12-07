@@ -27,8 +27,25 @@ class WorldPlace {
 
 /// The world's states and provinces, bundled beside the base map
 /// (`assets/world/states.bin`, [loadBundledPlaces]): which one a point is
-/// in, and which ones a line passes through. tool/make_world_places.py
-/// writes the file and describes its layout.
+/// in, and which ones a line passes through.
+///
+/// The file is Natural Earth's states and provinces, the base map's own
+/// source, each outline thinned to 0.004 of a degree and put on a grid of
+/// 1/200 of a degree, so a border is right to about 700 m. Its making
+/// belongs with the base map's, in traxmapmaker. Its layout, little-endian:
+///
+///     "TXPL", version 1 (1 byte), grid cells in a degree (2 bytes)
+///     countries (2 bytes), each: its code and its name
+///     places (2 bytes), each: its country (2 bytes), its name, the box
+///         around it (west, south, east, north: 4 bytes each, in cells),
+///         the bytes its rings take (4 bytes)
+///     every place's rings, in the same order
+///
+/// A code or a name is a length byte and UTF-8. A place's rings: how many,
+/// then each as its number of points, its first point (east, north in
+/// cells) and a step to each next one, all as varints, zigzag where they
+/// can be negative. A ring closes itself, and a hole is a ring like any
+/// other.
 class WorldPlaces {
   WorldPlaces._(this._bytes, this._grid, this._countries, this._regions);
 

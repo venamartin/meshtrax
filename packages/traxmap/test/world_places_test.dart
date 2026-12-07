@@ -6,7 +6,7 @@ import 'package:traxmap/traxmap.dart';
 
 typedef _Ring = List<(double, double)>;
 
-/// A places file as tool/make_world_places.py writes one: [places] are
+/// A places file in the layout [WorldPlaces] reads: [places] are
 /// (country code, country, name, rings), a ring's points (east, north) in
 /// degrees.
 Uint8List _file(List<(String, String, String, List<_Ring>)> places) {
