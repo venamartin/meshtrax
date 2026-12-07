@@ -1183,6 +1183,36 @@ void main() {
   });
 
   group('the track', () {
+    test('lines since a time leave out the pieces that ended before it', () {
+      fakeAsync((async) {
+        final track = TraxTrack(radio, clock: () => _t0.add(async.elapsed))
+          ..start();
+        void walk(double north) {
+          radio.read(_north(north).lat, _here.lon);
+          async.elapse(const Duration(seconds: 10));
+        }
+
+        walk(0);
+        walk(30);
+        walk(60);
+        radio.fresh = false;
+        for (var i = 0; i < 13; i++) {
+          walk(60);
+        }
+        radio.fresh = true;
+        final secondStart = _t0.add(async.elapsed);
+        walk(500);
+        walk(530);
+        walk(560);
+        expect(track.lines(), hasLength(2));
+        final since = track.lines(since: secondStart);
+        expect(since, hasLength(1));
+        expect(since.single.first.lat, closeTo(_north(500).lat, 1e-9));
+        expect(track.lines(since: _t0), hasLength(2));
+        track.dispose();
+      });
+    });
+
     test('a point every 25 m, a break after 2 minutes without a live '
         'reading or at a jump', () {
       fakeAsync((async) {
@@ -2373,7 +2403,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.adaptive.more));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.widgetWithText(PopupMenuItem, 'TRAX mode'));
+      await tester.tap(find.widgetWithText(PopupMenuItem, 'TRAX'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(TraxSheet), findsOneWidget);

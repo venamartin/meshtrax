@@ -2550,7 +2550,8 @@ void main() {
             )
             .data,
     ];
-    expect(texts.take(2), contains('Path Trace'), reason: 'with the tools');
+    expect(texts.first, 'TREX', reason: 'at the top, under TRAX');
+    expect(texts.take(3), contains('Path Trace'), reason: 'with the tools');
     expect(texts.last, 'What the icons mean');
     await tester.tap(find.text('What the icons mean'));
     for (var i = 0; i < 10; i++) {
@@ -2590,6 +2591,32 @@ void main() {
     await tester.tap(find.text('Repeaters'));
     await tester.pump();
     expect(settings.settings.mapShowRepeaters, isFalse);
+  });
+
+  testWidgets('the TREX layer is a map detail, beside Downloaded areas', (
+    tester,
+  ) async {
+    await pumpMap(tester, _FakeConnector(nodes: const []));
+    final settings = tester
+        .element(find.byType(MapScreen))
+        .read<AppSettingsService>();
+    await tester.tap(mapButton('Map layers'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final areas = tester.getTopRight(
+      find.widgetWithText(MapLayerTile, 'Downloaded areas'),
+    );
+    final trex = tester.getTopLeft(find.widgetWithText(MapLayerTile, 'TREX'));
+    expect(trex.dy, areas.dy, reason: 'the same row');
+    expect(trex.dx - areas.dx, inInclusiveRange(0, 8), reason: 'the next tile');
+    expect(find.text('TREX'), findsOneWidget, reason: 'no heading of its own');
+    expect(find.text('All TREX'), findsNothing);
+
+    final shown = settings.settings.mapTrex;
+    await tester.tap(find.text('TREX'));
+    await tester.pump();
+    expect(settings.settings.mapTrex, !shown);
   });
 
   testWidgets('a layer with nothing downloaded opens Offline maps', (

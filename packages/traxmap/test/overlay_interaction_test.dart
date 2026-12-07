@@ -39,6 +39,7 @@ void main() {
     ValueChanged<bool>? onCoverageChanged,
     MapCamera? camera = _camera,
     MapFit? fit,
+    double maxZoom = 18,
   }) async {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1;
@@ -49,6 +50,7 @@ void main() {
           style: _style,
           initialCamera: camera,
           initialFit: fit,
+          maxZoom: maxZoom,
           overlays: overlays,
           extraLayers: extraLayers,
           onCoverageChanged: onCoverageChanged,
@@ -237,6 +239,22 @@ void main() {
     expect(tester.getSize(find.text(label)).width, greaterThan(cut));
   });
 
+  testWidgets("a point fit past the map's own limit still clears the padding", (
+    tester,
+  ) async {
+    // Offline, the app stops the zoom where nothing is downloaded.
+    await pumpMap(tester, maxZoom: 10);
+    controller.fitPoints(
+      const [_center],
+      maxZoom: 14,
+      padding: const EdgeInsets.only(bottom: 200),
+    );
+    await tester.pump();
+    expect(controller.camera!.zoom, closeTo(10, 1e-6));
+    expect(controller.toScreen(_center)!.dx, closeTo(400, 0.5));
+    expect(controller.toScreen(_center)!.dy, closeTo(200, 0.5));
+  });
+
   testWidgets('controller moves and fits in package zoom', (tester) async {
     // A command issued before the map is ready is applied once it is.
     controller.move(const LatLng(36.6, -121.9), zoom: 12);
@@ -366,7 +384,12 @@ void main() {
       tester,
       overlays: [
         const MapPolygon(id: 'passive', points: ring, holes: [hole]),
-        MapPolygon(id: 'active', points: ring, holes: const [hole], onTap: () {}),
+        MapPolygon(
+          id: 'active',
+          points: ring,
+          holes: const [hole],
+          onTap: () {},
+        ),
       ],
     );
     // Both the plain layer and the tappable one (a PolygonLayer<MapOverlay>).

@@ -1,0 +1,23 @@
+name: traxtrex
+description: >
+  Trex for MeshTrax: GPX in and out, simplified lines, distances along
+  them, and the radio packets that carry them. Pure Dart, no screens.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  archive: ^4.7.1
+  traxdtp:
+    path: ../traxdtp
+  traxproto:
+    path: ../traxproto
+  traxshare:
+    path: ../traxshare
+  xml: ^6.6.1
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.8

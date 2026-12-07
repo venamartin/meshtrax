@@ -1,0 +1,517 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:traxtrex/traxtrex.dart';
+
+import '../helpers/geo_format.dart';
+import '../helpers/snack_bar_builder.dart';
+import '../helpers/trex_icon.dart';
+import '../l10n/l10n.dart';
+import '../models/channel.dart';
+import '../models/trex.dart';
+import '../screens/trex_preview_screen.dart';
+import '../screens/trex_screen.dart';
+import '../services/app_settings_service.dart';
+import '../services/photo_rules.dart'
+    show isOpenChannel, photoLastSentViaRepeaters, photoSendBlocked;
+import '../services/photo_store.dart';
+import '../services/trex_mesh.dart';
+import '../services/trex_store.dart';
+import 'dtp_ask.dart';
+
+/// A Trex shared in a chat (docs/technical/trex-plan.md, R5): a picture of
+/// its line, its name, length and waypoints, how its packets are going
+/// while it's sent, and Save for one that came in.
+class TrexMessageCard extends StatefulWidget {
+  const TrexMessageCard({
+    super.key,
+    required this.messageId,
+    required this.senderName,
+    required this.isOutgoing,
+    this.tripChannel = false,
+  });
+
+  final String messageId;
+  final String senderName;
+  final bool isOutgoing;
+
+  /// On the TRAX trip channel: a Trex for the trip, offered to follow.
+  final bool tripChannel;
+
+  @override
+  State<TrexMessageCard> createState() => _TrexMessageCardState();
+}
+
+class _TrexMessageCardState extends State<TrexMessageCard> {
+  late final Future<TrexShare?> _share = context.read<TrexMesh>().shares.load(
+    widget.messageId,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final store = context.watch<TrexStore>();
+    final sender = widget.senderName;
+    return FutureBuilder<TrexShare?>(
+      future: _share,
+      builder: (context, snap) {
+        final share = snap.data;
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox(height: 72);
+        }
+        if (share == null) return Text(l10n.trex_cantRead);
+        final kept = store.findSame(_name(share), share.line);
+        final following = kept != null && store.active?.id == kept.id;
+        final colour = Color(
+          trexColours[share.name.runes.fold(0, (sum, r) => sum + r) %
+              trexColours.length],
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: CustomPaint(
+                    painter: TrexLinePainter(
+                      share.line,
+                      colour,
+                      finish: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        share.name.isEmpty ? l10n.trex_title : share.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        [
+                          GeoFormat.distanceText(share.line.lengthM, units),
+                          if (share.waypoints.isNotEmpty)
+                            l10n.trex_waypointCount(share.waypoints.length),
+                        ].join(' · '),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            ValueListenableBuilder(
+              valueListenable: TrexMesh.sending,
+              builder: (context, sending, _) {
+                final s = sending[widget.messageId];
+                if (s == null) return const SizedBox.shrink();
+                final mesh = context.read<TrexMesh>();
+                final text = Text(
+                  !s.failed
+                      ? l10n.trex_sendingPacket(s.packet, s.packets)
+                      : s.error == null
+                      ? l10n.trex_notSent
+                      : l10n.photo_notSent(s.error!.text(l10n)),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: s.failed
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: s.failed && mesh.canSendAgain(widget.messageId)
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            text,
+                            const SizedBox(height: 6),
+                            OutlinedButton.icon(
+                              onPressed: () => mesh.sendAgain(widget.messageId),
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: Text(l10n.trex_sendAgain),
+                            ),
+                          ],
+                        )
+                      : text,
+                );
+              },
+            ),
+            if (!widget.isOutgoing) ...[
+              if (widget.tripChannel)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    l10n.trex_tripTrex,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (widget.tripChannel && !following)
+                    FilledButton.tonalIcon(
+                      onPressed: () =>
+                          _saveShare(context, share, sender, follow: true),
+                      icon: const Icon(Icons.navigation, size: 18),
+                      label: Text(l10n.trex_follow),
+                    ),
+                  widget.tripChannel && !following
+                      ? OutlinedButton.icon(
+                          onPressed: kept != null
+                              ? null
+                              : () => _saveShare(context, share, sender),
+                          icon: Icon(
+                            kept != null ? Icons.check : Icons.save_alt,
+                            size: 18,
+                          ),
+                          label: Text(
+                            kept != null ? l10n.trex_saved : l10n.common_save,
+                          ),
+                        )
+                      : FilledButton.tonalIcon(
+                          onPressed: kept != null
+                              ? null
+                              : () => _saveShare(context, share, sender),
+                          icon: Icon(
+                            kept != null ? Icons.check : Icons.save_alt,
+                            size: 18,
+                          ),
+                          label: Text(
+                            kept != null ? l10n.trex_saved : l10n.common_save,
+                          ),
+                        ),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (preview) => TrexPreviewScreen(
+                          name: share.name,
+                          line: share.line,
+                          waypoints: share.waypoints,
+                          colour: colour,
+                          onSave: kept != null
+                              ? null
+                              : () => _saveShare(preview, share, sender),
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.map, size: 18),
+                    label: Text(l10n.trex_open),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  String _name(TrexShare share) =>
+      share.name.isEmpty ? context.l10n.trex_title : share.name;
+}
+
+/// Keeps [share] from [sender] unless it's kept already, and with [follow]
+/// follows it, saying so. [from] is the card or the preview over it, which
+/// may outlive the card: a busy chat scrolls it away.
+Future<void> _saveShare(
+  BuildContext from,
+  TrexShare share,
+  String sender, {
+  bool follow = false,
+}) async {
+  final l10n = from.l10n;
+  final navigator = Navigator.of(from);
+  final messenger = ScaffoldMessenger.of(from);
+  final store = from.read<TrexStore>();
+  final name = share.name.isEmpty ? l10n.trex_title : share.name;
+  final kept = store.findSame(name, share.line);
+  final saved =
+      kept ??
+      await store.addLine(
+        name,
+        share.line,
+        share.waypoints,
+        source: TrexSource.radio,
+        sourceText: l10n.trex_fromSender(sender),
+      );
+  if (follow && saved != null) await store.follow(saved.id);
+  void say(String text, {SnackBarAction? action}) => messenger.showSnackBar(
+    SnackBar(
+      content: GestureDetector(
+        onTap: messenger.hideCurrentSnackBar,
+        child: Text(text),
+      ),
+      action: action,
+      duration: Duration(seconds: action == null ? 4 : 6),
+      persist: false,
+    ),
+  );
+  if (kept != null) {
+    say(l10n.trex_followingName(kept.name));
+    return;
+  }
+  say(
+    l10n.trex_savedAs(saved?.name ?? name),
+    action: SnackBarAction(
+      label: l10n.trex_open,
+      onPressed: () => navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
+      ),
+    ),
+  );
+}
+
+/// Trex in a chat's attach tray: pick one of yours and share it on
+/// [channel], a private one.
+Future<void> shareTrexOn(BuildContext context, Channel channel) async {
+  final l10n = context.l10n;
+  final all = context.read<TrexStore>().all;
+  if (all.isEmpty) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_empty));
+    return;
+  }
+  final units = context.read<AppSettingsService>().settings.unitSystem;
+  final t = await showModalBottomSheet<Trex>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (c) => ListView(
+      shrinkWrap: true,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            l10n.trex_pickToShare,
+            style: Theme.of(c).textTheme.titleLarge,
+          ),
+        ),
+        for (final t in all)
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Color(t.colour),
+              child: const Icon(trexIcon, color: Colors.white),
+            ),
+            title: Text(t.name),
+            subtitle: Text(GeoFormat.distanceText(t.lengthM, units)),
+            onTap: () => Navigator.pop(c, t),
+          ),
+      ],
+    ),
+  );
+  if (t != null && context.mounted) {
+    await shareTrex(context, t, channel: channel);
+  }
+}
+
+/// Share in a Trex's sheet: pick a private channel (unless [channel] is
+/// given), see what it takes, and send. Trex go on private channels only,
+/// not Public or hashtag ones.
+Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
+  final l10n = context.l10n;
+  final mesh = context.read<TrexMesh?>();
+  final connector = mesh?.connector;
+  if (mesh == null || connector == null || !connector.isConnected) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_notConnected));
+    return;
+  }
+  final channels = [
+    for (final c in connector.channels)
+      if (!c.isEmpty && !isOpenChannel(c)) c,
+  ];
+  if (channels.isEmpty) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_noPrivateChannel));
+    return;
+  }
+  final picked =
+      channel ??
+      await showModalBottomSheet<Channel>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (c) => ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                l10n.trex_shareOn,
+                style: Theme.of(c).textTheme.titleLarge,
+              ),
+            ),
+            for (final ch in channels)
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(ch.displayName),
+                onTap: () => Navigator.pop(c, ch),
+              ),
+          ],
+        ),
+      );
+  if (picked == null || !context.mounted) return;
+  final blocked =
+      PhotoStore.instance.waitsLifted ||
+          connector.isNearbyOnlyChannel(picked.index)
+      ? null
+      : photoSendBlocked(
+          freqKhz: connector.currentFreqHz,
+          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
+          now: DateTime.now(),
+        );
+  if (blocked != null) {
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l10n.trex_waitTitle),
+        content: Text(l10n.trex_waitText(blocked.minutes)),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(l10n.common_ok),
+          ),
+        ],
+      ),
+    );
+    return;
+  }
+  final bodies = TrexMesh.bodiesFor(t);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(trexIcon, size: 32),
+      title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
+      content: Text(
+        [
+          l10n.trex_shareText(bodies.packets),
+          if (bodies.waypointsLeftOut > 0)
+            l10n.trex_shareWaypointsLeftOut(bodies.waypointsLeftOut),
+        ].join('\n\n'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(l10n.trex_share),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await mesh.send(picked, t);
+}
+
+/// The Trex coming in on [channelIndex], each a slim bar above the
+/// composer: who from, how many parts are here, and for one with parts
+/// lost, Ask for the rest, as a photo's strip has it ([DtpAsk]). One that
+/// didn't all arrive in its time says so, and can be put away.
+class TrexReceivingStrip extends StatelessWidget {
+  const TrexReceivingStrip({super.key, required this.channelIndex});
+
+  final int channelIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final mesh = context.read<TrexMesh?>();
+    return ValueListenableBuilder(
+      valueListenable: TrexMesh.receiving,
+      builder: (context, incoming, _) {
+        final here = [
+          for (final i in incoming)
+            if (i.key.channelIndex == channelIndex) i,
+        ];
+        if (here.isEmpty || mesh == null) return const SizedBox.shrink();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final i in here)
+              Material(
+                color: theme.colorScheme.surfaceContainerHigh,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          value: i.received / i.total,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            text: i.incompleteSince == null
+                                ? l10n.trex_incoming(
+                                    i.senderName,
+                                    i.received,
+                                    i.total,
+                                  )
+                                : l10n.trex_incomingLost(
+                                    i.senderName,
+                                    i.received,
+                                    i.total,
+                                  ),
+                            children: [
+                              if (i.lost > 0 && i.incompleteSince == null)
+                                TextSpan(
+                                  text:
+                                      ' · ${l10n.photo_receivingLost(i.lost)}',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      DtpAsk(
+                        canAsk: i.canAsk,
+                        asking: i.asking,
+                        othersAsked: i.othersAsked,
+                        asked: i.asked,
+                        onAsk: () => mesh.askForRest(i),
+                      ),
+                      if (i.incompleteSince != null)
+                        IconButton(
+                          tooltip: l10n.common_close,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => mesh.dismiss(i),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

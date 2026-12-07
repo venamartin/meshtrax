@@ -228,6 +228,12 @@ class MapLayersSheet extends StatelessWidget {
                   onTap: () =>
                       settingsService.setMapDownloadedAreas(!downloadedAreas),
                 ),
+                MapLayerTile(
+                  picture: _picture('trex'),
+                  label: l10n.mapLayers_trex,
+                  selected: settings.mapTrex,
+                  onTap: () => settingsService.setMapTrex(!settings.mapTrex),
+                ),
               ],
             ),
             if (extra case final extra?) ...[

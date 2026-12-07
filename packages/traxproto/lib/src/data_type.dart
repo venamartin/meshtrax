@@ -29,6 +29,10 @@ abstract final class MeshTraxKind {
   /// A request one node makes of another (docs/technical/channel-requests.md).
   static const int request = 4;
 
+  /// A packet of a Trex, a line to follow (packages/traxtrex's packets.dart,
+  /// docs/technical/trex-plan.md R5).
+  static const int trex = 5;
+
   /// The kind of the packet [data], or 0 when it isn't a MeshTrax packet:
   /// fewer than 4 bytes, or byte 3's low 4 bits set, as in MeshTrax 1.12.0's
   /// photos.

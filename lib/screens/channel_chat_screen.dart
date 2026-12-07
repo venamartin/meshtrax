@@ -21,6 +21,9 @@ import '../helpers/message_facts.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
+import '../services/photo_rules.dart' show isOpenChannel;
+import '../services/trex_mesh.dart';
+import '../widgets/trex_message_card.dart';
 import '../services/photo_store.dart';
 import '../widgets/photo_message_card.dart';
 import '../widgets/photo_receiving_strip.dart';
@@ -1331,6 +1334,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               ),
             ),
             PhotoReceivingStrip(channel: widget.channel),
+            TrexReceivingStrip(channelIndex: widget.channel.index),
             if (_showMentions)
               Consumer<MeshCoreConnector>(
                 builder: (context, connector, _) => MentionsOverlay(
@@ -1792,6 +1796,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               ),
                           ],
                         ),
+                      ] else if (TrexMesh.isTrexMessage(message)) ...[
+                        TrexMessageCard(
+                          messageId: message.messageId,
+                          senderName: message.senderName,
+                          isOutgoing: isOutgoing,
+                          tripChannel:
+                              context.read<TraxService?>()?.tripChannel?.index ==
+                              widget.channel.index,
+                        ),
+                        if (!enableTracing && isOutgoing)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: _statusIcon(context, message),
+                          ),
                       ] else ...[
                         if (cleanDisplayText.isNotEmpty)
                           Row(
@@ -2639,6 +2657,16 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             () => DrawingComposeScreen.open(context, maxBytes: maxBytes),
           ),
         ),
+        if (!isOpenChannel(widget.channel) &&
+            context.read<TrexMesh?>() != null)
+          AttachTile(
+            icon: Icons.route,
+            label: l10n.tray_trex,
+            onTap: () {
+              setState(() => _trayOpen = false);
+              unawaited(shareTrexOn(context, widget.channel));
+            },
+          ),
         if (photosSupported &&
             PhotoStore.instance.photosEnabled &&
             PhotoMesh.of(connector).radioSupportsPhotos)

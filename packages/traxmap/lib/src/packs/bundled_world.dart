@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'pack.dart';
 import 'pack_manager.dart';
+import 'world_places.dart';
 
 /// The world base map bundled with this package (`assets/world/`), copied
 /// into [dir] so it reads like any pack (PMTiles needs a file).
@@ -56,6 +57,11 @@ String worldIdOf(Uint8List bytes) {
       .toString()
       .substring(0, 12);
 }
+
+/// The world's states and provinces bundled beside the base map
+/// (`assets/world/states.bin`).
+Future<WorldPlaces> loadBundledPlaces({AssetBundle? bundle}) async =>
+    WorldPlaces.parse(_bytes(await _load(bundle ?? rootBundle, 'states.bin')));
 
 /// Apps see package assets under `packages/traxmap/`; the package's own
 /// tests see them at the bare path.

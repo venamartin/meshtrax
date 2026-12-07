@@ -62,6 +62,11 @@ import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
 import 'widgets/trax_dialogs.dart';
+import 'services/trex_follow_service.dart';
+import 'services/trex_heights_queue.dart';
+import 'services/trex_mesh.dart';
+import 'services/trex_store.dart';
+import 'services/world_places_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -223,6 +228,21 @@ void main() async {
 
   final regionService = RegionService();
   await regionService.load();
+
+  // Trex: the routes people follow, and their heights from the contours.
+  final trexStore = TrexStore();
+  await trexStore.load();
+  TrexHeightsQueue(
+    store: trexStore,
+    maps: mapPacksService,
+    settings: appSettingsService,
+  ).start();
+  final trexMesh = TrexMesh(connector)..start();
+  final trexFollow = TrexFollowService(
+    store: trexStore,
+    connector: connector,
+    settings: appSettingsService,
+  )..start();
   connector.regionService = regionService;
   final nearbyRegions = NearbyRegionsAsker(connector, regionService);
   connector.onManualDiscoverDone = nearbyRegions.askAll;
@@ -251,6 +271,9 @@ void main() async {
       uiViewStateService: uiViewStateService,
       sosService: sosService,
       regionService: regionService,
+      trexStore: trexStore,
+      trexFollow: trexFollow,
+      trexMesh: trexMesh,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -272,6 +295,16 @@ from GeoNames (cities1000): https://www.geonames.org/
 
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
+''',
+    );
+    yield const LicenseEntryWithLineBreaks(
+      <String>['Natural Earth'],
+      '''
+The base map that comes with the app, and the outlines of states, provinces
+and countries that places are named from, are made with Natural Earth:
+https://www.naturalearthdata.com/
+
+Public domain.
 ''',
     );
     yield LicenseEntryWithLineBreaks(
@@ -317,6 +350,9 @@ class MeshTraxApp extends StatefulWidget {
   final UiViewStateService uiViewStateService;
   final SosService sosService;
   final RegionService regionService;
+  final TrexStore? trexStore;
+  final TrexFollowService? trexFollow;
+  final TrexMesh? trexMesh;
 
   const MeshTraxApp({
     super.key,
@@ -336,6 +372,9 @@ class MeshTraxApp extends StatefulWidget {
     required this.uiViewStateService,
     required this.sosService,
     required this.regionService,
+    this.trexStore,
+    this.trexFollow,
+    this.trexMesh,
   });
 
   @override
@@ -492,6 +531,12 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
         ChangeNotifierProvider.value(value: widget.uiViewStateService),
         ChangeNotifierProvider.value(value: widget.sosService),
         ChangeNotifierProvider.value(value: widget.regionService),
+        if (widget.trexStore case final trex?)
+          ChangeNotifierProvider.value(value: trex),
+        ChangeNotifierProvider(create: (_) => WorldPlacesService()),
+        if (widget.trexFollow case final follow?)
+          ChangeNotifierProvider.value(value: follow),
+        if (widget.trexMesh case final mesh?) Provider.value(value: mesh),
         ChangeNotifierProvider(
           create: (_) => RadioAskService(
             widget.connector,

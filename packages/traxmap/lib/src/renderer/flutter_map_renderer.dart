@@ -293,8 +293,10 @@ class _FlutterMapRendererState extends State<FlutterMapRenderer>
   void fit(MapFit fit) {
     if (fit.isSinglePoint) {
       // A fit without extent would zoom to the limit; clamp it instead, with
-      // the point in the middle of what the padding leaves.
-      final zoom = (fit.maxZoom ?? widget.maxZoom) + _zoomOffset;
+      // the point in the middle of what the padding leaves. No further in
+      // than the map goes, or the shift would be for a zoom it doesn't get.
+      final zoom =
+          math.min(fit.maxZoom ?? widget.maxZoom, widget.maxZoom) + _zoomOffset;
       final p = fit.padding;
       final shift = Offset((p.left - p.right) / 2, (p.top - p.bottom) / 2);
       final camera = _map.camera;

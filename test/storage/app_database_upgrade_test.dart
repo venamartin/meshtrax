@@ -53,7 +53,7 @@ void main() {
 
   const v8Indexes = ['idx_channel_arrival', 'idx_contact_arrival'];
   const v9Index = 'idx_channel_shown_order';
-  const current = 12;
+  const current = 13;
 
   test('a 1.7.x database gets the arrival and shown-order indexes', () async {
     await rewindTo(7, dropIndexes: [...v8Indexes, v9Index]);
@@ -212,5 +212,26 @@ void main() {
     } finally {
       PrefsManager.reset();
     }
+  });
+
+  const v13Tables = ['trex_rows', 'trex_waypoint_rows'];
+
+  test('a 1.13 database gets the Trex tables', () async {
+    final db = AppDatabase.instance;
+    await db.customStatement('DROP INDEX idx_trex_waypoint_trex');
+    for (final table in v13Tables) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    await rewindTo(12);
+    expect(await reopenVersion(), current);
+    expect(await tableNames(), containsAll(v13Tables));
+    expect(await indexNames(), contains('idx_trex_waypoint_trex'));
+  });
+
+  test('a half-finished v13 upgrade (tables made, still v12) opens', () async {
+    await rewindTo(12);
+    expect(await reopenVersion(), current);
+    expect(await tableNames(), containsAll(v13Tables));
+    expect(await indexNames(), contains('idx_trex_waypoint_trex'));
   });
 }
