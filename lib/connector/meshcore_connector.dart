@@ -1832,13 +1832,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     ));
     _channelOrphanRows[channel.idKey]
         ?.removeWhere((o) => o.messageId == message.messageId);
-    onChannelMessageDeleted?.call(message.messageId);
+    for (final listener in List.of(channelMessageDeletedListeners)) {
+      listener(message.messageId);
+    }
     notifyListeners();
   }
 
-  /// Told the id of each channel message the user deletes, so a photo's
-  /// files go with it.
-  void Function(String messageId)? onChannelMessageDeleted;
+  /// Each is told the id of every channel message the user deletes, so
+  /// what it keeps for the row goes with it (a photo's files).
+  final channelMessageDeletedListeners = <void Function(String messageId)>[];
 
   /// The names and note the user gave a contact, if any.
   ContactNote? contactNote(String publicKeyHex) =>
@@ -12978,18 +12980,22 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// push would give them, and for a flood the repeaters it came through
   /// ([path], in [pathHashSize]-byte codes; empty for a copy sent direct or
   /// zero hop). The radio logs its own flood only as a repeater's copy.
-  void Function(
-    int channelIndex,
-    int dataType,
-    Uint8List blob,
-    Uint8List path,
-    int pathHashSize,
-  )? onRawChannelData;
+  /// Each part of the app that reads its own kind of packet from the log
+  /// adds itself, and takes only its kind.
+  final rawChannelDataListeners =
+      <
+        void Function(
+          int channelIndex,
+          int dataType,
+          Uint8List blob,
+          Uint8List path,
+          int pathHashSize,
+        )
+      >[];
 
   void _handleRawGroupData(_RawPacket packet) {
     if (packet.payload.length < 4) return;
-    final hook = onRawChannelData;
-    if (hook == null && _channelPackets.isEmpty) return;
+    if (rawChannelDataListeners.isEmpty && _channelPackets.isEmpty) return;
     final channelHash = packet.payload[0];
     final encrypted = Uint8List.fromList(packet.payload.sublist(1));
     for (final channel in _channels) {
@@ -13007,7 +13013,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _ownChannelPacketCopy(channel, dataType, blob, path, packet.hashSize)) {
         return;
       }
-      hook?.call(channel.index, dataType, blob, path, packet.hashSize);
+      for (final listener in List.of(rawChannelDataListeners)) {
+        listener(channel.index, dataType, blob, path, packet.hashSize);
+      }
       return;
     }
   }

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
+import 'package:traxdtp/traxdtp.dart';
 import 'package:traxproto/traxproto.dart';
 
 import 'package:traxpix/src/photo_chunks.dart';

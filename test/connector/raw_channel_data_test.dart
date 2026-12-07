@@ -98,8 +98,10 @@ void main() {
     AppDatabase.useInMemoryForTesting();
     c = _Connector();
     heard = [];
-    c.onRawChannelData = (slot, type, blob, path, width) =>
-        heard.add((slot, type, List.of(blob), List.of(path), width));
+    c.rawChannelDataListeners.add(
+      (slot, type, blob, path, width) =>
+          heard.add((slot, type, List.of(blob), List.of(path), width)),
+    );
     c.handleFrameForTest(_selfInfo());
     await pumpEventQueue(times: 200);
     c.handleFrameForTest(_channelInfo());
@@ -144,7 +146,7 @@ void main() {
 
   test('deleting a channel message says which, for its photo', () async {
     final deleted = <String>[];
-    c.onChannelMessageDeleted = deleted.add;
+    c.channelMessageDeletedListeners.add(deleted.add);
     final message = ChannelMessage(
       senderName: 'Alex',
       text: '📷 Photo #3a',

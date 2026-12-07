@@ -51,12 +51,13 @@ jobs:
         run: dart test -r github
 
       # Offline routing, points of interest, coordinates, line of sight, the
-      # observer check, TRAX locations, routes on the water and the protobuf
-      # messages phones send each other: pure Dart, each with its own
-      # pubspec. Tests that need local routing data skip here.
-      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater and traxproto
+      # observer check, TRAX locations, routes on the water, the protobuf
+      # messages phones send each other and data transfer in packets: pure
+      # Dart, each with its own pubspec. Tests that need local routing data
+      # skip here.
+      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater, traxproto and traxdtp
         run: |
-          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto; do
+          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto traxdtp; do
             (cd packages/$p && dart pub get && dart analyze --fatal-infos --fatal-warnings && dart test -r github) || exit 1
           done
 

@@ -14,6 +14,7 @@ import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/channel_requests.dart';
+import 'package:meshtrax/services/dtp_mesh.dart';
 import 'package:meshtrax/services/heard_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 import 'package:meshtrax/services/photo_mesh.dart';
@@ -26,6 +27,8 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pointycastle/export.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxdtp/traxdtp.dart'
+    show DtpLayout, DtpReassembler, DtpReceived, DtpRules;
 import 'package:traxheard/traxheard.dart' show Sighting, channelDataPacketHash;
 import 'package:traxpix/traxpix.dart'
     show
@@ -1770,5 +1773,175 @@ void main() {
     final row = await photoRow(r);
     expect(row.messageId, id);
     expect(row.senderName, 'Offgrid');
+  });
+
+  // Owner, 2026-12-07: "We need to be able to receive/send photos and Trex
+  // simultaneously." Another kind of transfer is a DtpMesh of its own kind
+  // on the same radio: the two share the radio, and neither takes the
+  // other's packets.
+  group('a transfer of another kind beside a photo', () {
+    const layout = DtpLayout(5);
+    const rules = DtpRules(
+      window: Duration(minutes: 20),
+      askWithin: Duration(hours: 24),
+      keepFor: Duration(hours: 24, minutes: 20),
+      askSilence: Duration(minutes: 3),
+      askRest: Duration(minutes: 2),
+      askWaitLeast: Duration(seconds: 5),
+      askWaitMost: Duration(seconds: 30),
+      askGather: Duration(seconds: 10),
+      askRounds: 6,
+    );
+
+    /// The other kind's side of [r], and the transfers it has whole.
+    (DtpMesh, List<DtpReceived>) other(_Radio r) {
+      final whole = <DtpReceived>[];
+      final mesh = DtpMesh(
+        r,
+        layout: layout,
+        requestKind: 2,
+        rules: () => rules,
+        newReassembler: (prefix) => DtpReassembler(
+          layout: layout,
+          selfPrefix: prefix,
+          ttl: rules.window,
+          keepFor: rules.keepFor,
+          onDone: whole.add,
+        ),
+        onReceiving: () {},
+        onKept: () {},
+        log: (_) {},
+      );
+      addTearDown(mesh.dispose);
+      return (mesh, whole);
+    }
+
+    List<Uint8List> bodies() => [
+      for (var n = 0; n < 3; n++)
+        Uint8List.fromList(List.generate(100, (i) => i + n)),
+    ];
+
+    test('both come in at once, their packets mixed, from one sender under '
+        'one id', () async {
+      final r = await radio((n, index) => false);
+      PhotoMesh.of(r);
+      final (_, whole) = other(r);
+      final photo = buildImageChunks(
+        payload: Uint8List.fromList(List.generate(440, (i) => i * 3)),
+        metadata: const ImageStreamMetadata(rate: ImageCodecRatePoint.ft8),
+        senderPrefix: 0xBEEF,
+        imgId: 0x21,
+        parity: false,
+      ).blobs;
+      final others = layout.build(
+        bodies: bodies(),
+        senderPrefix: 0xBEEF,
+        id: 0x21,
+        parity: false,
+      );
+      // Heard in the radio's raw log, as a repeater passes each on.
+      for (var i = 0; i < 3; i++) {
+        r.handleFrameForTest(_repeated(photo[i]));
+        r.handleFrameForTest(_repeated(others[i]));
+      }
+      await pumpEventQueue(times: 200);
+      expect((await photoRow(r)).isOutgoing, isFalse);
+      expect(PhotoMesh.receiving.value, isEmpty, reason: 'the photo is whole');
+      expect(whole.single.rebuilt.bodies, bodies());
+    });
+
+    test('both are sent at once: each goes whole, in its turn, and hears its '
+        'own copies', () async {
+      final r = await radio((n, index) => true);
+      final (mesh, _) = other(r);
+      final copies = <int>{};
+      final id = mesh.takeId();
+      final photo = send(r);
+      // The photo is going.
+      for (var i = 0; i < 200 && r.blobs.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final theirs = mesh.send(
+        channel: r.channels.firstWhere((c) => c.index == 1),
+        messageId: 'other-1',
+        id: id,
+        packets: layout.build(
+          bodies: bodies(),
+          senderPrefix: 0x7777,
+          id: id,
+          parity: false,
+        ),
+        hasRepair: false,
+        gap: Duration.zero,
+        zeroHop: false,
+        onCopy: (index, path, width) => copies.add(index),
+      );
+      final (row, record) = await photo;
+      await theirs;
+      expect([for (final b in r.blobs) b[0] & 0x0F], [3, 3, 3, 5, 5, 5]);
+      expect(row.status, ChannelMessageStatus.delivered);
+      expect(record.packetsPassedOn, 3);
+      expect(copies, {0, 1, 2});
+    });
+
+    test('one that failed goes again whole, every packet a new copy',
+        () async {
+      final r = await radio((n, index) => true)..refuseAt = 1;
+      final (mesh, _) = other(r);
+      final id = mesh.takeId();
+      final channel = r.channels.firstWhere((c) => c.index == 1);
+      expect(mesh.canSendAgain('other-1'), isFalse, reason: 'never sent');
+      await expectLater(
+        mesh.send(
+          channel: channel,
+          messageId: 'other-1',
+          id: id,
+          packets: layout.build(
+            bodies: bodies(),
+            senderPrefix: 0x7777,
+            id: id,
+            parity: false,
+          ),
+          hasRepair: false,
+          gap: Duration.zero,
+          zeroHop: false,
+        ),
+        throwsA(isA<ChannelPacketsFailed>()),
+      );
+      expect(_indexes(r.blobs), [0], reason: 'the radio refused packet 1');
+      expect(mesh.canSendAgain('other-1'), isTrue);
+
+      final steps = <int>[];
+      final again = mesh.sendAgain(
+        'other-1',
+        onPacket: (index, step) => steps.add(index),
+      );
+      expect(mesh.canSendAgain('other-1'), isFalse, reason: 'it is going');
+      await again;
+      expect(_indexes(r.blobs), [0, 0, 1, 2]);
+      expect(_retries(r.blobs)[1], greaterThan(0),
+          reason: 'a new packet to every repeater');
+      expect(layout.same(r.blobs[1], r.blobs[0]), isTrue);
+      expect(steps.toSet(), {0, 1, 2});
+      expect(mesh.canSendAgain('nothing-of-mine'), isFalse);
+    });
+
+    test('a version of its own: the other version of its kind is left '
+        'alone', () async {
+      final r = await radio((n, index) => false);
+      final (_, whole) = other(r);
+      const one = DtpLayout(5, version: 1);
+      for (final packet in one.build(
+        bodies: bodies(),
+        senderPrefix: 0xBEEF,
+        id: 0x21,
+        parity: false,
+      )) {
+        r.handleFrameForTest(_repeated(packet));
+      }
+      await pumpEventQueue(times: 200);
+      expect(whole, isEmpty);
+      expect(layout.version, 0);
+    });
   });
 }
