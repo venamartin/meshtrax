@@ -1,11 +1,13 @@
 # traxpix
 
-Photos over the mesh. traxpix splits a coded photo into MeshCore channel-data
-packets, adds a repair packet that rebuilds any one lost packet, and makes the
-photo again from a group of packets. It also holds the entropy coder for the
-photo model's bitstream. It sends, receives and times nothing: that is the
-app's. The package is pure Dart and has no screens; the model itself runs in
-`traxpix_litert`.
+Photos over the mesh. traxpix splits a coded photo into the bodies of
+MeshCore channel-data packets and makes the photo again from a group of
+packets. The packets themselves (the header, the repair packet that rebuilds
+any one lost packet, the retry count) are `packages/traxdtp`'s, shared with
+anything else MeshTrax sends this way. traxpix also holds the entropy coder
+for the photo model's bitstream. It sends, receives and times nothing: that
+is the app's. The package is pure Dart and has no screens; the model itself
+runs in `traxpix_litert`.
 
 ## What MeshTrax does with it
 
@@ -23,22 +25,24 @@ app's. The package is pure Dart and has no screens; the model itself runs in
 - **Receiving.** The app collects received packets for a while, and
   `ImagePackets` makes the photo from them. With one packet lost, the repair
   packet rebuilds it. With more lost, the user can ask the sender for them:
-  traxpix writes and reads the request's body (`missingPacketBits`,
-  `photoPacketsRequest`, `readPhotoPacketsRequest`), and the app sends it as
-  a channel request. Otherwise the app shows the photo as incomplete.
+  traxdtp writes and reads the request's body (`DtpRequest`; for a photo,
+  `photoPacketsRequest` and `readPhotoPacketsRequest`), and the app sends it
+  as a channel request. Otherwise the app shows the photo as incomplete.
 - **Extras.** The sender can type a short tag (24 characters), add where the
   photo was taken, and keep only the subject. These travel ahead of the
   bitstream as the protobuf message `PhotoExtras` of `packages/traxproto`
   (`photoPayload`, `photoPayloadParts`). The tag is exact text, so the rebuilt
   picture can never change it.
 
-The wire format is described at the top of `lib/src/photo_chunks.dart`, and
-the whole feature in `docs/technical/photos.md`.
+The packet format is described in traxdtp's `lib/src/layout.dart`, what a
+photo's bodies hold at the top of `lib/src/photo_chunks.dart`, and the whole
+feature in `docs/technical/photos.md`.
 
 ## Where the code comes from
 
-The chunk framing, the range coder and the entropy loop are adapted from
-meshcore-open (zjs81, MIT) at commit 3944c4f; see the repository's LICENSE.
+The chunk framing (the packets' part of it is in `packages/traxdtp` now), the
+range coder and the entropy loop are adapted from meshcore-open (zjs81, MIT)
+at commit 3944c4f; see the repository's LICENSE.
 
 ## Tests
 

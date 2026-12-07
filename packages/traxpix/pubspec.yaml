@@ -11,6 +11,8 @@ environment:
   sdk: ^3.8.0
 
 dependencies:
+  traxdtp:
+    path: ../traxdtp
   traxproto:
     path: ../traxproto
 
