@@ -11,6 +11,7 @@ import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_request.dart';
 import 'channel_requests.dart';
+import 'dtp_kept.dart';
 
 /// A transfer being received, for its strip: transfer [key], with
 /// [received] of its [total] data packets in. [lost] packets are known lost:
@@ -72,8 +73,9 @@ class DtpMeshSent extends DtpSent {
 /// takes in their packets as the connector hands them out, sends mine
 /// through the chat ([MeshCoreConnector.sendChannelPackets]) and keeps them,
 /// asks a sender for a transfer's lost packets with a channel request of
-/// [requestKind], and answers such asks. What a transfer holds, and what the
-/// chat shows of it, is its user's.
+/// [requestKind], and answers such asks. With a file to keep them in, the
+/// transfers it holds outlast a restart of the app ([DtpKept]). What a
+/// transfer holds, and what the chat shows of it, is its user's.
 ///
 /// Kinds share a radio, each with a DtpMesh of its own: every one is handed
 /// each packet the radio hears and takes its kind's, so two kinds come in
@@ -87,8 +89,8 @@ class DtpMesh {
     required this._rules,
     required this.newReassembler,
     required this.onReceiving,
-    required this.onKept,
     required this.log,
+    String? keptFile,
   }) {
     _datagrams = connector.channelDatagrams.listen((d) {
       if (!_isMine(d.dataType, d.payload)) return;
@@ -100,7 +102,7 @@ class DtpMesh {
         channelIndex: d.channel.index,
         hops: hops < 0 ? 0 : hops,
       );
-      onKept();
+      _changed = true;
       onReceiving();
     });
     // The radio's raw log too: there a transfer sent through repeaters
@@ -112,6 +114,12 @@ class DtpMesh {
     ChannelRequests.of(connector)
       ..register(requestKind, _onAsked)
       ..overhear(requestKind, _onOverheard);
+    loaded = keptFile == null
+        ? Future<void>.value()
+        : DtpKept.load(keptFile).then((kept) {
+            _kept = kept;
+            _takeKept();
+          });
   }
 
   void _onRaw(
@@ -127,7 +135,7 @@ class DtpMesh {
       channelIndex: channelIndex,
       hops: PathHelper.getHopCount(path, stride: width),
     );
-    onKept();
+    _changed = true;
     onReceiving();
   }
 
@@ -151,9 +159,6 @@ class DtpMesh {
   /// What [receiving] gives may have changed.
   final void Function() onReceiving;
 
-  /// What a restart must not lose changed: [held], [sent] or [nextId].
-  final void Function() onKept;
-
   final void Function(String line) log;
 
   late final StreamSubscription<ChannelDatagram> _datagrams;
@@ -171,7 +176,7 @@ class DtpMesh {
   int takeId() {
     final id = nextId ?? _ids.next();
     nextId = (id + 1) & 0xFF;
-    onKept();
+    _changed = true;
     return id;
   }
 
@@ -207,19 +212,216 @@ class DtpMesh {
     return _reassembler;
   }
 
-  /// Everything received that is held, to keep across a restart
-  /// ([DtpReassembler.restore]).
-  List<DtpHeld> get held => _reassembler?.held ?? const [];
-
   /// Transfers past their window are reported incomplete, and mine past
-  /// [DtpRules.keepFor] forgotten. The reassembler only gives up on a
-  /// transfer when the next packet arrives, so its user calls this every few
-  /// seconds.
-  void sweep() {
-    if (_reassembler?.evictExpired().isNotEmpty ?? false) onKept();
+  /// [DtpRules.keepFor] forgotten; what was kept across the last restart is
+  /// taken back as far as it can be by now, and what changed is written. The
+  /// reassembler only gives up on a transfer when the next packet arrives,
+  /// so its user calls this every few seconds.
+  Future<void> sweep() {
+    if (_reassembler?.evictExpired().isNotEmpty ?? false) _changed = true;
     final before = sent.length;
     sent.removeWhere((_, s) => !s.keptAt(DateTime.now(), rules));
-    if (sent.length != before) onKept();
+    if (sent.length != before) _changed = true;
+    _takeKept();
+    return _keep();
+  }
+
+  /// What was kept across the last restart has been read.
+  late final Future<void> loaded;
+
+  /// What this phone keeps across a restart; null until read, or with no
+  /// file to keep it in.
+  DtpKept? _kept;
+
+  /// The radio whose kept transfers are in hand, and its received ones still
+  /// waiting for their channel to be known.
+  String? _keptFor;
+  List<Map<String, Object?>> _toRestore = const [];
+
+  /// What a restart must not lose changed since it was last written: what
+  /// the reassembler holds, [sent] or [nextId].
+  bool _changed = false;
+
+  /// For tests: makes transfer [id] of mine as if its first packet went
+  /// [by] earlier.
+  void ageSentForTest(int id, Duration by) {
+    final transfer = sent[id]!;
+    transfer.startedAt = transfer.startedAt.subtract(by);
+    _changed = true;
+  }
+
+  /// Takes back what this radio kept before the app was last closed: its
+  /// next transfer's id and the transfers it sent at once, the ones it was
+  /// receiving as their channels become known.
+  void _takeKept() {
+    final kept = _kept;
+    final radio = connector.selfPublicKeyHex;
+    if (kept == null || radio.isEmpty || _disposed) return;
+    final now = DateTime.now();
+    if (_keptFor != radio) {
+      // Another radio now: its own transfers and ids.
+      if (_keptFor != null) forgetRadio();
+      _keptFor = radio;
+      nextId ??= kept.nextId(radio);
+      for (final json in kept.sent(radio)) {
+        final transfer = _sentFromJson(json);
+        if (transfer != null && transfer.keptAt(now, rules)) {
+          sent.putIfAbsent(transfer.id, () => transfer);
+        }
+      }
+      _toRestore = kept.received(radio);
+    }
+    final reassembler = this.reassembler;
+    if (_toRestore.isEmpty || reassembler == null) return;
+    final waiting = <Map<String, Object?>>[];
+    final held = <DtpHeld>[];
+    for (final json in _toRestore) {
+      final index = connector.channels
+          .where((c) => c.idKey == json['c'])
+          .firstOrNull
+          ?.index;
+      final transfer = index == null ? null : _heldFromJson(json, index);
+      if (index == null) {
+        waiting.add(json);
+      } else if (transfer != null &&
+          now.difference(transfer.firstSeen) < rules.keepFor) {
+        held.add(transfer);
+      }
+    }
+    _toRestore = waiting;
+    if (held.isEmpty) return;
+    reassembler.restore(held);
+    onReceiving();
+  }
+
+  /// Writes what this radio keeps, when it changed.
+  Future<void> _keep() async {
+    final kept = _kept;
+    final radio = connector.selfPublicKeyHex;
+    if (!_changed || kept == null || _keptFor != radio || _disposed) return;
+    _changed = false;
+    await kept.save(
+      radio,
+      received: [
+        // The ones whose channel isn't known yet stay kept as they were.
+        ..._toRestore,
+        for (final transfer in _reassembler?.held ?? const <DtpHeld>[])
+          if (channelOf(transfer.key) case final channel?)
+            _heldToJson(transfer, channel.idKey),
+      ],
+      sent: [for (final transfer in sent.values) _sentToJson(transfer)],
+      nextId: nextId,
+    );
+  }
+
+  /// A transfer of mine as it is kept across a restart ([DtpKept]): what the
+  /// repeaters passed on is not, which only its first sending shows.
+  static Map<String, Object?> _sentToJson(DtpMeshSent transfer) => {
+    'm': transfer.messageId,
+    'i': transfer.id,
+    'c': transfer.idKey,
+    'b': [for (final blob in transfer.blobs) DtpKept.bytes(blob)],
+    'r': transfer.hasRepair,
+    'g': transfer.gap.inMilliseconds,
+    'z': transfer.zeroHop,
+    't': transfer.startedAt.millisecondsSinceEpoch,
+    'n': transfer.rounds,
+    's': transfer.sends,
+  };
+
+  DtpMeshSent? _sentFromJson(Map<String, Object?> json) {
+    if (json case {
+      'm': final String messageId,
+      'i': final int id,
+      'c': final String idKey,
+      'b': final List<Object?> blobs,
+      'r': final bool hasRepair,
+      'g': final int gap,
+      'z': final bool zeroHop,
+      't': final int startedAt,
+      'n': final int rounds,
+      's': final List<Object?> sends,
+    }) {
+      final packets = [for (final blob in blobs) DtpKept.bytesOf(blob)];
+      if (packets.contains(null) || sends.length != packets.length) return null;
+      final transfer = DtpMeshSent(
+        layout: layout,
+        id: id,
+        blobs: packets.cast<Uint8List>(),
+        hasRepair: hasRepair,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
+        messageId: messageId,
+        idKey: idKey,
+        gap: Duration(milliseconds: gap),
+        zeroHop: zeroHop,
+      )..rounds = rounds;
+      for (var i = 0; i < sends.length; i++) {
+        transfer.sends[i] = sends[i] is int ? sends[i]! as int : 0;
+      }
+      return transfer;
+    }
+    return null;
+  }
+
+  static Map<String, Object?> _heldToJson(DtpHeld transfer, String idKey) => {
+    'p': transfer.key.senderPrefix,
+    'i': transfer.key.id,
+    'c': idKey,
+    'n': transfer.total,
+    'b': {
+      for (final MapEntry(:key, :value) in transfer.bodies.entries)
+        '$key': DtpKept.bytes(value),
+    },
+    if (transfer.parityBody case final parity?) 'r': DtpKept.bytes(parity),
+    'f': transfer.firstSeen.millisecondsSinceEpoch,
+    'l': transfer.lastSeen.millisecondsSinceEpoch,
+    'x': transfer.highest,
+    'h': ?transfer.fewestHops,
+    's': ?transfer.incompleteSince?.millisecondsSinceEpoch,
+    'd': ?transfer.completedAt?.millisecondsSinceEpoch,
+  };
+
+  DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
+    DateTime? at(Object? ms) =>
+        ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    if (json case {
+      'p': final int prefix,
+      'i': final int id,
+      'n': final int total,
+      'b': final Map<String, Object?> bodies,
+      'f': final int first,
+      'l': final int last,
+      'x': final int highest,
+    }) {
+      if (total < 1 || total > DtpLayout.maxDataPackets) return null;
+      final data = <int, Uint8List>{};
+      for (final MapEntry(:key, :value) in bodies.entries) {
+        final index = int.tryParse(key);
+        final body = DtpKept.bytesOf(value);
+        if (index == null || index < 0 || index >= total || body == null) {
+          return null;
+        }
+        data[index] = body;
+      }
+      return DtpHeld(
+        key: DtpKey(
+          kind: layout.kind,
+          senderPrefix: prefix,
+          id: id,
+          channelIndex: channelIndex,
+        ),
+        total: total,
+        bodies: data,
+        parityBody: DtpKept.bytesOf(json['r']),
+        firstSeen: at(first)!,
+        lastSeen: at(last)!,
+        highest: highest,
+        fewestHops: json['h'] is int ? json['h']! as int : null,
+        incompleteSince: at(json['s']),
+        completedAt: at(json['d']),
+      );
+    }
+    return null;
   }
 
   /// The transfers being received, for their strips.
@@ -400,7 +602,7 @@ class DtpMesh {
       log('${_idText(transfer.id)} was asked for too often: not sent again');
       return;
     }
-    onKept();
+    _changed = true;
     log(
       'sending packets ${indexes.map((i) => i + 1).join(', ')} of '
       '${_idText(transfer.id)} again, as asked',
@@ -468,7 +670,7 @@ class DtpMesh {
       zeroHop: zeroHop,
       onCopy: onCopy,
     );
-    onKept();
+    _changed = true;
     return _go(channel, transfer, onPacket);
   }
 
@@ -540,7 +742,7 @@ class DtpMesh {
     for (final transfer in [...sent.values]) {
       if (transfer.messageId != messageId) continue;
       sent.remove(transfer.id);
-      onKept();
+      _changed = true;
       transfer.gather?.cancel();
       for (var round = 1; round <= transfer.rounds; round++) {
         connector.stopChannelPackets('$messageId-asked$round');

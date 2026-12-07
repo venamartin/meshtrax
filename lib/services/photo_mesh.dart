@@ -18,10 +18,10 @@ import '../models/channel_message.dart';
 import '../models/channel_request.dart';
 import '../models/contact.dart';
 import '../utils/app_logger.dart';
+import 'dtp_kept.dart';
 import 'dtp_mesh.dart';
 import 'heard_service.dart';
 import 'notification_service.dart';
-import 'photo_kept.dart';
 import 'photo_reassembler.dart';
 import 'photo_repeats.dart';
 import 'photo_rules.dart';
@@ -195,18 +195,15 @@ class PhotoMesh {
     _instance?.dispose();
     _instance = null;
     receiveWindow = photoReceiveWindow;
-    PhotoKept.forgetForTest();
+    DtpKept.forgetForTest();
     sending.value = const {};
     receiving.value = const [];
   }
 
   /// Makes photo [imgId] of mine as if its first packet went [by] earlier.
   @visibleForTesting
-  void ageSentPhotoForTest(int imgId, Duration by) {
-    final photo = _dtp.sent[imgId]!;
-    photo.startedAt = photo.startedAt.subtract(by);
-    _changed = true;
-  }
+  void ageSentPhotoForTest(int imgId, Duration by) =>
+      _dtp.ageSentForTest(imgId, by);
 
   /// How long a photo counts as coming in ([photoReceiveWindow]); tests
   /// shorten it.
@@ -266,20 +263,9 @@ class PhotoMesh {
 
   final MeshCoreConnector connector;
 
-  /// Takes in photo packets, sends mine and keeps them, and asks for and
-  /// answers with lost ones.
+  /// Takes in photo packets, sends mine and keeps them, across a restart
+  /// too ([DtpKept]), and asks for and answers with lost ones.
   late final DtpMesh _dtp;
-
-  /// What this phone keeps across a restart ([PhotoKept]); null until read.
-  PhotoKept? _kept;
-
-  /// The radio whose kept photos are in hand, and its received ones still
-  /// waiting for their channel to be known.
-  String? _keptFor;
-  List<Map<String, Object?>> _toRestore = const [];
-
-  /// Something kept changed since it was last written.
-  bool _changed = false;
 
   /// The reassembler only gives up on a photo when the next packet arrives,
   /// so this asks it every few seconds: an incomplete photo then shows
@@ -315,37 +301,30 @@ class PhotoMesh {
       rules: () => rules,
       newReassembler: _newReassembler,
       onReceiving: _showReceiving,
-      onKept: () => _changed = true,
       log: _log,
+      keptFile: 'photo_packets.json',
     );
     connector.channelMessageDeletedListeners.add(_onDeleted);
     _sweep = Timer.periodic(
       const Duration(seconds: 5),
       (_) => unawaited(_tick()),
     );
-    _loaded = PhotoKept.load().then((kept) {
-      _kept = kept;
-      _takeKept();
-    });
   }
 
-  /// What was kept across the last restart has been read.
-  late final Future<void> _loaded;
-
   /// Every few seconds: photos past their window are said incomplete, mine
-  /// past [photoKeepFor] are forgotten, and what changed is written.
+  /// past [photoKeepFor] are forgotten, and what changed is written
+  /// ([DtpMesh.sweep]).
   Future<void> _tick() {
-    _dtp.sweep();
+    final kept = _dtp.sweep();
     _showReceiving();
     unawaited(nameUnknownSenders());
-    _takeKept();
-    return _keep();
+    return kept;
   }
 
   /// The sweep, now, once what was kept has been read.
   @visibleForTesting
   Future<void> sweepForTest() async {
-    await _loaded;
+    await _dtp.loaded;
     await _tick();
   }
 
@@ -358,179 +337,6 @@ class PhotoMesh {
     _instance = null;
     sending.value = const {};
     receiving.value = const [];
-  }
-
-  /// Takes back what this radio kept before the app was last closed: its
-  /// next photo's id and the photos it sent at once, the photos it was
-  /// receiving as their channels become known.
-  void _takeKept() {
-    final kept = _kept;
-    final radio = connector.selfPublicKeyHex;
-    if (kept == null || radio.isEmpty || _disposed) return;
-    final now = DateTime.now();
-    if (_keptFor != radio) {
-      // Another radio now: its own photos and ids.
-      if (_keptFor != null) _dtp.forgetRadio();
-      _keptFor = radio;
-      _dtp.nextId ??= kept.nextId(radio);
-      for (final json in kept.sent(radio)) {
-        final photo = _sentFromJson(json);
-        if (photo != null && now.difference(photo.startedAt) < photoKeepFor) {
-          _dtp.sent.putIfAbsent(photo.id, () => photo);
-        }
-      }
-      _toRestore = kept.received(radio);
-    }
-    final reassembler = _dtp.reassembler;
-    if (_toRestore.isEmpty || reassembler == null) return;
-    final waiting = <Map<String, Object?>>[];
-    final held = <DtpHeld>[];
-    for (final json in _toRestore) {
-      final index = connector.channels
-          .where((c) => c.idKey == json['c'])
-          .firstOrNull
-          ?.index;
-      final photo = index == null ? null : _heldFromJson(json, index);
-      if (index == null) {
-        waiting.add(json);
-      } else if (photo != null &&
-          now.difference(photo.firstSeen) < photoKeepFor) {
-        held.add(photo);
-      }
-    }
-    _toRestore = waiting;
-    if (held.isEmpty) return;
-    reassembler.restore(held);
-    _showReceiving();
-  }
-
-  /// Writes what this radio keeps, when it changed.
-  Future<void> _keep() async {
-    final kept = _kept;
-    final radio = connector.selfPublicKeyHex;
-    if (!_changed || kept == null || _keptFor != radio || _disposed) return;
-    _changed = false;
-    await kept.save(
-      radio,
-      received: [
-        // The ones whose channel isn't known yet stay kept as they were.
-        ..._toRestore,
-        for (final photo in _dtp.held)
-          if (_dtp.channelOf(photo.key) case final channel?)
-            _heldToJson(photo, channel.idKey),
-      ],
-      sent: [for (final photo in _dtp.sent.values) _sentToJson(photo)],
-      nextId: _dtp.nextId,
-    );
-  }
-
-  /// A photo of mine as it is kept across a restart ([PhotoKept]): what the
-  /// repeaters passed on is not, which only its first sending shows.
-  static Map<String, Object?> _sentToJson(DtpMeshSent photo) => {
-    'm': photo.messageId,
-    'i': photo.id,
-    'c': photo.idKey,
-    'b': [for (final blob in photo.blobs) PhotoKept.bytes(blob)],
-    'r': photo.hasRepair,
-    'g': photo.gap.inMilliseconds,
-    'z': photo.zeroHop,
-    't': photo.startedAt.millisecondsSinceEpoch,
-    'n': photo.rounds,
-    's': photo.sends,
-  };
-
-  static DtpMeshSent? _sentFromJson(Map<String, Object?> json) {
-    if (json case {
-      'm': final String messageId,
-      'i': final int imgId,
-      'c': final String idKey,
-      'b': final List<Object?> blobs,
-      'r': final bool hasRepair,
-      'g': final int gap,
-      'z': final bool zeroHop,
-      't': final int startedAt,
-      'n': final int rounds,
-      's': final List<Object?> sends,
-    }) {
-      final packets = [for (final blob in blobs) PhotoKept.bytesOf(blob)];
-      if (packets.contains(null) || sends.length != packets.length) return null;
-      final photo = DtpMeshSent(
-        layout: photoLayout,
-        id: imgId,
-        blobs: packets.cast<Uint8List>(),
-        hasRepair: hasRepair,
-        startedAt: DateTime.fromMillisecondsSinceEpoch(startedAt),
-        messageId: messageId,
-        idKey: idKey,
-        gap: Duration(milliseconds: gap),
-        zeroHop: zeroHop,
-      )..rounds = rounds;
-      for (var i = 0; i < sends.length; i++) {
-        photo.sends[i] = sends[i] is int ? sends[i]! as int : 0;
-      }
-      return photo;
-    }
-    return null;
-  }
-
-  static Map<String, Object?> _heldToJson(DtpHeld photo, String idKey) => {
-    'p': photo.key.senderPrefix,
-    'i': photo.key.id,
-    'c': idKey,
-    'n': photo.total,
-    'b': {
-      for (final MapEntry(:key, :value) in photo.bodies.entries)
-        '$key': PhotoKept.bytes(value),
-    },
-    if (photo.parityBody case final parity?) 'r': PhotoKept.bytes(parity),
-    'f': photo.firstSeen.millisecondsSinceEpoch,
-    'l': photo.lastSeen.millisecondsSinceEpoch,
-    'x': photo.highest,
-    'h': ?photo.fewestHops,
-    's': ?photo.incompleteSince?.millisecondsSinceEpoch,
-    'd': ?photo.completedAt?.millisecondsSinceEpoch,
-  };
-
-  static DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
-    DateTime? at(Object? ms) =>
-        ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
-    if (json case {
-      'p': final int prefix,
-      'i': final int imgId,
-      'n': final int total,
-      'b': final Map<String, Object?> bodies,
-      'f': final int first,
-      'l': final int last,
-      'x': final int highest,
-    }) {
-      if (total < 1 || total > 15) return null;
-      final data = <int, Uint8List>{};
-      for (final MapEntry(:key, :value) in bodies.entries) {
-        final index = int.tryParse(key);
-        final body = PhotoKept.bytesOf(value);
-        if (index == null || index < 0 || index >= total || body == null) {
-          return null;
-        }
-        data[index] = body;
-      }
-      return DtpHeld(
-        key: ImageStreamKey(
-          senderPrefix: prefix,
-          imgId: imgId,
-          channelIndex: channelIndex,
-        ),
-        total: total,
-        bodies: data,
-        parityBody: PhotoKept.bytesOf(json['r']),
-        firstSeen: at(first)!,
-        lastSeen: at(last)!,
-        highest: highest,
-        fewestHops: json['h'] is int ? json['h']! as int : null,
-        incompleteSince: at(json['s']),
-        completedAt: at(json['d']),
-      );
-    }
-    return null;
   }
 
   /// The photos being received, for the chat ([receiving]).

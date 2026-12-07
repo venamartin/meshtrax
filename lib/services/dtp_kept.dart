@@ -4,40 +4,44 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-/// The photo packets a phone keeps across a restart, in one file beside its
-/// chats, by radio: the incomplete photos it received and the photos it
-/// sent, for as long as their rest can be asked for ([photoKeepFor]), and
-/// the id its next photo gets. [PhotoMesh] fills and reads it.
-class PhotoKept {
-  PhotoKept._(this._file, this._radios);
+/// The packets a phone keeps across a restart for one kind of transfer (a
+/// photo, a TREX), in one file beside its chats, by radio: the incomplete
+/// transfers it received and the ones it sent, for as long as their rest can
+/// be asked for ([DtpRules.keepFor]), and the id its next transfer gets.
+/// [DtpMesh] fills and reads it.
+class DtpKept {
+  DtpKept._(this._file, this._radios);
 
   final File? _file;
   final Map<String, Object?> _radios;
 
-  static File? _lastFile;
+  static final Set<String> _paths = {};
 
-  /// Reads the file, or starts empty when there is none, it can't be read,
-  /// or the phone gives no folder (a test without one).
-  static Future<PhotoKept> load() async {
+  /// Reads the file [name], or starts empty when there is none, it can't be
+  /// read, or the phone gives no folder (a test without one).
+  static Future<DtpKept> load(String name) async {
     File? file;
     try {
       final docs = (await getApplicationDocumentsDirectory()).path;
-      file = _lastFile = File('$docs/photo_packets.json');
+      file = File('$docs/$name');
+      _paths.add(file.path);
       if (file.existsSync()) {
         final json = jsonDecode(await file.readAsString());
         if (json case {'radios': final Map<String, Object?> radios}) {
-          return PhotoKept._(file, radios);
+          return DtpKept._(file, radios);
         }
       }
     } on Object catch (_) {}
-    return PhotoKept._(file, {});
+    return DtpKept._(file, {});
   }
 
-  /// Removes the file a test before this one wrote.
+  /// Removes the files tests before this one wrote.
   static void forgetForTest() {
-    try {
-      _lastFile?.deleteSync();
-    } on Object catch (_) {}
+    for (final path in _paths) {
+      try {
+        File(path).deleteSync();
+      } on Object catch (_) {}
+    }
   }
 
   Map<String, Object?> _radio(String radio) =>
@@ -45,8 +49,8 @@ class PhotoKept {
       ? _radios[radio]! as Map<String, Object?>
       : const {};
 
-  /// What [radio] kept: the photos received, the photos sent, as [save] was
-  /// given them, and its next photo's id.
+  /// What [radio] kept: the transfers received, the ones sent, as [save]
+  /// was given them, and its next transfer's id.
   List<Map<String, Object?>> received(String radio) => _list(radio, 'received');
   List<Map<String, Object?>> sent(String radio) => _list(radio, 'sent');
   int? nextId(String radio) => switch (_radio(radio)['nextId']) {
@@ -60,8 +64,8 @@ class PhotoKept {
         if (item is Map<String, Object?>) item,
   ];
 
-  /// Keeps [radio]'s photos and its next photo's id, in place of what it
-  /// kept before.
+  /// Keeps [radio]'s transfers and its next transfer's id, in place of what
+  /// it kept before.
   Future<void> save(
     String radio, {
     required List<Map<String, Object?>> received,
