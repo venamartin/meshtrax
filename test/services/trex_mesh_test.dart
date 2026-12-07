@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/channel.dart';
@@ -59,6 +60,8 @@ class _Radio extends MeshCoreConnector {
   List<Channel> get channels => [_channel];
   @override
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
+  @override
+  String get selfPublicKeyHex => 'aabb0102';
   @override
   String? get selfName => 'Me';
   @override
@@ -146,6 +149,8 @@ class _Radio extends MeshCoreConnector {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const folders = MethodChannel('plugins.flutter.io/path_provider');
   late Directory dir;
   late _Radio radio;
   late TrexMesh mesh;
@@ -188,11 +193,7 @@ void main() {
     ],
   );
 
-  setUp(() {
-    ChannelRequests.resetForTest();
-    dir = Directory.systemTemp.createTempSync('trexmesh');
-    radio = _Radio();
-    times = rules();
+  void open() {
     mesh = TrexMesh(
       radio,
       shares: TrexShareStore(folder: () async => dir),
@@ -200,12 +201,37 @@ void main() {
       lostFor: const Duration(milliseconds: 300),
     )..start();
     radio.cardReads = mesh.shares.load;
+  }
+
+  setUp(() {
+    ChannelRequests.resetForTest();
+    dir = Directory.systemTemp.createTempSync('trexmesh');
+    // Where the packets kept across a restart go.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, (call) async => dir.path);
+    radio = _Radio();
+    times = rules();
+    open();
   });
 
   tearDown(() {
     mesh.dispose();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, null);
     dir.deleteSync(recursive: true);
   });
+
+  /// Closes the app as far as Trex go, what it keeps written, and opens it
+  /// again.
+  Future<void> restart() async {
+    await mesh.loaded;
+    await mesh.sweep();
+    mesh.dispose();
+    TrexMesh.receiving.value = const [];
+    open();
+    await mesh.loaded;
+    await mesh.sweep();
+  }
 
   /// Someone else's share, as heard in the radio's log.
   void hear(Uint8List blob) {
@@ -397,19 +423,22 @@ void main() {
   test(
     'a Trex that never all arrives stays, said so, until put away',
     () async {
+      // The window is taken when the reassembler is made, as the app opens.
+      mesh.dispose();
       times = rules(window: const Duration(milliseconds: 100));
+      open();
       final p = theirs();
       hear(p[0]);
       await pumpEventQueue();
       expect(TrexMesh.receiving.value.single.incompleteSince, isNull);
       await Future<void>.delayed(const Duration(milliseconds: 150));
-      mesh.sweep();
+      await mesh.sweep();
       final lost = TrexMesh.receiving.value.single;
       expect(lost.incompleteSince, isNotNull);
       expect(lost.received, 1);
       mesh.dismiss(lost);
       expect(TrexMesh.receiving.value, isEmpty);
-      mesh.sweep();
+      await mesh.sweep();
       expect(TrexMesh.receiving.value, isEmpty, reason: 'it stays put away');
 
       // Its parts are kept: the rest still makes it whole.
@@ -422,13 +451,16 @@ void main() {
   );
 
   test('one that is not put away leaves its strip after a while', () async {
+    // The window is taken when the reassembler is made, as the app opens.
+    mesh.dispose();
     times = rules(window: const Duration(milliseconds: 100));
+    open();
     hear(theirs()[0]);
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    mesh.sweep();
+    await mesh.sweep();
     expect(TrexMesh.receiving.value.single.incompleteSince, isNotNull);
     await Future<void>.delayed(const Duration(milliseconds: 350));
-    mesh.sweep();
+    await mesh.sweep();
     expect(TrexMesh.receiving.value, isEmpty);
   });
 
@@ -450,7 +482,7 @@ void main() {
     expect(TrexMesh.sending.value.containsKey(id), isFalse);
 
     await Future<void>.delayed(const Duration(milliseconds: 450));
-    mesh.sweep();
+    await mesh.sweep();
     expect(mesh.canSendAgain(id), isFalse);
   });
 
@@ -461,7 +493,80 @@ void main() {
     await pumpEventQueue();
     expect(TrexMesh.sending.value[id]!.failed, isTrue);
     await Future<void>.delayed(const Duration(milliseconds: 250));
-    mesh.sweep();
+    await mesh.sweep();
     expect(TrexMesh.sending.value.containsKey(id), isFalse);
+  });
+
+  test('what came of a Trex is kept while the app is closed, and the rest '
+      'still makes it whole', () async {
+    final p = theirs();
+    hear(p[0]);
+    await restart();
+    final incoming = TrexMesh.receiving.value.single;
+    expect((incoming.received, incoming.total), (1, p.length - 1));
+    expect(radio.filed, isEmpty);
+
+    for (final b in p.skip(1)) {
+      hear(b);
+    }
+    await pumpEventQueue();
+    expect(radio.filed.single.text, contains('Canyon loop'));
+    expect(TrexMesh.receiving.value, isEmpty);
+
+    // Closed again: the one it has whole is remembered too, so a packet of
+    // it that goes again for another receiver starts nothing.
+    await restart();
+    hear(trexLayout.again(p[1], 1));
+    await pumpEventQueue();
+    expect(TrexMesh.receiving.value, isEmpty);
+    expect(radio.filed, hasLength(1));
+  });
+
+  test('a Trex of mine still answers after the app was closed; my next one '
+      'takes the next number', () async {
+    await mesh.send(_channel, trex);
+    await pumpEventQueue();
+    final mine = radio.sent.single;
+    final id = trexLayout.read(mine[0])!.id;
+
+    await restart();
+    radio.datagrams.add(
+      ChannelDatagram(
+        channel: _channel,
+        dataType: meshTraxDataType,
+        payload: ChannelRequest(
+          kind: ChannelRequestKind.trexParts,
+          id: 1,
+          asker: 0x1234,
+          asked: 0xAABB,
+          body: DtpRequest(
+            id: id,
+            total: mine.length - 1,
+            missing: 1 << 1,
+          ).encode(),
+        ).encode(),
+        receivedAt: DateTime.now(),
+        fromBacklog: false,
+      ),
+    );
+    await Future<void>.delayed(
+      times.askGather + const Duration(milliseconds: 300),
+    );
+    expect(radio.groups.last, endsWith('-asked1'));
+    expect(radio.sent.last, [mine[1]]);
+    expect(radio.retries.last, 1, reason: 'its copies count on');
+
+    await mesh.send(_channel, trex);
+    await pumpEventQueue();
+    expect(trexLayout.read(radio.sent.last[0])!.id, (id + 1) & 0xFF);
+  });
+
+  test('what is kept goes in a file of its own, by radio', () async {
+    hear(theirs()[0]);
+    await mesh.loaded;
+    await mesh.sweep();
+    final file = File('${dir.path}/trex_packets.json');
+    expect(file.readAsStringSync(), contains('"aabb0102"'));
+    expect(File('${dir.path}/photo_packets.json').existsSync(), isFalse);
   });
 }

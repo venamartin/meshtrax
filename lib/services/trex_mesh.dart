@@ -66,7 +66,8 @@ typedef TrexIncoming = ({
 /// card can save it. traxtrex makes the packets' bodies and reads them, and
 /// [DtpMesh] takes the packets to and from the radio, as it does a photo's:
 /// paced and checked alike, one lost packet rebuilt from the repair packet,
-/// the rest asked for under the same rules ([PhotoMesh.rules]).
+/// the rest asked for under the same rules ([PhotoMesh.rules]), and what is
+/// still coming in or can still be asked for kept across a restart.
 class TrexMesh {
   TrexMesh(
     this.connector, {
@@ -113,11 +114,14 @@ class TrexMesh {
         onDone: (received) => unawaited(_file(received)),
       ),
       onReceiving: _publish,
-      onKept: () {},
       log: (line) => appLogger.info(line, tag: 'Trex'),
+      keptFile: 'trex_packets.json',
     );
     connector.channelMessageDeletedListeners.add(_onDeleted);
-    _sweep = Timer.periodic(const Duration(seconds: 5), (_) => sweep());
+    _sweep = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(sweep()),
+    );
   }
 
   void dispose() {
@@ -126,13 +130,18 @@ class TrexMesh {
     _dtp?.dispose();
   }
 
-  /// Every few seconds: a Trex past its time to come together is said so,
-  /// mine past the rules' keeping are forgotten, and with them Send again.
+  /// What was kept across the last restart has been read ([DtpMesh.loaded]).
   @visibleForTesting
-  void sweep() {
+  Future<void> get loaded => _dtp?.loaded ?? Future<void>.value();
+
+  /// Every few seconds: a Trex past its time to come together is said so,
+  /// mine past the rules' keeping are forgotten, and with them Send again;
+  /// what a restart must not lose is written ([DtpMesh.sweep]).
+  @visibleForTesting
+  Future<void> sweep() {
     final dtp = _dtp;
-    if (dtp == null) return;
-    dtp.sweep();
+    if (dtp == null) return Future<void>.value();
+    final written = dtp.sweep();
     final kept = {for (final s in dtp.sent.values) s.messageId};
     final gone = [
       for (final MapEntry(:key, :value) in sending.value.entries)
@@ -145,6 +154,7 @@ class TrexMesh {
       };
     }
     _publish();
+    return written;
   }
 
   /// A Trex's chat row was deleted: it stops going, requests for its

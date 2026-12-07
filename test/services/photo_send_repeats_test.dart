@@ -1809,7 +1809,6 @@ void main() {
           onDone: whole.add,
         ),
         onReceiving: () {},
-        onKept: () {},
         log: (_) {},
       );
       addTearDown(mesh.dispose);

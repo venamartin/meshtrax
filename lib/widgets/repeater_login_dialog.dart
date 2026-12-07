@@ -19,7 +19,9 @@ import 'routing_dialog.dart';
 
 class RepeaterLoginDialog extends StatefulWidget {
   final Contact repeater;
-  final Function(String password, bool isAdmin) onLogin;
+  /// [role]: what the server's answer said this login may do
+  /// ([LoginRole]); null when it did not say.
+  final Function(String password, bool isAdmin, int? role) onLogin;
 
   const RepeaterLoginDialog({
     super.key,
@@ -192,7 +194,9 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
           Navigator.of(context).popUntil((r) => r == ownRoute);
         }
         Navigator.pop(context, password);
-        Future.microtask(() => widget.onLogin(password, isAdmin));
+        Future.microtask(
+          () => widget.onLogin(password, isAdmin, outcome.role),
+        );
       }
     } catch (e) {
       final repeater = _resolveRepeater(_connector);

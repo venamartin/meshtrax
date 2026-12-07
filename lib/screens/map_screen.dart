@@ -2663,7 +2663,7 @@ class _MapScreenState extends State<MapScreen> {
       context: context,
       builder: (context) => RepeaterLoginDialog(
         repeater: repeater,
-        onLogin: (password, isAdmin) {
+        onLogin: (password, isAdmin, role) {
           // Navigate to repeater hub screen after successful login
           Navigator.push(
             context,
@@ -2672,6 +2672,7 @@ class _MapScreenState extends State<MapScreen> {
                 repeater: repeater,
                 password: password,
                 isAdmin: isAdmin,
+                role: role,
               ),
             ),
           );

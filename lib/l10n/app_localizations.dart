@@ -2615,6 +2615,66 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the PIN'**
   String get blePin_failed;
 
+  /// No description provided for @bleName_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth name'**
+  String get bleName_title;
+
+  /// No description provided for @bleName_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get bleName_label;
+
+  /// No description provided for @bleName_help.
+  ///
+  /// In en, this message translates to:
+  /// **'The name this radio shows when you look for it over Bluetooth. Leave it empty for the radio\'s own name. The radio uses it after a reboot. A radio with a name of its own shows in the scan only with the filter button on.'**
+  String get bleName_help;
+
+  /// No description provided for @bleName_badChars.
+  ///
+  /// In en, this message translates to:
+  /// **'A name can\'t have [ ] \\ : , ? or * in it'**
+  String get bleName_badChars;
+
+  /// No description provided for @bleName_tooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is too long'**
+  String get bleName_tooLong;
+
+  /// No description provided for @bleName_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Name saved. The radio uses it after a reboot.'**
+  String get bleName_saved;
+
+  /// No description provided for @bleName_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio didn\'t take the name'**
+  String get bleName_failed;
+
+  /// No description provided for @buzzer_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Buzzer'**
+  String get buzzer_title;
+
+  /// No description provided for @buzzer_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio beeps for a message, and when one of yours is delivered'**
+  String get buzzer_subtitle;
+
+  /// No description provided for @buzzer_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio didn\'t change its buzzer'**
+  String get buzzer_failed;
+
   /// No description provided for @settings_radioSettings.
   ///
   /// In en, this message translates to:
@@ -5722,6 +5782,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repeater Information'**
   String get repeater_guest;
+
+  /// No description provided for @repeater_readOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater Information, read-only'**
+  String get repeater_readOnly;
 
   /// No description provided for @room_guest.
   ///

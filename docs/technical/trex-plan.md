@@ -4,7 +4,7 @@
 
 ## Status
 
-On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
+On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
 - **Built for R1:**
   - `traxtrex` (GPX in and out, the stored line)
   - `traxlos` heights along a line
@@ -131,14 +131,17 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - one layout on air, the photo's as 1.13.0 sends it, so photos don't change; a Trex moves onto it (at most 15 parts, 150 bytes of body, a 1-byte id), which replaces the header and repair packet in [On air](#on-air) below
   - photos first, on master, by UMBUNTU 1; then this branch takes master and `TrexMesh` becomes a thin user of the package. Until then a Trex is shared as built
   - the go for this branch's step is given (Martin, 2026-12-06: "When traxdtp is done, go ahead and incorporate it"): once it is on master, merge master in and move Trex onto it, as local commits here. It doesn't cover a push or an install on a phone
-  - **done here, 2026-12-07**, after traxdtp reached master (venamartin/meshtrax#514): master is merged in and Trex is on the package, as local commits.
+  - **done here, 2026-12-07**, after traxdtp reached master (venamartin/meshtrax#514): master is merged in and Trex is on the package.
     - `traxtrex` keeps only what a Trex's packets hold (`trexBodies`, `readTrexBodies`). Its own header, repair packet, retry byte, same-packet check, `TrexAssembly` and parts request are gone; `trexLayout` is traxdtp's layout for kind 5 at version 1
     - `TrexMesh` is a thin user of `DtpMesh`: it files what comes whole, sends mine, and shows the strip. Its own record of what it sent, its answers and its ask are gone
     - a Trex's packets keep the photo's times (`PhotoMesh.rules`, one place for both): 20 minutes to come together, the rest can be asked for during a day, 6 rounds of answers
     - on air a Trex now has a 6-byte header (9 before), 150 bytes of body (147), at most 15 parts (16) and a 1-byte id (2). Its parts are coded as before. The test set: 2 to 9 packets with the repair packet, 3.4 on average; the line still within 10.00 m at worst; one packet lost rebuilt in 225 of 225 tries (built and read back on this PC, not sent over a radio)
     - the strip's Ask for the rest is the photo's (`DtpAsk`, one widget for both), with "1 lost" beside the count; a Trex that didn't all arrive in its 20 minutes says so for an hour, can still be asked for, and can be put away
     - the chat row's text has no "#" before the id, as a photo's (the chat drew "#3a" as a hashtag channel)
-    - not done: a Trex's packets aren't kept across a restart of the app, as a photo's are (`PhotoKept`). So after a restart the rest of a Trex that was coming in can't be asked for, and a sender no longer answers for one it sent before. The Trex kept for chat cards on the two test phones are in the old layout and say they can't be read; saved Trex are untouched
+    - the Trex kept for chat cards on the two test phones are in the old layout and say they can't be read; saved Trex are untouched
+  - **kept across a restart** (Martin, 2026-12-07: "Yes, keep them"): what is still coming in, what came whole, what this phone sent and its next id outlast a restart of the app, as a photo's do. So the rest of a Trex can still be asked for after the app was closed, and a sender still answers for one it sent before.
+    - the keeping moved out of `photo_mesh.dart` into `DtpMesh` (`lib/services/dtp_mesh.dart`), which any kind switches on by naming a file; `PhotoKept` became `DtpKept`. Photos keep theirs in `photo_packets.json` as before, in the same format; a Trex's go in `trex_packets.json` beside it
+    - not kept: a failed send's "Not sent" line and its Send again (the row stays marked not sent), and which incomplete Trex were put away, so one put away comes back to its strip for the rest of its hour
 - **A Trex's line on air, after an audit of its coding** (Martin, 2026-12-07: "Yes. Do 1-4"):
   - every point is within 10 m of the line as it arrives, the rounding to the grid counted. Before, the line was thinned to 10 m and then rounded, which could put it 15.7 m off
   - a line that needs more than 8 packets goes at the finest tolerance that fits. Before, the tolerance grew by 1.5 and stopped, on average 1.26 times coarser than needed

@@ -9,6 +9,7 @@ import 'repeater_cli_screen.dart';
 import 'repeater_regions_screen.dart';
 import 'repeater_settings_screen.dart';
 import 'room_users_screen.dart';
+import '../services/server_login_service.dart';
 import 'telemetry_screen.dart';
 import 'neighbors_screen.dart';
 import '../widgets/room_announcement_dialog.dart';
@@ -18,11 +19,16 @@ class RepeaterHubScreen extends StatelessWidget {
   final String password;
   final bool isAdmin;
 
+  /// What the login's answer said it may do ([LoginRole]); null when it
+  /// did not say.
+  final int? role;
+
   const RepeaterHubScreen({
     super.key,
     required this.repeater,
     required this.password,
     required this.isAdmin,
+    this.role,
   });
 
   @override
@@ -46,9 +52,11 @@ class RepeaterHubScreen extends StatelessWidget {
               ),
             if (!isAdmin)
               Text(
-                repeater.type == advTypeRepeater
-                    ? l10n.repeater_guest
-                    : l10n.room_guest,
+                repeater.type != advTypeRepeater
+                    ? l10n.room_guest
+                    : role == LoginRole.readOnly
+                    ? l10n.repeater_readOnly
+                    : l10n.repeater_guest,
               ),
             Text(
               repeater.name,

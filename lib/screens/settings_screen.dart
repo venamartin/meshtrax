@@ -28,6 +28,7 @@ import '../services/notification_service.dart';
 import '../storage/app_database.dart';
 import '../utils/app_logger.dart';
 import '../widgets/app_bar.dart';
+import '../widgets/ble_name_dialog.dart';
 import '../widgets/ble_pin_dialog.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/remote_bench_pill.dart';
@@ -430,6 +431,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showBlePinDialog(context, connector),
+            ),
+            const Divider(height: 1),
+          ],
+          if (connector.isConnected && connector.bleName != null) ...[
+            ListTile(
+              leading: const Icon(Icons.bluetooth),
+              title: Text(l10n.bleName_title),
+              subtitle: Text(connector.bleName!),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showBleNameDialog(context, connector),
+            ),
+            const Divider(height: 1),
+          ],
+          if (connector.isConnected && connector.buzzerOn != null) ...[
+            SwitchListTile(
+              secondary: const Icon(Icons.volume_up_outlined),
+              title: Text(l10n.buzzer_title),
+              subtitle: Text(l10n.buzzer_subtitle),
+              value: connector.buzzerOn!,
+              onChanged: (on) async {
+                final ok = await connector.setBuzzer(on);
+                if (!ok && context.mounted) {
+                  showDismissibleSnackBar(
+                    context,
+                    content: Text(l10n.buzzer_failed),
+                  );
+                }
+              },
             ),
             const Divider(height: 1),
           ],
