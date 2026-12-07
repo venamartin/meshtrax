@@ -18,6 +18,7 @@ import 'package:meshtrax/services/heard_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/services/photo_mesh.dart';
+import 'package:meshtrax/services/photo_reassembler.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -109,11 +110,15 @@ void main() {
     HeardService.resetForTesting();
   });
 
-  Future<void> open(WidgetTester tester, {required bool tracing}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    required bool tracing,
+    List<ChannelMessage>? rows,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
-    final radio = _Radio([_photo]);
+    final radio = _Radio(rows ?? [_photo]);
     HeardService.resetForTesting();
     HeardService.instance.attach(radio);
     expect(HeardService.instance.startPhoto(_id), isTrue);
@@ -208,6 +213,49 @@ void main() {
     expect(_cornerCheck(delivered: false), findsOneWidget);
     expect(_cornerCheck(delivered: true), findsNothing);
     expect(_ear, findsNothing);
+    await _finish(tester);
+  });
+
+  // Owner, 2026-12-05: a photo seen later could no longer be asked for.
+  testWidgets('the line of a photo that came incomplete offers Ask for the '
+      'rest while this phone keeps what came', (tester) async {
+    final since = DateTime.now().subtract(const Duration(hours: 2));
+    final line = ChannelMessage(
+      senderName: 'Bob',
+      text: '📷 Photo 3a incomplete: 3 of 4 packets',
+      timestamp: since,
+      isOutgoing: false,
+      status: ChannelMessageStatus.sent,
+      channelIndex: 1,
+      messageId: 'incomplete-3a',
+      packetHash: 'photo-incomplete:beef:58:${since.millisecondsSinceEpoch}',
+    );
+    PhotoMesh.receiving.value = [
+      (
+        key: const ImageStreamKey(
+          senderPrefix: 0xBEEF,
+          imgId: 0x3a,
+          channelIndex: 1,
+        ),
+        senderName: 'Bob',
+        received: 3,
+        total: 4,
+        lost: 1,
+        canAsk: true,
+        asking: false,
+        othersAsked: false,
+        asked: 0,
+        incompleteSince: since,
+      ),
+    ];
+    addTearDown(() => PhotoMesh.receiving.value = const []);
+    await open(tester, tracing: false, rows: [line]);
+    expect(find.text('Ask for the rest'), findsOneWidget);
+
+    // What came is no longer kept: the line stays, with nothing to ask.
+    PhotoMesh.receiving.value = const [];
+    await tester.pump();
+    expect(find.text('Ask for the rest'), findsNothing);
     await _finish(tester);
   });
 }

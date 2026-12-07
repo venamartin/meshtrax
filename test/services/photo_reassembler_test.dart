@@ -160,6 +160,8 @@ void main() {
     test('is 20 minutes: a photo whose packets come 15 minutes apart still '
         'completes', () {
       expect(photoReceiveWindow, const Duration(minutes: 20));
+      expect(photoAskWindow, const Duration(hours: 24));
+      expect(photoKeepFor, photoAskWindow + photoReceiveWindow);
       final set = photoOf(290, parity: false);
       final start = DateTime(2026, 5, 6);
       final r = ImageReassembler();
@@ -172,12 +174,17 @@ void main() {
       expect(last.result, isNotNull);
     });
 
-    test('a stalled photo expires and is reported as failed', () {
+    // Owner, 2026-12-05: a photo seen later could no longer be asked for.
+    // Up to 1.13.0 its packets were dropped as it was reported.
+    test('a photo still incomplete at the end of its window is reported, '
+        'once, and its packets are kept: the rest still completes it', () {
       final set = photoOf(440);
       final failures = <ImageReassemblyFailure>[];
+      final delivered = <ImageReassemblyResult>[];
       final start = DateTime(2026, 1, 1, 12);
       final r = ImageReassembler(
         ttl: const Duration(seconds: 60),
+        onImage: delivered.add,
         onFailed: failures.add,
       );
       r.addChunk(set.blobs[0], now: start);
@@ -186,18 +193,60 @@ void main() {
         r.evictExpired(now: start.add(const Duration(seconds: 59))),
         isEmpty,
       );
-      final expired = r.evictExpired(
-        now: start.add(const Duration(minutes: 2)),
-      );
+      expect(r.receiving.single.incompleteSince, isNull);
+      final at = start.add(const Duration(minutes: 2));
+      final expired = r.evictExpired(now: at);
       expect(expired.single.total, 3);
       expect(expired.single.receivedDataChunks, 2);
       expect(expired.single.hadParity, isFalse);
       expect(expired.single.missingChunks, 1);
+      expect(expired.single.expiredAt, at);
+      expect(r.receiving.single.incompleteSince, at);
+      expect(r.receiving.single.received, 2);
+
+      expect(
+        r.evictExpired(now: start.add(const Duration(minutes: 3))),
+        isEmpty,
+      );
+      expect(failures, hasLength(1));
+
+      final rest = r.addChunk(
+        set.blobs[2],
+        now: start.add(const Duration(hours: 9)),
+      );
+      expect(rest.result!.incompleteSince, at);
+      expect(delivered.single.data, payloadOf(440));
       expect(failures, hasLength(1));
       expect(r.pendingCount, 0);
     });
 
-    test('addChunk sweeps expired photos', () {
+    test('what came of it is dropped a day and 20 minutes after its first '
+        'packet, with no second report', () {
+      final set = photoOf(290, imgId: 40);
+      final failures = <ImageReassemblyFailure>[];
+      final start = DateTime(2026, 5, 5);
+      final r = ImageReassembler(onFailed: failures.add);
+      expect(r.keepFor, photoKeepFor);
+      r.addChunk(set.blobs[0], now: start);
+      r.evictExpired(now: start.add(photoReceiveWindow));
+      r.evictExpired(
+        now: start.add(photoKeepFor - const Duration(minutes: 1)),
+      );
+      expect(r.pendingCount, 1);
+      r.evictExpired(now: start.add(photoKeepFor));
+      expect(r.pendingCount, 0);
+      expect(failures, hasLength(1));
+
+      // A packet after that doesn't bring the old data back.
+      final late = r.addChunk(
+        set.blobs[1],
+        now: start.add(photoKeepFor + const Duration(minutes: 1)),
+      );
+      expect(late.status, ImageChunkStatus.accepted);
+      expect(late.result, isNull);
+    });
+
+    test('addChunk reports the photos past their window', () {
       final failures = <ImageReassemblyFailure>[];
       final start = DateTime(2026, 1, 1);
       final r = ImageReassembler(onFailed: failures.add);
@@ -207,24 +256,44 @@ void main() {
         now: start.add(photoReceiveWindow + const Duration(minutes: 1)),
       );
       expect(failures.single.key.imgId, 30);
-      expect(r.pendingCount, 1);
+      expect(r.pendingCount, 2);
     });
 
-    test(
-      'a packet after its photo expired doesn\'t bring the old data back',
-      () {
-        final set = photoOf(290, imgId: 40);
-        final start = DateTime(2026, 5, 5);
-        final r = ImageReassembler();
-        r.addChunk(set.blobs[0], now: start);
-        final late = r.addChunk(
-          set.blobs[1],
-          now: start.add(photoReceiveWindow + const Duration(minutes: 1)),
-        );
-        expect(late.status, ImageChunkStatus.accepted);
-        expect(late.result, isNull);
-      },
-    );
+    test('what it holds comes back after a restart: the incomplete photo to '
+        'be completed, the whole one to know its packets by', () {
+      final partial = photoOf(440, imgId: 60);
+      final whole = photoOf(290, imgId: 61, sender: senderB);
+      final start = DateTime(2026, 6, 6);
+      final before = ImageReassembler();
+      before.addChunk(partial.blobs[0], hops: 2, now: start);
+      before.addChunk(partial.blobs[2], hops: 1, now: start);
+      feed(before, whole.blobs, now: start);
+      final at = start.add(photoReceiveWindow);
+      before.evictExpired(now: at);
+
+      final delivered = <ImageReassemblyResult>[];
+      final failures = <ImageReassemblyFailure>[];
+      final after = ImageReassembler(
+        onImage: delivered.add,
+        onFailed: failures.add,
+      )..restore(before.held);
+      expect(delivered, isEmpty);
+      expect(failures, isEmpty);
+      final line = after.receiving.single;
+      expect((line.received, line.total, line.fewestHops), (2, 3, 1));
+      expect(line.firstSeen, start);
+      expect(line.incompleteSince, at);
+
+      final later = start.add(const Duration(hours: 3));
+      expect(
+        after.addChunk(whole.blobs[1], now: later).status,
+        ImageChunkStatus.duplicate,
+      );
+      final rest = after.addChunk(partial.blobs[1], now: later);
+      expect(rest.result!.data, payloadOf(440));
+      expect(rest.result!.incompleteSince, at);
+      expect(failures, isEmpty);
+    });
 
     test('too many photos at once drops the oldest', () {
       final start = DateTime(2026, 2, 2);
@@ -358,7 +427,7 @@ void main() {
       }
       expect(r.completedKeys.map((k) => k.imgId).toList()..sort(),
           [117, 118, 119]);
-      expect(ImageReassembler().maxCompletedStreams, 8);
+      expect(ImageReassembler().maxCompletedStreams, 32);
     });
 
     test('clear() reports photos being received and forgets the finished',

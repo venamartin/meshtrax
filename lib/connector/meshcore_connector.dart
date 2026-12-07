@@ -5046,6 +5046,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return message.messageId;
   }
 
+  /// Takes the line filed under [packetHash] out of its chat: a photo's
+  /// "incomplete" line, once the rest came and the photo took its place.
+  Future<void> removePhotoLine({
+    required int channelIndex,
+    required String packetHash,
+  }) async {
+    final channel = _findChannelByIndex(channelIndex);
+    if (channel == null) return;
+    await _channelMessageStore.deleteByPacketHash(channel.idKey, packetHash);
+    notifyListeners();
+  }
+
   /// Renames received photos filed under a stand-in name
   /// ([ChannelMessageStore.renamePhotoSenders]).
   Future<int> renamePhotoSenders(
