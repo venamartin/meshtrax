@@ -102,7 +102,8 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 | Routed, version 1 | The same, but it carries no way: by a route that ends at a repeater on their list, the best first |
 | As a flood | By flood, after 2 seconds, so the DM's own copies have passed. It says the way of the copy heard best. A routed ACK back along the flood's way needs every link of it: 2 of 16 arrived in the field (2026-11-30), and in the route study (2026-12-04) a DM's first flood answered so delivered 3 times in 48, answered by flood 32 in 53. MeshCore answers its own flooded DMs by flood too |
 | With a route the user pinned, or Pathfinder off | By the radio's stored route |
-| Not heard passed on | An ACK is listened for, as a DM is: a routed one for its first repeater's copy, when this phone has heard that repeater lately; a flooded one for any repeater's copy, while this phone has heard a repeater lately (about 10 seconds). Not heard: the same packet goes once more, and no more. One lost ACK costs the sender a whole try, and for a flooded DM another flood of it. The ACK of a standard DM is not listened for |
+| Not heard passed on | An ACK is listened for, as a DM is: a routed one for its first repeater's copy, when this phone has heard that repeater lately; a flooded one for any repeater's copy, while this phone has heard a repeater lately (about 10 seconds). Not heard: the same packet goes once more, and no more. One lost ACK costs the sender a whole try, and for a flooded DM another flood of it. The MeshTrax ACK for a standard DM ([section 4](#4-who-runs-meshtrax)) is listened for the same way |
+| No ACK reached them, and this phone sends them a DM | The DM says it: every version-1 MeshTrax DM names the last DM of theirs this phone got, and the tries of it that arrived, for 15 minutes after it arrived. Their phone takes that DM as delivered, as a late ACK would say, a DM it had given up as failed included. The newest try named stands for the delivery; Pathfinder is told each earlier one arrived, as an ACK's list of tries tells it. A DM already answered, or one sent before their app started, is left as it is (owner, 2026-12-06: "a free way to get an extra ACK out") |
 
 The DM's list reaches Pathfinder before its ACK's route is chosen.
 
@@ -119,6 +120,7 @@ There are four kinds of DM traffic: a standard DM, a MeshTrax DM (binary), a sta
 | — on 1.12.1, and has sent this phone a MeshTrax DM or a numbered MeshTrax ACK | Never: they know this phone runs MeshTrax, so their standard DM is their Standard button or a last try, and 1.12.1 takes any MeshTrax ACK as "MeshTrax again", which would undo that button. A contact known before 1.12.2 counts as one of these, as 1.12.1 itself answers no contact it knows |
 | — anyone else | Most run a stock app: once, again after 10 minutes, then at most once an hour |
 | The first one goes by flood | The first MeshTrax ACK for a standard DM, since the app started, to a contact not known to know this phone runs MeshTrax, goes by flood: it is the packet that teaches them, and a routed one needs the way back to work in both directions. Every later one is routed |
+| It is listened for | As every MeshTrax ACK is ([section 3](#3-the-answer-the-ack-of-a-dm-that-came-in)): not heard passed on, the same packet goes once more, and no more. It is the only packet that tells their phone this one runs MeshTrax: lost, both phones stay on standard DMs. Simulator, 2026-12-05 to 07: the first one arrived 31 of 58 times, and in 9 of 42 runs neither phone's did |
 | The user's Standard button | A MeshTrax ACK for a standard DM leaves it as it is. A MeshTrax DM from the contact, or the button, brings MeshTrax back |
 | Standard while their MeshTrax is not running | Set by itself ([section 2](#2-the-tries-how-many-and-when-one-is-over)), and shown as the same button. Any MeshTrax DM or ACK from them brings MeshTrax back, the MeshTrax ACK for a standard DM included: it says their phone runs now. A contact on 1.12.1 sends none for a standard DM from a phone it knows, so it ends after an hour by itself (VERSION 0), and the next message tries MeshTrax again |
 | Never on 1-byte codes | A radio that writes 1-byte repeater codes sends no MeshTrax DM or ACK |
@@ -146,8 +148,10 @@ No packet carries **the repeaters that hear its sender**. Each phone keeps that 
 
 | Packet | Version 0 (to 1.12.1) | Version 1 |
 |---|---|---|
-| MeshTrax DM | The text, packed; number, try, time; "your ACK arrived"; the repeaters I hear best; the route it is sent on, whole up to 4 repeaters, else its first 2 and last 2 | The text, packed; number, try, time; "your ACK arrived"; the repeaters I hear best |
+| MeshTrax DM | The text, packed; number, try, time; "your ACK arrived"; the repeaters I hear best; the route it is sent on, whole up to 4 repeaters, else its first 2 and last 2 | The text, packed; number, try, time; "your ACK arrived"; "your DM arrived" (its number and its tries that arrived); the repeaters I hear best |
 | MeshTrax ACK | Number, try, the tries that arrived, how well the DM was heard; the repeaters I hear best; the way the DM came; the route it is sent on | Number, try, the tries that arrived, how well the DM was heard; the repeaters I hear best; for a DM that came by flood, the way it came, whole up to 4 repeaters, else its first 2 and last 2 |
+
+"Your DM arrived" is 7 bytes: the full number of their DM, so it can never be taken for another, and one bit for each try. The sealed part of a packet grows 16 bytes at a time, so about 7 DMs in 16 are a block longer for it. It gives way only to a text at the message box's limit, after "your ACK arrived" and all but the best repeater have. 1.12.2 and 1.13.0 skip it unread.
 
 A flooded MeshTrax DM gets no path reply from the radio, so the way it came, on its ACK, is the only way its sender learns the way its flood took (owner, 2026-12-01: kept for floods).
 
@@ -163,6 +167,7 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 | Their own word leads for | 10 minutes | `PathGraphConfig.liveRouteMinutes` |
 | Copies of one packet come within | 3 seconds | `PathGraph._copiesWithinMs` |
 | Wait before the ACK of a flooded DM | 2 seconds | `TimeoutHelper.floodAnswerWaitMs` |
+| A late ACK still counts, and a DM names the DM of theirs that arrived, for | 15 minutes | `TimeoutHelper.lateAckWindow` |
 | Wait for the pass-on before the ACK of a routed DM heard before it | 2 seconds at most | `TimeoutHelper.passOnAnswerWaitMs` |
 | Listening for the first repeater's pass-on, of a DM or an ACK | the packet's airtime x 3.5, and 1 second | `TimeoutHelper.passOnWaitMs` |
 | Between a silent try and its next send | 30 seconds, from the end of its ACK wait | `MessageRetryService.repeaterCooldownMs` |
@@ -193,6 +198,8 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 | The list each phone sends | `test/services/path_graph_service_place_test.dart` |
 | One try, one packet; a silent try, heard late, waiting, the wait limit | `test/services/retry_pass_on_test.dart`, `retry_liveness_test.dart`, `retry_wait_limit_test.dart`, `test/connector/meshtrax_dm_send_test.dart` |
 | The ACK of a DM, and its second copy | `test/connector/meshtrax_dm_receive_test.dart` |
+| The MeshTrax ACK for a standard DM, and its second copy | `test/connector/meshtrax_dm_send_test.dart` |
+| A DM says which DM of theirs arrived | `test/connector/meshtrax_dm_send_test.dart`, `packages/traxproto/test/direct_message_test.dart` |
 | Discover calls | `test/services/path_graph_service_discover_test.dart` |
 
 A replay of a drive's recordings through the chooser is in `test/tools/pathfinder_replay_test.dart`. It compares two versions of the chooser on the same evidence and prints totals.

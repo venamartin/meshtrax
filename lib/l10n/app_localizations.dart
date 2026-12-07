@@ -1886,7 +1886,7 @@ abstract class AppLocalizations {
   /// No description provided for @trax_title.
   ///
   /// In en, this message translates to:
-  /// **'TRAX mode'**
+  /// **'TRAX'**
   String get trax_title;
 
   /// No description provided for @trax_isOn.
@@ -16534,6 +16534,1278 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Don\'t show this again'**
   String get traxGuide_dontShowAgain;
+
+  /// No description provided for @trex_title.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX'**
+  String get trex_title;
+
+  /// No description provided for @trex_import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get trex_import;
+
+  /// No description provided for @trex_importing.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing…'**
+  String get trex_importing;
+
+  /// No description provided for @trex_empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No TREX yet'**
+  String get trex_empty;
+
+  /// No description provided for @trex_emptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GPX files, or a zip of them, to see them on the map and follow them.'**
+  String get trex_emptyHint;
+
+  /// No description provided for @trex_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search TREX'**
+  String get trex_search;
+
+  /// No description provided for @trex_sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get trex_sort;
+
+  /// No description provided for @trex_sortNearMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Near me'**
+  String get trex_sortNearMe;
+
+  /// No description provided for @trex_sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trex_sortName;
+
+  /// No description provided for @trex_sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get trex_sortNewest;
+
+  /// No description provided for @trex_sortLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get trex_sortLength;
+
+  /// No description provided for @trex_importAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} TREX imported'**
+  String trex_importAdded(int count);
+
+  /// No description provided for @trex_importDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already in TREX'**
+  String trex_importDuplicates(int count);
+
+  /// No description provided for @trex_importPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo brought back} other{{count} photos brought back}}'**
+  String trex_importPhotos(int count);
+
+  /// No description provided for @trex_importEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file had no line} other{{count} files had no line}}'**
+  String trex_importEmpty(int count);
+
+  /// No description provided for @trex_importUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file couldn\'t be read} other{{count} files couldn\'t be read}}'**
+  String trex_importUnreadable(int count);
+
+  /// No description provided for @trex_importNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import'**
+  String get trex_importNothing;
+
+  /// No description provided for @trex_away.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String trex_away(String distance);
+
+  /// No description provided for @trex_climbFact.
+  ///
+  /// In en, this message translates to:
+  /// **'{height} climb'**
+  String trex_climbFact(String height);
+
+  /// No description provided for @trex_descent.
+  ///
+  /// In en, this message translates to:
+  /// **'Descent'**
+  String get trex_descent;
+
+  /// No description provided for @trex_atLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'at least {value}'**
+  String trex_atLeast(String value);
+
+  /// No description provided for @trex_noContours.
+  ///
+  /// In en, this message translates to:
+  /// **'No heights: no contours are downloaded here.'**
+  String get trex_noContours;
+
+  /// No description provided for @trex_downloadContours.
+  ///
+  /// In en, this message translates to:
+  /// **'Download contours'**
+  String get trex_downloadContours;
+
+  /// No description provided for @trex_workingOutHeights.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out heights…'**
+  String get trex_workingOutHeights;
+
+  /// No description provided for @trex_caveat.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.'**
+  String get trex_caveat;
+
+  /// No description provided for @trex_waypoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints'**
+  String get trex_waypoints;
+
+  /// No description provided for @trex_offLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off the TREX'**
+  String trex_offLine(String distance);
+
+  /// No description provided for @trex_follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get trex_follow;
+
+  /// No description provided for @trex_stopFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following'**
+  String get trex_stopFollowing;
+
+  /// No description provided for @trex_exportGpx.
+  ///
+  /// In en, this message translates to:
+  /// **'Export GPX'**
+  String get trex_exportGpx;
+
+  /// No description provided for @trex_showOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on map'**
+  String get trex_showOnMap;
+
+  /// No description provided for @trex_rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get trex_rename;
+
+  /// No description provided for @trex_colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get trex_colour;
+
+  /// No description provided for @trex_select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get trex_select;
+
+  /// No description provided for @trex_selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String trex_selected(int count);
+
+  /// No description provided for @trex_deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this TREX?} other{Delete {count} TREX?}}'**
+  String trex_deleteTitle(int count);
+
+  /// No description provided for @trex_deleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get trex_deleteBody;
+
+  /// No description provided for @trex_deleteBodyPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Its photo goes too. This can\'t be undone.} other{{count} photos go too. This can\'t be undone.}}'**
+  String trex_deleteBodyPhotos(int count);
+
+  /// No description provided for @trex_exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not exported'**
+  String get trex_exportFailed;
+
+  /// No description provided for @mapLayers_trex.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX'**
+  String get mapLayers_trex;
+
+  /// No description provided for @trex_followReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow from the end'**
+  String get trex_followReversed;
+
+  /// No description provided for @trex_turnAround.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn around'**
+  String get trex_turnAround;
+
+  /// No description provided for @trex_waitingForPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.'**
+  String get trex_waitingForPosition;
+
+  /// No description provided for @trex_offWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn when off the TREX'**
+  String get trex_offWarning;
+
+  /// No description provided for @trex_offWarningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A tone, a vibration and a notification after 30 s more than {distance} off'**
+  String trex_offWarningHint(String distance);
+
+  /// No description provided for @trex_backOnTrexAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {name}'**
+  String trex_backOnTrexAlert(String name);
+
+  /// No description provided for @trex_noMap.
+  ///
+  /// In en, this message translates to:
+  /// **'No map downloaded for {distance} of this TREX'**
+  String trex_noMap(String distance);
+
+  /// No description provided for @trex_noContoursFor.
+  ///
+  /// In en, this message translates to:
+  /// **'No contours for {distance} of this TREX'**
+  String trex_noContoursFor(String distance);
+
+  /// No description provided for @trex_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get trex_download;
+
+  /// No description provided for @trex_saveMyTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Save my track as a TREX'**
+  String get trex_saveMyTrack;
+
+  /// No description provided for @trex_saveTrackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your track as a TREX?'**
+  String get trex_saveTrackTitle;
+
+  /// No description provided for @trex_saveTrackText.
+  ///
+  /// In en, this message translates to:
+  /// **'The line behind you, to follow again or share. Breaks in it stay gaps.'**
+  String get trex_saveTrackText;
+
+  /// No description provided for @trex_sinceTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'Since TRAX mode started'**
+  String get trex_sinceTrax;
+
+  /// No description provided for @trex_lastHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{The last hour} other{The last {hours} hours}}'**
+  String trex_lastHours(int hours);
+
+  /// No description provided for @trex_allKept.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it, the last {hours} hours'**
+  String trex_allKept(int hours);
+
+  /// No description provided for @trex_noTrackYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No track to save yet'**
+  String get trex_noTrackYet;
+
+  /// No description provided for @trex_trackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Track {when}'**
+  String trex_trackName(String when);
+
+  /// No description provided for @trex_alreadyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in TREX'**
+  String get trex_alreadyKept;
+
+  /// No description provided for @trex_savedAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {name}'**
+  String trex_savedAs(String name);
+
+  /// No description provided for @trex_open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get trex_open;
+
+  /// No description provided for @trex_fromTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'From your TRAX track'**
+  String get trex_fromTrax;
+
+  /// No description provided for @trex_edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get trex_edit;
+
+  /// No description provided for @trex_editTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit TREX'**
+  String get trex_editTitle;
+
+  /// No description provided for @trex_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get trex_undo;
+
+  /// No description provided for @trex_redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get trex_redo;
+
+  /// No description provided for @trex_editHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.'**
+  String get trex_editHint;
+
+  /// No description provided for @trex_pointHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to move this point.'**
+  String get trex_pointHint;
+
+  /// No description provided for @trex_startHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Start here'**
+  String get trex_startHere;
+
+  /// No description provided for @trex_endHere.
+  ///
+  /// In en, this message translates to:
+  /// **'End here'**
+  String get trex_endHere;
+
+  /// No description provided for @trex_splitHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Split here'**
+  String get trex_splitHere;
+
+  /// No description provided for @trex_deletePoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete point'**
+  String get trex_deletePoint;
+
+  /// No description provided for @trex_keepTwoPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'A line needs two points'**
+  String get trex_keepTwoPoints;
+
+  /// No description provided for @trex_splitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split {name} here?'**
+  String trex_splitTitle(String name);
+
+  /// No description provided for @trex_splitText.
+  ///
+  /// In en, this message translates to:
+  /// **'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.'**
+  String get trex_splitText;
+
+  /// No description provided for @trex_split.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get trex_split;
+
+  /// No description provided for @trex_splitPartName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, part 2'**
+  String trex_splitPartName(String name);
+
+  /// No description provided for @trex_splitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Split in two'**
+  String get trex_splitDone;
+
+  /// No description provided for @trex_join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join another TREX'**
+  String get trex_join;
+
+  /// No description provided for @trex_joinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {name} to the end?'**
+  String trex_joinTitle(String name);
+
+  /// No description provided for @trex_joinStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'With a straight stretch between'**
+  String get trex_joinStraight;
+
+  /// No description provided for @trex_joinGap.
+  ///
+  /// In en, this message translates to:
+  /// **'With a gap between'**
+  String get trex_joinGap;
+
+  /// No description provided for @trex_joinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get trex_joinButton;
+
+  /// No description provided for @trex_waypoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoint'**
+  String get trex_waypoint;
+
+  /// No description provided for @trex_waypointName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get trex_waypointName;
+
+  /// No description provided for @trex_waypointNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get trex_waypointNote;
+
+  /// No description provided for @trex_change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get trex_change;
+
+  /// No description provided for @trex_move.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get trex_move;
+
+  /// No description provided for @trex_waypointMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where the waypoint goes.'**
+  String get trex_waypointMoveHint;
+
+  /// No description provided for @trex_leaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get trex_leaveTitle;
+
+  /// No description provided for @trex_leaveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to {name} will be lost.'**
+  String trex_leaveText(String name);
+
+  /// No description provided for @trex_keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get trex_keepEditing;
+
+  /// No description provided for @trex_leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get trex_leave;
+
+  /// No description provided for @trex_new.
+  ///
+  /// In en, this message translates to:
+  /// **'New TREX'**
+  String get trex_new;
+
+  /// No description provided for @trex_newTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New TREX'**
+  String get trex_newTitle;
+
+  /// No description provided for @trex_newName.
+  ///
+  /// In en, this message translates to:
+  /// **'New TREX'**
+  String get trex_newName;
+
+  /// No description provided for @trex_nameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name this TREX'**
+  String get trex_nameTitle;
+
+  /// No description provided for @trex_noRouteHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No way along paths here: a straight stretch'**
+  String get trex_noRouteHere;
+
+  /// No description provided for @trex_findingWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding the way…'**
+  String get trex_findingWay;
+
+  /// No description provided for @trex_buildFirstHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where it starts.'**
+  String get trex_buildFirstHint;
+
+  /// No description provided for @trex_buildNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map for the next stop.'**
+  String get trex_buildNextHint;
+
+  /// No description provided for @trex_noRoutingData.
+  ///
+  /// In en, this message translates to:
+  /// **'No routing data is downloaded, so stretches are straight.'**
+  String get trex_noRoutingData;
+
+  /// No description provided for @trex_offPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} off paths'**
+  String trex_offPaths(String distance);
+
+  /// No description provided for @trex_straight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get trex_straight;
+
+  /// No description provided for @trex_backToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to start'**
+  String get trex_backToStart;
+
+  /// No description provided for @trex_returnSameWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Return the same way'**
+  String get trex_returnSameWay;
+
+  /// No description provided for @trex_leaveNewText.
+  ///
+  /// In en, this message translates to:
+  /// **'This new TREX will be lost.'**
+  String get trex_leaveNewText;
+
+  /// No description provided for @trex_saveRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as TREX'**
+  String get trex_saveRoute;
+
+  /// No description provided for @trex_routeName.
+  ///
+  /// In en, this message translates to:
+  /// **'To {destination}'**
+  String trex_routeName(String destination);
+
+  /// No description provided for @trex_buildModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The buttons below choose how it gets there.'**
+  String get trex_buildModeHint;
+
+  /// No description provided for @trex_share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get trex_share;
+
+  /// No description provided for @trex_shareOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on'**
+  String get trex_shareOn;
+
+  /// No description provided for @trex_shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {name} on {channel}?'**
+  String trex_shareTitle(String name, String channel);
+
+  /// No description provided for @trex_shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.'**
+  String trex_shareText(int packets);
+
+  /// No description provided for @trex_shareWaypointsLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The last waypoint doesn\'t fit, so it isn\'t sent.} other{The last {count} waypoints don\'t fit, so they aren\'t sent.}}'**
+  String trex_shareWaypointsLeftOut(int count);
+
+  /// No description provided for @trex_noPrivateChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX go on private channels. Add one to share.'**
+  String get trex_noPrivateChannel;
+
+  /// No description provided for @trex_notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to share'**
+  String get trex_notConnected;
+
+  /// No description provided for @trex_sendingPacket.
+  ///
+  /// In en, this message translates to:
+  /// **'Packet {packet} of {packets}'**
+  String trex_sendingPacket(int packet, int packets);
+
+  /// No description provided for @trex_notSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent'**
+  String get trex_notSent;
+
+  /// No description provided for @trex_waypointCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 waypoint} other{{count} waypoints}}'**
+  String trex_waypointCount(int count);
+
+  /// No description provided for @trex_fromSender.
+  ///
+  /// In en, this message translates to:
+  /// **'From {name}'**
+  String trex_fromSender(String name);
+
+  /// No description provided for @trex_saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get trex_saved;
+
+  /// No description provided for @trex_cantRead.
+  ///
+  /// In en, this message translates to:
+  /// **'This TREX can\'t be read'**
+  String get trex_cantRead;
+
+  /// No description provided for @trex_waitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait to share'**
+  String get trex_waitTitle;
+
+  /// No description provided for @trex_waitText.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos and TREX sent through repeaters share the air.'**
+  String trex_waitText(int minutes);
+
+  /// No description provided for @trex_incoming.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX from {name}: {have} of {count}'**
+  String trex_incoming(String name, int have, int count);
+
+  /// No description provided for @trex_aheadOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} ahead of you on the TREX'**
+  String trex_aheadOfYou(String distance);
+
+  /// No description provided for @trex_behindYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} behind you on the TREX'**
+  String trex_behindYou(String distance);
+
+  /// No description provided for @trex_withYou.
+  ///
+  /// In en, this message translates to:
+  /// **'With you on the TREX'**
+  String get trex_withYou;
+
+  /// No description provided for @trex_tripTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'For the trip: follow it together'**
+  String get trex_tripTrex;
+
+  /// No description provided for @trex_gpsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio\'s GPS is off, so there\'s no progress'**
+  String get trex_gpsOff;
+
+  /// No description provided for @trex_notConnectedFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your radio to follow'**
+  String get trex_notConnectedFollow;
+
+  /// No description provided for @trex_notConnectedLastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio not connected · last known {time}'**
+  String trex_notConnectedLastKnown(String time);
+
+  /// No description provided for @trex_lastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last known {time}'**
+  String trex_lastKnown(String time);
+
+  /// No description provided for @trex_toGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} to go'**
+  String trex_toGo(String distance);
+
+  /// No description provided for @trex_doneSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} done'**
+  String trex_doneSoFar(String distance);
+
+  /// No description provided for @trex_nextAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} to {name}'**
+  String trex_nextAt(String distance, String name);
+
+  /// No description provided for @trex_itsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s to the {direction}'**
+  String trex_itsTo(String direction);
+
+  /// No description provided for @trex_offTrexAlertWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Off TREX: {distance} from {name}. It\'s to the {direction}.'**
+  String trex_offTrexAlertWay(String distance, String name, String direction);
+
+  /// No description provided for @trex_stoppedFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped following {name}'**
+  String trex_stoppedFollowing(String name);
+
+  /// No description provided for @trex_followingOtherWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {name} the other way'**
+  String trex_followingOtherWay(String name);
+
+  /// No description provided for @trex_followingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Following {name}'**
+  String trex_followingName(String name);
+
+  /// No description provided for @trex_whatIs.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX are the tracks behind you. TREX are the routes ahead of you.'**
+  String get trex_whatIs;
+
+  /// No description provided for @trexGuide_title.
+  ///
+  /// In en, this message translates to:
+  /// **'How TREX works'**
+  String get trexGuide_title;
+
+  /// No description provided for @trexGuide_lead.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.'**
+  String get trexGuide_lead;
+
+  /// No description provided for @trexGuide_getTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get one'**
+  String get trexGuide_getTitle;
+
+  /// No description provided for @trexGuide_get.
+  ///
+  /// In en, this message translates to:
+  /// **'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.'**
+  String get trexGuide_get;
+
+  /// No description provided for @trexGuide_followTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow it'**
+  String get trexGuide_followTitle;
+
+  /// No description provided for @trexGuide_follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.'**
+  String get trexGuide_follow;
+
+  /// No description provided for @trexGuide_offTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the TREX'**
+  String get trexGuide_offTitle;
+
+  /// No description provided for @trexGuide_off.
+  ///
+  /// In en, this message translates to:
+  /// **'More than {distance} off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.'**
+  String trexGuide_off(String distance);
+
+  /// No description provided for @trexGuide_straightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed stretches'**
+  String get trexGuide_straightTitle;
+
+  /// No description provided for @trexGuide_straight.
+  ///
+  /// In en, this message translates to:
+  /// **'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.'**
+  String get trexGuide_straight;
+
+  /// No description provided for @trexGuide_heightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Heights'**
+  String get trexGuide_heightsTitle;
+
+  /// No description provided for @trexGuide_heights.
+  ///
+  /// In en, this message translates to:
+  /// **'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.'**
+  String get trexGuide_heights;
+
+  /// No description provided for @trexGuide_shareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it'**
+  String get trexGuide_shareTitle;
+
+  /// No description provided for @trexGuide_share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.'**
+  String get trexGuide_share;
+
+  /// No description provided for @trexGuide_photosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get trexGuide_photosTitle;
+
+  /// No description provided for @trexGuide_photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.'**
+  String get trexGuide_photos;
+
+  /// No description provided for @trex_sendAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get trex_sendAgain;
+
+  /// No description provided for @trex_incomingLost.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX from {name} didn\'t all arrive ({have} of {count})'**
+  String trex_incomingLost(String name, int have, int count);
+
+  /// No description provided for @tray_trex.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX'**
+  String get tray_trex;
+
+  /// No description provided for @trex_pickToShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a TREX'**
+  String get trex_pickToShare;
+
+  /// No description provided for @trex_openTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the TREX'**
+  String get trex_openTrex;
+
+  /// No description provided for @trex_waypointAlong.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along {name}'**
+  String trex_waypointAlong(String distance, String name);
+
+  /// No description provided for @trex_selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get trex_selectAll;
+
+  /// No description provided for @trex_importCouldntRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {names}'**
+  String trex_importCouldntRead(String names);
+
+  /// No description provided for @trex_symbolPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get trex_symbolPlace;
+
+  /// No description provided for @trex_symbolFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get trex_symbolFlag;
+
+  /// No description provided for @trex_symbolCamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Camp'**
+  String get trex_symbolCamp;
+
+  /// No description provided for @trex_symbolWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get trex_symbolWater;
+
+  /// No description provided for @trex_symbolLodge.
+  ///
+  /// In en, this message translates to:
+  /// **'Lodge or hut'**
+  String get trex_symbolLodge;
+
+  /// No description provided for @trex_symbolMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get trex_symbolMine;
+
+  /// No description provided for @trex_symbolInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get trex_symbolInfo;
+
+  /// No description provided for @trex_colourPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get trex_colourPurple;
+
+  /// No description provided for @trex_colourPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get trex_colourPink;
+
+  /// No description provided for @trex_colourTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Teal'**
+  String get trex_colourTeal;
+
+  /// No description provided for @trex_colourBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get trex_colourBrown;
+
+  /// No description provided for @trex_colourOlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Olive'**
+  String get trex_colourOlive;
+
+  /// No description provided for @trex_colourIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get trex_colourIndigo;
+
+  /// No description provided for @trex_photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get trex_photos;
+
+  /// No description provided for @trex_addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get trex_addPhoto;
+
+  /// No description provided for @trex_photoUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get trex_photoUntitled;
+
+  /// No description provided for @trex_openPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Open photo'**
+  String get trex_openPhoto;
+
+  /// No description provided for @trex_takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get trex_takePhoto;
+
+  /// No description provided for @trex_fromPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'From your photos'**
+  String get trex_fromPhotos;
+
+  /// No description provided for @trex_placePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where was it taken?'**
+  String get trex_placePhotoTitle;
+
+  /// No description provided for @trex_placeTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'From the photo'**
+  String get trex_placeTaken;
+
+  /// No description provided for @trex_placeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where I am'**
+  String get trex_placeHere;
+
+  /// No description provided for @trex_placeOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on the map'**
+  String get trex_placeOnMap;
+
+  /// No description provided for @trex_alongTrex.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along the TREX'**
+  String trex_alongTrex(String distance);
+
+  /// No description provided for @trex_photoCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Caption'**
+  String get trex_photoCaption;
+
+  /// No description provided for @trex_add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get trex_add;
+
+  /// No description provided for @trex_next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get trex_next;
+
+  /// No description provided for @trex_photoBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos stay out of backups: Export GPX with photos keeps them.'**
+  String get trex_photoBackupHint;
+
+  /// No description provided for @trex_photoAddedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {date}'**
+  String trex_photoAddedOn(String date);
+
+  /// No description provided for @trex_photoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {distance} along'**
+  String trex_photoLabel(String name, String distance);
+
+  /// No description provided for @trex_photoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added'**
+  String get trex_photoAdded;
+
+  /// No description provided for @trex_photoAddedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo added, and kept in your phone\'s photos'**
+  String get trex_photoAddedSaved;
+
+  /// No description provided for @trex_photoNotKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo couldn\'t be kept'**
+  String get trex_photoNotKept;
+
+  /// No description provided for @trex_photoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo not on this phone'**
+  String get trex_photoMissing;
+
+  /// No description provided for @trex_photoMissingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos stay out of backups. Export GPX with photos keeps them.'**
+  String get trex_photoMissingHint;
+
+  /// No description provided for @trex_photoBringBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the zip from Export GPX with photos to bring it back.'**
+  String get trex_photoBringBack;
+
+  /// No description provided for @trex_coverSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Use as cover'**
+  String get trex_coverSet;
+
+  /// No description provided for @trex_coverIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover photo'**
+  String get trex_coverIs;
+
+  /// No description provided for @trex_movePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get trex_movePhoto;
+
+  /// No description provided for @trex_deletePhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo?'**
+  String get trex_deletePhotoTitle;
+
+  /// No description provided for @trex_deletePhotoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It comes off the TREX and off this phone.'**
+  String get trex_deletePhotoBody;
+
+  /// No description provided for @trex_placePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map where the photo was taken.'**
+  String get trex_placePickHint;
+
+  /// No description provided for @trex_placeHereButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Place here'**
+  String get trex_placeHereButton;
+
+  /// No description provided for @trex_exportGpxOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX only'**
+  String get trex_exportGpxOnly;
+
+  /// No description provided for @trex_exportWithPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'GPX with photos'**
+  String get trex_exportWithPhotos;
+
+  /// No description provided for @trex_photoAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} along {name} · added {time}'**
+  String trex_photoAt(String distance, String name, String time);
 
   /// Switch in a channel's Region popup, under the regions, shown while Check sends with observers is on: whether this phone asks the observer server whether its sends in this region were heard. It applies to every channel in the region.
   ///

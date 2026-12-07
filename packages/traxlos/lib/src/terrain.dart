@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'coverage.dart';
 import 'geo.dart';
+import 'line_heights.dart';
 import 'line_of_sight.dart';
 import 'mvt.dart';
 import 'pmtiles.dart';
@@ -98,6 +99,79 @@ class ContourTerrain {
     } finally {
       _end();
     }
+  }
+
+  /// Heights along a line followed on the ground, every [stepM] metres
+  /// (see [LineHeights]): a Trex. Each of [segments] is walked through the
+  /// contours as one path; nothing is counted across the gap between two.
+  LineHeights heightsAlong(List<List<Geo>> segments, {double stepM = 30}) {
+    if (!(stepM > 0)) throw ArgumentError.value(stepM, 'stepM');
+    _begin();
+    try {
+      return lineHeightsFrom([
+        for (final s in segments)
+          if (s.length >= 2) ?_profileAlong(s),
+      ], stepM: stepM);
+    } finally {
+      _end();
+    }
+  }
+
+  /// The profile along [points], walked pair by pair as one path; null
+  /// when they're all in one place.
+  ProfileData? _profileAlong(List<Geo> points) {
+    final lengths = [
+      for (var i = 1; i < points.length; i++)
+        distanceM(points[i - 1], points[i]),
+    ];
+    final total = lengths.fold(0.0, (a, b) => a + b);
+    if (total <= 0) return null;
+    final path = PathWalk(total);
+    var offset = 0.0;
+    for (var i = 0; i < lengths.length; i++) {
+      final len = lengths[i];
+      if (len <= 0) continue;
+      final w = walk(points[i], points[i + 1], len);
+      final c = w.crossings;
+      for (var k = 0; k < c.length; k++) {
+        path.crossings.add(offset + c.d(k), c.level(k), c.pack(k));
+      }
+      for (var k = 0; k + 1 < w.covered.length; k += 2) {
+        final s = offset + w.covered[k], e = offset + w.covered[k + 1];
+        if (path.covered.isNotEmpty && s - path.covered.last <= 1e-6) {
+          path.covered.last = e;
+        } else {
+          path.covered.addAll([s, e]);
+        }
+      }
+      final pc = w.pieces;
+      for (var k = 0; k < pc.length; k += 6) {
+        path.pieces.addAll([
+          pc[k],
+          pc[k + 1],
+          pc[k + 2],
+          pc[k + 3],
+          offset + pc[k + 4],
+          offset + pc[k + 5],
+        ]);
+      }
+      offset += len;
+    }
+    path.crossings.sort();
+    final a = points.first, b = points.last;
+    return buildProfile(
+      crossings: path.crossings,
+      length: total,
+      startM: _contourGround(a).groundM,
+      endM: _contourGround(b).groundM,
+      covered: path.covered,
+      packInterval: packIntervals,
+      packSeaGuardInterval: packSeaGuardIntervals,
+      startSeaGuard: seaGuardAt(a),
+      endSeaGuard: seaGuardAt(b),
+      peaks: _pathPeaks(path),
+      peakMaxAboveIntervals: peakMaxAboveIntervals,
+    );
   }
 
   /// The 360° sweep from [center]: which ground a radio with

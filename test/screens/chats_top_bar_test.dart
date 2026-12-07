@@ -146,6 +146,43 @@ void main() {
     );
   });
 
+  testWidgets('TREX is in the menu, right under TRAX', (tester) async {
+    final radio = _Radio();
+    addTearDown(radio.dispose);
+    final trax = TraxService(radio);
+    addTearDown(trax.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
+          ChangeNotifierProvider.value(value: trax),
+          ChangeNotifierProvider.value(value: AppSettingsService()),
+          ChangeNotifierProvider.value(value: UiViewStateService()),
+          ChangeNotifierProvider.value(value: ChatTextScaleService()),
+          ChangeNotifierProvider.value(value: PathGraphService()),
+          ChangeNotifierProvider.value(value: MessageRetryService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: const ChatsScreen(),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byIcon(Icons.adaptive.more));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      tester.getTopLeft(find.widgetWithText(PopupMenuItem<void>, 'TREX')).dy,
+      tester
+          .getBottomLeft(find.widgetWithText(PopupMenuItem<void>, 'TRAX'))
+          .dy,
+    );
+  });
+
   testWidgets('TRAX mode is in the menu too, in the logo\'s orange while on, '
       'and opens the TRAX sheet', (tester) async {
     final radio = _Radio(onTrax: true);
@@ -190,7 +227,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.adaptive.more));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    final item = find.widgetWithText(PopupMenuItem<void>, 'TRAX mode');
+    final item = find.widgetWithText(PopupMenuItem<void>, 'TRAX');
     expect(item, findsOneWidget);
     expect(
       tester

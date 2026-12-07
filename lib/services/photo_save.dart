@@ -94,8 +94,9 @@ Future<ui.Image> decodePng(Uint8List png) async {
   return (await codec.getNextFrame()).image;
 }
 
-/// Saves [png] to the phone's photos, or on a Mac where the user chooses.
-/// False when it wasn't saved: no permission, cancelled, or a failure.
+/// Saves [png] (or a JPEG, on a phone) to the phone's photos, or on a Mac
+/// where the user chooses. False when it wasn't saved: no permission,
+/// cancelled, or a failure.
 Future<bool> savePhotoPicture(Uint8List png) async {
   if (Platform.isMacOS) {
     final path = await FileSaver.instance.saveAs(

@@ -11,6 +11,7 @@
 library;
 
 export 'src/geo.dart' show Geo, distanceM, destination;
+export 'src/line_heights.dart' show LineHeights;
 export 'src/line_of_sight.dart'
     show
         EndHeight,

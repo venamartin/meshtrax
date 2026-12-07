@@ -26,7 +26,7 @@ import 'package:traxpoi/traxpoi.dart'
 import 'package:traxroute/traxroute.dart' as trax show RouteResult;
 import 'package:traxwater/traxwater.dart'
     show WaterRoutingException, WaterRoutingProblem, WaterTrip;
-import 'package:traxshare/traxshare.dart' show TrailPoint;
+import 'package:traxshare/traxshare.dart' show TrailPoint, simplify;
 
 import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
@@ -78,6 +78,16 @@ import '../widgets/radio_ask_sheet.dart';
 import '../widgets/route_sheet.dart';
 import '../widgets/speed_card.dart';
 import '../widgets/trace_level_chip.dart';
+import '../widgets/trex_layer.dart';
+import '../widgets/trex_progress_bar.dart';
+import '../widgets/trex_photos.dart';
+import '../widgets/trex_sheet.dart';
+import '../models/trex.dart';
+import '../services/trex_follow_service.dart';
+import '../services/trex_store.dart';
+import 'trex_screen.dart';
+import 'package:traxtrex/traxtrex.dart'
+    show TrexEditWaypoint, TrexLine, TrexMatcher, importToleranceM;
 import '../widgets/water_boat_dialog.dart';
 import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
@@ -94,6 +104,7 @@ import 'path_graph_screen.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
 import '../helpers/trax_icons.dart';
+import '../helpers/trex_icon.dart';
 import 'repeater_hub_screen.dart';
 import 'settings_screen.dart';
 import 'map_search_screen.dart';
@@ -171,6 +182,18 @@ class _MapScreenState extends State<MapScreen> {
   /// until the map reports it.
   int? _markerTier;
 
+  /// Zoomed in enough for the followed Trex's photos; null until the
+  /// camera first moves.
+  bool? _trexPhotos;
+
+  /// The map's whole zoom level, so the followed Trex's arrows thin as it
+  /// zooms out.
+  int? _trexZoom;
+
+  /// The Trex whose sheet is open, and that sheet.
+  String? _openedTrex;
+  Object? _trexSheet;
+
   /// Who was messaged lately, either way ([_messagedWithin]).
   Set<String> _messaged = const {};
 
@@ -218,7 +241,7 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusRoute(:final position) => position,
     MapFocusMember(:final place) || MapFocusNode(:final place) => place,
     MapFocusPickTrace(:final place) => place,
-    MapFocusTrace() => null,
+    MapFocusTrace() || MapFocusTrex() => null,
     null => widget.pickAround,
   };
 
@@ -360,6 +383,7 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    _trexStore = context.read<TrexStore?>();
     _loadRemovedMarkers();
     _viewState = context.read<UiViewStateService>();
     // The Map tab goes to what it was asked to show, not to your GPS
@@ -489,7 +513,8 @@ class _MapScreenState extends State<MapScreen> {
     MapFocusMember() ||
     MapFocusTrace() ||
     MapFocusPickTrace() ||
-    MapFocusNode() => null,
+    MapFocusNode() ||
+    MapFocusTrex() => null,
   };
 
   /// Shows [focus] as this map shows such things itself: the point pinned,
@@ -575,6 +600,15 @@ class _MapScreenState extends State<MapScreen> {
         // In the middle of the map left above its sheet, not where the sheet
         // comes up (owner, 2026-12-04).
         if (node != null) _showNodeInfo(context, node, centerAfter: moved);
+      case MapFocusTrex(:final id, :final waypoint):
+        if (_trexStore?.byId(id) case final t?) {
+          _openTrex(
+            t,
+            waypoint: waypoint == null
+                ? null
+                : (lat: waypoint.latitude, lon: waypoint.longitude),
+          );
+        }
       case MapFocusTrace() || MapFocusPickTrace():
         break; // shown above
     }
@@ -760,6 +794,14 @@ class _MapScreenState extends State<MapScreen> {
   void _onCameraChanged(MapCamera camera) {
     final tier = _tierAt(camera.zoom);
     if (tier != _markerTier) setState(() => _markerTier = tier);
+    final photos = camera.zoom >= trexPhotoMinZoom;
+    final trexZoom = camera.zoom.round();
+    if (photos != _trexPhotos || trexZoom != _trexZoom) {
+      setState(() {
+        _trexPhotos = photos;
+        _trexZoom = trexZoom;
+      });
+    }
     // An answered trace's levels show where they fit, so they follow the
     // zoom (in quarter steps).
     final zoom = (camera.zoom * 4).round() / 4;
@@ -1158,6 +1200,7 @@ class _MapScreenState extends State<MapScreen> {
         // back where it came from.
         final allowBack = !connector.isConnected || _overScreen;
         final mapDark = settings.mapTheme == 'dark';
+        final trex = context.watch<TrexStore?>();
         final showPlaces =
             settings.mapPlaces && !widget.pickPosition && !_isBuildingPathTrace;
 
@@ -1251,6 +1294,21 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                               onTap: () => showTraxSheet(context),
                             ),
+                          PopupMenuItem(
+                            child: Row(
+                              children: [
+                                const Icon(trexIcon),
+                                const SizedBox(width: 8),
+                                Text(context.l10n.trex_title),
+                              ],
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const TrexScreen(),
+                              ),
+                            ),
+                          ),
                           // The map's tools first: the reach from you,
                           // where a tap on the map or a name gives the line
                           // to it, and a path trace, in the menu since
@@ -1437,6 +1495,27 @@ class _MapScreenState extends State<MapScreen> {
                                       ),
                               ),
                           ..._trailLines(tripPositions, beacon),
+                          if (trex != null)
+                            ...trexOverlays(
+                              all: trex.all,
+                              active: trex.active,
+                              opened: _openedTrex == null
+                                  ? null
+                                  : trex.byId(_openedTrex!),
+                              zoom: _trexZoom?.toDouble() ?? startCamera.zoom,
+                              showAll: settings.mapTrex,
+                              dark: mapDark,
+                              onTap: _openTrex,
+                              reversed: trex.activeReversed,
+                              backTo: _trexBackTo(),
+                              onWaypoint: _openTrexWaypoint,
+                              photo:
+                                  _trexPhotos ??
+                                      startCamera.zoom >= trexPhotoMinZoom
+                                  ? (p) => TrexPhotoImage(p, width: 40)
+                                  : null,
+                              onPhoto: _openTrexPhoto,
+                            ),
                           ...onWater
                               ? _waterOverlays(darkMap: mapDark)
                               : _routeOverlays(),
@@ -1555,12 +1634,25 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                         ],
                       ),
-                      // The SD card holding the maps is out, or back.
-                      const Positioned(
+                      // The SD card holding the maps is out, or back; and
+                      // how far along the followed Trex the radio is.
+                      Positioned(
                         top: 16,
                         left: 16,
                         right: 80,
-                        child: MapStorageNotice(floating: true),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 8,
+                          children: [
+                            const MapStorageNotice(floating: true),
+                            if (trex?.active case final active?
+                                when !widget.pickPosition)
+                              TrexProgressBar(
+                                onTap: () => _openTrex(active, fit: false),
+                              ),
+                          ],
+                        ),
                       ),
                       if (!_isBuildingPathTrace && _nodesShown(settings))
                         Positioned(
@@ -2990,7 +3082,32 @@ class _MapScreenState extends State<MapScreen> {
     DateTimeHelper.timeWithDay(context, p.heard),
     _formatLastSeen(p.heard),
     ?_fromYou(p.place),
+    if (p.place case final place?) ?_alongTrex(context, place),
   ];
+
+  /// How far along the followed Trex [place] is from the radio: "2.3 km
+  /// behind you on the Trex". Null when no Trex is followed, or either is
+  /// more than 100 m off it.
+  String? _alongTrex(BuildContext context, LatLng place) {
+    final active = _trexStore?.active;
+    final mine = context.read<TrexFollowService?>()?.progress;
+    if (active == null || mine == null || mine.offM > 100) return null;
+    final theirs = TrexMatcher(
+      active.line,
+      reversed: _trexStore!.activeReversed,
+    ).match((lat: place.latitude, lon: place.longitude));
+    if (theirs.offM > 100) return null;
+    final l10n = context.l10n;
+    final apart = theirs.alongM - mine.alongM;
+    if (apart.abs() < 50) return l10n.trex_withYou;
+    final distance = GeoFormat.distanceText(
+      apart.abs(),
+      context.read<AppSettingsService>().settings.unitSystem,
+    );
+    return apart > 0
+        ? l10n.trex_aheadOfYou(distance)
+        : l10n.trex_behindYou(distance);
+  }
 
   /// Which way and how fast a person goes or how long they have stopped,
   /// how high they are and their radio's battery.
@@ -3839,6 +3956,136 @@ class _MapScreenState extends State<MapScreen> {
     if (mounted && _sheetPoint == point) setState(() => _sheetPoint = null);
   }
 
+  TrexStore? _trexStore;
+
+  /// The route sheet's Save as Trex: the found route kept as a Trex, its
+  /// destination a waypoint, the routing data's credits as its source.
+  Future<void> _saveRouteAsTrex(
+    trax.RouteResult r,
+    ({String name, LatLng point}) to,
+    TrexStore store,
+  ) async {
+    final l10n = context.l10n;
+    final credits = context.read<RoutingService?>()?.credits ?? const [];
+    final saved = await store.addLine(
+      l10n.trex_routeName(to.name),
+      TrexLine([simplify(r.points, importToleranceM)]),
+      [
+        TrexEditWaypoint(
+          (lat: to.point.latitude, lon: to.point.longitude),
+          name: to.name,
+        ),
+      ],
+      source: TrexSource.found,
+      sourceText: credits.join('\n'),
+    );
+    if (!mounted) return;
+    showDismissibleSnackBar(
+      context,
+      content: Text(
+        saved == null ? l10n.trex_alreadyKept : l10n.trex_savedAs(saved.name),
+      ),
+    );
+  }
+
+  /// From the radio to the nearest point of the followed Trex, while the
+  /// radio is live and more than 100 m off it: the way back.
+  ({TrailPoint from, TrailPoint to})? _trexBackTo() {
+    final follow = context.read<TrexFollowService?>();
+    final p = follow?.progress, here = follow?.here;
+    if (follow == null || !follow.live || p == null || here == null) {
+      return null;
+    }
+    return p.offM > 100 ? (from: here, to: p.point) : null;
+  }
+
+  /// A waypoint in view above a sheet that covers [covered] of the map.
+  void _showTrexWaypoint(TrailPoint p, double covered) =>
+      _mapController.fitPoints(
+        [LatLng(p.lat, p.lon).toOvm()],
+        padding: EdgeInsets.only(bottom: covered),
+        maxZoom: max(_mapController.camera?.zoom ?? 14, 14),
+      );
+
+  /// A Trex's sheet, the whole Trex in view above it unless [fit] is false
+  /// (from the progress bar: the map stays on the radio), or its
+  /// [waypoint]. While the sheet is open, the map draws the Trex with its
+  /// waypoints.
+  void _openTrex(Trex t, {bool fit = true, TrailPoint? waypoint}) {
+    final b = t.bounds;
+    final height = MediaQuery.sizeOf(context).height;
+    if (waypoint != null) {
+      _showTrexWaypoint(waypoint, height * 0.5);
+    } else if (fit) {
+      _mapController.fitPoints(
+        [
+          LatLng(b.minLat, b.minLon).toOvm(),
+          LatLng(b.maxLat, b.maxLon).toOvm(),
+        ],
+        padding: trexFitAboveSheet(context, _mapKey, height * 0.5),
+      );
+    }
+    final sheet = Object();
+    setState(() {
+      _trexSheet = sheet;
+      _openedTrex = t.id;
+    });
+    unawaited(
+      _showPointSheet(
+        null,
+        pin: false,
+        // Half the screen at most, the rest scrolling, so the map shows.
+        builder: (_) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: height * 0.5 - kMinInteractiveDimension,
+          ),
+          child: TrexSheet(trexId: t.id, onWaypoint: _showTrexWaypoint),
+        ),
+      ).whenComplete(() {
+        // Unless another Trex's sheet has opened since.
+        if (mounted && identical(_trexSheet, sheet)) {
+          setState(() => _openedTrex = null);
+        }
+      }),
+    );
+  }
+
+  /// A Trex photo's sheet, the photo in view above it.
+  void _openTrexPhoto(Trex t, TrexPhoto p) {
+    unawaited(
+      _showPointSheet(
+        LatLng(p.position.lat, p.position.lon),
+        pin: false,
+        builder: (sheetContext) => TrexPhotoSheet(
+          trexId: t.id,
+          photoId: p.id,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
+        ),
+      ),
+    );
+  }
+
+  /// A Trex's waypoint's sheet, the waypoint in view above it.
+  void _openTrexWaypoint(Trex t, TrexWaypoint w) {
+    unawaited(
+      _showPointSheet(
+        LatLng(w.position.lat, w.position.lon),
+        pin: false,
+        builder: (sheetContext) => TrexWaypointSheet(
+          trexId: t.id,
+          waypoint: w,
+          onOpenTrex: () {
+            Navigator.pop(sheetContext);
+            _openTrex(t);
+          },
+        ),
+      ),
+    );
+  }
+
   /// Moves the map so a sheet [sheetHeight] tall leaves [point] in view.
   Future<void> _keepClear(
     LatLng point,
@@ -3993,6 +4240,16 @@ class _MapScreenState extends State<MapScreen> {
         unawaited(LinkHandler.openInMapsApp(context, to.point, label: to.name));
       },
       actions: [
+        if ((_route, _routeTo, context.read<TrexStore?>()) case (
+          final r?,
+          final to?,
+          final store?,
+        ) when !_routing)
+          (
+            icon: trexIcon,
+            label: context.l10n.trex_saveRoute,
+            onPressed: () => unawaited(_saveRouteAsTrex(r, to, store)),
+          ),
         if ((_route, _routeTo) case (final r?, final to?)
             when !r.reachesDestination && _waterOfferedAt(to.point))
           (

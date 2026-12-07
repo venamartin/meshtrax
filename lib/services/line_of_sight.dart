@@ -222,6 +222,12 @@ class LosWorker {
       await _ask(_Line(++_next, packs, from, to, frequencyMHz), null)
           as LineOfSight;
 
+  /// Heights along a line followed on the ground (a Trex), every 30 m.
+  Future<LineHeights> heightsAlong(
+    LosPacks packs,
+    List<List<Geo>> segments,
+  ) async => await _ask(_Heights(++_next, packs, segments), null) as LineHeights;
+
   /// The sweep from [center] out to [radiusM], with the full answer for
   /// each of [targets]; null when [stop] came first. [onProgress] hears
   /// the share done.
@@ -337,6 +343,12 @@ class _Line extends _Question {
   const _Line(super.id, super.packs, this.from, this.to, this.frequencyMHz);
 }
 
+class _Heights extends _Question {
+  final List<List<Geo>> segments;
+
+  const _Heights(super.id, super.packs, this.segments);
+}
+
 class _Reach extends _Question {
   final LinkEnd center;
   final double radiusM;
@@ -412,6 +424,8 @@ void _work(SendPort out) {
           case _Line():
             result = terrainFor(q.packs)
                 .lineOfSight(q.from, q.to, frequencyMHz: q.frequencyMHz);
+          case _Heights():
+            result = terrainFor(q.packs).heightsAlong(q.segments);
           case _Reach():
             result = q.id <= stopUpTo
                 ? null

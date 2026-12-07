@@ -1606,6 +1606,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (updated) notifyListeners();
   }
 
+  /// Marks my channel row [messageId] sent again after [failOwnSend]: it
+  /// goes again.
+  Future<void> markOwnSent(String messageId) async {
+    final (updated, _) = await _channelMessageStore.updateAnyByMessageId(
+      messageId,
+      (m) => m.isOutgoing && m.status == ChannelMessageStatus.failed
+          ? m.copyWith(status: ChannelMessageStatus.sent)
+          : m,
+    );
+    if (updated) notifyListeners();
+  }
+
   /// Writes on my channel row [messageId] what was heard of it, for a send
   /// that hears its own copies (a photo's packets): the [copies] heard, the
   /// [paths] they came through in [pathHashSize]-byte codes, and delivered
@@ -1852,13 +1864,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     ));
     _channelOrphanRows[channel.idKey]
         ?.removeWhere((o) => o.messageId == message.messageId);
-    onChannelMessageDeleted?.call(message.messageId);
+    for (final listener in List.of(channelMessageDeletedListeners)) {
+      listener(message.messageId);
+    }
     notifyListeners();
   }
 
-  /// Told the id of each channel message the user deletes, so a photo's
-  /// files go with it.
-  void Function(String messageId)? onChannelMessageDeleted;
+  /// Each is told the id of every channel message the user deletes, so
+  /// what it keeps for the row goes with it (a photo's files).
+  final channelMessageDeletedListeners = <void Function(String messageId)>[];
 
   /// The names and note the user gave a contact, if any.
   ContactNote? contactNote(String publicKeyHex) =>
@@ -10912,6 +10926,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   // back to them in my next DM (DirectMessage.ack_heard).
   final Map<String, ({int number, int tryNumber})> _meshTraxAckHeardLast = {};
 
+  // By contact: the newest DM of theirs that arrived here, and when, told
+  // back to them in my next DMs (DirectMessage.got) for as long as a late
+  // ACK still counts with them ([TimeoutHelper.lateAckWindow]).
+  final Map<String, ({int number, DateTime at})> _meshTraxGotLast = {};
+
   // Routed packets of theirs already told to Pathfinder
   // ([onMeshTraxRouteTravelled]), by payload: how many repeaters of the
   // route were told.
@@ -11394,6 +11413,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
       onMeshTraxAckArrived?.call(contact, arrivedOn);
     }
+    if (dm.got != 0) _meshTraxGotHeard(contact, dm.got, dm.gotTries);
     final message = '${contact.publicKeyHex}:${dm.number}';
     final arrived = (_meshTraxTriesArrived.remove(message) ?? 0) |
         (1 << (dm.tryNumber & 31));
@@ -11401,6 +11421,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_meshTraxTriesArrived.length > 64) {
       _meshTraxTriesArrived.remove(_meshTraxTriesArrived.keys.first);
     }
+    _meshTraxGotLast[contact.publicKeyHex] =
+        (number: dm.number, at: DateTime.now());
+    _cap(_meshTraxGotLast);
     // A flooded try comes as several copies. Its ACK waits a moment
     // ([meshTraxFloodAnswerWaitMs]), so as not to flood among them, and
     // says the way of the copy heard best ([DirectAck.cameBy]): the first
@@ -11726,9 +11749,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
-    if (!forStandardDm) {
-      _watchAck(contact, route, routeBytes, packet, payload, delayMs);
-    }
+    _watchAck(contact, route, routeBytes, packet, payload, delayMs);
     return route == null
         ? 'by flood'
         : route.hopCount == 0
@@ -11736,20 +11757,23 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             : 'on ${PathHelper.formatPathHex(routeBytes, stride: route.hashSize)}';
   }
 
-  /// ACKs of MeshTrax DMs listened for as they are passed on, by payload
+  /// MeshTrax ACKs listened for as they are passed on, by payload
   /// ([_watchAck]).
   final Map<String, Timer> _meshTraxAckWatches = {};
 
-  /// The ACK of a MeshTrax DM is listened for as it is passed on, as a DM
-  /// is (MessageRetryService): on a route, by its first repeater, when this
+  /// Every MeshTrax ACK is listened for as it is passed on, as a DM is
+  /// (MessageRetryService): on a route, by its first repeater, when this
   /// radio hears that one; as a flood, by any repeater, while this radio
   /// hears one. Not heard, the same packet goes once more: a repeater that
   /// passed the first on drops it, and one that missed it passes it on now.
   /// One ACK lost costs the sender a whole try (field, 2026-12-01: the ACK
   /// of a DM that arrived at once never got back, and the DM was delivered
   /// 36 s later), and for a flooded DM another flood of it (review,
-  /// 2026-12-05: a flooded ACK went once, unwatched). The ACK of a standard
-  /// DM is not watched: the radio answers that DM itself.
+  /// 2026-12-05: a flooded ACK went once, unwatched). The one sent back
+  /// for a standard DM ([_meshTraxHello]) is the only packet that tells
+  /// their phone this one runs MeshTrax: lost, both phones stay on standard
+  /// DMs (simulator, 2026-12-05 to 07: the first one arrived 31 of 58
+  /// times, and in 9 of 42 runs neither phone's did).
   void _watchAck(Contact contact, PathSelection? route, List<int> routeBytes,
       Uint8List packet, Uint8List payload, int delayMs) {
     final int waitMs;
@@ -11895,6 +11919,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
+  /// For a test: the DMs of theirs that arrived are taken to be [by] older.
+  @visibleForTesting
+  void ageMeshTraxGotForTest(Duration by) {
+    for (final key in _meshTraxGotLast.keys.toList()) {
+      final got = _meshTraxGotLast[key]!;
+      _meshTraxGotLast[key] = (number: got.number, at: got.at.subtract(by));
+    }
+  }
+
   /// Whether a standard DM from this contact is answered with a MeshTrax
   /// ACK now. A contact that reads version 1: at most once a minute, which
   /// keeps the copies and tries of one DM to one answer. A contact on
@@ -12035,6 +12068,49 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _meshTraxAckedTry.remove(sent.code);
   }
 
+  /// A MeshTrax DM from [contact] says which DM of mine reached their
+  /// phone last, and which of its [tries] ([DirectMessage.got]): that DM is
+  /// delivered, whether or not an ACK of it came, as a MeshTrax ACK would
+  /// say ([_meshTraxAckHeard]). The newest try that arrived stands for the
+  /// delivery; each one before it is a try that arrived and whose own ACK
+  /// never came. A DM already answered, or not of this run, names no try
+  /// on record and changes nothing.
+  void _meshTraxGotHeard(Contact contact, int number, int tries) {
+    final key = contact.publicKeyHex;
+    final arrived = [
+      for (var t = 31; t >= 0; t--)
+        if (tries & (1 << t) != 0)
+          (tryNumber: t, sent: _meshTraxSent.remove('$key:$number:$t')),
+    ].where((a) => a.sent != null).toList();
+    if (arrived.isEmpty) return;
+    for (final other in arrived.skip(1)) {
+      if (!other.sent!.route.useFlood) {
+        onMeshTraxTryArrived?.call(contact, other.sent!.route);
+      }
+    }
+    final newest = arrived.first;
+    final sent = newest.sent!;
+    _appDebugLogService?.info(
+      '${contact.name} says in a DM that MeshTrax DM $number arrived '
+      '(try ${newest.tryNumber}): it is delivered, though its ACK did not '
+      'come',
+      tag: 'Connector',
+    );
+    _meshTraxTried.remove(sent.message);
+    final tripMs =
+        _retryService?.waitingForAck(sent.code)?.inMilliseconds ?? 0;
+    _meshTraxAckedTry[sent.code] = newest.tryNumber;
+    _handleSendConfirmed(Uint8List.fromList([
+      pushCodeSendConfirmed,
+      ...(ByteData(8)
+            ..setUint32(0, sent.code, Endian.little)
+            ..setUint32(4, tripMs, Endian.little))
+          .buffer
+          .asUint8List(),
+    ]));
+    _meshTraxAckedTry.remove(sent.code);
+  }
+
   /// A MeshTrax DM of mine, heard as a repeater passes it on: what the
   /// retry ladder learns from a firmware DM's copy ([_noteOwnCopy]) and
   /// from a flood's echo.
@@ -12149,6 +12225,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // long for the radio's fifth try keeps it): built afresh.
     final before = _meshTraxSent['$key:$number:$attempt'];
     final Uint8List packet;
+    // The DM of theirs this packet says arrived, for the log.
+    int? saysGot;
     if (before != null &&
         _sameRoute(before.route, s) &&
         (_retryService?.isCopy(key, timestampSeconds, text) ?? false)) {
@@ -12183,7 +12261,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         );
         return false;
       }
-      Uint8List blobWith(Uint8List hears, {required bool ack}) => frameDirect(
+      // The DM of theirs that arrived here last, while saying so can still
+      // tell them something: only a version-1 DM says it.
+      final gotLast = _meshTraxGotLast[key];
+      final gotTries = gotLast == null ||
+              DateTime.now().difference(gotLast.at) >=
+                  TimeoutHelper.lateAckWindow
+          ? null
+          : _meshTraxTriesArrived['$key:${gotLast.number}'];
+      Uint8List blobWith(Uint8List hears,
+              {required bool ack, bool got = false}) =>
+          frameDirect(
             DirectMessage(
               number: number,
               tryNumber: attempt,
@@ -12195,6 +12283,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
               packing: packed.packing,
               text: packed.bytes,
               ackHeard: ack ? ackHeard : 0,
+              got: got && gotTries != null ? gotLast!.number : 0,
+              gotTries: got ? gotTries ?? 0 : 0,
             ).encode(),
             senderSortsAbove: _keySortsAbove(me, contact.publicKey),
             version: lean ? directVersion1 : directVersion0,
@@ -12202,17 +12292,28 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           );
       // Beside the text, while there is room. Version 1 keeps at least my
       // best repeater, which the message box leaves room for
-      // ([meshTraxDmTextRoomFor]); version 0 gives up the list first, then
-      // the ACK of theirs that was heard.
+      // ([meshTraxDmTextRoomFor]), and gives up the DM of theirs that
+      // arrived last of all, for a text at the box's limit; version 0 gives
+      // up the list first, then the ACK of theirs that was heard.
       final one = best.length > width + 1 ? best.sublist(0, width + 1) : best;
       final shapes = lean
-          ? [(best, true), (best, false), (one, false)]
-          : [(best, true), (Uint8List(0), true), (Uint8List(0), false)];
+          ? [
+              (best, true, true),
+              (best, false, true),
+              (one, false, true),
+              (one, false, false),
+            ]
+          : [
+              (best, true, false),
+              (Uint8List(0), true, false),
+              (Uint8List(0), false, false),
+            ];
       Uint8List? blob;
-      for (final (hears, ack) in shapes) {
-        final b = blobWith(hears, ack: ack);
+      for (final (hears, ack, got) in shapes) {
+        final b = blobWith(hears, ack: ack, got: got);
         if (b.length <= room) {
           blob = b;
+          if (got && gotTries != null) saysGot = gotLast!.number;
           break;
         }
       }
@@ -12244,7 +12345,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       'This try to ${contact.name} goes as MeshTrax DM $number '
       '(try number $attempt inside it), '
       '${s.useFlood ? "a flood" : s.hopCount == 0 ? "direct" : "on ${PathHelper.formatPathHex(route, stride: width)}"}, '
-      '${packet.length} bytes',
+      '${packet.length} bytes'
+      '${saysGot == null ? "" : ", and says their DM $saysGot arrived"}',
       tag: 'AckHash',
     );
     tried.add(attempt);
@@ -12998,18 +13100,22 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// push would give them, and for a flood the repeaters it came through
   /// ([path], in [pathHashSize]-byte codes; empty for a copy sent direct or
   /// zero hop). The radio logs its own flood only as a repeater's copy.
-  void Function(
-    int channelIndex,
-    int dataType,
-    Uint8List blob,
-    Uint8List path,
-    int pathHashSize,
-  )? onRawChannelData;
+  /// Each part of the app that reads its own kind of packet from the log
+  /// adds itself, and takes only its kind.
+  final rawChannelDataListeners =
+      <
+        void Function(
+          int channelIndex,
+          int dataType,
+          Uint8List blob,
+          Uint8List path,
+          int pathHashSize,
+        )
+      >[];
 
   void _handleRawGroupData(_RawPacket packet) {
     if (packet.payload.length < 4) return;
-    final hook = onRawChannelData;
-    if (hook == null && _channelPackets.isEmpty) return;
+    if (rawChannelDataListeners.isEmpty && _channelPackets.isEmpty) return;
     final channelHash = packet.payload[0];
     final encrypted = Uint8List.fromList(packet.payload.sublist(1));
     for (final channel in _channels) {
@@ -13027,7 +13133,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _ownChannelPacketCopy(channel, dataType, blob, path, packet.hashSize)) {
         return;
       }
-      hook?.call(channel.index, dataType, blob, path, packet.hashSize);
+      for (final listener in List.of(rawChannelDataListeners)) {
+        listener(channel.index, dataType, blob, path, packet.hashSize);
+      }
       return;
     }
   }

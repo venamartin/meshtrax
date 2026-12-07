@@ -194,20 +194,26 @@ class TraxTrack extends ChangeNotifier {
   /// The lines to draw behind the dot, each oldest first: all of the track,
   /// with its points as kept since the app started and those before as
   /// reports carry them. While the reading is live, the line runs on from
-  /// the last point kept to [dot].
-  List<List<TrailPoint>> lines({TrailPoint? dot}) {
-    final open = [for (final p in _open) (lat: p.lat, lon: p.lon)];
+  /// the last point kept to [dot]. With [since], only the track since
+  /// then (a piece that began before it stays whole): for Save as Trex.
+  List<List<TrailPoint>> lines({TrailPoint? dot, DateTime? since}) {
+    final from = since == null ? null : TrackPiece.minuteOf(since);
+    final open = [
+      for (final p in _open)
+        if (since == null || !p.at.isBefore(since)) (lat: p.lat, lon: p.lon),
+    ];
     if (dot != null && open.isNotEmpty && live) open.add(dot);
     return trackLines([
       for (final p in _pieces)
-        switch (_kept[p.minute]) {
-          final points? => TrackPiece(
-            minute: p.minute,
-            endMinute: p.endMinute,
-            points: points,
-          ),
-          null => p,
-        },
+        if (from == null || p.endMinute >= from)
+          switch (_kept[p.minute]) {
+            final points? => TrackPiece(
+              minute: p.minute,
+              endMinute: p.endMinute,
+              points: points,
+            ),
+            null => p,
+          },
       if (open.length >= 2)
         TrackPiece(minute: _openMinute, endMinute: _openMinute, points: open),
     ]);

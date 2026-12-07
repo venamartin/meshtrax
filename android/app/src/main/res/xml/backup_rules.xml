@@ -2,10 +2,13 @@
 <!-- Android 11 and below. Same rules as data_extraction_rules.xml: offline
      map packs (files/maps/), the photo model (app_flutter/ft8/), the note of
      where they are kept (files/maps-storage.json) and the debug log
-     (files/debug_log/) stay out of Auto Backup. -->
+     (files/debug_log/) stay out of Auto Backup, and so do Trex photos
+     (files/trex_photos/): these rules can't tell a device transfer from a
+     cloud backup. -->
 <full-backup-content>
     <exclude domain="file" path="maps/" />
     <exclude domain="root" path="app_flutter/ft8/" />
     <exclude domain="file" path="debug_log/" />
     <exclude domain="file" path="maps-storage.json" />
+    <exclude domain="file" path="trex_photos/" />
 </full-backup-content>

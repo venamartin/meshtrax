@@ -1413,6 +1413,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  traxdtp:
+    dependency: "direct main"
+    description:
+      path: "packages/traxdtp"
+      relative: true
+    source: path
+    version: "0.1.0"
   traxheard:
     dependency: "direct main"
     description:
@@ -1480,6 +1487,13 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/traxshare"
+      relative: true
+    source: path
+    version: "0.1.0"
+  traxtrex:
+    dependency: "direct main"
+    description:
+      path: "packages/traxtrex"
       relative: true
     source: path
     version: "0.1.0"

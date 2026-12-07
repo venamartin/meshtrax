@@ -44,6 +44,12 @@ class AppSettings {
   /// Draw hill shading when a terrain pack is installed.
   final bool mapHillShading;
   final bool mapPlaces;
+
+  /// The map draws every Trex, thin; the followed one is drawn either way.
+  final bool mapTrex;
+
+  /// A vibration and a notification after 30 s off the followed Trex.
+  final bool trexOffWarning;
   final bool mapParks;
 
   /// Outline the downloaded areas of the map that's showing.
@@ -190,6 +196,8 @@ class AppSettings {
     this.mapContours = false,
     this.mapHillShading = false,
     this.mapPlaces = true,
+    this.mapTrex = true,
+    this.trexOffWarning = true,
     this.mapParks = true,
     this.mapDownloadedAreas = true,
     this.mapTheme = 'light',
@@ -284,6 +292,8 @@ class AppSettings {
       'map_contours': mapContours,
       'map_hill_shading': mapHillShading,
       'map_places': mapPlaces,
+      'map_trex': mapTrex,
+      'trex_off_warning': trexOffWarning,
       'map_parks': mapParks,
       'map_downloaded_areas': mapDownloadedAreas,
       'map_theme': mapTheme,
@@ -367,6 +377,8 @@ class AppSettings {
       mapContours: json['map_contours'] as bool? ?? true,
       mapHillShading: json['map_hill_shading'] as bool? ?? true,
       mapPlaces: json['map_places'] as bool? ?? true,
+      mapTrex: json['map_trex'] as bool? ?? true,
+      trexOffWarning: json['trex_off_warning'] as bool? ?? true,
       mapParks: json['map_parks'] as bool? ?? true,
       mapDownloadedAreas: json['map_downloaded_areas'] as bool? ?? true,
       mapTheme: json['map_theme'] as String? ?? 'light',
@@ -493,6 +505,8 @@ class AppSettings {
     bool? mapContours,
     bool? mapHillShading,
     bool? mapPlaces,
+    bool? mapTrex,
+    bool? trexOffWarning,
     bool? mapParks,
     bool? mapDownloadedAreas,
     String? mapTheme,
@@ -563,6 +577,8 @@ class AppSettings {
       mapContours: mapContours ?? this.mapContours,
       mapHillShading: mapHillShading ?? this.mapHillShading,
       mapPlaces: mapPlaces ?? this.mapPlaces,
+      mapTrex: mapTrex ?? this.mapTrex,
+      trexOffWarning: trexOffWarning ?? this.trexOffWarning,
       mapParks: mapParks ?? this.mapParks,
       mapDownloadedAreas: mapDownloadedAreas ?? this.mapDownloadedAreas,
       mapTheme: mapTheme ?? this.mapTheme,

@@ -579,6 +579,7 @@ class NotificationService {
   /// The reminder at the trip's end, clear of the message ids, and what its
   /// tap hands the app.
   static const traxEndedId = 0x5445; // 'TE'
+  static const trexAlertId = 0x5458; // 'TX'
   static const traxEndedPayload = 'traxended';
 
   @visibleForTesting
@@ -793,6 +794,45 @@ class NotificationService {
       );
     } catch (e) {
       debugPrint('Failed to show the TRAX reminder: $e');
+    }
+  }
+
+  /// Off the followed Trex for 30 s, or back on it ([back]): "Off Trex:
+  /// 240 m from Poker Flat". One notification, replaced each time.
+  Future<void> showTrexAlert({
+    required String name,
+    required String distance,
+    required String direction,
+    required bool back,
+  }) async {
+    final l10n = _l10n;
+    final title = back
+        ? l10n.trex_backOnTrexAlert(name)
+        : l10n.trex_offTrexAlertWay(distance, name, direction);
+    debugOnShow?.call(
+      ShownNotification(
+        channelId: traxChannelId,
+        id: trexAlertId,
+        title: title,
+        body: '',
+        payload: null,
+      ),
+    );
+    if (!back) _playTone();
+    try {
+      if (!await _canShow()) return;
+      await _notifications.show(
+        id: trexAlertId,
+        title: title,
+        notificationDetails: NotificationDetails(
+          android: traxAndroidDetails(l10n),
+          iOS: const DarwinNotificationDetails(),
+          macOS: const DarwinNotificationDetails(),
+          linux: linuxDetails(l10n),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Failed to show the Trex alert: $e');
     }
   }
 
