@@ -66,6 +66,7 @@ import 'services/trex_follow_service.dart';
 import 'services/trex_heights_queue.dart';
 import 'services/trex_mesh.dart';
 import 'services/trex_store.dart';
+import 'services/world_places_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -296,6 +297,16 @@ Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 ''',
     );
+    yield const LicenseEntryWithLineBreaks(
+      <String>['Natural Earth'],
+      '''
+The base map that comes with the app, and the outlines of states, provinces
+and countries that places are named from, are made with Natural Earth:
+https://www.naturalearthdata.com/
+
+Public domain.
+''',
+    );
     yield LicenseEntryWithLineBreaks(
       <String>['JetBrains Mono'],
       await rootBundle.loadString('assets/fonts/JetBrainsMono-OFL.txt'),
@@ -522,6 +533,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
         ChangeNotifierProvider.value(value: widget.regionService),
         if (widget.trexStore case final trex?)
           ChangeNotifierProvider.value(value: trex),
+        ChangeNotifierProvider(create: (_) => WorldPlacesService()),
         if (widget.trexFollow case final follow?)
           ChangeNotifierProvider.value(value: follow),
         if (widget.trexMesh case final mesh?) Provider.value(value: mesh),

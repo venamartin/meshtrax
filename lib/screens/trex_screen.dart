@@ -4,11 +4,13 @@ import 'package:file_selector/file_selector.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:traxmap/core.dart' show WorldPlaces;
 import 'package:traxtrex/traxtrex.dart' show TrailPoint, TrexLine;
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/trex_icon.dart';
+import '../helpers/trex_places.dart';
 import '../l10n/l10n.dart';
 import '../models/map_focus.dart';
 import '../models/trex.dart';
@@ -16,6 +18,7 @@ import '../services/app_settings_service.dart';
 import '../services/trex_import.dart';
 import '../services/trex_store.dart';
 import '../services/ui_view_state_service.dart';
+import '../services/world_places_service.dart';
 import '../widgets/experimental_title.dart';
 import '../widgets/trex_guide.dart';
 import '../widgets/trex_menu.dart';
@@ -64,10 +67,22 @@ class _TrexScreenState extends State<TrexScreen> {
   List<Trex>? _awayOf;
   var _away = const <String, double>{};
 
+  /// By a Trex's id: the line its places were worked out for, and them.
+  final _places = <String, (TrexLine, String)>{};
+
+  String _placesOf(WorldPlaces places, Trex t) {
+    final known = _places[t.id];
+    if (known != null && identical(known.$1, t.line)) return known.$2;
+    final text = trexPlacesText(places, t.line);
+    _places[t.id] = (t.line, text);
+    return text;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final store = context.watch<TrexStore>();
+    final places = context.watch<WorldPlacesService?>()?.places;
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     // Only its position: the radio says many other things, many times.
     final me = context.select<MeshCoreConnector, TrailPoint?>(_myPosition);
@@ -223,6 +238,7 @@ class _TrexScreenState extends State<TrexScreen> {
                       trex: t,
                       following: store.active?.id == t.id,
                       selected: _selected.contains(t.id),
+                      places: places == null ? '' : _placesOf(places, t),
                       facts: [
                         GeoFormat.distanceText(t.lengthM, units),
                         if (trexClimbText(context, t, units) case final c?)
@@ -390,6 +406,7 @@ class _TrexScreenState extends State<TrexScreen> {
 class _TrexCard extends StatelessWidget {
   const _TrexCard({
     required this.trex,
+    required this.places,
     required this.facts,
     required this.following,
     required this.selected,
@@ -398,6 +415,9 @@ class _TrexCard extends StatelessWidget {
   });
 
   final Trex trex;
+
+  /// The states and countries it passes through, '' when not known.
+  final String places;
   final List<String> facts;
   final bool following;
   final bool selected;
@@ -470,6 +490,15 @@ class _TrexCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (places.isNotEmpty)
+                      Text(
+                        places,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     const SizedBox(height: 2),
                     Text(
                       facts.join(' · '),

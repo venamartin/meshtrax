@@ -139,6 +139,12 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - measured on the 95 test Trex: 195 line packets (198 before), at worst 10.0 m off (13.8 before), 2.0 m on average
   - the finest stays 10 m: a true 12 m would take 12% fewer packets, but in a test of hiking switchbacks it drew ones with 15 m legs as a straight line up the slope
   - measured and left alone: the step code is within 6% of the best a code of its kind can do
+- **Places on the list:** a Trex's card says its states, in order from its start (`trexPlacesText`, `lib/helpers/trex_places.dart`).
+  - the states are the maps' own, for any feature to use, not Trex's (Martin, 2026-12-07: "Keep maps in one spot"): `WorldPlaces` in `packages/traxmap` reads `assets/world/states.bin`, bundled beside the base map, and `WorldPlacesService` hands it to the app
+  - the file holds 4,590 states and provinces in 253 countries from Natural Earth (public domain), the base map's own source, thinned to 1.4 MB by `packages/traxmap/tool/make_world_places.py`. Making it belongs with the base map, in the maps' own build (MESHTRAX PI): asked, not yet agreed
+  - borders are right to about 700 m, so a state counts once about a kilometre of the line is in it
+  - names are English. Some countries come in small pieces (the United Kingdom by district, Slovenia by municipality), so a Trex there can list several
+  - not yet: the places in the search, in the sheet, or sent over the radio
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop: later, maybe (Martin, 2026-12-06). Off the mesh a Trex goes as Export GPX through the share sheet and comes in by Import, and picking the file by hand is fine for now
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -164,6 +170,7 @@ A **Trex** is a line on the map to follow, with a name, a colour, heights worked
 | Builder | Yes (Martin, 2026-12-04). |
 | Active Trex | One at a time, from Follow. Drawn in its colour, stays on with the Trex layer off. Carried over from #242. |
 | Not a third bottom tab | Trex opens from the Map screen. Carried over from #242. |
+| Places | A Trex's card in the list says the states it passes through: "California • Nevada", and with their countries when it crosses a border: "California USA • Baja California MX" (Martin, 2026-12-07). The names come from a world set of states and provinces that comes with the app, not from the offline-map catalogue, and the far side of a border shows its state, not a town (Martin, 2026-12-07). |
 
 Everything else in this plan is **proposed**: a current choice with a reason, open to change. The [open questions](#open-questions-for-martin) list the ones that need an answer before their step.
 

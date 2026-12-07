@@ -25,6 +25,7 @@ import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/trex_follow_service.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:meshtrax/services/trex_store.dart';
+import 'package:meshtrax/services/world_places_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_theme.dart';
@@ -255,6 +256,13 @@ void main() {
     providers: [
       if (maps != null) ChangeNotifierProvider.value(value: maps),
       ChangeNotifierProvider<TrexStore>.value(value: store),
+      ChangeNotifierProvider(
+        create: (_) => WorldPlacesService(
+          load: () async => WorldPlaces.parse(
+            File('packages/traxmap/assets/world/states.bin').readAsBytesSync(),
+          ),
+        ),
+      ),
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
       ChangeNotifierProvider.value(value: follow),

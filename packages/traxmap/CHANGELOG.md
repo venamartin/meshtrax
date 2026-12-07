@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **`WorldPlaces`: which state and country a point is in.** The world's
+  states and provinces (Natural Earth, the base map's own source) are
+  bundled beside the base map as `assets/world/states.bin`, 1.4 MB.
+  `loadBundledPlaces()` reads them, `at(LatLng)` names the place a point is
+  in, `along(points)` the places a line passes through, in order, and
+  `worldPlacesText` says them as one line ("California • Nevada", "California
+  USA • Baja California MX"). Borders are right to about 700 m.
+  `tool/make_world_places.py` makes the file.
 - **`onDrag`:** `OfflineMapView` says when a drag of the map starts (one
   finger or the mouse), not a pinch, a double-tap or the wheel, so an app
   can stop following a position once the user moves the map.

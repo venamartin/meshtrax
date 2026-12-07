@@ -18,5 +18,6 @@ export 'src/packs/pack_index.dart';
 export 'src/packs/pack_manager.dart' show PackManager, PackException;
 export 'src/packs/pmtiles_header.dart';
 export 'src/packs/region_index.dart';
+export 'src/packs/world_places.dart';
 export 'src/styles/style_info.dart';
 export 'src/styles/style_registry.dart';
