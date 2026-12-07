@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:traxdtp/traxdtp.dart' show DtpLayout;
+import 'package:traxproto/traxproto.dart' show MeshTraxKind;
 import 'package:traxshare/traxshare.dart'
     show
         TrailPoint,
@@ -15,103 +17,77 @@ import 'package:traxshare/traxshare.dart'
 import 'edit.dart' show TrexEditWaypoint;
 import 'line.dart';
 
-/// MeshTrax's packet kind for a Trex (packages/traxproto/proto/meshtrax.proto:
-/// kinds 5 to 15 were free).
-const trexPacketKind = 5;
-
-/// The version of the layout below: a reader takes only its own.
+/// The version of what a Trex's packets hold ([TrexBodies]): a reader takes
+/// only its own.
 const trexPacketVersion = 1;
+
+/// The packets a Trex goes as: traxdtp's, of MeshTrax's kind for a Trex at
+/// [trexPacketVersion]. traxdtp makes the packets and the repair packet,
+/// puts them together again and asks for the lost ones; what is here is
+/// what their bodies hold.
+const trexLayout = DtpLayout(MeshTraxKind.trex, version: trexPacketVersion);
 
 /// The finest a line goes: every point of it is within this many metres of
 /// the line as it arrives, the rounding to the grid counted.
 const trexToleranceM = 10.0;
 
-/// The most a MeshCore channel-data blob holds.
-const trexPacketBytes = 157;
-
 /// Most packets a Trex's line takes; past it the line is thinned harder.
 const trexMaxLineParts = 8;
 
-/// Most data parts a Trex takes: a parts request asks for them by a 16-bit
-/// mask ([trexPartsRequest]).
-const trexMaxParts = 16;
+/// What a part of a Trex holds: its body's first byte.
+enum TrexPartType { line, waypoints, straight }
 
-/// What a Trex packet carries: byte 3's high 4 bits.
-enum TrexPartType { line, waypoints, repair, straight }
-
-/// A Trex's packets, as the sender sends them: the data parts in order,
-/// then the repair packet (the XOR of every data part's content), so any
-/// one lost part can be rebuilt.
+/// A Trex as the bodies of its packets ([DtpLayout.build]), one part each:
+/// the line parts, the waypoint parts, then the straight parts. A reader
+/// needs them all ([readTrexBodies]), and skips a part of a type it doesn't
+/// know, so a later version can add parts.
 ///
-/// Every packet starts with MeshTrax's common 4 bytes (byte 0:
-/// [trexPacketVersion] << 4 | kind 5; bytes 1-2: the sender's key prefix;
-/// byte 3: the part type << 4), then:
-///
-///     4-5  share id, little-endian
-///     6    part index (the repair packet: the part count)
-///     7    data parts in all
-///     8    retry: 0, then 1, 2, 3 when sent again as a new packet
-///
-/// Every part's content starts with its type again, so the repair packet
-/// rebuilds that too. A part of a type a reader doesn't know is skipped, so
-/// a later version can add parts.
-///
-/// A line part: then a flag byte (bit 0: a segment starts here, a gap
-/// before it; bit 1: the Trex's name follows), the name's length and its
-/// UTF-8 bytes when flagged. Where a segment starts: its first point as
+/// A line part: its type, then a flag byte (bit 0: a segment starts here, a
+/// gap before it; bit 1: the Trex's name follows), the name's length and
+/// its UTF-8 bytes when flagged. Where a segment starts: its first point as
 /// 3-byte latitude and longitude (TRAX's wire position) and the segment's
 /// grid in metres. Then the number of points and those points as TRAX
 /// trails code them, each a step from the one before on the segment's grid;
 /// a part that doesn't start a segment carries on from the last point of
 /// the part before.
 ///
-/// A waypoints part: their count and their grid (8 m, whatever the line's),
-/// then each as the index of its line point (2 bytes), a symbol code, its
-/// offset from that point (a length byte and one trail-coded step on the
-/// grid) and its name (a length byte and up to 24 UTF-8 bytes).
+/// A waypoints part: its type, their count and their grid (8 m, whatever
+/// the line's), then each as the index of its line point (2 bytes), a
+/// symbol code, its offset from that point (a length byte and one
+/// trail-coded step on the grid) and its name (a length byte and up to 24
+/// UTF-8 bytes).
 ///
-/// A straight part, after the waypoint parts, for a line with straight
-/// edges: their run count, then each run as its first edge and how many (2
-/// bytes each), an edge numbered by its first point's place among all the
-/// points sent.
-///
-/// The repair packet: the XOR of the data parts' content lengths, then the
-/// XOR of their contents, each padded with zeros to the longest.
-class TrexPackets {
-  const TrexPackets(this.parts, this.repair, {this.waypointsLeftOut = 0});
+/// A straight part, for a line with straight edges: its type, their run
+/// count, then each run as its first edge and how many (2 bytes each), an
+/// edge numbered by its first point's place among all the points sent.
+class TrexBodies {
+  const TrexBodies(this.bodies, {this.waypointsLeftOut = 0});
 
-  final List<Uint8List> parts;
-  final Uint8List repair;
+  final List<Uint8List> bodies;
 
-  /// The last waypoints, which didn't fit in [trexMaxParts].
+  /// The last waypoints, which didn't fit in a transfer's packets
+  /// ([DtpLayout.maxDataPackets]).
   final int waypointsLeftOut;
 
-  List<Uint8List> get all => [...parts, repair];
+  /// The packets it goes as: one a part, and the repair packet.
+  int get packets => bodies.length + 1;
 }
 
-/// A Trex as it arrives: its name, line and waypoints, from the sender
-/// with [senderPrefix].
+/// A Trex as it arrives: its name, line and waypoints.
 class TrexShare {
   const TrexShare({
-    required this.senderPrefix,
-    required this.shareId,
     required this.name,
     required this.line,
     required this.waypoints,
   });
 
-  final int senderPrefix;
-  final int shareId;
   final String name;
   final TrexLine line;
   final List<TrexEditWaypoint> waypoints;
 }
 
-const _header = 9;
-
-/// Most content a part carries: one byte is left for the repair packet's
-/// length, which it carries on top of the longest part.
-const _maxContent = trexPacketBytes - _header - 1;
+/// Most a part holds: a packet's body.
+const _maxContent = DtpLayout.bodyBytes;
 const _maxName = 31;
 const _maxWaypointName = 24;
 
@@ -140,20 +116,18 @@ String trexSymbolOf(String symbol) {
   return '';
 }
 
-/// [name], [line] and [waypoints] as Trex packets from [senderPrefix],
-/// share [shareId]. A line of more than [trexMaxLineParts] segments has
-/// its shortest gaps joined, straight across. The line is thinned to
-/// [trexToleranceM], or to the finest tolerance that fits when it needs
-/// more than [trexMaxLineParts] packets at that, on a grid of 0.8 of the
-/// tolerance (8 to 255 m); where it turns between paths and straight
-/// stays, unless it turns too often to fit at all: then it goes as paths
-/// all along. Waypoints past [trexMaxParts] in all are left out.
-TrexPackets buildTrexPackets({
+/// [name], [line] and [waypoints] as the bodies of a Trex's packets. A
+/// line of more than [trexMaxLineParts] segments has its shortest gaps
+/// joined, straight across. The line is thinned to [trexToleranceM], or to
+/// the finest tolerance that fits when it needs more than
+/// [trexMaxLineParts] packets at that, on a grid of 0.8 of the tolerance (8
+/// to 255 m); where it turns between paths and straight stays, unless it
+/// turns too often to fit at all: then it goes as paths all along.
+/// Waypoints past a transfer's packets are left out.
+TrexBodies trexBodies({
   required String name,
   required TrexLine line,
   required List<TrexEditWaypoint> waypoints,
-  required int senderPrefix,
-  required int shareId,
 }) {
   var shape = _joinGaps(line, trexMaxLineParts);
   final cut = _cutName(name);
@@ -193,32 +167,13 @@ TrexPackets buildTrexPackets({
   final wp = _waypointContents(
     waypoints,
     sized.points,
-    room: trexMaxParts - lineParts.length - straightParts.length,
+    room: DtpLayout.maxDataPackets - lineParts.length - straightParts.length,
   );
-  final contents = [...lineParts, ...wp.contents, ...straightParts];
-  final parts = [
-    for (var i = 0; i < contents.length; i++)
-      _packet(
-        TrexPartType.values[contents[i][0]],
-        senderPrefix,
-        shareId,
-        i,
-        contents.length,
-        contents[i],
-      ),
-  ];
-  return TrexPackets(
-    parts,
-    _packet(
-      TrexPartType.repair,
-      senderPrefix,
-      shareId,
-      contents.length,
-      contents.length,
-      _xorAll(contents),
-    ),
-    waypointsLeftOut: waypoints.length - wp.kept,
-  );
+  return TrexBodies([
+    ...lineParts,
+    ...wp.contents,
+    ...straightParts,
+  ], waypointsLeftOut: waypoints.length - wp.kept);
 }
 
 /// [shape] thinned to [tolerance] as it will arrive: its line and straight
@@ -243,7 +198,7 @@ _sized(Uint8List name, TrexLine shape, double tolerance) {
     thinned: thin.pointCount,
     fits:
         r.contents.length <= trexMaxLineParts &&
-        r.contents.length + straight.length <= trexMaxParts,
+        r.contents.length + straight.length <= DtpLayout.maxDataPackets,
   );
 }
 
@@ -301,56 +256,6 @@ TrexLine _joinGaps(TrexLine line, int most) {
     }
   }
   return TrexLine(segments, straight: flags);
-}
-
-/// [packet] as its [retry]th sending (0 the first time): the retry byte
-/// set, so repeaters that passed an earlier copy on pass this one too.
-Uint8List trexPacketAgain(Uint8List packet, int retry) =>
-    Uint8List.fromList(packet)..[8] = min(retry, 255);
-
-/// Whether [copy] is [sent] as it went or sent again: every byte but the
-/// retry byte the same.
-bool sameTrexPacket(Uint8List copy, Uint8List sent) {
-  if (copy.length != sent.length) return false;
-  for (var i = 0; i < copy.length; i++) {
-    if (i != 8 && copy[i] != sent[i]) return false;
-  }
-  return true;
-}
-
-/// Whether [blob] is a Trex packet (of this version).
-bool isTrexPacket(Uint8List blob) =>
-    blob.length > _header &&
-    blob[0] == (trexPacketVersion << 4 | trexPacketKind) &&
-    blob[3] & 0x0F == 0;
-
-/// The sender prefix and share id of a Trex packet, which group its parts.
-({int sender, int shareId})? trexPacketKey(Uint8List blob) => isTrexPacket(blob)
-    ? (sender: blob[1] << 8 | blob[2], shareId: blob[4] | blob[5] << 8)
-    : null;
-
-Uint8List _packet(
-  TrexPartType type,
-  int sender,
-  int shareId,
-  int index,
-  int count,
-  Uint8List content,
-) {
-  final b = BytesBuilder()
-    ..add([
-      trexPacketVersion << 4 | trexPacketKind,
-      sender >> 8 & 0xFF,
-      sender & 0xFF,
-      type.index << 4,
-      shareId & 0xFF,
-      shareId >> 8 & 0xFF,
-      index,
-      count,
-      0,
-    ])
-    ..add(content);
-  return b.toBytes();
 }
 
 Uint8List _cutName(String name) {
@@ -514,224 +419,109 @@ Uint8List _cutTo(String s, int maxBytes) {
   return Uint8List.fromList(bytes);
 }
 
-Uint8List _xorAll(List<Uint8List> contents) {
-  final longest = contents.fold(0, (m, c) => max(m, c.length));
-  final out = Uint8List(1 + longest);
-  for (final c in contents) {
-    out[0] ^= c.length;
-    for (var i = 0; i < c.length; i++) {
-      out[1 + i] ^= c[i];
-    }
+/// The Trex [bodies] hold ([TrexBodies]), every part of it in order; null
+/// when they make no sense, or hold no line.
+TrexShare? readTrexBodies(List<Uint8List> bodies) {
+  try {
+    return _read(bodies);
+  } on RangeError {
+    return null;
   }
-  return out;
 }
 
-/// Collects the packets of one share and decodes the Trex once enough have
-/// come: every data part, or all but one and the repair packet.
-class TrexAssembly {
-  TrexAssembly(this.sender, this.shareId);
-
-  final int sender;
-  final int shareId;
-  final _contents = <int, Uint8List>{};
-  Uint8List? _repair;
-  int? _count;
-
-  /// Data parts in all, once any packet has said.
-  int? get count => _count;
-
-  /// Data parts here, the rebuilt one included.
-  int get have => _contents.length;
-
-  /// The data parts not here yet.
-  List<int> get missing => [
-    for (var i = 0; i < (_count ?? 0); i++)
-      if (!_contents.containsKey(i)) i,
-  ];
-
-  /// Takes [blob] if it belongs here; true when it was new.
-  bool add(Uint8List blob) {
-    final key = trexPacketKey(blob);
-    if (key == null || key.sender != sender || key.shareId != shareId) {
-      return false;
+TrexShare? _read(List<Uint8List> bodies) {
+  var name = '';
+  final segments = <List<TrailPoint>>[];
+  final waypointParts = <Uint8List>[];
+  final straight = <({int start, int count})>[];
+  TrailPoint? anchor;
+  var grid = 0;
+  for (final c in bodies) {
+    if (c.isEmpty) return null;
+    if (c[0] == TrexPartType.waypoints.index) {
+      waypointParts.add(c);
+      continue;
     }
-    final count = blob[7];
-    if (count == 0 || count != (_count ?? count)) return false;
-    final content = Uint8List.sublistView(blob, _header);
-    if (blob[3] >> 4 == TrexPartType.repair.index) {
-      if (_repair != null || content.isEmpty) return false;
-      _repair = Uint8List.fromList(content);
-    } else {
-      if (blob[6] >= count || _contents.containsKey(blob[6])) return false;
-      _contents[blob[6]] = Uint8List.fromList(content);
-    }
-    _count = count;
-    _rebuild();
-    return true;
-  }
-
-  void _rebuild() {
-    final count = _count, repair = _repair;
-    if (count == null || repair == null || _contents.length != count - 1) {
-      return;
-    }
-    final lost = missing.single;
-    var length = repair[0];
-    final bytes = Uint8List.fromList(repair.sublist(1));
-    if (_contents.values.any((c) => c.length > bytes.length)) return;
-    for (final c in _contents.values) {
-      length ^= c.length;
-      for (var i = 0; i < c.length; i++) {
-        bytes[i] ^= c[i];
+    if (c[0] == TrexPartType.straight.index) {
+      for (var k = 0, o = 2; k < c[1]; k++, o += 4) {
+        straight.add((
+          start: c[o] | c[o + 1] << 8,
+          count: c[o + 2] | c[o + 3] << 8,
+        ));
       }
+      continue;
     }
-    if (length > bytes.length) return;
-    _contents[lost] = Uint8List.sublistView(bytes, 0, length);
-  }
-
-  bool get complete => _count != null && _contents.length == _count;
-
-  /// The Trex, once [complete]; null before, or when the packets make no
-  /// sense.
-  TrexShare? decode() {
-    if (!complete) return null;
-    try {
-      return _decode();
-    } on RangeError {
+    // A part this version doesn't know: a later one's.
+    if (c[0] != TrexPartType.line.index) continue;
+    var o = 1;
+    final flags = c[o++];
+    if (flags & 2 != 0) {
+      final n = c[o++];
+      name = utf8.decode(c.sublist(o, o + n), allowMalformed: true);
+      o += n;
+    }
+    if (flags & 1 != 0) {
+      final la = c[o] << 16 | c[o + 1] << 8 | c[o + 2];
+      final lo = c[o + 3] << 16 | c[o + 4] << 8 | c[o + 5];
+      o += 6;
+      anchor = positionOf(la, lo);
+      grid = c[o++];
+      segments.add([anchor]);
+    } else if (anchor == null) {
       return null;
     }
+    final n = c[o++];
+    final points = decodeTrail(
+      anchor,
+      grid,
+      n,
+      c,
+      o,
+      from: segments.last.last,
+    )?.points;
+    if (points == null) return null;
+    segments.last.addAll(points);
   }
-
-  TrexShare? _decode() {
-    var name = '';
-    final segments = <List<TrailPoint>>[];
-    final waypointParts = <Uint8List>[];
-    final straight = <({int start, int count})>[];
-    TrailPoint? anchor;
-    var grid = 0;
-    for (var i = 0; i < _count!; i++) {
-      final c = _contents[i]!;
-      if (c.isEmpty) return null;
-      if (c[0] == TrexPartType.waypoints.index) {
-        waypointParts.add(c);
-        continue;
-      }
-      if (c[0] == TrexPartType.straight.index) {
-        for (var k = 0, o = 2; k < c[1]; k++, o += 4) {
-          straight.add((
-            start: c[o] | c[o + 1] << 8,
-            count: c[o + 2] | c[o + 3] << 8,
-          ));
-        }
-        continue;
-      }
-      // A part this version doesn't know: a later one's.
-      if (c[0] != TrexPartType.line.index) continue;
-      var o = 1;
-      final flags = c[o++];
-      if (flags & 2 != 0) {
-        final n = c[o++];
-        name = utf8.decode(c.sublist(o, o + n), allowMalformed: true);
-        o += n;
-      }
-      if (flags & 1 != 0) {
-        final la = c[o] << 16 | c[o + 1] << 8 | c[o + 2];
-        final lo = c[o + 3] << 16 | c[o + 4] << 8 | c[o + 5];
-        o += 6;
-        anchor = positionOf(la, lo);
-        grid = c[o++];
-        segments.add([anchor]);
-      } else if (anchor == null) {
-        return null;
-      }
-      final n = c[o++];
-      final points = decodeTrail(
-        anchor,
+  if (segments.isEmpty) return null;
+  final sent = [for (final s in segments) ...s];
+  final waypoints = <TrexEditWaypoint>[];
+  for (final c in waypointParts) {
+    var o = 1;
+    final count = c[o++];
+    final grid = c[o++];
+    for (var k = 0; k < count; k++) {
+      final index = c[o] | c[o + 1] << 8;
+      o += 2;
+      final symbol = c[o++];
+      final stepLength = c[o++];
+      if (index >= sent.length) return null;
+      final at = decodeTrail(
+        sent[index],
         grid,
-        n,
-        c,
-        o,
-        from: segments.last.last,
-      )?.points;
-      if (points == null) return null;
-      segments.last.addAll(points);
+        1,
+        Uint8List.sublistView(c, o, o + stepLength),
+        0,
+      )?.points.single;
+      o += stepLength;
+      final n = c[o++];
+      final wName = utf8.decode(c.sublist(o, o + n), allowMalformed: true);
+      o += n;
+      waypoints.add(
+        TrexEditWaypoint(
+          at ?? sent[index],
+          name: wName,
+          symbol: symbol < trexSymbols.length ? trexSymbols[symbol] : '',
+        ),
+      );
     }
-    final sent = [for (final s in segments) ...s];
-    final waypoints = <TrexEditWaypoint>[];
-    for (final c in waypointParts) {
-      var o = 1;
-      final count = c[o++];
-      final grid = c[o++];
-      for (var k = 0; k < count; k++) {
-        final index = c[o] | c[o + 1] << 8;
-        o += 2;
-        final symbol = c[o++];
-        final stepLength = c[o++];
-        if (index >= sent.length) return null;
-        final at = decodeTrail(
-          sent[index],
-          grid,
-          1,
-          Uint8List.sublistView(c, o, o + stepLength),
-          0,
-        )?.points.single;
-        o += stepLength;
-        final n = c[o++];
-        final wName = utf8.decode(c.sublist(o, o + n), allowMalformed: true);
-        o += n;
-        waypoints.add(
-          TrexEditWaypoint(
-            at ?? sent[index],
-            name: wName,
-            symbol: symbol < trexSymbols.length ? trexSymbols[symbol] : '',
-          ),
-        );
-      }
-    }
-    return TrexShare(
-      senderPrefix: sender,
-      shareId: shareId,
-      name: name,
-      line: TrexLine.withRanges(segments, [
-        for (final r in straight)
-          if (r.start < sent.length)
-            (start: r.start, count: min(r.count, sent.length - r.start)),
-      ]),
-      waypoints: waypoints,
-    );
   }
-}
-
-/// A request for the parts of share [shareId] (of [count] data parts) the
-/// asker is missing, for a channel request: the share id, the count and a
-/// 16-bit mask of [missing], little-endian. 5 bytes, so the request stays
-/// one cipher block.
-Uint8List trexPartsRequest(int shareId, int count, Iterable<int> missing) {
-  var mask = 0;
-  for (final i in missing) {
-    if (i < 16) mask |= 1 << i;
-  }
-  return Uint8List.fromList([
-    shareId & 0xFF,
-    shareId >> 8 & 0xFF,
-    count,
-    mask & 0xFF,
-    mask >> 8 & 0xFF,
-  ]);
-}
-
-/// [trexPartsRequest] read back; null when [body] isn't one.
-({int shareId, int count, List<int> missing})? readTrexPartsRequest(
-  Uint8List body,
-) {
-  if (body.length < 5) return null;
-  final mask = body[3] | body[4] << 8;
-  return (
-    shareId: body[0] | body[1] << 8,
-    count: body[2],
-    missing: [
-      for (var i = 0; i < 16; i++)
-        if (mask & 1 << i != 0) i,
-    ],
+  return TrexShare(
+    name: name,
+    line: TrexLine.withRanges(segments, [
+      for (final r in straight)
+        if (r.start < sent.length)
+          (start: r.start, count: min(r.count, sent.length - r.start)),
+    ]),
+    waypoints: waypoints,
   );
 }

@@ -17195,24 +17195,6 @@ abstract class AppLocalizations {
   /// **'TREX from {name}: {have} of {count}'**
   String trex_incoming(String name, int have, int count);
 
-  /// No description provided for @trex_incomingStart.
-  ///
-  /// In en, this message translates to:
-  /// **'TREX from {name}'**
-  String trex_incomingStart(String name);
-
-  /// No description provided for @trex_askRest.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask for the rest'**
-  String get trex_askRest;
-
-  /// No description provided for @trex_asked.
-  ///
-  /// In en, this message translates to:
-  /// **'Asked'**
-  String get trex_asked;
-
   /// No description provided for @trex_aheadOfYou.
   ///
   /// In en, this message translates to:

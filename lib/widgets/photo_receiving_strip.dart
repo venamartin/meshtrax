@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../models/channel_message.dart';
 import '../services/photo_mesh.dart';
+import 'dtp_ask.dart';
 
 /// The photos coming in on [channel], above its message box: how many of
 /// their packets came, and for one with lost packets, a button that asks its
@@ -122,43 +123,14 @@ class PhotoAsk extends StatelessWidget {
   final PhotoReceiving photo;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final r = photo;
-    if (r.canAsk) {
-      return FilledButton.tonal(
-        onPressed: () => _ask(context),
-        style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-        child: Text(l10n.photo_askForRest),
-      );
-    }
-    if (!r.asking && !r.othersAsked && r.asked == 0) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Text(
-        r.asking
-            ? l10n.photo_asking
-            : r.othersAsked
-            ? l10n.photo_othersAsked
-            : l10n.photo_askedFor(r.asked),
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _ask(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failed = context.l10n.photo_askFailed;
-    final mesh = PhotoMesh.of(context.read<MeshCoreConnector>());
-    if (!await mesh.askForRest(photo.key)) {
-      messenger.showSnackBar(SnackBar(content: Text(failed)));
-    }
-  }
+  Widget build(BuildContext context) => DtpAsk(
+    canAsk: photo.canAsk,
+    asking: photo.asking,
+    othersAsked: photo.othersAsked,
+    asked: photo.asked,
+    onAsk: () =>
+        PhotoMesh.of(context.read<MeshCoreConnector>()).askForRest(photo.key),
+  );
 }
 
 /// Under the chat line of a photo that came incomplete ([message]), while

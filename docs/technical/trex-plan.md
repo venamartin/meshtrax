@@ -27,10 +27,10 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - Save as Trex on the route sheet's found route: its destination a waypoint, the routing data's credits as its source
   - a built Trex keeps its line and which of its edges are straight, not its stops, so it edits afterwards point by point, as any Trex
 - **Built for R5:**
-  - kind 5 in traxproto, and the packets in `traxtrex` (`buildTrexPackets`, `TrexAssembly`): line and waypoint parts, the repair packet, the retry byte at offset 8 set per sending (`trexPacketAgain`), and `sameTrexPacket` to know its own copies. The test set's 95 Trex take 2 to 10 packets with the repair packet, 3.4 on average
-  - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log (the connector's `rawChannelDataListeners`, beside the photo hook) are put together for 20 minutes and filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
+  - kind 5 in traxproto, and what its packets hold in `traxtrex` (`trexBodies`, `readTrexBodies`): line, waypoint and straight parts, one a packet. The packets themselves, the repair packet, the retry count and putting them together are traxdtp's since 2026-12-07 (`trexLayout`, see below). The test set's 95 Trex take 2 to 9 packets with the repair packet, 3.4 on average
+  - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log are put together by `DtpMesh`, as a photo's are, and a Trex that came whole is filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
   - 1.13.0 drops kind 5 quietly, and so does 1.12.0
-  - asking for missing parts: channel request kind 2 (`trexPartsRequest`: share id, part count, a 16-bit mask of what's missing), from Ask for the rest on a strip above the composer while a Trex comes in; the sender gathers requests for 2 s, sends just those parts again, each a new copy, at most 3 rounds and 1 minute apart per part
+  - asking for missing parts: channel request kind 2 with traxdtp's body (`DtpRequest`), from Ask for the rest on a strip above the composer, under the photo's rules: only once parts are known lost, after a short random wait, leaving out what someone else asked for, and again after a rest; the sender gathers the asks and sends just those parts again, each a new copy
   - the repeats and Delivered tick on the sender's row, as a photo's (`PhotoRepeats`, `recordOwnRepeats`)
   - on MeshCore frequencies a Trex through repeaters counts against the same waits as a photo (`photo_rules.dart`): they share the air
   - Open on the map before saving (`TrexPreviewScreen`)
@@ -131,6 +131,14 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - one layout on air, the photo's as 1.13.0 sends it, so photos don't change; a Trex moves onto it (at most 15 parts, 150 bytes of body, a 1-byte id), which replaces the header and repair packet in [On air](#on-air) below
   - photos first, on master, by UMBUNTU 1; then this branch takes master and `TrexMesh` becomes a thin user of the package. Until then a Trex is shared as built
   - the go for this branch's step is given (Martin, 2026-12-06: "When traxdtp is done, go ahead and incorporate it"): once it is on master, merge master in and move Trex onto it, as local commits here. It doesn't cover a push or an install on a phone
+  - **done here, 2026-12-07**, after traxdtp reached master (venamartin/meshtrax#514): master is merged in and Trex is on the package, as local commits.
+    - `traxtrex` keeps only what a Trex's packets hold (`trexBodies`, `readTrexBodies`). Its own header, repair packet, retry byte, same-packet check, `TrexAssembly` and parts request are gone; `trexLayout` is traxdtp's layout for kind 5 at version 1
+    - `TrexMesh` is a thin user of `DtpMesh`: it files what comes whole, sends mine, and shows the strip. Its own record of what it sent, its answers and its ask are gone
+    - a Trex's packets keep the photo's times (`PhotoMesh.rules`, one place for both): 20 minutes to come together, the rest can be asked for during a day, 6 rounds of answers
+    - on air a Trex now has a 6-byte header (9 before), 150 bytes of body (147), at most 15 parts (16) and a 1-byte id (2). Its parts are coded as before. The test set: 2 to 9 packets with the repair packet, 3.4 on average; the line still within 10.00 m at worst; one packet lost rebuilt in 225 of 225 tries (built and read back on this PC, not sent over a radio)
+    - the strip's Ask for the rest is the photo's (`DtpAsk`, one widget for both), with "1 lost" beside the count; a Trex that didn't all arrive in its 20 minutes says so for an hour, can still be asked for, and can be put away
+    - the chat row's text has no "#" before the id, as a photo's (the chat drew "#3a" as a hashtag channel)
+    - not done: a Trex's packets aren't kept across a restart of the app, as a photo's are (`PhotoKept`). So after a restart the rest of a Trex that was coming in can't be asked for, and a sender no longer answers for one it sent before. The Trex kept for chat cards on the two test phones are in the old layout and say they can't be read; saved Trex are untouched
 - **A Trex's line on air, after an audit of its coding** (Martin, 2026-12-07: "Yes. Do 1-4"):
   - every point is within 10 m of the line as it arrives, the rounding to the grid counted. Before, the line was thinned to 10 m and then rounded, which could put it 15.7 m off
   - a line that needs more than 8 packets goes at the finest tolerance that fits. Before, the tolerance grew by 1.5 and stopped, on average 1.26 times coarser than needed
@@ -398,17 +406,16 @@ Its own screen, the full map with the Trex on it:
 
 ### On air
 
-- **A new MeshTrax packet kind:** 5, a Trex packet, version 1, under data type `0x0170` after the 4 common bytes (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
-- **A Trex goes in parts** of at most 157 bytes:
-  - **Part 0:** the part count, a random share id, the name (UTF-8, at most 31 bytes, cut at a character), and the number of waypoints.
-  - **The line:** each segment starts with its first point, packed like a TRAX report's position, and its grid. Then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. A part that doesn't start a segment carries on from the last point of the part before. So a segment has one grid, and where every point lands is known before the line is thinned.
+- **A new MeshTrax packet kind:** 5, a Trex packet, version 1, under data type `0x0170` (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
+- **The packets are traxdtp's** (`trexLayout`), the layout a photo goes in: a 6-byte header (the version and kind, the sender's key prefix, the retry count, a 1-byte id, the part's index and how many there are), then a body of at most 150 bytes; a repair packet, the XOR of the bodies, rebuilds any one lost part. At most 15 parts. docs/technical/photos.md describes the layout.
+- **A Trex goes in parts**, one a packet, each body starting with its type:
+  - **The line:** the first line part carries the name (UTF-8, at most 31 bytes, cut at a character). Each segment starts with its first point, packed like a TRAX report's position, and its grid. Then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. A part that doesn't start a segment carries on from the last point of the part before. So a segment has one grid, and where every point lands is known before the line is thinned.
   - **Waypoints:** each as an index into the sent line plus a small offset on an 8 m grid of their own, an icon byte and its name (at most 24 bytes), after the line.
   - **Straight edges:** for a line with any, a part listing them as runs of edges (each its first edge, numbered by its point's place among the points sent, and how many), after the waypoints. The line is thinned run by run, so where it turns between paths and straight is sent as it is.
-  - **A repair packet:** XOR of the parts, as photos have (`traxpix`'s `buildImageChunks`), so any one lost part can be rebuilt.
 - **Fitting:** every point within 10 m of the line as it arrives: `simplify` measures against where the kept points land on the grid. A line that needs more than 8 parts at that goes at the finest tolerance that fits: it grows by 1.5 until the line fits, then the finest is found between the last two. The grid is 0.8 of the tolerance, 8 to 255 m. All 95 test Trex fit at 10 m, 49 of them in a single part.
 - **Later versions:** a part of a type a reader doesn't know is skipped.
 - **Not sent:** heights (the receiver works them out from its own contours), notes, the source text and photos.
-- **Missing parts:** asked for with a channel request (kind 4), as photos do.
+- **Missing parts:** asked for with a channel request (kind 4), as photos do, under the same rules (traxdtp's `DtpRules`, with the photo's times).
 
 ### In the chat
 

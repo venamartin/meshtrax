@@ -9,7 +9,7 @@ abstract final class ChannelRequestKind {
   static const int photoPackets = 1;
 
   /// The parts of a Trex the asker is missing: answered with those parts
-  /// again (traxtrex's `trexPartsRequest`).
+  /// again (traxdtp's `DtpRequest`, as a photo's).
   static const int trexParts = 2;
 }
 

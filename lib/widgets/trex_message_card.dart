@@ -16,6 +16,7 @@ import '../services/photo_rules.dart'
 import '../services/photo_store.dart';
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
+import 'dtp_ask.dart';
 
 /// A Trex shared in a chat (docs/technical/trex-plan.md, R5): a picture of
 /// its line, its name, length and waypoints, how its packets are going
@@ -62,7 +63,10 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
         if (share == null) return Text(l10n.trex_cantRead);
         final kept = store.findSame(_name(share), share.line);
         final following = kept != null && store.active?.id == kept.id;
-        final colour = Color(trexColours[share.shareId % trexColours.length]);
+        final colour = Color(
+          trexColours[share.name.runes.fold(0, (sum, r) => sum + r) %
+              trexColours.length],
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -390,7 +394,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
     );
     return;
   }
-  final packets = TrexMesh.packetsFor(t);
+  final bodies = TrexMesh.bodiesFor(t);
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -398,9 +402,9 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
       title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
       content: Text(
         [
-          l10n.trex_shareText(packets.all.length),
-          if (packets.waypointsLeftOut > 0)
-            l10n.trex_shareWaypointsLeftOut(packets.waypointsLeftOut),
+          l10n.trex_shareText(bodies.packets),
+          if (bodies.waypointsLeftOut > 0)
+            l10n.trex_shareWaypointsLeftOut(bodies.waypointsLeftOut),
         ].join('\n\n'),
       ),
       actions: [
@@ -419,7 +423,9 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
 }
 
 /// The Trex coming in on [channelIndex], each a slim bar above the
-/// composer: who from, how many parts are here, and Ask for the rest.
+/// composer: who from, how many parts are here, and for one with parts
+/// lost, Ask for the rest, as a photo's strip has it ([DtpAsk]). One that
+/// didn't all arrive in its time says so, and can be put away.
 class TrexReceivingStrip extends StatelessWidget {
   const TrexReceivingStrip({super.key, required this.channelIndex});
 
@@ -435,7 +441,7 @@ class TrexReceivingStrip extends StatelessWidget {
       builder: (context, incoming, _) {
         final here = [
           for (final i in incoming)
-            if (i.channelIndex == channelIndex) i,
+            if (i.key.channelIndex == channelIndex) i,
         ];
         if (here.isEmpty || mesh == null) return const SizedBox.shrink();
         return Column(
@@ -445,51 +451,59 @@ class TrexReceivingStrip extends StatelessWidget {
               Material(
                 color: theme.colorScheme.surfaceContainerHigh,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
                       SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
-                          value: i.count == null || i.count == 0
-                              ? null
-                              : i.have / i.count!,
+                          value: i.received / i.total,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          i.count == null
-                              ? l10n.trex_incomingStart(i.senderName)
-                              : i.lost
-                              ? l10n.trex_incomingLost(
-                                  i.senderName,
-                                  i.have,
-                                  i.count!,
-                                )
-                              : l10n.trex_incoming(
-                                  i.senderName,
-                                  i.have,
-                                  i.count!,
+                        child: Text.rich(
+                          TextSpan(
+                            text: i.incompleteSince == null
+                                ? l10n.trex_incoming(
+                                    i.senderName,
+                                    i.received,
+                                    i.total,
+                                  )
+                                : l10n.trex_incomingLost(
+                                    i.senderName,
+                                    i.received,
+                                    i.total,
+                                  ),
+                            children: [
+                              if (i.lost > 0 && i.incompleteSince == null)
+                                TextSpan(
+                                  text:
+                                      ' · ${l10n.photo_receivingLost(i.lost)}',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                  ),
                                 ),
+                            ],
+                          ),
                         ),
                       ),
-                      // Too late to ask: the sender has let it go.
-                      if (i.lost)
+                      DtpAsk(
+                        canAsk: i.canAsk,
+                        asking: i.asking,
+                        othersAsked: i.othersAsked,
+                        asked: i.asked,
+                        onAsk: () => mesh.askForRest(i),
+                      ),
+                      if (i.incompleteSince != null)
                         IconButton(
                           tooltip: l10n.common_close,
                           icon: const Icon(Icons.close),
                           onPressed: () => mesh.dismiss(i),
-                        )
-                      else
-                        TextButton(
-                          onPressed: i.asked || i.count == null
-                              ? null
-                              : () => mesh.askForRest(i),
-                          child: Text(
-                            i.asked ? l10n.trex_asked : l10n.trex_askRest,
-                          ),
                         ),
                     ],
                   ),

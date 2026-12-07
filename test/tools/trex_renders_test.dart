@@ -35,6 +35,7 @@ import 'package:meshtrax/widgets/trex_progress_bar.dart';
 import 'package:meshtrax/widgets/trex_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxdtp/traxdtp.dart' show DtpKey;
 import 'package:traxlos/traxlos.dart' show LineHeights;
 import 'package:traxmap/traxmap.dart' hide LatLng, LatLngBounds;
 import 'package:traxtrex/traxtrex.dart';
@@ -629,32 +630,31 @@ void main() {
       shares: TrexShareStore(folder: () async => tmp),
     );
     final ridge = seeded.all.firstWhere((t) => t.name == 'Ridge road');
-    final packets = buildTrexPackets(
-      name: ridge.name,
-      line: ridge.line,
-      waypoints: [
-        for (final w in ridge.waypoints)
-          TrexEditWaypoint(w.position, name: w.name, symbol: w.symbol),
-      ],
-      senderPrefix: 0x1234,
-      shareId: 4321,
-    ).all;
+    final share = TrexMesh.bodiesFor(ridge);
     await tester.runAsync(() async {
-      await mesh.shares.save('in', packets);
-      await mesh.shares.save('out', packets);
+      await mesh.shares.save('in', share.bodies);
+      await mesh.shares.save('out', share.bodies);
       await mesh.shares.load('in');
       await mesh.shares.load('out');
     });
-    TrexMesh.sending.value = {'out': TrexSendState(2, packets.length)};
-    TrexMesh.receiving.value = const [
-      TrexIncoming(
-        channelIndex: 0,
-        sender: 0x5678,
-        shareId: 9,
+    TrexMesh.sending.value = {'out': TrexSendState(2, share.packets)};
+    TrexMesh.receiving.value = [
+      (
+        key: DtpKey(
+          kind: trexLayout.kind,
+          senderPrefix: 0x5678,
+          id: 9,
+          channelIndex: 0,
+        ),
         senderName: 'Alex',
-        have: 2,
-        count: 4,
-        asked: false,
+        received: 2,
+        total: 4,
+        lost: 1,
+        canAsk: true,
+        asking: false,
+        othersAsked: false,
+        asked: 0,
+        incompleteSince: null,
       ),
     ];
     addTearDown(() {

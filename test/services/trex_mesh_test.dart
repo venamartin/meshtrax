@@ -11,6 +11,7 @@ import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
+import 'package:traxdtp/traxdtp.dart';
 import 'package:traxproto/traxproto.dart' show meshTraxDataType;
 import 'package:traxtrex/traxtrex.dart';
 
@@ -38,7 +39,7 @@ class _Radio extends MeshCoreConnector {
   final sent = <List<Uint8List>>[];
   final groups = <String>[];
 
-  /// The retry byte of every copy handed over.
+  /// The retry count of every copy handed over.
   final retries = <int>[];
   bool? delivered;
 
@@ -119,7 +120,9 @@ class _Radio extends MeshCoreConnector {
     this.again ??= again;
     this.same ??= same;
     for (var i = 0; i < packets.length; i++) {
-      if (again?.call(packets[i], 0) case final copy?) retries.add(copy[8]);
+      if (again?.call(packets[i], 0) case final copy?) {
+        retries.add(copy[DtpLayout.retryByteOffset] >> 4);
+      }
       onPacket?.call(i, ChannelPacketStep.sending);
       if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
       onPacket?.call(i, ChannelPacketStep.done);
@@ -146,7 +149,23 @@ void main() {
   late Directory dir;
   late _Radio radio;
   late TrexMesh mesh;
-  var now = DateTime(2026, 12, 4, 14);
+
+  /// The photo's times, but for the waits a test would sit through.
+  DtpRules rules({
+    Duration window = const Duration(minutes: 20),
+    Duration keepFor = const Duration(hours: 24, minutes: 20),
+  }) => DtpRules(
+    window: window,
+    askWithin: const Duration(hours: 24),
+    keepFor: keepFor,
+    askSilence: const Duration(minutes: 3),
+    askRest: const Duration(minutes: 2),
+    askWaitLeast: const Duration(milliseconds: 10),
+    askWaitMost: const Duration(milliseconds: 20),
+    askGather: const Duration(milliseconds: 50),
+    askRounds: 6,
+  );
+  late DtpRules times;
 
   final line = TrexLine([
     [for (var m = 0.0; m <= 6000; m += 100) east(m, 200 * sin(m / 500))],
@@ -173,11 +192,12 @@ void main() {
     ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('trexmesh');
     radio = _Radio();
-    now = DateTime(2026, 12, 4, 14);
+    times = rules();
     mesh = TrexMesh(
       radio,
       shares: TrexShareStore(folder: () async => dir),
-      clock: () => now,
+      rules: () => times,
+      lostFor: const Duration(milliseconds: 300),
     )..start();
     radio.cardReads = mesh.shares.load;
   });
@@ -194,12 +214,15 @@ void main() {
     }
   }
 
-  TrexPackets theirs() => buildTrexPackets(
-    name: 'Canyon loop',
-    line: line,
-    waypoints: [TrexEditWaypoint(east(1000), name: 'Spring')],
+  /// Their packets: a part each, the repair packet last.
+  List<Uint8List> theirs({TrexLine? of}) => trexLayout.build(
+    bodies: trexBodies(
+      name: 'Canyon loop',
+      line: of ?? line,
+      waypoints: [TrexEditWaypoint(east(1000), name: 'Spring')],
+    ).bodies,
     senderPrefix: 0x1234,
-    shareId: 77,
+    id: 77,
   );
 
   test('a deleted row takes its packets, and stops answering', () async {
@@ -218,25 +241,25 @@ void main() {
 
   test('a share from someone else is filed once, packets kept', () async {
     final p = theirs();
-    for (final b in p.parts.skip(1)) {
+    for (final b in p.skip(1).take(p.length - 2)) {
       hear(b);
     }
     expect(radio.filed, isEmpty, reason: 'one part still missing');
-    hear(p.repair);
+    hear(p.last);
     await pumpEventQueue();
     expect(radio.filed, hasLength(1));
     final row = radio.filed.single;
     expect(row.outgoing, isFalse);
     expect(row.channel, 2);
     expect(row.hash, startsWith('trex:${0x1234}:77:'));
-    expect(row.text, contains('Canyon loop'));
+    expect(row.text, '🗺 TREX: Canyon loop 4d');
 
     expect(row.readable, isNotNull, reason: 'packets saved before the row');
     final share = await mesh.shares.load(row.id);
     expect(share!.name, 'Canyon loop');
     expect(share.waypoints.single.name, 'Spring');
 
-    for (final b in p.all) {
+    for (final b in p) {
       hear(b);
     }
     await pumpEventQueue();
@@ -245,7 +268,7 @@ void main() {
 
   test('live datagrams count too; my own packets heard back do not', () async {
     final p = theirs();
-    for (final b in p.all) {
+    for (final b in p) {
       radio.datagrams.add(
         ChannelDatagram(
           channel: _channel,
@@ -259,14 +282,12 @@ void main() {
     await pumpEventQueue();
     expect(radio.filed, hasLength(1));
 
-    final mine = buildTrexPackets(
-      name: 'Mine',
-      line: line,
-      waypoints: const [],
+    final mine = trexLayout.build(
+      bodies: trexBodies(name: 'Mine', line: line, waypoints: const []).bodies,
       senderPrefix: 0xAABB,
-      shareId: 5,
+      id: 5,
     );
-    for (final b in mine.all) {
+    for (final b in mine) {
       hear(b);
     }
     await pumpEventQueue();
@@ -281,9 +302,13 @@ void main() {
     expect(radio.filed.single.hash, startsWith('trex:own:'));
     expect(radio.filed.single.readable, isNotNull);
     final packets = radio.sent.single;
-    expect(packets, hasLength(TrexMesh.packetsFor(trex).all.length));
+    expect(packets, hasLength(TrexMesh.bodiesFor(trex).packets));
     expect(radio.retries, everyElement(0), reason: 'first copies');
-    expect(radio.again!(packets[0], 0)![8], 1, reason: 'the next copy');
+    expect(
+      radio.again!(packets[0], 0)![DtpLayout.retryByteOffset] >> 4,
+      1,
+      reason: 'the next copy',
+    );
     expect(radio.same!(radio.again!(packets[0], 0)!, packets[0]), isTrue);
     expect(TrexMesh.sending.value.containsKey(id), isFalse);
     final share = await mesh.shares.load(id!);
@@ -291,29 +316,51 @@ void main() {
     expect(share.waypoints.single.symbol, 'Flag');
   });
 
-  test('a Trex coming in shows its parts; the rest can be asked for', () async {
-    final p = theirs();
-    hear(p.parts[0]);
-    await pumpEventQueue();
-    final incoming = TrexMesh.receiving.value.single;
-    expect(incoming.sender, 0x1234);
-    expect(incoming.have, 1);
-    expect(incoming.count, p.parts.length);
-    await mesh.askForRest(incoming);
-    final request = ChannelRequest.decode(radio.sent.last.single)!;
-    expect(request.kind, ChannelRequestKind.trexParts);
-    expect(request.asked, 0x1234);
-    final asked = readTrexPartsRequest(request.body)!;
-    expect(asked.shareId, 77);
-    expect(asked.missing, [for (var i = 1; i < p.parts.length; i++) i]);
-    expect(TrexMesh.receiving.value.single.asked, isTrue);
-  });
+  test(
+    'a Trex coming in shows its parts; the lost ones are asked for',
+    () async {
+      final p = theirs(
+        of: TrexLine([
+          [
+            for (var m = 0.0; m <= 40000; m += 50)
+              east(m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+          ],
+        ]),
+      );
+      final parts = p.length - 1;
+      expect(parts, greaterThan(3));
+      hear(p[0]);
+      await pumpEventQueue();
+      var incoming = TrexMesh.receiving.value.single;
+      expect(incoming.key.senderPrefix, 0x1234);
+      expect(incoming.received, 1);
+      expect(incoming.total, parts);
+      expect(incoming.canAsk, isFalse, reason: 'the rest may still be coming');
+
+      // A later part came: the two between are lost.
+      hear(p[3]);
+      await pumpEventQueue();
+      incoming = TrexMesh.receiving.value.single;
+      expect(incoming.lost, 2);
+      expect(incoming.canAsk, isTrue);
+      expect(await mesh.askForRest(incoming), isTrue);
+      final request = ChannelRequest.decode(radio.sent.last.single)!;
+      expect(request.kind, ChannelRequestKind.trexParts);
+      expect(request.asked, 0x1234);
+      final asked = DtpRequest.decode(request.body)!;
+      expect(asked.id, 77);
+      expect(asked.total, parts);
+      expect(packetIndexes(asked.missing), [1, 2]);
+      incoming = TrexMesh.receiving.value.single;
+      expect(incoming.asked, 2);
+      expect(incoming.canAsk, isFalse, reason: 'asked: it rests');
+    },
+  );
 
   test('asked for parts of mine, those parts go again', () async {
     await mesh.send(_channel, trex);
     await pumpEventQueue();
     final mine = radio.sent.single;
-    final shareId = mine[0][4] | mine[0][5] << 8;
     radio.datagrams.add(
       ChannelDatagram(
         channel: _channel,
@@ -323,14 +370,18 @@ void main() {
           id: 1,
           asker: 0x1234,
           asked: 0xAABB,
-          body: trexPartsRequest(shareId, mine.length - 1, [1]),
+          body: DtpRequest(
+            id: trexLayout.read(mine[0])!.id,
+            total: mine.length - 1,
+            missing: 1 << 1,
+          ).encode(),
         ).encode(),
         receivedAt: DateTime.now(),
         fromBacklog: false,
       ),
     );
     await Future<void>.delayed(
-      TrexMesh.askGather + const Duration(milliseconds: 300),
+      times.askGather + const Duration(milliseconds: 300),
     );
     expect(radio.groups.last, endsWith('-asked1'));
     expect(radio.sent.last, [mine[1]]);
@@ -346,25 +397,43 @@ void main() {
   test(
     'a Trex that never all arrives stays, said so, until put away',
     () async {
+      times = rules(window: const Duration(milliseconds: 100));
       final p = theirs();
-      hear(p.parts[0]);
+      hear(p[0]);
       await pumpEventQueue();
-      now = now.add(TrexMesh.window + const Duration(minutes: 1));
-      mesh.forgetOld();
+      expect(TrexMesh.receiving.value.single.incompleteSince, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      mesh.sweep();
       final lost = TrexMesh.receiving.value.single;
-      expect(lost.lost, isTrue);
-      expect(lost.have, 1);
+      expect(lost.incompleteSince, isNotNull);
+      expect(lost.received, 1);
       mesh.dismiss(lost);
       expect(TrexMesh.receiving.value, isEmpty);
+      mesh.sweep();
+      expect(TrexMesh.receiving.value, isEmpty, reason: 'it stays put away');
 
-      hear(p.parts[1]);
-      now = now.add(TrexMesh.lostFor + const Duration(minutes: 1));
-      mesh.forgetOld();
-      expect(TrexMesh.receiving.value, isEmpty, reason: 'gone after an hour');
+      // Its parts are kept: the rest still makes it whole.
+      for (final b in p.skip(1)) {
+        hear(b);
+      }
+      await pumpEventQueue();
+      expect(radio.filed.single.text, contains('Canyon loop'));
     },
   );
 
+  test('one that is not put away leaves its strip after a while', () async {
+    times = rules(window: const Duration(milliseconds: 100));
+    hear(theirs()[0]);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    mesh.sweep();
+    expect(TrexMesh.receiving.value.single.incompleteSince, isNotNull);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    mesh.sweep();
+    expect(TrexMesh.receiving.value, isEmpty);
+  });
+
   test('not sent says why, and goes again as new copies', () async {
+    times = rules(keepFor: const Duration(milliseconds: 400));
     radio.failNext = true;
     final id = (await mesh.send(_channel, trex))!;
     await pumpEventQueue();
@@ -376,12 +445,23 @@ void main() {
     await mesh.sendAgain(id);
     await pumpEventQueue();
     expect(radio.markedSent, [id]);
-    expect(radio.sent.single.first[8], 1, reason: 'went once: a new copy');
-    expect(radio.sent.single.skip(1).map((p) => p[8]), everyElement(0));
+    expect(radio.retries.first, 1, reason: 'went once: a new copy');
+    expect(radio.retries.skip(1), everyElement(0));
     expect(TrexMesh.sending.value.containsKey(id), isFalse);
 
-    now = now.add(TrexMesh.window + const Duration(minutes: 1));
-    mesh.forgetOld();
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    mesh.sweep();
     expect(mesh.canSendAgain(id), isFalse);
+  });
+
+  test('a failed one that can no longer go again stops saying so', () async {
+    times = rules(keepFor: const Duration(milliseconds: 200));
+    radio.failNext = true;
+    final id = (await mesh.send(_channel, trex))!;
+    await pumpEventQueue();
+    expect(TrexMesh.sending.value[id]!.failed, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    mesh.sweep();
+    expect(TrexMesh.sending.value.containsKey(id), isFalse);
   });
 }

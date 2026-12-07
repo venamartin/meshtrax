@@ -10277,17 +10277,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String trex_incomingStart(String name) {
-    return 'TREX from $name';
-  }
-
-  @override
-  String get trex_askRest => 'Ask for the rest';
-
-  @override
-  String get trex_asked => 'Asked';
-
-  @override
   String trex_aheadOfYou(String distance) {
     return '$distance ahead of you on the TREX';
   }

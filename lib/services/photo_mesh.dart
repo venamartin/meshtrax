@@ -250,8 +250,9 @@ class PhotoMesh {
   /// asked for: with a day to ask in, its receivers ask hours apart.
   static const int askRounds = 6;
 
-  /// The times above, as they are now, for traxdtp's rules.
-  static DtpRules get _rules => DtpRules(
+  /// The times above, as they are now, for traxdtp's rules. A Trex's
+  /// packets keep the same times (trex_mesh.dart).
+  static DtpRules get rules => DtpRules(
     window: photoReceiveWindow,
     askWithin: askWithin,
     keepFor: photoKeepFor,
@@ -311,7 +312,7 @@ class PhotoMesh {
       connector,
       layout: photoLayout,
       requestKind: ChannelRequestKind.photoPackets,
-      rules: () => _rules,
+      rules: () => rules,
       newReassembler: _newReassembler,
       onReceiving: _showReceiving,
       onKept: () => _changed = true,

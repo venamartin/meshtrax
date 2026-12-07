@@ -10,6 +10,10 @@ environment:
 
 dependencies:
   archive: ^4.7.1
+  traxdtp:
+    path: ../traxdtp
+  traxproto:
+    path: ../traxproto
   traxshare:
     path: ../traxshare
   xml: ^6.6.1
