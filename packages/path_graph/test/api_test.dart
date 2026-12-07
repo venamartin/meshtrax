@@ -156,6 +156,23 @@ void main() {
     await g.dispose();
   });
 
+  // Simulator, 2026-12-07: a repeater answered this radio's Discover, heard
+  // at +1.0 dB, and 38 s later the radio had no repeater it "heard" to tell
+  // a contact of. An answer to another's Discover already counted as
+  // hearing the repeater ([observeRepeaterHeard]); an answer to its own
+  // did not.
+  test('a repeater that answers my Discover is heard, at the level its '
+      'answer came in', () {
+    graph.setRadioIdentity('ab' * 32, 2);
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: -0.5, rxSnr: 1)],
+        failureEpisode: false);
+    final mine = graph.egressCandidates().single;
+    expect(mine.proven, isTrue);
+    expect(mine.heard, isTrue);
+    expect(mine.downlinkSnr, 1);
+  });
+
   test('wide hops truncate into 2-byte buckets — never a second identity',
       () {
     // Found live (2026-08-14): a stride-3 path minted 'A27782' beside

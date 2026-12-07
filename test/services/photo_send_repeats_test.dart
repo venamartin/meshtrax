@@ -911,7 +911,7 @@ void main() {
       r.handleFrameForTest(_received(photoPacketAgain(blobs[0], 1), 0x42));
       r.handleFrameForTest(_repeated(photoPacketAgain(blobs[1], 2)));
       final photo = await row(r);
-      expect(photo.text, contains('#24'));
+      expect(photo.text, contains('24'));
       expect(photo.text, isNot(contains('incomplete')));
     });
 
@@ -1124,22 +1124,45 @@ void main() {
       expect(steps.map((s) => s.$1), isNot(contains(PhotoSendStep.observers)));
     });
 
+    // Owner, 2026-12-04: photo #07 in "vena" sent each of its 4 packets
+    // twice, though no observer heard any. One unheard extra send is
+    // enough to know the observers don't hear this photo.
     test('a packet only one repeater carried waits for the observers, then '
         'goes once more before the next, where none heard it and one heard '
-        'this radio lately', () async {
+        'this radio lately; the rest of the photo then goes once each', () async {
       final r = await radio((n, index) => true);
       await observe(r);
       earLately();
       final steps = watchSteps();
       await send(r);
-      expect(_indexes(r.blobs), [0, 0, 1, 1, 2, 2]);
-      expect(_retries(r.blobs), [0, 1, 0, 1, 0, 1]);
+      expect(_indexes(r.blobs), [0, 0, 1, 2]);
+      expect(_retries(r.blobs), [0, 1, 0, 0]);
       expect(steps.sublist(0, 4), [
         (PhotoSendStep.waiting, 0),
         (PhotoSendStep.sending, 1),
         (PhotoSendStep.observers, 1),
         (PhotoSendStep.again, 1),
       ]);
+      expect(steps, isNot(contains((PhotoSendStep.observers, 2))));
+      expect(steps, isNot(contains((PhotoSendStep.observers, 3))));
+    });
+
+    test('an observer that heard the photo\'s extra send keeps the extra '
+        'sends for the rest of it', () async {
+      final r = await radio((n, index) => true);
+      await observe(r);
+      earLately();
+      r.onPacket = (n, index) {
+        if (index != 0 || r.blobs[n][kImageRetryByteOffset] >> 4 != 1) return;
+        Timer(const Duration(milliseconds: 15), () {
+          HeardService.instance.heardForTest(
+            HeardService.photoPacketId(PhotoMesh.sending.value.keys.single, 0),
+            const [Sighting(observer: 'Ridge')],
+          );
+        });
+      };
+      await send(r);
+      expect(_indexes(r.blobs), [0, 0, 1, 1, 2, 2]);
     });
 
     test('a packet an observer heard goes no more, though only one repeater '
@@ -1396,15 +1419,16 @@ void main() {
     // REMOTE MAC's review of #417: each copy's retry byte must count up
     // below its ceiling (15), or copies would be alike on the air again.
     // With no repeater heard and the highest Max Channel Message Retries
-    // (3), a packet goes 4 times, and so does each of the 3 answers asked
-    // for: 16 copies, every count the byte has.
+    // (3), a packet goes 4 times, and so does each of the first 3 answers
+    // asked for: 16 copies, every count the byte has. An ask after that gets
+    // nothing, though the photo may go again more often ([askRounds]).
     test('each copy of a packet counts one more, up to the retry byte\'s '
         'ceiling', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
       final imgId = photoPackets(r)[0][4];
-      for (var round = 1; round <= PhotoMesh.askRounds; round++) {
+      for (var round = 1; round <= 3; round++) {
         ask(r, imgId, 0x01, total: 1);
         await taken(r, 4 + 4 * round);
         await settled(r);
@@ -1426,17 +1450,118 @@ void main() {
       expect(_retries(photoPackets(r)), [0, 1, 2]);
     });
 
-    test('an answer goes again only while the receivers keep the photo',
-        () async {
-      final r = await radio((n, index) => n == 0);
+    // Owner, 2026-12-05: a photo seen later could no longer be asked for.
+    // Up to 1.13.0 a sender forgot its photo after 20 minutes.
+    test('a photo of mine answers an ask hours later; a day on it answers '
+        'none', () async {
+      PhotoMesh.askRest = Duration.zero;
+      final r = await radio((n, index) => true);
       await send(r, bytes: 100);
       final imgId = photoPackets(r)[0][4];
-      // 16 minutes in: past the 15 its packets may go again within.
-      PhotoMesh.of(r).ageSentPhotoForTest(imgId, const Duration(minutes: 16));
+      PhotoMesh.of(r).ageSentPhotoForTest(imgId, const Duration(hours: 5));
       ask(r, imgId, 0x01, total: 1);
       await taken(r, 2);
-      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(_retries(photoPackets(r)), [0, 1]);
+      await settled(r);
+
+      // 25 hours in: past the day and 20 minutes its receivers keep it.
+      PhotoMesh.of(r).ageSentPhotoForTest(imgId, const Duration(hours: 20));
+      ask(r, imgId, 0x01, total: 1);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
       expect(photoPackets(r), hasLength(2));
+    });
+
+    test('a photo of mine still answers after the app was closed, its copies '
+        'counting on; my next photo takes the next number', () async {
+      final r = await radio((n, index) => true);
+      await send(r, bytes: 590);
+      final imgId = photoPackets(r)[0][4];
+      ask(r, imgId, 0x02);
+      await taken(r, 5);
+      await settled(r);
+
+      await PhotoMesh.restartForTest();
+      await PhotoMesh.of(r).sweepForTest();
+      ask(r, imgId, 0x02);
+      await taken(r, 6);
+      final again = photoPackets(r).sublist(4);
+      expect(_indexes(again), [1, 1]);
+      expect(_retries(again), [1, 2]);
+      await settled(r);
+
+      await PhotoMesh.of(r).sendPhoto(
+        Uint8List.fromList(List.generate(100, (i) => i * 5)),
+        1,
+        zeroHop: true,
+        repairPacket: false,
+      );
+      await settled(r);
+      expect(photoPackets(r).last[4], (imgId + 1) & 0xFF);
+    });
+
+    test('a photo the chat said is incomplete keeps what came: its line asks '
+        'for the rest, and the photo takes the line\'s place', () async {
+      PhotoMesh.receiveWindow = const Duration(milliseconds: 200);
+      final r = await lostTwo();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await PhotoMesh.of(r).sweepForTest();
+      await pumpEventQueue(times: 200);
+      final trip = r.channels.firstWhere((c) => c.index == 1);
+      var rows = await r.loadChannelMessagesFor(trip);
+      expect(rows.single.text, '📷 Photo 3a incomplete: 2 of 4 packets');
+      expect(PhotoMesh.isIncompleteLine(rows.single), isTrue);
+      final line = PhotoMesh.incompleteOf(
+        rows.single,
+        PhotoMesh.receiving.value,
+      )!;
+      expect((line.received, line.lost, line.canAsk), (2, 2, true));
+
+      expect(await PhotoMesh.of(r).askForRest(line.key), isTrue);
+      expect(
+        readPhotoPacketsRequest(requests(r).single.body)?.missing,
+        0x06,
+      );
+
+      final photo = theirs(0x3a);
+      r.handleFrameForTest(_received(photo.blobs[1], 1));
+      r.handleFrameForTest(_received(photo.blobs[2], 1));
+      await pumpEventQueue(times: 200);
+      rows = await r.loadChannelMessagesFor(trip);
+      expect(rows.single.text, '📷 Photo 3a');
+      expect(PhotoMesh.isPhotoMessage(rows.single), isTrue);
+      expect(PhotoMesh.receiving.value, isEmpty);
+    });
+
+    test('what came of an incomplete photo is kept while the app is closed, '
+        'and a packet sent again later is no new photo', () async {
+      PhotoMesh.receiveWindow = const Duration(milliseconds: 200);
+      final r = await lostTwo();
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await PhotoMesh.restartForTest();
+      expect(PhotoMesh.receiving.value, isEmpty);
+
+      await PhotoMesh.of(r).sweepForTest();
+      final line = PhotoMesh.receiving.value.single;
+      expect((line.received, line.lost, line.canAsk), (2, 2, true));
+      expect(line.incompleteSince, isNotNull);
+
+      final photo = theirs(0x3a);
+      r.handleFrameForTest(_received(photo.blobs[1], 1));
+      r.handleFrameForTest(_received(photo.blobs[2], 1));
+      await pumpEventQueue(times: 200);
+      final trip = r.channels.firstWhere((c) => c.index == 1);
+      expect(
+        (await r.loadChannelMessagesFor(trip)).single.text,
+        '📷 Photo 3a',
+      );
+
+      // Closed again: the photo it has whole is remembered too, so a packet
+      // of it that goes again for another receiver starts nothing.
+      await PhotoMesh.restartForTest();
+      await PhotoMesh.of(r).sweepForTest();
+      r.handleFrameForTest(_received(photoPacketAgain(photo.blobs[1], 1), 1));
+      await pumpEventQueue(times: 200);
+      expect(PhotoMesh.receiving.value, isEmpty);
     });
 
     // 1.13.0 review: a deleted photo went on answering asks.
@@ -1591,21 +1716,22 @@ void main() {
       expect(_indexes(photoPackets(r).sublist(6)), [1]);
     });
 
-    test('a photo goes again as asked at most 3 times, each copy one more '
+    test('a photo goes again as asked at most 6 times, each copy one more '
         'in its retry byte', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
       final imgId = photoPackets(r)[0][4];
-      for (var round = 1; round <= 3; round++) {
+      expect(PhotoMesh.askRounds, 6);
+      for (var round = 1; round <= 6; round++) {
         ask(r, imgId, 0x02);
         await taken(r, 4 + round);
       }
       ask(r, imgId, 0x02);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       final again = photoPackets(r).sublist(4);
-      expect(_indexes(again), [1, 1, 1]);
-      expect(_retries(again), [1, 2, 3]);
+      expect(_indexes(again), [1, 1, 1, 1, 1, 1]);
+      expect(_retries(again), [1, 2, 3, 4, 5, 6]);
     });
 
     test('a request the sender can\'t answer is left alone', () async {

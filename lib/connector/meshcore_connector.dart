@@ -5066,6 +5066,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return message.messageId;
   }
 
+  /// Takes the line filed under [packetHash] out of its chat: a photo's
+  /// "incomplete" line, once the rest came and the photo took its place.
+  Future<void> removePhotoLine({
+    required int channelIndex,
+    required String packetHash,
+  }) async {
+    final channel = _findChannelByIndex(channelIndex);
+    if (channel == null) return;
+    await _channelMessageStore.deleteByPacketHash(channel.idKey, packetHash);
+    notifyListeners();
+  }
+
   /// Renames received photos filed under a stand-in name
   /// ([ChannelMessageStore.renamePhotoSenders]).
   Future<int> renamePhotoSenders(
@@ -10767,12 +10779,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return best.codes.contains(last);
   }
 
-  bool _meshTraxHasFreshBest(Contact contact) {
-    final best = _meshTraxTheirBest[contact.publicKeyHex];
-    return best != null &&
-        DateTime.now().difference(best.at) <= _meshTraxTheirBestFor;
-  }
-
   void _noteMeshTraxTheirBest(Contact contact, Uint8List hears, int width) {
     final entry = width + 1;
     final codes = [
@@ -11396,10 +11402,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _meshTraxTriesArrived.remove(_meshTraxTriesArrived.keys.first);
     }
     // A flooded try comes as several copies. Its ACK waits a moment
-    // ([meshTraxFloodAnswerWaitMs]) and goes back the way of the copy
-    // heard best: the first copy came the shortest way, often over the
-    // weakest link (field, 2026-11-30: answered the instant the first copy
-    // came, 2 of 16 such ACKs arrived).
+    // ([meshTraxFloodAnswerWaitMs]), so as not to flood among them, and
+    // says the way of the copy heard best ([DirectAck.cameBy]): the first
+    // copy came the shortest way, often over the weakest link.
     final tryKey = '$message:${dm.tryNumber}';
     // A routed try heard first straight from them: its repeater's copy has
     // fewer hops ahead. Heard, the repeat is over and the ACK goes now.
@@ -11459,23 +11464,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         ),
         TimeoutHelper.ackDelayMs,
         message: message,
-        // One routed ACK for a flooded message. They flooded it again:
-        // that ACK did not reach them, and each further one goes by flood
-        // (owner, 2026-11-30; one flood of mine in place of theirs, three
-        // to seven a message that day).
-        byFlood:
-            packet.isFlood && !_remember(_meshTraxFloodAnswered, message),
+        // A flooded message is answered by flood, as MeshCore answers its
+        // own flooded DMs. A routed ACK back along the flood's way needs
+        // every link of it (field, 2026-11-30: 2 of 16 arrived; route
+        // study, 2026-12-04: a DM's first flood, answered so, delivered 3
+        // of 48, answered by flood 32 of 53).
+        byFlood: packet.isFlood,
         cameByWidth: packet.isFlood ? packet.hashSize : codeBytes,
         back: _meshTraxWayBack(
             packet, travelled, dm.route, dm.routeHops, codeBytes),
-        // The repeater that heard them first, while they have not said
-        // which they hear: their list, in Pathfinder, orders the routes.
-        door: packet.isFlood &&
-                !_meshTraxHasFreshBest(contact) &&
-                travelled != null &&
-                travelled.start.length >= codeBytes
-            ? travelled.start.sublist(0, codeBytes)
-            : null,
       );
       final ackRoute = _meshTraxAckRoute[message];
       if (ackRoute != null) {
@@ -11527,8 +11524,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _meshTraxFloodCopies.remove(tryKey);
       if (!isConnected || _selfPublicKey == null) return;
       appLogger.info(
-        'MeshTrax DM from ${contact.name} came as a flood: answered by the '
-        'copy heard best, ${copy.snrByte.toSigned(8) / 4} dB',
+        'MeshTrax DM from ${contact.name} came as a flood: answered by '
+        'flood, the copy heard best at ${copy.snrByte.toSigned(8) / 4} dB',
         tag: 'Connector',
       );
       answer(copy.packet, copy.travelled, copy.snrByte);
@@ -11551,8 +11548,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         void Function({required bool heard}) answer,
         Timer timer,
       })>{};
-  // Messages whose flooded copy has been answered once.
-  final _meshTraxFloodAnswered = <String>{};
 
   /// Sends [ack] to [contact] on this phone's own way to them, written
   /// into the ACK. Returns how it went, for the log.
@@ -11565,6 +11560,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// different ways, so a way that lost one ACK is not given the next:
   /// first the way their packet itself came, turned round ([back]), then
   /// Pathfinder's best, then its next for each further try, then by flood.
+  /// [byFlood]: a flooded DM's, with Pathfinder running.
   ///
   /// [back] goes first because the packet is the newest thing known of
   /// where they are, and it is theirs for certain: Pathfinder's records
@@ -11591,7 +11587,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     int delayMs, {
     String? message,
     PathSelection? back,
-    List<int>? door,
     bool byFlood = false,
     bool forStandardDm = false,
     int? cameByWidth,
@@ -11623,27 +11618,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           : _meshTraxAckWays[message] ??= <String>{};
       _cap(_meshTraxAckWays);
       final untried = pathfinder.where((r) => !tried.contains(_ackRouteKey(r)));
-      // The way their packet came, turned round, before any record. Then,
-      // when their DM came as a flood: the repeater that heard it first is
-      // where they are now, whatever the records say of where they were,
-      // and the ACK goes by a route that ends there, else by flood.
+      // The way their packet came, turned round, before any record.
       route = back != null &&
               !tried.contains(_ackRouteKey(back)) &&
               _meshTraxEndsTheirWay(contact, back)
           ? back
-          : door == null
-          ? untried.firstOrNull
-          : untried
-              .where((r) =>
-                  r.hopCount > 0 &&
-                  listEquals<int>(
-                    r.pathBytes.sublist(
-                      (r.hopCount - 1) * r.hashSize,
-                      r.hopCount * r.hashSize,
-                    ),
-                    door,
-                  ))
-              .firstOrNull;
+          : untried.firstOrNull;
       tried.add(_ackRouteKey(route));
       if (message != null) {
         _meshTraxAckRoute.remove(message);
@@ -11746,8 +11726,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
-    if (route != null && !forStandardDm) {
-      _watchAckPassOn(contact, route, routeBytes, packet, payload, delayMs);
+    if (!forStandardDm) {
+      _watchAck(contact, route, routeBytes, packet, payload, delayMs);
     }
     return route == null
         ? 'by flood'
@@ -11756,41 +11736,73 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             : 'on ${PathHelper.formatPathHex(routeBytes, stride: route.hashSize)}';
   }
 
-  /// ACKs of MeshTrax DMs whose first repeater is listened for passing them
-  /// on, by payload ([_watchAckPassOn]).
+  /// ACKs of MeshTrax DMs listened for as they are passed on, by payload
+  /// ([_watchAck]).
   final Map<String, Timer> _meshTraxAckWatches = {};
 
-  /// The ACK of a MeshTrax DM went on a route whose first repeater this
-  /// radio hears: it gets the watch a DM gets (MessageRetryService). Not
-  /// heard passing it on, the same packet goes once more: a repeater that
+  /// The ACK of a MeshTrax DM is listened for as it is passed on, as a DM
+  /// is (MessageRetryService): on a route, by its first repeater, when this
+  /// radio hears that one; as a flood, by any repeater, while this radio
+  /// hears one. Not heard, the same packet goes once more: a repeater that
   /// passed the first on drops it, and one that missed it passes it on now.
   /// One ACK lost costs the sender a whole try (field, 2026-12-01: the ACK
   /// of a DM that arrived at once never got back, and the DM was delivered
-  /// 36 s later). The ACK of a standard DM is not watched: the radio
-  /// answers that DM itself. A flooded ACK has many ways back.
-  void _watchAckPassOn(Contact contact, PathSelection route,
-      List<int> routeBytes, Uint8List packet, Uint8List payload, int delayMs) {
-    final width = route.hashSize;
-    // A 1-byte code is shared by too many repeaters to say which was heard.
-    if (route.hopCount <= 0 || width < 2 || routeBytes.length < width) return;
-    final firstHop = routeBytes.sublist(0, width);
-    if (!_hearsPassOnBy(firstHop, width)) return;
-    // Its copy, less that repeater's code, must fit the radio's RX log.
-    if (packet.length - width + 3 > maxFrameSize) return;
+  /// 36 s later), and for a flooded DM another flood of it (review,
+  /// 2026-12-05: a flooded ACK went once, unwatched). The ACK of a standard
+  /// DM is not watched: the radio answers that DM itself.
+  void _watchAck(Contact contact, PathSelection? route, List<int> routeBytes,
+      Uint8List packet, Uint8List payload, int delayMs) {
+    final int waitMs;
+    final String unheard;
+    if (route == null) {
+      final now = DateTime.now();
+      final width = _pathHashByteWidth;
+      if (!_hearsOwnCopies ||
+          !_heardFrom.values.any((at) =>
+              now.difference(at) <= MessageRetryService.repeaterHeardWindow)) {
+        return;
+      }
+      // A repeater's copy, with its code added, must fit the radio's RX log.
+      if (packet.length + width + 3 > maxFrameSize) return;
+      waitMs = meshTraxAckEchoWaitMs ??
+          TimeoutHelper.echoWaitMs(
+            _estimateAirtimeMs(packet.length + width),
+            Duration.millisecondsPerMinute,
+          );
+      unheard = 'No repeater was heard passing the flooded MeshTrax ACK to '
+          '${contact.name} on';
+    } else {
+      final width = route.hashSize;
+      // A 1-byte code is shared by too many repeaters to say which was
+      // heard.
+      if (route.hopCount <= 0 || width < 2 || routeBytes.length < width) {
+        return;
+      }
+      final firstHop = routeBytes.sublist(0, width);
+      if (!_hearsPassOnBy(firstHop, width)) return;
+      // Its copy, less that repeater's code, must fit the radio's RX log.
+      if (packet.length - width + 3 > maxFrameSize) return;
+      waitMs = TimeoutHelper.passOnWaitMs(_estimateAirtimeMs(packet.length));
+      unheard = '${PathHelper.hopHex(firstHop)} was not heard passing the '
+          'MeshTrax ACK to ${contact.name} on';
+    }
     final key = String.fromCharCodes(payload);
     _meshTraxAckWatches.remove(key)?.cancel();
-    final waitMs = delayMs +
-        TimeoutHelper.passOnWaitMs(_estimateAirtimeMs(packet.length));
-    _meshTraxAckWatches[key] = Timer(Duration(milliseconds: waitMs), () {
+    _meshTraxAckWatches[key] =
+        Timer(Duration(milliseconds: delayMs + waitMs), () {
       if (_meshTraxAckWatches.remove(key) == null) return;
       _appDebugLogService?.info(
-        '${PathHelper.hopHex(firstHop)} was not heard passing the MeshTrax '
-        'ACK to ${contact.name} on: sending the same ACK once more',
+        '$unheard: sending the same ACK once more',
         tag: 'Connector',
       );
       _queueRawPackets([packet], 0);
     });
   }
+
+  /// How long a repeater's copy of a flooded ACK is listened for; a test
+  /// shortens it.
+  @visibleForTesting
+  int? meshTraxAckEchoWaitMs;
 
   /// A standard DM from a chat contact: this phone answers it with a
   /// MeshTrax ACK that answers no message (number 0), beside the radio's
@@ -12630,12 +12642,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// the RX log, and that repeater was heard within
   /// [MessageRetryService.repeaterHeardWindow]. A repeater that hears this
   /// radio and is not heard by it says nothing by its silence.
-  bool _hearsPassOnBy(List<int> hop, int width) {
-    final opener = _passingCopyOpener;
+  /// Whether a copy of a MeshTrax packet of mine can be told as mine when
+  /// the radio logs it.
+  bool get _hearsOwnCopies {
     final me = _selfPublicKey;
-    if (opener == null || me == null || !listEquals(opener.selfKey, me)) {
-      return false;
-    }
+    return me != null &&
+        listEquals(_passingCopyOpener?.selfKey, me);
+  }
+
+  bool _hearsPassOnBy(List<int> hop, int width) {
+    if (!_hearsOwnCopies) return false;
     final code = _hexOf(Uint8List.fromList(hop));
     final now = DateTime.now();
     // A sighting names at least the hop's bytes: a 1-byte flood hop "BE"

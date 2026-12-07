@@ -2,11 +2,21 @@ import 'dart:typed_data';
 
 import 'package:traxpix/traxpix.dart';
 
-/// How long a receiver keeps the packets of a photo, from its first, for the
-/// rest to come. A sender sends a photo's packets one at a time, each under a
-/// channel message's rules, so a photo with lost packets can take minutes.
-/// MeshTrax 1.12.0 kept them for 60 s.
+/// How long a photo counts as coming in, from its first packet: then the
+/// chat says it is incomplete. A sender sends a photo's packets one at a
+/// time, each under a channel message's rules, so a photo with lost packets
+/// can take minutes. MeshTrax 1.12.0 gave it 60 s. Up to 1.13.0 the packets
+/// were dropped at its end, so a sender still gets a photo there within it.
 const Duration photoReceiveWindow = Duration(minutes: 20);
+
+/// How long after a photo's first packet its lost packets can be asked for
+/// (owner, 2026-12-05: 15 minutes was far too short for a photo seen later).
+const Duration photoAskWindow = Duration(hours: 24);
+
+/// How long a receiver keeps an incomplete photo's packets, and a sender its
+/// own photo's, from the first: [photoAskWindow], and [photoReceiveWindow]
+/// more for the answer to the last ask to come.
+const Duration photoKeepFor = Duration(hours: 24, minutes: 20);
 
 /// Identity of one photo being received.
 class ImageStreamKey {
@@ -103,6 +113,10 @@ class ImageReassemblyResult {
   /// radio heard the sender's own. Null when no copy said.
   final int? fewestHops;
 
+  /// When the photo was reported incomplete ([ImageReassemblyFailure] with
+  /// this as its `expiredAt`), if its rest came after that; else null.
+  final DateTime? incompleteSince;
+
   const ImageReassemblyResult({
     required this.key,
     required this.metadata,
@@ -110,10 +124,13 @@ class ImageReassemblyResult {
     required this.recoveredWithParity,
     required this.chunkCount,
     this.fewestHops,
+    this.incompleteSince,
   });
 }
 
-/// A photo given up on: expired, dropped, or unreadable.
+/// A photo that didn't come whole: still incomplete at the end of its
+/// window (its packets are kept on, for the rest to be asked for), dropped,
+/// or unreadable.
 class ImageReassemblyFailure {
   final ImageStreamKey key;
   final int total;
@@ -195,6 +212,10 @@ class ImageReceiving {
   final DateTime lastSeen;
   final int? fewestHops;
 
+  /// When it was reported incomplete, at the end of its window; null while
+  /// it still counts as coming in.
+  final DateTime? incompleteSince;
+
   const ImageReceiving({
     required this.key,
     required this.total,
@@ -205,6 +226,40 @@ class ImageReceiving {
     required this.firstSeen,
     required this.lastSeen,
     this.fewestHops,
+    this.incompleteSince,
+  });
+}
+
+/// A photo the reassembler holds, incomplete or finished, as it is kept
+/// across a restart ([ImageReassembler.held], [ImageReassembler.restore]).
+class ImageHeld {
+  final ImageStreamKey key;
+  final int total;
+
+  /// Its data packets' bodies by index, and its repair packet's.
+  final Map<int, Uint8List> bodies;
+  final Uint8List? parityBody;
+
+  final DateTime firstSeen;
+  final DateTime lastSeen;
+  final int highest;
+  final int? fewestHops;
+  final DateTime? incompleteSince;
+
+  /// When it came whole; null while incomplete.
+  final DateTime? completedAt;
+
+  const ImageHeld({
+    required this.key,
+    required this.total,
+    required this.bodies,
+    required this.parityBody,
+    required this.firstSeen,
+    required this.lastSeen,
+    required this.highest,
+    this.fewestHops,
+    this.incompleteSince,
+    this.completedAt,
   });
 }
 
@@ -221,12 +276,21 @@ class _PendingImage {
   /// said.
   int? fewestHops;
 
+  /// When it was reported incomplete; null while it counts as coming in.
+  DateTime? incompleteSince;
+
   _PendingImage({
     required this.key,
     required int total,
     required this.firstSeen,
   }) : packets = ImagePackets(total: total),
        lastSeen = firstSeen;
+
+  _PendingImage._({
+    required this.key,
+    required this.packets,
+    required this.firstSeen,
+  }) : lastSeen = firstSeen;
 
   void heard(int? hops) {
     if (hops != null && (fewestHops == null || hops < fewestHops!)) {
@@ -250,19 +314,22 @@ class _PendingImage {
 }
 
 /// Collects received photo packets into whole photos, by sender, photo and
-/// channel, for up to [ttl] from each photo's first packet; traxpix's
-/// [ImagePackets] makes the photo. Pure Dart, injectable clock.
+/// channel; traxpix's [ImagePackets] makes the photo. Pure Dart, injectable
+/// clock.
 ///
-/// Photos given up on are reported through [onFailed].
+/// A photo still incomplete [ttl] after its first packet is reported
+/// through [onFailed], and its packets are kept on until [keepFor] after
+/// the first, so the rest can still come ([ImageReceiving.incompleteSince]).
 class ImageReassembler {
   /// Prefix of this radio's own public key: packets bearing it are its own
   /// photos, not received ones. Null disables the check.
   final int? selfPrefix;
 
   final Duration ttl;
+  final Duration keepFor;
 
-  /// Cap on photos being received at once; the oldest is dropped (and
-  /// reported as failed) beyond it.
+  /// Cap on incomplete photos held at once; the oldest is dropped (and
+  /// reported as failed, unless it was already) beyond it.
   final int maxConcurrentStreams;
 
   /// Cap on remembered finished photos; the oldest is forgotten beyond it.
@@ -280,11 +347,11 @@ class ImageReassembler {
 
   final Map<ImageStreamKey, _PendingImage> _pending = {};
 
-  /// Photos finished within the last [ttl]. Needed because in the loss-free
-  /// case the repair packet arrives AFTER the photo is complete, and a packet
-  /// sent again (its retry byte bumped) can come later still; without this
-  /// each would start a photo that never finishes, later reported as
-  /// incomplete.
+  /// Photos finished within the last [keepFor]. Needed because in the
+  /// loss-free case the repair packet arrives AFTER the photo is complete,
+  /// and a packet sent again (its retry byte bumped, or asked for by another
+  /// receiver hours later) can come later still; without this each would
+  /// start a photo that never finishes, later reported as incomplete.
   ///
   /// The bodies are kept (a photo is a couple of KiB at most) so a late
   /// packet can be told apart from a NEW photo that reuses the id:
@@ -295,12 +362,14 @@ class ImageReassembler {
   ImageReassembler({
     this.selfPrefix,
     this.ttl = photoReceiveWindow,
-    this.maxConcurrentStreams = 8,
-    this.maxCompletedStreams = 8,
+    Duration? keepFor,
+    this.maxConcurrentStreams = 32,
+    this.maxCompletedStreams = 32,
     this.onImage,
     this.onFailed,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : keepFor = keepFor ?? (ttl > photoKeepFor ? ttl : photoKeepFor),
+       _clock = clock ?? DateTime.now;
 
   /// Number of photos being received.
   int get pendingCount => _pending.length;
@@ -321,8 +390,68 @@ class ImageReassembler {
         firstSeen: entry.firstSeen,
         lastSeen: entry.lastSeen,
         fewestHops: entry.fewestHops,
+        incompleteSince: entry.incompleteSince,
       ),
   ];
+
+  /// Everything held, to keep across a restart ([restore]).
+  List<ImageHeld> get held => [
+    for (final entry in _pending.values)
+      ImageHeld(
+        key: entry.key,
+        total: entry.packets.total,
+        bodies: Map.of(entry.packets.bodies),
+        parityBody: entry.packets.parityBody,
+        firstSeen: entry.firstSeen,
+        lastSeen: entry.lastSeen,
+        highest: entry.highest,
+        fewestHops: entry.fewestHops,
+        incompleteSince: entry.incompleteSince,
+      ),
+    for (final MapEntry(:key, value: done) in _recentlyCompleted.entries)
+      ImageHeld(
+        key: key,
+        total: done.packets.total,
+        bodies: Map.of(done.packets.bodies),
+        parityBody: done.packets.parityBody,
+        firstSeen: done.at,
+        lastSeen: done.at,
+        highest: done.packets.total,
+        completedAt: done.at,
+      ),
+  ];
+
+  /// Takes back what an earlier run held ([held]), reporting nothing: a
+  /// photo it already has again is left as it is.
+  void restore(Iterable<ImageHeld> photos) {
+    for (final photo in photos) {
+      final key = photo.key;
+      if (_pending.containsKey(key) || _recentlyCompleted.containsKey(key)) {
+        continue;
+      }
+      final packets = ImagePackets(total: photo.total);
+      ImageChunkHeader header(int index) => ImageChunkHeader(
+        senderPrefix: key.senderPrefix,
+        imgId: key.imgId,
+        index: index,
+        total: photo.total,
+      );
+      photo.bodies.forEach((index, body) => packets.add(header(index), body));
+      final parity = photo.parityBody;
+      if (parity != null) packets.add(header(photo.total), parity);
+      final done = photo.completedAt;
+      if (done != null) {
+        _recentlyCompleted[key] = _CompletedImage(done, packets);
+        continue;
+      }
+      _pending[key] =
+          _PendingImage._(key: key, packets: packets, firstSeen: photo.firstSeen)
+            ..lastSeen = photo.lastSeen
+            ..highest = photo.highest
+            ..fewestHops = photo.fewestHops
+            ..incompleteSince = photo.incompleteSince;
+    }
+  }
 
   /// Number of finished photos remembered for late copies.
   int get completedCount => _recentlyCompleted.length;
@@ -330,14 +459,15 @@ class ImageReassembler {
   /// Keys of the remembered finished photos (test/debug aid).
   Iterable<ImageStreamKey> get completedKeys => _recentlyCompleted.keys;
 
-  /// Drops everything (e.g. on disconnect). Photos being received are
-  /// reported through [onFailed] right away.
+  /// Drops everything. Photos still coming in are reported through
+  /// [onFailed] right away.
   void clear({DateTime? now}) {
     final at = now ?? _clock();
     final dropped = _pending.values.toList();
     _pending.clear();
     _recentlyCompleted.clear();
     for (final entry in dropped) {
+      if (entry.incompleteSince != null) continue;
       onFailed?.call(
         entry.failure(at, ImageReassemblyFailureReason.disconnected),
       );
@@ -346,8 +476,8 @@ class ImageReassembler {
 
   /// Drops every photo that arrived on [channelIndex], whose radio slot now
   /// holds a different channel, so a new photo there can never be completed
-  /// with the old channel's bytes. Photos being received are reported through
-  /// [onFailed].
+  /// with the old channel's bytes. Photos still coming in are reported
+  /// through [onFailed].
   void clearChannel(int channelIndex, {DateTime? now}) {
     final at = now ?? _clock();
     _recentlyCompleted.removeWhere(
@@ -358,6 +488,7 @@ class ImageReassembler {
         .toList();
     for (final entry in dropped) {
       _pending.remove(entry.key);
+      if (entry.incompleteSince != null) continue;
       onFailed?.call(
         entry.failure(at, ImageReassemblyFailureReason.channelChanged),
       );
@@ -478,6 +609,7 @@ class ImageReassembler {
       recoveredWithParity: rebuilt.recoveredWithParity,
       chunkCount: rebuilt.chunkCount,
       fewestHops: entry.fewestHops,
+      incompleteSince: entry.incompleteSince,
     );
     onImage?.call(result);
     return ImageChunkOutcome(
@@ -487,16 +619,22 @@ class ImageReassembler {
     );
   }
 
-  /// Removes photos whose first packet is older than [ttl], reporting each
-  /// through [onFailed]. Returns the failures, oldest first.
+  /// Reports each photo still incomplete [ttl] after its first packet
+  /// through [onFailed], once, and keeps its packets; removes the ones whose
+  /// first packet is older than [keepFor]. Returns the failures reported,
+  /// oldest first.
   List<ImageReassemblyFailure> evictExpired({DateTime? now}) {
     final at = now ?? _clock();
-    _recentlyCompleted.removeWhere((_, c) => at.difference(c.at) >= ttl);
+    _recentlyCompleted.removeWhere((_, c) => at.difference(c.at) >= keepFor);
     final expired = <ImageReassemblyFailure>[];
     _pending.removeWhere((key, entry) {
-      if (at.difference(entry.firstSeen) < ttl) return false;
-      expired.add(entry.failure(at));
-      return true;
+      final age = at.difference(entry.firstSeen);
+      if (age < ttl) return false;
+      if (entry.incompleteSince == null) {
+        entry.incompleteSince = at;
+        expired.add(entry.failure(at));
+      }
+      return age >= keepFor;
     });
     expired.sort((a, b) => a.firstSeen.compareTo(b.firstSeen));
     for (final failure in expired) {
@@ -535,6 +673,7 @@ class ImageReassembler {
       });
       if (oldestKey == null) return;
       final victim = _pending.remove(oldestKey)!;
+      if (victim.incompleteSince != null) continue;
       onFailed?.call(
         victim.failure(at, ImageReassemblyFailureReason.overflow),
       );
