@@ -24,13 +24,19 @@ TrailPoint positionOf(int lat24, int lon24) =>
     (lat: lat24 * 180 / _steps - 90, lon: lon24 * 360 / _steps - 180);
 
 /// The bits of [points], MSB first: for each point in turn, its step east
-/// then north from the point before it (the first from [anchor]), in units
-/// of [gridM] metres, zigzag then exp-Golomb order 3. Zero bits pad the
-/// last byte.
-Uint8List encodeTrail(TrailPoint anchor, int gridM, List<TrailPoint> points) {
+/// then north from the point before it (the first from [anchor], or from
+/// [from], a point already on [anchor]'s grid, when the trail carries on
+/// from one), in units of [gridM] metres, zigzag then exp-Golomb order 3.
+/// Zero bits pad the last byte.
+Uint8List encodeTrail(
+  TrailPoint anchor,
+  int gridM,
+  List<TrailPoint> points, {
+  TrailPoint? from,
+}) {
   final w = _BitWriter();
   final frame = _Frame(anchor, gridM);
-  var px = 0, py = 0;
+  var (px, py) = from == null ? (0, 0) : frame.units(from);
   for (final p in points) {
     final (x, y) = frame.units(p);
     w.expGolomb(_zigzag(x - px), 3);
@@ -42,19 +48,21 @@ Uint8List encodeTrail(TrailPoint anchor, int gridM, List<TrailPoint> points) {
 }
 
 /// [count] points read from [data] at [offset], and the bytes they took;
-/// null when the bits run out or make no sense.
+/// null when the bits run out or make no sense. [from] as [encodeTrail]
+/// took it.
 ({List<TrailPoint> points, int bytes})? decodeTrail(
   TrailPoint anchor,
   int gridM,
   int count,
   Uint8List data,
-  int offset,
-) {
+  int offset, {
+  TrailPoint? from,
+}) {
   if (gridM <= 0 || offset > data.length) return null;
   final r = _BitReader(data, offset);
   final frame = _Frame(anchor, gridM);
   final points = <TrailPoint>[];
-  var x = 0, y = 0;
+  var (x, y) = from == null ? (0, 0) : frame.units(from);
   for (var i = 0; i < count; i++) {
     final dx = r.expGolomb(3);
     final dy = dx == null ? null : r.expGolomb(3);
@@ -68,10 +76,19 @@ Uint8List encodeTrail(TrailPoint anchor, int gridM, List<TrailPoint> points) {
 
 /// Douglas–Peucker in 2D: the points of [line] that keep it within
 /// [epsilonM] metres, always the first and the last.
-List<TrailPoint> simplify(List<TrailPoint> line, double epsilonM) {
+///
+/// [at] is where each point lands when it is sent (on a grid, say): the
+/// line is then kept within [epsilonM] of the line through where the kept
+/// points land, so the rounding is counted too.
+List<TrailPoint> simplify(
+  List<TrailPoint> line,
+  double epsilonM, {
+  List<TrailPoint>? at,
+}) {
   if (line.length <= 2) return line;
   final frame = _Frame(line.first, 1);
   final xy = [for (final p in line) frame.metres(p)];
+  final ends = at == null ? xy : [for (final p in at) frame.metres(p)];
   final keep = List<bool>.filled(line.length, false);
   keep[0] = true;
   keep[line.length - 1] = true;
@@ -81,7 +98,7 @@ List<TrailPoint> simplify(List<TrailPoint> line, double epsilonM) {
     var worst = -1.0;
     var at = -1;
     for (var i = a + 1; i < b; i++) {
-      final d = _distanceToSegment(xy[i], xy[a], xy[b]);
+      final d = _distanceToSegment(xy[i], ends[a], ends[b]);
       if (d > worst) {
         worst = d;
         at = i;

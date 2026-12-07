@@ -131,6 +131,14 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - one layout on air, the photo's as 1.13.0 sends it, so photos don't change; a Trex moves onto it (at most 15 parts, 150 bytes of body, a 1-byte id), which replaces the header and repair packet in [On air](#on-air) below
   - photos first, on master, by UMBUNTU 1; then this branch takes master and `TrexMesh` becomes a thin user of the package. Until then a Trex is shared as built
   - the go for this branch's step is given (Martin, 2026-12-06: "When traxdtp is done, go ahead and incorporate it"): once it is on master, merge master in and move Trex onto it, as local commits here. It doesn't cover a push or an install on a phone
+- **A Trex's line on air, after an audit of its coding** (Martin, 2026-12-07: "Yes. Do 1-4"):
+  - every point is within 10 m of the line as it arrives, the rounding to the grid counted. Before, the line was thinned to 10 m and then rounded, which could put it 15.7 m off
+  - a line that needs more than 8 packets goes at the finest tolerance that fits. Before, the tolerance grew by 1.5 and stopped, on average 1.26 times coarser than needed
+  - waypoints go on an 8 m grid of their own, so they stay put on a long Trex. Before, one landed 31 m off on a 600 km line
+  - a part of a type a reader doesn't know is skipped, so a later version can add parts; the packets are version 1
+  - measured on the 95 test Trex: 195 line packets (198 before), at worst 10.0 m off (13.8 before), 2.0 m on average
+  - the finest stays 10 m: a true 12 m would take 12% fewer packets, but in a test of hiking switchbacks it drew ones with 15 m legs as a straight line up the slope
+  - measured and left alone: the step code is within 6% of the best a code of its kind can do
 - **Not built yet for R1:**
   - "Open with MeshTrax", the share target and drag and drop: later, maybe (Martin, 2026-12-06). Off the mesh a Trex goes as Export GPX through the share sheet and comes in by Import, and picking the file by hand is fine for now
   - the small sheet that picks between lines under one tap (today the top line opens)
@@ -380,14 +388,15 @@ Its own screen, the full map with the Trex on it:
 
 ### On air
 
-- **A new MeshTrax packet kind:** 5, a Trex packet, version 0, under data type `0x0170` after the 4 common bytes (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
+- **A new MeshTrax packet kind:** 5, a Trex packet, version 1, under data type `0x0170` after the 4 common bytes (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
 - **A Trex goes in parts** of at most 157 bytes:
   - **Part 0:** the part count, a random share id, the name (UTF-8, at most 31 bytes, cut at a character), and the number of waypoints.
-  - **The line:** an anchor point packed like a TRAX report's position, the grid, then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. Each part decodes on its own and starts where the last ended, so a lost part leaves a gap, not a broken line.
-  - **Waypoints:** each as an index into the sent line plus a small offset, an icon byte and its name (at most 24 bytes), after the line.
+  - **The line:** each segment starts with its first point, packed like a TRAX report's position, and its grid. Then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. A part that doesn't start a segment carries on from the last point of the part before. So a segment has one grid, and where every point lands is known before the line is thinned.
+  - **Waypoints:** each as an index into the sent line plus a small offset on an 8 m grid of their own, an icon byte and its name (at most 24 bytes), after the line.
   - **Straight edges:** for a line with any, a part listing them as runs of edges (each its first edge, numbered by its point's place among the points sent, and how many), after the waypoints. The line is thinned run by run, so where it turns between paths and straight is sent as it is.
   - **A repair packet:** XOR of the parts, as photos have (`traxpix`'s `buildImageChunks`), so any one lost part can be rebuilt.
-- **Fitting:** the finest tolerance that fits 8 parts. Start from 10 m and double until it fits, then bisect, the TRAX trail recipe. The grid is max(8, ε/2) m. All 95 test Trex fit at 10 m, 49 of them in a single part, before names and waypoints.
+- **Fitting:** every point within 10 m of the line as it arrives: `simplify` measures against where the kept points land on the grid. A line that needs more than 8 parts at that goes at the finest tolerance that fits: it grows by 1.5 until the line fits, then the finest is found between the last two. The grid is 0.8 of the tolerance, 8 to 255 m. All 95 test Trex fit at 10 m, 49 of them in a single part.
+- **Later versions:** a part of a type a reader doesn't know is skipped.
 - **Not sent:** heights (the receiver works them out from its own contours), notes, the source text and photos.
 - **Missing parts:** asked for with a channel request (kind 4), as photos do.
 

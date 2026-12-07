@@ -3,14 +3,28 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:traxshare/traxshare.dart'
-    show TrailPoint, decodeTrail, encodeTrail, lat24, lon24, positionOf;
+    show
+        TrailPoint,
+        decodeTrail,
+        encodeTrail,
+        lat24,
+        lon24,
+        positionOf,
+        wirePosition;
 
 import 'edit.dart' show TrexEditWaypoint;
 import 'line.dart';
 
 /// MeshTrax's packet kind for a Trex (packages/traxproto/proto/meshtrax.proto:
-/// kinds 5 to 15 were free), version 0.
+/// kinds 5 to 15 were free).
 const trexPacketKind = 5;
+
+/// The version of the layout below: a reader takes only its own.
+const trexPacketVersion = 1;
+
+/// The finest a line goes: every point of it is within this many metres of
+/// the line as it arrives, the rounding to the grid counted.
+const trexToleranceM = 10.0;
 
 /// The most a MeshCore channel-data blob holds.
 const trexPacketBytes = 157;
@@ -29,9 +43,9 @@ enum TrexPartType { line, waypoints, repair, straight }
 /// then the repair packet (the XOR of every data part's content), so any
 /// one lost part can be rebuilt.
 ///
-/// Every packet starts with MeshTrax's common 4 bytes (byte 0: version 0
-/// << 4 | kind 5; bytes 1-2: the sender's key prefix; byte 3: the part type
-/// << 4), then:
+/// Every packet starts with MeshTrax's common 4 bytes (byte 0:
+/// [trexPacketVersion] << 4 | kind 5; bytes 1-2: the sender's key prefix;
+/// byte 3: the part type << 4), then:
 ///
 ///     4-5  share id, little-endian
 ///     6    part index (the repair packet: the part count)
@@ -39,16 +53,22 @@ enum TrexPartType { line, waypoints, repair, straight }
 ///     8    retry: 0, then 1, 2, 3 when sent again as a new packet
 ///
 /// Every part's content starts with its type again, so the repair packet
-/// rebuilds that too. A line part: then a flag byte (bit 0: a new segment starts here, a gap
-/// before it; bit 1: the Trex's name follows), the name's length and its
-/// UTF-8 bytes when flagged, the anchor as 3-byte latitude and longitude
-/// (TRAX's wire position), the grid in metres, the number of points after
-/// the anchor, then those points as TRAX trails code them.
+/// rebuilds that too. A part of a type a reader doesn't know is skipped, so
+/// a later version can add parts.
 ///
-/// A waypoints part: their count and the grid, then each as the index of its line
-/// point (2 bytes), a symbol code, its offset from that point (a length
-/// byte and one trail-coded step on the grid) and its name (a length byte
-/// and up to 24 UTF-8 bytes).
+/// A line part: then a flag byte (bit 0: a segment starts here, a gap
+/// before it; bit 1: the Trex's name follows), the name's length and its
+/// UTF-8 bytes when flagged. Where a segment starts: its first point as
+/// 3-byte latitude and longitude (TRAX's wire position) and the segment's
+/// grid in metres. Then the number of points and those points as TRAX
+/// trails code them, each a step from the one before on the segment's grid;
+/// a part that doesn't start a segment carries on from the last point of
+/// the part before.
+///
+/// A waypoints part: their count and their grid (8 m, whatever the line's),
+/// then each as the index of its line point (2 bytes), a symbol code, its
+/// offset from that point (a length byte and one trail-coded step on the
+/// grid) and its name (a length byte and up to 24 UTF-8 bytes).
 ///
 /// A straight part, after the waypoint parts, for a line with straight
 /// edges: their run count, then each run as its first edge and how many (2
@@ -122,9 +142,10 @@ String trexSymbolOf(String symbol) {
 
 /// [name], [line] and [waypoints] as Trex packets from [senderPrefix],
 /// share [shareId]. A line of more than [trexMaxLineParts] segments has
-/// its shortest gaps joined, straight across. The line is thinned from
-/// 10 m, more when it needs more than [trexMaxLineParts] packets, on a grid
-/// of tolerance / 2 m (8 to 255); where it turns between paths and straight
+/// its shortest gaps joined, straight across. The line is thinned to
+/// [trexToleranceM], or to the finest tolerance that fits when it needs
+/// more than [trexMaxLineParts] packets at that, on a grid of 0.8 of the
+/// tolerance (8 to 255 m); where it turns between paths and straight
 /// stays, unless it turns too often to fit at all: then it goes as paths
 /// all along. Waypoints past [trexMaxParts] in all are left out.
 TrexPackets buildTrexPackets({
@@ -135,34 +156,43 @@ TrexPackets buildTrexPackets({
   required int shareId,
 }) {
   var shape = _joinGaps(line, trexMaxLineParts);
-  var tolerance = 10.0;
-  List<Uint8List> lineParts, straightParts;
-  List<TrailPoint> sent;
-  while (true) {
-    final thin = shape.simplified(tolerance);
-    final r = _lineContents(_cutName(name), thin.segments, _grid(tolerance));
-    lineParts = r.contents;
-    sent = r.points;
-    straightParts = _straightContents(thin.straightRanges());
-    if (lineParts.length <= trexMaxLineParts &&
-        lineParts.length + straightParts.length <= trexMaxParts) {
-      break;
-    }
+  final cut = _cutName(name);
+  var tolerance = trexToleranceM;
+  double? tooFine;
+  var sized = _sized(cut, shape, tolerance);
+  while (!sized.fits) {
     // Thinned to the ends of its runs and still too much: it turns between
     // paths and straight too often to send, so it goes as paths all along,
     // which thin to two points a segment.
     if (shape.straight != null &&
-        thin.pointCount == shape.runs.length + shape.segments.length) {
+        sized.thinned == shape.runs.length + shape.segments.length) {
       shape = TrexLine(shape.segments);
-      tolerance = 10.0;
-      continue;
+      tolerance = trexToleranceM;
+      tooFine = null;
+    } else {
+      tooFine = tolerance;
+      tolerance *= 1.5;
     }
-    tolerance *= 1.5;
+    sized = _sized(cut, shape, tolerance);
   }
+  // The finest that fits lies between the last that didn't and this one.
+  if (tooFine != null) {
+    var fine = tooFine;
+    for (var i = 0; i < 6; i++) {
+      final between = (fine + tolerance) / 2;
+      final s = _sized(cut, shape, between);
+      if (s.fits) {
+        tolerance = between;
+        sized = s;
+      } else {
+        fine = between;
+      }
+    }
+  }
+  final lineParts = sized.line, straightParts = sized.straight;
   final wp = _waypointContents(
     waypoints,
-    sent,
-    _grid(tolerance),
+    sized.points,
     room: trexMaxParts - lineParts.length - straightParts.length,
   );
   final contents = [...lineParts, ...wp.contents, ...straightParts];
@@ -191,8 +221,54 @@ TrexPackets buildTrexPackets({
   );
 }
 
+/// [shape] thinned to [tolerance] as it will arrive: its line and straight
+/// parts, every point sent as the receiver will decode it, how many points
+/// the thinned line has, and whether the parts fit.
+({
+  List<Uint8List> line,
+  List<Uint8List> straight,
+  List<TrailPoint> points,
+  int thinned,
+  bool fits,
+})
+_sized(Uint8List name, TrexLine shape, double tolerance) {
+  final grid = _grid(tolerance);
+  final thin = shape.simplified(tolerance, landing: (s) => _landing(s, grid));
+  final r = _lineContents(name, thin.segments, grid);
+  final straight = _straightContents(thin.straightRanges());
+  return (
+    line: r.contents,
+    straight: straight,
+    points: r.points,
+    thinned: thin.pointCount,
+    fits:
+        r.contents.length <= trexMaxLineParts &&
+        r.contents.length + straight.length <= trexMaxParts,
+  );
+}
+
 /// Metres a point steps by on the wire, which goes as one byte.
-int _grid(double tolerance) => (tolerance ~/ 2).clamp(8, 255);
+int _grid(double tolerance) => (tolerance * 0.8).round().clamp(8, 255);
+
+/// Metres a waypoint steps by from its line point: fine however coarse the
+/// line's grid, so a long Trex's waypoints stay where they are.
+const _waypointGrid = 8;
+
+/// Where the points of [segment] land when it is sent on a grid of [grid]
+/// metres.
+List<TrailPoint> _landing(List<TrailPoint> segment, int grid) {
+  final anchor = wirePosition(segment.first.lat, segment.first.lon);
+  return [
+    anchor,
+    ...decodeTrail(
+      anchor,
+      grid,
+      segment.length - 1,
+      encodeTrail(anchor, grid, segment.sublist(1)),
+      0,
+    )!.points,
+  ];
+}
 
 /// [line] with its shortest gaps joined by a straight edge until it has at
 /// most [most] segments.
@@ -244,7 +320,9 @@ bool sameTrexPacket(Uint8List copy, Uint8List sent) {
 
 /// Whether [blob] is a Trex packet (of this version).
 bool isTrexPacket(Uint8List blob) =>
-    blob.length > _header && blob[0] == trexPacketKind && blob[3] & 0x0F == 0;
+    blob.length > _header &&
+    blob[0] == (trexPacketVersion << 4 | trexPacketKind) &&
+    blob[3] & 0x0F == 0;
 
 /// The sender prefix and share id of a Trex packet, which group its parts.
 ({int sender, int shareId})? trexPacketKey(Uint8List blob) => isTrexPacket(blob)
@@ -261,7 +339,7 @@ Uint8List _packet(
 ) {
   final b = BytesBuilder()
     ..add([
-      trexPacketKind,
+      trexPacketVersion << 4 | trexPacketKind,
       sender >> 8 & 0xFF,
       sender & 0xFF,
       type.index << 4,
@@ -294,50 +372,55 @@ Uint8List _cutName(String name) {
 ) {
   final contents = <Uint8List>[];
   final sent = <TrailPoint>[];
-  var first = true;
   for (final seg in segments) {
+    final la = lat24(seg.first.lat), lo = lon24(seg.first.lon);
+    final anchor = positionOf(la, lo);
     var start = 0;
-    var newSegment = true;
     while (start < seg.length - 1) {
-      final withName = first;
-      final room =
-          _maxContent - (2 + (withName ? 1 + name.length : 0) + 6 + 1 + 1);
-      final anchorRaw = seg[start];
-      final anchor = positionOf(lat24(anchorRaw.lat), lon24(anchorRaw.lon));
-      var end = start + 1;
-      var bits = encodeTrail(anchor, grid, seg.sublist(start + 1, end + 1));
-      while (end + 1 < seg.length && end - start < 255) {
-        final more = encodeTrail(anchor, grid, seg.sublist(start + 1, end + 2));
-        if (more.length > room) break;
-        end++;
-        bits = more;
-      }
+      final starts = start == 0, withName = contents.isEmpty;
       final b = BytesBuilder()
         ..addByte(TrexPartType.line.index)
-        ..addByte((newSegment ? 1 : 0) | (withName ? 2 : 0));
+        ..addByte((starts ? 1 : 0) | (withName ? 2 : 0));
       if (withName) {
         b
           ..addByte(name.length)
           ..add(name);
       }
-      final la = lat24(anchorRaw.lat), lo = lon24(anchorRaw.lon);
+      if (starts) {
+        b
+          ..add([la >> 16 & 0xFF, la >> 8 & 0xFF, la & 0xFF])
+          ..add([lo >> 16 & 0xFF, lo >> 8 & 0xFF, lo & 0xFF])
+          ..addByte(grid);
+        sent.add(anchor);
+      }
+      final room = _maxContent - b.length - 1;
+      final from = sent.last;
+      var end = start + 1;
+      var bits = encodeTrail(
+        anchor,
+        grid,
+        seg.sublist(start + 1, end + 1),
+        from: from,
+      );
+      while (end + 1 < seg.length && end - start < 255) {
+        final more = encodeTrail(
+          anchor,
+          grid,
+          seg.sublist(start + 1, end + 2),
+          from: from,
+        );
+        if (more.length > room) break;
+        end++;
+        bits = more;
+      }
       b
-        ..add([la >> 16 & 0xFF, la >> 8 & 0xFF, la & 0xFF])
-        ..add([lo >> 16 & 0xFF, lo >> 8 & 0xFF, lo & 0xFF])
-        ..addByte(grid)
         ..addByte(end - start)
         ..add(bits);
       contents.add(b.toBytes());
-      final decoded = decodeTrail(anchor, grid, end - start, bits, 0)!.points;
-      if (newSegment || sent.isEmpty) {
-        sent.add(anchor);
-      } else {
-        sent[sent.length - 1] = anchor;
-      }
-      sent.addAll(decoded);
+      sent.addAll(
+        decodeTrail(anchor, grid, end - start, bits, 0, from: from)!.points,
+      );
       start = end;
-      newSegment = false;
-      first = false;
     }
   }
   return (contents: contents, points: sent);
@@ -347,10 +430,10 @@ Uint8List _cutName(String name) {
 /// they hold: the first that fit.
 ({List<Uint8List> contents, int kept}) _waypointContents(
   List<TrexEditWaypoint> waypoints,
-  List<TrailPoint> sent,
-  int grid, {
+  List<TrailPoint> sent, {
   required int room,
 }) {
+  const grid = _waypointGrid;
   if (waypoints.isEmpty || sent.isEmpty || room <= 0) {
     return (contents: const [], kept: 0);
   }
@@ -472,12 +555,10 @@ class TrexAssembly {
     if (key == null || key.sender != sender || key.shareId != shareId) {
       return false;
     }
-    final type = TrexPartType.values.elementAtOrNull(blob[3] >> 4);
-    if (type == null) return false;
     final count = blob[7];
     if (count == 0 || count != (_count ?? count)) return false;
     final content = Uint8List.sublistView(blob, _header);
-    if (type == TrexPartType.repair) {
+    if (blob[3] >> 4 == TrexPartType.repair.index) {
       if (_repair != null || content.isEmpty) return false;
       _repair = Uint8List.fromList(content);
     } else {
@@ -526,6 +607,8 @@ class TrexAssembly {
     final segments = <List<TrailPoint>>[];
     final waypointParts = <Uint8List>[];
     final straight = <({int start, int count})>[];
+    TrailPoint? anchor;
+    var grid = 0;
     for (var i = 0; i < _count!; i++) {
       final c = _contents[i]!;
       if (c.isEmpty) return null;
@@ -542,7 +625,8 @@ class TrexAssembly {
         }
         continue;
       }
-      if (c[0] != TrexPartType.line.index) return null;
+      // A part this version doesn't know: a later one's.
+      if (c[0] != TrexPartType.line.index) continue;
       var o = 1;
       final flags = c[o++];
       if (flags & 2 != 0) {
@@ -550,21 +634,27 @@ class TrexAssembly {
         name = utf8.decode(c.sublist(o, o + n), allowMalformed: true);
         o += n;
       }
-      final la = c[o] << 16 | c[o + 1] << 8 | c[o + 2];
-      final lo = c[o + 3] << 16 | c[o + 4] << 8 | c[o + 5];
-      o += 6;
-      final anchor = positionOf(la, lo);
-      final grid = c[o++];
-      final n = c[o++];
-      final points = decodeTrail(anchor, grid, n, c, o)?.points;
-      if (points == null) return null;
-      if (flags & 1 != 0 || segments.isEmpty) {
-        segments.add([anchor, ...points]);
-      } else {
-        segments.last
-          ..removeLast()
-          ..addAll([anchor, ...points]);
+      if (flags & 1 != 0) {
+        final la = c[o] << 16 | c[o + 1] << 8 | c[o + 2];
+        final lo = c[o + 3] << 16 | c[o + 4] << 8 | c[o + 5];
+        o += 6;
+        anchor = positionOf(la, lo);
+        grid = c[o++];
+        segments.add([anchor]);
+      } else if (anchor == null) {
+        return null;
       }
+      final n = c[o++];
+      final points = decodeTrail(
+        anchor,
+        grid,
+        n,
+        c,
+        o,
+        from: segments.last.last,
+      )?.points;
+      if (points == null) return null;
+      segments.last.addAll(points);
     }
     final sent = [for (final s in segments) ...s];
     final waypoints = <TrexEditWaypoint>[];
@@ -602,7 +692,11 @@ class TrexAssembly {
       senderPrefix: sender,
       shareId: shareId,
       name: name,
-      line: TrexLine.withRanges(segments, straight),
+      line: TrexLine.withRanges(segments, [
+        for (final r in straight)
+          if (r.start < sent.length)
+            (start: r.start, count: min(r.count, sent.length - r.start)),
+      ]),
       waypoints: waypoints,
     );
   }

@@ -149,16 +149,27 @@ class TrexLine {
 
   /// The line thinned by Douglas–Peucker at [toleranceM], each run thinned
   /// on its own, so where it turns between paths and straight stays.
-  TrexLine simplified(double toleranceM) {
+  ///
+  /// [landing] says where a segment's points land when the line is sent:
+  /// the line then stays within [toleranceM] of the line as it arrives.
+  TrexLine simplified(
+    double toleranceM, {
+    List<TrailPoint> Function(List<TrailPoint> segment)? landing,
+  }) {
     final segs = <List<TrailPoint>>[], flags = <List<bool>>[];
     for (var s = 0; s < segments.length; s++) {
       final seg = segments[s], f = straightOf(s);
+      final at = landing?.call(seg);
       final points = <TrailPoint>[seg.first];
       final row = <bool>[];
       var from = 0;
       for (var i = 1; i <= f.length; i++) {
         if (i == f.length || f[i] != f[from]) {
-          final kept = simplify(seg.sublist(from, i + 1), toleranceM);
+          final kept = simplify(
+            seg.sublist(from, i + 1),
+            toleranceM,
+            at: at?.sublist(from, i + 1),
+          );
           points.addAll(kept.skip(1));
           row.addAll(List.filled(kept.length - 1, f[from]));
           from = i;

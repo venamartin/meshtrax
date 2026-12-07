@@ -69,6 +69,41 @@ void main() {
     expect(simplify(zigzag, 15).length, zigzag.length);
   });
 
+  test('a trail carries on from a point on its grid, as in one go', () {
+    final anchor = wirePosition(_start.lat, _start.lon);
+    final points = _walk(anchor, 40, stepM: 60, wiggleM: 20);
+    final whole = decodeTrail(
+      anchor,
+      8,
+      40,
+      encodeTrail(anchor, 8, points),
+      0,
+    )!.points;
+    final head = decodeTrail(
+      anchor,
+      8,
+      25,
+      encodeTrail(anchor, 8, points.sublist(0, 25)),
+      0,
+    )!.points;
+    final rest = encodeTrail(anchor, 8, points.sublist(25), from: head.last);
+    final tail = decodeTrail(anchor, 8, 15, rest, 0, from: head.last)!.points;
+    expect([...head, ...tail], whole);
+  });
+
+  test('simplify counts the rounding when told where the points land', () {
+    TrailPoint off(double east, double north) => (
+      lat: _start.lat + north / _mPerDegree,
+      lon: _start.lon + east / (_mPerDegree * cos(_start.lat * pi / 180)),
+    );
+    final line = [off(0, 0), off(100, 12), off(200, 0)];
+    expect(simplify(line, 15), [line.first, line.last]);
+    // The ends land 5 m south, so the middle is 17 m from the line between
+    // them.
+    final at = [off(0, -5), off(100, 12), off(200, -5)];
+    expect(simplify(line, 15, at: at), line);
+  });
+
   test('a trail across 180 degrees does not go round the world', () {
     final anchor = wirePosition(-16.8, 179.9995);
     final west = (lat: -16.8, lon: -179.9995);

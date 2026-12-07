@@ -47,7 +47,7 @@ void main() {
     final p = build();
     for (final b in p.all) {
       expect(b.length, lessThanOrEqualTo(trexPacketBytes));
-      expect(b[0], 0x05);
+      expect(b[0], trexPacketVersion << 4 | 0x05);
       expect(b[1] << 8 | b[2], 0xA1B2);
       expect(b[3] & 0x0F, 0);
       expect(isTrexPacket(b), isTrue);
@@ -57,14 +57,14 @@ void main() {
     expect(p.parts.length, lessThan(trexMaxLineParts + 2));
   });
 
-  test('arrives as it went: name, segments, line within metres, waypoints', () {
+  test('arrives as it went: name, segments, line within 10 m, waypoints', () {
     final share = receive(build().all)!;
     expect(share.name, 'Ridge road');
     expect(share.line.segments, hasLength(2));
     expect(share.line.lengthM, closeTo(line.lengthM, line.lengthM * 0.02));
     for (final s in line.segments) {
       for (final p in s) {
-        expect(share.line.nearest(p).offM, lessThan(15));
+        expect(share.line.nearest(p).offM, lessThan(trexToleranceM + 0.1));
       }
     }
     expect(share.waypoints.map((w) => w.name), ['Gate', 'Spring', 'Camp ñ']);
@@ -162,6 +162,8 @@ void main() {
       isTrexPacket(Uint8List.fromList([0x03, 1, 2, 0x10, 0, 0, 0, 0, 0, 0])),
       isFalse,
     );
+    // Another version's layout isn't read as this one's.
+    expect(isTrexPacket(Uint8List.fromList(p.parts[0])..[0] = 0x05), isFalse);
   });
 
   test('a long name is cut to 31 bytes, between characters', () {
@@ -169,7 +171,7 @@ void main() {
     expect(share.name, 'ñ' * 15);
   });
 
-  test('a long line is thinned harder to fit 8 packets', () {
+  test('a long line goes at the finest tolerance that fits 8 packets', () {
     final long = TrexLine([
       [
         for (var m = 0.0; m <= 80000; m += 25)
@@ -183,12 +185,24 @@ void main() {
       senderPrefix: 1,
       shareId: 2,
     );
-    expect(p.parts.length, lessThanOrEqualTo(trexMaxLineParts));
+    // Thinned no harder than it takes: every packet used, and nearly full.
+    expect(p.parts, hasLength(trexMaxLineParts));
+    expect(
+      p.parts.fold(0, (n, b) => n + b.length),
+      greaterThan(trexMaxLineParts * trexPacketBytes * 0.95),
+    );
+    // A part that carries on a segment starts no segment of its own.
+    expect(p.parts[1][10] & 1, 0);
     final a = TrexAssembly(1, 2);
     for (final b in p.all) {
       a.add(b);
     }
-    expect(a.decode()!.line.lengthM, closeTo(long.lengthM, long.lengthM * 0.1));
+    final got = a.decode()!.line;
+    expect(got.segments, hasLength(1));
+    expect(got.lengthM, closeTo(long.lengthM, long.lengthM * 0.1));
+    for (final q in long.segments.single) {
+      expect(got.nearest(q).offM, lessThan(25));
+    }
   });
 
   test('more than 8 segments: the shortest gaps joined, straight across', () {
@@ -250,6 +264,45 @@ void main() {
       distanceM(share.line.segments.last.last, far.segments.last.last),
       lessThan(300),
     );
+  });
+
+  test('a waypoint keeps its place on a line thinned hard', () {
+    final far = TrexLine([
+      [
+        for (var m = 0.0; m <= 600000; m += 50)
+          at(m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+      ],
+    ]);
+    final hut = TrexEditWaypoint(at(300010, 290), name: 'Hut');
+    final p = buildTrexPackets(
+      name: 'Far',
+      line: far,
+      waypoints: [hut],
+      senderPrefix: 0xA1B2,
+      shareId: 0x1234,
+    );
+    final share = receive(p.all)!;
+    // The line's own grid, after the name and the first point: coarse.
+    expect(p.parts[0][9 + 3 + 'Far'.length + 6], greaterThan(50));
+    expect(
+      distanceM(share.waypoints.single.position, hut.position),
+      lessThan(6),
+    );
+  });
+
+  test("a part of a type this version doesn't know is skipped", () {
+    final p = build();
+    final n = p.parts.length;
+    Uint8List ofMore(Uint8List b) => Uint8List.fromList(b)..[7] = n + 1;
+    final later = Uint8List.fromList([...p.parts[0].sublist(0, 9), 9, 1, 2, 3]);
+    later[3] = 9 << 4;
+    later[6] = n;
+    later[7] = n + 1;
+    final share = receive([...p.parts.map(ofMore), later])!;
+    final plain = receive(p.all)!;
+    expect(share.name, plain.name);
+    expect(share.line.segments, plain.line.segments);
+    expect(share.waypoints.map((w) => w.name), ['Gate', 'Spring', 'Camp ñ']);
   });
 
   test("a GPX symbol's own name goes as the icon it shows as", () {
