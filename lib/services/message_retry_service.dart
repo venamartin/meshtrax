@@ -2095,7 +2095,7 @@ class MessageRetryService extends ChangeNotifier {
     final ackHashHex = ackHash.toRadixString(16).padLeft(8, '0');
 
     // Clean up old ACK hash mappings (older than 15 minutes)
-    final cutoffTime = DateTime.now().subtract(const Duration(minutes: 15));
+    final cutoffTime = DateTime.now().subtract(TimeoutHelper.lateAckWindow);
     final hashesToRemove = <String>[];
     for (var entry in _ackHashToMessageId.entries) {
       if (entry.value.timestamp.isBefore(cutoffTime)) {

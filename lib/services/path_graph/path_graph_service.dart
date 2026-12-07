@@ -1155,7 +1155,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       '${contact.publicKeyHex}|${RadioRouteKeeper.routeKey(route)}';
 
   /// A try given up as failed reached them after all: their ACK of a later
-  /// try says so. The failure is taken back and the try is a delivery.
+  /// try, or a DM of theirs, says so. The failure is taken back and the try
+  /// is a delivery.
   void _onMeshTraxTryArrived(Contact contact, PathSelection route) {
     final graph = _graph;
     final key = _tryKey(contact, route);
@@ -1166,8 +1167,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     appLogger.info(
         'the try to ${contact.name} via '
         '${_hops(route.pathBytes, route.hashSize)} arrived after all (their '
-        'ACK of a later try says so): its failure is taken back, the route '
-        'delivered',
+        'phone says so): its failure is taken back, the route delivered',
         tag: 'PathGraph');
     graph.reportArrivedAfterAll(Uint8List.fromList(route.pathBytes),
         contactPubkey: contact.publicKeyHex,

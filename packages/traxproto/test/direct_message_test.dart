@@ -67,6 +67,17 @@ void main() {
   });
 
   // Owner, 2026-11-28: a long route is carried as its ends.
+  test('the message of theirs that arrived: seven bytes today', () {
+    // A number as the clock gives it in December 2026.
+    final with_ = DirectMessage(number: 9, got: 29325538, gotTries: 0x05);
+    final plain = DirectMessage(number: 9);
+    expect(with_.encode().length - plain.encode().length, 7);
+    final back = DirectMessage.decode(with_.encode())!;
+    expect(back.got, 29325538);
+    expect(back.gotTries, 0x05);
+    expect(DirectMessage.decode(plain.encode())!.got, 0);
+  });
+
   test('the count of a route carried as its ends', () {
     final dm = DirectMessage(
         number: 9, route: _hex('A277AA77FE53AF27'), routeHops: 14);
