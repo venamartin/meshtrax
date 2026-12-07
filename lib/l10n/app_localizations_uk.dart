@@ -9766,13 +9766,6 @@ class AppLocalizationsUk extends AppLocalizations {
       'Червоний: позиції немає, а хтось може його бачити';
 
   @override
-  String get locationNote_title => 'Одна кнопка розташування';
-
-  @override
-  String get locationNote_body =>
-      '«GPS» і «Хто бачить моє розташування» тепер одна кнопка. Її форма показує, хто бачить ваше розташування. Зафарбована — GPS увімкнено.';
-
-  @override
   String get traxGuide_title => 'Як працює TRAX';
 
   @override

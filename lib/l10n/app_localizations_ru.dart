@@ -9757,13 +9757,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get iconHelp_red => 'Красный: позиции нет, а кто-то может его видеть';
 
   @override
-  String get locationNote_title => 'Одна кнопка местоположения';
-
-  @override
-  String get locationNote_body =>
-      '«GPS» и «Кто видит моё местоположение» теперь одна кнопка. Её форма показывает, кто видит ваше местоположение. Закрашенная — значит, GPS включён.';
-
-  @override
   String get traxGuide_title => 'Как работает TRAX';
 
   @override

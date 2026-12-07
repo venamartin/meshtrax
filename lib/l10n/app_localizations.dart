@@ -16277,18 +16277,6 @@ abstract class AppLocalizations {
   /// **'Red: no fix, and someone can see it'**
   String get iconHelp_red;
 
-  /// No description provided for @locationNote_title.
-  ///
-  /// In en, this message translates to:
-  /// **'One location button'**
-  String get locationNote_title;
-
-  /// No description provided for @locationNote_body.
-  ///
-  /// In en, this message translates to:
-  /// **'GPS and Who can see my location are now one button. Its shape shows who can see your location. Filled means GPS is on.'**
-  String get locationNote_body;
-
   /// No description provided for @traxGuide_title.
   ///
   /// In en, this message translates to:

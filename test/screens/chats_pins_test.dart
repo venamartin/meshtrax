@@ -22,7 +22,6 @@ import 'package:meshtrax/services/trax_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/icon_help.dart';
 
 // Owner, 2026-12-02: "follow the most popular messaging apps style. Let's
 // start with pinning." Chosen as recommended: up to 3 pins, the newest on
@@ -245,7 +244,7 @@ Future<void> _expectAboveNavBar(
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({LocationButtonNote.prefKey: true});
+    SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();

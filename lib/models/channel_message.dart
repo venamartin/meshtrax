@@ -141,6 +141,7 @@ class ChannelMessage {
   List<String> get displayPathVariants => pathVariants.map((p) => PathHelper.formatPathHex(p, stride: pathHashSize)).toList();
 
   ChannelMessage copyWith({
+    String? senderName,
     String? text,
     ChannelMessageStatus? status,
     DateTime? timestamp,
@@ -168,7 +169,7 @@ class ChannelMessage {
   }) {
     return ChannelMessage(
       senderKey: senderKey,
-      senderName: senderName,
+      senderName: senderName ?? this.senderName,
       text: text ?? this.text,
 
       timestamp: timestamp ?? this.timestamp,

@@ -9304,13 +9304,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get iconHelp_red => '빨간색: 위치 없음, 누군가 볼 수 있음';
 
   @override
-  String get locationNote_title => '위치 버튼이 하나로';
-
-  @override
-  String get locationNote_body =>
-      '\'GPS\'와 \'내 위치를 볼 수 있는 사람\'이 이제 하나의 버튼입니다. 모양으로 누가 내 위치를 볼 수 있는지 알 수 있습니다. 채워져 있으면 GPS가 켜져 있다는 뜻입니다.';
-
-  @override
   String get traxGuide_title => 'TRAX 작동 방식';
 
   @override

@@ -9699,13 +9699,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get iconHelp_red => 'Červená: bez polohy a niekto ju vidí';
 
   @override
-  String get locationNote_title => 'Jedno tlačidlo polohy';
-
-  @override
-  String get locationNote_body =>
-      'GPS a „Kto vidí moju polohu“ sú teraz jedno tlačidlo. Jeho tvar ukazuje, kto vidí vašu polohu. Vyplnené znamená, že GPS je zapnuté.';
-
-  @override
   String get traxGuide_title => 'Ako funguje TRAX';
 
   @override

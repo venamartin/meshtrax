@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../models/trax.dart';
-import '../storage/prefs_manager.dart';
 import 'location_icon.dart';
 import 'signal_ui.dart';
 import 'snr_indicator.dart';
@@ -191,65 +190,5 @@ class IconHelp extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// Once after the update that made the GPS and Who can see my location
-/// buttons one (Martin, 2026-11-21).
-abstract final class LocationButtonNote {
-  static const prefKey = 'location_button_note_seen';
-
-  static Future<void> showOnce(BuildContext context) async {
-    final prefs = PrefsManager.instance;
-    if (prefs.getBool(prefKey) ?? false) return;
-    await prefs.setBool(prefKey, true);
-    if (!context.mounted) return;
-    final help = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final l10n = context.l10n;
-        final scheme = Theme.of(context).colorScheme;
-        final quiet = scheme.onSurfaceVariant;
-        return AlertDialog(
-          title: Text(l10n.locationNote_title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.gps_fixed, color: quiet),
-                  const SizedBox(width: 4),
-                  Icon(Icons.share_location, color: quiet),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Icon(Icons.arrow_forward, color: quiet),
-                  ),
-                  LocationIcon(
-                    audience: LocationAudience.people,
-                    gps: LocationGps.on,
-                    size: 28,
-                    color: scheme.primary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(l10n.locationNote_body),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.iconHelp_title),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.common_ok),
-            ),
-          ],
-        );
-      },
-    );
-    if (help == true && context.mounted) await showIconHelp(context);
   }
 }

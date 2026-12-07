@@ -9274,13 +9274,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get iconHelp_red => '赤：測位なし、誰かが見られる状態';
 
   @override
-  String get locationNote_title => '位置ボタンが1つになりました';
-
-  @override
-  String get locationNote_body =>
-      '「GPS」と「位置情報を見られる人」が1つのボタンになりました。形で、誰があなたの位置を見られるかがわかります。塗りつぶしはGPSがオンという意味です。';
-
-  @override
   String get traxGuide_title => 'TRAXのしくみ';
 
   @override

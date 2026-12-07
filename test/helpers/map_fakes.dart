@@ -1,4 +1,12 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:traxmap/traxmap.dart';
+
+/// A button of the map's own controls (MapControls) by its name. On a phone
+/// or tablet it shows no label, so `find.byTooltip` finds none there.
+Finder mapButton(String name) => find.byWidgetPredicate(
+  (widget) => widget is FloatingActionButton && widget.tooltip == name,
+);
 
 /// Map styles held in memory (`osm-light`, `osm-dark`, and the same for any
 /// other [maps]): no asset bundle, so no fake-async hang in widget tests.

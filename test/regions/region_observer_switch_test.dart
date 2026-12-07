@@ -73,7 +73,7 @@ void main() {
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () => showChannelRegionDialog(context, _channel),
+                onPressed: () => showChannelRegionSheet(context, _channel),
                 child: const Text('open'),
               ),
             ),

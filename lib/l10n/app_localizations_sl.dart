@@ -9708,13 +9708,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get iconHelp_red => 'Rdeča: brez položaja, a jo nekdo lahko vidi';
 
   @override
-  String get locationNote_title => 'En gumb za lokacijo';
-
-  @override
-  String get locationNote_body =>
-      'GPS in »Kdo vidi mojo lokacijo« sta zdaj en gumb. Njegova oblika kaže, kdo vidi vašo lokacijo. Zapolnjen pomeni, da je GPS vklopljen.';
-
-  @override
   String get traxGuide_title => 'Kako deluje TRAX';
 
   @override

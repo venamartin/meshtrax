@@ -9707,13 +9707,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get iconHelp_red => 'Червена: няма позиция, а някой може да го вижда';
 
   @override
-  String get locationNote_title => 'Един бутон за местоположение';
-
-  @override
-  String get locationNote_body =>
-      '„GPS“ и „Кой вижда местоположението ми“ вече са един бутон. Формата му показва кой вижда местоположението ви. Запълнен означава, че GPS е включен.';
-
-  @override
   String get traxGuide_title => 'Как работи TRAX';
 
   @override

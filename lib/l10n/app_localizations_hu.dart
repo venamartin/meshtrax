@@ -9710,13 +9710,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get iconHelp_red => 'Piros: nincs pozíció, és valaki láthatja';
 
   @override
-  String get locationNote_title => 'Egyetlen helyzetgomb';
-
-  @override
-  String get locationNote_body =>
-      'A GPS és a „Ki láthatja a helyzetemet” mostantól egyetlen gomb. Az alakja mutatja, ki láthatja a helyzetét. A kitöltött azt jelenti, hogy a GPS be van kapcsolva.';
-
-  @override
   String get traxGuide_title => 'Hogyan működik a TRAX';
 
   @override

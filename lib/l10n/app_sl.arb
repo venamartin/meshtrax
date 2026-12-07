@@ -3373,8 +3373,6 @@
   "iconHelp_outline": "Obris: GPS izklopljen",
   "iconHelp_dashed": "Črtkana: še brez položaja GPS",
   "iconHelp_red": "Rdeča: brez položaja, a jo nekdo lahko vidi",
-  "locationNote_title": "En gumb za lokacijo",
-  "locationNote_body": "GPS in »Kdo vidi mojo lokacijo« sta zdaj en gumb. Njegova oblika kaže, kdo vidi vašo lokacijo. Zapolnjen pomeni, da je GPS vklopljen.",
   "traxGuide_title": "Kako deluje TRAX",
   "traxGuide_lead": "TRAX deli, kje je kdo, samo prek vaših radiev: brez mobilnega signala, brez ponoviteljev. Recimo, da ste na čelu, prijatelji so za vami, jutri pa se pridružijo še drugi.",
   "traxGuide_beforeTitle": "Pred odhodom",

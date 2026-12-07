@@ -21,11 +21,14 @@ Future<String?> showAddRegionDialog(BuildContext context) =>
 
 /// Picks [channel]'s own region: none, everywhere (when the radio has a
 /// default region to step out of), or one of the user's regions.
-Future<void> showChannelRegionDialog(BuildContext context, Channel channel) {
+Future<void> showChannelRegionSheet(BuildContext context, Channel channel) {
   unawaited(context.read<MeshCoreConnector>().loadRadioDefaultRegion());
-  return showDialog<void>(
+  return showModalBottomSheet<void>(
     context: context,
-    builder: (_) => _ChannelRegionDialog(channel: channel),
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _ChannelRegionSheet(channel: channel),
   );
 }
 
@@ -76,14 +79,15 @@ Future<void> showRadioDefaultRegionDialog(BuildContext context) async {
   }
 }
 
-class _ChannelRegionDialog extends StatelessWidget {
+class _ChannelRegionSheet extends StatelessWidget {
   final Channel channel;
 
-  const _ChannelRegionDialog({required this.channel});
+  const _ChannelRegionSheet({required this.channel});
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
     final regions = context.watch<RegionService>();
     final connector = context.watch<MeshCoreConnector>();
     final current = regions.regionOf(channel.idKey);
@@ -101,86 +105,117 @@ class _ChannelRegionDialog extends StatelessWidget {
       Navigator.pop(context);
     }
 
-    return AlertDialog(
-      title: Text(l10n.channelRegion_title),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.channelRegion_help,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            RadioGroup<String?>(
-              groupValue: current,
-              onChanged: pick,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RadioListTile<String?>(
-                    title: Text(
-                      radioDefault == null
-                          ? l10n.regions_none
-                          : l10n.channelRegion_noneWithDefault(radioDefault),
-                    ),
-                    value: null,
-                  ),
-                  if (offerEverywhere)
-                    RadioListTile<String?>(
-                      title: Text(l10n.channelRegion_everywhere),
-                      value: RegionHelper.everywhere,
-                    ),
-                  if (offerNearby)
-                    RadioListTile<String?>(
-                      title: Text(l10n.channelRegion_nearbyOption),
-                      subtitle: Text(
-                        isTrip
-                            ? '${l10n.channelRegion_nearbyHelp}\n'
-                                  '${l10n.channelRegion_nearbyTrip}'
-                            : l10n.channelRegion_nearbyHelp,
-                      ),
-                      value: RegionHelper.nearbyOnly,
-                    ),
-                  for (final region in regions.regions)
-                    RadioListTile<String?>(
-                      title: Text(region),
-                      subtitle: regions.hasRepeaterReports
-                          ? RegionCarriers(regions.carriersOf(region))
-                          : null,
-                      value: region,
-                    ),
-                ],
-              ),
-            ),
-            if (RegionHelper.isRegionName(current)) _ObserverSwitch(current!),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text(l10n.regions_add),
-              onTap: () async {
-                final added = await showAddRegionDialog(context);
-                if (added != null && context.mounted) pick(added);
-              },
-            ),
-          ],
-        ),
+    // The radio sits on the sheet's 24 px line, under the title.
+    Widget option(String? value, String title, {Widget? subtitle}) =>
+        RadioListTile<String?>(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          visualDensity: VisualDensity.compact,
+          title: Text(title),
+          subtitle: subtitle,
+          value: value,
+        );
+
+    return SingleChildScrollView(
+      // Clear of Android's navigation bar: the sheet runs behind it.
+      padding: EdgeInsets.only(
+        bottom: 16 + MediaQuery.paddingOf(context).bottom,
       ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            final navigator = Navigator.of(context)..pop();
-            navigator.push(
-              MaterialPageRoute<void>(builder: (_) => const RegionsScreen()),
-            );
-          },
-          child: Text(l10n.channelRegion_manage),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.common_close),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.channelRegion_title,
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.channelRegion_help,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          RadioGroup<String?>(
+            groupValue: current,
+            onChanged: pick,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                option(
+                  null,
+                  radioDefault == null
+                      ? l10n.regions_none
+                      : l10n.channelRegion_noneWithDefault(radioDefault),
+                ),
+                if (offerEverywhere)
+                  option(
+                    RegionHelper.everywhere,
+                    l10n.channelRegion_everywhere,
+                  ),
+                if (offerNearby)
+                  option(
+                    RegionHelper.nearbyOnly,
+                    l10n.channelRegion_nearbyOption,
+                    subtitle: Text(
+                      isTrip
+                          ? '${l10n.channelRegion_nearbyHelp}\n'
+                                '${l10n.channelRegion_nearbyTrip}'
+                          : l10n.channelRegion_nearbyHelp,
+                    ),
+                  ),
+                for (final region in regions.regions)
+                  option(
+                    region,
+                    region,
+                    subtitle: regions.hasRepeaterReports
+                        ? RegionCarriers(regions.carriersOf(region))
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+          if (RegionHelper.isRegionName(current)) _ObserverSwitch(current!),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final added = await showAddRegionDialog(context);
+                    if (added != null && context.mounted) pick(added);
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.regions_add),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final navigator = Navigator.of(context)..pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RegionsScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.tune, size: 18),
+                  label: Text(l10n.channelRegion_manage),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -205,6 +240,7 @@ class _ObserverSwitch extends StatelessWidget {
         final on = heard.checksRegion(region);
         final quietUntil = heard.regionQuietUntil(region);
         return SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 24),
           title: Text(l10n.channelRegion_observers(region)),
           subtitle: Text(
             !on

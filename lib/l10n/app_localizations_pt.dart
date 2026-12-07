@@ -9695,13 +9695,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get iconHelp_red => 'Vermelho: sem posição, e alguém pode vê-la';
 
   @override
-  String get locationNote_title => 'Um só botão de localização';
-
-  @override
-  String get locationNote_body =>
-      'GPS e \"Quem pode ver minha localização\" agora são um só botão. O formato dele mostra quem pode ver sua localização. Cheio significa que o GPS está ligado.';
-
-  @override
   String get traxGuide_title => 'Como o TRAX funciona';
 
   @override

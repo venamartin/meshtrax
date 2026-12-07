@@ -3411,8 +3411,6 @@
   "iconHelp_outline": "輪郭のみ：GPSオフ",
   "iconHelp_dashed": "破線：まだGPSで測位していません",
   "iconHelp_red": "赤：測位なし、誰かが見られる状態",
-  "locationNote_title": "位置ボタンが1つになりました",
-  "locationNote_body": "「GPS」と「位置情報を見られる人」が1つのボタンになりました。形で、誰があなたの位置を見られるかがわかります。塗りつぶしはGPSがオンという意味です。",
   "traxGuide_title": "TRAXのしくみ",
   "traxGuide_lead": "TRAXは、携帯の電波もリピーターも使わず、無線機だけで全員の居場所を共有します。たとえば、あなたが先頭にいて、友人が後ろにいて、明日さらに仲間が加わるとしましょう。",
   "traxGuide_beforeTitle": "出発前に",

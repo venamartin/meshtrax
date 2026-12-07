@@ -3373,8 +3373,6 @@
   "iconHelp_outline": "Kontur: GPS av",
   "iconHelp_dashed": "Streckad: ingen GPS-fix än",
   "iconHelp_red": "Röd: ingen fix, och någon kan se den",
-  "locationNote_title": "En platsknapp",
-  "locationNote_body": "GPS och Vem kan se min plats är nu en knapp. Formen visar vem som kan se din plats. Ifylld betyder att GPS är på.",
   "traxGuide_title": "Så fungerar TRAX",
   "traxGuide_lead": "TRAX delar var alla är enbart via era radioapparater: ingen mobiltäckning, inga repeatrar. Säg att du går först, vänner är bakom dig och fler ansluter i morgon.",
   "traxGuide_beforeTitle": "Innan du ger dig av",

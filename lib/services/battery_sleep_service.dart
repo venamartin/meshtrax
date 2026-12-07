@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
@@ -28,7 +29,12 @@ class BatterySleepService {
     return _channel.invokeMethod<String>('manufacturer');
   }
 
+  /// A test's answer for [shouldWarn], which asks Android otherwise.
+  @visibleForTesting
+  static bool? shouldWarnForTest;
+
   static Future<bool> shouldWarn() async {
+    if (shouldWarnForTest != null) return shouldWarnForTest!;
     if (!PlatformInfo.isAndroid) return false;
     if (await FlutterForegroundTask.isIgnoringBatteryOptimizations) {
       return false;
