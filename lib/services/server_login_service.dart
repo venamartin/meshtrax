@@ -12,8 +12,20 @@ import 'storage_service.dart';
 
 /// Outcome of a login ladder. [success] null means every attempt timed out.
 /// [isAdmin] is the server's response byte; null when the success was only
-/// implied (a post arrived) or nothing came back.
-typedef LoginOutcome = ({bool? success, bool? isAdmin});
+/// implied (a post arrived) or nothing came back. [permissions] is the
+/// server's access byte for this client, whose lower two bits are the role:
+/// 0 guest, 1 read-only, 2 read-write, 3 admin; null when the answer did
+/// not carry it.
+typedef LoginOutcome = ({bool? success, bool? isAdmin, int? permissions});
+
+/// The role a server gave: a login with a repeater's read-only password
+/// (firmware 1.19, `set ro.password`) sees its full telemetry and may
+/// subscribe to it, and changes nothing.
+extension LoginRole on LoginOutcome {
+  static const int readOnly = 1;
+
+  int? get role => permissions == null ? null : permissions! & 0x3;
+}
 
 /// The one login ladder for rooms and repeaters. The login dialogs, the
 /// silent login when a room chat opens and the route relearn after a flooded
@@ -74,6 +86,7 @@ class ServerLoginService {
     final startedAt = DateTime.now();
     bool? result;
     bool? isAdmin;
+    int? permissions;
     var routeReset = false;
     String? routing;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
@@ -102,6 +115,7 @@ class ServerLoginService {
         if (recorded != null && recorded.at.isAfter(startedAt)) {
           result = recorded.success;
           isAdmin = recorded.isAdmin;
+          permissions = recorded.permissions;
           appLogger.info(
             'Login already ${result == true ? 'confirmed' : 'refused'} for '
             '${server.name}${recorded.implied ? ' (post arrived)' : ''}',
@@ -118,7 +132,11 @@ class ServerLoginService {
       );
       await _connector.sendOnRoute(
           server, selection, () => _connector.sendFrame(frame));
-      (result, isAdmin) = await _awaitResponse(server, timeout, isRoom: isRoom);
+      (result, isAdmin, permissions) = await _awaitResponse(
+        server,
+        timeout,
+        isRoom: isRoom,
+      );
       if (result != null) {
         appLogger.info(
           'Login ${result ? 'succeeded' : 'failed'} for ${server.name}',
@@ -137,7 +155,7 @@ class ServerLoginService {
     if (result == null) {
       appLogger.warn('Login timed out for ${server.name}', tag: tag);
     }
-    return (success: result, isAdmin: isAdmin);
+    return (success: result, isAdmin: isAdmin, permissions: permissions);
   }
 
   /// Rooms remember the password that last worked: every successful room
@@ -162,7 +180,7 @@ class ServerLoginService {
     return isAdmin;
   }
 
-  Future<(bool?, bool?)> _awaitResponse(
+  Future<(bool?, bool?, int?)> _awaitResponse(
     Contact server,
     Duration timeout, {
     required bool isRoom,
@@ -170,6 +188,7 @@ class ServerLoginService {
     final completer = Completer<bool?>();
     final targetPrefix = server.publicKey.sublist(0, 6);
     bool? isAdmin;
+    int? permissions;
 
     final frames = _connector.receivedFrames.listen((frame) {
       if (frame.length < 8) return;
@@ -178,6 +197,10 @@ class ServerLoginService {
       if (!listEquals(frame.sublist(2, 8), targetPrefix)) return;
       // The repeater firmware sends 1 or 0 here, not the client permissions.
       isAdmin = frame[1] == 1;
+      // Those follow the tag, in a success of 14 bytes.
+      permissions = code == pushCodeLoginSuccess && frame.length > 12
+          ? frame[12]
+          : null;
       if (!completer.isCompleted) {
         completer.complete(code == pushCodeLoginSuccess);
       }
@@ -193,6 +216,7 @@ class ServerLoginService {
           .listen((event) {
         if (completer.isCompleted) return;
         isAdmin = event.isAdmin;
+        permissions = event.permissions;
         completer.complete(event.success);
       });
     }
@@ -202,7 +226,7 @@ class ServerLoginService {
     });
     try {
       final result = await completer.future;
-      return (result, isAdmin);
+      return (result, isAdmin, permissions);
     } finally {
       timer.cancel();
       // Not awaited: a broadcast subscription's cancel is already done, and

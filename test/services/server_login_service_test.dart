@@ -60,11 +60,14 @@ Contact _server({
       lastSeen: DateTime.now(),
     );
 
-Uint8List _loginPush(int code, {int adminByte = 0}) => Uint8List.fromList([
+Uint8List _loginPush(int code, {int adminByte = 0, int permissions = 0}) =>
+    Uint8List.fromList([
       code,
       adminByte,
       ..._key.sublist(0, 6),
-      0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, // tag
+      permissions,
+      0,
     ]);
 
 void main() {
@@ -96,6 +99,61 @@ void main() {
                   )) +
             1,
       );
+
+  // Firmware 1.19: a repeater's read-only password (`set ro.password`). Its
+  // login is not an admin's, and the access byte after the tag says what it
+  // is: the lower two bits, 1 for read-only.
+  test('a login says its role: read-only is neither admin nor guest', () {
+    fakeAsync((async) {
+      final repeater = _server(
+        type: advTypeRepeater,
+        pathLength: 2,
+        path: const [0x10, 0x20],
+      );
+      LoginOutcome? outcome;
+      ServerLoginService(c)
+          .login(repeater, 'pw', maxAttempts: 3)
+          .then((o) => outcome = o);
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 10));
+
+      c.handleFrameForTest(_loginPush(pushCodeLoginSuccess, permissions: 1));
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 10));
+
+      expect(outcome?.success, isTrue);
+      expect(outcome?.isAdmin, isFalse);
+      expect(outcome?.role, LoginRole.readOnly);
+    });
+  });
+
+  test('an answer too short to hold the access byte gives no role', () {
+    fakeAsync((async) {
+      final repeater = _server(
+        type: advTypeRepeater,
+        pathLength: 2,
+        path: const [0x10, 0x20],
+      );
+      LoginOutcome? outcome;
+      ServerLoginService(c)
+          .login(repeater, 'pw', maxAttempts: 3)
+          .then((o) => outcome = o);
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 10));
+
+      c.handleFrameForTest(
+        Uint8List.fromList(
+          _loginPush(pushCodeLoginSuccess, adminByte: 1).sublist(0, 8),
+        ),
+      );
+      async.flushMicrotasks();
+      async.elapse(const Duration(milliseconds: 10));
+
+      expect(outcome?.success, isTrue);
+      expect(outcome?.isAdmin, isTrue);
+      expect(outcome?.role, isNull);
+    });
+  });
 
   test('Automatic: a route that times out is reset and the login floods', () {
     fakeAsync((async) {

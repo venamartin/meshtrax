@@ -202,4 +202,107 @@ void main() {
       expect(radio.hasWifi, isFalse);
     });
   });
+
+  // Firmware 1.19: `get ble.name`, `set ble.name`, and on a board with a
+  // buzzer `get buzzer`, `set buzzer on|off`. A radio that does not know a
+  // key answers "Unknown command", and its setting is not shown.
+  group('the Bluetooth name and the buzzer', () {
+    test('are read where the radio knows them', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) => switch (c) {
+        'get ble.name' => '> Trail radio',
+        'get buzzer' => '> off',
+        _ => 'Unknown command',
+      };
+
+      await radio.probeCliSettingsForTest();
+
+      expect(radio.bleName, 'Trail radio');
+      expect(radio.buzzerOn, isFalse);
+    });
+
+    test('stay unknown on firmware that knows neither', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (_) => 'Unknown command';
+
+      await radio.probeCliSettingsForTest();
+
+      expect(radio.bleName, isNull);
+      expect(radio.buzzerOn, isNull);
+    });
+
+    test('a radio with no buzzer still has its name', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) =>
+          c == 'get ble.name' ? '> MeshCore-1A2B3C4D' : 'Unknown command';
+
+      await radio.probeCliSettingsForTest();
+
+      expect(radio.bleName, 'MeshCore-1A2B3C4D');
+      expect(radio.buzzerOn, isNull);
+    });
+
+    test('a new name is set, then read back from the radio', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      var name = 'MeshCore-1A2B3C4D';
+      radio.answer = (c) {
+        if (c.startsWith('set ble.name ')) {
+          name = c.substring(13);
+          return '> BLE name is now $name (reboot to apply)';
+        }
+        return c == 'get ble.name' ? '> $name' : 'Unknown command';
+      };
+
+      expect(await radio.setBleName('Trail radio'), isTrue);
+      expect(radio.bleName, 'Trail radio');
+      expect(radio.commands.map((c) => c.substring(3)), [
+        'set ble.name Trail radio',
+        'get ble.name',
+      ]);
+    });
+
+    test('an empty name goes back to the radio\'s own', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) => switch (c) {
+        'set ble.name' =>
+          '> BLE name reset to MeshCore-1A2B3C4D (reboot to apply)',
+        'get ble.name' => '> MeshCore-1A2B3C4D',
+        _ => 'Unknown command',
+      };
+
+      expect(await radio.setBleName(''), isTrue);
+      expect(radio.bleName, 'MeshCore-1A2B3C4D');
+    });
+
+    test('a name the radio refuses is not taken', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) => switch (c) {
+        'get ble.name' => '> MeshCore-1A2B3C4D',
+        _ => 'Error, bad chars',
+      };
+      await radio.probeCliSettingsForTest();
+
+      expect(await radio.setBleName('a:b'), isFalse);
+      expect(radio.bleName, 'MeshCore-1A2B3C4D');
+    });
+
+    test('the buzzer turns only when the radio says OK', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) => switch (c) {
+        'get ble.name' => '> MeshCore-1A2B3C4D',
+        'get buzzer' => '> on',
+        'set buzzer off' => 'OK',
+        _ => 'Error: state must be on or off',
+      };
+      await radio.probeCliSettingsForTest();
+      expect(radio.buzzerOn, isTrue);
+
+      expect(await radio.setBuzzer(false), isTrue);
+      expect(radio.buzzerOn, isFalse);
+
+      radio.answer = (_) => 'Unknown command';
+      expect(await radio.setBuzzer(true), isFalse);
+      expect(radio.buzzerOn, isFalse);
+    });
+  });
 }

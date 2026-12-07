@@ -106,7 +106,7 @@ void main() {
                     context: context,
                     builder: (_) => RepeaterLoginDialog(
                       repeater: repeater,
-                      onLogin: (_, _) {},
+                      onLogin: (_, _, _) {},
                     ),
                   ),
                   child: const Text('open'),
