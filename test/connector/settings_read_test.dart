@@ -16,6 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 // firmware does, so they see what a radio that never replies cannot show.
 class _Radio extends MeshCoreConnector {
   final sent = <Uint8List>[];
+
+  /// When each frame of [sent] went, on one clock.
+  final sentAt = <Duration>[];
+  final _clock = Stopwatch()..start();
   final tracked = <int>[];
   Map<int, List<int>> answers = {};
 
@@ -31,6 +35,7 @@ class _Radio extends MeshCoreConnector {
     bool expectsGenericAck = false,
   }) async {
     sent.add(data);
+    sentAt.add(_clock.elapsed);
     if (expectsGenericAck) tracked.add(data[0]);
     final answer = answers[data[0]];
     if (answer != null) scheduleMicrotask(() => handleFrameForTest(answer));
@@ -184,16 +189,31 @@ void main() {
       expect(radio.isLoadingContacts, isFalse);
     });
 
+    // By when each ask went, not by how much the machine got done in the
+    // wait: on a busy machine (MESHTRAX PI, 2026-12-07) a wait of 10 ms was
+    // over before the test looked, and it saw the asks after the first.
     test('asks for one thing at a time', () async {
       final radio = await syncedRadio();
       radio.answers = {};
+      radio.sentAt.clear();
+      const wait = Duration(milliseconds: 50);
 
-      final read = radio.readRadioSettings(
-        replyTimeout: const Duration(milliseconds: 10),
+      expect(
+        await radio.readRadioSettings(replyTimeout: wait),
+        isFalse,
+        reason: 'the radio did not answer',
       );
-      await _settle();
-      expect(radio.commands, [cmdDeviceQuery]);
-      expect(await read, isFalse, reason: 'the radio did not answer');
+      expect(radio.commands.first, cmdDeviceQuery);
+      expect(radio.commands.length, greaterThan(1));
+      // A timer may fire a millisecond or two early by the stopwatch.
+      const early = Duration(milliseconds: 5);
+      for (var i = 1; i < radio.sentAt.length; i++) {
+        expect(
+          radio.sentAt[i] - radio.sentAt[i - 1],
+          greaterThanOrEqualTo(wait - early),
+          reason: 'ask ${i + 1} went before the wait for ask $i was over',
+        );
+      }
     });
 
     test('never asks while the contact list is still streaming', () async {
