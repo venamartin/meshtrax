@@ -4,7 +4,7 @@
 
 ## Status
 
-On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
+On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
 - **Built for R1:**
   - `traxtrex` (GPX in and out, the stored line)
   - `traxlos` heights along a line
@@ -131,7 +131,7 @@ On branch `feat/trex` (2026-12-04), not on master. It waits for 1.13.0: its data
   - one layout on air, the photo's as 1.13.0 sends it, so photos don't change; a Trex moves onto it (at most 15 parts, 150 bytes of body, a 1-byte id), which replaces the header and repair packet in [On air](#on-air) below
   - photos first, on master, by UMBUNTU 1; then this branch takes master and `TrexMesh` becomes a thin user of the package. Until then a Trex is shared as built
   - the go for this branch's step is given (Martin, 2026-12-06: "When traxdtp is done, go ahead and incorporate it"): once it is on master, merge master in and move Trex onto it, as local commits here. It doesn't cover a push or an install on a phone
-  - **done here, 2026-12-07**, after traxdtp reached master (venamartin/meshtrax#514): master is merged in and Trex is on the package, as local commits.
+  - **done here, 2026-12-07**, after traxdtp reached master (venamartin/meshtrax#514): master is merged in and Trex is on the package.
     - `traxtrex` keeps only what a Trex's packets hold (`trexBodies`, `readTrexBodies`). Its own header, repair packet, retry byte, same-packet check, `TrexAssembly` and parts request are gone; `trexLayout` is traxdtp's layout for kind 5 at version 1
     - `TrexMesh` is a thin user of `DtpMesh`: it files what comes whole, sends mine, and shows the strip. Its own record of what it sent, its answers and its ask are gone
     - a Trex's packets keep the photo's times (`PhotoMesh.rules`, one place for both): 20 minutes to come together, the rest can be asked for during a day, 6 rounds of answers
