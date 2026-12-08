@@ -2955,7 +2955,6 @@
   "settings_gpsSleepMinutes": "{count, plural, =1{Prebudí sa každú minútu} few{Prebudí sa každé {count} minúty} many{Prebudí sa každých {count} minúty} other{Prebudí sa každých {count} minút}}",
   "settings_gpsSleepHours": "{count, plural, =1{Prebudí sa každú hodinu} few{Prebudí sa každé {count} hodiny} many{Prebudí sa každých {count} hodiny} other{Prebudí sa každých {count} hodín}}",
   "settings_gpsSleepNote": "Šetrí energiu. Poloha môže byť taká stará.",
-  "settings_gpsSleepTrax": "Počas TRAX vždy zapnuté",
   "settings_gpsSleepFailed": "Rádio nezmenilo spánok GPS",
   "contacts_hopsAway": "{count, plural, =0{Priamo} =1{1 skok} few{{count} skoky} many{{count} skoku} other{{count} skokov}}",
   "los_lineOfSight": "Priama viditeľnosť",

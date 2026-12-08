@@ -9135,9 +9135,6 @@ class AppLocalizationsSk extends AppLocalizations {
       'Šetrí energiu. Poloha môže byť taká stará.';
 
   @override
-  String get settings_gpsSleepTrax => 'Počas TRAX vždy zapnuté';
-
-  @override
   String get settings_gpsSleepFailed => 'Rádio nezmenilo spánok GPS';
 
   @override

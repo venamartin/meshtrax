@@ -9144,9 +9144,6 @@ class AppLocalizationsSl extends AppLocalizations {
       'Varčuje z energijo. Položaj je lahko tako star.';
 
   @override
-  String get settings_gpsSleepTrax => 'Med TRAX vedno vklopljen';
-
-  @override
   String get settings_gpsSleepFailed => 'Radio ni spremenil spanja GPS';
 
   @override

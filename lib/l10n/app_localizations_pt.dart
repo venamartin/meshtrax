@@ -9130,9 +9130,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Economiza energia. A posição pode ter essa idade.';
 
   @override
-  String get settings_gpsSleepTrax => 'Sempre ligado durante o TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'O rádio não mudou o repouso do GPS';
 
   @override

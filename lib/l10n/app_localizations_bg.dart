@@ -9143,9 +9143,6 @@ class AppLocalizationsBg extends AppLocalizations {
       'Пести енергия. Позицията може да е толкова стара.';
 
   @override
-  String get settings_gpsSleepTrax => 'Винаги включен по време на TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'Радиото не промени заспиването на GPS';
 
   @override

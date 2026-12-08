@@ -8595,9 +8595,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_gpsSleepNote => '省电。位置可能是这么久以前的。';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX 期间始终开启';
-
-  @override
   String get settings_gpsSleepFailed => '电台未更改 GPS 休眠设置';
 
   @override

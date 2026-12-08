@@ -141,22 +141,25 @@ void main() {
     expect(find.text("The radio didn't change its GPS sleep"), findsOneWidget);
   });
 
-  testWidgets('during TRAX it shows always on and cannot be changed', (
-    tester,
-  ) async {
+  // The owner, 2026-12-08: it was greyed out on his phone with TRAX mode
+  // off, because a trip channel was set up. His choice: always settable.
+  testWidgets('a trip set up for TRAX leaves it settable', (tester) async {
     await PrefsManager.instance.setString(
       TripService.grantsKeyFor('ab' * 32),
       '{}',
     );
-    final radio = _Radio()..period = Duration.zero;
+    final radio = _Radio()..period = const Duration(minutes: 10);
     await _openLocation(tester, radio);
 
-    expect(find.text('Always on'), findsOneWidget);
-    expect(find.text('Always on during TRAX'), findsOneWidget);
+    expect(find.text('Wakes every 10 minutes'), findsOneWidget);
+    expect(
+      find.text('Saves power. The position can be this old.'),
+      findsOneWidget,
+    );
     final field = tester.widget<DropdownButton<int>>(
       find.byType(DropdownButton<int>),
     );
-    expect(field.onChanged, isNull);
+    expect(field.onChanged, isNotNull);
   });
 
   testWidgets('older firmware: no GPS sleep', (tester) async {

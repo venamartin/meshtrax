@@ -9190,9 +9190,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Oszczędza energię. Pozycja może być tak stara.';
 
   @override
-  String get settings_gpsSleepTrax => 'Zawsze włączony podczas TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'Radio nie zmieniło uśpienia GPS';
 
   @override

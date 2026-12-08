@@ -9137,9 +9137,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ahorra batería. La posición puede tener esa antigüedad.';
 
   @override
-  String get settings_gpsSleepTrax => 'Siempre encendido durante TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'La radio no cambió el reposo del GPS';
 
   @override

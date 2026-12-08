@@ -15383,12 +15383,6 @@ abstract class AppLocalizations {
   /// **'Saves power. The position can be this old.'**
   String get settings_gpsSleepNote;
 
-  /// No description provided for @settings_gpsSleepTrax.
-  ///
-  /// In en, this message translates to:
-  /// **'Always on during TRAX'**
-  String get settings_gpsSleepTrax;
-
   /// No description provided for @settings_gpsSleepFailed.
   ///
   /// In en, this message translates to:

@@ -8764,9 +8764,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_gpsSleepNote => '전력을 아낍니다. 위치가 그만큼 오래되었을 수 있습니다.';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX 중에는 항상 켜짐';
-
-  @override
   String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
 
   @override

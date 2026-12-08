@@ -2955,7 +2955,6 @@
   "settings_gpsSleepMinutes": "{count, plural, =1{Събужда се всяка минута} other{Събужда се на всеки {count} минути}}",
   "settings_gpsSleepHours": "{count, plural, =1{Събужда се всеки час} other{Събужда се на всеки {count} часа}}",
   "settings_gpsSleepNote": "Пести енергия. Позицията може да е толкова стара.",
-  "settings_gpsSleepTrax": "Винаги включен по време на TRAX",
   "settings_gpsSleepFailed": "Радиото не промени заспиването на GPS",
   "contacts_hopsAway": "{count, plural, =0{Директно} =1{1 скок} other{{count} скока}}",
   "los_lineOfSight": "Пряка видимост",
