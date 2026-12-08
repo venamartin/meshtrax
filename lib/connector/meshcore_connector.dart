@@ -4126,7 +4126,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // shows a dialog only for an app in the foreground). Asked by the app when
   // the user taps the radio, it comes up as a dialog at once. A radio this
   // phone has paired with is left alone; one already pairing (an RP2040
-  // asks as soon as the link opens) is waited for.
+  // asks as soon as the link opens) is waited for. It is never a new way to
+  // fail: if it doesn't pair (a build without a PIN, the dialog cancelled),
+  // the connection carries on as in 1.13.0, and what needs pairing fails
+  // there or asks again.
   Future<void> _ensureAndroidBleBond(BluetoothDevice device) async {
     try {
       final state = await device.bondState.first;
@@ -4138,12 +4141,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       await device.createBond();
     } catch (error) {
       _appDebugLogService?.warn(
-        'Android pairing failed: $error',
+        'Android pairing not completed, carrying on: $error',
         tag: 'BLE Connect',
-      );
-      throw MeshCoreBleFailureException(
-        MeshCoreBleFailure.pairingFailed,
-        detail: '$error',
       );
     }
   }
