@@ -245,7 +245,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String photo_askIn(String time) {
-    return 'Ask in $time';
+    return '$time 后可请求';
   }
 
   @override
@@ -1045,7 +1045,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_title => '设置';
 
   @override
-  String get trax_title => 'TRAX 模式';
+  String get trax_title => 'TRAX';
 
   @override
   String get trax_isOn => 'TRAX 模式已开启';
@@ -1457,36 +1457,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get blePin_failed => '无法保存 PIN';
 
   @override
-  String get bleName_title => 'Bluetooth name';
+  String get bleName_title => '蓝牙名称';
 
   @override
-  String get bleName_label => 'Name';
+  String get bleName_label => '名称';
 
   @override
   String get bleName_help =>
-      'The name this radio shows when you look for it over Bluetooth. Leave it empty for the radio\'s own name. The radio uses it after a reboot. A radio with a name of its own shows in the scan only with the filter button on.';
+      '通过蓝牙查找此电台时显示的名称。留空则使用电台自己的名称。电台重启后使用此名称。设了自定义名称的电台，只有在开启筛选按钮时才会出现在扫描结果中。';
 
   @override
-  String get bleName_badChars => 'A name can\'t have [ ] \\ : , ? or * in it';
+  String get bleName_badChars => '名称不能包含 [ ] \\ : , ? 或 *';
 
   @override
-  String get bleName_tooLong => 'That name is too long';
+  String get bleName_tooLong => '名称太长';
 
   @override
-  String get bleName_saved => 'Name saved. The radio uses it after a reboot.';
+  String get bleName_saved => '名称已保存。电台重启后使用此名称。';
 
   @override
-  String get bleName_failed => 'The radio didn\'t take the name';
+  String get bleName_failed => '电台未接受此名称';
 
   @override
-  String get buzzer_title => 'Buzzer';
+  String get buzzer_title => '蜂鸣器';
 
   @override
-  String get buzzer_subtitle =>
-      'The radio beeps for a message, and when one of yours is delivered';
+  String get buzzer_subtitle => '收到消息时，以及您的消息送达时，电台会发出提示音';
 
   @override
-  String get buzzer_failed => 'The radio didn\'t change its buzzer';
+  String get buzzer_failed => '电台未更改蜂鸣器设置';
 
   @override
   String get settings_radioSettings => '无线电设置';
@@ -3212,7 +3211,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_guest => '重复器信息';
 
   @override
-  String get repeater_readOnly => 'Repeater Information, read-only';
+  String get repeater_readOnly => '转发节点信息（只读）';
 
   @override
   String get room_guest => '服务器信息';
@@ -9100,63 +9099,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myLocation_canAsk => '可以询问';
 
   @override
-  String get myLocation_gpsFix => 'GPS fix';
+  String get myLocation_gpsFix => 'GPS 定位';
 
   @override
-  String get myLocation_fix3d => '3D fix';
+  String get myLocation_fix3d => '3D 定位';
 
   @override
-  String get myLocation_fix2d => '2D fix';
+  String get myLocation_fix2d => '2D 定位';
 
   @override
-  String get myLocation_fixNow => 'Fix';
+  String get myLocation_fixNow => '已定位';
 
   @override
-  String get myLocation_noFixNow => 'No fix';
+  String get myLocation_noFixNow => '未定位';
 
   @override
-  String get myLocation_satellitesLabel => 'Satellites in use';
+  String get myLocation_satellitesLabel => '使用中的卫星';
 
   @override
   String myLocation_satellites(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count satellites',
-      one: '1 satellite',
+      other: '$count 颗卫星',
     );
     return '$_temp0';
   }
 
   @override
-  String get myLocation_searchingLabel => 'Searching for a fix';
+  String get myLocation_searchingLabel => '正在搜索定位';
 
   @override
   String myLocation_searching(String time) {
-    return 'Searching $time';
+    return '已搜索 $time';
   }
 
   @override
-  String get myLocation_gpsPeriod => 'GPS period';
+  String get myLocation_gpsPeriod => 'GPS 定位周期';
 
   @override
   String myLocation_every(String time) {
-    return 'Every $time';
+    return '每 $time';
   }
 
   @override
-  String get myLocation_nextFixLabel => 'Next fix';
+  String get myLocation_nextFixLabel => '下次定位';
 
   @override
   String myLocation_nextFix(String time) {
-    return 'Next fix in $time';
+    return '$time 后下次定位';
   }
 
   @override
-  String get myLocation_gpsSwitch => 'GPS switch';
+  String get myLocation_gpsSwitch => 'GPS 开关';
 
   @override
-  String get myLocation_switchedOff => 'Off on the radio';
+  String get myLocation_switchedOff => '已在电台上关闭';
 
   @override
   String get iconHelp_title => '图标含义';
@@ -9315,44 +9313,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trex_title => 'TREX';
 
   @override
-  String get trex_import => 'Import';
+  String get trex_import => '导入';
 
   @override
-  String get trex_importing => 'Importing…';
+  String get trex_importing => '正在导入…';
 
   @override
-  String get trex_empty => 'No TREX yet';
+  String get trex_empty => '还没有 TREX';
 
   @override
-  String get trex_emptyHint =>
-      'Import GPX files, or a zip of them, to see them on the map and follow them.';
+  String get trex_emptyHint => '导入 GPX 文件或其 zip 压缩包，即可在地图上查看并跟随。';
 
   @override
-  String get trex_search => 'Search TREX';
+  String get trex_search => '搜索 TREX';
 
   @override
-  String get trex_sort => 'Sort';
+  String get trex_sort => '排序';
 
   @override
-  String get trex_sortNearMe => 'Near me';
+  String get trex_sortNearMe => '离我最近';
 
   @override
-  String get trex_sortName => 'Name';
+  String get trex_sortName => '名称';
 
   @override
-  String get trex_sortNewest => 'Newest';
+  String get trex_sortNewest => '最新';
 
   @override
-  String get trex_sortLength => 'Length';
+  String get trex_sortLength => '长度';
 
   @override
   String trex_importAdded(int count) {
-    return '$count TREX imported';
+    return '已导入 $count 条 TREX';
   }
 
   @override
   String trex_importDuplicates(int count) {
-    return '$count already in TREX';
+    return '$count 条已在 TREX 中';
   }
 
   @override
@@ -9360,8 +9357,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos brought back',
-      one: '1 photo brought back',
+      other: '已找回 $count 张照片',
     );
     return '$_temp0';
   }
@@ -9371,8 +9367,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files had no line',
-      one: '1 file had no line',
+      other: '$count 个文件中没有线条',
     );
     return '$_temp0';
   }
@@ -9382,78 +9377,76 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files couldn\'t be read',
-      one: '1 file couldn\'t be read',
+      other: '$count 个文件无法读取',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_importNothing => 'Nothing to import';
+  String get trex_importNothing => '没有可导入的内容';
 
   @override
   String trex_away(String distance) {
-    return '$distance away';
+    return '距离 $distance';
   }
 
   @override
   String trex_climbFact(String height) {
-    return '$height climb';
+    return '爬升 $height';
   }
 
   @override
-  String get trex_descent => 'Descent';
+  String get trex_descent => '下降';
 
   @override
   String trex_atLeast(String value) {
-    return 'at least $value';
+    return '至少 $value';
   }
 
   @override
-  String get trex_noContours => 'No heights: no contours are downloaded here.';
+  String get trex_noContours => '没有海拔：此处未下载等高线。';
 
   @override
-  String get trex_downloadContours => 'Download contours';
+  String get trex_downloadContours => '下载等高线';
 
   @override
-  String get trex_workingOutHeights => 'Working out heights…';
+  String get trex_workingOutHeights => '正在计算海拔…';
 
   @override
-  String get trex_caveat =>
-      'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.';
+  String get trex_caveat => 'MeshTrax 不知道封路、冲毁路段或哪些路需要四驱。';
 
   @override
-  String get trex_waypoints => 'Waypoints';
+  String get trex_waypoints => '航点';
 
   @override
   String trex_offLine(String distance) {
-    return '$distance off the TREX';
+    return '偏离 TREX $distance';
   }
 
   @override
-  String get trex_follow => 'Follow';
+  String get trex_follow => '跟随';
 
   @override
-  String get trex_stopFollowing => 'Stop following';
+  String get trex_stopFollowing => '停止跟随';
 
   @override
-  String get trex_exportGpx => 'Export GPX';
+  String get trex_exportGpx => '导出 GPX';
 
   @override
-  String get trex_showOnMap => 'Show on map';
+  String get trex_showOnMap => '在地图上显示';
 
   @override
-  String get trex_rename => 'Rename';
+  String get trex_rename => '重命名';
 
   @override
-  String get trex_colour => 'Colour';
+  String get trex_colour => '颜色';
 
   @override
-  String get trex_select => 'Select';
+  String get trex_select => '选择';
 
   @override
   String trex_selected(int count) {
-    return '$count selected';
+    return '已选 $count 条';
   }
 
   @override
@@ -9461,288 +9454,282 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count TREX?',
-      one: 'Delete this TREX?',
+      other: '删除 $count 条 TREX？',
+      one: '删除这条 TREX？',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_deleteBody => 'This can\'t be undone.';
+  String get trex_deleteBody => '此操作无法撤销。';
 
   @override
   String trex_deleteBodyPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos go too. This can\'t be undone.',
-      one: 'Its photo goes too. This can\'t be undone.',
+      other: '$count 张照片也会一并删除。此操作无法撤销。',
+      one: '它的照片也会一并删除。此操作无法撤销。',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_exportFailed => 'Not exported';
+  String get trex_exportFailed => '未导出';
 
   @override
   String get mapLayers_trex => 'TREX';
 
   @override
-  String get trex_followReversed => 'Follow from the end';
+  String get trex_followReversed => '从终点跟随';
 
   @override
-  String get trex_turnAround => 'Turn around';
+  String get trex_turnAround => '掉头';
 
   @override
-  String get trex_waitingForPosition =>
-      'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.';
+  String get trex_waitingForPosition => '正在等待电台 GPS 的位置。它需要能清楚地看到天空。';
 
   @override
-  String get trex_offWarning => 'Warn when off the TREX';
+  String get trex_offWarning => '偏离 TREX 时提醒';
 
   @override
   String trex_offWarningHint(String distance) {
-    return 'A tone, a vibration and a notification after 30 s more than $distance off';
+    return '偏离超过 $distance 达 30 秒后，发出提示音、振动和通知';
   }
 
   @override
   String trex_backOnTrexAlert(String name) {
-    return 'Back on $name';
+    return '已回到 $name';
   }
 
   @override
   String trex_noMap(String distance) {
-    return 'No map downloaded for $distance of this TREX';
+    return '这条 TREX 有 $distance 未下载地图';
   }
 
   @override
   String trex_noContoursFor(String distance) {
-    return 'No contours for $distance of this TREX';
+    return '这条 TREX 有 $distance 没有等高线';
   }
 
   @override
-  String get trex_download => 'Download';
+  String get trex_download => '下载';
 
   @override
-  String get trex_saveMyTrack => 'Save my track as a TREX';
+  String get trex_saveMyTrack => '将我的轨迹保存为 TREX';
 
   @override
-  String get trex_saveTrackTitle => 'Save your track as a TREX?';
+  String get trex_saveTrackTitle => '将您的轨迹保存为 TREX？';
 
   @override
-  String get trex_saveTrackText =>
-      'The line behind you, to follow again or share. Breaks in it stay gaps.';
+  String get trex_saveTrackText => '您身后走过的线，可再次跟随或分享。其中的中断处仍保持断开。';
 
   @override
-  String get trex_sinceTrax => 'Since TRAX mode started';
+  String get trex_sinceTrax => '自 TRAX 模式开启以来';
 
   @override
   String trex_lastHours(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'The last $hours hours',
-      one: 'The last hour',
+      other: '最近 $hours 小时',
+      one: '最近一小时',
     );
     return '$_temp0';
   }
 
   @override
   String trex_allKept(int hours) {
-    return 'All of it, the last $hours hours';
+    return '全部（最近 $hours 小时）';
   }
 
   @override
-  String get trex_noTrackYet => 'No track to save yet';
+  String get trex_noTrackYet => '还没有可保存的轨迹';
 
   @override
   String trex_trackName(String when) {
-    return 'Track $when';
+    return '轨迹 $when';
   }
 
   @override
-  String get trex_alreadyKept => 'Already in TREX';
+  String get trex_alreadyKept => '已在 TREX 中';
 
   @override
   String trex_savedAs(String name) {
-    return 'Saved as $name';
+    return '已保存为 $name';
   }
 
   @override
-  String get trex_open => 'Open';
+  String get trex_open => '打开';
 
   @override
-  String get trex_fromTrax => 'From your TRAX track';
+  String get trex_fromTrax => '来自您的 TRAX 轨迹';
 
   @override
-  String get trex_edit => 'Edit';
+  String get trex_edit => '编辑';
 
   @override
-  String get trex_editTitle => 'Edit TREX';
+  String get trex_editTitle => '编辑 TREX';
 
   @override
-  String get trex_undo => 'Undo';
+  String get trex_undo => '撤销';
 
   @override
-  String get trex_redo => 'Redo';
+  String get trex_redo => '重做';
 
   @override
-  String get trex_editHint =>
-      'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.';
+  String get trex_editHint => '点按一个点进行修改，点按线条添加一个点，长按添加航点。';
 
   @override
-  String get trex_pointHint => 'Tap the map to move this point.';
+  String get trex_pointHint => '点按地图以移动此点。';
 
   @override
-  String get trex_startHere => 'Start here';
+  String get trex_startHere => '从这里开始';
 
   @override
-  String get trex_endHere => 'End here';
+  String get trex_endHere => '在这里结束';
 
   @override
-  String get trex_splitHere => 'Split here';
+  String get trex_splitHere => '在这里拆分';
 
   @override
-  String get trex_deletePoint => 'Delete point';
+  String get trex_deletePoint => '删除点';
 
   @override
-  String get trex_keepTwoPoints => 'A line needs two points';
+  String get trex_keepTwoPoints => '一条线至少需要两个点';
 
   @override
   String trex_splitTitle(String name) {
-    return 'Split $name here?';
+    return '在这里拆分 $name？';
   }
 
   @override
-  String get trex_splitText =>
-      'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.';
+  String get trex_splitText => '此点之后的部分将成为一条独立的 TREX。您到目前为止的更改会一并保存，之后无法撤销。';
 
   @override
-  String get trex_split => 'Split';
+  String get trex_split => '拆分';
 
   @override
   String trex_splitPartName(String name) {
-    return '$name, part 2';
+    return '$name（第 2 段）';
   }
 
   @override
-  String get trex_splitDone => 'Split in two';
+  String get trex_splitDone => '已拆分为两条';
 
   @override
-  String get trex_join => 'Join another TREX';
+  String get trex_join => '连接另一条 TREX';
 
   @override
   String trex_joinTitle(String name) {
-    return 'Join $name to the end?';
+    return '将 $name 接到终点？';
   }
 
   @override
-  String get trex_joinStraight => 'With a straight stretch between';
+  String get trex_joinStraight => '中间以直线路段相连';
 
   @override
-  String get trex_joinGap => 'With a gap between';
+  String get trex_joinGap => '中间留空';
 
   @override
-  String get trex_joinButton => 'Join';
+  String get trex_joinButton => '连接';
 
   @override
-  String get trex_waypoint => 'Waypoint';
+  String get trex_waypoint => '航点';
 
   @override
-  String get trex_waypointName => 'Name';
+  String get trex_waypointName => '名称';
 
   @override
-  String get trex_waypointNote => 'Note';
+  String get trex_waypointNote => '备注';
 
   @override
-  String get trex_change => 'Change';
+  String get trex_change => '更改';
 
   @override
-  String get trex_move => 'Move';
+  String get trex_move => '移动';
 
   @override
-  String get trex_waypointMoveHint => 'Tap the map where the waypoint goes.';
+  String get trex_waypointMoveHint => '在地图上点按航点要放置的位置。';
 
   @override
-  String get trex_leaveTitle => 'Leave without saving?';
+  String get trex_leaveTitle => '不保存就离开？';
 
   @override
   String trex_leaveText(String name) {
-    return 'Your changes to $name will be lost.';
+    return '您对 $name 的更改将丢失。';
   }
 
   @override
-  String get trex_keepEditing => 'Keep editing';
+  String get trex_keepEditing => '继续编辑';
 
   @override
-  String get trex_leave => 'Leave';
+  String get trex_leave => '离开';
 
   @override
-  String get trex_new => 'New TREX';
+  String get trex_new => '新建 TREX';
 
   @override
-  String get trex_newTitle => 'New TREX';
+  String get trex_newTitle => '新建 TREX';
 
   @override
-  String get trex_newName => 'New TREX';
+  String get trex_newName => '新 TREX';
 
   @override
-  String get trex_nameTitle => 'Name this TREX';
+  String get trex_nameTitle => '为这条 TREX 命名';
 
   @override
-  String get trex_noRouteHere => 'No way along paths here: a straight stretch';
+  String get trex_noRouteHere => '这里没有沿道路的路线：改为直线路段';
 
   @override
-  String get trex_findingWay => 'Finding the way…';
+  String get trex_findingWay => '正在寻找路线…';
 
   @override
-  String get trex_buildFirstHint => 'Tap the map where it starts.';
+  String get trex_buildFirstHint => '在地图上点按起点。';
 
   @override
-  String get trex_buildNextHint => 'Tap the map for the next stop.';
+  String get trex_buildNextHint => '点按地图添加下一个地点。';
 
   @override
-  String get trex_noRoutingData =>
-      'No routing data is downloaded, so stretches are straight.';
+  String get trex_noRoutingData => '未下载路线规划数据，因此路段为直线。';
 
   @override
   String trex_offPaths(String distance) {
-    return '$distance off paths';
+    return '$distance 不在道路上';
   }
 
   @override
-  String get trex_straight => 'Straight';
+  String get trex_straight => '直线';
 
   @override
-  String get trex_backToStart => 'Back to start';
+  String get trex_backToStart => '回到起点';
 
   @override
-  String get trex_returnSameWay => 'Return the same way';
+  String get trex_returnSameWay => '原路返回';
 
   @override
-  String get trex_leaveNewText => 'This new TREX will be lost.';
+  String get trex_leaveNewText => '这条新 TREX 将丢失。';
 
   @override
-  String get trex_saveRoute => 'Save as TREX';
+  String get trex_saveRoute => '保存为 TREX';
 
   @override
   String trex_routeName(String destination) {
-    return 'To $destination';
+    return '前往 $destination';
   }
 
   @override
-  String get trex_buildModeHint =>
-      'The buttons below choose how it gets there.';
+  String get trex_buildModeHint => '用下方按钮选择前往方式。';
 
   @override
-  String get trex_share => 'Share';
+  String get trex_share => '分享';
 
   @override
-  String get trex_shareOn => 'Share on';
+  String get trex_shareOn => '分享到';
 
   @override
   String trex_shareTitle(String name, String channel) {
-    return 'Share $name on $channel?';
+    return '将 $name 分享到 $channel？';
   }
 
   @override
@@ -9750,10 +9737,9 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       packets,
       locale: localeName,
-      other: '$packets packets',
-      one: '1 packet',
+      other: '$packets 个数据包',
     );
-    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.';
+    return '$_temp0，与一张照片差不多。频道中使用 MeshTrax 的每个人都可以保存它。它的备注和照片仍留在这部手机上。';
   }
 
   @override
@@ -9761,401 +9747,387 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The last $count waypoints don\'t fit, so they aren\'t sent.',
-      one: 'The last waypoint doesn\'t fit, so it isn\'t sent.',
+      other: '最后 $count 个航点放不下，因此不会发送。',
+      one: '最后一个航点放不下，因此不会发送。',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_noPrivateChannel =>
-      'TREX go on private channels. Add one to share.';
+  String get trex_noPrivateChannel => 'TREX 通过私有频道发送。添加一个私有频道即可分享。';
 
   @override
-  String get trex_notConnected => 'Connect a radio to share';
+  String get trex_notConnected => '连接电台后才能分享';
 
   @override
-  String get trex_radioTooOld =>
-      'This radio\'s firmware is too old to share a TREX. It needs 1.15 or newer.';
+  String get trex_radioTooOld => '此电台的固件太旧，无法分享 TREX。需要 1.15 或更新版本。';
 
   @override
   String trex_sendingPacket(int packet, int packets) {
-    return 'Packet $packet of $packets';
+    return '数据包 $packet/$packets';
   }
 
   @override
-  String get trex_notSent => 'Not sent';
+  String get trex_notSent => '未发送';
 
   @override
   String trex_waypointCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count waypoints',
-      one: '1 waypoint',
+      other: '$count 个航点',
     );
     return '$_temp0';
   }
 
   @override
   String trex_fromSender(String name) {
-    return 'From $name';
+    return '来自 $name';
   }
 
   @override
-  String get trex_saved => 'Saved';
+  String get trex_saved => '已保存';
 
   @override
-  String get trex_cantRead => 'This TREX can\'t be read';
+  String get trex_cantRead => '无法读取这条 TREX';
 
   @override
-  String get trex_waitTitle => 'Wait to share';
+  String get trex_waitTitle => '请稍后再分享';
 
   @override
   String trex_waitText(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Wait $minutes minutes',
-      one: 'Wait a minute',
+      other: '请等待 $minutes 分钟',
+      one: '请等待一分钟',
     );
-    return '$_temp0: on MeshCore frequencies, photos and TREX sent through repeaters share the air.';
+    return '$_temp0：在 MeshCore 频率上，经转发节点发送的照片和 TREX 共用频率。';
   }
 
   @override
   String trex_incoming(String name, int have, int count) {
-    return 'TREX from $name: $have of $count';
+    return '来自 $name 的 TREX：$have/$count';
   }
 
   @override
   String trex_aheadOfYou(String distance) {
-    return '$distance ahead of you on the TREX';
+    return '在 TREX 上领先您 $distance';
   }
 
   @override
   String trex_behindYou(String distance) {
-    return '$distance behind you on the TREX';
+    return '在 TREX 上落后您 $distance';
   }
 
   @override
-  String get trex_withYou => 'With you on the TREX';
+  String get trex_withYou => '在 TREX 上与您同一位置';
 
   @override
-  String get trex_tripTrex => 'For the trip: follow it together';
+  String get trex_tripTrex => '本次行程：一起跟随它';
 
   @override
-  String get trex_gpsOff => 'Your radio\'s GPS is off, so there\'s no progress';
+  String get trex_gpsOff => '您电台的 GPS 已关闭，因此没有进度';
 
   @override
-  String get trex_notConnectedFollow => 'Connect your radio to follow';
+  String get trex_notConnectedFollow => '连接电台后才能跟随';
 
   @override
   String trex_notConnectedLastKnown(String time) {
-    return 'Radio not connected · last known $time';
+    return '电台未连接 · 最后已知 $time';
   }
 
   @override
   String trex_lastKnown(String time) {
-    return 'Last known $time';
+    return '最后已知 $time';
   }
 
   @override
   String trex_toGo(String distance) {
-    return '$distance to go';
+    return '还剩 $distance';
   }
 
   @override
   String trex_doneSoFar(String distance) {
-    return '$distance done';
+    return '已走 $distance';
   }
 
   @override
   String trex_nextAt(String distance, String name) {
-    return '$distance to $name';
+    return '到 $name 还有 $distance';
   }
 
   @override
   String trex_itsTo(String direction) {
-    return 'It\'s to the $direction';
+    return '在 $direction 方向';
   }
 
   @override
   String trex_offTrexAlertWay(String distance, String name, String direction) {
-    return 'Off TREX: $distance from $name. It\'s to the $direction.';
+    return '偏离 TREX：距 $name $distance。在 $direction 方向。';
   }
 
   @override
   String trex_stoppedFollowing(String name) {
-    return 'Stopped following $name';
+    return '已停止跟随 $name';
   }
 
   @override
   String trex_followingOtherWay(String name) {
-    return 'Following $name the other way';
+    return '正在反向跟随 $name';
   }
 
   @override
   String trex_followingName(String name) {
-    return 'Following $name';
+    return '正在跟随 $name';
   }
 
   @override
-  String get trex_whatIs =>
-      'TRAX are the tracks behind you. TREX are the routes ahead of you.';
+  String get trex_whatIs => 'TRAX 是您身后走过的轨迹，TREX 是您前方要走的路线。';
 
   @override
-  String get trexGuide_title => 'How TREX works';
+  String get trexGuide_title => 'TREX 如何运作';
 
   @override
   String get trexGuide_lead =>
-      'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.';
+      'TRAX 是人们身后走过的轨迹。TREX 是他们要跟随的路线：地图上的一条线、它的航点和海拔。';
 
   @override
-  String get trexGuide_getTitle => 'Get one';
+  String get trexGuide_getTitle => '获取 TREX';
 
   @override
   String get trexGuide_get =>
-      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.';
+      '导入 GPX 文件或其 zip 压缩包，保存您的 TRAX 轨迹，用“新建 TREX”逐个地点创建，或保存朋友在聊天中分享的 TREX。';
 
   @override
-  String get trexGuide_followTitle => 'Follow it';
+  String get trexGuide_followTitle => '跟随';
 
   @override
   String get trexGuide_follow =>
-      'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
+      '点按一条 TREX，然后点按“跟随”。地图上方的栏会显示剩余距离和下一个航点。要反方向走，请用“从终点跟随”。';
 
   @override
-  String get trexGuide_offTitle => 'Off the TREX';
+  String get trexGuide_offTitle => '偏离 TREX';
 
   @override
   String trexGuide_off(String distance) {
-    return 'More than $distance off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.';
+    return '偏离超过 $distance 达 30 秒时，手机会提醒您，并告诉您 TREX 在哪个方向。这依据您电台的 GPS：GPS 关闭或位置已过时时，栏上会注明，且不会提醒。';
   }
 
   @override
-  String get trexGuide_straightTitle => 'Dashed stretches';
+  String get trexGuide_straightTitle => '虚线路段';
 
   @override
-  String get trexGuide_straight =>
-      'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.';
+  String get trexGuide_straight => '虚线路段是不沿道路的直线：穿过干河床、沙丘或空旷地带。不保证那里能通过。';
 
   @override
-  String get trexGuide_heightsTitle => 'Heights';
+  String get trexGuide_heightsTitle => '海拔';
 
   @override
-  String get trexGuide_heights =>
-      'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.';
+  String get trexGuide_heights => '爬升和海拔剖面来自您下载的等高线，而不是文件，因此每条 TREX 都以同样的方式测量。';
 
   @override
-  String get trexGuide_shareTitle => 'Share it';
+  String get trexGuide_shareTitle => '分享';
 
   @override
-  String get trexGuide_share =>
-      'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.';
+  String get trexGuide_share => '“分享”会通过电台在私有频道上发送 TREX，分成几个数据包，节奏与照片相同。';
 
   @override
-  String get trexGuide_photosTitle => 'Photos';
+  String get trexGuide_photosTitle => '照片';
 
   @override
   String get trexGuide_photos =>
-      'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.';
+      '在 TREX 的详情中添加照片，照片会放在拍摄的位置。在 MeshTrax 中拍的照片也会保存到手机相册。照片不包含在备份中：在“导出 GPX”中选择“含照片的 GPX”，即可将它们与 TREX 一起保存。';
 
   @override
-  String get trex_sendAgain => 'Send again';
+  String get trex_sendAgain => '再次发送';
 
   @override
   String trex_incomingLost(String name, int have, int count) {
-    return 'TREX from $name didn\'t all arrive ($have of $count)';
+    return '来自 $name 的 TREX 未全部收到（$have/$count）';
   }
 
   @override
   String get tray_trex => 'TREX';
 
   @override
-  String get trex_pickToShare => 'Share a TREX';
+  String get trex_pickToShare => '分享 TREX';
 
   @override
-  String get trex_openTrex => 'Open the TREX';
+  String get trex_openTrex => '打开 TREX';
 
   @override
   String trex_waypointAlong(String distance, String name) {
-    return '$distance along $name';
+    return '沿 $name $distance 处';
   }
 
   @override
-  String get trex_selectAll => 'Select all';
+  String get trex_selectAll => '全选';
 
   @override
   String trex_importCouldntRead(String names) {
-    return 'Couldn\'t read $names';
+    return '无法读取 $names';
   }
 
   @override
-  String get trex_symbolPlace => 'Place';
+  String get trex_symbolPlace => '地点';
 
   @override
-  String get trex_symbolFlag => 'Flag';
+  String get trex_symbolFlag => '旗帜';
 
   @override
-  String get trex_symbolCamp => 'Camp';
+  String get trex_symbolCamp => '营地';
 
   @override
-  String get trex_symbolWater => 'Water';
+  String get trex_symbolWater => '水源';
 
   @override
-  String get trex_symbolLodge => 'Lodge or hut';
+  String get trex_symbolLodge => '旅舍或山屋';
 
   @override
-  String get trex_symbolMine => 'Mine';
+  String get trex_symbolMine => '矿山';
 
   @override
-  String get trex_symbolInfo => 'Information';
+  String get trex_symbolInfo => '信息';
 
   @override
-  String get trex_colourPurple => 'Purple';
+  String get trex_colourPurple => '紫色';
 
   @override
-  String get trex_colourPink => 'Pink';
+  String get trex_colourPink => '粉色';
 
   @override
-  String get trex_colourTeal => 'Teal';
+  String get trex_colourTeal => '蓝绿色';
 
   @override
-  String get trex_colourBrown => 'Brown';
+  String get trex_colourBrown => '棕色';
 
   @override
-  String get trex_colourOlive => 'Olive';
+  String get trex_colourOlive => '橄榄色';
 
   @override
-  String get trex_colourIndigo => 'Indigo';
+  String get trex_colourIndigo => '靛蓝色';
 
   @override
-  String get trex_photos => 'Photos';
+  String get trex_photos => '照片';
 
   @override
-  String get trex_addPhoto => 'Add photo';
+  String get trex_addPhoto => '添加照片';
 
   @override
-  String get trex_photoUntitled => 'Photo';
+  String get trex_photoUntitled => '照片';
 
   @override
-  String get trex_openPhoto => 'Open photo';
+  String get trex_openPhoto => '打开照片';
 
   @override
-  String get trex_takePhoto => 'Take a photo';
+  String get trex_takePhoto => '拍照';
 
   @override
-  String get trex_fromPhotos => 'From your photos';
+  String get trex_fromPhotos => '从相册选择';
 
   @override
-  String get trex_placePhotoTitle => 'Where was it taken?';
+  String get trex_placePhotoTitle => '在哪里拍的？';
 
   @override
-  String get trex_placeTaken => 'From the photo';
+  String get trex_placeTaken => '根据照片';
 
   @override
-  String get trex_placeHere => 'Where I am';
+  String get trex_placeHere => '我所在的位置';
 
   @override
-  String get trex_placeOnMap => 'Pick on the map';
+  String get trex_placeOnMap => '在地图上选择';
 
   @override
   String trex_alongTrex(String distance) {
-    return '$distance along the TREX';
+    return '沿 TREX $distance 处';
   }
 
   @override
-  String get trex_photoCaption => 'Caption';
+  String get trex_photoCaption => '说明';
 
   @override
-  String get trex_add => 'Add';
+  String get trex_add => '添加';
 
   @override
-  String get trex_next => 'Next';
+  String get trex_next => '下一步';
 
   @override
-  String get trex_photoBackupHint =>
-      'Photos stay out of backups: Export GPX with photos keeps them.';
+  String get trex_photoBackupHint => '照片不包含在备份中：用“导出 GPX”中的“含照片的 GPX”可保留它们。';
 
   @override
   String trex_photoAddedOn(String date) {
-    return 'Added $date';
+    return '添加于 $date';
   }
 
   @override
   String trex_photoLabel(String name, String distance) {
-    return '$name, $distance along';
+    return '$name，$distance 处';
   }
 
   @override
-  String get trex_photoAdded => 'Photo added';
+  String get trex_photoAdded => '已添加照片';
 
   @override
-  String get trex_photoAddedSaved =>
-      'Photo added, and kept in your phone\'s photos';
+  String get trex_photoAddedSaved => '已添加照片，并已保存到手机相册';
 
   @override
-  String get trex_photoNotKept => 'The photo couldn\'t be kept';
+  String get trex_photoNotKept => '无法保存照片';
 
   @override
-  String get trex_photoMissing => 'Photo not on this phone';
+  String get trex_photoMissing => '这部手机上没有此照片';
 
   @override
-  String get trex_photoMissingHint =>
-      'Photos stay out of backups. Export GPX with photos keeps them.';
+  String get trex_photoMissingHint => '照片不包含在备份中。用“导出 GPX”中的“含照片的 GPX”可保留它们。';
 
   @override
-  String get trex_photoBringBack =>
-      'Import the zip from Export GPX with photos to bring it back.';
+  String get trex_photoBringBack => '导入用“含照片的 GPX”导出的 zip 文件即可找回。';
 
   @override
-  String get trex_coverSet => 'Use as cover';
+  String get trex_coverSet => '设为封面';
 
   @override
-  String get trex_coverIs => 'Cover photo';
+  String get trex_coverIs => '封面照片';
 
   @override
-  String get trex_movePhoto => 'Move';
+  String get trex_movePhoto => '移动';
 
   @override
-  String get trex_deletePhotoTitle => 'Delete this photo?';
+  String get trex_deletePhotoTitle => '删除这张照片？';
 
   @override
-  String get trex_deletePhotoBody =>
-      'It comes off the TREX and off this phone.';
+  String get trex_deletePhotoBody => '它将从 TREX 和这部手机上删除。';
 
   @override
-  String get trex_placePickHint => 'Tap the map where the photo was taken.';
+  String get trex_placePickHint => '在地图上点按拍摄照片的位置。';
 
   @override
-  String get trex_placeHereButton => 'Place here';
+  String get trex_placeHereButton => '放在这里';
 
   @override
-  String get trex_exportGpxOnly => 'GPX only';
+  String get trex_exportGpxOnly => '仅 GPX';
 
   @override
-  String get trex_exportWithPhotos => 'GPX with photos';
+  String get trex_exportWithPhotos => '含照片的 GPX';
 
   @override
   String trex_photoAt(String distance, String name, String time) {
-    return '$distance along $name · added $time';
+    return '沿 $name $distance 处 · 添加于 $time';
   }
 
   @override
   String channelRegion_observers(String region) {
-    return 'Check with observers in $region';
+    return '在 $region 通过观测站确认';
   }
 
   @override
-  String get channelRegion_observersOn =>
-      'Asks observers whether each send here was heard';
+  String get channelRegion_observersOn => '每次在此发送都询问观测站是否收到';
 
   @override
-  String get channelRegion_observersOff =>
-      'No observer checks here, and no extra send after only one repeater';
+  String get channelRegion_observersOff => '此处不通过观测站确认，仅一个转发节点转发时也不额外发送';
 
   @override
   String channelRegion_observersQuiet(int count, String when) {
-    return 'No observer heard the last $count sends here. Trying again $when';
+    return '此处最近 $count 次发送都没有观测站收到。将于 $when 再试';
   }
 }

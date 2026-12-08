@@ -260,7 +260,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String photo_askIn(String time) {
-    return 'Ask in $time';
+    return 'Kérés $time múlva';
   }
 
   @override
@@ -1101,7 +1101,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_title => 'Beállítások';
 
   @override
-  String get trax_title => 'TRAX mód';
+  String get trax_title => 'TRAX';
 
   @override
   String get trax_isOn => 'A TRAX mód be van kapcsolva';
@@ -1537,36 +1537,37 @@ class AppLocalizationsHu extends AppLocalizations {
   String get blePin_failed => 'Nem sikerült menteni a PIN-kódot';
 
   @override
-  String get bleName_title => 'Bluetooth name';
+  String get bleName_title => 'Bluetooth-név';
 
   @override
-  String get bleName_label => 'Name';
+  String get bleName_label => 'Név';
 
   @override
   String get bleName_help =>
-      'The name this radio shows when you look for it over Bluetooth. Leave it empty for the radio\'s own name. The radio uses it after a reboot. A radio with a name of its own shows in the scan only with the filter button on.';
+      'Ezen a néven látszik a rádió, amikor Bluetooth-on keresi. Hagyja üresen, ha a rádió alapértelmezett nevét szeretné. A rádió újraindítás után használja. Egy saját nevű rádió csak bekapcsolt szűrőgombbal jelenik meg a keresésben.';
 
   @override
-  String get bleName_badChars => 'A name can\'t have [ ] \\ : , ? or * in it';
+  String get bleName_badChars =>
+      'A név nem tartalmazhat [ ] \\ : , ? vagy * karaktert';
 
   @override
-  String get bleName_tooLong => 'That name is too long';
+  String get bleName_tooLong => 'Ez a név túl hosszú';
 
   @override
-  String get bleName_saved => 'Name saved. The radio uses it after a reboot.';
+  String get bleName_saved => 'Név mentve. A rádió újraindítás után használja.';
 
   @override
-  String get bleName_failed => 'The radio didn\'t take the name';
+  String get bleName_failed => 'A rádió nem fogadta el a nevet';
 
   @override
-  String get buzzer_title => 'Buzzer';
+  String get buzzer_title => 'Hangjelző';
 
   @override
   String get buzzer_subtitle =>
-      'The radio beeps for a message, and when one of yours is delivered';
+      'A rádió sípol, ha üzenet jön, és amikor az Ön üzenetét kézbesítették';
 
   @override
-  String get buzzer_failed => 'The radio didn\'t change its buzzer';
+  String get buzzer_failed => 'A rádió nem módosította a hangjelzőt';
 
   @override
   String get settings_radioSettings => 'Rádióbeállítások';
@@ -3390,7 +3391,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get repeater_guest => 'Adatok a repeaterről';
 
   @override
-  String get repeater_readOnly => 'Repeater Information, read-only';
+  String get repeater_readOnly => 'Adatok a repeaterről, csak olvasható';
 
   @override
   String get room_guest => 'Szoba szerver információk';
@@ -9684,63 +9685,63 @@ class AppLocalizationsHu extends AppLocalizations {
   String get myLocation_canAsk => 'Megkérdezheti';
 
   @override
-  String get myLocation_gpsFix => 'GPS fix';
+  String get myLocation_gpsFix => 'GPS-pozíció';
 
   @override
-  String get myLocation_fix3d => '3D fix';
+  String get myLocation_fix3d => '3D pozíció';
 
   @override
-  String get myLocation_fix2d => '2D fix';
+  String get myLocation_fix2d => '2D pozíció';
 
   @override
-  String get myLocation_fixNow => 'Fix';
+  String get myLocation_fixNow => 'Van pozíció';
 
   @override
-  String get myLocation_noFixNow => 'No fix';
+  String get myLocation_noFixNow => 'Nincs pozíció';
 
   @override
-  String get myLocation_satellitesLabel => 'Satellites in use';
+  String get myLocation_satellitesLabel => 'Használt műholdak';
 
   @override
   String myLocation_satellites(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count satellites',
-      one: '1 satellite',
+      other: '$count műhold',
+      one: '1 műhold',
     );
     return '$_temp0';
   }
 
   @override
-  String get myLocation_searchingLabel => 'Searching for a fix';
+  String get myLocation_searchingLabel => 'Pozíciókeresés';
 
   @override
   String myLocation_searching(String time) {
-    return 'Searching $time';
+    return 'Keresés $time óta';
   }
 
   @override
-  String get myLocation_gpsPeriod => 'GPS period';
+  String get myLocation_gpsPeriod => 'GPS-időköz';
 
   @override
   String myLocation_every(String time) {
-    return 'Every $time';
+    return '$time időközönként';
   }
 
   @override
-  String get myLocation_nextFixLabel => 'Next fix';
+  String get myLocation_nextFixLabel => 'Következő pozíció';
 
   @override
   String myLocation_nextFix(String time) {
-    return 'Next fix in $time';
+    return 'Következő pozíció $time múlva';
   }
 
   @override
-  String get myLocation_gpsSwitch => 'GPS switch';
+  String get myLocation_gpsSwitch => 'GPS-kapcsoló';
 
   @override
-  String get myLocation_switchedOff => 'Off on the radio';
+  String get myLocation_switchedOff => 'Kikapcsolva a rádión';
 
   @override
   String get iconHelp_title => 'Mit jelentenek az ikonok';
@@ -9907,44 +9908,44 @@ class AppLocalizationsHu extends AppLocalizations {
   String get trex_title => 'TREX';
 
   @override
-  String get trex_import => 'Import';
+  String get trex_import => 'Importálás';
 
   @override
-  String get trex_importing => 'Importing…';
+  String get trex_importing => 'Importálás…';
 
   @override
-  String get trex_empty => 'No TREX yet';
+  String get trex_empty => 'Még nincs TREX';
 
   @override
   String get trex_emptyHint =>
-      'Import GPX files, or a zip of them, to see them on the map and follow them.';
+      'Importáljon GPX-fájlokat vagy egy zipet belőlük, hogy lássa őket a térképen, és követhesse őket.';
 
   @override
-  String get trex_search => 'Search TREX';
+  String get trex_search => 'Keresés a TREX-ek között';
 
   @override
-  String get trex_sort => 'Sort';
+  String get trex_sort => 'Rendezés';
 
   @override
-  String get trex_sortNearMe => 'Near me';
+  String get trex_sortNearMe => 'Legközelebbi';
 
   @override
-  String get trex_sortName => 'Name';
+  String get trex_sortName => 'Név';
 
   @override
-  String get trex_sortNewest => 'Newest';
+  String get trex_sortNewest => 'Legújabb';
 
   @override
-  String get trex_sortLength => 'Length';
+  String get trex_sortLength => 'Hossz';
 
   @override
   String trex_importAdded(int count) {
-    return '$count TREX imported';
+    return '$count TREX importálva';
   }
 
   @override
   String trex_importDuplicates(int count) {
-    return '$count already in TREX';
+    return '$count már megvolt a TREX-ben';
   }
 
   @override
@@ -9952,8 +9953,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos brought back',
-      one: '1 photo brought back',
+      other: '$count fotó visszaállítva',
+      one: '1 fotó visszaállítva',
     );
     return '$_temp0';
   }
@@ -9963,8 +9964,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files had no line',
-      one: '1 file had no line',
+      other: '$count fájlban nem volt vonal',
+      one: '1 fájlban nem volt vonal',
     );
     return '$_temp0';
   }
@@ -9974,78 +9975,79 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files couldn\'t be read',
-      one: '1 file couldn\'t be read',
+      other: '$count fájl nem olvasható',
+      one: '1 fájl nem olvasható',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_importNothing => 'Nothing to import';
+  String get trex_importNothing => 'Nincs mit importálni';
 
   @override
   String trex_away(String distance) {
-    return '$distance away';
+    return '$distance távolságra';
   }
 
   @override
   String trex_climbFact(String height) {
-    return '$height climb';
+    return '$height szintemelkedés';
   }
 
   @override
-  String get trex_descent => 'Descent';
+  String get trex_descent => 'Ereszkedés';
 
   @override
   String trex_atLeast(String value) {
-    return 'at least $value';
+    return 'legalább $value';
   }
 
   @override
-  String get trex_noContours => 'No heights: no contours are downloaded here.';
+  String get trex_noContours =>
+      'Nincs magassági adat: ehhez a területhez nincsenek letöltve szintvonalak.';
 
   @override
-  String get trex_downloadContours => 'Download contours';
+  String get trex_downloadContours => 'Szintvonalak letöltése';
 
   @override
-  String get trex_workingOutHeights => 'Working out heights…';
+  String get trex_workingOutHeights => 'Magasságok számítása…';
 
   @override
   String get trex_caveat =>
-      'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.';
+      'A MeshTrax nem tud a lezárásokról, a kimosott utakról, és arról, mely földutakhoz kell 4x4.';
 
   @override
-  String get trex_waypoints => 'Waypoints';
+  String get trex_waypoints => 'Útpontok';
 
   @override
   String trex_offLine(String distance) {
-    return '$distance off the TREX';
+    return '$distance a TREX-en kívül';
   }
 
   @override
-  String get trex_follow => 'Follow';
+  String get trex_follow => 'Követés';
 
   @override
-  String get trex_stopFollowing => 'Stop following';
+  String get trex_stopFollowing => 'Követés leállítása';
 
   @override
-  String get trex_exportGpx => 'Export GPX';
+  String get trex_exportGpx => 'GPX exportálása';
 
   @override
-  String get trex_showOnMap => 'Show on map';
+  String get trex_showOnMap => 'Megjelenítés a térképen';
 
   @override
-  String get trex_rename => 'Rename';
+  String get trex_rename => 'Átnevezés';
 
   @override
-  String get trex_colour => 'Colour';
+  String get trex_colour => 'Szín';
 
   @override
-  String get trex_select => 'Select';
+  String get trex_select => 'Kijelölés';
 
   @override
   String trex_selected(int count) {
-    return '$count selected';
+    return '$count kijelölve';
   }
 
   @override
@@ -10053,288 +10055,289 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count TREX?',
-      one: 'Delete this TREX?',
+      other: 'Töröl $count TREX-et?',
+      one: 'Törli ezt a TREX-et?',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_deleteBody => 'This can\'t be undone.';
+  String get trex_deleteBody => 'Ez nem vonható vissza.';
 
   @override
   String trex_deleteBodyPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos go too. This can\'t be undone.',
-      one: 'Its photo goes too. This can\'t be undone.',
+      other: '$count fotó is törlődik. Ez nem vonható vissza.',
+      one: 'A fotója is törlődik. Ez nem vonható vissza.',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_exportFailed => 'Not exported';
+  String get trex_exportFailed => 'Nem sikerült exportálni';
 
   @override
   String get mapLayers_trex => 'TREX';
 
   @override
-  String get trex_followReversed => 'Follow from the end';
+  String get trex_followReversed => 'Követés a végéről';
 
   @override
-  String get trex_turnAround => 'Turn around';
+  String get trex_turnAround => 'Irányváltás';
 
   @override
   String get trex_waitingForPosition =>
-      'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.';
+      'Várakozás a rádió GPS-pozíciójára. Szabad kilátás kell az égre.';
 
   @override
-  String get trex_offWarning => 'Warn when off the TREX';
+  String get trex_offWarning => 'Figyelmeztetés a TREX-ről letérve';
 
   @override
   String trex_offWarningHint(String distance) {
-    return 'A tone, a vibration and a notification after 30 s more than $distance off';
+    return 'Hang, rezgés és értesítés, ha 30 s-ig több mint $distance távolságra van tőle';
   }
 
   @override
   String trex_backOnTrexAlert(String name) {
-    return 'Back on $name';
+    return 'Újra az útvonalon: $name';
   }
 
   @override
   String trex_noMap(String distance) {
-    return 'No map downloaded for $distance of this TREX';
+    return 'Nincs letöltött térkép a TREX $distance hosszú részéhez';
   }
 
   @override
   String trex_noContoursFor(String distance) {
-    return 'No contours for $distance of this TREX';
+    return 'Nincsenek szintvonalak a TREX $distance hosszú részéhez';
   }
 
   @override
-  String get trex_download => 'Download';
+  String get trex_download => 'Letöltés';
 
   @override
-  String get trex_saveMyTrack => 'Save my track as a TREX';
+  String get trex_saveMyTrack => 'Nyomvonalam mentése TREX-ként';
 
   @override
-  String get trex_saveTrackTitle => 'Save your track as a TREX?';
+  String get trex_saveTrackTitle => 'Menti a nyomvonalát TREX-ként?';
 
   @override
   String get trex_saveTrackText =>
-      'The line behind you, to follow again or share. Breaks in it stay gaps.';
+      'A vonal Ön mögött, hogy újra követhesse vagy megoszthassa. A megszakítások hézagok maradnak.';
 
   @override
-  String get trex_sinceTrax => 'Since TRAX mode started';
+  String get trex_sinceTrax => 'A TRAX mód indítása óta';
 
   @override
   String trex_lastHours(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'The last $hours hours',
-      one: 'The last hour',
+      other: 'Az utolsó $hours óra',
+      one: 'Az utolsó óra',
     );
     return '$_temp0';
   }
 
   @override
   String trex_allKept(int hours) {
-    return 'All of it, the last $hours hours';
+    return 'Az egész, az utolsó $hours óra';
   }
 
   @override
-  String get trex_noTrackYet => 'No track to save yet';
+  String get trex_noTrackYet => 'Még nincs menthető nyomvonal';
 
   @override
   String trex_trackName(String when) {
-    return 'Track $when';
+    return 'Nyomvonal $when';
   }
 
   @override
-  String get trex_alreadyKept => 'Already in TREX';
+  String get trex_alreadyKept => 'Már megvan a TREX-ben';
 
   @override
   String trex_savedAs(String name) {
-    return 'Saved as $name';
+    return 'Mentve ezen a néven: $name';
   }
 
   @override
-  String get trex_open => 'Open';
+  String get trex_open => 'Megnyitás';
 
   @override
-  String get trex_fromTrax => 'From your TRAX track';
+  String get trex_fromTrax => 'Az Ön TRAX-nyomvonalából';
 
   @override
-  String get trex_edit => 'Edit';
+  String get trex_edit => 'Szerkesztés';
 
   @override
-  String get trex_editTitle => 'Edit TREX';
+  String get trex_editTitle => 'TREX szerkesztése';
 
   @override
-  String get trex_undo => 'Undo';
+  String get trex_undo => 'Visszavonás';
 
   @override
-  String get trex_redo => 'Redo';
+  String get trex_redo => 'Újra';
 
   @override
   String get trex_editHint =>
-      'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.';
+      'Koppintson egy pontra a módosításához, a vonalra egy új pont hozzáadásához, vagy nyomjon hosszan egy útpont hozzáadásához.';
 
   @override
-  String get trex_pointHint => 'Tap the map to move this point.';
+  String get trex_pointHint => 'Koppintson a térképre a pont áthelyezéséhez.';
 
   @override
-  String get trex_startHere => 'Start here';
+  String get trex_startHere => 'Kezdet itt';
 
   @override
-  String get trex_endHere => 'End here';
+  String get trex_endHere => 'Vége itt';
 
   @override
-  String get trex_splitHere => 'Split here';
+  String get trex_splitHere => 'Kettévágás itt';
 
   @override
-  String get trex_deletePoint => 'Delete point';
+  String get trex_deletePoint => 'Pont törlése';
 
   @override
-  String get trex_keepTwoPoints => 'A line needs two points';
+  String get trex_keepTwoPoints => 'Egy vonalhoz két pont kell';
 
   @override
   String trex_splitTitle(String name) {
-    return 'Split $name here?';
+    return 'Kettévágja itt: $name?';
   }
 
   @override
   String get trex_splitText =>
-      'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.';
+      'Az e pont utáni rész önálló TREX lesz. Az eddigi módosításai ezzel együtt mentésre kerülnek, és utána nem vonhatók vissza.';
 
   @override
-  String get trex_split => 'Split';
+  String get trex_split => 'Kettévágás';
 
   @override
   String trex_splitPartName(String name) {
-    return '$name, part 2';
+    return '$name, 2. rész';
   }
 
   @override
-  String get trex_splitDone => 'Split in two';
+  String get trex_splitDone => 'Kettévágva';
 
   @override
-  String get trex_join => 'Join another TREX';
+  String get trex_join => 'Másik TREX hozzáfűzése';
 
   @override
   String trex_joinTitle(String name) {
-    return 'Join $name to the end?';
+    return 'Hozzáfűzi a végéhez: $name?';
   }
 
   @override
-  String get trex_joinStraight => 'With a straight stretch between';
+  String get trex_joinStraight => 'Egyenes szakasszal köztük';
 
   @override
-  String get trex_joinGap => 'With a gap between';
+  String get trex_joinGap => 'Hézaggal köztük';
 
   @override
-  String get trex_joinButton => 'Join';
+  String get trex_joinButton => 'Hozzáfűzés';
 
   @override
-  String get trex_waypoint => 'Waypoint';
+  String get trex_waypoint => 'Útpont';
 
   @override
-  String get trex_waypointName => 'Name';
+  String get trex_waypointName => 'Név';
 
   @override
-  String get trex_waypointNote => 'Note';
+  String get trex_waypointNote => 'Jegyzet';
 
   @override
-  String get trex_change => 'Change';
+  String get trex_change => 'Módosítás';
 
   @override
-  String get trex_move => 'Move';
+  String get trex_move => 'Áthelyezés';
 
   @override
-  String get trex_waypointMoveHint => 'Tap the map where the waypoint goes.';
+  String get trex_waypointMoveHint =>
+      'Koppintson a térképre oda, ahová az útpont kerüljön.';
 
   @override
-  String get trex_leaveTitle => 'Leave without saving?';
+  String get trex_leaveTitle => 'Kilép mentés nélkül?';
 
   @override
   String trex_leaveText(String name) {
-    return 'Your changes to $name will be lost.';
+    return 'A(z) $name módosításai elvesznek.';
   }
 
   @override
-  String get trex_keepEditing => 'Keep editing';
+  String get trex_keepEditing => 'Szerkesztés folytatása';
 
   @override
-  String get trex_leave => 'Leave';
+  String get trex_leave => 'Kilépés';
 
   @override
-  String get trex_new => 'New TREX';
+  String get trex_new => 'Új TREX';
 
   @override
-  String get trex_newTitle => 'New TREX';
+  String get trex_newTitle => 'Új TREX';
 
   @override
-  String get trex_newName => 'New TREX';
+  String get trex_newName => 'Új TREX';
 
   @override
-  String get trex_nameTitle => 'Name this TREX';
+  String get trex_nameTitle => 'Nevezze el ezt a TREX-et';
 
   @override
-  String get trex_noRouteHere => 'No way along paths here: a straight stretch';
+  String get trex_noRouteHere => 'Itt nincs út: egyenes szakasz';
 
   @override
-  String get trex_findingWay => 'Finding the way…';
+  String get trex_findingWay => 'Útkeresés…';
 
   @override
-  String get trex_buildFirstHint => 'Tap the map where it starts.';
+  String get trex_buildFirstHint => 'Koppintson a térképre ott, ahol kezdődik.';
 
   @override
-  String get trex_buildNextHint => 'Tap the map for the next stop.';
+  String get trex_buildNextHint => 'Koppintson a térképre a következő ponthoz.';
 
   @override
   String get trex_noRoutingData =>
-      'No routing data is downloaded, so stretches are straight.';
+      'Nincsenek letöltve útvonaltervezési adatok, így a szakaszok egyenesek.';
 
   @override
   String trex_offPaths(String distance) {
-    return '$distance off paths';
+    return '$distance úton kívül';
   }
 
   @override
-  String get trex_straight => 'Straight';
+  String get trex_straight => 'Egyenes';
 
   @override
-  String get trex_backToStart => 'Back to start';
+  String get trex_backToStart => 'Vissza a kezdethez';
 
   @override
-  String get trex_returnSameWay => 'Return the same way';
+  String get trex_returnSameWay => 'Vissza ugyanazon az úton';
 
   @override
-  String get trex_leaveNewText => 'This new TREX will be lost.';
+  String get trex_leaveNewText => 'Ez az új TREX elvész.';
 
   @override
-  String get trex_saveRoute => 'Save as TREX';
+  String get trex_saveRoute => 'Mentés TREX-ként';
 
   @override
   String trex_routeName(String destination) {
-    return 'To $destination';
+    return 'Cél: $destination';
   }
 
   @override
   String get trex_buildModeHint =>
-      'The buttons below choose how it gets there.';
+      'Az alábbi gombokkal választhatja ki, hogyan jusson oda.';
 
   @override
-  String get trex_share => 'Share';
+  String get trex_share => 'Megosztás';
 
   @override
-  String get trex_shareOn => 'Share on';
+  String get trex_shareOn => 'Megosztás csatornán';
 
   @override
   String trex_shareTitle(String name, String channel) {
-    return 'Share $name on $channel?';
+    return 'Megosztja a(z) $name TREX-et a(z) $channel csatornán?';
   }
 
   @override
@@ -10342,10 +10345,10 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       packets,
       locale: localeName,
-      other: '$packets packets',
-      one: '1 packet',
+      other: '$packets csomag',
+      one: '1 csomag',
     );
-    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.';
+    return '$_temp0, nagyjából mint egy fotó. A csatornán bárki elmentheti, aki MeshTraxot használ. A jegyzetei és fotói ezen a telefonon maradnak.';
   }
 
   @override
@@ -10353,401 +10356,403 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The last $count waypoints don\'t fit, so they aren\'t sent.',
-      one: 'The last waypoint doesn\'t fit, so it isn\'t sent.',
+      other: 'Az utolsó $count útpont nem fér bele, ezért nem mennek el.',
+      one: 'Az utolsó útpont nem fér bele, ezért nem megy el.',
     );
     return '$_temp0';
   }
 
   @override
   String get trex_noPrivateChannel =>
-      'TREX go on private channels. Add one to share.';
+      'A TREX-ek privát csatornákon mennek. A megosztáshoz vegyen fel egyet.';
 
   @override
-  String get trex_notConnected => 'Connect a radio to share';
+  String get trex_notConnected => 'A megosztáshoz csatlakoztasson rádiót';
 
   @override
   String get trex_radioTooOld =>
-      'This radio\'s firmware is too old to share a TREX. It needs 1.15 or newer.';
+      'A rádió firmware-e túl régi a TREX megosztásához. 1.15-ös vagy újabb kell.';
 
   @override
   String trex_sendingPacket(int packet, int packets) {
-    return 'Packet $packet of $packets';
+    return '$packet. csomag ($packets közül)';
   }
 
   @override
-  String get trex_notSent => 'Not sent';
+  String get trex_notSent => 'Nem ment el';
 
   @override
   String trex_waypointCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count waypoints',
-      one: '1 waypoint',
+      other: '$count útpont',
+      one: '1 útpont',
     );
     return '$_temp0';
   }
 
   @override
   String trex_fromSender(String name) {
-    return 'From $name';
+    return 'Küldte: $name';
   }
 
   @override
-  String get trex_saved => 'Saved';
+  String get trex_saved => 'Mentve';
 
   @override
-  String get trex_cantRead => 'This TREX can\'t be read';
+  String get trex_cantRead => 'Ez a TREX nem olvasható';
 
   @override
-  String get trex_waitTitle => 'Wait to share';
+  String get trex_waitTitle => 'Várjon a megosztással';
 
   @override
   String trex_waitText(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Wait $minutes minutes',
-      one: 'Wait a minute',
+      other: 'Várjon $minutes percet',
+      one: 'Várjon egy percet',
     );
-    return '$_temp0: on MeshCore frequencies, photos and TREX sent through repeaters share the air.';
+    return '$_temp0: MeshCore-frekvenciákon a repeatereken át küldött fotók és TREX-ek osztoznak az éteren.';
   }
 
   @override
   String trex_incoming(String name, int have, int count) {
-    return 'TREX from $name: $have of $count';
+    return '$name TREX-e: $count közül $have';
   }
 
   @override
   String trex_aheadOfYou(String distance) {
-    return '$distance ahead of you on the TREX';
+    return '$distance távolságra Ön előtt a TREX-en';
   }
 
   @override
   String trex_behindYou(String distance) {
-    return '$distance behind you on the TREX';
+    return '$distance távolságra Ön mögött a TREX-en';
   }
 
   @override
-  String get trex_withYou => 'With you on the TREX';
+  String get trex_withYou => 'Önnel együtt a TREX-en';
 
   @override
-  String get trex_tripTrex => 'For the trip: follow it together';
+  String get trex_tripTrex => 'A túrához: kövessék együtt';
 
   @override
-  String get trex_gpsOff => 'Your radio\'s GPS is off, so there\'s no progress';
+  String get trex_gpsOff => 'A rádió GPS-e ki van kapcsolva, így nincs haladás';
 
   @override
-  String get trex_notConnectedFollow => 'Connect your radio to follow';
+  String get trex_notConnectedFollow =>
+      'A követéshez csatlakoztassa a rádióját';
 
   @override
   String trex_notConnectedLastKnown(String time) {
-    return 'Radio not connected · last known $time';
+    return 'A rádió nincs csatlakoztatva · utolsó pozíció: $time';
   }
 
   @override
   String trex_lastKnown(String time) {
-    return 'Last known $time';
+    return 'Utolsó pozíció: $time';
   }
 
   @override
   String trex_toGo(String distance) {
-    return '$distance to go';
+    return 'Még $distance';
   }
 
   @override
   String trex_doneSoFar(String distance) {
-    return '$distance done';
+    return '$distance megtéve';
   }
 
   @override
   String trex_nextAt(String distance, String name) {
-    return '$distance to $name';
+    return '$distance után: $name';
   }
 
   @override
   String trex_itsTo(String direction) {
-    return 'It\'s to the $direction';
+    return 'Irány: $direction';
   }
 
   @override
   String trex_offTrexAlertWay(String distance, String name, String direction) {
-    return 'Off TREX: $distance from $name. It\'s to the $direction.';
+    return 'Letért a TREX-ről: $name $distance távolságra van. Irány: $direction.';
   }
 
   @override
   String trex_stoppedFollowing(String name) {
-    return 'Stopped following $name';
+    return '$name követése leállítva';
   }
 
   @override
   String trex_followingOtherWay(String name) {
-    return 'Following $name the other way';
+    return '$name követése visszafelé';
   }
 
   @override
   String trex_followingName(String name) {
-    return 'Following $name';
+    return '$name követése';
   }
 
   @override
   String get trex_whatIs =>
-      'TRAX are the tracks behind you. TREX are the routes ahead of you.';
+      'A TRAX az Ön mögötti nyomvonal. A TREX az Ön előtti útvonal.';
 
   @override
-  String get trexGuide_title => 'How TREX works';
+  String get trexGuide_title => 'Hogyan működik a TREX';
 
   @override
   String get trexGuide_lead =>
-      'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.';
+      'A TRAX az emberek mögötti nyomvonal. A TREX az útvonal, amelyet követnek: egy vonal a térképen, az útpontjai és a magasságai.';
 
   @override
-  String get trexGuide_getTitle => 'Get one';
+  String get trexGuide_getTitle => 'Beszerzés';
 
   @override
   String get trexGuide_get =>
-      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.';
+      'Importáljon GPX-fájlokat vagy egy zipet belőlük, mentse el a TRAX-nyomvonalát, építsen egyet pontról pontra az „Új TREX” gombbal, vagy mentsen el egyet, amelyet egy barátja osztott meg egy csevegésben.';
 
   @override
-  String get trexGuide_followTitle => 'Follow it';
+  String get trexGuide_followTitle => 'Követés';
 
   @override
   String get trexGuide_follow =>
-      'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
+      'Koppintson egy TREX-re, majd a „Követés” gombra. A térkép feletti sáv mutatja, mennyi van hátra, és a következő útpontot. A „Követés a végéről” a másik irányba vezet.';
 
   @override
-  String get trexGuide_offTitle => 'Off the TREX';
+  String get trexGuide_offTitle => 'Letérés a TREX-ről';
 
   @override
   String trexGuide_off(String distance) {
-    return 'More than $distance off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.';
+    return 'Ha 30 s-ig több mint $distance távolságra van tőle, a telefon figyelmezteti, és megmondja, merre van. A rádió GPS-e alapján működik: kikapcsolt GPS vagy régi pozíció esetén a sáv ezt jelzi, és nem figyelmeztet.';
   }
 
   @override
-  String get trexGuide_straightTitle => 'Dashed stretches';
+  String get trexGuide_straightTitle => 'Szaggatott szakaszok';
 
   @override
   String get trexGuide_straight =>
-      'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.';
+      'A szaggatott szakasz egyenesen, úton kívül halad: száraz mederen, dűnéken vagy nyílt terepen át. Semmi sem mondja, hogy ott át lehet jutni.';
 
   @override
-  String get trexGuide_heightsTitle => 'Heights';
+  String get trexGuide_heightsTitle => 'Magasságok';
 
   @override
   String get trexGuide_heights =>
-      'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.';
+      'A szintemelkedés és a magassági profil a letöltött szintvonalakból származik, nem a fájlból, így minden TREX ugyanúgy mérődik.';
 
   @override
-  String get trexGuide_shareTitle => 'Share it';
+  String get trexGuide_shareTitle => 'Megosztás';
 
   @override
   String get trexGuide_share =>
-      'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.';
+      'A „Megosztás” rádión küldi el a TREX-et egy privát csatornán, néhány csomagban, egy fotó ütemében.';
 
   @override
-  String get trexGuide_photosTitle => 'Photos';
+  String get trexGuide_photosTitle => 'Fotók';
 
   @override
   String get trexGuide_photos =>
-      'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.';
+      'Fotókat a TREX adatlapjáról adhat hozzá, oda helyezve, ahol készültek. A MeshTraxban készített fotó a telefon fotói közé is bekerül. A biztonsági mentésekbe nem kerülnek bele: a GPX exportálása fotókkal megőrzi őket a TREX-szel együtt.';
 
   @override
-  String get trex_sendAgain => 'Send again';
+  String get trex_sendAgain => 'Újraküldés';
 
   @override
   String trex_incomingLost(String name, int have, int count) {
-    return 'TREX from $name didn\'t all arrive ($have of $count)';
+    return '$name TREX-e nem érkezett meg teljesen ($count közül $have)';
   }
 
   @override
   String get tray_trex => 'TREX';
 
   @override
-  String get trex_pickToShare => 'Share a TREX';
+  String get trex_pickToShare => 'TREX megosztása';
 
   @override
-  String get trex_openTrex => 'Open the TREX';
+  String get trex_openTrex => 'TREX megnyitása';
 
   @override
   String trex_waypointAlong(String distance, String name) {
-    return '$distance along $name';
+    return '$name: $distance a nyomvonalon';
   }
 
   @override
-  String get trex_selectAll => 'Select all';
+  String get trex_selectAll => 'Az összes kijelölése';
 
   @override
   String trex_importCouldntRead(String names) {
-    return 'Couldn\'t read $names';
+    return 'Nem sikerült beolvasni: $names';
   }
 
   @override
-  String get trex_symbolPlace => 'Place';
+  String get trex_symbolPlace => 'Hely';
 
   @override
-  String get trex_symbolFlag => 'Flag';
+  String get trex_symbolFlag => 'Zászló';
 
   @override
-  String get trex_symbolCamp => 'Camp';
+  String get trex_symbolCamp => 'Tábor';
 
   @override
-  String get trex_symbolWater => 'Water';
+  String get trex_symbolWater => 'Víz';
 
   @override
-  String get trex_symbolLodge => 'Lodge or hut';
+  String get trex_symbolLodge => 'Menedékház vagy kunyhó';
 
   @override
-  String get trex_symbolMine => 'Mine';
+  String get trex_symbolMine => 'Bánya';
 
   @override
-  String get trex_symbolInfo => 'Information';
+  String get trex_symbolInfo => 'Információ';
 
   @override
-  String get trex_colourPurple => 'Purple';
+  String get trex_colourPurple => 'Lila';
 
   @override
-  String get trex_colourPink => 'Pink';
+  String get trex_colourPink => 'Rózsaszín';
 
   @override
-  String get trex_colourTeal => 'Teal';
+  String get trex_colourTeal => 'Kékeszöld';
 
   @override
-  String get trex_colourBrown => 'Brown';
+  String get trex_colourBrown => 'Barna';
 
   @override
-  String get trex_colourOlive => 'Olive';
+  String get trex_colourOlive => 'Olívazöld';
 
   @override
-  String get trex_colourIndigo => 'Indigo';
+  String get trex_colourIndigo => 'Indigó';
 
   @override
-  String get trex_photos => 'Photos';
+  String get trex_photos => 'Fotók';
 
   @override
-  String get trex_addPhoto => 'Add photo';
+  String get trex_addPhoto => 'Fotó hozzáadása';
 
   @override
-  String get trex_photoUntitled => 'Photo';
+  String get trex_photoUntitled => 'Fotó';
 
   @override
-  String get trex_openPhoto => 'Open photo';
+  String get trex_openPhoto => 'Fotó megnyitása';
 
   @override
-  String get trex_takePhoto => 'Take a photo';
+  String get trex_takePhoto => 'Fotó készítése';
 
   @override
-  String get trex_fromPhotos => 'From your photos';
+  String get trex_fromPhotos => 'A fotói közül';
 
   @override
-  String get trex_placePhotoTitle => 'Where was it taken?';
+  String get trex_placePhotoTitle => 'Hol készült?';
 
   @override
-  String get trex_placeTaken => 'From the photo';
+  String get trex_placeTaken => 'A fotó adataiból';
 
   @override
-  String get trex_placeHere => 'Where I am';
+  String get trex_placeHere => 'Ahol vagyok';
 
   @override
-  String get trex_placeOnMap => 'Pick on the map';
+  String get trex_placeOnMap => 'Kiválasztás a térképen';
 
   @override
   String trex_alongTrex(String distance) {
-    return '$distance along the TREX';
+    return '$distance a TREX-en';
   }
 
   @override
-  String get trex_photoCaption => 'Caption';
+  String get trex_photoCaption => 'Képaláírás';
 
   @override
-  String get trex_add => 'Add';
+  String get trex_add => 'Hozzáadás';
 
   @override
-  String get trex_next => 'Next';
+  String get trex_next => 'Tovább';
 
   @override
   String get trex_photoBackupHint =>
-      'Photos stay out of backups: Export GPX with photos keeps them.';
+      'A fotók nem kerülnek a biztonsági mentésekbe: a GPX exportálása fotókkal megőrzi őket.';
 
   @override
   String trex_photoAddedOn(String date) {
-    return 'Added $date';
+    return 'Hozzáadva: $date';
   }
 
   @override
   String trex_photoLabel(String name, String distance) {
-    return '$name, $distance along';
+    return '$name, $distance a nyomvonalon';
   }
 
   @override
-  String get trex_photoAdded => 'Photo added';
+  String get trex_photoAdded => 'Fotó hozzáadva';
 
   @override
   String get trex_photoAddedSaved =>
-      'Photo added, and kept in your phone\'s photos';
+      'Fotó hozzáadva, és a telefon fotói közé is mentve';
 
   @override
-  String get trex_photoNotKept => 'The photo couldn\'t be kept';
+  String get trex_photoNotKept => 'A fotót nem sikerült menteni';
 
   @override
-  String get trex_photoMissing => 'Photo not on this phone';
+  String get trex_photoMissing => 'A fotó nincs ezen a telefonon';
 
   @override
   String get trex_photoMissingHint =>
-      'Photos stay out of backups. Export GPX with photos keeps them.';
+      'A fotók nem kerülnek a biztonsági mentésekbe. A GPX exportálása fotókkal megőrzi őket.';
 
   @override
   String get trex_photoBringBack =>
-      'Import the zip from Export GPX with photos to bring it back.';
+      'A visszaállításhoz importálja a „GPX fotókkal” exportálásakor készült zipet.';
 
   @override
-  String get trex_coverSet => 'Use as cover';
+  String get trex_coverSet => 'Beállítás borítóként';
 
   @override
-  String get trex_coverIs => 'Cover photo';
+  String get trex_coverIs => 'Borítókép';
 
   @override
-  String get trex_movePhoto => 'Move';
+  String get trex_movePhoto => 'Áthelyezés';
 
   @override
-  String get trex_deletePhotoTitle => 'Delete this photo?';
+  String get trex_deletePhotoTitle => 'Törli ezt a fotót?';
 
   @override
   String get trex_deletePhotoBody =>
-      'It comes off the TREX and off this phone.';
+      'Lekerül a TREX-ről és erről a telefonról.';
 
   @override
-  String get trex_placePickHint => 'Tap the map where the photo was taken.';
+  String get trex_placePickHint =>
+      'Koppintson a térképre ott, ahol a fotó készült.';
 
   @override
-  String get trex_placeHereButton => 'Place here';
+  String get trex_placeHereButton => 'Elhelyezés itt';
 
   @override
-  String get trex_exportGpxOnly => 'GPX only';
+  String get trex_exportGpxOnly => 'Csak GPX';
 
   @override
-  String get trex_exportWithPhotos => 'GPX with photos';
+  String get trex_exportWithPhotos => 'GPX fotókkal';
 
   @override
   String trex_photoAt(String distance, String name, String time) {
-    return '$distance along $name · added $time';
+    return '$name: $distance a nyomvonalon · hozzáadva: $time';
   }
 
   @override
   String channelRegion_observers(String region) {
-    return 'Check with observers in $region';
+    return 'Ellenőrzés megfigyelőknél itt: $region';
   }
 
   @override
   String get channelRegion_observersOn =>
-      'Asks observers whether each send here was heard';
+      'Megkérdezi a megfigyelőket, hogy minden itteni küldést hallottak-e';
 
   @override
   String get channelRegion_observersOff =>
-      'No observer checks here, and no extra send after only one repeater';
+      'Itt nincs ellenőrzés megfigyelőknél, és nincs extra küldés, ha csak egy jelismétlő hallotta';
 
   @override
   String channelRegion_observersQuiet(int count, String when) {
-    return 'No observer heard the last $count sends here. Trying again $when';
+    return 'Egy megfigyelő sem hallotta az utolsó $count itteni küldést. Újrapróbálás: $when';
   }
 }

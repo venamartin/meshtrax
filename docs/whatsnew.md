@@ -2,6 +2,21 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.14.0
+
+- TREX (experimental): routes to follow on a trip. TRAX are the tracks behind you; TREX are the routes ahead. Import a GPX file, or a zip of them (from Google Drive too), turn your TRAX track into one, or build one stop by stop on the map, on paved roads, dirt or hiking trails.
+- TREX: follow one with the distance left and the next waypoint, from the end too, and turn around on the way. Off the route, MeshTrax says how far it is and which way.
+- TREX: edit one (move, add or delete points, split and join), add waypoints and photos placed where they were taken, and export it as GPX.
+- TREX: share one over the radio on a private channel. It arrives as a card to Follow, Save or Open. On the TRAX trip channel everyone can follow the same one, and each person's card says how far ahead or behind they are.
+- Photos: ask for a photo's lost packets for a day, from its "incomplete" line too, even after the app was closed. A countdown shows when you can ask.
+- Direct messages between MeshTrax phones say which of the other person's messages arrived, so one whose receipt was lost still shows as delivered when they write back. A flooded message gets its receipt by flood, so it shows as delivered sooner.
+- Radios on firmware 1.19: see and set the radio's Bluetooth name, and find a renamed radio with the scanner's filter. Turn the buzzer on or off. My location shows the radio's own GPS: fix, satellites and the next fix.
+- Repeaters: a read-only login shows as read-only.
+- Check sends with observers: a switch for each region. A region where no observer heard 3 sends in a row is left alone and tried again after 48 hours.
+- A contact or repeater code with words beside it on its line shows as a card.
+- "Keep MeshTrax running" asks once each time the app starts, not at every return from the map.
+- Every new text is in all 18 languages.
+
 ## 1.13.0
 
 - Chats: pull down for the filters, All or Unread and Channels, People or Rooms. With the filters showing, pull down again to mark the chats shown as read.

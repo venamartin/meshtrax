@@ -258,7 +258,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String photo_askIn(String time) {
-    return 'Ask in $time';
+    return 'Opvragen over $time';
   }
 
   @override
@@ -1098,7 +1098,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settings_title => 'Instellingen';
 
   @override
-  String get trax_title => 'TRAX-modus';
+  String get trax_title => 'TRAX';
 
   @override
   String get trax_isOn => 'TRAX-modus staat aan';
@@ -1535,36 +1535,37 @@ class AppLocalizationsNl extends AppLocalizations {
   String get blePin_failed => 'Kon de PIN niet opslaan';
 
   @override
-  String get bleName_title => 'Bluetooth name';
+  String get bleName_title => 'Bluetooth-naam';
 
   @override
-  String get bleName_label => 'Name';
+  String get bleName_label => 'Naam';
 
   @override
   String get bleName_help =>
-      'The name this radio shows when you look for it over Bluetooth. Leave it empty for the radio\'s own name. The radio uses it after a reboot. A radio with a name of its own shows in the scan only with the filter button on.';
+      'De naam die deze radio toont als je hem via Bluetooth zoekt. Laat leeg voor de standaardnaam van de radio. De radio gebruikt deze na een herstart. Een radio met een zelfgekozen naam verschijnt bij het scannen alleen met de filterknop aan.';
 
   @override
-  String get bleName_badChars => 'A name can\'t have [ ] \\ : , ? or * in it';
+  String get bleName_badChars => 'Een naam mag geen [ ] \\ : , ? of * bevatten';
 
   @override
-  String get bleName_tooLong => 'That name is too long';
+  String get bleName_tooLong => 'Die naam is te lang';
 
   @override
-  String get bleName_saved => 'Name saved. The radio uses it after a reboot.';
+  String get bleName_saved =>
+      'Naam opgeslagen. De radio gebruikt deze na een herstart.';
 
   @override
-  String get bleName_failed => 'The radio didn\'t take the name';
+  String get bleName_failed => 'De radio nam de naam niet over';
 
   @override
-  String get buzzer_title => 'Buzzer';
+  String get buzzer_title => 'Zoemer';
 
   @override
   String get buzzer_subtitle =>
-      'The radio beeps for a message, and when one of yours is delivered';
+      'De radio piept bij een bericht, en als een van jouw berichten is afgeleverd';
 
   @override
-  String get buzzer_failed => 'The radio didn\'t change its buzzer';
+  String get buzzer_failed => 'De radio heeft de zoemer niet aangepast';
 
   @override
   String get settings_radioSettings => 'Radio Instellingen';
@@ -3370,7 +3371,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get repeater_guest => 'Informatie over herhalingsapparatuur';
 
   @override
-  String get repeater_readOnly => 'Repeater Information, read-only';
+  String get repeater_readOnly => 'Repeaterinformatie, alleen-lezen';
 
   @override
   String get room_guest => 'Informatie over de server';
@@ -9644,63 +9645,63 @@ class AppLocalizationsNl extends AppLocalizations {
   String get myLocation_canAsk => 'Kan vragen';
 
   @override
-  String get myLocation_gpsFix => 'GPS fix';
+  String get myLocation_gpsFix => 'GPS-fix';
 
   @override
-  String get myLocation_fix3d => '3D fix';
+  String get myLocation_fix3d => '3D-fix';
 
   @override
-  String get myLocation_fix2d => '2D fix';
+  String get myLocation_fix2d => '2D-fix';
 
   @override
   String get myLocation_fixNow => 'Fix';
 
   @override
-  String get myLocation_noFixNow => 'No fix';
+  String get myLocation_noFixNow => 'Geen fix';
 
   @override
-  String get myLocation_satellitesLabel => 'Satellites in use';
+  String get myLocation_satellitesLabel => 'Satellieten in gebruik';
 
   @override
   String myLocation_satellites(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count satellites',
-      one: '1 satellite',
+      other: '$count satellieten',
+      one: '1 satelliet',
     );
     return '$_temp0';
   }
 
   @override
-  String get myLocation_searchingLabel => 'Searching for a fix';
+  String get myLocation_searchingLabel => 'Zoekt naar een fix';
 
   @override
   String myLocation_searching(String time) {
-    return 'Searching $time';
+    return 'Zoekt al $time';
   }
 
   @override
-  String get myLocation_gpsPeriod => 'GPS period';
+  String get myLocation_gpsPeriod => 'GPS-interval';
 
   @override
   String myLocation_every(String time) {
-    return 'Every $time';
+    return 'Elke $time';
   }
 
   @override
-  String get myLocation_nextFixLabel => 'Next fix';
+  String get myLocation_nextFixLabel => 'Volgende fix';
 
   @override
   String myLocation_nextFix(String time) {
-    return 'Next fix in $time';
+    return 'Volgende fix over $time';
   }
 
   @override
-  String get myLocation_gpsSwitch => 'GPS switch';
+  String get myLocation_gpsSwitch => 'GPS-schakelaar';
 
   @override
-  String get myLocation_switchedOff => 'Off on the radio';
+  String get myLocation_switchedOff => 'Uit op de radio';
 
   @override
   String get iconHelp_title => 'Wat de pictogrammen betekenen';
@@ -9867,44 +9868,44 @@ class AppLocalizationsNl extends AppLocalizations {
   String get trex_title => 'TREX';
 
   @override
-  String get trex_import => 'Import';
+  String get trex_import => 'Importeren';
 
   @override
-  String get trex_importing => 'Importing…';
+  String get trex_importing => 'Importeren…';
 
   @override
-  String get trex_empty => 'No TREX yet';
+  String get trex_empty => 'Nog geen TREX';
 
   @override
   String get trex_emptyHint =>
-      'Import GPX files, or a zip of them, to see them on the map and follow them.';
+      'Importeer GPX-bestanden, of een zip ervan, om ze op de kaart te zien en te volgen.';
 
   @override
-  String get trex_search => 'Search TREX';
+  String get trex_search => 'TREX zoeken';
 
   @override
-  String get trex_sort => 'Sort';
+  String get trex_sort => 'Sorteren';
 
   @override
-  String get trex_sortNearMe => 'Near me';
+  String get trex_sortNearMe => 'Bij mij in de buurt';
 
   @override
-  String get trex_sortName => 'Name';
+  String get trex_sortName => 'Naam';
 
   @override
-  String get trex_sortNewest => 'Newest';
+  String get trex_sortNewest => 'Nieuwste';
 
   @override
-  String get trex_sortLength => 'Length';
+  String get trex_sortLength => 'Lengte';
 
   @override
   String trex_importAdded(int count) {
-    return '$count TREX imported';
+    return '$count TREX geïmporteerd';
   }
 
   @override
   String trex_importDuplicates(int count) {
-    return '$count already in TREX';
+    return '$count al in TREX';
   }
 
   @override
@@ -9912,8 +9913,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos brought back',
-      one: '1 photo brought back',
+      other: '$count foto\'s teruggezet',
+      one: '1 foto teruggezet',
     );
     return '$_temp0';
   }
@@ -9923,8 +9924,8 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files had no line',
-      one: '1 file had no line',
+      other: '$count bestanden hadden geen lijn',
+      one: '1 bestand had geen lijn',
     );
     return '$_temp0';
   }
@@ -9934,78 +9935,79 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count files couldn\'t be read',
-      one: '1 file couldn\'t be read',
+      other: '$count bestanden konden niet worden gelezen',
+      one: '1 bestand kon niet worden gelezen',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_importNothing => 'Nothing to import';
+  String get trex_importNothing => 'Niets te importeren';
 
   @override
   String trex_away(String distance) {
-    return '$distance away';
+    return 'op $distance afstand';
   }
 
   @override
   String trex_climbFact(String height) {
-    return '$height climb';
+    return '$height klimmen';
   }
 
   @override
-  String get trex_descent => 'Descent';
+  String get trex_descent => 'Afdaling';
 
   @override
   String trex_atLeast(String value) {
-    return 'at least $value';
+    return 'minstens $value';
   }
 
   @override
-  String get trex_noContours => 'No heights: no contours are downloaded here.';
+  String get trex_noContours =>
+      'Geen hoogtes: hier zijn geen hoogtelijnen gedownload.';
 
   @override
-  String get trex_downloadContours => 'Download contours';
+  String get trex_downloadContours => 'Hoogtelijnen downloaden';
 
   @override
-  String get trex_workingOutHeights => 'Working out heights…';
+  String get trex_workingOutHeights => 'Hoogtes berekenen…';
 
   @override
   String get trex_caveat =>
-      'MeshTrax doesn\'t know closures, washouts or which tracks need 4x4.';
+      'MeshTrax weet niets van afsluitingen, weggespoelde wegen of welke paden 4x4 nodig hebben.';
 
   @override
   String get trex_waypoints => 'Waypoints';
 
   @override
   String trex_offLine(String distance) {
-    return '$distance off the TREX';
+    return '$distance naast de TREX';
   }
 
   @override
-  String get trex_follow => 'Follow';
+  String get trex_follow => 'Volgen';
 
   @override
-  String get trex_stopFollowing => 'Stop following';
+  String get trex_stopFollowing => 'Stoppen met volgen';
 
   @override
-  String get trex_exportGpx => 'Export GPX';
+  String get trex_exportGpx => 'GPX exporteren';
 
   @override
-  String get trex_showOnMap => 'Show on map';
+  String get trex_showOnMap => 'Op kaart tonen';
 
   @override
-  String get trex_rename => 'Rename';
+  String get trex_rename => 'Hernoemen';
 
   @override
-  String get trex_colour => 'Colour';
+  String get trex_colour => 'Kleur';
 
   @override
-  String get trex_select => 'Select';
+  String get trex_select => 'Selecteren';
 
   @override
   String trex_selected(int count) {
-    return '$count selected';
+    return '$count geselecteerd';
   }
 
   @override
@@ -10013,288 +10015,291 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Delete $count TREX?',
-      one: 'Delete this TREX?',
+      other: '$count TREX verwijderen?',
+      one: 'Deze TREX verwijderen?',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_deleteBody => 'This can\'t be undone.';
+  String get trex_deleteBody => 'Dit kan niet ongedaan worden gemaakt.';
 
   @override
   String trex_deleteBodyPhotos(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos go too. This can\'t be undone.',
-      one: 'Its photo goes too. This can\'t be undone.',
+      other:
+          '$count foto\'s worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.',
+      one:
+          'De foto wordt ook verwijderd. Dit kan niet ongedaan worden gemaakt.',
     );
     return '$_temp0';
   }
 
   @override
-  String get trex_exportFailed => 'Not exported';
+  String get trex_exportFailed => 'Niet geëxporteerd';
 
   @override
   String get mapLayers_trex => 'TREX';
 
   @override
-  String get trex_followReversed => 'Follow from the end';
+  String get trex_followReversed => 'Vanaf het einde volgen';
 
   @override
-  String get trex_turnAround => 'Turn around';
+  String get trex_turnAround => 'Omkeren';
 
   @override
   String get trex_waitingForPosition =>
-      'Waiting for a position from your radio\'s GPS. It needs a clear view of the sky.';
+      'Wachten op een positie van de GPS van je radio. Die heeft vrij zicht op de lucht nodig.';
 
   @override
-  String get trex_offWarning => 'Warn when off the TREX';
+  String get trex_offWarning => 'Waarschuwen bij afwijken van de TREX';
 
   @override
   String trex_offWarningHint(String distance) {
-    return 'A tone, a vibration and a notification after 30 s more than $distance off';
+    return 'Een toon, trilling en melding als je 30 s lang meer dan $distance afwijkt';
   }
 
   @override
   String trex_backOnTrexAlert(String name) {
-    return 'Back on $name';
+    return 'Weer op $name';
   }
 
   @override
   String trex_noMap(String distance) {
-    return 'No map downloaded for $distance of this TREX';
+    return 'Geen kaart gedownload voor $distance van deze TREX';
   }
 
   @override
   String trex_noContoursFor(String distance) {
-    return 'No contours for $distance of this TREX';
+    return 'Geen hoogtelijnen voor $distance van deze TREX';
   }
 
   @override
-  String get trex_download => 'Download';
+  String get trex_download => 'Downloaden';
 
   @override
-  String get trex_saveMyTrack => 'Save my track as a TREX';
+  String get trex_saveMyTrack => 'Mijn spoor als TREX opslaan';
 
   @override
-  String get trex_saveTrackTitle => 'Save your track as a TREX?';
+  String get trex_saveTrackTitle => 'Je spoor als TREX opslaan?';
 
   @override
   String get trex_saveTrackText =>
-      'The line behind you, to follow again or share. Breaks in it stay gaps.';
+      'De lijn achter je, om opnieuw te volgen of te delen. Onderbrekingen erin blijven gaten.';
 
   @override
-  String get trex_sinceTrax => 'Since TRAX mode started';
+  String get trex_sinceTrax => 'Sinds de TRAX-modus begon';
 
   @override
   String trex_lastHours(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
       locale: localeName,
-      other: 'The last $hours hours',
-      one: 'The last hour',
+      other: 'De laatste $hours uur',
+      one: 'Het laatste uur',
     );
     return '$_temp0';
   }
 
   @override
   String trex_allKept(int hours) {
-    return 'All of it, the last $hours hours';
+    return 'Alles, de laatste $hours uur';
   }
 
   @override
-  String get trex_noTrackYet => 'No track to save yet';
+  String get trex_noTrackYet => 'Nog geen spoor om op te slaan';
 
   @override
   String trex_trackName(String when) {
-    return 'Track $when';
+    return 'Spoor $when';
   }
 
   @override
-  String get trex_alreadyKept => 'Already in TREX';
+  String get trex_alreadyKept => 'Al in TREX';
 
   @override
   String trex_savedAs(String name) {
-    return 'Saved as $name';
+    return 'Opgeslagen als $name';
   }
 
   @override
-  String get trex_open => 'Open';
+  String get trex_open => 'Openen';
 
   @override
-  String get trex_fromTrax => 'From your TRAX track';
+  String get trex_fromTrax => 'Uit je TRAX-spoor';
 
   @override
-  String get trex_edit => 'Edit';
+  String get trex_edit => 'Bewerken';
 
   @override
-  String get trex_editTitle => 'Edit TREX';
+  String get trex_editTitle => 'TREX bewerken';
 
   @override
-  String get trex_undo => 'Undo';
+  String get trex_undo => 'Ongedaan maken';
 
   @override
-  String get trex_redo => 'Redo';
+  String get trex_redo => 'Opnieuw';
 
   @override
   String get trex_editHint =>
-      'Tap a point to change it, tap the line to add one, or long-press to add a waypoint.';
+      'Tik op een punt om het te wijzigen, tik op de lijn om er een toe te voegen, of druk lang voor een waypoint.';
 
   @override
-  String get trex_pointHint => 'Tap the map to move this point.';
+  String get trex_pointHint => 'Tik op de kaart om dit punt te verplaatsen.';
 
   @override
-  String get trex_startHere => 'Start here';
+  String get trex_startHere => 'Hier beginnen';
 
   @override
-  String get trex_endHere => 'End here';
+  String get trex_endHere => 'Hier eindigen';
 
   @override
-  String get trex_splitHere => 'Split here';
+  String get trex_splitHere => 'Hier splitsen';
 
   @override
-  String get trex_deletePoint => 'Delete point';
+  String get trex_deletePoint => 'Punt verwijderen';
 
   @override
-  String get trex_keepTwoPoints => 'A line needs two points';
+  String get trex_keepTwoPoints => 'Een lijn heeft twee punten nodig';
 
   @override
   String trex_splitTitle(String name) {
-    return 'Split $name here?';
+    return '$name hier splitsen?';
   }
 
   @override
   String get trex_splitText =>
-      'The part after this point becomes a TREX of its own. Your changes so far are saved with it, and can\'t be undone after.';
+      'Het deel na dit punt wordt een eigen TREX. Je wijzigingen tot nu toe worden daarbij opgeslagen en kunnen daarna niet meer ongedaan worden gemaakt.';
 
   @override
-  String get trex_split => 'Split';
+  String get trex_split => 'Splitsen';
 
   @override
   String trex_splitPartName(String name) {
-    return '$name, part 2';
+    return '$name, deel 2';
   }
 
   @override
-  String get trex_splitDone => 'Split in two';
+  String get trex_splitDone => 'In tweeën gesplitst';
 
   @override
-  String get trex_join => 'Join another TREX';
+  String get trex_join => 'Andere TREX aankoppelen';
 
   @override
   String trex_joinTitle(String name) {
-    return 'Join $name to the end?';
+    return '$name aan het einde koppelen?';
   }
 
   @override
-  String get trex_joinStraight => 'With a straight stretch between';
+  String get trex_joinStraight => 'Met een recht stuk ertussen';
 
   @override
-  String get trex_joinGap => 'With a gap between';
+  String get trex_joinGap => 'Met een gat ertussen';
 
   @override
-  String get trex_joinButton => 'Join';
+  String get trex_joinButton => 'Koppelen';
 
   @override
   String get trex_waypoint => 'Waypoint';
 
   @override
-  String get trex_waypointName => 'Name';
+  String get trex_waypointName => 'Naam';
 
   @override
-  String get trex_waypointNote => 'Note';
+  String get trex_waypointNote => 'Notitie';
 
   @override
-  String get trex_change => 'Change';
+  String get trex_change => 'Wijzigen';
 
   @override
-  String get trex_move => 'Move';
+  String get trex_move => 'Verplaatsen';
 
   @override
-  String get trex_waypointMoveHint => 'Tap the map where the waypoint goes.';
+  String get trex_waypointMoveHint =>
+      'Tik op de kaart waar het waypoint moet komen.';
 
   @override
-  String get trex_leaveTitle => 'Leave without saving?';
+  String get trex_leaveTitle => 'Verlaten zonder opslaan?';
 
   @override
   String trex_leaveText(String name) {
-    return 'Your changes to $name will be lost.';
+    return 'Je wijzigingen aan $name gaan verloren.';
   }
 
   @override
-  String get trex_keepEditing => 'Keep editing';
+  String get trex_keepEditing => 'Verder bewerken';
 
   @override
-  String get trex_leave => 'Leave';
+  String get trex_leave => 'Verlaten';
 
   @override
-  String get trex_new => 'New TREX';
+  String get trex_new => 'Nieuwe TREX';
 
   @override
-  String get trex_newTitle => 'New TREX';
+  String get trex_newTitle => 'Nieuwe TREX';
 
   @override
-  String get trex_newName => 'New TREX';
+  String get trex_newName => 'Nieuwe TREX';
 
   @override
-  String get trex_nameTitle => 'Name this TREX';
+  String get trex_nameTitle => 'Geef deze TREX een naam';
 
   @override
-  String get trex_noRouteHere => 'No way along paths here: a straight stretch';
+  String get trex_noRouteHere => 'Hier geen weg over paden: een recht stuk';
 
   @override
-  String get trex_findingWay => 'Finding the way…';
+  String get trex_findingWay => 'Weg zoeken…';
 
   @override
-  String get trex_buildFirstHint => 'Tap the map where it starts.';
+  String get trex_buildFirstHint => 'Tik op de kaart waar hij begint.';
 
   @override
-  String get trex_buildNextHint => 'Tap the map for the next stop.';
+  String get trex_buildNextHint => 'Tik op de kaart voor de volgende stop.';
 
   @override
   String get trex_noRoutingData =>
-      'No routing data is downloaded, so stretches are straight.';
+      'Er zijn geen routegegevens gedownload, dus stukken zijn recht.';
 
   @override
   String trex_offPaths(String distance) {
-    return '$distance off paths';
+    return '$distance buiten paden';
   }
 
   @override
-  String get trex_straight => 'Straight';
+  String get trex_straight => 'Recht';
 
   @override
-  String get trex_backToStart => 'Back to start';
+  String get trex_backToStart => 'Terug naar start';
 
   @override
-  String get trex_returnSameWay => 'Return the same way';
+  String get trex_returnSameWay => 'Zelfde weg terug';
 
   @override
-  String get trex_leaveNewText => 'This new TREX will be lost.';
+  String get trex_leaveNewText => 'Deze nieuwe TREX gaat verloren.';
 
   @override
-  String get trex_saveRoute => 'Save as TREX';
+  String get trex_saveRoute => 'Opslaan als TREX';
 
   @override
   String trex_routeName(String destination) {
-    return 'To $destination';
+    return 'Naar $destination';
   }
 
   @override
   String get trex_buildModeHint =>
-      'The buttons below choose how it gets there.';
+      'Met de knoppen hieronder kies je hoe hij daar komt.';
 
   @override
-  String get trex_share => 'Share';
+  String get trex_share => 'Delen';
 
   @override
-  String get trex_shareOn => 'Share on';
+  String get trex_shareOn => 'Delen in';
 
   @override
   String trex_shareTitle(String name, String channel) {
-    return 'Share $name on $channel?';
+    return '$name delen in $channel?';
   }
 
   @override
@@ -10302,10 +10307,10 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       packets,
       locale: localeName,
-      other: '$packets packets',
-      one: '1 packet',
+      other: '$packets pakketten',
+      one: '1 pakket',
     );
-    return '$_temp0, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.';
+    return '$_temp0, ongeveer als een foto. Iedereen in het kanaal met MeshTrax kan de TREX opslaan. Notities en foto\'s blijven op deze telefoon.';
   }
 
   @override
@@ -10313,30 +10318,31 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'The last $count waypoints don\'t fit, so they aren\'t sent.',
-      one: 'The last waypoint doesn\'t fit, so it isn\'t sent.',
+      other:
+          'De laatste $count waypoints passen niet en worden niet verstuurd.',
+      one: 'Het laatste waypoint past niet en wordt niet verstuurd.',
     );
     return '$_temp0';
   }
 
   @override
   String get trex_noPrivateChannel =>
-      'TREX go on private channels. Add one to share.';
+      'TREX gaan via privékanalen. Voeg er een toe om te delen.';
 
   @override
-  String get trex_notConnected => 'Connect a radio to share';
+  String get trex_notConnected => 'Verbind een radio om te delen';
 
   @override
   String get trex_radioTooOld =>
-      'This radio\'s firmware is too old to share a TREX. It needs 1.15 or newer.';
+      'De firmware van deze radio is te oud om een TREX te delen. Er is 1.15 of nieuwer nodig.';
 
   @override
   String trex_sendingPacket(int packet, int packets) {
-    return 'Packet $packet of $packets';
+    return 'Pakket $packet van $packets';
   }
 
   @override
-  String get trex_notSent => 'Not sent';
+  String get trex_notSent => 'Niet verstuurd';
 
   @override
   String trex_waypointCount(int count) {
@@ -10351,363 +10357,364 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String trex_fromSender(String name) {
-    return 'From $name';
+    return 'Van $name';
   }
 
   @override
-  String get trex_saved => 'Saved';
+  String get trex_saved => 'Opgeslagen';
 
   @override
-  String get trex_cantRead => 'This TREX can\'t be read';
+  String get trex_cantRead => 'Deze TREX kan niet worden gelezen';
 
   @override
-  String get trex_waitTitle => 'Wait to share';
+  String get trex_waitTitle => 'Wacht met delen';
 
   @override
   String trex_waitText(int minutes) {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: 'Wait $minutes minutes',
-      one: 'Wait a minute',
+      other: 'Wacht $minutes minuten',
+      one: 'Wacht een minuut',
     );
-    return '$_temp0: on MeshCore frequencies, photos and TREX sent through repeaters share the air.';
+    return '$_temp0: op MeshCore-frequenties delen foto\'s en TREX via repeaters de ether.';
   }
 
   @override
   String trex_incoming(String name, int have, int count) {
-    return 'TREX from $name: $have of $count';
+    return 'TREX van $name: $have van $count';
   }
 
   @override
   String trex_aheadOfYou(String distance) {
-    return '$distance ahead of you on the TREX';
+    return '$distance voor je op de TREX';
   }
 
   @override
   String trex_behindYou(String distance) {
-    return '$distance behind you on the TREX';
+    return '$distance achter je op de TREX';
   }
 
   @override
-  String get trex_withYou => 'With you on the TREX';
+  String get trex_withYou => 'Bij je op de TREX';
 
   @override
-  String get trex_tripTrex => 'For the trip: follow it together';
+  String get trex_tripTrex => 'Voor de tocht: samen volgen';
 
   @override
-  String get trex_gpsOff => 'Your radio\'s GPS is off, so there\'s no progress';
+  String get trex_gpsOff =>
+      'De GPS van je radio staat uit, dus er is geen voortgang';
 
   @override
-  String get trex_notConnectedFollow => 'Connect your radio to follow';
+  String get trex_notConnectedFollow => 'Verbind je radio om te volgen';
 
   @override
   String trex_notConnectedLastKnown(String time) {
-    return 'Radio not connected · last known $time';
+    return 'Radio niet verbonden · laatst bekend $time';
   }
 
   @override
   String trex_lastKnown(String time) {
-    return 'Last known $time';
+    return 'Laatst bekend $time';
   }
 
   @override
   String trex_toGo(String distance) {
-    return '$distance to go';
+    return 'Nog $distance';
   }
 
   @override
   String trex_doneSoFar(String distance) {
-    return '$distance done';
+    return '$distance afgelegd';
   }
 
   @override
   String trex_nextAt(String distance, String name) {
-    return '$distance to $name';
+    return '$distance tot $name';
   }
 
   @override
   String trex_itsTo(String direction) {
-    return 'It\'s to the $direction';
+    return 'Hij ligt richting $direction';
   }
 
   @override
   String trex_offTrexAlertWay(String distance, String name, String direction) {
-    return 'Off TREX: $distance from $name. It\'s to the $direction.';
+    return 'Naast de TREX: $distance van $name. Hij ligt richting $direction.';
   }
 
   @override
   String trex_stoppedFollowing(String name) {
-    return 'Stopped following $name';
+    return 'Je volgt $name niet meer';
   }
 
   @override
   String trex_followingOtherWay(String name) {
-    return 'Following $name the other way';
+    return 'Je volgt $name de andere kant op';
   }
 
   @override
   String trex_followingName(String name) {
-    return 'Following $name';
+    return 'Je volgt $name';
   }
 
   @override
   String get trex_whatIs =>
-      'TRAX are the tracks behind you. TREX are the routes ahead of you.';
+      'TRAX zijn de sporen achter je. TREX zijn de routes voor je.';
 
   @override
-  String get trexGuide_title => 'How TREX works';
+  String get trexGuide_title => 'Zo werkt TREX';
 
   @override
   String get trexGuide_lead =>
-      'TRAX are the tracks behind people. TREX are the routes they follow: a line on the map, its waypoints and its heights.';
+      'TRAX zijn de sporen achter mensen. TREX zijn de routes die ze volgen: een lijn op de kaart, de waypoints en de hoogtes.';
 
   @override
-  String get trexGuide_getTitle => 'Get one';
+  String get trexGuide_getTitle => 'Een TREX krijgen';
 
   @override
   String get trexGuide_get =>
-      'Import GPX files or a zip of them, save your TRAX track, build one stop by stop with New TREX, or save one a friend shared in a chat.';
+      'Importeer GPX-bestanden of een zip ervan, sla je TRAX-spoor op, bouw er een stop voor stop met Nieuwe TREX, of sla er een op die een vriend in een chat deelde.';
 
   @override
-  String get trexGuide_followTitle => 'Follow it';
+  String get trexGuide_followTitle => 'Volgen';
 
   @override
   String get trexGuide_follow =>
-      'Tap a TREX, then Follow. The bar over the map shows how far is left and the next waypoint. Follow from the end to go the other way.';
+      'Tik op een TREX en dan op Volgen. De balk boven de kaart toont hoe ver het nog is en het volgende waypoint. Met Vanaf het einde volgen ga je de andere kant op.';
 
   @override
-  String get trexGuide_offTitle => 'Off the TREX';
+  String get trexGuide_offTitle => 'Naast de TREX';
 
   @override
   String trexGuide_off(String distance) {
-    return 'More than $distance off it for 30 s, your phone warns you and says which way it is. It goes by your radio\'s GPS: with GPS off or an old position, the bar says so and doesn\'t warn.';
+    return 'Ben je er 30 s lang meer dan $distance vandaan, dan waarschuwt je telefoon en zegt welke kant hij op ligt. Dit gaat op de GPS van je radio: staat GPS uit of is de positie oud, dan meldt de balk dat en waarschuwt niet.';
   }
 
   @override
-  String get trexGuide_straightTitle => 'Dashed stretches';
+  String get trexGuide_straightTitle => 'Gestippelde stukken';
 
   @override
   String get trexGuide_straight =>
-      'A dashed stretch runs straight, off paths: across a wash, dunes or open ground. Nothing says you can get through there.';
+      'Een gestippeld stuk loopt recht, buiten paden: door een droge rivierbedding, duinen of open terrein. Niets zegt dat je daar door kunt.';
 
   @override
-  String get trexGuide_heightsTitle => 'Heights';
+  String get trexGuide_heightsTitle => 'Hoogtes';
 
   @override
   String get trexGuide_heights =>
-      'The climb and the height profile come from your contours packs, not from the file, so every TREX is measured the same way.';
+      'De klim en het hoogteprofiel komen uit je gedownloade hoogtelijnen, niet uit het bestand, zodat elke TREX op dezelfde manier wordt gemeten.';
 
   @override
-  String get trexGuide_shareTitle => 'Share it';
+  String get trexGuide_shareTitle => 'Delen';
 
   @override
   String get trexGuide_share =>
-      'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.';
+      'Delen verstuurt een TREX via de radio in een privékanaal, in een paar pakketten, in het tempo van een foto.';
 
   @override
-  String get trexGuide_photosTitle => 'Photos';
+  String get trexGuide_photosTitle => 'Foto\'s';
 
   @override
   String get trexGuide_photos =>
-      'Add photos to a TREX from its sheet, placed where they were taken. One you take in MeshTrax is kept in your phone\'s photos too. They stay out of backups: Export GPX with photos keeps them with the TREX.';
+      'Tik op een TREX om foto\'s toe te voegen, geplaatst waar ze genomen zijn. Een foto die je in MeshTrax maakt, komt ook in de foto\'s van je telefoon. Foto\'s blijven buiten back-ups: exporteer als GPX met foto\'s om ze bij de TREX te bewaren.';
 
   @override
-  String get trex_sendAgain => 'Send again';
+  String get trex_sendAgain => 'Opnieuw sturen';
 
   @override
   String trex_incomingLost(String name, int have, int count) {
-    return 'TREX from $name didn\'t all arrive ($have of $count)';
+    return 'TREX van $name kwam niet helemaal aan ($have van $count)';
   }
 
   @override
   String get tray_trex => 'TREX';
 
   @override
-  String get trex_pickToShare => 'Share a TREX';
+  String get trex_pickToShare => 'Een TREX delen';
 
   @override
-  String get trex_openTrex => 'Open the TREX';
+  String get trex_openTrex => 'TREX openen';
 
   @override
   String trex_waypointAlong(String distance, String name) {
-    return '$distance along $name';
+    return 'Na $distance op $name';
   }
 
   @override
-  String get trex_selectAll => 'Select all';
+  String get trex_selectAll => 'Alles selecteren';
 
   @override
   String trex_importCouldntRead(String names) {
-    return 'Couldn\'t read $names';
+    return 'Kon $names niet lezen';
   }
 
   @override
-  String get trex_symbolPlace => 'Place';
+  String get trex_symbolPlace => 'Plaats';
 
   @override
-  String get trex_symbolFlag => 'Flag';
+  String get trex_symbolFlag => 'Vlag';
 
   @override
-  String get trex_symbolCamp => 'Camp';
+  String get trex_symbolCamp => 'Kamp';
 
   @override
   String get trex_symbolWater => 'Water';
 
   @override
-  String get trex_symbolLodge => 'Lodge or hut';
+  String get trex_symbolLodge => 'Lodge of hut';
 
   @override
-  String get trex_symbolMine => 'Mine';
+  String get trex_symbolMine => 'Mijn';
 
   @override
-  String get trex_symbolInfo => 'Information';
+  String get trex_symbolInfo => 'Informatie';
 
   @override
-  String get trex_colourPurple => 'Purple';
+  String get trex_colourPurple => 'Paars';
 
   @override
-  String get trex_colourPink => 'Pink';
+  String get trex_colourPink => 'Roze';
 
   @override
-  String get trex_colourTeal => 'Teal';
+  String get trex_colourTeal => 'Blauwgroen';
 
   @override
-  String get trex_colourBrown => 'Brown';
+  String get trex_colourBrown => 'Bruin';
 
   @override
-  String get trex_colourOlive => 'Olive';
+  String get trex_colourOlive => 'Olijf';
 
   @override
   String get trex_colourIndigo => 'Indigo';
 
   @override
-  String get trex_photos => 'Photos';
+  String get trex_photos => 'Foto\'s';
 
   @override
-  String get trex_addPhoto => 'Add photo';
+  String get trex_addPhoto => 'Foto toevoegen';
 
   @override
-  String get trex_photoUntitled => 'Photo';
+  String get trex_photoUntitled => 'Foto';
 
   @override
-  String get trex_openPhoto => 'Open photo';
+  String get trex_openPhoto => 'Foto openen';
 
   @override
-  String get trex_takePhoto => 'Take a photo';
+  String get trex_takePhoto => 'Foto maken';
 
   @override
-  String get trex_fromPhotos => 'From your photos';
+  String get trex_fromPhotos => 'Uit je foto\'s';
 
   @override
-  String get trex_placePhotoTitle => 'Where was it taken?';
+  String get trex_placePhotoTitle => 'Waar is hij genomen?';
 
   @override
-  String get trex_placeTaken => 'From the photo';
+  String get trex_placeTaken => 'Uit de foto';
 
   @override
-  String get trex_placeHere => 'Where I am';
+  String get trex_placeHere => 'Waar ik ben';
 
   @override
-  String get trex_placeOnMap => 'Pick on the map';
+  String get trex_placeOnMap => 'Kies op de kaart';
 
   @override
   String trex_alongTrex(String distance) {
-    return '$distance along the TREX';
+    return 'Na $distance op de TREX';
   }
 
   @override
-  String get trex_photoCaption => 'Caption';
+  String get trex_photoCaption => 'Bijschrift';
 
   @override
-  String get trex_add => 'Add';
+  String get trex_add => 'Toevoegen';
 
   @override
-  String get trex_next => 'Next';
+  String get trex_next => 'Volgende';
 
   @override
   String get trex_photoBackupHint =>
-      'Photos stay out of backups: Export GPX with photos keeps them.';
+      'Foto\'s blijven buiten back-ups: exporteren als GPX met foto\'s bewaart ze.';
 
   @override
   String trex_photoAddedOn(String date) {
-    return 'Added $date';
+    return 'Toegevoegd op $date';
   }
 
   @override
   String trex_photoLabel(String name, String distance) {
-    return '$name, $distance along';
+    return '$name, na $distance';
   }
 
   @override
-  String get trex_photoAdded => 'Photo added';
+  String get trex_photoAdded => 'Foto toegevoegd';
 
   @override
   String get trex_photoAddedSaved =>
-      'Photo added, and kept in your phone\'s photos';
+      'Foto toegevoegd en bewaard in de foto\'s van je telefoon';
 
   @override
-  String get trex_photoNotKept => 'The photo couldn\'t be kept';
+  String get trex_photoNotKept => 'De foto kon niet worden bewaard';
 
   @override
-  String get trex_photoMissing => 'Photo not on this phone';
+  String get trex_photoMissing => 'Foto niet op deze telefoon';
 
   @override
   String get trex_photoMissingHint =>
-      'Photos stay out of backups. Export GPX with photos keeps them.';
+      'Foto\'s blijven buiten back-ups. Exporteren als GPX met foto\'s bewaart ze.';
 
   @override
   String get trex_photoBringBack =>
-      'Import the zip from Export GPX with photos to bring it back.';
+      'Importeer de zip van Exporteren als GPX met foto\'s om hem terug te halen.';
 
   @override
-  String get trex_coverSet => 'Use as cover';
+  String get trex_coverSet => 'Als omslag gebruiken';
 
   @override
-  String get trex_coverIs => 'Cover photo';
+  String get trex_coverIs => 'Omslagfoto';
 
   @override
-  String get trex_movePhoto => 'Move';
+  String get trex_movePhoto => 'Verplaatsen';
 
   @override
-  String get trex_deletePhotoTitle => 'Delete this photo?';
+  String get trex_deletePhotoTitle => 'Deze foto verwijderen?';
 
   @override
   String get trex_deletePhotoBody =>
-      'It comes off the TREX and off this phone.';
+      'Hij verdwijnt van de TREX en van deze telefoon.';
 
   @override
-  String get trex_placePickHint => 'Tap the map where the photo was taken.';
+  String get trex_placePickHint => 'Tik op de kaart waar de foto is genomen.';
 
   @override
-  String get trex_placeHereButton => 'Place here';
+  String get trex_placeHereButton => 'Hier plaatsen';
 
   @override
-  String get trex_exportGpxOnly => 'GPX only';
+  String get trex_exportGpxOnly => 'Alleen GPX';
 
   @override
-  String get trex_exportWithPhotos => 'GPX with photos';
+  String get trex_exportWithPhotos => 'GPX met foto\'s';
 
   @override
   String trex_photoAt(String distance, String name, String time) {
-    return '$distance along $name · added $time';
+    return 'Na $distance op $name · toegevoegd op $time';
   }
 
   @override
   String channelRegion_observers(String region) {
-    return 'Check with observers in $region';
+    return 'Controleren bij waarnemers in $region';
   }
 
   @override
   String get channelRegion_observersOn =>
-      'Asks observers whether each send here was heard';
+      'Vraagt waarnemers of elke verzending hier is gehoord';
 
   @override
   String get channelRegion_observersOff =>
-      'No observer checks here, and no extra send after only one repeater';
+      'Hier geen controle bij waarnemers, en geen extra verzending na maar één repeater';
 
   @override
   String channelRegion_observersQuiet(int count, String when) {
-    return 'No observer heard the last $count sends here. Trying again $when';
+    return 'Geen waarnemer hoorde de laatste $count verzendingen hier. Opnieuw proberen op $when';
   }
 }
