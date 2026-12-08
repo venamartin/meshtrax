@@ -152,6 +152,49 @@ void main() {
     );
   });
 
+  group('XML that goes on after it stopped being the file', () {
+    String track(String name, double lat) =>
+        '<trk><name>$name</name><trkseg><trkpt lat="$lat" lon="1"/>'
+        '<trkpt lat="${lat + 0.1}" lon="1"/></trkseg></trk>';
+
+    test('two files joined into one: the first is read', () {
+      final f = readGpx(
+        '<?xml version="1.0"?><gpx>${track('A', 1)}</gpx>\n'
+        '<?xml version="1.0"?><gpx>${track('B', 2)}</gpx>',
+      );
+      expect(f.tracks.map((t) => t.name), ['A']);
+      expect(f.tracks.single.segments.single, hasLength(2));
+      expect(f.damaged, isTrue);
+    });
+
+    test('an end tag too many: what came before it is read', () {
+      final f = readGpx('<gpx>${track('A', 1)}</trk>${track('B', 2)}</gpx>');
+      expect(f.tracks.map((t) => t.name), ['A']);
+      expect(f.damaged, isTrue);
+    });
+
+    test('an end tag that is not the open element\'s', () {
+      final f = readGpx(
+        '<gpx>${track('A', 1)}<trk><name>B</name><trkseg>'
+        '<trkpt lat="2" lon="1"/></trk>${track('C', 3)}</gpx>',
+      );
+      expect(f.tracks.map((t) => t.name), ['A', 'B']);
+      expect(f.tracks.last.segments.single, hasLength(1));
+      expect(f.damaged, isTrue);
+    });
+
+    test('an end tag after the file\'s own', () {
+      final f = readGpx('<gpx>${track('A', 1)}</gpx></gpx>');
+      expect(f.tracks.map((t) => t.name), ['A']);
+      expect(f.damaged, isTrue);
+    });
+
+    test('a whole file is not damaged', () {
+      expect(readGpx('<gpx>${track('A', 1)}</gpx>\n').damaged, isFalse);
+      expect(readGpx(garminLike).damaged, isFalse);
+    });
+  });
+
   test('a file cut off part way keeps what came before', () {
     final f = readGpx(
       '<gpx><trk><trkseg><trkpt lat="1" lon="1"/><trkpt lat="1.1" lon="1"/>'

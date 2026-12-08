@@ -57,6 +57,48 @@ class TrexStore extends ChangeNotifier {
     return null;
   }
 
+  /// The transactions of this store that are open, one inside another.
+  var _writing = 0;
+
+  /// A change made inside one, which the listeners haven't heard of yet.
+  var _untold = false;
+
+  /// Listeners hear of a change only once the database has kept it. Told
+  /// inside a transaction, what they do next would run as part of it, and
+  /// write to it after it closed: the heights queue lost both parts'
+  /// heights after a split that way (2026-12-08).
+  @override
+  void notifyListeners() {
+    if (_writing > 0) {
+      _untold = true;
+      return;
+    }
+    super.notifyListeners();
+  }
+
+  /// Runs [writes] as one transaction: all of it kept, or none of it. When
+  /// none is, what is held in memory is read from the database again, so
+  /// the two can't differ.
+  Future<T> _transaction<T>(Future<T> Function() writes) async {
+    _writing++;
+    try {
+      return await _db.transaction(writes);
+    } on Object {
+      try {
+        _all = await _read();
+        _untold = true;
+      } on Object catch (e) {
+        appLogger.warn('Could not read the Trex again: $e', tag: 'Trex');
+      }
+      rethrow;
+    } finally {
+      if (--_writing == 0 && _untold) {
+        _untold = false;
+        notifyListeners();
+      }
+    }
+  }
+
   /// The Trex being followed: drawn bold, kept on the map.
   Trex? get active => _activeId == null ? null : byId(_activeId!);
 
@@ -91,7 +133,8 @@ class TrexStore extends ChangeNotifier {
     return dir == null ? null : File('${dir.path}/${p.file}');
   }
 
-  Future<void> load() async {
+  /// Every Trex the database has, newest first.
+  Future<List<Trex>> _read() async {
     final rows = await (_db.select(
       _db.trexRows,
     )..orderBy([(r) => OrderingTerm.desc(r.createdAtMs)])).get();
@@ -109,15 +152,20 @@ class TrexStore extends ChangeNotifier {
     for (final p in pictures) {
       (photosOf[p.trexId] ??= []).add(p);
     }
+    return [
+      for (final r in rows)
+        ?_fromRow(r, byTrex[r.id] ?? const [], photosOf[r.id] ?? const []),
+    ];
+  }
+
+  Future<void> load() async {
+    final all = await _read();
     try {
       await _photoDir();
     } on Object catch (e) {
       appLogger.warn('No folder for Trex photos: $e');
     }
-    _all = [
-      for (final r in rows)
-        ?_fromRow(r, byTrex[r.id] ?? const [], photosOf[r.id] ?? const []),
-    ];
+    _all = all;
     try {
       _activeId = PrefsManager.instance.getString(_activeKey);
       _activeReversed = PrefsManager.instance.getBool(_reversedKey) ?? false;
@@ -147,7 +195,7 @@ class TrexStore extends ChangeNotifier {
     };
     final kept = {...old.keys};
     var colour = _all.length;
-    await _db.transaction(() async {
+    await _transaction(() async {
       for (final d in drafts) {
         final key = _sameKey(d.name, d.line);
         if (!kept.add(key)) {
@@ -515,7 +563,7 @@ class TrexStore extends ChangeNotifier {
           p.copyWith(alongM: spot.alongM, offM: spot.offM),
     ]..sort((a, b) => a.alongM.compareTo(b.alongM));
     final b = line.bounds;
-    await _db.transaction(() async {
+    await _transaction(() async {
       for (final p in photos) {
         await (_db.update(
           _db.trexPhotoRows,
@@ -600,7 +648,7 @@ class TrexStore extends ChangeNotifier {
     List<TrexEditWaypoint> waypoints,
     TrexEditState rest,
     String partName,
-  ) => _db.transaction(() async {
+  ) => _transaction(() async {
     final t = byId(id);
     if (t == null) return null;
     await saveEdit(id, line, waypoints);
@@ -631,7 +679,7 @@ class TrexStore extends ChangeNotifier {
       }
     }
     if (moving.isEmpty) return;
-    await _db.transaction(() async {
+    await _transaction(() async {
       for (final p in moving) {
         await (_db.update(
           _db.trexPhotoRows,
@@ -756,7 +804,7 @@ class TrexStore extends ChangeNotifier {
   Future<void> delete(Iterable<String> ids) async {
     final gone = ids.toSet();
     if (gone.isEmpty) return;
-    await _db.transaction(() async {
+    await _transaction(() async {
       await (_db.delete(
         _db.trexWaypointRows,
       )..where((w) => w.trexId.isIn(gone))).go();

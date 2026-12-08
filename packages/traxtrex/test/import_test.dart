@@ -146,14 +146,16 @@ void main() {
       files: {'photos/a.jpg': jpeg},
     );
     final photos = photosInZip(zip);
-    expect(photos.keys, ['photos/a.jpg']);
+    expect(photos.found.keys, ['photos/a.jpg']);
     final g = gpxInZip(zip).single;
     final d = draftsFrom(
       readGpxBytes(g.bytes),
       fileName: g.name,
-      photos: photos,
+      photos: photos.found,
+      photosLeftOut: photos.leftOut,
       folder: g.folder,
     ).single;
+    expect(d.photosLeftOut, 0);
     expect(d.waypoints.single.name, 'Gate');
     expect(d.photos.single.caption, 'The wash');
     expect(d.photos.single.jpeg, jpeg);
@@ -164,5 +166,20 @@ void main() {
     final lost = draftsFrom(readGpxBytes(g.bytes), fileName: g.name).single;
     expect(lost.photos, isEmpty, reason: 'a link to nothing is a waypoint');
     expect(lost.waypoints, hasLength(2));
+    expect(lost.photosLeftOut, 0);
+
+    // The zip read with no room for its photo: a waypoint too, and counted
+    // for its Trex, so the import can say so.
+    final small = photosInZip(zip, maxTotalBytes: jpeg.length - 1);
+    final short = draftsFrom(
+      readGpxBytes(g.bytes),
+      fileName: g.name,
+      photos: small.found,
+      photosLeftOut: small.leftOut,
+      folder: g.folder,
+    ).single;
+    expect(short.photos, isEmpty);
+    expect(short.waypoints.map((w) => w.name), ['Gate', 'The wash']);
+    expect(short.photosLeftOut, 1);
   });
 }

@@ -30,11 +30,19 @@ import '../widgets/trex_sheet.dart';
 
 enum TrexSort { nearMe, name, newest, length }
 
+Future<List<XFile>> _pickFiles() => openFiles(
+  acceptedTypeGroups: trexImportTypes(android: PlatformInfo.isAndroid),
+);
+
 /// Every Trex as cards, nearest first (docs/technical/trex-plan.md, "The
 /// Trex screen"). Import GPX files and zips here; tap a card for its
 /// sheet, long-press for its menu.
 class TrexScreen extends StatefulWidget {
-  const TrexScreen({super.key});
+  const TrexScreen({super.key, this.pickFiles = _pickFiles});
+
+  /// Opens the file picker for an import: the files picked, none when it
+  /// was closed.
+  final Future<List<XFile>> Function() pickFiles;
 
   @override
   State<TrexScreen> createState() => _TrexScreenState();
@@ -352,11 +360,11 @@ class _TrexScreenState extends State<TrexScreen> {
     final l10n = context.l10n;
     final store = context.read<TrexStore>();
     final messenger = ScaffoldMessenger.of(context);
-    final files = await openFiles(
-      acceptedTypeGroups: trexImportTypes(android: PlatformInfo.isAndroid),
-    );
+    final files = await widget.pickFiles();
     if (files.isEmpty) return;
-    setState(() => _importing = true);
+    // The screen can go while the picker is open, as when the radio drops:
+    // the files picked are imported all the same.
+    if (mounted) setState(() => _importing = true);
     try {
       final read = [
         for (final f in files) (name: f.name, bytes: await f.readAsBytes()),
@@ -366,6 +374,7 @@ class _TrexScreenState extends State<TrexScreen> {
         if (r.added.isNotEmpty) l10n.trex_importAdded(r.added.length),
         if (r.duplicates > 0) l10n.trex_importDuplicates(r.duplicates),
         if (r.photos > 0) l10n.trex_importPhotos(r.photos),
+        if (r.photosLeftOut > 0) l10n.trex_importPhotosLeftOut(r.photosLeftOut),
         if (r.empty.isNotEmpty) l10n.trex_importEmpty(r.empty.length),
         if (r.unreadable.isNotEmpty)
           r.unreadable.length <= 3
