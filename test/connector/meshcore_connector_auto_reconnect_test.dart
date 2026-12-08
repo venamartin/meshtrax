@@ -39,4 +39,47 @@ void main() {
       }
     });
   });
+
+  // Owner, 2026-12-08: "When i leave home and come back i want my companion
+  // to reconnect automatically. or even when i leave it in the car and am
+  // out of range." Only a tap that never connected stops and shows why.
+  group('stopsAfterFailure', () {
+    test(
+      'the launch auto-connect and the reconnect after a drop keep going',
+      () {
+        for (final reachedConnected in [false, true]) {
+          expect(
+            MeshCoreConnector.stopsAfterFailure(
+              userTap: false,
+              reachedConnected: reachedConnected,
+            ),
+            isFalse,
+          );
+        }
+      },
+    );
+
+    test('a tap that never connected stops, so the scanner shows why', () {
+      expect(
+        MeshCoreConnector.stopsAfterFailure(
+          userTap: true,
+          reachedConnected: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'a link that drops just after a tap connected comes back by itself',
+      () {
+        expect(
+          MeshCoreConnector.stopsAfterFailure(
+            userTap: true,
+            reachedConnected: true,
+          ),
+          isFalse,
+        );
+      },
+    );
+  });
 }

@@ -184,6 +184,11 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final sender = widget.senderName;
+    // A little tighter than stock, so Follow, Save and Open fit one row on
+    // a phone; they still wrap on a narrow screen.
+    const pad = EdgeInsetsDirectional.fromSTEB(12, 0, 16, 0);
+    final tonal = FilledButton.styleFrom(padding: pad);
+    final outlined = OutlinedButton.styleFrom(padding: pad);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -203,6 +208,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
           children: [
             if (widget.tripChannel && !following)
               FilledButton.tonalIcon(
+                style: tonal,
                 onPressed: () => _saveShare(
                   context,
                   share,
@@ -215,6 +221,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
               ),
             widget.tripChannel && !following
                 ? OutlinedButton.icon(
+                    style: outlined,
                     onPressed: kept != null
                         ? null
                         : () => _saveShare(context, share, sender),
@@ -227,6 +234,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                     ),
                   )
                 : FilledButton.tonalIcon(
+                    style: tonal,
                     onPressed: kept != null
                         ? null
                         : () => _saveShare(context, share, sender),
@@ -239,6 +247,7 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                     ),
                   ),
             OutlinedButton.icon(
+              style: outlined,
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (preview) => TrexPreviewScreen(

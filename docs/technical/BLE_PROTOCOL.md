@@ -35,9 +35,11 @@ The MeshCore BLE protocol implements a binary frame-based communication system u
     - `WisCore-`
     - `HT-`
     - `LowMesh_MC_`
-2. **Connect** with 15-second timeout
+2. **Connect** with a 35-second timeout for a tap on Android (Android's own window for a direct connection is 30 s, flutter_blue_plus's default 35), 6 seconds on Linux, 15 elsewhere and for the launch auto-connect and the reconnect loop. On Android a status 133 within 20 s is tried once more; one after the full window isn't (the radio isn't there).
+   - **A failure on the way** (no link, a GATT error, discovery, notifications) stops only when the user tapped the radio and it never got as far as connected: the scanner shows the error, and the next tap is a new attempt; a second tap on the radio already connecting is ignored (`stopsAfterFailure`; Linux's BlueZ arm still retries a tap, as in 1.13.0). The launch auto-connect, the reconnect after a drop, and a link that drops after it connected go on retrying with backoff (1 s to 30 s), as in 1.13.0, so a radio left at home or in the car connects again when it's back. As before, a pairing failure (Windows, Linux) or a radio that stays silent (`shouldKeepAutoReconnect`) stops the launch attempt too.
 3. **Request MTU** of 185 bytes (falls back to default if unsupported)
 4. **Discover services** and locate NUS characteristics
+   - **Pair** where the system doesn't by itself: every MeshCore companion (nRF52, ESP32, RP2040) lets the NUS characteristics be used only over a PIN-paired, encrypted link. On Android, after a tap, a radio the phone hasn't paired with is asked to pair (`createBond`) once its NUS characteristics are found, so the PIN dialog comes up at once. Left to the first protected read, Android starts pairing with no app in front, and the prompt can be a notification that is easy to miss. A radio already pairing (an RP2040 asks as soon as the link opens) is waited for. Bluetooth's own pairing timeout is about 30 s. It is never a new way to fail: if it doesn't pair (a build without a PIN, the dialog cancelled), the connection carries on as in 1.13.0. Windows and Linux ask for the PIN in the app and pair explicitly; a failure there is `pairingFailed`.
 5. **Enable notifications** on TX characteristic (with 3 retry attempts)
 6. **Initialize device** by sending:
    - `CMD_DEVICE_QUERY` - Get device capabilities

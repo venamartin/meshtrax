@@ -600,6 +600,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => '불완전한 사진';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 사진 $id을(를) 읽지 못했습니다';
   }
@@ -1497,7 +1500,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get buzzer_title => '부저';
 
   @override
-  String get buzzer_subtitle => '메시지를 받을 때와 내 메시지가 전달되었을 때 무전기가 삐 소리를 냅니다';
+  String get buzzer_subtitle => '앱이 연결되어 있지 않은 동안 메시지를 받으면 무전기가 삐 소리를 냅니다';
 
   @override
   String get buzzer_failed => '무전기가 부저 설정을 바꾸지 않았습니다';
@@ -9567,8 +9570,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '사진 $count장을 읽을 수 없었습니다',
     );
     return '$_temp0';
   }

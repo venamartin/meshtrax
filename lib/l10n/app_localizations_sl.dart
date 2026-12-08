@@ -642,6 +642,9 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Nepopolna fotografija';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Fotografije $id ni bilo mogoče prebrati';
   }
@@ -1574,7 +1577,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Radio zapiska ob sporočilu in ko je vaše sporočilo dostavljeno';
+      'Radio zapiska ob sporočilu, dokler nanj ni povezana nobena aplikacija';
 
   @override
   String get buzzer_failed => 'Radio ni spremenil nastavitve brenčača';
@@ -9980,8 +9983,10 @@ class AppLocalizationsSl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count fotografij ni bilo mogoče prebrati',
+      few: '$count fotografij ni bilo mogoče prebrati',
+      two: '$count fotografij ni bilo mogoče prebrati',
+      one: '$count fotografije ni bilo mogoče prebrati',
     );
     return '$_temp0';
   }

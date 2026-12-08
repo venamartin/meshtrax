@@ -623,6 +623,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Foto unvollständig';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Foto $id konnte nicht gelesen werden';
   }
@@ -1565,7 +1568,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Das Funkgerät piept bei einer Nachricht und wenn eine Ihrer Nachrichten zugestellt wurde';
+      'Das Funkgerät piept bei einer Nachricht, solange keine App mit ihm verbunden ist';
 
   @override
   String get buzzer_failed => 'Das Funkgerät hat den Summer nicht umgestellt';
@@ -9999,8 +10002,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count Fotos waren nicht lesbar',
+      one: '1 Foto war nicht lesbar',
     );
     return '$_temp0';
   }
