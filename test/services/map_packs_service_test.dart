@@ -36,6 +36,9 @@ class _FakeDownloader implements PackDownloader {
   /// What [downloads] reports as under way.
   var going = <PackDownload>[];
 
+  /// Each start joins [going], queued, as the real downloader's does.
+  var tracksStarts = false;
+
   void emit(PackDownload d) => _updates.add(d);
 
   @override
@@ -46,6 +49,9 @@ class _FakeDownloader implements PackDownloader {
   Future<void> start(DownloadItem item) async {
     started.add(item.id);
     startedWith.add(item);
+    if (tracksStarts) {
+      going = [...going, PackDownload(item, PackDownloadState.queued)];
+    }
   }
 
   @override
@@ -857,6 +863,21 @@ void main() {
       expect(await maps.download([running]), isNull);
       expect(refusals, isEmpty);
     });
+
+    test(
+      'downloads asked for at once take turns, so each sees the other',
+      () async {
+        downloader.tracksStarts = true;
+        free = 700 * mb + spare;
+        final both = await Future.wait([
+          maps.download([file('maps', 500 * mb)]),
+          maps.download([file('routing', 500 * mb)]),
+        ]);
+        expect(both[0], isNull);
+        expect(both[1], isA<NoRoomToDownload>());
+        expect(downloader.started, ['maps']);
+      },
+    );
 
     test('starts unchecked where the free space is unknown', () async {
       free = null;

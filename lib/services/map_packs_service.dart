@@ -133,6 +133,10 @@ class MapPacksService extends ChangeNotifier {
   final _files = <String, FileStat>{};
   final _downloads = <String, PackDownload>{};
   Future<void>? _refreshing;
+
+  /// The last [download] call: the next one waits for it, so its room
+  /// check counts what that one started.
+  Future<void> _starting = Future.value();
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   /// [downloader] downloads from the server; installs from a drive have a
@@ -1088,8 +1092,17 @@ class MapPacksService extends ChangeNotifier {
   /// doesn't have come from the server.
   ///
   /// Nothing starts, and [downloadsRefused] says why, while the SD card with
-  /// the maps is out, or when [_noRoomFor] finds the items won't fit.
-  Future<DownloadRefused?> download(Iterable<DownloadItem> items) async {
+  /// the maps is out, or when [_noRoomFor] finds the items won't fit. Calls
+  /// take turns: a region's Download asks for its maps, routing, places and
+  /// water at once, and each check has to see what the others started.
+  Future<DownloadRefused?> download(Iterable<DownloadItem> items) {
+    final list = items.toList();
+    final turn = _starting.then((_) => _download(list));
+    _starting = turn.then((_) {}, onError: (Object _) {});
+    return turn;
+  }
+
+  Future<DownloadRefused?> _download(List<DownloadItem> items) async {
     if (storageOut()) {
       appLogger.info(
         'Downloads wait: the SD card with the maps is out',
