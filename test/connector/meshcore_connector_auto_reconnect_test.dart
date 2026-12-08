@@ -26,6 +26,20 @@ void main() {
       );
     });
 
+    // 2026-12-08: an Android phone that couldn't reach a radio it had never
+    // paired with kept retrying it in the background, and a second tap on
+    // the radio did nothing while it did.
+    test('any other failure: a retry keeps going, a user\'s tap stops', () {
+      expect(
+        MeshCoreConnector.shouldKeepAutoReconnect(autoRetry: true),
+        isTrue,
+      );
+      expect(
+        MeshCoreConnector.shouldKeepAutoReconnect(autoRetry: false),
+        isFalse,
+      );
+    });
+
     test('a user attempt always stops so the scanner can show the error', () {
       for (final kind in MeshCoreBleFailure.values) {
         expect(

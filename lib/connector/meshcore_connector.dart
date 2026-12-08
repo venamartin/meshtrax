@@ -3373,17 +3373,20 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// [autoRetry] marks an attempt made by the reconnect timer rather than the
-  /// user: it keeps the backoff counter and survives a silent handshake.
-  /// A link that opened but stayed silent is, on a retry to a radio we were
-  /// already talking to, the radio at the edge of range rather than a pairing
-  /// problem: the loop keeps going. Every other failure still stops it, and a
-  /// user-initiated attempt always stops so the scanner can show the error.
+  /// user: it keeps the backoff counter. On such a retry, to a radio we were
+  /// already talking to, a link that opened but stayed silent, or any other
+  /// failure ([kind] null: no link, a GATT error), is the radio at the edge
+  /// of range or switched off: the loop keeps going. A pairing failure stops
+  /// it. An attempt the user made, or the launch's one-shot, always stops,
+  /// so the scanner can show the error and a second tap is a new attempt:
+  /// an Android phone that couldn't reach a radio it had never paired with
+  /// kept retrying it silently, and ignored every tap on it (2026-12-08).
   @visibleForTesting
   static bool shouldKeepAutoReconnect({
     required bool autoRetry,
-    required MeshCoreBleFailure kind,
+    MeshCoreBleFailure? kind,
   }) {
-    return autoRetry && kind == MeshCoreBleFailure.handshakeTimeout;
+    return autoRetry && kind != MeshCoreBleFailure.pairingFailed;
   }
 
   /// Incremental needs something to merge onto and a cursor to ask from;
@@ -3501,8 +3504,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         );
       }
 
+      // Android gives a direct connection about 30 s, and flutter_blue_plus
+      // waits 35 by default: 15 cut off a first connection to a radio that
+      // advertises slowly.
       final connectTimeout = PlatformInfo.isLinux
           ? const Duration(seconds: 6)
+          : PlatformInfo.isAndroid
+          ? const Duration(seconds: 35)
           : const Duration(seconds: 15);
       _appDebugLogService?.info(
         'device.connect timeout set to ${connectTimeout.inSeconds}s',
@@ -3685,6 +3693,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           onRequestPin: linuxPairingPinProvider,
         );
       }
+      if (PlatformInfo.isAndroid) await _ensureAndroidBleBond(device);
 
       // Request larger MTU only where the platform path supports it.
       if (!PlatformInfo.isWeb && !PlatformInfo.isLinux) {
@@ -3902,7 +3911,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         }
         await disconnect(manual: false, skipBleDeviceDisconnect: true);
       } else {
-        await disconnect(manual: false);
+        await disconnect(
+          manual: !shouldKeepAutoReconnect(autoRetry: autoRetry),
+        );
       }
       rethrow;
     }
@@ -4076,6 +4087,32 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (!trustedAfter) {
       throw StateError('Linux BLE trust repair did not complete');
+    }
+  }
+
+  // Android pairs only when something asks: left to the first read the
+  // radio protects, its PIN prompt could come as a notification that is
+  // easy to miss, and that read gave up after 15 s. Asking right after the
+  // link opens brings the PIN dialog up at once, with 90 s to type it. A
+  // radio this phone has paired with is left alone.
+  Future<void> _ensureAndroidBleBond(BluetoothDevice device) async {
+    final state = await device.bondState.first;
+    if (state == BluetoothBondState.bonded) return;
+    _appDebugLogService?.info(
+      'Android: radio not paired ($state); asking to pair',
+      tag: 'BLE Connect',
+    );
+    try {
+      await device.createBond();
+    } catch (error) {
+      _appDebugLogService?.warn(
+        'Android pairing failed: $error',
+        tag: 'BLE Connect',
+      );
+      throw MeshCoreBleFailureException(
+        MeshCoreBleFailure.pairingFailed,
+        detail: '$error',
+      );
     }
   }
 

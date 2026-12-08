@@ -35,7 +35,9 @@ The MeshCore BLE protocol implements a binary frame-based communication system u
     - `WisCore-`
     - `HT-`
     - `LowMesh_MC_`
-2. **Connect** with 15-second timeout
+2. **Connect** with a 35-second timeout on Android (about Android's own window for a direct connection, and flutter_blue_plus's default), 6 seconds on Linux, 15 elsewhere
+   - **Pair** where the system doesn't by itself: on Android, if the phone has not paired with the radio, `createBond` right after the link opens, so the PIN dialog comes up at once with 90 seconds to type it (left to the first protected read, it could arrive as an easy-to-miss notification and be cut off). Windows and Linux ask for the PIN in the app and pair explicitly. A failure here is `pairingFailed`.
+   - **A failure stops** when the user started the attempt, or it was the launch's one-shot: the scanner shows the error, and a second tap is a new attempt. Only the reconnect timer's own retries, to a radio the app was talking to, keep going (`shouldKeepAutoReconnect`).
 3. **Request MTU** of 185 bytes (falls back to default if unsupported)
 4. **Discover services** and locate NUS characteristics
 5. **Enable notifications** on TX characteristic (with 3 retry attempts)
