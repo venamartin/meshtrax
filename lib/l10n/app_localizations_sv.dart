@@ -9069,9 +9069,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Sparar ström. Positionen kan vara så gammal.';
 
   @override
-  String get settings_gpsSleepTrax => 'Alltid på under TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'Radion ändrade inte GPS-viloläget';
 
   @override

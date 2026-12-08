@@ -43,7 +43,6 @@ import 'regions_screen.dart';
 import 'trax_settings_screen.dart';
 import 'wifi_settings_screen.dart';
 import '../services/region_service.dart';
-import '../services/trip_service.dart';
 import '../services/ui_view_state_service.dart';
 import '../widgets/position_picker_map.dart';
 import '../widgets/radio_stats_entry.dart';
@@ -1010,7 +1009,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     int? gpsSleep = connector.gpsPeriod?.inSeconds;
     // Counts the choices the radio refused: a new field shows the old one.
     var gpsSleepRefused = 0;
-    final traxHoldsGps = TripService.activeFor(connector.selfPublicKeyHex);
 
     LatLng? typedPosition() {
       final lat = double.tryParse(latController.text.trim());
@@ -1101,13 +1099,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
                     key: ValueKey(gpsSleepRefused),
-                    initialValue: traxHoldsGps ? 0 : gpsSleep,
+                    initialValue: gpsSleep,
                     isExpanded: true,
                     decoration: InputDecoration(
                       labelText: l10n.settings_gpsSleep,
-                      helperText: traxHoldsGps
-                          ? l10n.settings_gpsSleepTrax
-                          : gpsSleep! > 0
+                      // Whatever else uses it, TRAX included: the owner's
+                      // choice, 2026-12-08 ("Always settable").
+                      helperText: gpsSleep! > 0
                           ? l10n.settings_gpsSleepNote
                           : null,
                       border: const OutlineInputBorder(),
@@ -1122,25 +1120,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Text(_gpsSleepText(l10n, seconds)),
                         ),
                     ],
-                    onChanged: traxHoldsGps
-                        ? null
-                        : (value) async {
-                            final before = gpsSleep;
-                            if (value == null || value == before) return;
-                            setDialogState(() => gpsSleep = value);
-                            final ok = await connector.setGpsPeriod(
-                              Duration(seconds: value),
-                            );
-                            if (ok || !context.mounted) return;
-                            setDialogState(() {
-                              gpsSleep = before;
-                              gpsSleepRefused++;
-                            });
-                            showDismissibleSnackBar(
-                              context,
-                              content: Text(l10n.settings_gpsSleepFailed),
-                            );
-                          },
+                    onChanged: (value) async {
+                      final before = gpsSleep;
+                      if (value == null || value == before) return;
+                      setDialogState(() => gpsSleep = value);
+                      final ok = await connector.setGpsPeriod(
+                        Duration(seconds: value),
+                      );
+                      if (ok || !context.mounted) return;
+                      setDialogState(() {
+                        gpsSleep = before;
+                        gpsSleepRefused++;
+                      });
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(l10n.settings_gpsSleepFailed),
+                      );
+                    },
                   ),
                 ],
                 if (isGPSEnabled) ...[

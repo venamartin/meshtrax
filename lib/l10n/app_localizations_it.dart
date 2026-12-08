@@ -9156,9 +9156,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Risparmia energia. La posizione può avere quest\'età.';
 
   @override
-  String get settings_gpsSleepTrax => 'Sempre acceso durante TRAX';
-
-  @override
   String get settings_gpsSleepFailed =>
       'La radio non ha cambiato il riposo del GPS';
 

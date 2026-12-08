@@ -2955,7 +2955,6 @@
   "settings_gpsSleepMinutes": "{count, plural, =1{Acorda a cada minuto} other{Acorda a cada {count} minutos}}",
   "settings_gpsSleepHours": "{count, plural, =1{Acorda a cada hora} other{Acorda a cada {count} horas}}",
   "settings_gpsSleepNote": "Economiza energia. A posição pode ter essa idade.",
-  "settings_gpsSleepTrax": "Sempre ligado durante o TRAX",
   "settings_gpsSleepFailed": "O rádio não mudou o repouso do GPS",
   "contacts_hopsAway": "{count, plural, =0{Direto} =1{1 salto} other{{count} saltos}}",
   "los_lineOfSight": "Linha de visão",

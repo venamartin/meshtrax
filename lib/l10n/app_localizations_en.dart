@@ -9022,9 +9022,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saves power. The position can be this old.';
 
   @override
-  String get settings_gpsSleepTrax => 'Always on during TRAX';
-
-  @override
   String get settings_gpsSleepFailed =>
       'The radio didn\'t change its GPS sleep';
 

@@ -9145,9 +9145,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Energiát takarít meg. A helyzet ennyire régi lehet.';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX alatt mindig bekapcsolva';
-
-  @override
   String get settings_gpsSleepFailed => 'A rádió nem módosította a GPS-alvást';
 
   @override

@@ -9177,9 +9177,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Économise l\'énergie. La position peut dater d\'autant.';
 
   @override
-  String get settings_gpsSleepTrax => 'Toujours allumé pendant TRAX';
-
-  @override
   String get settings_gpsSleepFailed =>
       'La radio n\'a pas changé la veille du GPS';
 

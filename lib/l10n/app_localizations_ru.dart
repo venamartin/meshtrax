@@ -9191,9 +9191,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Экономит энергию. Позиция может быть такой давности.';
 
   @override
-  String get settings_gpsSleepTrax => 'Всегда включён во время TRAX';
-
-  @override
   String get settings_gpsSleepFailed => 'Радио не изменило сон GPS';
 
   @override

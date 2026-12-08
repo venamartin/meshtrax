@@ -8736,9 +8736,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_gpsSleepNote => '省電力。位置がこの時間だけ古い場合があります。';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX中は常にオン';
-
-  @override
   String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
 
   @override

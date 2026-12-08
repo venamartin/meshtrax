@@ -9159,9 +9159,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Spart Strom. Die Position kann so alt sein.';
 
   @override
-  String get settings_gpsSleepTrax => 'Während TRAX immer an';
-
-  @override
   String get settings_gpsSleepFailed =>
       'Das Funkgerät hat die GPS-Ruhezeit nicht geändert';
 

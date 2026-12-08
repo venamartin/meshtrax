@@ -9106,9 +9106,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Bespaart stroom. De positie kan zo oud zijn.';
 
   @override
-  String get settings_gpsSleepTrax => 'Altijd aan tijdens TRAX';
-
-  @override
   String get settings_gpsSleepFailed =>
       'De radio heeft de GPS-slaap niet aangepast';
 
