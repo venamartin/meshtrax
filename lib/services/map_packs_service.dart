@@ -135,8 +135,8 @@ class MapPacksService extends ChangeNotifier {
   Future<void>? _refreshing;
 
   /// The last [download] call: the next one waits for it, so its room
-  /// check counts what that one started.
-  Future<void> _starting = Future.value();
+  /// check counts what that one started. Null before the first.
+  Future<void>? _starting;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   /// [downloader] downloads from the server; installs from a drive have a
@@ -1097,7 +1097,10 @@ class MapPacksService extends ChangeNotifier {
   /// water at once, and each check has to see what the others started.
   Future<DownloadRefused?> download(Iterable<DownloadItem> items) {
     final list = items.toList();
-    final turn = _starting.then((_) => _download(list));
+    final before = _starting;
+    final turn = before == null
+        ? _download(list)
+        : before.then((_) => _download(list));
     _starting = turn.then((_) {}, onError: (Object _) {});
     return turn;
   }
