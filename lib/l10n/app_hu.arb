@@ -1448,7 +1448,6 @@
   "repeater_regionNote": "Region-specifikus parancsokat vezettek be a régiók definiálására és a hozzájuk tartozó engedélyek kezelésére.",
   "repeater_gpsManagement": "GPS-vezérlés",
   "repeater_gpsNote": "Az GPS-al kapcsolatos funkciók lehetővé teszik a helyszín-személyesítéssel kapcsolatos feladatok kezelését.",
-  "telemetry_receivedData": "Kapott adatokat a szenzorokról",
   "telemetry_requestTimeout": "Az adatkapcsolati kérés sikertelen.",
   "telemetry_errorLoading": "Hiba az adatok begyűjtésében: {error}",
   "@telemetry_errorLoading": {
@@ -1459,30 +1458,17 @@
     }
   },
   "telemetry_noData": "Nincsenek elérhető telemetriadatok.",
-  "telemetry_channelTitle": "{channel} csatorna",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Frissítve: {time}",
+  "telemetry_thisRepeater": "Ez a repeater",
+  "telemetry_sensor": "{channel}. érzékelő",
+  "telemetry_humidityLabel": "Páratartalom",
+  "telemetry_pressureLabel": "Légnyomás",
+  "telemetry_lightLabel": "Fény",
   "telemetry_batteryLabel": "Akku",
   "telemetry_voltageLabel": "Feszültség",
   "telemetry_mcuTemperatureLabel": "MCU hőmérséklet",
   "telemetry_temperatureLabel": "Hőmérséklet",
   "telemetry_currentLabel": "Jelenlegi",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3269,6 +3255,8 @@
   "repeater_cliHelpSetBridgeChannel": "Beállítja a Wi-Fi-csatornát az ESP-NOW hidakhoz.",
   "location_sendPositionOnly": "Csak a pozíció",
   "location_sendWithMotion": "Pozíció, irány, sebesség és magasság",
+  "location_time": "Időpont",
+  "location_timeNow": "Most",
   "location_motionNotKnown": "Az irány és a sebesség még nem ismert",
   "add_title": "Új csatorna vagy kapcsolat",
   "add_or": "Vagy",

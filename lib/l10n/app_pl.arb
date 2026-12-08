@@ -1303,7 +1303,6 @@
   "repeater_regionNote": "Wprowadzono komendy regionalne w celu zarządzania definicjami i uprawnieniami regionów.",
   "repeater_gpsManagement": "Zarządzanie GPS",
   "repeater_gpsNote": "Polecenie GPS zostało wprowadzone w celu zarządzania tematami związanymi z lokalizacją.",
-  "telemetry_receivedData": "Odebrane dane telemetrii",
   "telemetry_requestTimeout": "Przekroczono czas oczekiwania na telemetrię.",
   "telemetry_errorLoading": "Błąd podczas ładowania telemetrii: {error}",
   "@telemetry_errorLoading": {
@@ -1314,30 +1313,17 @@
     }
   },
   "telemetry_noData": "Brak dostępnych danych telemetrycznych.",
-  "telemetry_channelTitle": "Kanał {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Zaktualizowano {time}",
+  "telemetry_thisRepeater": "Ten przekaźnik",
+  "telemetry_sensor": "Czujnik {channel}",
+  "telemetry_humidityLabel": "Wilgotność",
+  "telemetry_pressureLabel": "Ciśnienie",
+  "telemetry_lightLabel": "Światło",
   "telemetry_batteryLabel": "Bateria",
   "telemetry_voltageLabel": "Napięcie",
   "telemetry_mcuTemperatureLabel": "Temperatura MCU",
   "telemetry_temperatureLabel": "Temperatura",
   "telemetry_currentLabel": "Prąd",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3269,6 +3255,8 @@
   "repeater_cliHelpSetBridgeChannel": "Ustawia kanał Wi-Fi dla mostów ESP-NOW.",
   "location_sendPositionOnly": "Tylko pozycja",
   "location_sendWithMotion": "Pozycja, kierunek, prędkość i wysokość",
+  "location_time": "Data i godzina",
+  "location_timeNow": "Teraz",
   "location_motionNotKnown": "Kierunek i prędkość nie są jeszcze znane",
   "add_title": "Nowy kanał lub kontakt",
   "add_or": "Lub",

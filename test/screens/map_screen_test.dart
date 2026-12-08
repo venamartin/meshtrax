@@ -2143,6 +2143,8 @@ void main() {
       await tester.pump();
 
       overlay<MapMarker>(tester, guessId(repeater)).onLongPress!();
+      // A repeater's sheet opens once its saved password is read.
+      await tester.pump();
       await tester.pump();
 
       expect(find.textContaining('Guessed location'), findsOneWidget);

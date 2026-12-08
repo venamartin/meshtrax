@@ -188,6 +188,73 @@ void main() {
     });
   });
 
+  // Owner, 2026-12-08: My location and Point on map can carry a time, past
+  // or future, with the sender's offset in it, as the weather format's
+  // expires= does; Now adds nothing.
+  group('Location: a time', () {
+    LocationMessage parse(String wire) =>
+        StructuredMessage.parse(wire)! as LocationMessage;
+
+    test('at= is read as a moment, whatever the sender\'s zone', () {
+      expect(
+        parse('Location: Camp\n$graz\nat=2026-12-08 14:30-08:00').at,
+        DateTime.utc(2026, 12, 8, 22, 30),
+      );
+      expect(
+        parse('Location: Camp\n$graz\nat=2026-12-08T14:30+05:30').at,
+        DateTime.utc(2026, 12, 8, 9, 0),
+      );
+      expect(
+        parse('Location: Camp\n$graz\nat=2026-12-08 14:30Z').at,
+        DateTime.utc(2026, 12, 8, 14, 30),
+      );
+      expect(
+        parse('Location: Camp\n$graz\nat=2026-12-08 14:30-08:00').extensions,
+        isEmpty,
+      );
+    });
+
+    test('goes out in this phone\'s time with its offset, and back', () {
+      final at = DateTime.utc(2026, 7, 4, 18, 5);
+      final wire = LocationMessage(
+        position: const LatLng(47.070123, 15.440123),
+        label: 'Camp',
+        at: at,
+      ).toWire();
+      final line = wire.split('\n').last;
+      expect(
+        line,
+        matches(RegExp(r'^at=\d{4}-\d{2}-\d{2} \d{2}:\d{2}[+-]\d{2}:\d{2}$')),
+      );
+      expect(line, 'at=${ZonedTime.format(at)}');
+      expect(parse(wire).at, at);
+    });
+
+    test('a time it can\'t read stays as sent', () {
+      for (final raw in [
+        'yesterday',
+        '2026-12-08 14:30',
+        '2026-02-30 10:00Z',
+        '2026-12-08 24:00Z',
+        '2026-12-08 10:00+15:00',
+      ]) {
+        final loc = parse('Location: Camp\n$graz\nat=$raw');
+        expect(loc.at, isNull, reason: raw);
+        expect(loc.extensions['at'], raw, reason: raw);
+      }
+    });
+
+    test('none: no line', () {
+      expect(
+        const LocationMessage(
+          position: LatLng(47.070123, 15.440123),
+          label: 'Camp',
+        ).toWire(),
+        'Location: Camp\n$graz',
+      );
+    });
+  });
+
   // Martin, 2026-11-26: My location can also send heading, speed and
   // altitude, as short key=value lines, metric on the air.
   group('Location: heading, speed and altitude', () {

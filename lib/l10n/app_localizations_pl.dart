@@ -4247,9 +4247,6 @@ class AppLocalizationsPl extends AppLocalizations {
       'Polecenie GPS zostało wprowadzone w celu zarządzania tematami związanymi z lokalizacją.';
 
   @override
-  String get telemetry_receivedData => 'Odebrane dane telemetrii';
-
-  @override
   String get telemetry_requestTimeout =>
       'Przekroczono czas oczekiwania na telemetrię.';
 
@@ -4262,9 +4259,26 @@ class AppLocalizationsPl extends AppLocalizations {
   String get telemetry_noData => 'Brak dostępnych danych telemetrycznych.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Kanał $channel';
+  String telemetry_updated(String time) {
+    return 'Zaktualizowano $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Ten przekaźnik';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Czujnik $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Wilgotność';
+
+  @override
+  String get telemetry_pressureLabel => 'Ciśnienie';
+
+  @override
+  String get telemetry_lightLabel => 'Światło';
 
   @override
   String get telemetry_batteryLabel => 'Bateria';
@@ -4280,11 +4294,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Prąd';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6807,6 +6816,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get location_sendWithMotion =>
       'Pozycja, kierunek, prędkość i wysokość';
+
+  @override
+  String get location_time => 'Data i godzina';
+
+  @override
+  String get location_timeNow => 'Teraz';
 
   @override
   String get location_motionNotKnown =>

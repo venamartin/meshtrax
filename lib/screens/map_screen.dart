@@ -41,6 +41,7 @@ import '../services/line_of_sight.dart';
 import '../services/line_of_sight_session.dart';
 import '../services/path_trace_run.dart';
 import '../services/path_trace_session.dart';
+import '../services/storage_service.dart';
 import '../services/trace_stalls.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
@@ -106,6 +107,7 @@ import '../helpers/structured_message.dart';
 import '../helpers/trax_icons.dart';
 import '../helpers/trex_icon.dart';
 import 'repeater_hub_screen.dart';
+import 'telemetry_screen.dart';
 import 'settings_screen.dart';
 import 'map_search_screen.dart';
 import 'offline_maps_screen.dart';
@@ -2708,7 +2710,26 @@ class _MapScreenState extends State<MapScreen> {
     Contact contact, {
     LatLng? guessedPosition,
     Future<void>? centerAfter,
-  }) {
+  }) => unawaited(
+    _showNodeSheet(
+      context,
+      contact,
+      guessedPosition: guessedPosition,
+      centerAfter: centerAfter,
+    ),
+  );
+
+  /// A repeater's saved password, read first, gives its sheet Telemetry.
+  Future<void> _showNodeSheet(
+    BuildContext context,
+    Contact contact, {
+    LatLng? guessedPosition,
+    Future<void>? centerAfter,
+  }) async {
+    final password = contact.type == advTypeRepeater
+        ? await StorageService().getRepeaterPassword(contact.publicKeyHex)
+        : null;
+    if (!context.mounted) return;
     final place = contact.type == advTypeChat
         ? _person(
             context,
@@ -2718,14 +2739,17 @@ class _MapScreenState extends State<MapScreen> {
         : contact.hasLocation
         ? LatLng(contact.latitude!, contact.longitude!)
         : null;
-    unawaited(
-      _showPointSheet(
-        place ?? guessedPosition,
-        pin: false,
-        centerAfter: centerAfter,
-        builder: (sheetContext) => _Ticking(
-          builder: (context) =>
-              _nodeSheet(context, sheetContext, contact, guessedPosition),
+    await _showPointSheet(
+      place ?? guessedPosition,
+      pin: false,
+      centerAfter: centerAfter,
+      builder: (sheetContext) => _Ticking(
+        builder: (context) => _nodeSheet(
+          context,
+          sheetContext,
+          contact,
+          guessedPosition,
+          password,
         ),
       ),
     );
@@ -2736,6 +2760,7 @@ class _MapScreenState extends State<MapScreen> {
     BuildContext sheetContext,
     Contact contact,
     LatLng? guessed,
+    String? password,
   ) {
     final l10n = context.l10n;
     final connector = context.read<MeshCoreConnector>();
@@ -2874,6 +2899,22 @@ class _MapScreenState extends State<MapScreen> {
             ),
           ],
           ...pathfinder,
+          if (contact.type == advTypeRepeater && password != null)
+            SheetAction(
+              Icons.bar_chart_sharp,
+              l10n.repeater_telemetry,
+              () => go(
+                () => Navigator.push(
+                  this.context,
+                  MaterialPageRoute(
+                    builder: (_) => TelemetryScreen(
+                      contact: contact,
+                      loginPassword: password,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (contact.type == advTypeRepeater)
             SheetAction(
               Icons.admin_panel_settings_outlined,

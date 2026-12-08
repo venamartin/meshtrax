@@ -1293,7 +1293,6 @@
   "repeater_regionNote": "Region-Befehle wurden eingeführt, um Region-Definitionen und Berechtigungen zu verwalten.",
   "repeater_gpsManagement": "GPS-Verwaltung",
   "repeater_gpsNote": "Der GPS-Befehl wurde eingeführt, um Standortbezogene Themen zu verwalten.",
-  "telemetry_receivedData": "Empfangene Telemetriedaten",
   "telemetry_requestTimeout": "Telemetry-Anfrage hat zu lange gedauert.",
   "telemetry_errorLoading": "Fehler beim Laden der Telemetrie: {error}",
   "@telemetry_errorLoading": {
@@ -1304,30 +1303,17 @@
     }
   },
   "telemetry_noData": "Keine Telemetriedaten verfügbar.",
-  "telemetry_channelTitle": "Kanal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Aktualisiert {time}",
+  "telemetry_thisRepeater": "Dieser Repeater",
+  "telemetry_sensor": "Sensor {channel}",
+  "telemetry_humidityLabel": "Luftfeuchtigkeit",
+  "telemetry_pressureLabel": "Luftdruck",
+  "telemetry_lightLabel": "Licht",
   "telemetry_batteryLabel": "Akku",
   "telemetry_voltageLabel": "Spannung",
   "telemetry_mcuTemperatureLabel": "MCU Temperatur",
   "telemetry_temperatureLabel": "Temperatur",
   "telemetry_currentLabel": "Aktuell",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts} Volt",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3259,6 +3245,8 @@
   "repeater_cliHelpSetBridgeChannel": "Legt den WLAN-Kanal für ESP-NOW-Brücken fest.",
   "location_sendPositionOnly": "Nur die Position",
   "location_sendWithMotion": "Position, Richtung, Geschwindigkeit und Höhe",
+  "location_time": "Zeitpunkt",
+  "location_timeNow": "Jetzt",
   "location_motionNotKnown": "Richtung und Geschwindigkeit sind noch nicht bekannt",
   "add_title": "Neuer Kanal oder Kontakt",
   "add_or": "Oder",

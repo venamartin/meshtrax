@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxmap/traxmap.dart';
@@ -279,6 +280,39 @@ void main() {
       await done(tester);
       expect(wire, 'Location: behind the hut\n$_here',
           reason: 'readers take the first text for the title');
+    });
+
+    testWidgets('the time: Now adds nothing, a picked one goes as at=', (
+      tester,
+    ) async {
+      final wires = <String?>[];
+      for (final pick in [false, true]) {
+        await host(tester, _Radio(), (context) async {
+          wires.add(await StructuredMessageDialogs.pointOnMap(context));
+        });
+        await tester.enterText(field('Location'), '36.97, -121.9');
+        await tester.pump();
+        expect(find.text('Now'), findsOneWidget);
+        if (pick) {
+          await tester.tap(find.text('Time'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('OK'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('OK'));
+          await tester.pumpAndSettle();
+          expect(find.text('Now'), findsNothing);
+        }
+        await done(tester);
+      }
+      expect(wires[0], 'Location: $_here');
+      final picked = StructuredMessage.parse(wires[1]!)! as LocationMessage;
+      final today = DateTime.now();
+      expect(picked.at, isNotNull);
+      expect(
+        DateUtils.isSameDay(picked.at!.toLocal(), today),
+        isTrue,
+        reason: 'the pickers open on today',
+      );
     });
 
     testWidgets('no title and no note: just a place', (tester) async {
@@ -600,6 +634,26 @@ void main() {
       expect(find.text('115 ft'), findsOneWidget);
       expect(find.byIcon(Icons.north), findsOneWidget);
       expect(find.text('alt: 35m'), findsNothing, reason: 'read, not raw');
+    });
+
+    testWidgets('a time shows in my own zone, as a chip', (tester) async {
+      await card(
+        tester,
+        _Radio(lat: 36.97, lon: -121.9),
+        wire:
+            'Location: Camp\n36.990000, -121.900000\n'
+            'at=2026-11-16 14:02-08:00',
+      );
+      final local = DateTime.utc(2026, 11, 16, 22, 2).toLocal();
+      expect(
+        find.text(
+          '${DateFormat.Md('en').format(local)} '
+          '${DateFormat.jm('en').format(local)}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.schedule), findsOneWidget);
+      expect(find.textContaining('at:'), findsNothing, reason: 'read, not raw');
     });
 
     testWidgets('standing still: Not moving', (tester) async {
