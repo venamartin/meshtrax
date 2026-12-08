@@ -619,6 +619,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Photo incomplete';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Photo $id couldn\'t be read';
   }
@@ -1546,7 +1549,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'The radio beeps for a message, and when one of yours is delivered';
+      'The radio beeps for a message while no app is connected to it';
 
   @override
   String get buzzer_failed => 'The radio didn\'t change its buzzer';

@@ -177,7 +177,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                PhotoIncompleteAsk(message: message),
+                PhotoIncompleteCard(message: message),
                 PhotoReceivingStrip(
                   channel: Channel(index: 1, name: 'Trip', psk: Uint8List(16)),
                 ),
@@ -198,11 +198,14 @@ void main() {
       expect(find.text('Bob'), findsNothing, reason: 'not in the strip');
       expect(
         find.descendant(
-          of: find.byType(PhotoIncompleteAsk),
+          of: find.byType(PhotoIncompleteCard),
           matching: find.text('Ask for the rest'),
         ),
         findsOneWidget,
       );
+      // A card: what it is, then its id and packets, not the line as text.
+      expect(find.text('Photo incomplete'), findsOneWidget);
+      expect(find.textContaining('of 4 packets'), findsOneWidget);
     });
 
     testWidgets('an older line of that sender and number offers nothing', (
@@ -210,6 +213,8 @@ void main() {
     ) async {
       await showBoth(tester, message('photo-incomplete:beef:58:1'));
       expect(find.text('Ask for the rest'), findsNothing);
+      // The line as it was written, without its camera.
+      expect(find.textContaining('📷'), findsNothing);
     });
   });
 }

@@ -624,6 +624,9 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Hiányos fotó';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Fotó $id: nem sikerült beolvasni';
   }
@@ -1559,7 +1562,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'A rádió sípol, ha üzenet jön, és amikor az Ön üzenetét kézbesítették';
+      'A rádió sípol, ha üzenet jön, amíg nincs hozzá csatlakozva alkalmazás';
 
   @override
   String get buzzer_failed => 'A rádió nem módosította a hangjelzőt';
@@ -10017,8 +10020,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count fotó nem olvasható',
+      one: '1 fotó nem olvasható',
     );
     return '$_temp0';
   }

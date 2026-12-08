@@ -643,6 +643,9 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Непълна снимка';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Снимка $id не можа да бъде прочетена';
   }
@@ -1580,7 +1583,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Радиото издава звук при съобщение и когато ваше съобщение е доставено';
+      'Радиото издава звук при съобщение, докато към него няма свързано приложение';
 
   @override
   String get buzzer_failed => 'Радиото не промени зумера';
@@ -10014,8 +10017,8 @@ class AppLocalizationsBg extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count снимки не можаха да бъдат прочетени',
+      one: '1 снимка не можа да бъде прочетена',
     );
     return '$_temp0';
   }

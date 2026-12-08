@@ -1055,6 +1055,12 @@ abstract class AppLocalizations {
   /// **'📷 Photo {id} incomplete: {got} of {total} packets'**
   String photo_incomplete(String id, int got, int total);
 
+  /// Bold title of the chat card for a photo that came incomplete, over its id and packets ("3a · 2 of 4 packets") and Ask for the rest.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo incomplete'**
+  String get photo_incompleteTitle;
+
   /// No description provided for @photo_unreadable.
   ///
   /// In en, this message translates to:
@@ -2663,10 +2669,10 @@ abstract class AppLocalizations {
   /// **'Buzzer'**
   String get buzzer_title;
 
-  /// No description provided for @buzzer_subtitle.
+  /// Under the Buzzer switch (firmware 1.19). The radio beeps for a direct or channel message only while no app is connected; there is no beep for a delivered message.
   ///
   /// In en, this message translates to:
-  /// **'The radio beeps for a message, and when one of yours is delivered'**
+  /// **'The radio beeps for a message while no app is connected to it'**
   String get buzzer_subtitle;
 
   /// No description provided for @buzzer_failed.

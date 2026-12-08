@@ -640,6 +640,9 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Niekompletne zdjęcie';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Nie udało się odczytać zdjęcia $id';
   }
@@ -1579,7 +1582,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Radio piszczy przy wiadomości i gdy Twoja wiadomość zostanie dostarczona';
+      'Radio piszczy przy wiadomości, gdy nie jest połączona z nim żadna aplikacja';
 
   @override
   String get buzzer_failed => 'Radio nie zmieniło ustawienia brzęczyka';
@@ -10070,8 +10073,10 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: 'Nie udało się odczytać $count zdjęcia',
+      many: 'Nie udało się odczytać $count zdjęć',
+      few: 'Nie udało się odczytać $count zdjęć',
+      one: 'Nie udało się odczytać 1 zdjęcia',
     );
     return '$_temp0';
   }

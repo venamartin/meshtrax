@@ -18,6 +18,7 @@ import '../widgets/device_tile.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/terms_gate.dart';
 import '../helpers/trex_icon.dart';
+import 'app_debug_log_screen.dart';
 import 'chats_screen.dart';
 import 'offline_maps_screen.dart';
 import 'no_radio_map_screen.dart';
@@ -36,6 +37,13 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen> {
   bool _changedNavigation = false;
   bool _showAllDevices = false;
+
+  /// The radio a tap is connecting to: a second tap on it would cut that
+  /// attempt off, and end in an error.
+  String? _tapping;
+
+  /// A failed tap's error is up, until dismissed or a connection works.
+  bool _errorShown = false;
   late final MeshCoreConnector _connector;
   late final VoidCallback _connectionListener;
   BluetoothAdapterState _bluetoothState = BluetoothAdapterState.unknown;
@@ -49,6 +57,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
     _connectionListener = () {
       if (!mounted) return;
       final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+      if (_errorShown && _connector.state == MeshCoreConnectionState.connected) {
+        _errorShown = false;
+        ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+      }
       if (_connector.state == MeshCoreConnectionState.disconnected) {
         _changedNavigation = false;
       } else if (_connector.state == MeshCoreConnectionState.connected &&
@@ -288,6 +300,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
               },
               child: const Text('Auto-connect on startup'),
             ),
+            // A radio that won't connect can be looked into before any
+            // connects: the log records each step of trying.
+            CheckedPopupMenuItem<void>(
+              checked: settingsService.settings.appDebugLogEnabled,
+              onTap: () => settingsService.setAppDebugLogEnabled(
+                !settingsService.settings.appDebugLogEnabled,
+              ),
+              child: Text(context.l10n.appSettings_appDebugLogging),
+            ),
+            PopupMenuItem<void>(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AppDebugLogScreen()),
+              ),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.bug_report_outlined),
+                title: Text(context.l10n.debugLog_appTitle),
+              ),
+            ),
             // Maps can be downloaded and managed, and a Trex imported,
             // before any radio is connected, e.g. at home before a trip.
             if (!PlatformInfo.isWeb) ...[
@@ -413,10 +445,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
     // Prefer the advertised name over the OS's cached GATT name (see DeviceTile).
     final advName = result.advertisementData.advName;
     final name = advName.isNotEmpty ? advName : result.device.platformName;
+    final id = result.device.remoteId.str;
+    if (_tapping == id) return;
+    _tapping = id;
     try {
+      // A new attempt: an error left from the last one goes.
+      if (_errorShown) {
+        _errorShown = false;
+        ScaffoldMessenger.of(context).clearSnackBars();
+      }
       await connector.connect(
         result.device,
         displayName: name,
+        userTap: true,
         linuxPairingPinProvider: PlatformInfo.isLinux || PlatformInfo.isWindows
             ? () async {
                 if (!context.mounted) return null;
@@ -446,12 +487,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   l10n.scanner_radioNotResponding,
               }
             : l10n.scanner_connectionFailed(e.toString());
+        // It stays until dismissed: its error code is what tells why.
+        _errorShown = true;
         showDismissibleSnackBar(
           context,
           content: Text(message),
           backgroundColor: Colors.red,
+          persist: true,
+          showCloseIcon: true,
         );
       }
+    } finally {
+      if (_tapping == id) _tapping = null;
     }
   }
 

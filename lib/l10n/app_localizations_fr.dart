@@ -631,6 +631,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Photo incomplète';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Photo $id illisible';
   }
@@ -1574,7 +1577,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'La radio bipe à chaque message, et quand l\'un des vôtres est remis';
+      'La radio bipe à chaque message tant qu\'aucune app n\'y est connectée';
 
   @override
   String get buzzer_failed => 'La radio n\'a pas changé son buzzer';
@@ -10058,8 +10061,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count photos illisibles',
+      one: '1 photo illisible',
     );
     return '$_temp0';
   }
