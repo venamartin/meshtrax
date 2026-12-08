@@ -93,9 +93,7 @@ void main() {
       );
       expect(find.text('Ask in 2:10'), findsOneWidget);
       expect(
-        tester
-            .widget<FilledButton>(find.byType(FilledButton))
-            .onPressed,
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,
       );
 
@@ -108,9 +106,7 @@ void main() {
       expect(find.text('Ask in 0:00'), findsNothing);
       expect(find.text('Ask for the rest'), findsOneWidget);
       expect(
-        tester
-            .widget<FilledButton>(find.byType(FilledButton))
-            .onPressed,
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNotNull,
       );
     });
@@ -119,10 +115,7 @@ void main() {
         'countdown', (tester) async {
       await show(
         tester,
-        line(
-          asked: 2,
-          askableAt: now.add(const Duration(minutes: 1)),
-        ),
+        line(asked: 2, askableAt: now.add(const Duration(minutes: 1))),
       );
       expect(find.text('Asked for 2 packets'), findsOneWidget);
       expect(find.textContaining('Ask in'), findsNothing);
