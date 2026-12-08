@@ -4,7 +4,7 @@
 >
 > **Who it's for:** MeshTrax developers and people who write weather bots.
 >
-> **Status:** draft for review, November 2026. Future work; nothing is built. It extends the cards in [message-format.md](../message-format.md).
+> **Status:** draft for review, December 2026. Future work; nothing is built. It extends the cards in [message-format.md](../message-format.md). The format is not shaped around older MeshTrax versions (see [Rollout](#rollout)).
 >
 > New to the terms? See the [glossary](../glossary.md).
 
@@ -30,7 +30,7 @@ The keyword follows the level in `wx=`:
 - A warning (`.W`) goes out as `Alert:`.
 - A watch, advisory or statement (`.A`, `.Y`, `.S`) goes out as `Notice:`.
 
-The keyword is there for people. MeshTrax goes by the level, so a wrong keyword still gets the right colour, pin and notification.
+The two keywords are there only for people: in an app that shows the raw text, `Alert:` says act now and `Notice:` says be aware. MeshTrax goes by the level, so a wrong keyword still gets the right colour, pin and notification.
 
 Reports don't pin, so hourly reports don't bury the notices.
 
@@ -40,33 +40,30 @@ Reports don't pin, so hourly reports don't bury the notices.
 Alert: Tornado Warning till 4:45 PM
 Take shelter now. Norman, Moore
 35.220, -97.440
-expires=2026-11-18 16:45
+expires=2026-11-18 16:45-06:00
 wx=TO.W
 id=K7Q2
 ```
 
-124 bytes. The notice rules apply: a headline, detail lines, an optional position, and `expires=`.
+130 bytes. The notice rules apply: a headline, detail lines, an optional position, and `expires=`.
 
 ```
 Notice: Winter Storm Watch Fri-Sat
 30-60cm above 1500m, gusts 80 km/h
-expires=2026-11-21 18:00
+expires=2026-11-21 18:00-07:00
 wx=WS.A
 id=WS31
 ```
 
-110 bytes.
+116 bytes.
 
 Keys:
 - `wx=EVENT.LEVEL` (required): marks a weather alert.
-- `expires=` (required): without it the alert is a card that never pins (see [Safety caps](#safety-caps)).
-- `id=`: 1–8 letters and digits, unique for the sender while the alert lasts.
+- `expires=` (required): when the alert ends, as a local time with its offset from UTC: `2026-11-18 16:45-06:00` (see [Time zones](#time-zones)). Without a usable one the alert is a card that never pins (see [Safety caps](#safety-caps)).
+- `id=`: 1–8 letters and digits, unique for the sender while the alert lasts. An alert without one can't be updated or cancelled.
 - `act=new|upd|can|test`: `new` when left out.
 - `r=25km`: a radius around the position.
-- `tz=-8`: the offset from UTC (see [Time zones](#time-zones)).
 - `src=NWS`: who issued it.
-
-Bots always send `wx=` and `id=`, so an alert has at least four lines. Older MeshTrax reads a message of up to three lines with coordinates as a Location card.
 
 **Levels** (the NWS VTEC significance letters):
 
@@ -104,15 +101,15 @@ An alert is known by its sender plus its `id=`.
 
 ```
 Alert: Tornado Warning cancelled
-expires=2026-11-18 16:45
+expires=2026-11-18 16:45-06:00
 wx=TO.W
 id=K7Q2
 act=can
 ```
 
-81 bytes. An update or cancel uses the same keyword as its alert.
+87 bytes. An update or cancel uses the same keyword as its alert.
 
-- **The newest wins**, by the sender's timestamp rather than the order of arrival. A sender time more than 10 minutes ahead of the phone's clock is not believed.
+- **The newest wins**, by the sender's time rather than the order of arrival. That is the time MeshTrax keeps after its check of sender clocks (see [Safety caps](#safety-caps)), so a forged time far ahead can't stay the newest.
 - **A cancel that arrives first** is kept until its `expires=`, so a late original arrives already cancelled. That is why a cancel repeats the original's expiry.
 - **A watch upgraded to a warning** goes out as a new `Alert:` with a new id, plus a `Notice:` cancel of the watch.
 - **Ids are the bot's choice.** The VTEC event number works (`id=TO0123`).
@@ -194,32 +191,39 @@ id=FC1
 
 ## Time zones
 
-Times are local, as on every card today. The optional `tz=` gives the offset from UTC:
-- It may hold half hours: `tz=-3:30`, `tz=+5:30`, `tz=+9:30`.
-- The bot sends the offset in force, daylight saving included.
+An `expires=` time carries its offset from UTC, straight after the time: `expires=2026-11-18 16:45-06:00`.
 
-It is a separate key rather than a `Z` or `-08:00` suffix, because the current reader's `expires=` parsing rejects a suffix. A notice with one would never expire.
+- **The form:** a sign, two digits of hours, a colon and two digits of minutes. UTC is `+00:00`; there is no `Z`.
+- **Half and quarter hours:** `+05:30`, `-03:30`, `+09:30`, `+05:45`.
+- **Which offset:** the one in force where the alert applies at the time it ends, daylight saving included. The bot works it out; MeshTrax needs no table of zones.
+- **What the reader shows:** the time on the phone's own clock, "until 4:45 PM".
+- **Never a range:** in `expires=` a `-06:00` after the time is always an offset. On an event's when line `16:45-18:00` is a time range; an expiry has no range, so the two can't be confused.
+- **No offset:** the time is read as the phone's local time, as on every card today. Bots always send the offset.
+- **A day, not a time:** `expires=2026-11-21` ends with that day on the phone's clock and takes no offset.
+- **Forecasts:** the date line of a forecast is a local date where the forecast applies. It takes no offset either.
+
+The offset is part of the time, not a key of its own, so one field holds the whole moment and a time can never be paired with the wrong zone.
 
 ## Safety caps
 
 These apply on the reader's side:
 
-- **No usable `expires=`:** an alert (`wx=`) shows as a card but never pins. In a channel a plain notice with no expiry pins until it is dismissed, so it must not fall back to one.
+- **No usable `expires=`:** an `Alert:`, or anything with `wx=`, shows as a card but never pins. In a channel a plain notice with no expiry pins until it is dismissed, so an alert must not fall back to one.
 - **48 hours:** alerts count as expired 48 hours after they were sent, whatever `expires=` says. Long alerts are sent again with `act=upd`.
 - **Matching:** cancels and updates are matched only against the last 48 hours, the window replies and reactions search first.
-- **Sender times:** a sender time more than 10 minutes ahead of the phone's clock is not believed.
+- **Sender times:** "newest" goes by the time MeshTrax already keeps for a message, after its check of sender clocks (`sanitizeSenderTimestamp`). In a channel, a direct message or a room, a message whose time is more than a minute ahead of the phone's clock takes the time it arrived. Weather adds no clock rule of its own.
 
 ## Rollout
 
-Older MeshTrax already does something with each kind, which is why bots wait until most users have the new version:
+MeshTrax ships the reader first. Bots start once most users have that version, and they hold back all three kinds until then, reports included.
+
+The format is not shaped around older versions (decided December 2026): no key or line is there to make an older MeshTrax show something better. For bot writers, this is what an older MeshTrax makes of each kind in the meantime:
 
 | Message | In a channel, older MeshTrax | A room server's post, older MeshTrax |
 |---|---|---|
-| `Alert:` | Plain text | An announcement card; the newest server post pins |
-| `Notice:` + `wx=` | A notice that pins until `expires=`; a cancel pins next to it | The same |
+| `Alert:` | Plain text. With a position and three lines or fewer, a Location card | An announcement card; the newest server post pins |
+| `Notice:` + `wx=` | A notice. The offset in `expires=` isn't read, so it has no expiry and pins until it is dismissed; a cancel pins next to it | The room's announcement, pinned until the server's next post |
 | `Weather:` | Plain text | An announcement card. Each hourly report would take the room's announcement pin |
-
-So a bot holds back all three kinds, reports included.
 
 ## What MeshTrax would do
 
@@ -237,6 +241,7 @@ So a bot holds back all three kinds, reports included.
   - `Alert`, `Weather` and `Wx` join the card keywords, so MeshTrax never compresses them.
   - `Alert:` is read as a notice marked as an alert.
   - The notice card gains `wx`, `id`, `act` and `r`.
+  - `expires=` reads an offset after its time (see [Time zones](#time-zones)).
   - A new weather card reads `Weather:`.
 
 ## Open questions
@@ -244,7 +249,7 @@ So a bot holds back all three kinds, reports included.
 The recommendation comes first in each.
 
 1. **`Weather:` or `Wx:`?** Recommended: send `Weather:` and read both. `Wx:` saves 5 bytes, and reports don't pin, so "Wx: nice day" typed by a person is harmless.
-2. **Lesser alerts:** keep `Notice:` + `wx=`, or give them their own keyword? Recommended: keep `Notice:`. Older apps then pin them until their expiry, which is the right fallback.
+2. **Lesser alerts:** keep `Notice:` + `wx=`, or give them their own keyword? Recommended: keep `Notice:`. The split is only for people reading the raw text; MeshTrax goes by the level in `wx=`, and a third keyword would be one more word to learn.
 3. **`Alert:` without `wx=`:** should it be a general alert (evacuation, boil water, road closed), and should `id`/`act` work on every notice? Recommended: yes to both.
    - A general alert pins only with `expires=`; otherwise "Alert: battery low" typed in a channel would pin for good.
    - `id`/`act` count only from the server's own posts in a room, and as in question 4 in a channel.
