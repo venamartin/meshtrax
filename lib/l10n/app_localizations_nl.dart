@@ -257,6 +257,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get photo_askForRest => 'Rest opvragen';
 
   @override
+  String photo_askIn(String time) {
+    return 'Ask in $time';
+  }
+
+  @override
   String photo_askedFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

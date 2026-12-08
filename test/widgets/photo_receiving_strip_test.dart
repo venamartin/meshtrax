@@ -9,6 +9,7 @@ import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/services/photo_mesh.dart';
 import 'package:meshtrax/services/photo_reassembler.dart';
+import 'package:meshtrax/widgets/dtp_ask.dart';
 import 'package:meshtrax/widgets/photo_receiving_strip.dart';
 
 // Martin, 2026-11-27: the asks for a photo's lost packets are grouped, so
@@ -16,6 +17,7 @@ import 'package:meshtrax/widgets/photo_receiving_strip.dart';
 void main() {
   PhotoReceiving line({
     bool canAsk = false,
+    DateTime? askableAt,
     bool asking = false,
     bool othersAsked = false,
     int asked = 0,
@@ -31,6 +33,7 @@ void main() {
     total: 4,
     lost: 2,
     canAsk: canAsk,
+    askableAt: askableAt,
     asking: asking,
     othersAsked: othersAsked,
     asked: asked,
@@ -67,6 +70,61 @@ void main() {
   testWidgets('lost packets offer Ask for the rest', (tester) async {
     await show(tester, line(canAsk: true));
     expect(find.text('Ask for the rest'), findsOneWidget);
+  });
+
+  // Martin, 2026-12-07: "When waiting for a photo or a Trex to arrive (the
+  // person receiving) it is hard to know when you have the option to
+  // request lost packets."
+  group('before the rest can be asked for', () {
+    final now = DateTime(2026, 12, 7, 17);
+    var clock = now;
+    setUp(() {
+      clock = now;
+      DtpAsk.clock = () => clock;
+    });
+    tearDown(() => DtpAsk.clock = DateTime.now);
+
+    testWidgets('a greyed button counts down to it, then turns on', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        line(askableAt: now.add(const Duration(minutes: 2, seconds: 10))),
+      );
+      expect(find.text('Ask in 2:10'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+
+      clock = now.add(const Duration(seconds: 70));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Ask in 1:00'), findsOneWidget);
+
+      clock = now.add(const Duration(minutes: 2, seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Ask in 0:00'), findsNothing);
+      expect(find.text('Ask for the rest'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('after an ask, the line says what became of it, not a '
+        'countdown', (tester) async {
+      await show(
+        tester,
+        line(asked: 2, askableAt: now.add(const Duration(minutes: 1))),
+      );
+      expect(find.text('Asked for 2 packets'), findsOneWidget);
+      expect(find.textContaining('Ask in'), findsNothing);
+    });
+
+    testWidgets('nothing missing to ask for, nothing shows', (tester) async {
+      await show(tester, line());
+      expect(find.byType(FilledButton), findsNothing);
+    });
   });
 
   testWidgets('while the ask waits its turn, the line says Asking…', (

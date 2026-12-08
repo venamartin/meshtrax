@@ -659,6 +659,7 @@ void main() {
         total: 4,
         lost: 1,
         canAsk: true,
+        askableAt: null,
         asking: false,
         othersAsked: false,
         asked: 0,
