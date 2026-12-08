@@ -228,6 +228,11 @@ sha256 and credits.
   tile once, and `manifest.json` with each region's tiles and credits. A new
   build replaces every installed region in one step; removing a region keeps
   the tiles another one uses.
+- **Installing writes the whole tar again**, the new region and every kept
+  one, so it waits for the disk at each megabyte (`copyTiles`). Until
+  2026-12-08 it didn't: an `IOSink` takes all that is added at once, the
+  unpacking outran the small writes, and a big region (Southern California)
+  failed with "Out of Memory".
 - **A bundle gone from the server** (the build moved on): the app reads the
   catalogue again and installs the current build. A catalogue that lists no
   regions never removes what's installed.
