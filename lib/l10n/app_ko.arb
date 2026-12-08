@@ -91,6 +91,7 @@
   "@photo_messageWithTag": {"placeholders": {"id": {"type": "String"}, "tag": {"type": "String"}}},
   "photo_incomplete": "📷 사진 {id} 불완전: 패킷 {total}개 중 {got}개",
   "@photo_incomplete": {"placeholders": {"id": {"type": "String"}, "got": {"type": "int"}, "total": {"type": "int"}}},
+  "photo_incompleteTitle": "불완전한 사진",
   "photo_unreadable": "📷 사진 {id}을(를) 읽지 못했습니다",
   "@photo_unreadable": {"placeholders": {"id": {"type": "String"}}},
   "photo_unknownSender": "노드 {id}",

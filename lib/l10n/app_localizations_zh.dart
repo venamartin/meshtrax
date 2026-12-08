@@ -591,6 +591,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => '照片不完整';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 无法读取照片 $id';
   }

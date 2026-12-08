@@ -655,6 +655,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Неполное фото';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Фото $id не удалось прочитать';
   }

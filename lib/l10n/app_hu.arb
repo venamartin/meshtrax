@@ -91,6 +91,7 @@
   "@photo_messageWithTag": {"placeholders": {"id": {"type": "String"}, "tag": {"type": "String"}}},
   "photo_incomplete": "📷 Fotó {id} hiányos: {got}/{total} csomag",
   "@photo_incomplete": {"placeholders": {"id": {"type": "String"}, "got": {"type": "int"}, "total": {"type": "int"}}},
+  "photo_incompleteTitle": "Hiányos fotó",
   "photo_unreadable": "📷 Fotó {id}: nem sikerült beolvasni",
   "@photo_unreadable": {"placeholders": {"id": {"type": "String"}}},
   "photo_unknownSender": "Csomópont {id}",

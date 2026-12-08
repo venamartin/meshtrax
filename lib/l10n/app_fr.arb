@@ -99,6 +99,7 @@
   "@photo_messageWithTag": {"placeholders": {"id": {"type": "String"}, "tag": {"type": "String"}}},
   "photo_incomplete": "📷 Photo {id} incomplète : {got} paquets sur {total}",
   "@photo_incomplete": {"placeholders": {"id": {"type": "String"}, "got": {"type": "int"}, "total": {"type": "int"}}},
+  "photo_incompleteTitle": "Photo incomplète",
   "photo_unreadable": "📷 Photo {id} illisible",
   "@photo_unreadable": {"placeholders": {"id": {"type": "String"}}},
   "photo_unknownSender": "Nœud {id}",

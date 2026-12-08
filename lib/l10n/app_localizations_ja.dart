@@ -599,6 +599,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => '不完全な写真';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 写真 $id を読み取れませんでした';
   }

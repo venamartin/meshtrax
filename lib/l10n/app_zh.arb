@@ -99,6 +99,7 @@
   "@photo_messageWithTag": {"placeholders": {"id": {"type": "String"}, "tag": {"type": "String"}}},
   "photo_incomplete": "📷 照片 {id} 不完整：{got}/{total} 个数据包",
   "@photo_incomplete": {"placeholders": {"id": {"type": "String"}, "got": {"type": "int"}, "total": {"type": "int"}}},
+  "photo_incompleteTitle": "照片不完整",
   "photo_unreadable": "📷 无法读取照片 {id}",
   "@photo_unreadable": {"placeholders": {"id": {"type": "String"}}},
   "photo_unknownSender": "节点 {id}",

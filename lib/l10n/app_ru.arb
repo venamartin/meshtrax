@@ -99,6 +99,7 @@
   "@photo_messageWithTag": {"placeholders": {"id": {"type": "String"}, "tag": {"type": "String"}}},
   "photo_incomplete": "📷 Фото {id} неполное: {got} из {total} пакетов",
   "@photo_incomplete": {"placeholders": {"id": {"type": "String"}, "got": {"type": "int"}, "total": {"type": "int"}}},
+  "photo_incompleteTitle": "Неполное фото",
   "photo_unreadable": "📷 Фото {id} не удалось прочитать",
   "@photo_unreadable": {"placeholders": {"id": {"type": "String"}}},
   "photo_unknownSender": "Узел {id}",

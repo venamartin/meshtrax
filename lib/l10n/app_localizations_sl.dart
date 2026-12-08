@@ -642,6 +642,9 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Nepopolna fotografija';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Fotografije $id ni bilo mogoče prebrati';
   }

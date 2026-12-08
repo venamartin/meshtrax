@@ -11,7 +11,7 @@ import 'dtp_ask.dart';
 /// The photos coming in on [channel], above its message box: how many of
 /// their packets came, and for one with lost packets, a button that asks its
 /// sender for them ([PhotoAsk]). One the chat has said is incomplete is no
-/// longer coming in: its own line asks ([PhotoIncompleteAsk]).
+/// longer coming in: its own line asks ([PhotoIncompleteCard]).
 class PhotoReceivingStrip extends StatelessWidget {
   const PhotoReceivingStrip({super.key, required this.channel});
 
@@ -134,10 +134,13 @@ class PhotoAsk extends StatelessWidget {
   );
 }
 
-/// Under the chat line of a photo that came incomplete ([message]), while
-/// this phone still keeps what came of it: Ask for the rest ([PhotoAsk]).
-class PhotoIncompleteAsk extends StatelessWidget {
-  const PhotoIncompleteAsk({super.key, required this.message});
+/// The chat line of a photo that came incomplete ([message]), as a card in
+/// the look of the strip above the message box: how much came, around the
+/// camera; "Photo incomplete" over its id and packets; and Ask for the rest
+/// ([PhotoAsk]). Once this phone no longer keeps what came, the line as it
+/// was written, without the camera it starts with.
+class PhotoIncompleteCard extends StatelessWidget {
+  const PhotoIncompleteCard({super.key, required this.message});
 
   final ChannelMessage message;
 
@@ -147,10 +150,81 @@ class PhotoIncompleteAsk extends StatelessWidget {
       valueListenable: PhotoMesh.receiving,
       builder: (context, receiving, _) {
         final photo = PhotoMesh.incompleteOf(message, receiving);
-        if (photo == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: PhotoAsk(photo: photo),
+        final l10n = context.l10n;
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        final icon = Icon(
+          Icons.photo_camera_outlined,
+          size: 20,
+          color: colors.primary,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 40,
+                  child: photo == null
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerHighest,
+                            shape: BoxShape.circle,
+                          ),
+                          child: icon,
+                        )
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CircularProgressIndicator(
+                              value: photo.total == 0
+                                  ? 0
+                                  : photo.received / photo.total,
+                              strokeWidth: 3,
+                              backgroundColor: colors.surfaceContainerHighest,
+                            ),
+                            icon,
+                          ],
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        photo == null
+                            ? message.text.replaceFirst(RegExp(r'^📷\s*'), '')
+                            : l10n.photo_incompleteTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (photo != null)
+                        Text(
+                          l10n.photo_receivingFacts(
+                            PhotoMesh.idText(photo.key.imgId),
+                            photo.received,
+                            photo.total,
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (photo != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: PhotoAsk(photo: photo),
+              ),
+          ],
         );
       },
     );

@@ -600,6 +600,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => '불완전한 사진';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 사진 $id을(를) 읽지 못했습니다';
   }

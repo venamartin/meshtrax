@@ -1657,7 +1657,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               ? EdgeInsets.zero
                               : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   constraints: BoxConstraints(
-                    maxWidth: structured != null
+                    // A TREX and an incomplete photo are cards too: as wide.
+                    maxWidth:
+                        structured != null ||
+                            TrexMesh.isTrexMessage(message) ||
+                            PhotoMesh.isIncompleteLine(message)
                         ? StructuredMessageCard.maxBubbleWidth(context)
                         : MediaQuery.sizeOf(context).width * 0.65,
                   ),
@@ -1811,7 +1815,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                             child: _statusIcon(context, message),
                           ),
                       ] else ...[
-                        if (cleanDisplayText.isNotEmpty)
+                        if (PhotoMesh.isIncompleteLine(message))
+                          PhotoIncompleteCard(message: message)
+                        else if (cleanDisplayText.isNotEmpty)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -1871,8 +1877,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                             ],
                           ],
                         ),
-                        if (PhotoMesh.isIncompleteLine(message))
-                          PhotoIncompleteAsk(message: message),
                         if (gifId != null) ...[
                           const SizedBox(height: 8),
                           Stack(

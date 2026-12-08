@@ -624,6 +624,9 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get photo_incompleteTitle => 'Hiányos fotó';
+
+  @override
   String photo_unreadable(String id) {
     return '📷 Fotó $id: nem sikerült beolvasni';
   }
