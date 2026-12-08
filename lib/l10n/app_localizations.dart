@@ -15347,6 +15347,48 @@ abstract class AppLocalizations {
   /// **'With GPS on, the radio replaces this location as soon as its GPS has a fix.'**
   String get settings_locationGpsNote;
 
+  /// No description provided for @settings_gpsSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS sleep'**
+  String get settings_gpsSleep;
+
+  /// No description provided for @settings_gpsSleepAlwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get settings_gpsSleepAlwaysOn;
+
+  /// No description provided for @settings_gpsSleepMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Wakes every minute} other{Wakes every {count} minutes}}'**
+  String settings_gpsSleepMinutes(int count);
+
+  /// No description provided for @settings_gpsSleepHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Wakes every hour} other{Wakes every {count} hours}}'**
+  String settings_gpsSleepHours(int count);
+
+  /// No description provided for @settings_gpsSleepNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves power. The position can be this old.'**
+  String get settings_gpsSleepNote;
+
+  /// No description provided for @settings_gpsSleepTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on during TRAX'**
+  String get settings_gpsSleepTrax;
+
+  /// No description provided for @settings_gpsSleepFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio didn\'t change its GPS sleep'**
+  String get settings_gpsSleepFailed;
+
   /// No description provided for @contacts_hopsAway.
   ///
   /// In en, this message translates to:

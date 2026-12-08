@@ -8702,6 +8702,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_locationGpsNote => 'GPS がオンのとき、測位でき次第、無線機はこの位置を置き換えます。';
 
   @override
+  String get settings_gpsSleep => 'GPSスリープ';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => '常にオン';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count分ごとに起動',
+      one: '1分ごとに起動',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count時間ごとに起動',
+      one: '1時間ごとに起動',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote => '省電力。位置がこの時間だけ古い場合があります。';
+
+  @override
+  String get settings_gpsSleepTrax => 'TRAX中は常にオン';
+
+  @override
+  String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

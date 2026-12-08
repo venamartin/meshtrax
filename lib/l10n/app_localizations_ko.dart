@@ -8730,6 +8730,43 @@ class AppLocalizationsKo extends AppLocalizations {
       'GPS가 켜져 있으면 위치를 잡는 즉시 무전기가 이 위치를 바꿉니다.';
 
   @override
+  String get settings_gpsSleep => 'GPS 절전';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => '항상 켜짐';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분마다 켜짐',
+      one: '1분마다 켜짐',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count시간마다 켜짐',
+      one: '1시간마다 켜짐',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote => '전력을 아낍니다. 위치가 그만큼 오래되었을 수 있습니다.';
+
+  @override
+  String get settings_gpsSleepTrax => 'TRAX 중에는 항상 켜짐';
+
+  @override
+  String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

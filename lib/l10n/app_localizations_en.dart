@@ -8987,6 +8987,45 @@ class AppLocalizationsEn extends AppLocalizations {
       'With GPS on, the radio replaces this location as soon as its GPS has a fix.';
 
   @override
+  String get settings_gpsSleep => 'GPS sleep';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Always on';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wakes every $count minutes',
+      one: 'Wakes every minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wakes every $count hours',
+      one: 'Wakes every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Saves power. The position can be this old.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Always on during TRAX';
+
+  @override
+  String get settings_gpsSleepFailed =>
+      'The radio didn\'t change its GPS sleep';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

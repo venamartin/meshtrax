@@ -9124,6 +9124,45 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bei eingeschaltetem GPS ersetzt das Funkgerät diese Position, sobald sein GPS einen Fix hat.';
 
   @override
+  String get settings_gpsSleep => 'GPS-Ruhezeit';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Immer an';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wacht alle $count Minuten auf',
+      one: 'Wacht jede Minute auf',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wacht alle $count Stunden auf',
+      one: 'Wacht jede Stunde auf',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Spart Strom. Die Position kann so alt sein.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Während TRAX immer an';
+
+  @override
+  String get settings_gpsSleepFailed =>
+      'Das Funkgerät hat die GPS-Ruhezeit nicht geändert';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

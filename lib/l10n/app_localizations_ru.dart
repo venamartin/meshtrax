@@ -9152,6 +9152,48 @@ class AppLocalizationsRu extends AppLocalizations {
       'При включённом GPS радио заменяет эту позицию, как только GPS определит местоположение.';
 
   @override
+  String get settings_gpsSleep => 'Сон GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Всегда включён';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Просыпается раз в $count минуты',
+      many: 'Просыпается раз в $count минут',
+      few: 'Просыпается раз в $count минуты',
+      one: 'Просыпается каждую минуту',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Просыпается раз в $count часа',
+      many: 'Просыпается раз в $count часов',
+      few: 'Просыпается раз в $count часа',
+      one: 'Просыпается каждый час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Экономит энергию. Позиция может быть такой давности.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Всегда включён во время TRAX';
+
+  @override
+  String get settings_gpsSleepFailed => 'Радио не изменило сон GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

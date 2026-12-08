@@ -8561,6 +8561,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_locationGpsNote => 'GPS 开启时，一旦定位成功，电台就会替换此位置。';
 
   @override
+  String get settings_gpsSleep => 'GPS 休眠';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => '始终开启';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 分钟唤醒',
+      one: '每分钟唤醒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '每 $count 小时唤醒',
+      one: '每小时唤醒',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote => '省电。位置可能是这么久以前的。';
+
+  @override
+  String get settings_gpsSleepTrax => 'TRAX 期间始终开启';
+
+  @override
+  String get settings_gpsSleepFailed => '电台未更改 GPS 休眠设置';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

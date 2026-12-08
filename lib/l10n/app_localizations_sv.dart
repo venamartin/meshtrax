@@ -9034,6 +9034,44 @@ class AppLocalizationsSv extends AppLocalizations {
       'Med GPS på ersätter radion den här positionen så snart dess GPS har en fix.';
 
   @override
+  String get settings_gpsSleep => 'GPS-viloläge';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Alltid på';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vaknar var $count:e minut',
+      one: 'Vaknar varje minut',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vaknar var $count:e timme',
+      one: 'Vaknar varje timme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Sparar ström. Positionen kan vara så gammal.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Alltid på under TRAX';
+
+  @override
+  String get settings_gpsSleepFailed => 'Radion ändrade inte GPS-viloläget';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

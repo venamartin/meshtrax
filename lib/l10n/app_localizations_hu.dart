@@ -9110,6 +9110,44 @@ class AppLocalizationsHu extends AppLocalizations {
       'Bekapcsolt GPS mellett a rádió lecseréli ezt a pozíciót, amint a GPS helyzetet talál.';
 
   @override
+  String get settings_gpsSleep => 'GPS-alvás';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Mindig bekapcsolva';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count percenként ébred',
+      one: 'Percenként ébred',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count óránként ébred',
+      one: 'Óránként ébred',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Energiát takarít meg. A helyzet ennyire régi lehet.';
+
+  @override
+  String get settings_gpsSleepTrax => 'TRAX alatt mindig bekapcsolva';
+
+  @override
+  String get settings_gpsSleepFailed => 'A rádió nem módosította a GPS-alvást';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

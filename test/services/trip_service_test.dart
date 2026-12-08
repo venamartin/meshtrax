@@ -26,6 +26,7 @@ class _Radio extends MeshCoreConnector {
   int modeBase = teleModeDeny;
   int modeLoc = teleModeDeny;
   bool gps = false;
+  Duration? period;
   bool repeat = false;
   int freq = 910525;
   List<ChannelMessage> history = [];
@@ -66,6 +67,8 @@ class _Radio extends MeshCoreConnector {
   int get multiAcks => 0;
   @override
   bool get gpsOn => gps;
+  @override
+  Duration? get gpsPeriod => period;
   @override
   bool? get clientRepeat => repeat;
   @override
@@ -121,6 +124,15 @@ class _Radio extends MeshCoreConnector {
     gps = on;
     vars.add('gps:${on ? 1 : 0}');
     notifyListeners();
+  }
+
+  @override
+  Future<bool> setGpsPeriod(Duration value) async {
+    period = value;
+    gps = true;
+    vars.add('gps period ${value.inSeconds}');
+    notifyListeners();
+    return true;
   }
 
   @override
@@ -356,6 +368,49 @@ void main() {
     expect(radio.saved[0].isFavorite, isTrue);
     expect(trip.active, isFalse);
   });
+
+  test('a sleeping GPS stays on during the trip, then sleeps again', () async {
+    radio
+      ..gps = true
+      ..period = const Duration(minutes: 10);
+    await start();
+    expect(radio.vars, ['gps_interval:0', 'gps period 0']);
+
+    await trax.updateSetup(trax.setup.copyWith(askMyRadio: false));
+    await _settle();
+    expect(radio.vars.last, 'gps period 600');
+    expect(radio.gps, isTrue);
+  });
+
+  test(
+    'a sleep read or changed during the trip is the one that comes back',
+    () async {
+      radio.gps = true;
+      await start();
+      radio
+        ..period = const Duration(minutes: 30)
+        ..changed();
+      await _settle();
+      expect(radio.period, Duration.zero);
+
+      await trax.updateSetup(trax.setup.copyWith(askMyRadio: false));
+      await _settle();
+      expect(radio.period, const Duration(minutes: 30));
+    },
+  );
+
+  test(
+    'GPS turned on for the trip: its sleep goes back before it goes off',
+    () async {
+      radio.period = const Duration(hours: 1);
+      await start();
+      expect(radio.vars, ['gps:1', 'gps period 0']);
+
+      await trax.updateSetup(trax.setup.copyWith(askMyRadio: false));
+      await _settle();
+      expect(radio.vars.sublist(2), ['gps period 3600', 'gps:0']);
+    },
+  );
 
   test('Share my location off later is not turned back on by a new '
       'member', () async {

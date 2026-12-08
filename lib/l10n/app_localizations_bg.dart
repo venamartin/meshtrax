@@ -9108,6 +9108,44 @@ class AppLocalizationsBg extends AppLocalizations {
       'При включен GPS радиото заменя тази позиция, щом GPS определи местоположение.';
 
   @override
+  String get settings_gpsSleep => 'Заспиване на GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Винаги включен';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Събужда се на всеки $count минути',
+      one: 'Събужда се всяка минута',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Събужда се на всеки $count часа',
+      one: 'Събужда се всеки час',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Пести енергия. Позицията може да е толкова стара.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Винаги включен по време на TRAX';
+
+  @override
+  String get settings_gpsSleepFailed => 'Радиото не промени заспиването на GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

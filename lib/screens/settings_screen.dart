@@ -16,6 +16,7 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../health/health_rules.dart';
 import '../helpers/path_helper.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/device_backup.dart';
 import '../models/radio_settings.dart';
@@ -42,6 +43,7 @@ import 'regions_screen.dart';
 import 'trax_settings_screen.dart';
 import 'wifi_settings_screen.dart';
 import '../services/region_service.dart';
+import '../services/trip_service.dart';
 import '../services/ui_view_state_service.dart';
 import '../widgets/position_picker_map.dart';
 import '../widgets/radio_stats_entry.dart';
@@ -977,6 +979,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// GPS sleep choices, in seconds; 0 is always on.
+  static const _gpsSleepChoices = [0, 60, 300, 600, 1800, 3600];
+
+  static String _gpsSleepText(AppLocalizations l10n, int seconds) {
+    if (seconds == 0) return l10n.settings_gpsSleepAlwaysOn;
+    if (seconds % 3600 == 0) {
+      return l10n.settings_gpsSleepHours(seconds ~/ 3600);
+    }
+    return l10n.settings_gpsSleepMinutes((seconds / 60).ceil());
+  }
+
   Future<void> _editLocation(BuildContext context, MeshCoreConnector connector) {
     final l10n = context.l10n;
     final latController = TextEditingController();
@@ -994,6 +1007,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final customVars = connector.currentCustomVars ?? {};
     final bool hasGPS = customVars.containsKey("gps");
     bool isGPSEnabled = customVars["gps"] == "1";
+    int? gpsSleep = connector.gpsPeriod?.inSeconds;
+    // Counts the choices the radio refused: a new field shows the old one.
+    var gpsSleepRefused = 0;
+    final traxHoldsGps = TripService.activeFor(connector.selfPublicKeyHex);
 
     LatLng? typedPosition() {
       final lat = double.tryParse(latController.text.trim());
@@ -1080,6 +1097,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     await connector.setGps(value);
                   },
                 ),
+                if (isGPSEnabled && gpsSleep != null) ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey(gpsSleepRefused),
+                    initialValue: traxHoldsGps ? 0 : gpsSleep,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.settings_gpsSleep,
+                      helperText: traxHoldsGps
+                          ? l10n.settings_gpsSleepTrax
+                          : gpsSleep! > 0
+                          ? l10n.settings_gpsSleepNote
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final seconds in {..._gpsSleepChoices, gpsSleep!})
+                        DropdownMenuItem(
+                          value: seconds,
+                          child: Text(_gpsSleepText(l10n, seconds)),
+                        ),
+                    ],
+                    onChanged: traxHoldsGps
+                        ? null
+                        : (value) async {
+                            final before = gpsSleep;
+                            if (value == null || value == before) return;
+                            setDialogState(() => gpsSleep = value);
+                            final ok = await connector.setGpsPeriod(
+                              Duration(seconds: value),
+                            );
+                            if (ok || !context.mounted) return;
+                            setDialogState(() {
+                              gpsSleep = before;
+                              gpsSleepRefused++;
+                            });
+                            showDismissibleSnackBar(
+                              context,
+                              content: Text(l10n.settings_gpsSleepFailed),
+                            );
+                          },
+                  ),
+                ],
                 if (isGPSEnabled) ...[
                   const SizedBox(height: 8),
                   Text(

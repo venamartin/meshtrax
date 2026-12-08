@@ -9096,6 +9096,48 @@ class AppLocalizationsSk extends AppLocalizations {
       'Pri zapnutom GPS rádio nahradí túto polohu, hneď ako GPS získa polohu.';
 
   @override
+  String get settings_gpsSleep => 'Spánok GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Vždy zapnuté';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Prebudí sa každých $count minút',
+      many: 'Prebudí sa každých $count minúty',
+      few: 'Prebudí sa každé $count minúty',
+      one: 'Prebudí sa každú minútu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Prebudí sa každých $count hodín',
+      many: 'Prebudí sa každých $count hodiny',
+      few: 'Prebudí sa každé $count hodiny',
+      one: 'Prebudí sa každú hodinu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Šetrí energiu. Poloha môže byť taká stará.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Počas TRAX vždy zapnuté';
+
+  @override
+  String get settings_gpsSleepFailed => 'Rádio nezmenilo spánok GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

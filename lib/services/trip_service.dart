@@ -19,6 +19,17 @@ import 'trip_positions.dart';
 /// channel that no single contact has ([contact] null).
 typedef TripMember = ({String name, Contact? contact});
 
+/// What Trip setup last applied: radio, wanted, members, added, removed,
+/// GPS sleep.
+typedef _TripState = (
+  String,
+  bool,
+  Set<String>,
+  Set<String>,
+  Set<String>,
+  Duration?,
+);
+
 /// What Trip setup changed on one radio, so it can put it back: each
 /// member's permissions from before, and the radio's own settings it
 /// turned on.
@@ -28,6 +39,7 @@ class TripGrants {
     required this.modeLoc,
     this.modesSet = false,
     this.gpsSet = false,
+    this.gpsPeriod,
     Map<String, ({bool base, bool loc})>? contacts,
   }) : contacts = contacts ?? {};
 
@@ -35,6 +47,9 @@ class TripGrants {
   final int modeLoc;
   bool modesSet;
   bool gpsSet;
+
+  /// The GPS sleep, in seconds, that Trip setup turned to always on.
+  int? gpsPeriod;
   final Map<String, ({bool base, bool loc})> contacts;
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +57,7 @@ class TripGrants {
     'mode_loc': modeLoc,
     'modes_set': modesSet,
     'gps_set': gpsSet,
+    'gps_period': ?gpsPeriod,
     'contacts': {
       for (final MapEntry(:key, :value) in contacts.entries)
         key: [value.base, value.loc],
@@ -65,6 +81,7 @@ class TripGrants {
       modeLoc: loc,
       modesSet: json['modes_set'] == true,
       gpsSet: json['gps_set'] == true,
+      gpsPeriod: json['gps_period'] is int ? json['gps_period'] as int : null,
       contacts: contacts,
     );
   }
@@ -187,11 +204,11 @@ class TripService extends ChangeNotifier {
 
   /// Members may ask this radio now, as far as Trip setup goes.
   bool get active =>
-      _connector.isConnected &&
-      PrefsManager.instance.getString(
-            grantsKeyFor(_connector.selfPublicKeyHex),
-          ) !=
-          null;
+      _connector.isConnected && activeFor(_connector.selfPublicKeyHex);
+
+  /// Trip setup holds this radio's settings now.
+  static bool activeFor(String radioKey) =>
+      PrefsManager.instance.getString(grantsKeyFor(radioKey)) != null;
 
   /// The radio's privacy settings stop every location answer: Share my
   /// location is off.
@@ -300,6 +317,7 @@ class TripService extends ChangeNotifier {
         {for (final m in memberContacts) m.publicKeyHex},
         setup.added,
         setup.removed,
+        c.gpsPeriod,
       );
       if (!_sameState(state, _applied)) {
         _applied = state;
@@ -316,15 +334,15 @@ class TripService extends ChangeNotifier {
   }
 
   static bool _sameState(Object? a, Object? b) {
-    if (a is! (String, bool, Set<String>, Set<String>, Set<String>) ||
-        b is! (String, bool, Set<String>, Set<String>, Set<String>)) {
+    if (a is! _TripState || b is! _TripState) {
       return false;
     }
     return a.$1 == b.$1 &&
         a.$2 == b.$2 &&
         setEquals(a.$3, b.$3) &&
         setEquals(a.$4, b.$4) &&
-        setEquals(a.$5, b.$5);
+        setEquals(a.$5, b.$5) &&
+        a.$6 == b.$6;
   }
 
   Future<void> _loadPosters(Object loadingFor) async {
@@ -440,6 +458,14 @@ class TripService extends ChangeNotifier {
         );
       }
     }
+    // TRAX sends a fresh position every 30 s: a sleeping GPS would send old
+    // ones. The sleep comes back after the trip.
+    final period = c.gpsPeriod;
+    if (period != null &&
+        period > Duration.zero &&
+        await c.setGpsPeriod(Duration.zero)) {
+      grants.gpsPeriod = period.inSeconds;
+    }
     await _save(key, grants);
     notifyListeners();
   }
@@ -465,6 +491,13 @@ class TripService extends ChangeNotifier {
         c.telemetryModeEnv,
         c.advertLocationPolicy,
       );
+    }
+    // Only if it is still as Trip setup left it. Before the GPS goes off:
+    // a sleep turns it on.
+    final period = grants.gpsPeriod;
+    if (period != null &&
+        (c.gpsPeriod == null || c.gpsPeriod == Duration.zero)) {
+      await c.setGpsPeriod(Duration(seconds: period));
     }
     if (grants.gpsSet && c.gpsOn) await c.setGps(false);
     await PrefsManager.instance.remove(grantsKeyFor(key));
