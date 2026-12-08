@@ -4596,6 +4596,8 @@
   "@trex_importDuplicates": {"placeholders": {"count": {"type": "int"}}},
   "trex_importPhotos": "{count, plural, =1{1 photo brought back} other{{count} photos brought back}}",
   "@trex_importPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 photo couldn't be read} other{{count} photos couldn't be read}}",
+  "@trex_importPhotosLeftOut": {"placeholders": {"count": {"type": "int"}}},
   "trex_importEmpty": "{count, plural, =1{1 file had no line} other{{count} files had no line}}",
   "@trex_importEmpty": {"placeholders": {"count": {"type": "int"}}},
   "trex_importUnreadable": "{count, plural, =1{1 file couldn't be read} other{{count} files couldn't be read}}",

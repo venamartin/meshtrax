@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -30,6 +31,19 @@ TrexDraft draft(String name, {double lat = 36.40, int waypoints = 0}) {
         ),
     ],
   );
+}
+
+/// A store that can't keep another Trex once [full].
+class _NoRoom extends TrexStore {
+  var full = false;
+
+  @override
+  Future<TrexAdded> addDrafts(
+    List<TrexDraft> drafts, {
+    required TrexSource source,
+  }) => full
+      ? Future.error(StateError('No room'))
+      : super.addDrafts(drafts, source: source);
 }
 
 void main() {
@@ -236,6 +250,74 @@ void main() {
     );
     expect(added!.source, TrexSource.trax);
     expect(store.all.single.name, 'Track 4 Dec 14:02');
+  });
+
+  group('a split', () {
+    final first = TrexLine([
+      [(lat: 36.40, lon: -116.80), (lat: 36.405, lon: -116.80)],
+    ]);
+    final second = TrexLine([
+      [(lat: 36.405, lon: -116.80), (lat: 36.41, lon: -116.80)],
+    ]);
+
+    test('tells its listeners once, when both parts are kept', () async {
+      final store = TrexStore();
+      await store.load();
+      final t = (await store.addDrafts([
+        draft('Ridge road'),
+      ], source: TrexSource.gpx)).added.single;
+      // What each listener saw, and whether it was told inside the
+      // transaction: there, what it does next would write to it after it
+      // closed.
+      final seen = <List<String>>[];
+      final zones = <Zone>[];
+      store.addListener(() {
+        seen.add([for (final x in store.all) x.name]);
+        zones.add(Zone.current);
+      });
+      final here = Zone.current;
+      await store.split(
+        t.id,
+        first,
+        const [],
+        TrexEditState(second, const []),
+        'Ridge road 2',
+      );
+      expect(seen, [
+        ['Ridge road 2', 'Ridge road'],
+      ]);
+      expect(zones.single, same(here));
+    });
+
+    test('that fails part way keeps none of it, in memory either', () async {
+      final store = _NoRoom();
+      await store.load();
+      final t = (await store.addDrafts([
+        draft('Ridge road', waypoints: 2),
+      ], source: TrexSource.gpx)).added.single;
+      var told = 0;
+      store.addListener(() => told++);
+      store.full = true;
+      await expectLater(
+        store.split(
+          t.id,
+          first,
+          const [],
+          TrexEditState(second, const []),
+          'Ridge road 2',
+        ),
+        throwsStateError,
+      );
+      // The first part's trim went into the database before the second
+      // part failed, and came out again with it.
+      for (final s in [store, TrexStore()]) {
+        if (!s.loaded) await s.load();
+        expect(s.all, hasLength(1));
+        expect(s.byId(t.id)!.lengthM, closeTo(t.lengthM, 0.01));
+        expect(s.byId(t.id)!.waypoints, hasLength(2));
+      }
+      expect(told, 1);
+    });
   });
 
   test('straight stretches are kept, through an edit too', () async {
