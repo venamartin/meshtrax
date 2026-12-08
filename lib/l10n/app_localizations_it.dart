@@ -595,11 +595,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get photo_keep => 'Mantieni';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Spazio insufficiente: il modello per le foto richiede $needed liberi e questo dispositivo ne ha $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Modello per le foto ($index di $count)';
   }
@@ -6210,6 +6205,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Spazio insufficiente per spostare le mappe: servono $needed, liberi $free.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Spazio insufficiente per scaricare: servono $needed, liberi $free.';
   }
 
   @override

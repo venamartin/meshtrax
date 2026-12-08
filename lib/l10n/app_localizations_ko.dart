@@ -565,11 +565,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get photo_keep => '유지';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return '공간이 부족합니다: 사진용 모델에는 여유 공간 $needed이(가) 필요하지만, 이 기기의 여유 공간은 $free입니다.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return '사진용 모델 ($index/$count)';
   }
@@ -5921,6 +5916,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return '지도를 옮길 공간이 부족합니다: $needed 필요, $free 사용 가능.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return '다운로드할 공간이 부족합니다: $needed 필요, $free 사용 가능.';
   }
 
   @override

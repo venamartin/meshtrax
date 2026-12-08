@@ -584,11 +584,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get photo_keep => 'Behåll';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Inte tillräckligt med utrymme: fotomodellen behöver $needed ledigt, och den här enheten har $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Fotomodell ($index av $count)';
   }
@@ -6142,6 +6137,11 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Inte tillräckligt med utrymme för att flytta kartorna: $needed behövs, $free ledigt.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Inte tillräckligt med utrymme för att ladda ner: $needed behövs, $free ledigt.';
   }
 
   @override

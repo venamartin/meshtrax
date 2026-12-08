@@ -21,6 +21,7 @@ The app also comes with a base map of the whole world, down to towns and major r
 1. Open the **Map** screen, tap the menu, and choose **Offline maps**.
 2. Pick a region in the **Maps** tab (or a coast in the **Charts** tab), tick the kinds you want, and tap **Download**.
 3. The size is shown before you start. For large downloads, use Wi-Fi and keep your device charging; **Download on Wi-Fi only** in App Settings makes downloads wait for Wi-Fi. You can pause and resume. The download keeps going in the background, and on Android a notification shows its progress.
+4. Before a download starts, MeshTrax checks there's room for it, and for the downloads still going, with 200 MB left over. If there isn't, nothing starts, and it says how much is needed and how much is free. (Windows and Linux don't say how much is free, so there the download starts unchecked.)
 
 The **Downloaded** tab lists what's on your device, how much space it uses, and lets you delete a region to free space. You can download it again later.
 
@@ -31,6 +32,8 @@ When you open the app with offline maps installed and a day has passed since the
 ## On an SD card
 
 On an Android phone with an SD card in, MeshTrax keeps offline maps and the photo model on the card, in a folder of its own there. **Store maps on** in the Offline maps menu picks the SD card or this phone.
+
+While a map downloads to the card, Android keeps it on the phone until it's finished, so a download needs room on both.
 
 Switching moves what is already downloaded: it copies in the background while the maps keep working, and the move finishes the next time MeshTrax opens. Nothing downloads again. If the card is taken out, the maps on it are missing until it is back. Uninstalling MeshTrax removes its folder from the card.
 

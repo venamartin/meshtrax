@@ -200,13 +200,21 @@ void main() {
     expect(models.active, isEmpty);
   });
 
-  test('holds the download when the device lacks the room', () {
-    const gb = 1000 * 1000 * 1000;
-    expect(PhotoModelDownloads.spaceProblem(needed: gb, free: 2 * gb), isNull);
-    expect(PhotoModelDownloads.spaceProblem(needed: gb, free: null), isNull);
-    expect(
-      PhotoModelDownloads.spaceProblem(needed: gb, free: gb),
-      (needed: gb + PhotoModelDownloads.spareBytes, free: gb),
+  test('holds the download when the device lacks the room', () async {
+    maps = MapPacksService(
+      manager: PackManager(Directory('${tmp.path}/packs')),
+      downloader: fake,
+      cacheDir: tmp,
+      styles: StyleRegistry(MemoryStyles(maps: ['osm'])),
+      freeBytes: () async => PhotoModelDownloads.totalBytes,
     );
+    final refusals = <DownloadRefused>[];
+    final listening = maps.downloadsRefused.listen(refusals.add);
+    final models = await follow();
+    await models.download(en);
+    await pumpEventQueue();
+    expect(fake.started, isEmpty);
+    expect(refusals.single, isA<NoRoomToDownload>());
+    await listening.cancel();
   });
 }

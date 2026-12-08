@@ -233,6 +233,31 @@ void main() {
       expect(done.onCard, isTrue);
     });
 
+    test('room for downloads: on a card, the phone\'s counts too', () async {
+      phoneFiles();
+      const gb = 1000 * 1000 * 1000;
+      var cardFree = 9 * gb;
+      const phoneFree = 4 * gb;
+      Future<MapStorage> openWithCard() => MapStorage.open(
+        support: support,
+        documents: documents,
+        cache: cache,
+        cardFolder: () async => card,
+        freeBytes: (path) async => path.startsWith(card) ? cardFree : phoneFree,
+        downloadsBusy: () async => false,
+      );
+      final first = await openWithCard();
+      expect(first.onCard, isFalse);
+      expect(await first.freeForMaps(), phoneFree);
+      await first.follow();
+
+      final next = await openWithCard();
+      expect(next.onCard, isTrue);
+      expect(await next.freeForMaps(), phoneFree);
+      cardFree = gb;
+      expect(await next.freeForMaps(), gb);
+    });
+
     test('not enough room on the card: nothing is copied', () async {
       phoneFiles();
       final storage = await open(free: 1000);
