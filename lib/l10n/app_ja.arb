@@ -1448,7 +1448,6 @@
   "repeater_regionNote": "地域レベルでの管理のため、地域定義と権限の管理を行うための機能が導入されました。",
   "repeater_gpsManagement": "GPS管理",
   "repeater_gpsNote": "GPSコマンドは、位置情報に関連するタスクを管理するために導入されました。",
-  "telemetry_receivedData": "受信したテレメトリーデータ",
   "telemetry_requestTimeout": "テレメトリの要求タイムアウトしました。",
   "telemetry_errorLoading": "テレメトリの読み込みに失敗しました: {error}",
   "@telemetry_errorLoading": {
@@ -1459,30 +1458,17 @@
     }
   },
   "telemetry_noData": "テレメトリデータは利用できません。",
-  "telemetry_channelTitle": "チャンネル {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "更新 {time}",
+  "telemetry_thisRepeater": "このリピーター",
+  "telemetry_sensor": "センサー {channel}",
+  "telemetry_humidityLabel": "湿度",
+  "telemetry_pressureLabel": "気圧",
+  "telemetry_lightLabel": "照度",
   "telemetry_batteryLabel": "バッテリー",
   "telemetry_voltageLabel": "電圧",
   "telemetry_mcuTemperatureLabel": "MCU の温度",
   "telemetry_temperatureLabel": "温度",
   "telemetry_currentLabel": "現在",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3269,6 +3255,8 @@
   "repeater_cliHelpSetBridgeChannel": "ESP-NOWブリッジのWi-Fiチャネルを設定します。",
   "location_sendPositionOnly": "位置のみ",
   "location_sendWithMotion": "位置、進行方向、速度、高度",
+  "location_time": "日時",
+  "location_timeNow": "今",
   "location_motionNotKnown": "進行方向と速度はまだわかりません",
   "add_title": "新しいチャンネルまたは連絡先",
   "add_or": "または",

@@ -4187,9 +4187,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'GPS-kommando har introducerats för att hantera platsrelaterade ämnen.';
 
   @override
-  String get telemetry_receivedData => 'Mottagen Telemetridata';
-
-  @override
   String get telemetry_requestTimeout => 'Telemetryförfrågan gick ut.';
 
   @override
@@ -4201,9 +4198,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get telemetry_noData => 'Inga telemetridata tillgängliga.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Kanal $channel';
+  String telemetry_updated(String time) {
+    return 'Uppdaterad $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Den här repeatern';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Sensor $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Luftfuktighet';
+
+  @override
+  String get telemetry_pressureLabel => 'Lufttryck';
+
+  @override
+  String get telemetry_lightLabel => 'Ljus';
 
   @override
   String get telemetry_batteryLabel => 'Batteri';
@@ -4219,11 +4233,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Aktuell';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6711,6 +6720,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get location_sendWithMotion => 'Position, kurs, fart och höjd';
+
+  @override
+  String get location_time => 'Tidpunkt';
+
+  @override
+  String get location_timeNow => 'Nu';
 
   @override
   String get location_motionNotKnown => 'Kurs och fart är inte kända än';

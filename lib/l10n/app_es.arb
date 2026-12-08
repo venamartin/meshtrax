@@ -1293,7 +1293,6 @@
   "repeater_regionNote": "Se han introducido los comandos de región para gestionar las definiciones y permisos de la región.",
   "repeater_gpsManagement": "Gestión de GPS",
   "repeater_gpsNote": "Se ha introducido un comando GPS para gestionar temas relacionados con la ubicación.",
-  "telemetry_receivedData": "Datos de Telemetría Recibidos",
   "telemetry_requestTimeout": "Solicitud de telemetría ha expirado.",
   "telemetry_errorLoading": "Error al cargar la telemetría: {error}",
   "@telemetry_errorLoading": {
@@ -1304,30 +1303,17 @@
     }
   },
   "telemetry_noData": "No hay datos de telemetría disponibles.",
-  "telemetry_channelTitle": "Canal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Actualizado {time}",
+  "telemetry_thisRepeater": "Este repetidor",
+  "telemetry_sensor": "Sensor {channel}",
+  "telemetry_humidityLabel": "Humedad",
+  "telemetry_pressureLabel": "Presión",
+  "telemetry_lightLabel": "Luz",
   "telemetry_batteryLabel": "Batería",
   "telemetry_voltageLabel": "Voltaje",
   "telemetry_mcuTemperatureLabel": "Temperatura del MCU",
   "telemetry_temperatureLabel": "Temperatura",
   "telemetry_currentLabel": "Actual",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3259,6 +3245,8 @@
   "repeater_cliHelpSetBridgeChannel": "Define el canal Wi-Fi de los puentes ESP-NOW.",
   "location_sendPositionOnly": "Solo la posición",
   "location_sendWithMotion": "Posición, rumbo, velocidad y altitud",
+  "location_time": "Fecha y hora",
+  "location_timeNow": "Ahora",
   "location_motionNotKnown": "El rumbo y la velocidad aún no se conocen",
   "add_title": "Nuevo canal o contacto",
   "add_or": "O",
