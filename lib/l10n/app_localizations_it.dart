@@ -9994,8 +9994,8 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count foto non leggibili',
+      one: '1 foto non leggibile',
     );
     return '$_temp0';
   }

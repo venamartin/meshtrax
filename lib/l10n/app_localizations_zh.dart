@@ -9382,8 +9382,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count 张照片无法读取',
     );
     return '$_temp0';
   }

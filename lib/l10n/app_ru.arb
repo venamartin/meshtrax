@@ -3046,6 +3046,7 @@
   "trex_importAdded": "Импортировано TREX: {count}",
   "trex_importDuplicates": "Уже есть в TREX: {count}",
   "trex_importPhotos": "{count, plural, one{Восстановлено {count} фото} other{Восстановлено {count} фото}}",
+  "trex_importPhotosLeftOut": "{count, plural, one{Не удалось прочитать {count} фото} other{Не удалось прочитать {count} фото}}",
   "trex_importEmpty": "{count, plural, one{В {count} файле нет линии} few{В {count} файлах нет линии} many{В {count} файлах нет линии} other{В {count} файла нет линии}}",
   "trex_importUnreadable": "{count, plural, one{Не удалось прочитать {count} файл} few{Не удалось прочитать {count} файла} many{Не удалось прочитать {count} файлов} other{Не удалось прочитать {count} файла}}",
   "trex_importNothing": "Нечего импортировать",

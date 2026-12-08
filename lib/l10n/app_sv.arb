@@ -3654,6 +3654,7 @@
   "trex_importAdded": "{count} TREX har importerats",
   "trex_importDuplicates": "{count} finns redan i TREX",
   "trex_importPhotos": "{count, plural, =1{1 foto återställt} other{{count} foton återställda}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 foto kunde inte läsas} other{{count} foton kunde inte läsas}}",
   "trex_importEmpty": "{count, plural, =1{1 fil saknade linje} other{{count} filer saknade linje}}",
   "trex_importUnreadable": "{count, plural, =1{1 fil kunde inte läsas} other{{count} filer kunde inte läsas}}",
   "trex_importNothing": "Inget att importera",

@@ -3659,6 +3659,7 @@
   "trex_importAdded": "已导入 {count} 条 TREX",
   "trex_importDuplicates": "{count} 条已在 TREX 中",
   "trex_importPhotos": "{count, plural, other{已找回 {count} 张照片}}",
+  "trex_importPhotosLeftOut": "{count, plural, other{{count} 张照片无法读取}}",
   "trex_importEmpty": "{count, plural, other{{count} 个文件中没有线条}}",
   "trex_importUnreadable": "{count, plural, other{{count} 个文件无法读取}}",
   "trex_importNothing": "没有可导入的内容",

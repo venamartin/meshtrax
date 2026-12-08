@@ -3654,6 +3654,7 @@
   "trex_importAdded": "{count} TREX geïmporteerd",
   "trex_importDuplicates": "{count} al in TREX",
   "trex_importPhotos": "{count, plural, =1{1 foto teruggezet} other{{count} foto's teruggezet}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 foto kon niet worden gelezen} other{{count} foto's konden niet worden gelezen}}",
   "trex_importEmpty": "{count, plural, =1{1 bestand had geen lijn} other{{count} bestanden hadden geen lijn}}",
   "trex_importUnreadable": "{count, plural, =1{1 bestand kon niet worden gelezen} other{{count} bestanden konden niet worden gelezen}}",
   "trex_importNothing": "Niets te importeren",

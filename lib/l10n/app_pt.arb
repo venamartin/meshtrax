@@ -3654,6 +3654,7 @@
   "trex_importAdded": "TREX importados: {count}",
   "trex_importDuplicates": "Já estavam no TREX: {count}",
   "trex_importPhotos": "{count, plural, =1{1 foto recuperada} other{{count} fotos recuperadas}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 foto não pôde ser lida} other{{count} fotos não puderam ser lidas}}",
   "trex_importEmpty": "{count, plural, =1{1 arquivo não tinha linha} other{{count} arquivos não tinham linha}}",
   "trex_importUnreadable": "{count, plural, =1{1 arquivo não pôde ser lido} other{{count} arquivos não puderam ser lidos}}",
   "trex_importNothing": "Nada para importar",

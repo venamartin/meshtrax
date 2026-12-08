@@ -3692,6 +3692,7 @@
   "trex_importAdded": "{count} TREX importálva",
   "trex_importDuplicates": "{count} már megvolt a TREX-ben",
   "trex_importPhotos": "{count, plural, =1{1 fotó visszaállítva} other{{count} fotó visszaállítva}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 fotó nem olvasható} other{{count} fotó nem olvasható}}",
   "trex_importEmpty": "{count, plural, =1{1 fájlban nem volt vonal} other{{count} fájlban nem volt vonal}}",
   "trex_importUnreadable": "{count, plural, =1{1 fájl nem olvasható} other{{count} fájl nem olvasható}}",
   "trex_importNothing": "Nincs mit importálni",

@@ -3692,6 +3692,7 @@
   "trex_importAdded": "Zaimportowano TREX: {count}",
   "trex_importDuplicates": "Już w TREX: {count}",
   "trex_importPhotos": "{count, plural, =1{Przywrócono 1 zdjęcie} few{Przywrócono {count} zdjęcia} many{Przywrócono {count} zdjęć} other{Przywrócono {count} zdjęcia}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{Nie udało się odczytać 1 zdjęcia} few{Nie udało się odczytać {count} zdjęć} many{Nie udało się odczytać {count} zdjęć} other{Nie udało się odczytać {count} zdjęcia}}",
   "trex_importEmpty": "{count, plural, =1{1 plik bez linii} few{{count} pliki bez linii} many{{count} plików bez linii} other{{count} pliku bez linii}}",
   "trex_importUnreadable": "{count, plural, =1{Nie udało się odczytać 1 pliku} few{Nie udało się odczytać {count} plików} many{Nie udało się odczytać {count} plików} other{Nie udało się odczytać {count} pliku}}",
   "trex_importNothing": "Nie ma nic do zaimportowania",

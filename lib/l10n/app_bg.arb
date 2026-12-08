@@ -3654,6 +3654,7 @@
   "trex_importAdded": "Импортирани TREX: {count}",
   "trex_importDuplicates": "Вече са в TREX: {count}",
   "trex_importPhotos": "{count, plural, =1{Възстановена е 1 снимка} other{Възстановени са {count} снимки}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 снимка не можа да бъде прочетена} other{{count} снимки не можаха да бъдат прочетени}}",
   "trex_importEmpty": "{count, plural, =1{В 1 файл няма линия} other{В {count} файла няма линия}}",
   "trex_importUnreadable": "{count, plural, =1{1 файл не можа да бъде прочетен} other{{count} файла не можаха да бъдат прочетени}}",
   "trex_importNothing": "Няма какво да се импортира",

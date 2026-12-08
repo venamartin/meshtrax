@@ -3654,6 +3654,7 @@
   "trex_importAdded": "Importované TREX: {count}",
   "trex_importDuplicates": "Už v TREX: {count}",
   "trex_importPhotos": "{count, plural, =1{Obnovená 1 fotka} few{Obnovené {count} fotky} many{Obnovené {count} fotky} other{Obnovených {count} fotiek}}",
+  "trex_importPhotosLeftOut": "{count, plural, =1{1 fotka sa nedala prečítať} few{{count} fotky sa nedali prečítať} many{{count} fotky sa nedalo prečítať} other{{count} fotiek sa nedalo prečítať}}",
   "trex_importEmpty": "{count, plural, =1{1 súbor bez čiary} few{{count} súbory bez čiary} many{{count} súboru bez čiary} other{{count} súborov bez čiary}}",
   "trex_importUnreadable": "{count, plural, =1{1 súbor sa nedal prečítať} few{{count} súbory sa nedali prečítať} many{{count} súboru sa nedalo prečítať} other{{count} súborov sa nedalo prečítať}}",
   "trex_importNothing": "Nie je čo importovať",

@@ -3692,6 +3692,7 @@
   "trex_importAdded": "{count}件のTREXをインポートしました",
   "trex_importDuplicates": "{count}件はすでにTREXにあります",
   "trex_importPhotos": "{count, plural, other{写真{count}枚を復元しました}}",
+  "trex_importPhotosLeftOut": "{count, plural, other{写真{count}枚を読み込めませんでした}}",
   "trex_importEmpty": "{count, plural, other{{count}件のファイルに線がありませんでした}}",
   "trex_importUnreadable": "{count, plural, other{{count}件のファイルを読み込めませんでした}}",
   "trex_importNothing": "インポートするものがありません",

@@ -10028,8 +10028,10 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: 'Nie udało się odczytać $count zdjęcia',
+      many: 'Nie udało się odczytać $count zdjęć',
+      few: 'Nie udało się odczytać $count zdjęć',
+      one: 'Nie udało się odczytać 1 zdjęcia',
     );
     return '$_temp0';
   }

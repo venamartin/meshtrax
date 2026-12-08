@@ -10027,8 +10027,8 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: 'Не удалось прочитать $count фото',
+      one: 'Не удалось прочитать $count фото',
     );
     return '$_temp0';
   }

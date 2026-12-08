@@ -9970,8 +9970,10 @@ class AppLocalizationsSk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos couldn\'t be read',
-      one: '1 photo couldn\'t be read',
+      other: '$count fotiek sa nedalo prečítať',
+      many: '$count fotky sa nedalo prečítať',
+      few: '$count fotky sa nedali prečítať',
+      one: '1 fotka sa nedala prečítať',
     );
     return '$_temp0';
   }
