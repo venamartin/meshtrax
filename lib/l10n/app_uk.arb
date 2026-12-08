@@ -1296,7 +1296,6 @@
   "repeater_regionNote": "Команди регіонів були введені для керування визначеннями та дозволами регіонів.",
   "repeater_gpsManagement": "Керування GPS",
   "repeater_gpsNote": "Команда GPS була введена для керування питаннями, пов'язаними з локацією.",
-  "telemetry_receivedData": "Дані телеметрії отримано",
   "telemetry_requestTimeout": "Час запиту телеметрії вичерпано.",
   "telemetry_errorLoading": "Помилка завантаження телеметрії: {error}",
   "@telemetry_errorLoading": {
@@ -1307,30 +1306,17 @@
     }
   },
   "telemetry_noData": "Дані телеметрії недоступні.",
-  "telemetry_channelTitle": "Канал {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Оновлено {time}",
+  "telemetry_thisRepeater": "Цей ретранслятор",
+  "telemetry_sensor": "Сенсор {channel}",
+  "telemetry_humidityLabel": "Вологість",
+  "telemetry_pressureLabel": "Тиск",
+  "telemetry_lightLabel": "Освітленість",
   "telemetry_batteryLabel": "Батарея",
   "telemetry_voltageLabel": "Напруга",
   "telemetry_mcuTemperatureLabel": "Температура MCU",
   "telemetry_temperatureLabel": "Температура",
   "telemetry_currentLabel": "Поточний струм",
-  "telemetry_batteryValue": "{percent}% / {volts}В",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}В",
   "@telemetry_voltageValue": {
     "placeholders": {

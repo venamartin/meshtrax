@@ -1295,7 +1295,6 @@
   "repeater_regionNote": "Regionové príkazy boli zavádzané na správu regionálnych definícií a oprávnení.",
   "repeater_gpsManagement": "Správa GPS",
   "repeater_gpsNote": "GPS príkaz bol zavádzaný na riadenie lokalitných tém.",
-  "telemetry_receivedData": "Obdolené Telemetrické dáta",
   "telemetry_requestTimeout": "Požiadavka telemetrie zlyhala.",
   "telemetry_errorLoading": "Chyba pri načítaní telemetrie: {error}",
   "@telemetry_errorLoading": {
@@ -1306,30 +1305,17 @@
     }
   },
   "telemetry_noData": "Nejsú dostupné žiadne údaje z telemetrie.",
-  "telemetry_channelTitle": "Kanál {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Aktualizované {time}",
+  "telemetry_thisRepeater": "Tento opakovač",
+  "telemetry_sensor": "Senzor {channel}",
+  "telemetry_humidityLabel": "Vlhkosť",
+  "telemetry_pressureLabel": "Tlak",
+  "telemetry_lightLabel": "Svetlo",
   "telemetry_batteryLabel": "Batéria",
   "telemetry_voltageLabel": "Napätie",
   "telemetry_mcuTemperatureLabel": "MCU teplota",
   "telemetry_temperatureLabel": "Teplota",
   "telemetry_currentLabel": "Aktuálne",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

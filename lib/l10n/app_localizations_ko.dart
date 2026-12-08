@@ -4048,9 +4048,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_gpsNote => 'GPS 명령이 위치 관련 주제를 관리하기 위해 도입되었습니다.';
 
   @override
-  String get telemetry_receivedData => '수신된 통신 데이터';
-
-  @override
   String get telemetry_requestTimeout => '원격 모니터링 요청이 시간 초과되었습니다.';
 
   @override
@@ -4062,9 +4059,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get telemetry_noData => '텔레메트리 데이터는 제공되지 않습니다.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return '채널 $channel';
+  String telemetry_updated(String time) {
+    return '$time 업데이트';
   }
+
+  @override
+  String get telemetry_thisRepeater => '이 리피터';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return '센서 $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => '습도';
+
+  @override
+  String get telemetry_pressureLabel => '기압';
+
+  @override
+  String get telemetry_lightLabel => '조도';
 
   @override
   String get telemetry_batteryLabel => '배터리';
@@ -4080,11 +4094,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => '현재';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {

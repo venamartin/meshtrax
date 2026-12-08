@@ -21,9 +21,8 @@ import 'package:meshtrax/widgets/structured_message_card.dart';
 
 import '../helpers/map_fakes.dart';
 
-// A telemetry reply's GPS reading shows as the card a shared position gets
-// in a chat, with Open map and Navigate (owner, 2026-10-26). It used to be
-// the raw map "{latitude: 36.9558, longitude: -121.7291, altitude: 44.9}".
+// A telemetry reply as the owner chose on 2026-12-08: the battery as a level,
+// then flat tiles per channel, the GPS reading as its position (no map).
 class _Radio extends MeshCoreConnector {
   _Radio(this.lpp, {this.loginWorks = true});
   final List<int> lpp;
@@ -100,6 +99,8 @@ const _battery = [1, 116, 0x01, 0x9F];
 const _temperature = [1, 103, 0x01, 0x90];
 const _gps = [1, 136, 0x05, 0xA3, 0x96, 0xED, 0x6C, 0xF5, 0x00, 0x11, 0x8A];
 const _noFix = [1, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// Channel 2: 64 % humidity, 1012.3 hPa, 830 lux.
+const _sensor = [2, 104, 128, 2, 115, 0x27, 0x8B, 2, 101, 0x03, 0x3E];
 
 void main() {
   late Directory tmp;
@@ -158,18 +159,39 @@ void main() {
     }
   }
 
-  testWidgets('a GPS reading shows as the location card', (tester) async {
+  testWidgets('the battery as a level, the repeater\'s readings as tiles', (
+    tester,
+  ) async {
     await open(tester, [..._battery, ..._gps, ..._temperature]);
 
-    expect(find.byType(StructuredMessageCard), findsOneWidget);
-    expect(find.text("GWQ's location"), findsOneWidget);
-    expect(find.text('Open map'), findsOneWidget);
-    expect(find.text('Navigate'), findsOneWidget);
-    expect(find.textContaining('latitude'), findsNothing);
+    expect(find.text('Battery'), findsOneWidget);
+    expect(find.text('4.15V'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.textContaining('Updated'), findsOneWidget);
+    // A person's radio: their name heads its own readings.
+    expect(find.text('GWQ'), findsNWidgets(2));
+    expect(find.text('MCU Temperature'), findsOneWidget);
+    expect(find.text('40.0°C'), findsOneWidget);
+    // No map: the position is a reading like the rest.
+    expect(find.byType(StructuredMessageCard), findsNothing);
+    expect(find.text('Location'), findsOneWidget);
+    expect(find.text('36.955800, -121.729100'), findsOneWidget);
     expect(find.text('Altitude'), findsOneWidget);
     expect(find.text('45 m'), findsOneWidget);
-    expect(find.text('Battery'), findsOneWidget);
+    expect(find.textContaining('latitude'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a sensor\'s readings under its own heading', (tester) async {
+    await open(tester, [..._battery, ..._sensor]);
+
+    expect(find.text('Sensor 2'), findsOneWidget);
+    expect(find.text('Humidity'), findsOneWidget);
+    expect(find.text('64 %'), findsOneWidget);
+    expect(find.text('Pressure'), findsOneWidget);
+    expect(find.text('1012.3 hPa'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+    expect(find.text('830 lux'), findsOneWidget);
   });
 
   testWidgets('a saved password logs in first, then asks', (tester) async {
@@ -196,11 +218,12 @@ void main() {
     expect(find.text('Battery'), findsNothing);
   });
 
-  testWidgets('no fix (0,0) shows no card and a dash', (tester) async {
+  testWidgets('no fix (0,0) shows a dash and no altitude', (tester) async {
     await open(tester, [..._battery, ..._noFix]);
 
-    expect(find.byType(StructuredMessageCard), findsNothing);
     expect(find.text('Location'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('Altitude'), findsNothing);
     expect(find.textContaining('latitude'), findsNothing);
   });
 }

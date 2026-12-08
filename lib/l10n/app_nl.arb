@@ -1295,7 +1295,6 @@
   "repeater_regionNote": "Regio-commando's zijn geïntroduceerd om regio-definities en permissies te beheren.",
   "repeater_gpsManagement": "Beheer GPS",
   "repeater_gpsNote": "De GPS-commando is geïntroduceerd om locatiegerelateerde onderwerpen te beheren.",
-  "telemetry_receivedData": "Ontvangen Telemetriedata",
   "telemetry_requestTimeout": "Telemetryverzoek is uitgevallen.",
   "telemetry_errorLoading": "Fout bij het laden van de telemetrie: {error}",
   "@telemetry_errorLoading": {
@@ -1306,30 +1305,17 @@
     }
   },
   "telemetry_noData": "Geen telemetriedata beschikbaar.",
-  "telemetry_channelTitle": "Kanaal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Bijgewerkt {time}",
+  "telemetry_thisRepeater": "Deze repeater",
+  "telemetry_sensor": "Sensor {channel}",
+  "telemetry_humidityLabel": "Luchtvochtigheid",
+  "telemetry_pressureLabel": "Luchtdruk",
+  "telemetry_lightLabel": "Licht",
   "telemetry_batteryLabel": "Batterij",
   "telemetry_voltageLabel": "Spanning",
   "telemetry_mcuTemperatureLabel": "MCU-temperatuur",
   "telemetry_temperatureLabel": "Temperatuur",
   "telemetry_currentLabel": "Huidig",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

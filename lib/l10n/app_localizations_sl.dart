@@ -4225,9 +4225,6 @@ class AppLocalizationsSl extends AppLocalizations {
       'GPS ukaz je bil uveden za upravljanje z vprašanji, povezanimi z lokacijo.';
 
   @override
-  String get telemetry_receivedData => 'Prejeto Telemetrično podatke';
-
-  @override
   String get telemetry_requestTimeout => 'Zahtev telemetrije je iztekla.';
 
   @override
@@ -4239,9 +4236,26 @@ class AppLocalizationsSl extends AppLocalizations {
   String get telemetry_noData => 'Niso na voljo podatki o telemetriji.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Kanal $channel';
+  String telemetry_updated(String time) {
+    return 'Posodobljeno $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Ta repetitor';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Senzor $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Vlažnost';
+
+  @override
+  String get telemetry_pressureLabel => 'Tlak';
+
+  @override
+  String get telemetry_lightLabel => 'Svetloba';
 
   @override
   String get telemetry_batteryLabel => 'Baterija';
@@ -4257,11 +4271,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Trenutno';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {

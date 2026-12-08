@@ -1318,7 +1318,6 @@
   "repeater_regionNote": "区域命令用于管理区域定义和权限",
   "repeater_gpsManagement": "GPS 管理",
   "repeater_gpsNote": "GPS 命令用于位置相关任务",
-  "telemetry_receivedData": "接收到的遥测数据",
   "telemetry_requestTimeout": "遥测请求超时",
   "telemetry_errorLoading": "加载遥测数据时出错：{error}",
   "@telemetry_errorLoading": {
@@ -1329,30 +1328,17 @@
     }
   },
   "telemetry_noData": "暂无遥测数据",
-  "telemetry_channelTitle": "频道 {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "更新于 {time}",
+  "telemetry_thisRepeater": "本转发节点",
+  "telemetry_sensor": "传感器 {channel}",
+  "telemetry_humidityLabel": "湿度",
+  "telemetry_pressureLabel": "气压",
+  "telemetry_lightLabel": "光照",
   "telemetry_batteryLabel": "电池",
   "telemetry_voltageLabel": "电压",
   "telemetry_mcuTemperatureLabel": "MCU 温度",
   "telemetry_temperatureLabel": "温度",
   "telemetry_currentLabel": "电流",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

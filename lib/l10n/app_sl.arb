@@ -1295,7 +1295,6 @@
   "repeater_regionNote": "Regionske ukazi so bili uvedeni za upravljanje z regijskimi definicijami in dovolili.",
   "repeater_gpsManagement": "Upravljanje GPS",
   "repeater_gpsNote": "GPS ukaz je bil uveden za upravljanje z vprašanji, povezanimi z lokacijo.",
-  "telemetry_receivedData": "Prejeto Telemetrično podatke",
   "telemetry_requestTimeout": "Zahtev telemetrije je iztekla.",
   "telemetry_errorLoading": "Napaka pri obnašanju telemetrije: {error}",
   "@telemetry_errorLoading": {
@@ -1306,30 +1305,17 @@
     }
   },
   "telemetry_noData": "Niso na voljo podatki o telemetriji.",
-  "telemetry_channelTitle": "Kanal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Posodobljeno {time}",
+  "telemetry_thisRepeater": "Ta repetitor",
+  "telemetry_sensor": "Senzor {channel}",
+  "telemetry_humidityLabel": "Vlažnost",
+  "telemetry_pressureLabel": "Tlak",
+  "telemetry_lightLabel": "Svetloba",
   "telemetry_batteryLabel": "Baterija",
   "telemetry_voltageLabel": "Napetost",
   "telemetry_mcuTemperatureLabel": "MCU Temperatura",
   "telemetry_temperatureLabel": "Temperatura",
   "telemetry_currentLabel": "Trenutno",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

@@ -2036,7 +2036,6 @@
   "repeater_regionNote": "Region commands have been introduced to manage region definitions and permissions.",
   "repeater_gpsManagement": "GPS Management",
   "repeater_gpsNote": "gps command has been introduced to manage location related topics.",
-  "telemetry_receivedData": "Received Telemetry Data",
   "telemetry_requestTimeout": "Telemetry request timed out.",
   "telemetry_errorLoading": "Error loading telemetry: {error}",
   "@telemetry_errorLoading": {
@@ -2047,30 +2046,21 @@
     }
   },
   "telemetry_noData": "No telemetry data available.",
-  "telemetry_channelTitle": "Channel {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Updated {time}",
+  "@telemetry_updated": {"description": "Above a repeater's telemetry: when it arrived.", "placeholders": {"time": {"type": "String"}}},
+  "telemetry_thisRepeater": "This repeater",
+  "@telemetry_thisRepeater": {"description": "Heading over the readings of the repeater itself (telemetry channel 1): its board temperature, current."},
+  "telemetry_sensor": "Sensor {channel}",
+  "@telemetry_sensor": {"description": "Heading over one sensor's readings: a telemetry channel other than 1.", "placeholders": {"channel": {"type": "int"}}},
+  "telemetry_humidityLabel": "Humidity",
+  "telemetry_pressureLabel": "Pressure",
+  "telemetry_lightLabel": "Light",
+  "@telemetry_lightLabel": {"description": "A light sensor's reading, in lux."},
   "telemetry_batteryLabel": "Battery",
   "telemetry_voltageLabel": "Voltage",
   "telemetry_mcuTemperatureLabel": "MCU Temperature",
   "telemetry_temperatureLabel": "Temperature",
   "telemetry_currentLabel": "Current",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

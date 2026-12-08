@@ -4252,9 +4252,6 @@ class AppLocalizationsBg extends AppLocalizations {
       'GPS командата е въведена, за да управлява теми, свързани с местоположението.';
 
   @override
-  String get telemetry_receivedData => 'Получени телеметрични данни';
-
-  @override
   String get telemetry_requestTimeout => 'Заявката за телеметрия е прекъсната.';
 
   @override
@@ -4266,9 +4263,26 @@ class AppLocalizationsBg extends AppLocalizations {
   String get telemetry_noData => 'Няма налични данни за телеметрията.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Канал $channel';
+  String telemetry_updated(String time) {
+    return 'Обновен $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Този ретранслатор';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Датчик $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Влажност';
+
+  @override
+  String get telemetry_pressureLabel => 'Налягане';
+
+  @override
+  String get telemetry_lightLabel => 'Светлина';
 
   @override
   String get telemetry_batteryLabel => 'Батерия';
@@ -4284,11 +4298,6 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Текущо';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {

@@ -1295,7 +1295,6 @@
   "repeater_regionNote": "Регионните команди са въведени, за да управляват дефинициите и разрешенията на регионите.",
   "repeater_gpsManagement": "Управление на GPS",
   "repeater_gpsNote": "GPS командата е въведена, за да управлява теми, свързани с местоположението.",
-  "telemetry_receivedData": "Получени телеметрични данни",
   "telemetry_requestTimeout": "Заявката за телеметрия е прекъсната.",
   "telemetry_errorLoading": "Грешка при зареждане на телеметрията: {error}",
   "@telemetry_errorLoading": {
@@ -1306,30 +1305,17 @@
     }
   },
   "telemetry_noData": "Няма налични данни за телеметрията.",
-  "telemetry_channelTitle": "Канал {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Обновен {time}",
+  "telemetry_thisRepeater": "Този ретранслатор",
+  "telemetry_sensor": "Датчик {channel}",
+  "telemetry_humidityLabel": "Влажност",
+  "telemetry_pressureLabel": "Налягане",
+  "telemetry_lightLabel": "Светлина",
   "telemetry_batteryLabel": "Батерия",
   "telemetry_voltageLabel": "Напрежение",
   "telemetry_mcuTemperatureLabel": "Температура на MCU",
   "telemetry_temperatureLabel": "Температура",
   "telemetry_currentLabel": "Текущо",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

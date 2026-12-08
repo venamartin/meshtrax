@@ -1295,7 +1295,6 @@
   "repeater_regionNote": "Les commandes de région ont été introduites pour gérer les définitions et les autorisations des régions.",
   "repeater_gpsManagement": "Gestion GPS",
   "repeater_gpsNote": "La commande GPS a été introduite pour gérer les sujets liés à la localisation.",
-  "telemetry_receivedData": "Données de télémétrie reçues",
   "telemetry_requestTimeout": "Demande de télémétrie expirée.",
   "telemetry_errorLoading": "Erreur lors du chargement de la télémétrie : {error}",
   "@telemetry_errorLoading": {
@@ -1306,30 +1305,17 @@
     }
   },
   "telemetry_noData": "Aucune donnée de télémétrie disponible.",
-  "telemetry_channelTitle": "Canal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Mis à jour {time}",
+  "telemetry_thisRepeater": "Ce répéteur",
+  "telemetry_sensor": "Capteur {channel}",
+  "telemetry_humidityLabel": "Humidité",
+  "telemetry_pressureLabel": "Pression",
+  "telemetry_lightLabel": "Luminosité",
   "telemetry_batteryLabel": "Batterie",
   "telemetry_voltageLabel": "Tension",
   "telemetry_mcuTemperatureLabel": "Température du MCU",
   "telemetry_temperatureLabel": "Température",
   "telemetry_currentLabel": "Actuellement",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {

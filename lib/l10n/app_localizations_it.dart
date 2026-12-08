@@ -4242,9 +4242,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'è stata introdotta una funzione gps per gestire le tematiche relative alla posizione.';
 
   @override
-  String get telemetry_receivedData => 'Dati Telemetria Ricevuti';
-
-  @override
   String get telemetry_requestTimeout => 'Richiesta di telemetria scaduta.';
 
   @override
@@ -4256,9 +4253,26 @@ class AppLocalizationsIt extends AppLocalizations {
   String get telemetry_noData => 'Nessun dato di telemetria disponibile.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Canale $channel';
+  String telemetry_updated(String time) {
+    return 'Aggiornato $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Questo ripetitore';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Sensore $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Umidità';
+
+  @override
+  String get telemetry_pressureLabel => 'Pressione';
+
+  @override
+  String get telemetry_lightLabel => 'Luce';
 
   @override
   String get telemetry_batteryLabel => 'Batteria';
@@ -4274,11 +4288,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Attuale';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {

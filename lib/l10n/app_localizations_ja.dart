@@ -4040,9 +4040,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_gpsNote => 'GPSコマンドは、位置情報に関連するタスクを管理するために導入されました。';
 
   @override
-  String get telemetry_receivedData => '受信したテレメトリーデータ';
-
-  @override
   String get telemetry_requestTimeout => 'テレメトリの要求タイムアウトしました。';
 
   @override
@@ -4054,9 +4051,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get telemetry_noData => 'テレメトリデータは利用できません。';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'チャンネル $channel';
+  String telemetry_updated(String time) {
+    return '更新 $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'このリピーター';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'センサー $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => '湿度';
+
+  @override
+  String get telemetry_pressureLabel => '気圧';
+
+  @override
+  String get telemetry_lightLabel => '照度';
 
   @override
   String get telemetry_batteryLabel => 'バッテリー';
@@ -4072,11 +4086,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => '現在';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
