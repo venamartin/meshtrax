@@ -9161,6 +9161,48 @@ class AppLocalizationsUk extends AppLocalizations {
       'Коли GPS увімкнено, радіо замінює цю позицію, щойно GPS визначить місцезнаходження.';
 
   @override
+  String get settings_gpsSleep => 'Сон GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Завжди ввімкнено';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Прокидається раз на $count хвилини',
+      many: 'Прокидається раз на $count хвилин',
+      few: 'Прокидається раз на $count хвилини',
+      one: 'Прокидається раз на $count хвилину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Прокидається раз на $count години',
+      many: 'Прокидається раз на $count годин',
+      few: 'Прокидається раз на $count години',
+      one: 'Прокидається раз на $count годину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Заощаджує енергію. Позиція може бути такої давності.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Завжди ввімкнено під час TRAX';
+
+  @override
+  String get settings_gpsSleepFailed => 'Радіо не змінило сон GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

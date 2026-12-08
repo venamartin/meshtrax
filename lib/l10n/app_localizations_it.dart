@@ -9124,6 +9124,45 @@ class AppLocalizationsIt extends AppLocalizations {
       'Con il GPS acceso, la radio sostituisce questa posizione appena il GPS ha un fix.';
 
   @override
+  String get settings_gpsSleep => 'Riposo del GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Sempre acceso';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Si attiva ogni $count minuti',
+      one: 'Si attiva ogni minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Si attiva ogni $count ore',
+      one: 'Si attiva ogni ora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Risparmia energia. La posizione può avere quest\'età.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Sempre acceso durante TRAX';
+
+  @override
+  String get settings_gpsSleepFailed =>
+      'La radio non ha cambiato il riposo del GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

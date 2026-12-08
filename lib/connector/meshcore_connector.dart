@@ -1366,6 +1366,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool? get buzzerOn => _buzzerOn;
   bool? _buzzerOn;
 
+  /// How long the radio's GPS sleeps between fixes (`gps period`, firmware
+  /// 1.19); zero is always on. Null: not known, or older firmware.
+  Duration? get gpsPeriod => _gpsPeriod;
+  Duration? _gpsPeriod;
+
   final SecondAppDetector _secondAppDetector = SecondAppDetector();
   bool _secondAppSeen = false;
   bool _secondAppDismissed = false;
@@ -1486,6 +1491,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _buzzerOn = buzzer.kind == CliReplyKind.value
           ? buzzer.value == 'on'
           : null;
+      if (supportsGpsStatus) {
+        final period = CliReply(await companionCli.run('gps period'));
+        _gpsPeriod = period.kind == CliReplyKind.value
+            ? _parseGpsPeriod(period.value)
+            : null;
+      }
     } catch (_) {
       return; // No answer: they stay unknown until the next connect.
     }
@@ -1509,6 +1520,32 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       if (now.kind == CliReplyKind.value) _bleName = now.value;
     } catch (_) {
       return false;
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// "0 (continuous)" or the seconds.
+  static Duration? _parseGpsPeriod(String value) {
+    final seconds = int.tryParse(value.split(' ').first);
+    return seconds == null ? null : Duration(seconds: seconds);
+  }
+
+  /// Sets how long the radio's GPS sleeps between fixes; zero, always on.
+  /// The radio also turns its GPS on. False: the radio did not take it.
+  Future<bool> setGpsPeriod(Duration period) async {
+    try {
+      final reply = CliReply(
+        await companionCli.run('gps period ${period.inSeconds}'),
+      );
+      if (reply.kind != CliReplyKind.ok) return false;
+    } catch (_) {
+      return false;
+    }
+    _gpsPeriod = period;
+    if (!gpsOn) {
+      _currentCustomVars = {...?_currentCustomVars, 'gps': '1'};
+      _updateGpsPolling();
     }
     notifyListeners();
     return true;
@@ -4895,6 +4932,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _hasWifi = null;
     _bleName = null;
     _buzzerOn = null;
+    _gpsPeriod = null;
     _resetSecondApp();
     _requestSentClaims.clear();
     _autoAddUsers = false;

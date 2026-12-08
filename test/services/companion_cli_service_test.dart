@@ -19,9 +19,14 @@ class _Radio extends MeshCoreConnector {
   String? Function(String command) answer = (_) => null;
   // Replies to another app's commands, delivered before ours.
   final otherAppReplies = <String>[];
+  // Firmware 1.19, with the `gps` commands.
+  bool gpsCommands = false;
 
   @override
   bool get isConnected => true;
+
+  @override
+  bool get supportsGpsStatus => gpsCommands;
 
   @override
   Future<void> sendFrame(
@@ -303,6 +308,59 @@ void main() {
       radio.answer = (_) => 'Unknown command';
       expect(await radio.setBuzzer(true), isFalse);
       expect(radio.buzzerOn, isFalse);
+    });
+  });
+
+  // Firmware 1.19: `gps period` answers "> 0 (continuous)" or the seconds;
+  // `gps period <seconds>` answers OK, and turns the GPS on.
+  group('the GPS sleep', () {
+    test('is read on firmware 1.19', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.gpsCommands = true;
+      var period = '> 600';
+      radio.answer = (c) => switch (c) {
+        'get ble.name' => '> MeshCore-1A2B3C4D',
+        'gps period' => period,
+        _ => 'Unknown command',
+      };
+
+      await radio.probeCliSettingsForTest();
+      expect(radio.gpsPeriod, const Duration(minutes: 10));
+
+      period = '> 0 (continuous)';
+      await radio.probeCliSettingsForTest();
+      expect(radio.gpsPeriod, Duration.zero);
+    });
+
+    test('older firmware is never asked', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.answer = (c) =>
+          c == 'get ble.name' ? '> MeshCore-1A2B3C4D' : 'Unknown command';
+
+      await radio.probeCliSettingsForTest();
+
+      expect(radio.gpsPeriod, isNull);
+      expect(
+        radio.commands.map((c) => c.substring(3)),
+        isNot(contains('gps period')),
+      );
+    });
+
+    test('is set only when the radio says OK, and turns the GPS on', () async {
+      radio.handleFrameForTest(_deviceInfo(14));
+      radio.gpsCommands = true;
+      radio.answer = (c) => switch (c) {
+        'gps period 300' => 'OK',
+        _ => 'Error, invalid gps period',
+      };
+      expect(radio.gpsOn, isFalse);
+
+      expect(await radio.setGpsPeriod(const Duration(minutes: 5)), isTrue);
+      expect(radio.gpsPeriod, const Duration(minutes: 5));
+      expect(radio.gpsOn, isTrue);
+
+      expect(await radio.setGpsPeriod(const Duration(minutes: 7)), isFalse);
+      expect(radio.gpsPeriod, const Duration(minutes: 5));
     });
   });
 }

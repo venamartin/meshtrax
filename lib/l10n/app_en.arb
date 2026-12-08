@@ -4293,6 +4293,27 @@
   },
   "settings_locationTapMap": "Tap the map to set the location, or type the numbers.",
   "settings_locationGpsNote": "With GPS on, the radio replaces this location as soon as its GPS has a fix.",
+  "settings_gpsSleep": "GPS sleep",
+  "settings_gpsSleepAlwaysOn": "Always on",
+  "settings_gpsSleepMinutes": "{count, plural, =1{Wakes every minute} other{Wakes every {count} minutes}}",
+  "@settings_gpsSleepMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_gpsSleepHours": "{count, plural, =1{Wakes every hour} other{Wakes every {count} hours}}",
+  "@settings_gpsSleepHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settings_gpsSleepNote": "Saves power. The position can be this old.",
+  "settings_gpsSleepTrax": "Always on during TRAX",
+  "settings_gpsSleepFailed": "The radio didn't change its GPS sleep",
   "contacts_hopsAway": "{count, plural, =0{Direct} =1{1 hop} other{{count} hops}}",
   "@contacts_hopsAway": {
     "placeholders": {

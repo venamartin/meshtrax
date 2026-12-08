@@ -9098,6 +9098,44 @@ class AppLocalizationsPt extends AppLocalizations {
       'Com o GPS ligado, o rádio substitui esta posição assim que o GPS obtém um fix.';
 
   @override
+  String get settings_gpsSleep => 'Repouso do GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Sempre ligado';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Acorda a cada $count minutos',
+      one: 'Acorda a cada minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Acorda a cada $count horas',
+      one: 'Acorda a cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Economiza energia. A posição pode ter essa idade.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Sempre ligado durante o TRAX';
+
+  @override
+  String get settings_gpsSleepFailed => 'O rádio não mudou o repouso do GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

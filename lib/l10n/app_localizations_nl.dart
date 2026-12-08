@@ -9074,6 +9074,45 @@ class AppLocalizationsNl extends AppLocalizations {
       'Met gps aan vervangt de radio deze positie zodra de gps een fix heeft.';
 
   @override
+  String get settings_gpsSleep => 'GPS-slaap';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Altijd aan';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wordt elke $count minuten wakker',
+      one: 'Wordt elke minuut wakker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wordt elke $count uur wakker',
+      one: 'Wordt elk uur wakker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Bespaart stroom. De positie kan zo oud zijn.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Altijd aan tijdens TRAX';
+
+  @override
+  String get settings_gpsSleepFailed =>
+      'De radio heeft de GPS-slaap niet aangepast';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

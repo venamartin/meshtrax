@@ -9108,6 +9108,48 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ko je GPS vklopljen, radio zamenja ta položaj, takoj ko GPS določi lokacijo.';
 
   @override
+  String get settings_gpsSleep => 'Spanje GPS';
+
+  @override
+  String get settings_gpsSleepAlwaysOn => 'Vedno vklopljen';
+
+  @override
+  String settings_gpsSleepMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zbudi se vsakih $count minut',
+      few: 'Zbudi se vsake $count minute',
+      two: 'Zbudi se vsaki $count minuti',
+      one: 'Zbudi se vsako $count minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_gpsSleepHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zbudi se vsakih $count ur',
+      few: 'Zbudi se vsake $count ure',
+      two: 'Zbudi se vsaki $count uri',
+      one: 'Zbudi se vsako $count uro',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_gpsSleepNote =>
+      'Varčuje z energijo. Položaj je lahko tako star.';
+
+  @override
+  String get settings_gpsSleepTrax => 'Med TRAX vedno vklopljen';
+
+  @override
+  String get settings_gpsSleepFailed => 'Radio ni spremenil spanja GPS';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
