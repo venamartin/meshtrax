@@ -9,6 +9,7 @@ import '../models/app_settings.dart';
 import '../connector/meshcore_connector.dart';
 import '../services/app_settings_service.dart';
 import '../services/repeater_command_service.dart';
+import '../services/server_login_service.dart';
 import '../widgets/routing_dialog.dart';
 import '../widgets/structured_message_card.dart';
 import '../helpers/cayenne_lpp.dart';
@@ -21,7 +22,11 @@ import '../helpers/snack_bar_builder.dart';
 class TelemetryScreen extends StatefulWidget {
   final Contact contact;
 
-  const TelemetryScreen({super.key, required this.contact});
+  /// A saved password to log in with before the first request, for a
+  /// screen opened without the login screen; null when already logged in.
+  final String? loginPassword;
+
+  const TelemetryScreen({super.key, required this.contact, this.loginPassword});
 
   @override
   State<TelemetryScreen> createState() => _TelemetryScreenState();
@@ -32,6 +37,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
   bool _isLoaded = false;
   bool _hasData = false;
   RepeaterCommandService? _commandService;
+  bool _loggedIn = false;
   List<Map<String, dynamic>>? _parsedTelemetry;
   DateTime? _receivedAt;
 
@@ -102,6 +108,23 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     });
     try {
       final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+      final password = widget.loginPassword;
+      if (password != null && !_loggedIn) {
+        final outcome = await ServerLoginService(
+          connector,
+        ).login(_resolveContact(connector), password, tag: 'Telemetry login');
+        if (!mounted) return;
+        if (outcome.success != true) {
+          setState(() => _isLoading = false);
+          showDismissibleSnackBar(
+            context,
+            content: Text(context.l10n.login_failedMessage),
+            backgroundColor: Colors.red,
+          );
+          return;
+        }
+        _loggedIn = true;
+      }
       // Retries, per-attempt escalation, timeout-model training and path
       // stats all live in the service. The old code armed one timer with
       // the companion's est_timeout — an OUTBOUND-only estimate that never

@@ -7,6 +7,7 @@ import '../connector/meshcore_protocol.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../models/map_focus.dart';
+import '../services/storage_service.dart';
 import '../services/ui_view_state_service.dart';
 import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
@@ -20,6 +21,7 @@ import '../widgets/repeater_ping_dialog.dart';
 import '../widgets/thing_sheet.dart';
 import 'map_screen.dart';
 import 'repeater_hub_screen.dart';
+import 'telemetry_screen.dart';
 
 class RepeatersScreen extends StatefulWidget {
   const RepeatersScreen({super.key});
@@ -89,10 +91,19 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
   }
 
   /// The long-press menu: the repeater at its top, what can be done with
-  /// it, and Delete last, after a divider in red.
-  void _showRepeaterOptions(BuildContext context, MeshCoreConnector connector, Contact contact) {
+  /// it, and Delete last, after a divider in red. Telemetry shows when a
+  /// password is saved, which happens only after a login that worked.
+  Future<void> _showRepeaterOptions(
+    BuildContext context,
+    MeshCoreConnector connector,
+    Contact contact,
+  ) async {
     final l10n = context.l10n;
-    showModalBottomSheet(
+    final password = await StorageService().getRepeaterPassword(
+      contact.publicKeyHex,
+    );
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -150,6 +161,23 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
                   _manageRepeater(context, connector, contact);
                 },
               ),
+              if (password != null)
+                ListTile(
+                  leading: const Icon(Icons.bar_chart_sharp),
+                  title: Text(l10n.repeater_telemetry),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => TelemetryScreen(
+                          contact: contact,
+                          loginPassword: password,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ListTile(
                 leading: Icon(
                   contact.isFavorite ? Icons.star : Icons.star_border,

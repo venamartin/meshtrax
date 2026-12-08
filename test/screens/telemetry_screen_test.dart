@@ -25,8 +25,10 @@ import '../helpers/map_fakes.dart';
 // in a chat, with Open map and Navigate (owner, 2026-10-26). It used to be
 // the raw map "{latitude: 36.9558, longitude: -121.7291, altitude: 44.9}".
 class _Radio extends MeshCoreConnector {
-  _Radio(this.lpp);
+  _Radio(this.lpp, {this.loginWorks = true});
   final List<int> lpp;
+  final bool loginWorks;
+  final sent = <int>[];
   final _frames = StreamController<Uint8List>.broadcast();
 
   @override
@@ -46,6 +48,18 @@ class _Radio extends MeshCoreConnector {
     String? channelSendQueueId,
     bool expectsGenericAck = false,
   }) async {
+    sent.add(data[0]);
+    if (data[0] == cmdSendLogin) {
+      final answer = loginWorks ? pushCodeLoginSuccess : pushCodeLoginFail;
+      // After the login starts listening, as an answer over the air does.
+      Future<void>.delayed(
+        const Duration(milliseconds: 10),
+        () => _frames.add(
+          Uint8List.fromList([answer, 0, ..._key.sublist(0, 6), 0, 0, 0, 0, 0]),
+        ),
+      );
+      return;
+    }
     if (data[0] != cmdSendTelemetryReq) return;
     scheduleMicrotask(() => _frames.add(Uint8List.fromList(
         [pushCodeTelemetryResponse, 0, ..._key.sublist(0, 6), ...lpp])));
@@ -98,11 +112,19 @@ void main() {
   });
   tearDown(() => tmp.delete(recursive: true));
 
-  Future<void> open(WidgetTester tester, List<int> lpp) async {
+  Future<void> open(
+    WidgetTester tester,
+    List<int> lpp, {
+    _Radio? radio,
+    String? loginPassword,
+    bool settle = true,
+  }) async {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider<MeshCoreConnector>.value(value: _Radio(lpp)),
+          ChangeNotifierProvider<MeshCoreConnector>.value(
+            value: radio ?? _Radio(lpp),
+          ),
           ChangeNotifierProvider(create: (_) => AppSettingsService()),
           ChangeNotifierProvider(
             create: (_) => MapPacksService(
@@ -116,7 +138,10 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: TelemetryScreen(contact: _contact),
+          home: TelemetryScreen(
+            contact: _contact,
+            loginPassword: loginPassword,
+          ),
         ),
       ),
     );
@@ -127,6 +152,7 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 100));
     }
+    if (!settle) return;
     for (var i = 0; i < 50; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -144,6 +170,30 @@ void main() {
     expect(find.text('45 m'), findsOneWidget);
     expect(find.text('Battery'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a saved password logs in first, then asks', (tester) async {
+    final radio = _Radio([..._battery, ..._temperature]);
+    await open(tester, const [], radio: radio, loginPassword: 'secret');
+
+    expect(radio.sent, [cmdSendLogin, cmdSendTelemetryReq]);
+    expect(find.text('Battery'), findsOneWidget);
+  });
+
+  testWidgets('a login that fails says so and asks nothing', (tester) async {
+    final radio = _Radio([..._battery], loginWorks: false);
+    await open(
+      tester,
+      const [],
+      radio: radio,
+      loginPassword: 'old',
+      settle: false,
+    );
+
+    expect(find.textContaining('Login failed'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(radio.sent, [cmdSendLogin]);
+    expect(find.text('Battery'), findsNothing);
   });
 
   testWidgets('no fix (0,0) shows no card and a dash', (tester) async {
