@@ -104,6 +104,56 @@ void main() {
     });
   });
 
+  // Martin, 2026-12-07: "When waiting for a photo or a Trex to arrive (the
+  // person receiving) it is hard to know when you have the option to
+  // request lost packets."
+  group('when asking will be allowed', () {
+    test('now, once packets are known lost', () {
+      expect(rules.askableAt(coming(4, 0x09), soon, asking: false), soon);
+    });
+
+    test('while the packets come in order, once nothing came for the '
+        'silence', () {
+      final quiet = start.add(rules.askSilence);
+      final inOrder = coming(4, 0x03);
+      expect(rules.askableAt(inOrder, soon, asking: false), quiet);
+      // One missing below the highest, with the repair packet still to come.
+      expect(rules.askableAt(coming(4, 0x0B), soon, asking: false), quiet);
+      // At that time it can.
+      expect(rules.canAsk(inOrder, quiet, asking: false), isTrue);
+      expect(
+        rules.canAsk(
+          inOrder,
+          quiet.subtract(const Duration(seconds: 1)),
+          asking: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('after an ask, once it has rested', () {
+      final r = coming(4, 0x09);
+      expect(
+        rules.askableAt(r, soon, asking: false, askedAt: start),
+        start.add(rules.askRest),
+      );
+      // The silence ends after the rest: the later of the two.
+      final asked = start.subtract(const Duration(minutes: 1, seconds: 30));
+      expect(
+        rules.askableAt(coming(4, 0x03), soon, asking: false, askedAt: asked),
+        start.add(rules.askSilence),
+      );
+    });
+
+    test('never while an ask waits its turn, for a whole transfer, or past '
+        'the time to ask in', () {
+      expect(rules.askableAt(coming(4, 0x09), soon, asking: true), isNull);
+      expect(rules.askableAt(coming(4, 0x0F), soon, asking: false), isNull);
+      final late = start.add(rules.askWithin);
+      expect(rules.askableAt(coming(4, 0x09), late, asking: false), isNull);
+    });
+  });
+
   group('an ask', () {
     test('waits 5 to 30 seconds, at random', () {
       expect(rules.askWait(_Fixed(0)), const Duration(seconds: 5));

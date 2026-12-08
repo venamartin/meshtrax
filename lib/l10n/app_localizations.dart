@@ -485,6 +485,12 @@ abstract class AppLocalizations {
   /// **'Ask for the rest'**
   String get photo_askForRest;
 
+  /// Greyed button beside a photo or TREX coming in with packets still missing: Ask for the rest becomes possible at the end of this countdown if no more packets come. {time} counts down, minutes and seconds: 2:10.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask in {time}'**
+  String photo_askIn(String time);
+
   /// Beside a photo coming in, after the user asked its sender for its lost packets.
   ///
   /// In en, this message translates to:

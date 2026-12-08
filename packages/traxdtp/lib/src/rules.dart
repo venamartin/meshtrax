@@ -89,11 +89,28 @@ class DtpRules {
     DateTime now, {
     required bool asking,
     DateTime? askedAt,
-  }) =>
-      lost(r, now) != 0 &&
-      now.difference(r.firstSeen) < askWithin &&
-      !asking &&
-      !resting(askedAt, now);
+  }) {
+    final at = askableAt(r, now, asking: asking, askedAt: askedAt);
+    return at != null && !at.isAfter(now);
+  }
+
+  /// When the rest of transfer [r] can be asked for if no more of it comes:
+  /// [now] once packets are known lost, else when it has been silent for
+  /// [askSilence]; and not before an ask of this receiver's has rested
+  /// ([askedAt], its last). Null when nothing is missing, while an ask
+  /// waits its turn ([asking]), or when that time is past [askWithin].
+  DateTime? askableAt(
+    DtpReceiving r,
+    DateTime now, {
+    required bool asking,
+    DateTime? askedAt,
+  }) {
+    if (r.missing == 0 || asking) return null;
+    var at = lost(r, now) != 0 ? now : r.lastSeen.add(askSilence);
+    final rested = askedAt?.add(askRest);
+    if (rested != null && rested.isAfter(at)) at = rested;
+    return at.difference(r.firstSeen) < askWithin ? at : null;
+  }
 
   /// How long an ask waits before it goes: [askWaitLeast] to [askWaitMost],
   /// at [random].

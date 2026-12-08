@@ -533,6 +533,7 @@ class TrexReceivingStrip extends StatelessWidget {
                       ),
                       DtpAsk(
                         canAsk: i.canAsk,
+                        askableAt: i.askableAt,
                         asking: i.asking,
                         othersAsked: i.othersAsked,
                         asked: i.asked,

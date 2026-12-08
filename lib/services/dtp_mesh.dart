@@ -16,7 +16,8 @@ import 'dtp_kept.dart';
 /// A transfer being received, for its strip: transfer [key], with
 /// [received] of its [total] data packets in. [lost] packets are known lost:
 /// a later one came, or nothing came for [DtpRules.askSilence]. [canAsk]:
-/// the rest can be asked for now. [asking]: an ask waits its turn
+/// the rest can be asked for now; [askableAt]: when it can be if no more
+/// comes ([DtpRules.askableAt]). [asking]: an ask waits its turn
 /// ([DtpMesh.askForRest]). [othersAsked]: others had asked for every packet
 /// lost, so this phone waits for that answer. [asked]: how many this phone
 /// asked for last. [incompleteSince]: when it was reported incomplete, at
@@ -28,6 +29,7 @@ typedef DtpIncoming = ({
   int total,
   int lost,
   bool canAsk,
+  DateTime? askableAt,
   bool asking,
   bool othersAsked,
   int asked,
@@ -446,6 +448,12 @@ class DtpMesh {
             total: r.total,
             lost: packetCount(rules.lost(r, now)),
             canAsk: rules.canAsk(r, now, asking: asking, askedAt: asked?.at),
+            askableAt: rules.askableAt(
+              r,
+              now,
+              asking: asking,
+              askedAt: asked?.at,
+            ),
             asking: asking,
             othersAsked: resting && asked?.packets == 0,
             asked: asked?.packets ?? 0,

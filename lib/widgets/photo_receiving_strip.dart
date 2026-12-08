@@ -125,6 +125,7 @@ class PhotoAsk extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DtpAsk(
     canAsk: photo.canAsk,
+    askableAt: photo.askableAt,
     asking: photo.asking,
     othersAsked: photo.othersAsked,
     asked: photo.asked,
