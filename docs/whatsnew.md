@@ -17,6 +17,7 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 - "Keep MeshTrax running" asks once each time the app starts, not at every return from the map.
 - Map downloads, and the photo model's, check for room first: one that won't fit doesn't start, and says how much it needs and how much is free.
 - Trail routing for a big region no longer fails with "Out of Memory" while it installs.
+- A radio that won't connect: App Debug Logging can be turned on, and its log read, from the first screen's menu, and the connection error stays until you close it.
 - Every new text is in all 18 languages.
 
 ## 1.13.0

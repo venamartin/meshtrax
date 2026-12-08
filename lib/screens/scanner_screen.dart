@@ -18,6 +18,7 @@ import '../widgets/device_tile.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/terms_gate.dart';
 import '../helpers/trex_icon.dart';
+import 'app_debug_log_screen.dart';
 import 'chats_screen.dart';
 import 'offline_maps_screen.dart';
 import 'no_radio_map_screen.dart';
@@ -288,6 +289,26 @@ class _ScannerScreenState extends State<ScannerScreen> {
               },
               child: const Text('Auto-connect on startup'),
             ),
+            // A radio that won't connect can be looked into before any
+            // connects: the log records each step of trying.
+            CheckedPopupMenuItem<void>(
+              checked: settingsService.settings.appDebugLogEnabled,
+              onTap: () => settingsService.setAppDebugLogEnabled(
+                !settingsService.settings.appDebugLogEnabled,
+              ),
+              child: Text(context.l10n.appSettings_appDebugLogging),
+            ),
+            PopupMenuItem<void>(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AppDebugLogScreen()),
+              ),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.bug_report_outlined),
+                title: Text(context.l10n.debugLog_appTitle),
+              ),
+            ),
             // Maps can be downloaded and managed, and a Trex imported,
             // before any radio is connected, e.g. at home before a trip.
             if (!PlatformInfo.isWeb) ...[
@@ -446,10 +467,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   l10n.scanner_radioNotResponding,
               }
             : l10n.scanner_connectionFailed(e.toString());
+        // It stays until dismissed: its error code is what tells why.
         showDismissibleSnackBar(
           context,
           content: Text(message),
           backgroundColor: Colors.red,
+          persist: true,
+          showCloseIcon: true,
         );
       }
     }
