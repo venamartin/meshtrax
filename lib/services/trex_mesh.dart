@@ -28,7 +28,8 @@ import 'photo_rules.dart'
         photoPacketGapFlood,
         photoRulesApply;
 
-/// Where a Trex being sent is: "Packet 2 of 5", or failed and why.
+/// Where a Trex being sent is: waiting its turn (packet 0), "Packet 2 of
+/// 5", or failed and why.
 class TrexSendState {
   const TrexSendState(
     this.packet,
@@ -41,6 +42,9 @@ class TrexSendState {
   final int packets;
   final bool failed;
   final PhotoSendException? error;
+
+  /// Handed to the chat, none of its packets gone yet.
+  bool get waiting => packet == 0 && !failed;
 }
 
 /// A Trex coming in on a channel, for the strip in its chat: [senderName]'s
@@ -130,6 +134,9 @@ class TrexMesh {
     _dtp?.dispose();
   }
 
+  /// Whether the radio can carry a Trex ([DtpMesh.radioSupported]).
+  bool get radioSupported => _dtp?.radioSupported ?? false;
+
   /// What was kept across the last restart has been read ([DtpMesh.loaded]).
   @visibleForTesting
   Future<void> get loaded => _dtp?.loaded ?? Future<void>.value();
@@ -158,7 +165,9 @@ class TrexMesh {
   }
 
   /// A Trex's chat row was deleted: it stops going, requests for its
-  /// parts get no answer, and its packets leave the phone.
+  /// parts get no answer, and what its card was drawn from leaves the
+  /// phone. One that came in stays remembered by [DtpMesh] for the rules'
+  /// keeping, as a photo does, so a late copy of a packet starts nothing.
   void _onDeleted(String messageId) {
     final dtp = _dtp;
     if (dtp != null && dtp.sent.values.any((s) => s.messageId == messageId)) {
@@ -187,11 +196,16 @@ class TrexMesh {
 
   /// Sends [t] on [channel]: files it in the chat at once, then sends its
   /// packets one at a time, as a photo's go. Returns the chat row, or null
-  /// when no radio is connected.
+  /// when no radio is connected, or its firmware is too old to carry one.
   Future<String?> send(Channel channel, Trex t) async {
     final dtp = _dtp;
     final prefix = senderPrefixFromKey(connector.selfPublicKey);
-    if (dtp == null || prefix == null || !connector.isConnected) return null;
+    if (dtp == null ||
+        prefix == null ||
+        !connector.isConnected ||
+        !dtp.radioSupported) {
+      return null;
+    }
     final shareId = dtp.takeId();
     final bodies = bodiesFor(t).bodies;
     final packets = trexLayout.build(
@@ -204,7 +218,7 @@ class TrexMesh {
     final messageId =
         '${now.millisecondsSinceEpoch}_${sender.hashCode}_trex$shareId';
     // Saved before the chat row, so its card finds them.
-    await shares.save(messageId, bodies);
+    await shares.save(messageId, bodies, from: t.id);
     final id = await connector.ingestPhotoMessage(
       channelIndex: channel.index,
       senderName: sender,
@@ -255,14 +269,19 @@ class TrexMesh {
   bool canSendAgain(String messageId) => _dtp?.canSendAgain(messageId) ?? false;
 
   /// Sends my Trex [messageId] again after it failed, every packet a new
-  /// copy so repeaters pass it on.
+  /// copy so repeaters pass it on. Its row says it waits at once, so a
+  /// second tap does nothing.
   Future<void> sendAgain(String messageId) async {
     final dtp = _dtp;
-    if (dtp == null || !dtp.canSendAgain(messageId) || !connector.isConnected) {
+    if (dtp == null ||
+        sending.value[messageId]?.failed != true ||
+        !dtp.canSendAgain(messageId) ||
+        !connector.isConnected) {
       return;
     }
     final sent = dtp.sent.values.firstWhere((s) => s.messageId == messageId);
     if (!connector.channels.any((c) => c.idKey == sent.idKey)) return;
+    _say(messageId, TrexSendState(0, sent.blobs.length));
     await connector.markOwnSent(messageId);
     connector.waitForRepeats(messageId, waiting: true);
     unawaited(
@@ -275,8 +294,20 @@ class TrexMesh {
     );
   }
 
+  /// What my Trex [id] is doing, for its chat row; null once it has gone.
+  static void _say(String id, TrexSendState? state) {
+    final next = Map.of(sending.value);
+    if (state == null) {
+      next.remove(id);
+    } else {
+      next[id] = state;
+    }
+    sending.value = next;
+  }
+
   /// Runs [send], which hands the [packets] of my Trex [id] to the chat,
-  /// and says on its row where they are.
+  /// and says on its row where they are: waiting its turn until the first
+  /// goes.
   Future<void> _go(
     String id,
     int packets,
@@ -286,16 +317,8 @@ class TrexMesh {
     send, {
     required bool zeroHop,
   }) async {
-    void say(TrexSendState? s) {
-      final next = Map.of(sending.value);
-      if (s == null) {
-        next.remove(id);
-      } else {
-        next[id] = s;
-      }
-      sending.value = next;
-    }
-
+    void say(TrexSendState? s) => _say(id, s);
+    say(TrexSendState(0, packets));
     try {
       await send((index, step) {
         if (index == 0 && step == ChannelPacketStep.sending && !zeroHop) {
@@ -386,6 +409,7 @@ class TrexMesh {
     final next = <TrexIncoming>[
       for (final r in all)
         if (!_dismissed.contains(r.key) &&
+            !connector.isSenderBlocked(_senderName(r.key.senderPrefix)) &&
             (r.incompleteSince == null ||
                 now.difference(r.incompleteSince!) < lostFor))
           (
@@ -406,20 +430,22 @@ class TrexMesh {
   }
 
   /// A Trex came whole: it is filed in its channel's chat, its packets'
-  /// bodies kept for its card.
+  /// bodies kept for its card. One that can't be read is filed too,
+  /// quietly, and its card says so. A blocked sender's is not kept at all,
+  /// not just hidden.
   Future<void> _file(DtpReceived received) async {
     final key = received.key;
+    final sender = _senderName(key.senderPrefix);
+    if (connector.isSenderBlocked(sender)) {
+      appLogger.info('dropped a Trex from blocked $sender', tag: 'Trex');
+      return;
+    }
     final bodies = received.rebuilt.bodies;
     final share = readTrexBodies(bodies);
     if (share == null) {
-      appLogger.warn(
-        'a Trex from ${_senderName(key.senderPrefix)} could not be read',
-        tag: 'Trex',
-      );
-      return;
+      appLogger.warn('a Trex from $sender could not be read', tag: 'Trex');
     }
     final now = DateTime.now();
-    final sender = _senderName(key.senderPrefix);
     final messageId =
         '${now.millisecondsSinceEpoch}_${sender.hashCode}_trex${key.id}';
     // Saved before the chat row, so its card finds them.
@@ -427,12 +453,13 @@ class TrexMesh {
     final id = await connector.ingestPhotoMessage(
       channelIndex: key.channelIndex,
       senderName: sender,
-      text: _text(share.name, key.id),
+      text: _text(share?.name ?? '', key.id),
       isOutgoing: false,
       hops: received.fewestHops,
       packetHash:
           'trex:${key.senderPrefix}:${key.id}:${now.millisecondsSinceEpoch}',
       messageId: messageId,
+      notify: share != null,
     );
     if (id == null) await shares.delete(messageId);
   }
@@ -451,18 +478,21 @@ class TrexMesh {
   /// keeps two of the same name apart (same-text rows within five minutes
   /// are merged). As a photo's, it has no "#" before it, which the chat
   /// would draw as a hashtag channel.
-  static String _text(String name, int shareId) =>
-      '🗺 TREX: $name ${PhotoMesh.idText(shareId)}';
+  static String _text(String name, int shareId) => name.isEmpty
+      ? '🗺 TREX ${PhotoMesh.idText(shareId)}'
+      : '🗺 TREX: $name ${PhotoMesh.idText(shareId)}';
 }
 
 /// The bodies of the packets of every Trex shared in chats, by chat row:
-/// enough to show its card and save it. Files in the app's support folder.
+/// enough to show its card and save it, and for a row of mine the Trex it
+/// was made from. Files in the app's support folder.
 class TrexShareStore {
   TrexShareStore({Future<Directory> Function()? folder})
     : _folder = folder ?? (() async => getApplicationSupportDirectory());
 
   final Future<Directory> Function() _folder;
   final _cache = <String, TrexShare?>{};
+  final _sentFrom = <String, String?>{};
 
   Future<File> _file(String id) async {
     final dir = Directory('${(await _folder()).path}/trex_shares');
@@ -470,21 +500,39 @@ class TrexShareStore {
     return File('${dir.path}/${id.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_')}');
   }
 
-  Future<void> save(String id, List<Uint8List> bodies) async {
+  /// [from]: the Trex of mine that the row sends. What goes over the radio
+  /// is a thinned line, so it can't be matched to that Trex afterwards.
+  Future<void> save(String id, List<Uint8List> bodies, {String? from}) async {
     final b = BytesBuilder();
     for (final body in bodies) {
       b
         ..addByte(body.length)
         ..add(body);
     }
-    await (await _file(id)).writeAsBytes(b.toBytes(), flush: true);
+    final f = await _file(id);
+    await f.writeAsBytes(b.toBytes(), flush: true);
+    if (from != null) await _from(f).writeAsString(from, flush: true);
     _cache.remove(id);
+    _sentFrom[id] = from;
   }
 
   Future<void> delete(String id) async {
     final f = await _file(id);
-    if (await f.exists()) await f.delete();
+    for (final file in [f, _from(f)]) {
+      if (await file.exists()) await file.delete();
+    }
     _cache.remove(id);
+    _sentFrom.remove(id);
+  }
+
+  File _from(File share) => File('${share.path}.from');
+
+  /// The id of the Trex of mine that the chat row [id] sent; null for one
+  /// that came in.
+  Future<String?> sentFrom(String id) async {
+    if (_sentFrom.containsKey(id)) return _sentFrom[id];
+    final f = _from(await _file(id));
+    return _sentFrom[id] = await f.exists() ? await f.readAsString() : null;
   }
 
   /// The Trex of the chat row [id]; null when it isn't here, or can't be

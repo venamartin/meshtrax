@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart';
 import 'package:traxtrex/traxtrex.dart';
 
@@ -6,6 +7,31 @@ import 'trex_store.dart';
 
 /// A file to import: a GPX file, or a zip of them.
 typedef TrexFile = ({String name, Uint8List bytes});
+
+/// The files the picker offers for an import. Android's picker goes by the
+/// type each storage app gives a file, and greys out the rest. Those types
+/// differ from app to app: a zip in a Google Drive folder could not be
+/// picked (owner, 2026-12-07), as Drive calls a zip made on Windows
+/// "application/x-zip-compressed". So on Android any file may be picked,
+/// and [importTrexFiles] names the ones it could not read. Elsewhere the
+/// dialog shows GPX and zip files.
+List<XTypeGroup> trexImportTypes({required bool android}) => [
+  if (android)
+    const XTypeGroup(label: 'GPX')
+  else
+    const XTypeGroup(
+      label: 'GPX',
+      extensions: ['gpx', 'zip'],
+      mimeTypes: [
+        'application/gpx+xml',
+        'application/zip',
+        'application/xml',
+        'text/xml',
+        'application/octet-stream',
+      ],
+      uniformTypeIdentifiers: ['public.data'],
+    ),
+];
 
 /// What an import did.
 class TrexImportResult {

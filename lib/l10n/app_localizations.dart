@@ -17297,6 +17297,12 @@ abstract class AppLocalizations {
   /// **'Connect a radio to share'**
   String get trex_notConnected;
 
+  /// No description provided for @trex_radioTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware is too old to share a TREX. It needs 1.15 or newer.'**
+  String get trex_radioTooOld;
+
   /// No description provided for @trex_sendingPacket.
   ///
   /// In en, this message translates to:

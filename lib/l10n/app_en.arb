@@ -4728,6 +4728,7 @@
   "@trex_shareWaypointsLeftOut": {"placeholders": {"count": {"type": "int"}}},
   "trex_noPrivateChannel": "TREX go on private channels. Add one to share.",
   "trex_notConnected": "Connect a radio to share",
+  "trex_radioTooOld": "This radio's firmware is too old to share a TREX. It needs 1.15 or newer.",
   "trex_sendingPacket": "Packet {packet} of {packets}",
   "@trex_sendingPacket": {"placeholders": {"packet": {"type": "int"}, "packets": {"type": "int"}}},
   "trex_notSent": "Not sent",

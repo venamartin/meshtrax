@@ -80,6 +80,11 @@ Uint8List encodeTrail(
 /// [at] is where each point lands when it is sent (on a grid, say): the
 /// line is then kept within [epsilonM] of the line through where the kept
 /// points land, so the rounding is counted too.
+///
+/// Distances are on a plane through the line's first point, so east to
+/// west they drift with the latitude: about 1% for every 100 km the line
+/// runs north or south at 36 degrees. A caller that needs a hard bound
+/// over a long line cuts it up first.
 List<TrailPoint> simplify(
   List<TrailPoint> line,
   double epsilonM, {

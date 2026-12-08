@@ -27,6 +27,25 @@ void main() {
 
   tearDown(PrefsManager.reset);
 
+  // Owner, 2026-12-07: a zip in a Google Drive folder could not be picked.
+  // Android's picker greys out a file whose type, as its storage app names
+  // it, is not on the list, and Drive names a zip made on Windows
+  // "application/x-zip-compressed".
+  group('the files the picker offers', () {
+    test('on Android, any file: what is no GPX or zip is named after the '
+        'import', () {
+      final types = trexImportTypes(android: true);
+      expect(types, hasLength(1));
+      expect(types.single.allowsAny, isTrue);
+    });
+
+    test('elsewhere, GPX and zip files', () {
+      final types = trexImportTypes(android: false);
+      expect(types.single.allowsAny, isFalse);
+      expect(types.single.extensions, containsAll(['gpx', 'zip']));
+    });
+  });
+
   test('GPX files and zips; what could not be read is listed', () async {
     final zip = writeGpxZip([
       TrexGpx(

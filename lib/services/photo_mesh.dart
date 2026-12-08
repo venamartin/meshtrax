@@ -519,7 +519,7 @@ class PhotoMesh {
   }
 
   /// Companion firmware 1.15 (version code 11) added channel datagrams.
-  bool get radioSupportsPhotos => (connector.firmwareVerCode ?? 0) >= 11;
+  bool get radioSupportsPhotos => _dtp.radioSupported;
 
   /// The reassembler for a radio whose sender prefix is [prefix]: it files
   /// the photos that come whole, and the ones that don't.

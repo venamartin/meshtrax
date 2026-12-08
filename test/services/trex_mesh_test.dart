@@ -50,6 +50,11 @@ class _Radio extends MeshCoreConnector {
   /// The next sending stops with the radio gone, after its first packet.
   var failNext = false;
   final markedSent = <String>[];
+
+  /// Rows filed without a notification.
+  final quiet = <String>[];
+  final blocked = <String>{};
+  var firmware = 11;
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
   final datagrams = StreamController<ChannelDatagram>.broadcast();
@@ -62,6 +67,10 @@ class _Radio extends MeshCoreConnector {
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
   @override
   String get selfPublicKeyHex => 'aabb0102';
+  @override
+  int? get firmwareVerCode => firmware;
+  @override
+  bool isSenderBlocked(String senderName) => blocked.contains(senderName);
   @override
   String? get selfName => 'Me';
   @override
@@ -85,6 +94,7 @@ class _Radio extends MeshCoreConnector {
     String? messageId,
   }) async {
     final id = messageId ?? 'row${filed.length + 1}';
+    if (!notify) quiet.add(id);
     filed.add((
       id: id,
       text: text,
@@ -148,12 +158,40 @@ class _Radio extends MeshCoreConnector {
   }) async => this.delivered = delivered;
 }
 
+/// The store, counting what it still has to do ([busy]): a share's row is
+/// filed only once its packets were written to the disk and read back, and
+/// a deleted row's leave it later still.
+class _Store extends TrexShareStore {
+  _Store({super.folder});
+
+  /// The saves, reads and deletes not done yet.
+  var busy = 0;
+
+  Future<T> _counted<T>(Future<T> work) {
+    busy++;
+    return work.whenComplete(() => busy--);
+  }
+
+  @override
+  Future<void> save(String id, List<Uint8List> bodies, {String? from}) =>
+      _counted(super.save(id, bodies, from: from));
+
+  @override
+  Future<void> delete(String id) => _counted(super.delete(id));
+
+  @override
+  Future<TrexShare?> load(String id) => _counted(super.load(id));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const folders = MethodChannel('plugins.flutter.io/path_provider');
   late Directory dir;
   late _Radio radio;
   late TrexMesh mesh;
+
+  /// The store of each time the app was opened in a test.
+  late List<_Store> stores;
 
   /// The photo's times, but for the waits a test would sit through.
   DtpRules rules({
@@ -194,9 +232,10 @@ void main() {
   );
 
   void open() {
+    stores.add(_Store(folder: () async => dir));
     mesh = TrexMesh(
       radio,
-      shares: TrexShareStore(folder: () async => dir),
+      shares: stores.last,
       rules: () => times,
       lostFor: const Duration(milliseconds: 300),
     )..start();
@@ -211,6 +250,7 @@ void main() {
         .setMockMethodCallHandler(folders, (call) async => dir.path);
     radio = _Radio();
     times = rules();
+    stores = [];
     open();
   });
 
@@ -220,6 +260,20 @@ void main() {
         .setMockMethodCallHandler(folders, null);
     dir.deleteSync(recursive: true);
   });
+
+  /// Waits until what was just heard, sent or deleted is through, the disk's
+  /// part included, however long the disk takes. A fixed number of turns
+  /// was enough on this PC and not on GitHub's runner (2026-12-07: five
+  /// tests looked for a row that was still being written).
+  Future<void> settled() async {
+    final clock = Stopwatch()..start();
+    do {
+      await pumpEventQueue();
+      if (clock.elapsed > const Duration(seconds: 10)) {
+        fail('the Trex store is still busy after 10 s');
+      }
+    } while (stores.any((s) => s.busy > 0));
+  }
 
   /// Closes the app as far as Trex go, what it keeps written, and opens it
   /// again.
@@ -253,13 +307,13 @@ void main() {
 
   test('a deleted row takes its packets, and stops answering', () async {
     final id = (await mesh.send(_channel, trex))!;
-    await pumpEventQueue();
+    await settled();
     expect(await mesh.shares.load(id), isNotNull);
     expect(mesh.canSendAgain(id), isTrue);
     for (final listener in radio.channelMessageDeletedListeners) {
       listener(id);
     }
-    await pumpEventQueue();
+    await settled();
     expect(mesh.canSendAgain(id), isFalse);
     expect(await mesh.shares.load(id), isNull);
     expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
@@ -272,7 +326,7 @@ void main() {
     }
     expect(radio.filed, isEmpty, reason: 'one part still missing');
     hear(p.last);
-    await pumpEventQueue();
+    await settled();
     expect(radio.filed, hasLength(1));
     final row = radio.filed.single;
     expect(row.outgoing, isFalse);
@@ -284,11 +338,12 @@ void main() {
     final share = await mesh.shares.load(row.id);
     expect(share!.name, 'Canyon loop');
     expect(share.waypoints.single.name, 'Spring');
+    expect(await mesh.shares.sentFrom(row.id), isNull);
 
     for (final b in p) {
       hear(b);
     }
-    await pumpEventQueue();
+    await settled();
     expect(radio.filed, hasLength(1), reason: 'late copies are ignored');
   });
 
@@ -305,7 +360,7 @@ void main() {
         ),
       );
     }
-    await pumpEventQueue();
+    await settled();
     expect(radio.filed, hasLength(1));
 
     final mine = trexLayout.build(
@@ -316,13 +371,13 @@ void main() {
     for (final b in mine) {
       hear(b);
     }
-    await pumpEventQueue();
+    await settled();
     expect(radio.filed, hasLength(1));
   });
 
   test('sending files my row, then every packet as a photo goes', () async {
     final id = await mesh.send(_channel, trex);
-    await pumpEventQueue();
+    await settled();
     expect(id, isNotNull);
     expect(radio.filed.single.outgoing, isTrue);
     expect(radio.filed.single.hash, startsWith('trex:own:'));
@@ -340,6 +395,14 @@ void main() {
     final share = await mesh.shares.load(id!);
     expect(share!.name, 'Ridge road');
     expect(share.waypoints.single.symbol, 'Flag');
+    expect(await mesh.shares.sentFrom(id), trex.id);
+  });
+
+  test('my row still knows its Trex after the app was closed', () async {
+    final id = (await mesh.send(_channel, trex))!;
+    await settled();
+    await restart();
+    expect(await mesh.shares.sentFrom(id), trex.id);
   });
 
   test(
@@ -356,7 +419,7 @@ void main() {
       final parts = p.length - 1;
       expect(parts, greaterThan(3));
       hear(p[0]);
-      await pumpEventQueue();
+      await settled();
       var incoming = TrexMesh.receiving.value.single;
       expect(incoming.key.senderPrefix, 0x1234);
       expect(incoming.received, 1);
@@ -365,7 +428,7 @@ void main() {
 
       // A later part came: the two between are lost.
       hear(p[3]);
-      await pumpEventQueue();
+      await settled();
       incoming = TrexMesh.receiving.value.single;
       expect(incoming.lost, 2);
       expect(incoming.canAsk, isTrue);
@@ -385,7 +448,7 @@ void main() {
 
   test('asked for parts of mine, those parts go again', () async {
     await mesh.send(_channel, trex);
-    await pumpEventQueue();
+    await settled();
     final mine = radio.sent.single;
     radio.datagrams.add(
       ChannelDatagram(
@@ -416,7 +479,7 @@ void main() {
   test('every part carried by a repeater: Delivered', () async {
     radio.repeated = true;
     await mesh.send(_channel, trex);
-    await pumpEventQueue();
+    await settled();
     expect(radio.delivered, isTrue);
   });
 
@@ -429,7 +492,7 @@ void main() {
       open();
       final p = theirs();
       hear(p[0]);
-      await pumpEventQueue();
+      await settled();
       expect(TrexMesh.receiving.value.single.incompleteSince, isNull);
       await Future<void>.delayed(const Duration(milliseconds: 150));
       await mesh.sweep();
@@ -445,7 +508,7 @@ void main() {
       for (final b in p.skip(1)) {
         hear(b);
       }
-      await pumpEventQueue();
+      await settled();
       expect(radio.filed.single.text, contains('Canyon loop'));
     },
   );
@@ -468,14 +531,14 @@ void main() {
     times = rules(keepFor: const Duration(milliseconds: 400));
     radio.failNext = true;
     final id = (await mesh.send(_channel, trex))!;
-    await pumpEventQueue();
+    await settled();
     final failed = TrexMesh.sending.value[id]!;
     expect(failed.failed, isTrue);
     expect(failed.error, isNotNull);
     expect(mesh.canSendAgain(id), isTrue);
 
     await mesh.sendAgain(id);
-    await pumpEventQueue();
+    await settled();
     expect(radio.markedSent, [id]);
     expect(radio.retries.first, 1, reason: 'went once: a new copy');
     expect(radio.retries.skip(1), everyElement(0));
@@ -490,7 +553,7 @@ void main() {
     times = rules(keepFor: const Duration(milliseconds: 200));
     radio.failNext = true;
     final id = (await mesh.send(_channel, trex))!;
-    await pumpEventQueue();
+    await settled();
     expect(TrexMesh.sending.value[id]!.failed, isTrue);
     await Future<void>.delayed(const Duration(milliseconds: 250));
     await mesh.sweep();
@@ -509,7 +572,7 @@ void main() {
     for (final b in p.skip(1)) {
       hear(b);
     }
-    await pumpEventQueue();
+    await settled();
     expect(radio.filed.single.text, contains('Canyon loop'));
     expect(TrexMesh.receiving.value, isEmpty);
 
@@ -517,7 +580,7 @@ void main() {
     // it that goes again for another receiver starts nothing.
     await restart();
     hear(trexLayout.again(p[1], 1));
-    await pumpEventQueue();
+    await settled();
     expect(TrexMesh.receiving.value, isEmpty);
     expect(radio.filed, hasLength(1));
   });
@@ -525,7 +588,7 @@ void main() {
   test('a Trex of mine still answers after the app was closed; my next one '
       'takes the next number', () async {
     await mesh.send(_channel, trex);
-    await pumpEventQueue();
+    await settled();
     final mine = radio.sent.single;
     final id = trexLayout.read(mine[0])!.id;
 
@@ -557,7 +620,7 @@ void main() {
     expect(radio.retries.last, 1, reason: 'its copies count on');
 
     await mesh.send(_channel, trex);
-    await pumpEventQueue();
+    await settled();
     expect(trexLayout.read(radio.sent.last[0])!.id, (id + 1) & 0xFF);
   });
 
@@ -568,5 +631,67 @@ void main() {
     final file = File('${dir.path}/trex_packets.json');
     expect(file.readAsStringSync(), contains('"aabb0102"'));
     expect(File('${dir.path}/photo_packets.json').existsSync(), isFalse);
+  });
+
+  test("a blocked sender's Trex has no strip and is not filed", () async {
+    radio.blocked.add('1234');
+    final p = theirs();
+    hear(p[0]);
+    await settled();
+    expect(TrexMesh.receiving.value, isEmpty);
+    for (final b in p.skip(1)) {
+      hear(b);
+    }
+    await settled();
+    expect(radio.filed, isEmpty);
+    expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
+  });
+
+  test('a Trex that came whole but cannot be read is filed quietly', () async {
+    // A part of a type this version does not know, and no line.
+    final p = trexLayout.build(
+      bodies: [
+        Uint8List.fromList([9, 1, 2, 3]),
+      ],
+      senderPrefix: 0x1234,
+      id: 78,
+    );
+    for (final b in p) {
+      hear(b);
+    }
+    await settled();
+    final row = radio.filed.single;
+    expect(row.text, '🗺 TREX 4e');
+    expect(row.readable, isNull, reason: 'its card says it cannot be read');
+    expect(radio.quiet, [row.id]);
+    expect(TrexMesh.receiving.value, isEmpty);
+  });
+
+  test(
+    'Send again says it waits at once, and a second tap does nothing',
+    () async {
+      radio.failNext = true;
+      final id = (await mesh.send(_channel, trex))!;
+      await settled();
+      expect(TrexMesh.sending.value[id]!.failed, isTrue);
+
+      final again = mesh.sendAgain(id);
+      expect(TrexMesh.sending.value[id]!.waiting, isTrue);
+      await mesh.sendAgain(id);
+      await again;
+      await settled();
+      expect(radio.markedSent, [id]);
+      expect(radio.groups, [id], reason: 'it went once');
+      expect(TrexMesh.sending.value.containsKey(id), isFalse);
+    },
+  );
+
+  test('a radio whose firmware cannot carry one sends none', () async {
+    radio.firmware = 10;
+    expect(mesh.radioSupported, isFalse);
+    expect(await mesh.send(_channel, trex), isNull);
+    expect(radio.filed, isEmpty);
+    radio.firmware = 11;
+    expect(mesh.radioSupported, isTrue);
   });
 }

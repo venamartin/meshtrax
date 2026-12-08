@@ -148,6 +148,10 @@ class DtpMesh {
   /// ([ChannelRequestKind]).
   final int requestKind;
 
+  /// Whether the radio can carry a transfer: companion firmware 1.15
+  /// (version code 11) added channel datagrams, which its packets go as.
+  bool get radioSupported => (connector.firmwareVerCode ?? 0) >= 11;
+
   /// The times its transfers keep, as they are now.
   DtpRules get rules => _rules();
   final DtpRules Function() _rules;
