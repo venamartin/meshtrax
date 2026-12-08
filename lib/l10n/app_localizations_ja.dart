@@ -1495,7 +1495,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get buzzer_title => 'ブザー';
 
   @override
-  String get buzzer_subtitle => 'メッセージを受信したときと、自分のメッセージが届いたときに無線機が鳴ります';
+  String get buzzer_subtitle => 'アプリが接続されていない間、メッセージを受信すると無線機が鳴ります';
 
   @override
   String get buzzer_failed => '無線機のブザーを切り替えられませんでした';

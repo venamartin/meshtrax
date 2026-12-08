@@ -1583,7 +1583,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Радиото издава звук при съобщение и когато ваше съобщение е доставено';
+      'Радиото издава звук при съобщение, докато към него няма свързано приложение';
 
   @override
   String get buzzer_failed => 'Радиото не промени зумера';

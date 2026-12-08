@@ -1576,7 +1576,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Rádio pípne pri správe a keď je vaša správa doručená';
+      'Rádio pípne pri správe, kým k nemu nie je pripojená žiadna aplikácia';
 
   @override
   String get buzzer_failed => 'Rádio nezmenilo nastavenie bzučiaka';

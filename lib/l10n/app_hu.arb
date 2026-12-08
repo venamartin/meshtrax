@@ -3661,7 +3661,7 @@
   "bleName_saved": "Név mentve. A rádió újraindítás után használja.",
   "bleName_failed": "A rádió nem fogadta el a nevet",
   "buzzer_title": "Hangjelző",
-  "buzzer_subtitle": "A rádió sípol, ha üzenet jön, és amikor az Ön üzenetét kézbesítették",
+  "buzzer_subtitle": "A rádió sípol, ha üzenet jön, amíg nincs hozzá csatlakozva alkalmazás",
   "buzzer_failed": "A rádió nem módosította a hangjelzőt",
   "repeater_readOnly": "Adatok a repeaterről, csak olvasható",
   "myLocation_gpsFix": "GPS-pozíció",

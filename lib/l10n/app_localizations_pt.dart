@@ -1566,7 +1566,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'O rádio apita quando chega uma mensagem e quando uma das suas é entregue';
+      'O rádio apita quando chega uma mensagem enquanto nenhum app estiver conectado a ele';
 
   @override
   String get buzzer_failed => 'O rádio não mudou o bipe';

@@ -1500,7 +1500,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get buzzer_title => '부저';
 
   @override
-  String get buzzer_subtitle => '메시지를 받을 때와 내 메시지가 전달되었을 때 무전기가 삐 소리를 냅니다';
+  String get buzzer_subtitle => '앱이 연결되어 있지 않은 동안 메시지를 받으면 무전기가 삐 소리를 냅니다';
 
   @override
   String get buzzer_failed => '무전기가 부저 설정을 바꾸지 않았습니다';

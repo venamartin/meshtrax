@@ -1568,7 +1568,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'La radio pita con cada mensaje y cuando se entrega uno de los tuyos';
+      'La radio pita con cada mensaje mientras no haya ninguna app conectada a ella';
 
   @override
   String get buzzer_failed => 'La radio no cambió su zumbador';

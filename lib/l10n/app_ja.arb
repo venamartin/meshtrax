@@ -3661,7 +3661,7 @@
   "bleName_saved": "名前を保存しました。無線機は再起動後にこの名前を使います。",
   "bleName_failed": "無線機が名前を受け付けませんでした",
   "buzzer_title": "ブザー",
-  "buzzer_subtitle": "メッセージを受信したときと、自分のメッセージが届いたときに無線機が鳴ります",
+  "buzzer_subtitle": "アプリが接続されていない間、メッセージを受信すると無線機が鳴ります",
   "buzzer_failed": "無線機のブザーを切り替えられませんでした",
   "repeater_readOnly": "リピーター情報（読み取り専用）",
   "myLocation_gpsFix": "GPS測位",

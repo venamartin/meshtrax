@@ -1593,7 +1593,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Радіо подає сигнал, коли приходить повідомлення і коли ваше доставлено';
+      'Радіо подає сигнал, коли приходить повідомлення, поки до нього не підключено застосунок';
 
   @override
   String get buzzer_failed => 'Радіо не перемкнуло зумер';

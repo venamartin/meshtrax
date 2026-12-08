@@ -3623,7 +3623,7 @@
   "bleName_saved": "Nome salvato. La radio lo usa dopo un riavvio.",
   "bleName_failed": "La radio non ha accettato il nome",
   "buzzer_title": "Cicalino",
-  "buzzer_subtitle": "La radio emette un bip per un messaggio, e quando uno dei tuoi viene consegnato",
+  "buzzer_subtitle": "La radio emette un bip per un messaggio finché nessuna app è collegata",
   "buzzer_failed": "La radio non ha cambiato il cicalino",
   "repeater_readOnly": "Informazioni sul ripetitore, sola lettura",
   "myLocation_gpsFix": "Fix GPS",

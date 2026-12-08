@@ -3623,7 +3623,7 @@
   "bleName_saved": "Ime je shranjeno. Radio ga uporabi po ponovnem zagonu.",
   "bleName_failed": "Radio ni sprejel imena",
   "buzzer_title": "Brenčač",
-  "buzzer_subtitle": "Radio zapiska ob sporočilu in ko je vaše sporočilo dostavljeno",
+  "buzzer_subtitle": "Radio zapiska ob sporočilu, dokler nanj ni povezana nobena aplikacija",
   "buzzer_failed": "Radio ni spremenil nastavitve brenčača",
   "repeater_readOnly": "Informacije o ponovitelju, samo za branje",
   "myLocation_gpsFix": "Položaj GPS",

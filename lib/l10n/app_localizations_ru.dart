@@ -1594,7 +1594,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Радио подаёт сигнал при новом сообщении и когда ваше доставлено';
+      'Радио подаёт сигнал при новом сообщении, пока к нему не подключено приложение';
 
   @override
   String get buzzer_failed => 'Радио не переключило зуммер';

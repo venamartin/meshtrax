@@ -1577,7 +1577,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'La radio bipe à chaque message, et quand l\'un des vôtres est remis';
+      'La radio bipe à chaque message tant qu\'aucune app n\'y est connectée';
 
   @override
   String get buzzer_failed => 'La radio n\'a pas changé son buzzer';

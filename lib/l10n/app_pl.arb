@@ -3661,7 +3661,7 @@
   "bleName_saved": "Nazwa zapisana. Radio użyje jej po ponownym uruchomieniu.",
   "bleName_failed": "Radio nie przyjęło nazwy",
   "buzzer_title": "Brzęczyk",
-  "buzzer_subtitle": "Radio piszczy przy wiadomości i gdy Twoja wiadomość zostanie dostarczona",
+  "buzzer_subtitle": "Radio piszczy przy wiadomości, gdy nie jest połączona z nim żadna aplikacja",
   "buzzer_failed": "Radio nie zmieniło ustawienia brzęczyka",
   "repeater_readOnly": "Informacje o przekaźniku, tylko do odczytu",
   "myLocation_gpsFix": "Pozycja GPS",

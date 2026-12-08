@@ -3628,7 +3628,7 @@
   "bleName_saved": "名称已保存。电台重启后使用此名称。",
   "bleName_failed": "电台未接受此名称",
   "buzzer_title": "蜂鸣器",
-  "buzzer_subtitle": "收到消息时，以及您的消息送达时，电台会发出提示音",
+  "buzzer_subtitle": "未连接任何应用时，收到消息电台会发出提示音",
   "buzzer_failed": "电台未更改蜂鸣器设置",
   "repeater_readOnly": "转发节点信息（只读）",
   "myLocation_gpsFix": "GPS 定位",

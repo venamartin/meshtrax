@@ -1560,7 +1560,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'De radio piept bij een bericht, en als een van jouw berichten is afgeleverd';
+      'De radio piept bij een bericht zolang er geen app mee verbonden is';
 
   @override
   String get buzzer_failed => 'De radio heeft de zoemer niet aangepast';

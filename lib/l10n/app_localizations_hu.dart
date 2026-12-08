@@ -1562,7 +1562,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'A rádió sípol, ha üzenet jön, és amikor az Ön üzenetét kézbesítették';
+      'A rádió sípol, ha üzenet jön, amíg nincs hozzá csatlakozva alkalmazás';
 
   @override
   String get buzzer_failed => 'A rádió nem módosította a hangjelzőt';

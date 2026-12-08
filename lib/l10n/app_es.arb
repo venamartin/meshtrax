@@ -3651,7 +3651,7 @@
   "bleName_saved": "Nombre guardado. La radio lo usa después de reiniciarse.",
   "bleName_failed": "La radio no aceptó el nombre",
   "buzzer_title": "Zumbador",
-  "buzzer_subtitle": "La radio pita con cada mensaje y cuando se entrega uno de los tuyos",
+  "buzzer_subtitle": "La radio pita con cada mensaje mientras no haya ninguna app conectada a ella",
   "buzzer_failed": "La radio no cambió su zumbador",
   "repeater_readOnly": "Información del repetidor, solo lectura",
   "myLocation_gpsFix": "Posición GPS",

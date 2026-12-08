@@ -1557,7 +1557,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Radion piper vid ett meddelande, och när ett av dina har levererats';
+      'Radion piper vid ett meddelande när ingen app är ansluten till den';
 
   @override
   String get buzzer_failed => 'Radion ändrade inte summern';

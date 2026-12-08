@@ -1480,7 +1480,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get buzzer_title => '蜂鸣器';
 
   @override
-  String get buzzer_subtitle => '收到消息时，以及您的消息送达时，电台会发出提示音';
+  String get buzzer_subtitle => '未连接任何应用时，收到消息电台会发出提示音';
 
   @override
   String get buzzer_failed => '电台未更改蜂鸣器设置';

@@ -1577,7 +1577,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Radio zapiska ob sporočilu in ko je vaše sporočilo dostavljeno';
+      'Radio zapiska ob sporočilu, dokler nanj ni povezana nobena aplikacija';
 
   @override
   String get buzzer_failed => 'Radio ni spremenil nastavitve brenčača';

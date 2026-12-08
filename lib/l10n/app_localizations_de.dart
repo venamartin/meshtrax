@@ -1568,7 +1568,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Das Funkgerät piept bei einer Nachricht und wenn eine Ihrer Nachrichten zugestellt wurde';
+      'Das Funkgerät piept bei einer Nachricht, solange keine App mit ihm verbunden ist';
 
   @override
   String get buzzer_failed => 'Das Funkgerät hat den Summer nicht umgestellt';

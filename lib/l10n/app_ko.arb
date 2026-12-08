@@ -3661,7 +3661,7 @@
   "bleName_saved": "이름을 저장했습니다. 무전기는 재부팅 후 이 이름을 사용합니다.",
   "bleName_failed": "무전기가 이름을 받아들이지 않았습니다",
   "buzzer_title": "부저",
-  "buzzer_subtitle": "메시지를 받을 때와 내 메시지가 전달되었을 때 무전기가 삐 소리를 냅니다",
+  "buzzer_subtitle": "앱이 연결되어 있지 않은 동안 메시지를 받으면 무전기가 삐 소리를 냅니다",
   "buzzer_failed": "무전기가 부저 설정을 바꾸지 않았습니다",
   "repeater_readOnly": "리피터 정보 (읽기 전용)",
   "myLocation_gpsFix": "GPS 측위",

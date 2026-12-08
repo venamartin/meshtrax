@@ -3623,7 +3623,7 @@
   "bleName_saved": "Naam opgeslagen. De radio gebruikt deze na een herstart.",
   "bleName_failed": "De radio nam de naam niet over",
   "buzzer_title": "Zoemer",
-  "buzzer_subtitle": "De radio piept bij een bericht, en als een van jouw berichten is afgeleverd",
+  "buzzer_subtitle": "De radio piept bij een bericht zolang er geen app mee verbonden is",
   "buzzer_failed": "De radio heeft de zoemer niet aangepast",
   "repeater_readOnly": "Repeaterinformatie, alleen-lezen",
   "myLocation_gpsFix": "GPS-fix",

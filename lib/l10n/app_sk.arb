@@ -3623,7 +3623,7 @@
   "bleName_saved": "Názov uložený. Rádio ho použije po reštarte.",
   "bleName_failed": "Rádio neprijalo názov",
   "buzzer_title": "Bzučiak",
-  "buzzer_subtitle": "Rádio pípne pri správe a keď je vaša správa doručená",
+  "buzzer_subtitle": "Rádio pípne pri správe, kým k nemu nie je pripojená žiadna aplikácia",
   "buzzer_failed": "Rádio nezmenilo nastavenie bzučiaka",
   "repeater_readOnly": "Informácie o opakovači, len na čítanie",
   "myLocation_gpsFix": "Poloha GPS",

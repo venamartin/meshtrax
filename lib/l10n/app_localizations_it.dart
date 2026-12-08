@@ -1571,7 +1571,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'La radio emette un bip per un messaggio, e quando uno dei tuoi viene consegnato';
+      'La radio emette un bip per un messaggio finché nessuna app è collegata';
 
   @override
   String get buzzer_failed => 'La radio non ha cambiato il cicalino';

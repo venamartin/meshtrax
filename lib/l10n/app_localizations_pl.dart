@@ -1582,7 +1582,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get buzzer_subtitle =>
-      'Radio piszczy przy wiadomości i gdy Twoja wiadomość zostanie dostarczona';
+      'Radio piszczy przy wiadomości, gdy nie jest połączona z nim żadna aplikacja';
 
   @override
   String get buzzer_failed => 'Radio nie zmieniło ustawienia brzęczyka';

@@ -2669,10 +2669,10 @@ abstract class AppLocalizations {
   /// **'Buzzer'**
   String get buzzer_title;
 
-  /// No description provided for @buzzer_subtitle.
+  /// Under the Buzzer switch (firmware 1.19). The radio beeps for a direct or channel message only while no app is connected; there is no beep for a delivered message.
   ///
   /// In en, this message translates to:
-  /// **'The radio beeps for a message, and when one of yours is delivered'**
+  /// **'The radio beeps for a message while no app is connected to it'**
   String get buzzer_subtitle;
 
   /// No description provided for @buzzer_failed.

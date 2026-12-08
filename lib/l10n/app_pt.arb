@@ -3623,7 +3623,7 @@
   "bleName_saved": "Nome salvo. O rádio o usa depois de reiniciar.",
   "bleName_failed": "O rádio não aceitou o nome",
   "buzzer_title": "Bipe",
-  "buzzer_subtitle": "O rádio apita quando chega uma mensagem e quando uma das suas é entregue",
+  "buzzer_subtitle": "O rádio apita quando chega uma mensagem enquanto nenhum app estiver conectado a ele",
   "buzzer_failed": "O rádio não mudou o bipe",
   "repeater_readOnly": "Informações do repetidor, somente leitura",
   "myLocation_gpsFix": "Posição GPS",

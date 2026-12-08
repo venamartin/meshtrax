@@ -3623,7 +3623,7 @@
   "bleName_saved": "Nom enregistré. La radio l'utilise après un redémarrage.",
   "bleName_failed": "La radio n'a pas accepté le nom",
   "buzzer_title": "Buzzer",
-  "buzzer_subtitle": "La radio bipe à chaque message, et quand l'un des vôtres est remis",
+  "buzzer_subtitle": "La radio bipe à chaque message tant qu'aucune app n'y est connectée",
   "buzzer_failed": "La radio n'a pas changé son buzzer",
   "repeater_readOnly": "Informations sur le répéteur, lecture seule",
   "myLocation_gpsFix": "Fix GPS",
