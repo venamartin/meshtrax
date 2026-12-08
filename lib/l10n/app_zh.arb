@@ -3224,6 +3224,8 @@
   "repeater_cliHelpSetBridgeChannel": "设置 ESP-NOW 桥接的 Wi-Fi 信道。",
   "location_sendPositionOnly": "仅位置",
   "location_sendWithMotion": "位置、方向、速度和海拔",
+  "location_time": "时间",
+  "location_timeNow": "现在",
   "location_motionNotKnown": "尚不知道方向和速度",
   "add_title": "新建频道或联系人",
   "add_or": "或者",

@@ -203,6 +203,7 @@ sealed class StructuredMessage {
           note: sorted.freeText.length > 1 ? sorted.freeText[1] : null,
           link: sorted.link,
           extraText: sorted.freeText.skip(2).toList(),
+          at: LocationMessage._take(extensions, 'at', ZonedTime.parse),
           altitude: LocationMessage._take(extensions, 'alt', LocationMessage._metres),
           heading: LocationMessage._take(extensions, 'hdg', LocationMessage._degrees),
           speed: LocationMessage._take(extensions, 'spd', LocationMessage._metresPerSecond),
@@ -385,6 +386,44 @@ class _Fields {
   }
 }
 
+/// A moment in the sender's own time with its offset from UTC:
+/// `2026-12-08 14:30-08:00`, or `Z` for UTC; a `T` for the space is read
+/// too. Readers show it in their own time zone. The weather format's
+/// `expires=` takes the same shape (docs/proposals/weather-format.md).
+abstract final class ZonedTime {
+  static final _shape = RegExp(
+    r'^(\d{4})-(\d{2})-(\d{2})[ t](\d{1,2}):(\d{2})(?:(z)|([+-])(\d{2}):?(\d{2}))$',
+    caseSensitive: false,
+  );
+
+  /// The moment in UTC; null for anything not in the shape, or not a real
+  /// date and time.
+  static DateTime? parse(String raw) {
+    final m = _shape.firstMatch(raw.trim());
+    if (m == null) return null;
+    int n(int group) => int.parse(m.group(group)!);
+    final (year, month, day, hour, minute) = (n(1), n(2), n(3), n(4), n(5));
+    final offset = m.group(6) != null
+        ? 0
+        : (m.group(7) == '-' ? -1 : 1) * (n(8) * 60 + n(9));
+    if (hour > 23 || minute > 59 || offset.abs() > 14 * 60) return null;
+    final wall = DateTime.utc(year, month, day, hour, minute);
+    if (wall.month != month || wall.day != day) return null;
+    return wall.subtract(Duration(minutes: offset));
+  }
+
+  /// [t] in this phone's time, with this phone's offset then.
+  static String format(DateTime t) {
+    final local = t.toLocal();
+    final offset = local.timeZoneOffset.inMinutes;
+    String two(int v) => v.toString().padLeft(2, '0');
+    final sign = offset < 0 ? '-' : '+';
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}'
+        '$sign${two(offset.abs() ~/ 60)}:${two(offset.abs() % 60)}';
+  }
+}
+
 /// `YYYY-MM-DD`, optionally ` HH:MM`, optionally an end as `-HH:MM` (same
 /// day) or ` - YYYY-MM-DD HH:MM`. Date only means all day. Floating local
 /// time.
@@ -516,6 +555,10 @@ class LocationMessage extends StructuredMessage {
   final String? label;
   final String? note;
 
+  /// When the sender was there, or will be, as a moment in UTC:
+  /// `at=2026-12-08 14:30-08:00`. Null for the moment it was sent.
+  final DateTime? at;
+
   /// Metres above sea level, from the sender's GPS: `alt=35m`.
   final double? altitude;
 
@@ -529,6 +572,7 @@ class LocationMessage extends StructuredMessage {
     required this.position,
     this.label,
     this.note,
+    this.at,
     this.altitude,
     this.heading,
     this.speed,
@@ -546,10 +590,10 @@ class LocationMessage extends StructuredMessage {
 
   /// The value under [key] read by [read], taken out of [extensions]; a
   /// value it can't read stays there, shown as sent.
-  static double? _take(
+  static T? _take<T>(
     Map<String, String> extensions,
     String key,
-    double? Function(String) read,
+    T? Function(String) read,
   ) {
     final raw = extensions[key];
     final value = raw == null ? null : read(raw.trim().toLowerCase());
@@ -614,6 +658,7 @@ class LocationMessage extends StructuredMessage {
       link: link,
       extraText: extraText,
       extensions: {
+        if (at case final t?) 'at': ZonedTime.format(t),
         if (altitude case final a?) 'alt': '${a.round()}m',
         if (heading case final h?) 'hdg': '${h.round() % 360}',
         if (speed case final v?) 'spd': '${(v * 3.6).round()}km/h',

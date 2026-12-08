@@ -6820,6 +6820,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get location_sendWithMotion => 'Позиция, курс, скорость и высота';
 
   @override
+  String get location_time => 'Время';
+
+  @override
+  String get location_timeNow => 'Сейчас';
+
+  @override
   String get location_motionNotKnown => 'Курс и скорость пока неизвестны';
 
   @override

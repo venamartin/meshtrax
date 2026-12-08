@@ -6722,6 +6722,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get location_sendWithMotion => 'Position, kurs, fart och höjd';
 
   @override
+  String get location_time => 'Tidpunkt';
+
+  @override
+  String get location_timeNow => 'Nu';
+
+  @override
   String get location_motionNotKnown => 'Kurs och fart är inte kända än';
 
   @override

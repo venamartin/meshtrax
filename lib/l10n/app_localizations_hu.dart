@@ -6782,6 +6782,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get location_sendWithMotion => 'Pozíció, irány, sebesség és magasság';
 
   @override
+  String get location_time => 'Időpont';
+
+  @override
+  String get location_timeNow => 'Most';
+
+  @override
   String get location_motionNotKnown => 'Az irány és a sebesség még nem ismert';
 
   @override

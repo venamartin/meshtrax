@@ -3257,6 +3257,8 @@
   "repeater_cliHelpSetBridgeChannel": "Beállítja a Wi-Fi-csatornát az ESP-NOW hidakhoz.",
   "location_sendPositionOnly": "Csak a pozíció",
   "location_sendWithMotion": "Pozíció, irány, sebesség és magasság",
+  "location_time": "Időpont",
+  "location_timeNow": "Most",
   "location_motionNotKnown": "Az irány és a sebesség még nem ismert",
   "add_title": "Új csatorna vagy kapcsolat",
   "add_or": "Vagy",

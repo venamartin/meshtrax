@@ -3219,6 +3219,8 @@
   "repeater_cliHelpSetBridgeChannel": "Définit le canal Wi-Fi des ponts ESP-NOW.",
   "location_sendPositionOnly": "Seulement la position",
   "location_sendWithMotion": "Position, cap, vitesse et altitude",
+  "location_time": "Date et heure",
+  "location_timeNow": "Maintenant",
   "location_motionNotKnown": "Le cap et la vitesse ne sont pas encore connus",
   "add_title": "Nouveau canal ou contact",
   "add_or": "Ou",

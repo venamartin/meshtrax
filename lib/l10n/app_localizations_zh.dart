@@ -6335,6 +6335,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get location_sendWithMotion => '位置、方向、速度和海拔';
 
   @override
+  String get location_time => '时间';
+
+  @override
+  String get location_timeNow => '现在';
+
+  @override
   String get location_motionNotKnown => '尚不知道方向和速度';
 
   @override

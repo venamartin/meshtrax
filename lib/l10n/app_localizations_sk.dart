@@ -6772,6 +6772,12 @@ class AppLocalizationsSk extends AppLocalizations {
       'Poloha, smer, rýchlosť a nadmorská výška';
 
   @override
+  String get location_time => 'Čas';
+
+  @override
+  String get location_timeNow => 'Teraz';
+
+  @override
   String get location_motionNotKnown => 'Smer a rýchlosť zatiaľ nie sú známe';
 
   @override

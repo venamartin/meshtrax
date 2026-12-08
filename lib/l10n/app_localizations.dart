@@ -11266,6 +11266,18 @@ abstract class AppLocalizations {
   /// **'Position, heading, speed and altitude'**
   String get location_sendWithMotion;
 
+  /// In the My location and Point on map dialogs, and as the tooltip of a location card's time chip: when the sender was there, or will be (a date and a time).
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get location_time;
+
+  /// The Time row's value until a time is picked: the location goes without one, as the message's own send time says when.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get location_timeNow;
+
   /// No description provided for @location_motionNotKnown.
   ///
   /// In en, this message translates to:

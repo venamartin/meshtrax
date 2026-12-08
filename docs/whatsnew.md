@@ -13,6 +13,7 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 - Radios on firmware 1.19: see and set the radio's Bluetooth name, and find a renamed radio with the scanner's filter. Turn the buzzer on or off. My location shows the radio's own GPS: fix, satellites and the next fix.
 - Repeaters: a read-only login shows as read-only. With a saved password, Telemetry is in a repeater's long-press menu and its sheet on the map, with no login screen. Telemetry has a new look: the battery as a level, then each reading as a tile, the repeater's own first, then each sensor's.
 - Check sends with observers: a switch for each region. A region where no observer heard 3 sends in a row is left alone and tried again after 48 hours.
+- My location and Point on map can carry a time, past or future, such as "meet here at 3 PM". Each reader sees it in their own time zone.
 - A contact or repeater code with words beside it on its line shows as a card.
 - "Keep MeshTrax running" asks once each time the app starts, not at every return from the map.
 - Every new text is in all 18 languages.

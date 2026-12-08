@@ -3257,6 +3257,8 @@
   "repeater_cliHelpSetBridgeChannel": "ESP-NOWブリッジのWi-Fiチャネルを設定します。",
   "location_sendPositionOnly": "位置のみ",
   "location_sendWithMotion": "位置、進行方向、速度、高度",
+  "location_time": "日時",
+  "location_timeNow": "今",
   "location_motionNotKnown": "進行方向と速度はまだわかりません",
   "add_title": "新しいチャンネルまたは連絡先",
   "add_or": "または",

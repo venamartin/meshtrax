@@ -6489,6 +6489,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get location_sendWithMotion => '위치, 진행 방향, 속도, 고도';
 
   @override
+  String get location_time => '일시';
+
+  @override
+  String get location_timeNow => '지금';
+
+  @override
   String get location_motionNotKnown => '진행 방향과 속도를 아직 알 수 없습니다';
 
   @override

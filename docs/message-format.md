@@ -342,6 +342,15 @@ field
        each reader's own units. It also reads `ft` for altitude, and
        `mph`, `kn` or `m/s` for speed; a number with no unit is metres or
        km/h. A value it can't read is shown as sent.
+     - `at=` on a `Location`: when the sender was there, or will be, as
+       `YYYY-MM-DD HH:MM` in the sender's own time followed by its offset
+       from UTC: `at=2026-12-08 14:30-08:00` (`Z` for UTC; a `T` in place
+       of the space is read too). Readers show it in their own time zone.
+       MeshTrax sends it from the Time row of My location and Point on
+       map, anything from a year back to a year ahead; Now, the default,
+       sends no `at=`, as every message carries the time it was sent. A
+       value it can't read is shown as sent. This is the zone-in-the-time
+       shape the weather proposal uses for `expires=`.
    - **Free text**: anything else. The first free-text field is the title or
      label, the second the detail (the place of an event, a note on a
      location), the rest are extra lines.
@@ -375,6 +384,10 @@ spd=15km/h
 
 Location: SCCARC Picnic
 47.070123, 15.440123
+
+Location: Meet here
+47.070123, 15.440123
+at=2026-12-08 15:00+01:00
 
 Location: Water tap
 47.070123, 15.440123
@@ -596,7 +609,8 @@ A channel message has roughly 125 to 140 bytes for text, a direct message
 command) 147. The type header costs 5 to 9 bytes, a position 22 plus a
 1-byte separator, a when 10 to 30, an `expires=` 19 to 25. An event with
 title, time, place and position needs about 60 bytes plus the title and the
-place. Heading, speed and altitude on a My location add about 27 bytes.
+place. Heading, speed and altitude on a My location add about 27 bytes, a
+time (`at=`) 26.
 
 ---
 

@@ -3219,6 +3219,8 @@
   "repeater_cliHelpSetBridgeChannel": "Ställer in wifi-kanalen för ESP-NOW-bryggor.",
   "location_sendPositionOnly": "Bara positionen",
   "location_sendWithMotion": "Position, kurs, fart och höjd",
+  "location_time": "Tidpunkt",
+  "location_timeNow": "Nu",
   "location_motionNotKnown": "Kurs och fart är inte kända än",
   "add_title": "Ny kanal eller kontakt",
   "add_or": "Eller",

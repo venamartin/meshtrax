@@ -6818,6 +6818,12 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pozycja, kierunek, prędkość i wysokość';
 
   @override
+  String get location_time => 'Data i godzina';
+
+  @override
+  String get location_timeNow => 'Teraz';
+
+  @override
   String get location_motionNotKnown =>
       'Kierunek i prędkość nie są jeszcze znane';
 

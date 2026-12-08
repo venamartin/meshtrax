@@ -2611,6 +2611,8 @@
   "repeater_cliHelpSetBridgeChannel": "Задаёт канал Wi-Fi для мостов ESP-NOW.",
   "location_sendPositionOnly": "Только позиция",
   "location_sendWithMotion": "Позиция, курс, скорость и высота",
+  "location_time": "Время",
+  "location_timeNow": "Сейчас",
   "location_motionNotKnown": "Курс и скорость пока неизвестны",
   "add_title": "Новый канал или контакт",
   "add_or": "Или",

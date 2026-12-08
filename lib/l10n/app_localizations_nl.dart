@@ -6748,6 +6748,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get location_sendWithMotion => 'Positie, koers, snelheid en hoogte';
 
   @override
+  String get location_time => 'Tijdstip';
+
+  @override
+  String get location_timeNow => 'Nu';
+
+  @override
   String get location_motionNotKnown =>
       'Koers en snelheid zijn nog niet bekend';
 

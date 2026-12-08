@@ -6806,6 +6806,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get location_sendWithMotion => 'Position, cap, vitesse et altitude';
 
   @override
+  String get location_time => 'Date et heure';
+
+  @override
+  String get location_timeNow => 'Maintenant';
+
+  @override
   String get location_motionNotKnown =>
       'Le cap et la vitesse ne sont pas encore connus';
 

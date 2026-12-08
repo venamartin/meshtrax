@@ -6773,6 +6773,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get location_sendWithMotion => 'Posición, rumbo, velocidad y altitud';
 
   @override
+  String get location_time => 'Fecha y hora';
+
+  @override
+  String get location_timeNow => 'Ahora';
+
+  @override
   String get location_motionNotKnown =>
       'El rumbo y la velocidad aún no se conocen';
 

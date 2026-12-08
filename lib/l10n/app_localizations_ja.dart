@@ -6468,6 +6468,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get location_sendWithMotion => '位置、進行方向、速度、高度';
 
   @override
+  String get location_time => '日時';
+
+  @override
+  String get location_timeNow => '今';
+
+  @override
   String get location_motionNotKnown => '進行方向と速度はまだわかりません';
 
   @override

@@ -6825,6 +6825,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get location_sendWithMotion => 'Позиція, курс, швидкість і висота';
 
   @override
+  String get location_time => 'Час';
+
+  @override
+  String get location_timeNow => 'Зараз';
+
+  @override
   String get location_motionNotKnown => 'Курс і швидкість поки невідомі';
 
   @override

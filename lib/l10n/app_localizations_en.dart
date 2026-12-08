@@ -6680,6 +6680,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get location_sendWithMotion => 'Position, heading, speed and altitude';
 
   @override
+  String get location_time => 'Time';
+
+  @override
+  String get location_timeNow => 'Now';
+
+  @override
   String get location_motionNotKnown => 'Heading and speed aren\'t known yet';
 
   @override

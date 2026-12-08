@@ -3219,6 +3219,8 @@
   "repeater_cliHelpSetBridgeChannel": "Imposta il canale Wi-Fi dei ponti ESP-NOW.",
   "location_sendPositionOnly": "Solo la posizione",
   "location_sendWithMotion": "Posizione, direzione, velocità e altitudine",
+  "location_time": "Data e ora",
+  "location_timeNow": "Adesso",
   "location_motionNotKnown": "Direzione e velocità non sono ancora note",
   "add_title": "Nuovo canale o contatto",
   "add_or": "Oppure",

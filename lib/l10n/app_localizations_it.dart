@@ -6791,6 +6791,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Posizione, direzione, velocità e altitudine';
 
   @override
+  String get location_time => 'Data e ora';
+
+  @override
+  String get location_timeNow => 'Adesso';
+
+  @override
   String get location_motionNotKnown =>
       'Direzione e velocità non sono ancora note';
 

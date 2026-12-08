@@ -3219,6 +3219,8 @@
   "repeater_cliHelpSetBridgeChannel": "Stelt het wifi-kanaal in voor ESP-NOW-bruggen.",
   "location_sendPositionOnly": "Alleen de positie",
   "location_sendWithMotion": "Positie, koers, snelheid en hoogte",
+  "location_time": "Tijdstip",
+  "location_timeNow": "Nu",
   "location_motionNotKnown": "Koers en snelheid zijn nog niet bekend",
   "add_title": "Nieuw kanaal of contact",
   "add_or": "Of",

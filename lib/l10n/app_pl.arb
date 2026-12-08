@@ -3257,6 +3257,8 @@
   "repeater_cliHelpSetBridgeChannel": "Ustawia kanał Wi-Fi dla mostów ESP-NOW.",
   "location_sendPositionOnly": "Tylko pozycja",
   "location_sendWithMotion": "Pozycja, kierunek, prędkość i wysokość",
+  "location_time": "Data i godzina",
+  "location_timeNow": "Teraz",
   "location_motionNotKnown": "Kierunek i prędkość nie są jeszcze znane",
   "add_title": "Nowy kanał lub kontakt",
   "add_or": "Lub",

@@ -6785,6 +6785,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Position, Richtung, Geschwindigkeit und Höhe';
 
   @override
+  String get location_time => 'Zeitpunkt';
+
+  @override
+  String get location_timeNow => 'Jetzt';
+
+  @override
   String get location_motionNotKnown =>
       'Richtung und Geschwindigkeit sind noch nicht bekannt';
 

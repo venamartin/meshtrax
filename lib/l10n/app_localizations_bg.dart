@@ -6784,6 +6784,12 @@ class AppLocalizationsBg extends AppLocalizations {
   String get location_sendWithMotion => 'Позиция, посока, скорост и височина';
 
   @override
+  String get location_time => 'Дата и час';
+
+  @override
+  String get location_timeNow => 'Сега';
+
+  @override
   String get location_motionNotKnown =>
       'Посоката и скоростта още не са известни';
 

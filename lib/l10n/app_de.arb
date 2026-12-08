@@ -3247,6 +3247,8 @@
   "repeater_cliHelpSetBridgeChannel": "Legt den WLAN-Kanal für ESP-NOW-Brücken fest.",
   "location_sendPositionOnly": "Nur die Position",
   "location_sendWithMotion": "Position, Richtung, Geschwindigkeit und Höhe",
+  "location_time": "Zeitpunkt",
+  "location_timeNow": "Jetzt",
   "location_motionNotKnown": "Richtung und Geschwindigkeit sind noch nicht bekannt",
   "add_title": "Neuer Kanal oder Kontakt",
   "add_or": "Oder",
