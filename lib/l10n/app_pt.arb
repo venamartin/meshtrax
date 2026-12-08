@@ -1293,7 +1293,6 @@
   "repeater_regionNote": "Os comandos de região foram introduzidos para gerenciar definições e permissões de região.",
   "repeater_gpsManagement": "Gerenciamento GPS",
   "repeater_gpsNote": "O comando GPS foi introduzido para gerenciar tópicos relacionados à localização.",
-  "telemetry_receivedData": "Dados de Telemetria Recebidos",
   "telemetry_requestTimeout": "Solicitação de telemetria expirou o tempo.",
   "telemetry_errorLoading": "Erro ao carregar a telemetria: {error}",
   "@telemetry_errorLoading": {
@@ -1304,30 +1303,17 @@
     }
   },
   "telemetry_noData": "Não estão disponíveis dados de telemetria.",
-  "telemetry_channelTitle": "Canal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Atualizado {time}",
+  "telemetry_thisRepeater": "Este repetidor",
+  "telemetry_sensor": "Sensor {channel}",
+  "telemetry_humidityLabel": "Umidade",
+  "telemetry_pressureLabel": "Pressão",
+  "telemetry_lightLabel": "Luz",
   "telemetry_batteryLabel": "Bateria",
   "telemetry_voltageLabel": "Tensão",
   "telemetry_mcuTemperatureLabel": "Temperatura do MCU",
   "telemetry_temperatureLabel": "Temperatura",
   "telemetry_currentLabel": "Atual",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3231,6 +3217,8 @@
   "repeater_cliHelpSetBridgeChannel": "Define o canal Wi-Fi para pontes ESP-NOW.",
   "location_sendPositionOnly": "Só a posição",
   "location_sendWithMotion": "Posição, rumo, velocidade e altitude",
+  "location_time": "Data e hora",
+  "location_timeNow": "Agora",
   "location_motionNotKnown": "Rumo e velocidade ainda não são conhecidos",
   "add_title": "Novo canal ou contato",
   "add_or": "Ou",

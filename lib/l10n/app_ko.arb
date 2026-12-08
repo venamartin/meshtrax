@@ -1448,7 +1448,6 @@
   "repeater_regionNote": "지역별 관리 기능을 도입하여 지역 정의 및 권한 관리를 수행할 수 있습니다.",
   "repeater_gpsManagement": "GPS 관리",
   "repeater_gpsNote": "GPS 명령이 위치 관련 주제를 관리하기 위해 도입되었습니다.",
-  "telemetry_receivedData": "수신된 통신 데이터",
   "telemetry_requestTimeout": "원격 모니터링 요청이 시간 초과되었습니다.",
   "telemetry_errorLoading": "{error} 오류로 인해 통신 데이터를 로드하지 못했습니다.",
   "@telemetry_errorLoading": {
@@ -1459,30 +1458,17 @@
     }
   },
   "telemetry_noData": "텔레메트리 데이터는 제공되지 않습니다.",
-  "telemetry_channelTitle": "채널 {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "{time} 업데이트",
+  "telemetry_thisRepeater": "이 리피터",
+  "telemetry_sensor": "센서 {channel}",
+  "telemetry_humidityLabel": "습도",
+  "telemetry_pressureLabel": "기압",
+  "telemetry_lightLabel": "조도",
   "telemetry_batteryLabel": "배터리",
   "telemetry_voltageLabel": "전압",
   "telemetry_mcuTemperatureLabel": "MCU의 온도",
   "telemetry_temperatureLabel": "온도",
   "telemetry_currentLabel": "현재",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3269,6 +3255,8 @@
   "repeater_cliHelpSetBridgeChannel": "ESP-NOW 브리지의 Wi-Fi 채널을 설정합니다.",
   "location_sendPositionOnly": "위치만",
   "location_sendWithMotion": "위치, 진행 방향, 속도, 고도",
+  "location_time": "일시",
+  "location_timeNow": "지금",
   "location_motionNotKnown": "진행 방향과 속도를 아직 알 수 없습니다",
   "add_title": "새 채널 또는 연락처",
   "add_or": "또는",

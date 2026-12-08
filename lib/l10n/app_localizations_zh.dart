@@ -3952,9 +3952,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_gpsNote => 'GPS 命令用于位置相关任务';
 
   @override
-  String get telemetry_receivedData => '接收到的遥测数据';
-
-  @override
   String get telemetry_requestTimeout => '遥测请求超时';
 
   @override
@@ -3966,9 +3963,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get telemetry_noData => '暂无遥测数据';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return '频道 $channel';
+  String telemetry_updated(String time) {
+    return '更新于 $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => '本转发节点';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return '传感器 $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => '湿度';
+
+  @override
+  String get telemetry_pressureLabel => '气压';
+
+  @override
+  String get telemetry_lightLabel => '光照';
 
   @override
   String get telemetry_batteryLabel => '电池';
@@ -3984,11 +3998,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => '电流';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6324,6 +6333,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get location_sendWithMotion => '位置、方向、速度和海拔';
+
+  @override
+  String get location_time => '时间';
+
+  @override
+  String get location_timeNow => '现在';
 
   @override
   String get location_motionNotKnown => '尚不知道方向和速度';

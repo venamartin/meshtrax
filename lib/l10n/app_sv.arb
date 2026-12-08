@@ -1293,7 +1293,6 @@
   "repeater_regionNote": "Regionkommandon har införts för att hantera regiondefinitioner och behörigheter.",
   "repeater_gpsManagement": "GPS Hantering",
   "repeater_gpsNote": "GPS-kommando har introducerats för att hantera platsrelaterade ämnen.",
-  "telemetry_receivedData": "Mottagen Telemetridata",
   "telemetry_requestTimeout": "Telemetryförfrågan gick ut.",
   "telemetry_errorLoading": "Fel vid laddning av telemetri: {error}",
   "@telemetry_errorLoading": {
@@ -1304,30 +1303,17 @@
     }
   },
   "telemetry_noData": "Inga telemetridata tillgängliga.",
-  "telemetry_channelTitle": "Kanal {channel}",
-  "@telemetry_channelTitle": {
-    "placeholders": {
-      "channel": {
-        "type": "int"
-      }
-    }
-  },
+  "telemetry_updated": "Uppdaterad {time}",
+  "telemetry_thisRepeater": "Den här repeatern",
+  "telemetry_sensor": "Sensor {channel}",
+  "telemetry_humidityLabel": "Luftfuktighet",
+  "telemetry_pressureLabel": "Lufttryck",
+  "telemetry_lightLabel": "Ljus",
   "telemetry_batteryLabel": "Batteri",
   "telemetry_voltageLabel": "Spänning",
   "telemetry_mcuTemperatureLabel": "MCU Temperatur",
   "telemetry_temperatureLabel": "Temperatur",
   "telemetry_currentLabel": "Aktuell",
-  "telemetry_batteryValue": "{percent}% / {volts}V",
-  "@telemetry_batteryValue": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      },
-      "volts": {
-        "type": "String"
-      }
-    }
-  },
   "telemetry_voltageValue": "{volts}V",
   "@telemetry_voltageValue": {
     "placeholders": {
@@ -3231,6 +3217,8 @@
   "repeater_cliHelpSetBridgeChannel": "Ställer in wifi-kanalen för ESP-NOW-bryggor.",
   "location_sendPositionOnly": "Bara positionen",
   "location_sendWithMotion": "Position, kurs, fart och höjd",
+  "location_time": "Tidpunkt",
+  "location_timeNow": "Nu",
   "location_motionNotKnown": "Kurs och fart är inte kända än",
   "add_title": "Ny kanal eller kontakt",
   "add_or": "Eller",

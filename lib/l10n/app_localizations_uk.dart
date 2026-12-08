@@ -4252,9 +4252,6 @@ class AppLocalizationsUk extends AppLocalizations {
       'Команда GPS була введена для керування питаннями, пов\'язаними з локацією.';
 
   @override
-  String get telemetry_receivedData => 'Дані телеметрії отримано';
-
-  @override
   String get telemetry_requestTimeout => 'Час запиту телеметрії вичерпано.';
 
   @override
@@ -4266,9 +4263,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get telemetry_noData => 'Дані телеметрії недоступні.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Канал $channel';
+  String telemetry_updated(String time) {
+    return 'Оновлено $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Цей ретранслятор';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Сенсор $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Вологість';
+
+  @override
+  String get telemetry_pressureLabel => 'Тиск';
+
+  @override
+  String get telemetry_lightLabel => 'Освітленість';
 
   @override
   String get telemetry_batteryLabel => 'Батарея';
@@ -4284,11 +4298,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Поточний струм';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / $voltsВ';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6814,6 +6823,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get location_sendWithMotion => 'Позиція, курс, швидкість і висота';
+
+  @override
+  String get location_time => 'Час';
+
+  @override
+  String get location_timeNow => 'Зараз';
 
   @override
   String get location_motionNotKnown => 'Курс і швидкість поки невідомі';

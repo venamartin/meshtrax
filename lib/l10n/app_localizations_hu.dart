@@ -4230,9 +4230,6 @@ class AppLocalizationsHu extends AppLocalizations {
       'Az GPS-al kapcsolatos funkciók lehetővé teszik a helyszín-személyesítéssel kapcsolatos feladatok kezelését.';
 
   @override
-  String get telemetry_receivedData => 'Kapott adatokat a szenzorokról';
-
-  @override
   String get telemetry_requestTimeout => 'Az adatkapcsolati kérés sikertelen.';
 
   @override
@@ -4244,9 +4241,26 @@ class AppLocalizationsHu extends AppLocalizations {
   String get telemetry_noData => 'Nincsenek elérhető telemetriadatok.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return '$channel csatorna';
+  String telemetry_updated(String time) {
+    return 'Frissítve: $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Ez a repeater';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return '$channel. érzékelő';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Páratartalom';
+
+  @override
+  String get telemetry_pressureLabel => 'Légnyomás';
+
+  @override
+  String get telemetry_lightLabel => 'Fény';
 
   @override
   String get telemetry_batteryLabel => 'Akku';
@@ -4262,11 +4276,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Jelenlegi';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6771,6 +6780,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get location_sendWithMotion => 'Pozíció, irány, sebesség és magasság';
+
+  @override
+  String get location_time => 'Időpont';
+
+  @override
+  String get location_timeNow => 'Most';
 
   @override
   String get location_motionNotKnown => 'Az irány és a sebesség még nem ismert';

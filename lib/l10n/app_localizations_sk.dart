@@ -4216,9 +4216,6 @@ class AppLocalizationsSk extends AppLocalizations {
       'GPS príkaz bol zavádzaný na riadenie lokalitných tém.';
 
   @override
-  String get telemetry_receivedData => 'Obdolené Telemetrické dáta';
-
-  @override
   String get telemetry_requestTimeout => 'Požiadavka telemetrie zlyhala.';
 
   @override
@@ -4230,9 +4227,26 @@ class AppLocalizationsSk extends AppLocalizations {
   String get telemetry_noData => 'Nejsú dostupné žiadne údaje z telemetrie.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Kanál $channel';
+  String telemetry_updated(String time) {
+    return 'Aktualizované $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Tento opakovač';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Senzor $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Vlhkosť';
+
+  @override
+  String get telemetry_pressureLabel => 'Tlak';
+
+  @override
+  String get telemetry_lightLabel => 'Svetlo';
 
   @override
   String get telemetry_batteryLabel => 'Batéria';
@@ -4248,11 +4262,6 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Aktuálne';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6761,6 +6770,12 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get location_sendWithMotion =>
       'Poloha, smer, rýchlosť a nadmorská výška';
+
+  @override
+  String get location_time => 'Čas';
+
+  @override
+  String get location_timeNow => 'Teraz';
 
   @override
   String get location_motionNotKnown => 'Smer a rýchlosť zatiaľ nie sú známe';

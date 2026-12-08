@@ -280,12 +280,13 @@ Future<DateTime?> _pickDay(
   BuildContext context, {
   required DateTime initial,
   required DateTime first,
+  DateTime? last,
 }) {
   return showDatePicker(
     context: context,
     initialDate: initial,
     firstDate: first,
-    lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+    lastDate: last ?? DateTime.now().add(const Duration(days: 365 * 5)),
   );
 }
 
@@ -387,6 +388,10 @@ class _LocationDialogState extends State<_LocationDialog> {
   late final _label = TextEditingController(text: widget.initialTitle);
   final _note = TextEditingController();
   late LatLng? _position = widget.initialPosition;
+
+  /// When the sender was there, or will be; null for Now, which adds
+  /// nothing, as every message carries the time it was sent.
+  DateTime? _at;
   bool _withMotion =
       PrefsManager.instance.getBool(_withMotionKey) ?? false;
 
@@ -442,6 +447,29 @@ class _LocationDialogState extends State<_LocationDialog> {
     unawaited(PrefsManager.instance.setBool(_withMotionKey, withMotion));
   }
 
+  /// A day up to a year either side of today, then its time. Cancelling
+  /// either keeps what was there.
+  Future<void> _pickAt() async {
+    final now = DateTime.now();
+    final from = _at ?? now;
+    final day = await _pickDay(
+      context,
+      initial: DateUtils.dateOnly(from),
+      first: DateUtils.dateOnly(now.subtract(const Duration(days: 365))),
+      last: now.add(const Duration(days: 365)),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(from),
+    );
+    if (time == null) return;
+    setState(
+      () =>
+          _at = DateTime(day.year, day.month, day.day, time.hour, time.minute),
+    );
+  }
+
   LocationMessage _message() {
     final label = widget.mine
         ? LocationMessage.myLocationLabel
@@ -454,6 +482,7 @@ class _LocationDialogState extends State<_LocationDialog> {
       position: _position!,
       label: label.isNotEmpty ? label : (note.isEmpty ? null : note),
       note: label.isNotEmpty && note.isNotEmpty ? note : null,
+      at: _at,
       altitude: motion?.altitude,
       heading: motion?.heading,
       speed: motion?.speed,
@@ -490,6 +519,27 @@ class _LocationDialogState extends State<_LocationDialog> {
           controller: _note,
           textCapitalization: TextCapitalization.sentences,
           decoration: _field(l10n.dialog_note),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          visualDensity: _rowDensity,
+          leading: const Icon(Icons.schedule),
+          title: Text(l10n.location_time),
+          subtitle: Text(switch (_at) {
+            null => l10n.location_timeNow,
+            final at =>
+              '${DateFormat.yMMMEd(DateTimeHelper.localeOf(context)).format(at)}'
+                  ' ${DateTimeHelper.time(context, at)}',
+          }),
+          trailing: _at == null
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear),
+                  tooltip: l10n.location_timeNow,
+                  onPressed: () => setState(() => _at = null),
+                ),
+          onTap: _pickAt,
         ),
         if (_offersMotion) ...[
           _gap,

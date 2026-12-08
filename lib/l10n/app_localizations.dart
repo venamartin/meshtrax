@@ -7186,12 +7186,6 @@ abstract class AppLocalizations {
   /// **'gps command has been introduced to manage location related topics.'**
   String get repeater_gpsNote;
 
-  /// No description provided for @telemetry_receivedData.
-  ///
-  /// In en, this message translates to:
-  /// **'Received Telemetry Data'**
-  String get telemetry_receivedData;
-
   /// No description provided for @telemetry_requestTimeout.
   ///
   /// In en, this message translates to:
@@ -7210,11 +7204,41 @@ abstract class AppLocalizations {
   /// **'No telemetry data available.'**
   String get telemetry_noData;
 
-  /// No description provided for @telemetry_channelTitle.
+  /// Above a repeater's telemetry: when it arrived.
   ///
   /// In en, this message translates to:
-  /// **'Channel {channel}'**
-  String telemetry_channelTitle(int channel);
+  /// **'Updated {time}'**
+  String telemetry_updated(String time);
+
+  /// Heading over the readings of the repeater itself (telemetry channel 1): its board temperature, current.
+  ///
+  /// In en, this message translates to:
+  /// **'This repeater'**
+  String get telemetry_thisRepeater;
+
+  /// Heading over one sensor's readings: a telemetry channel other than 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor {channel}'**
+  String telemetry_sensor(int channel);
+
+  /// No description provided for @telemetry_humidityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Humidity'**
+  String get telemetry_humidityLabel;
+
+  /// No description provided for @telemetry_pressureLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressure'**
+  String get telemetry_pressureLabel;
+
+  /// A light sensor's reading, in lux.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get telemetry_lightLabel;
 
   /// No description provided for @telemetry_batteryLabel.
   ///
@@ -7245,12 +7269,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current'**
   String get telemetry_currentLabel;
-
-  /// No description provided for @telemetry_batteryValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% / {volts}V'**
-  String telemetry_batteryValue(int percent, String volts);
 
   /// No description provided for @telemetry_voltageValue.
   ///
@@ -11247,6 +11265,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Position, heading, speed and altitude'**
   String get location_sendWithMotion;
+
+  /// In the My location and Point on map dialogs, and as the tooltip of a location card's time chip: when the sender was there, or will be (a date and a time).
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get location_time;
+
+  /// The Time row's value until a time is picked: the location goes without one, as the message's own send time says when.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get location_timeNow;
 
   /// No description provided for @location_motionNotKnown.
   ///

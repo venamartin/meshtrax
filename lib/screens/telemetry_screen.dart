@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -7,10 +8,11 @@ import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../models/app_settings.dart';
 import '../connector/meshcore_connector.dart';
+import '../connector/meshcore_protocol.dart';
 import '../services/app_settings_service.dart';
 import '../services/repeater_command_service.dart';
+import '../services/server_login_service.dart';
 import '../widgets/routing_dialog.dart';
-import '../widgets/structured_message_card.dart';
 import '../helpers/cayenne_lpp.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
@@ -21,7 +23,11 @@ import '../helpers/snack_bar_builder.dart';
 class TelemetryScreen extends StatefulWidget {
   final Contact contact;
 
-  const TelemetryScreen({super.key, required this.contact});
+  /// A saved password to log in with before the first request, for a
+  /// screen opened without the login screen; null when already logged in.
+  final String? loginPassword;
+
+  const TelemetryScreen({super.key, required this.contact, this.loginPassword});
 
   @override
   State<TelemetryScreen> createState() => _TelemetryScreenState();
@@ -29,9 +35,8 @@ class TelemetryScreen extends StatefulWidget {
 
 class _TelemetryScreenState extends State<TelemetryScreen> {
   bool _isLoading = false;
-  bool _isLoaded = false;
-  bool _hasData = false;
   RepeaterCommandService? _commandService;
+  bool _loggedIn = false;
   List<Map<String, dynamic>>? _parsedTelemetry;
   DateTime? _receivedAt;
 
@@ -59,7 +64,6 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     _commandService = RepeaterCommandService(connector);
     _loadTelemetry();
-    _hasData = false;
   }
 
   void _handleTelemetryResponse(Uint8List frame) {
@@ -77,18 +81,7 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     setState(() {
       _parsedTelemetry = parsedTelemetry;
       _receivedAt = DateTime.now();
-    });
-
-    showDismissibleSnackBar(
-      context,
-      content: Text(context.l10n.telemetry_receivedData),
-      backgroundColor: Colors.green,
-    );
-    if (!mounted) return;
-    setState(() {
       _isLoading = false;
-      _isLoaded = true;
-      _hasData = true;
     });
   }
 
@@ -98,10 +91,26 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
 
     setState(() {
       _isLoading = true;
-      _isLoaded = false;
     });
     try {
       final connector = Provider.of<MeshCoreConnector>(context, listen: false);
+      final password = widget.loginPassword;
+      if (password != null && !_loggedIn) {
+        final outcome = await ServerLoginService(
+          connector,
+        ).login(_resolveContact(connector), password, tag: 'Telemetry login');
+        if (!mounted) return;
+        if (outcome.success != true) {
+          setState(() => _isLoading = false);
+          showDismissibleSnackBar(
+            context,
+            content: Text(context.l10n.login_failedMessage),
+            backgroundColor: Colors.red,
+          );
+          return;
+        }
+        _loggedIn = true;
+      }
       // Retries, per-attempt escalation, timeout-model training and path
       // stats all live in the service. The old code armed one timer with
       // the companion's est_timeout — an OUTBOUND-only estimate that never
@@ -115,7 +124,6 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _isLoaded = false;
         });
         showDismissibleSnackBar(
           context,
@@ -127,7 +135,6 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _isLoaded = false;
         });
 
         showDismissibleSnackBar(
@@ -148,8 +155,14 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final settings = context.watch<AppSettingsService>().settings;
-    final isImperialUnits = settings.unitSystem == UnitSystem.imperial;
+    final units = context.watch<AppSettingsService>().settings.unitSystem;
+    final readings = _parsedTelemetry ?? const <Map<String, dynamic>>[];
+    final received = _receivedAt;
+    final batteryMv =
+        context.watch<MeshCoreConnector>().getRepeaterBatteryMillivolts(
+          widget.contact.publicKeyHex,
+        ) ??
+        _extractTelemetryBatteryMillivolts(readings);
 
     return Scaffold(
       appBar: AppBar(
@@ -158,11 +171,11 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              l10n.repeater_telemetry,
+              widget.contact.name,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             Text(
-              widget.contact.name,
+              l10n.repeater_telemetry,
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.normal,
@@ -198,27 +211,17 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (!_isLoaded &&
-                  !_hasData &&
-                  (_parsedTelemetry == null || _parsedTelemetry!.isEmpty))
+              if (readings.isEmpty)
                 Center(
                   child: Text(
                     l10n.telemetry_noData,
                     style: const TextStyle(fontSize: 16, color: Colors.grey),
                   ),
-                ),
-              if ((_isLoaded || _hasData) &&
-                  _parsedTelemetry != null &&
-                  _parsedTelemetry!.isNotEmpty) ...[
-                for (final position in _positions(_parsedTelemetry!))
-                  _buildPositionCard(position),
-                for (final entry in _parsedTelemetry ?? [])
-                  _buildChannelInfoCard(
-                    entry['values'],
-                    l10n.telemetry_channelTitle(entry['channel']),
-                    entry['channel'],
-                    isImperialUnits,
-                  ),
+                )
+              else ...[
+                if (received != null) _updatedLine(received),
+                if (batteryMv != null) _batteryCard(batteryMv),
+                for (final entry in readings) ..._channel(entry, units),
               ],
             ],
           ),
@@ -227,70 +230,223 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     );
   }
 
-  Widget _buildChannelInfoCard(
-    Map<String, dynamic> channelData,
-    String title,
-    int channel,
-    bool isImperialUnits,
-  ) {
-    final l10n = context.l10n;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  color: Theme.of(context).textTheme.headlineSmall?.color,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+  Widget _updatedLine(DateTime received) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(Icons.schedule, size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(
+            context.l10n.telemetry_updated(
+              DateTimeHelper.time(context, received),
             ),
-            const Divider(),
-            for (final entry in channelData.entries)
-              if (entry.key == 'voltage' && channel == 1)
-                _buildInfoRow(
-                  l10n.telemetry_batteryLabel,
-                  _batteryText(entry.value),
-                )
-              else if (entry.key == 'voltage')
-                _buildInfoRow(
-                  l10n.telemetry_voltageLabel,
-                  l10n.telemetry_voltageValue(entry.value.toString()),
-                )
-              else if (entry.key == 'temperature' && channel == 1)
-                _buildInfoRow(
-                  l10n.telemetry_mcuTemperatureLabel,
-                  _temperatureText(entry.value, isImperialUnits),
-                )
-              else if (entry.key == 'temperature')
-                _buildInfoRow(
-                  l10n.telemetry_temperatureLabel,
-                  _temperatureText(entry.value, isImperialUnits),
-                )
-              else if (entry.key == 'current' && channel == 1)
-                _buildInfoRow(
-                  l10n.telemetry_currentLabel,
-                  l10n.telemetry_currentValue(entry.value.toString()),
-                )
-              else if (entry.key == 'gps' && entry.value is Map)
-                _gpsRow(entry.value, isImperialUnits)
-              else
-                _buildInfoRow(entry.key, entry.value.toString()),
-          ],
-        ),
+            style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+          ),
+        ],
       ),
     );
+  }
+
+  /// The battery as a level: percent by the chemistry set for this
+  /// repeater, its voltage, and a bar orange below 35% and red below 15%.
+  Widget _batteryCard(int millivolts) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final percent = estimateBatteryPercentFromMillivolts(
+      millivolts,
+      _batteryChemistry(),
+    );
+    final level = percent < 15
+        ? Colors.red
+        : percent < 35
+        ? Colors.orange
+        : Colors.green;
+    const bars = [
+      Icons.battery_0_bar,
+      Icons.battery_1_bar,
+      Icons.battery_2_bar,
+      Icons.battery_3_bar,
+      Icons.battery_4_bar,
+      Icons.battery_5_bar,
+      Icons.battery_6_bar,
+      Icons.battery_full,
+    ];
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                bars[(percent * (bars.length - 1) / 100).round().clamp(
+                  0,
+                  bars.length - 1,
+                )],
+                color: level,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                l10n.telemetry_batteryLabel,
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                NumberFormat.percentPattern(locale).format(percent / 100),
+                style: theme.textTheme.displaySmall,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                l10n.telemetry_voltageValue(
+                  (millivolts / 1000).toStringAsFixed(2),
+                ),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: LinearProgressIndicator(
+              value: percent / 100,
+              minHeight: 10,
+              color: level,
+              backgroundColor: scheme.outlineVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One channel's readings under its heading: the radio's own on channel 1
+  /// (its battery is the card above), a sensor's on the others. A person's
+  /// radio, opened from their chat, is headed by their name.
+  List<Widget> _channel(Map<String, dynamic> entry, UnitSystem units) {
+    final l10n = context.l10n;
+    final channel = entry['channel'] as int;
+    final values = entry['values'] as Map<String, dynamic>;
+    final tiles = [
+      for (final MapEntry(:key, :value) in values.entries)
+        ..._tiles(channel, key, value, units),
+    ];
+    if (tiles.isEmpty) return const [];
+    final theme = Theme.of(context);
+    return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          channel != 1
+              ? l10n.telemetry_sensor(channel)
+              : widget.contact.type == advTypeRepeater
+              ? l10n.telemetry_thisRepeater
+              : widget.contact.name,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+      ..._rows(tiles),
+      const SizedBox(height: 8),
+    ];
+  }
+
+  List<_Tile> _tiles(int channel, String key, Object? value, UnitSystem units) {
+    final l10n = context.l10n;
+    final number = value is num ? value.toDouble() : null;
+    return switch (key) {
+      'voltage' when channel == 1 => const [],
+      'voltage' => [
+        _Tile(
+          Icons.electric_bolt,
+          l10n.telemetry_voltageLabel,
+          l10n.telemetry_voltageValue(value.toString()),
+        ),
+      ],
+      'temperature' => [
+        _Tile(
+          channel == 1 ? Icons.memory : Icons.thermostat,
+          channel == 1
+              ? l10n.telemetry_mcuTemperatureLabel
+              : l10n.telemetry_temperatureLabel,
+          _temperatureText(number, units == UnitSystem.imperial),
+        ),
+      ],
+      'current' => [
+        _Tile(
+          Icons.bolt,
+          l10n.telemetry_currentLabel,
+          l10n.telemetry_currentValue(value.toString()),
+        ),
+      ],
+      'humidity' when number != null => [
+        _Tile(
+          Icons.water_drop_outlined,
+          l10n.telemetry_humidityLabel,
+          '${_trimmed(number)} %',
+        ),
+      ],
+      'pressure' when number != null => [
+        _Tile(
+          Icons.speed,
+          l10n.telemetry_pressureLabel,
+          '${number.toStringAsFixed(1)} hPa',
+        ),
+      ],
+      'luminosity' when number != null => [
+        _Tile(
+          Icons.light_mode_outlined,
+          l10n.telemetry_lightLabel,
+          '${number.round()} lux',
+        ),
+      ],
+      'gps' when value is Map => _gpsTiles(value, units),
+      _ => [_Tile(Icons.sensors, key, value.toString())],
+    };
+  }
+
+  static String _trimmed(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+
+  /// A GPS reading as its position (a dash for a radio without a fix) and
+  /// its altitude.
+  List<_Tile> _gpsTiles(Map gps, UnitSystem units) {
+    final l10n = context.l10n;
+    final position = _positionOf(gps);
+    final altitude = (gps['altitude'] as num?)?.toDouble();
+    return [
+      _Tile(
+        Icons.place_outlined,
+        l10n.gps_position,
+        position == null
+            ? l10n.common_notAvailable
+            : StructuredMessage.formatCoordinates(position),
+        wide: true,
+      ),
+      if (position != null && altitude != null)
+        _Tile(
+          Icons.terrain,
+          l10n.gps_altitude,
+          GeoFormat.heightText(altitude, units),
+        ),
+    ];
   }
 
   /// A GPS reading's position, or null for 0,0: a radio without a fix.
@@ -301,98 +457,45 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     return LatLng(lat!, lon!);
   }
 
-  static List<LatLng> _positions(List<Map<String, dynamic>> entries) => [
-        for (final entry in entries)
-          if (entry['values'] case final Map values)
-            if (values['gps'] case final Map gps) ?_positionOf(gps),
-      ];
-
-  /// A GPS reading as the card a shared position gets in a chat: map,
-  /// coordinates, Open map and Navigate (owner, 2026-10-26).
-  Widget _buildPositionCard(LatLng position) {
-    // Their radio's own position: the card says whose it is.
-    final message = LocationMessage(
-      position: position,
-      label: LocationMessage.myLocationLabel,
-    );
-    final received = _receivedAt;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-          decoration: StructuredMessageCard.bubbleDecoration(context, message),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StructuredMessageCard(
-                message: message,
-                textScale: 1.0,
-                senderName: widget.contact.name,
-              ),
-              if (received != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  DateTimeHelper.time(context, received),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
+  /// Two tiles to a row; a wide one has its own.
+  static List<Widget> _rows(List<_Tile> tiles) {
+    final rows = <Widget>[];
+    _Tile? waiting;
+    void row(List<Widget> children) => rows.add(
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
           ),
         ),
       ),
     );
-  }
-
-  /// The position is its own card above; this row keeps its height, or a
-  /// dash for a radio without a fix.
-  Widget _gpsRow(Map gps, bool isImperialUnits) {
-    final l10n = context.l10n;
-    if (_positionOf(gps) == null) {
-      return _buildInfoRow(l10n.gps_position, l10n.common_notAvailable);
+    void flush() {
+      if (waiting case final w?) {
+        row([Expanded(child: w), const SizedBox(width: 10), const Spacer()]);
+      }
+      waiting = null;
     }
-    final altitude = (gps['altitude'] as num?)?.toDouble();
-    if (altitude == null) return const SizedBox.shrink();
-    return _buildInfoRow(
-      l10n.gps_altitude,
-      GeoFormat.heightText(
-        altitude,
-        isImperialUnits ? UnitSystem.imperial : UnitSystem.metric,
-      ),
-    );
-  }
 
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w400),
-            ),
-          ),
-        ],
-      ),
-    );
+    for (final tile in tiles) {
+      if (tile.wide) {
+        flush();
+        row([Expanded(child: tile)]);
+      } else if (waiting case final w?) {
+        row([
+          Expanded(child: w),
+          const SizedBox(width: 10),
+          Expanded(child: tile),
+        ]);
+        waiting = null;
+      } else {
+        waiting = tile;
+      }
+    }
+    flush();
+    return rows;
   }
 
   int? _extractTelemetryBatteryMillivolts(List<Map<String, dynamic>> entries) {
@@ -404,19 +507,6 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       if (voltage is num) return (voltage.toDouble() * 1000).round();
     }
     return null;
-  }
-
-  String _batteryText(double? telemetryVolts) {
-    final l10n = context.l10n;
-    final connector = context.watch<MeshCoreConnector>();
-    final batteryMv =
-        connector.getRepeaterBatteryMillivolts(widget.contact.publicKeyHex) ??
-        (telemetryVolts == null ? null : (telemetryVolts * 1000).round());
-    if (batteryMv == null) return l10n.common_notAvailable;
-    final chemistry = _batteryChemistry();
-    final percent = estimateBatteryPercentFromMillivolts(batteryMv, chemistry);
-    final volts = (batteryMv / 1000).toStringAsFixed(2);
-    return l10n.telemetry_batteryValue(percent, volts);
   }
 
   String _batteryChemistry() {
@@ -434,5 +524,51 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
       return '${tempF.toStringAsFixed(1)}°F';
     }
     return '${tempC.toStringAsFixed(1)}°C';
+  }
+}
+
+/// One reading, flat: its icon and name over its value.
+class _Tile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool wide;
+
+  const _Tile(this.icon, this.label, this.value, {this.wide = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(value, style: theme.textTheme.titleLarge),
+        ],
+      ),
+    );
   }
 }

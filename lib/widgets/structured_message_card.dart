@@ -928,7 +928,17 @@ class StructuredMessageCard extends StatelessWidget {
       lead: _badge(p, Icons.location_on),
       overline: m.label == null || m.isSendersOwn ? null : l10n.chat_location,
       title: title,
-      chips: _motionChips(context, p, m),
+      chips: [
+        // When the sender was there, or will be, in this phone's time.
+        if (m.at case final t?)
+          _chip(
+            p,
+            DateTimeHelper.timeWithDay(context, t.toLocal()),
+            icon: Icons.schedule,
+            tooltip: l10n.location_time,
+          ),
+        ..._motionChips(context, p, m),
+      ],
       lines: [?m.note],
       position: m.position,
       positionLabel: pinLabel,

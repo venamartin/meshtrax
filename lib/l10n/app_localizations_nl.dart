@@ -4206,9 +4206,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'De GPS-commando is geïntroduceerd om locatiegerelateerde onderwerpen te beheren.';
 
   @override
-  String get telemetry_receivedData => 'Ontvangen Telemetriedata';
-
-  @override
   String get telemetry_requestTimeout => 'Telemetryverzoek is uitgevallen.';
 
   @override
@@ -4220,9 +4217,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get telemetry_noData => 'Geen telemetriedata beschikbaar.';
 
   @override
-  String telemetry_channelTitle(int channel) {
-    return 'Kanaal $channel';
+  String telemetry_updated(String time) {
+    return 'Bijgewerkt $time';
   }
+
+  @override
+  String get telemetry_thisRepeater => 'Deze repeater';
+
+  @override
+  String telemetry_sensor(int channel) {
+    return 'Sensor $channel';
+  }
+
+  @override
+  String get telemetry_humidityLabel => 'Luchtvochtigheid';
+
+  @override
+  String get telemetry_pressureLabel => 'Luchtdruk';
+
+  @override
+  String get telemetry_lightLabel => 'Licht';
 
   @override
   String get telemetry_batteryLabel => 'Batterij';
@@ -4238,11 +4252,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get telemetry_currentLabel => 'Huidig';
-
-  @override
-  String telemetry_batteryValue(int percent, String volts) {
-    return '$percent% / ${volts}V';
-  }
 
   @override
   String telemetry_voltageValue(String volts) {
@@ -6737,6 +6746,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get location_sendWithMotion => 'Positie, koers, snelheid en hoogte';
+
+  @override
+  String get location_time => 'Tijdstip';
+
+  @override
+  String get location_timeNow => 'Nu';
 
   @override
   String get location_motionNotKnown =>
