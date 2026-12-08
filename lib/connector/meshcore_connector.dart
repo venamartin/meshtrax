@@ -73,6 +73,7 @@ import '../utils/battery_utils.dart';
 import '../utils/platform_info.dart';
 import '../utils/tracked_list.dart';
 import '../utils/usb_port_labels.dart';
+import 'ble_attempts.dart';
 import 'meshcore_uuids.dart';
 import 'meshcore_protocol.dart';
 import 'second_app_detector.dart';
@@ -375,6 +376,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// Bumped by every [connect] call so a superseded attempt can tell that it no
   /// longer owns the connector and bow out instead of tearing down its successor.
   int _bleConnectAttempt = 0;
+
+  /// One Bluetooth attempt per radio: a second request waits for it.
+  final _bleAttempts = BleAttempts();
   static const String _lastBleDeviceIdKey = 'last_ble_device_id';
   static const String _lastTransportKey = 'last_transport';
   static const String _lastTcpHostKey = 'last_tcp_host';
@@ -3458,12 +3462,32 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   /// [userTap]: the user tapped the radio in the scanner, which shows a
   /// failure ([stopsAfterFailure]) and, on Android, asks to pair at once.
+  /// A request for the radio an attempt is already being made to waits for
+  /// that attempt ([BleAttempts]); a tap that does makes it the user's.
   Future<void> connect(
     BluetoothDevice device, {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
     bool autoRetry = false,
     bool userTap = false,
+  }) => _bleAttempts.run(
+    device.remoteId.toString(),
+    tap: userTap,
+    start: () => _connectBle(
+      device,
+      displayName: displayName,
+      linuxPairingPinProvider: linuxPairingPinProvider,
+      autoRetry: autoRetry,
+      userTap: userTap,
+    ),
+  );
+
+  Future<void> _connectBle(
+    BluetoothDevice device, {
+    String? displayName,
+    Future<String?> Function()? linuxPairingPinProvider,
+    required bool autoRetry,
+    required bool userTap,
   }) async {
     final requestedDeviceId = device.remoteId.toString();
     if (_state == MeshCoreConnectionState.connecting ||
@@ -3825,7 +3849,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         throw Exception("MeshCore characteristics not found");
       }
       // Once it's known to be a MeshCore radio, so no other device is paired.
-      if (PlatformInfo.isAndroid && userTap) {
+      if (PlatformInfo.isAndroid && _bleAttempts.tapped) {
         await _ensureAndroidBleBond(device);
       }
 
@@ -3921,7 +3945,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       if (e is MeshCoreBleFailureException) {
-        if (shouldKeepAutoReconnect(autoRetry: autoRetry, kind: e.kind)) {
+        if (shouldKeepAutoReconnect(
+          autoRetry: autoRetry && !_bleAttempts.tapped,
+          kind: e.kind,
+        )) {
           _appDebugLogService?.warn(
             'BLE ${e.kind.name} during auto-reconnect: retrying',
             tag: 'BLE Connect',
@@ -3977,7 +4004,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         await disconnect(
           manual: stopsAfterFailure(
-            userTap: userTap,
+            userTap: _bleAttempts.tapped,
             reachedConnected: reachedConnected,
           ),
         );
