@@ -3109,8 +3109,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     await _scanSubscription?.cancel();
     _scanSubscription = null;
 
+    // A scan started while an attempt ran took the status from it.
     if (_state == MeshCoreConnectionState.scanning) {
-      _setState(MeshCoreConnectionState.disconnected);
+      _setState(
+        _bleAttempts.running
+            ? MeshCoreConnectionState.connecting
+            : MeshCoreConnectionState.disconnected,
+      );
     }
   }
 
@@ -3470,17 +3475,25 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     Future<String?> Function()? linuxPairingPinProvider,
     bool autoRetry = false,
     bool userTap = false,
-  }) => _bleAttempts.run(
-    device.remoteId.toString(),
-    tap: userTap,
-    start: () => _connectBle(
-      device,
-      displayName: displayName,
-      linuxPairingPinProvider: linuxPairingPinProvider,
-      autoRetry: autoRetry,
-      userTap: userTap,
-    ),
-  );
+  }) {
+    final id = device.remoteId.toString();
+    final joining = _bleAttempts.runningFor(id);
+    final attempt = _bleAttempts.run(
+      id,
+      tap: userTap,
+      start: () => _connectBle(
+        device,
+        displayName: displayName,
+        linuxPairingPinProvider: linuxPairingPinProvider,
+        autoRetry: autoRetry,
+        userTap: userTap,
+      ),
+    );
+    // A tap's own attempt stops the scan; one that joins does it here, and
+    // the status goes back to Connecting ([stopScan]).
+    if (joining && userTap) unawaited(stopScan());
+    return attempt;
+  }
 
   Future<void> _connectBle(
     BluetoothDevice device, {
@@ -3584,8 +3597,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       // A tap on Android waits as long as Android itself does (about 30 s;
       // flutter_blue_plus's default is 35): 15 cut off a first connection to
       // a radio that advertises slowly. The launch auto-connect and the
-      // reconnect loop keep 1.13.0's 15 s, so a tap during one of their
-      // attempts is ignored no longer than before.
+      // reconnect loop keep 1.13.0's 15 s; a tap during one of their
+      // attempts joins it with that time ([BleAttempts]).
       final connectTimeout = PlatformInfo.isLinux
           ? const Duration(seconds: 6)
           : PlatformInfo.isAndroid && userTap
@@ -3732,6 +3745,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             }
 
             await Future<void>.delayed(const Duration(milliseconds: 1500));
+            if (attemptId != _bleConnectAttempt) {
+              _appDebugLogService?.info(
+                'Not retrying a cancelled or superseded connect',
+                tag: 'BLE Connect',
+              );
+              return;
+            }
             try {
               await device.connect(
                 timeout: connectTimeout,
@@ -3765,9 +3785,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           'Discarding superseded connect to $connectLabel',
           tag: 'BLE Connect',
         );
-        try {
-          await device.disconnect(queue: false);
-        } catch (_) {}
+        // Not when a newer attempt is connecting to this same radio: it
+        // shares the link (after a cancel, then a tap).
+        if (!_bleAttempts.runningFor(requestedDeviceId)) {
+          try {
+            await device.disconnect(queue: false);
+          } catch (_) {}
+        }
         return;
       }
 
@@ -3849,7 +3873,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         throw Exception("MeshCore characteristics not found");
       }
       // Once it's known to be a MeshCore radio, so no other device is paired.
-      if (PlatformInfo.isAndroid && _bleAttempts.tapped) {
+      if (PlatformInfo.isAndroid && _bleAttempts.tappedFor(requestedDeviceId)) {
         await _ensureAndroidBleBond(device);
       }
 
@@ -3910,9 +3934,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           _rxCharacteristic = null;
           _txCharacteristic = null;
         }
-        try {
-          await device.disconnect(queue: false);
-        } catch (_) {}
+        if (!_bleAttempts.runningFor(requestedDeviceId)) {
+          try {
+            await device.disconnect(queue: false);
+          } catch (_) {}
+        }
         return;
       }
 
@@ -3946,7 +3972,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       }
       if (e is MeshCoreBleFailureException) {
         if (shouldKeepAutoReconnect(
-          autoRetry: autoRetry && !_bleAttempts.tapped,
+          autoRetry: autoRetry && !_bleAttempts.tappedFor(requestedDeviceId),
           kind: e.kind,
         )) {
           _appDebugLogService?.warn(
@@ -4004,7 +4030,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         await disconnect(
           manual: stopsAfterFailure(
-            userTap: _bleAttempts.tapped,
+            userTap: _bleAttempts.tappedFor(requestedDeviceId),
             reachedConnected: reachedConnected,
           ),
         );
@@ -4566,6 +4592,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         tag: 'Connection',
       );
       _bleConnectAttempt++;
+      _bleAttempts.forget();
       await disconnect(manual: true);
     }
   }
@@ -4583,6 +4610,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // dropped — reaching `connected` with no _connectionSubscription, so the
     // contact stream stalls part-way and nothing is left to notice the drop.
     _bleConnectAttempt++;
+    _bleAttempts.forget();
     if ((_activeTransport == MeshCoreTransportType.bluetooth ||
             _activeTransport == MeshCoreTransportType.usb) &&
         (_state == MeshCoreConnectionState.connecting ||
@@ -4635,6 +4663,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           displayName: _lastDeviceDisplayName,
           autoRetry: true,
         );
+        // One that ended without connecting (it joined an attempt that was
+        // superseded) still keeps the loop going.
+        if (!isConnected) _scheduleReconnect();
       } catch (_) {
         // A failed attempt normally reschedules itself through
         // disconnect(manual: false); this covers one that never got there.

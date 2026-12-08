@@ -4,15 +4,26 @@
 /// launch auto-connect was still at work when a tap in the scanner, whose
 /// scan had hidden it, started a second one.
 ///
-/// A tap that joins an attempt makes it the user's ([tapped]): it then asks
-/// to pair, and a failure stops and shows, as any tap's does.
+/// A tap that joins an attempt makes it the user's ([tappedFor]): it then
+/// asks to pair, and a failure stops and shows, as any tap's does.
 class BleAttempts {
   Future<void>? _running;
   String? _deviceId;
   bool _tapped = false;
 
-  /// The running attempt was started by a tap, or a tap has joined it.
-  bool get tapped => _tapped;
+  // One radio, whatever the case its id was written in.
+  static String _key(String deviceId) => deviceId.toUpperCase();
+
+  /// An attempt to [deviceId] is running.
+  bool runningFor(String deviceId) =>
+      _running != null && _deviceId == _key(deviceId);
+
+  /// The running attempt to [deviceId] was started by a tap, or a tap has
+  /// joined it. False for an attempt to any other radio, or none.
+  bool tappedFor(String deviceId) => runningFor(deviceId) && _tapped;
+
+  /// An attempt is running, to any radio.
+  bool get running => _running != null;
 
   /// [start] an attempt to [deviceId], unless one to it is running: then
   /// that one, now the user's if this request is a [tap].
@@ -21,22 +32,30 @@ class BleAttempts {
     required bool tap,
     required Future<void> Function() start,
   }) {
+    final key = _key(deviceId);
     final running = _running;
-    if (running != null && _deviceId == deviceId) {
+    if (running != null && _deviceId == key) {
       if (tap) _tapped = true;
       return running;
     }
     _tapped = tap;
-    _deviceId = deviceId;
+    _deviceId = key;
     final attempt = start();
     _running = attempt;
     void done() {
       if (!identical(_running, attempt)) return;
-      _running = null;
-      _deviceId = null;
+      forget();
     }
 
     attempt.then((_) => done(), onError: (Object _) => done());
     return attempt;
+  }
+
+  /// The running attempt was cancelled: the next request starts afresh
+  /// rather than waiting for what is left of it.
+  void forget() {
+    _running = null;
+    _deviceId = null;
+    _tapped = false;
   }
 }

@@ -27,13 +27,15 @@ void main() {
     'a tap on the radio already being connected waits for that attempt',
     () async {
       final launch = attempts.run(radio, tap: false, start: start);
+      expect(attempts.tappedFor(radio), isFalse);
       final tap = attempts.run(radio, tap: true, start: start);
 
       expect(started, hasLength(1), reason: 'no second attempt');
-      expect(attempts.tapped, isTrue, reason: 'the attempt is now the tap\'s');
+      expect(attempts.tappedFor(radio), isTrue, reason: 'now the tap\'s');
       started.single.complete();
       await expectLater(launch, completes);
       await expectLater(tap, completes);
+      expect(attempts.running, isFalse);
     },
   );
 
@@ -45,11 +47,13 @@ void main() {
     await expectLater(tap, throwsStateError);
   });
 
-  test('another radio starts its own attempt', () {
+  test('another radio starts its own, and only it is the tap\'s', () {
     attempts.run(radio, tap: false, start: start).ignore();
     attempts.run(other, tap: true, start: start).ignore();
     expect(started, hasLength(2));
-    expect(attempts.tapped, isTrue);
+    expect(attempts.tappedFor(other), isTrue);
+    // The first attempt must not ask to pair a radio nobody tapped.
+    expect(attempts.tappedFor(radio), isFalse);
   });
 
   test('once an attempt ends, the next request starts a new one', () async {
@@ -59,13 +63,33 @@ void main() {
 
     attempts.run(radio, tap: false, start: start).ignore();
     expect(started, hasLength(2));
-    expect(attempts.tapped, isFalse, reason: 'a new attempt starts afresh');
+    expect(attempts.tappedFor(radio), isFalse, reason: 'it starts afresh');
   });
 
   test('a request that isn\'t a tap leaves a tap\'s attempt the user\'s', () {
     attempts.run(radio, tap: true, start: start).ignore();
     attempts.run(radio, tap: false, start: start).ignore();
     expect(started, hasLength(1));
-    expect(attempts.tapped, isTrue);
+    expect(attempts.tappedFor(radio), isTrue);
+  });
+
+  test('a cancelled attempt is forgotten: the next tap starts afresh', () {
+    attempts.run(radio, tap: false, start: start).ignore();
+    attempts.forget();
+    expect(attempts.runningFor(radio), isFalse);
+    attempts.run(radio, tap: true, start: start).ignore();
+    expect(started, hasLength(2));
+    expect(attempts.tappedFor(radio), isTrue);
+
+    // What is left of the first ends later: the new one stays.
+    started.first.complete();
+    expect(attempts.runningFor(radio), isTrue);
+  });
+
+  test('one radio, whatever the case of its id', () {
+    attempts.run(radio, tap: false, start: start).ignore();
+    attempts.run(radio.toLowerCase(), tap: true, start: start).ignore();
+    expect(started, hasLength(1));
+    expect(attempts.tappedFor(radio.toLowerCase()), isTrue);
   });
 }
