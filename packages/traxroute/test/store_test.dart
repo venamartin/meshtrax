@@ -62,6 +62,29 @@ void main() {
   const a1 = '2/000/734/688.gph';
   const b1 = '2/000/736/128.gph';
 
+  // The owner's phone, 2026-12-08: Southern California's trail routing
+  // failed with "Out of Memory". An IOSink takes all that is added at once,
+  // and unpacking outran the small writes, so the whole tar waited in memory.
+  test('copying waits for the disk as it goes', () async {
+    const tileBytes = 200 * 1024;
+    final src = Directory('${tmp.path}/src-big');
+    final tiles = [
+      for (var i = 0; i < 40; i++) '2/000/${i.toString().padLeft(3, '0')}.gph',
+    ];
+    for (final t in tiles) {
+      File('${src.path}/$t')
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(tileBytes, 7));
+    }
+    final tar = File('${tmp.path}/big.tar');
+    await writeTar(tar, src, tiles);
+    final sink = _CountingSink();
+    await copyTiles(tar.openRead(), sink, (_, _) => true);
+    expect(sink.added, 40 * (tileBytes + 512));
+    // A flush at each megabyte: at most one more chunk read waits.
+    expect(sink.mostUnflushed, lessThan((1 << 20) + (64 << 10) + 1024));
+  });
+
   test('two regions share tiles in one combined file', () async {
     await store.install('b1', {
       'test/a': (await bundle('a', [shared, a1], 'b1'), entry('sha-a')),
@@ -247,4 +270,24 @@ void main() {
     );
     expect(RoutingCatalog.needsNewerApp({'packs': []}), isFalse);
   });
+}
+
+/// Counts what waits between flushes.
+class _CountingSink implements IOSink {
+  var added = 0, unflushed = 0, mostUnflushed = 0;
+
+  @override
+  void add(List<int> data) {
+    added += data.length;
+    unflushed += data.length;
+    if (unflushed > mostUnflushed) mostUnflushed = unflushed;
+  }
+
+  @override
+  Future<void> flush() async {
+    unflushed = 0;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -139,6 +139,9 @@ Tested on the Pi (Linux desktop) against traxmapmaker's dev server at 8 MB/s. iP
 - **Resume data is written only on pause**, so a download that was killed or quit can't resume; it starts over. An untested idea: pause running downloads when the app quits, and resume them at the next launch.
 - **SHA-256 of a 207 MB pack** took about 10 s on the Pi in Dart. Phones may need it off the UI isolate for multi-GB packs.
 - **No Android SDK on the Pi,** so the Android build (Kotlin 2.4, POST_NOTIFICATIONS, UIDT) is untested.
+- **Room is checked before a download starts** (2026-12-08, so a slow connection isn't spent on a download that can't be kept). `MapPacksService.download` needs the new items' bytes, what the downloads under way still fetch, and `MapStorage.spareBytes` (200 MB). Free space comes from `MapStorage.freeForMaps` (the `meshtrax/storage` channel's `freeBytes`). When it's short, nothing starts and `downloadsRefused` carries `NoRoomToDownload`. The photo model goes through the same call. Windows and Linux don't answer `freeBytes`, so there it's skipped.
+  - On Android the plugin writes each file to a temporary file in the app's folders on the phone, and moves it into place when it's done. That's a rename with the maps on the phone, and a copy with them on an SD card, so `freeForMaps` counts the phone's free space there too, whichever is less.
+  - The plugin's own `Config.checkAvailableSpace` stays off: on Android it always measures the phone's storage (`Environment.getDataDirectory()`), and its error is in English.
 
 ### Flutter and the renderer (2026-10-15/16)
 
@@ -225,6 +228,11 @@ sha256 and credits.
   tile once, and `manifest.json` with each region's tiles and credits. A new
   build replaces every installed region in one step; removing a region keeps
   the tiles another one uses.
+- **Installing writes the whole tar again**, the new region and every kept
+  one, so it waits for the disk at each megabyte (`copyTiles`). Until
+  2026-12-08 it didn't: an `IOSink` takes all that is added at once, the
+  unpacking outran the small writes, and a big region (Southern California)
+  failed with "Out of Memory".
 - **A bundle gone from the server** (the build moved on): the app reads the
   catalogue again and installs the current build. A catalogue that lists no
   regions never removes what's installed.

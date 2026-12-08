@@ -606,11 +606,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get photo_keep => 'Obdrži';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Ni dovolj prostora: model za fotografije potrebuje $needed prostega prostora, ta naprava pa ima $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Model za fotografije ($index od $count)';
   }
@@ -6200,6 +6195,11 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Ni dovolj prostora za premik zemljevidov: potrebno $needed, prosto $free.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Ni dovolj prostora za prenos: potrebno $needed, prosto $free.';
   }
 
   @override

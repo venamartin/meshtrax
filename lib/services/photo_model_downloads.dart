@@ -113,45 +113,10 @@ class PhotoModelDownloads extends ChangeNotifier {
     return done;
   }
 
-  /// What stays free beside the model, so the phone isn't left full.
-  static const spareBytes = 200 * 1000 * 1000;
-
-  /// The room a download of [needed] bytes needs, with [spareBytes], when
-  /// the device has less free ([free]); null when it fits, or when the free
-  /// space is unknown.
-  static ({int needed, int free})? spaceProblem({
-    required int needed,
-    required int? free,
-  }) {
-    if (free == null || free >= needed + spareBytes) return null;
-    return (needed: needed + spareBytes, free: free);
-  }
-
-  /// Bytes free where the model goes, or null where the app can't tell.
-  Future<int?> _freeBytes() async {
-    try {
-      return await const MethodChannel('meshtrax/storage')
-          .invokeMethod<int>('freeBytes', dir.parent.path);
-    } on Object catch (_) {
-      return null;
-    }
-  }
-
-  /// Downloads the files not yet on the device, if there's room for them,
-  /// named in [l10n]'s language. Failed ones start over. Returns the room
-  /// missing when it didn't start, or null.
-  Future<({int needed, int free})?> download(AppLocalizations l10n) async {
-    final needed = [
-      ...files.where((f) => !_has(f)),
-      ...licences.where((f) => !_hasLicence(f)),
-    ].fold(0, (sum, f) => sum + f.bytes);
-    final free = await _freeBytes();
-    appLogger.info(
-      'Photo model: ${free ?? 'unknown'} bytes free, $needed needed',
-      tag: 'Photos',
-    );
-    final problem = spaceProblem(needed: needed, free: free);
-    if (problem != null) return problem;
+  /// Downloads the files not yet on the device, named in [l10n]'s language.
+  /// Failed ones start over. [MapPacksService.download] checks the room for
+  /// them and says why when nothing starts.
+  Future<void> download(AppLocalizations l10n) async {
     for (final d in maps.downloader.downloads) {
       if (d.file?.kind == kind && d.state == PackDownloadState.failed) {
         await maps.cancel(d.id);
@@ -182,7 +147,6 @@ class PhotoModelDownloads extends ChangeNotifier {
           ),
     ]);
     notifyListeners();
-    return null;
   }
 
   Future<void> cancel() async {

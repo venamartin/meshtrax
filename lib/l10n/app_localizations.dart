@@ -1007,12 +1007,6 @@ abstract class AppLocalizations {
   /// **'Keep'**
   String get photo_keep;
 
-  /// No description provided for @photo_notEnoughSpace.
-  ///
-  /// In en, this message translates to:
-  /// **'Not enough space: the photo model needs {needed} free, and this device has {free}.'**
-  String photo_notEnoughSpace(String needed, String free);
-
   /// No description provided for @photo_downloadName.
   ///
   /// In en, this message translates to:
@@ -10323,6 +10317,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough room to move the maps: {needed} needed, {free} free.'**
   String offlineMaps_moveNoRoom(String needed, String free);
+
+  /// When a map download, or the photo model's, won't fit: nothing starts. {needed} includes 200 MB left spare.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space to download: {needed} needed, {free} free.'**
+  String offlineMaps_downloadNoRoom(String needed, String free);
 
   /// No description provided for @offlineMaps_moveFailed.
   ///

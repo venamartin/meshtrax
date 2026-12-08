@@ -13,6 +13,7 @@ import '../models/app_settings.dart';
 import '../utils/app_logger.dart';
 import 'app_settings_service.dart';
 import 'drive_folder.dart';
+import 'map_storage.dart';
 
 /// Where the catalogue stands, for the Offline maps screen.
 enum CatalogueStatus {
@@ -26,6 +27,25 @@ enum CatalogueStatus {
 
   /// The last fetch failed; [MapPacksService.index] may still hold a cached copy.
   error,
+}
+
+/// Why [MapPacksService.download] started nothing.
+sealed class DownloadRefused {
+  const DownloadRefused();
+}
+
+/// The SD card with the maps is out of the phone.
+class DownloadsWaitForCard extends DownloadRefused {
+  const DownloadsWaitForCard();
+}
+
+/// Not enough space where the maps are: [needed] bytes, the spare
+/// included, and [free] free.
+class NoRoomToDownload extends DownloadRefused {
+  final int needed;
+  final int free;
+
+  const NoRoomToDownload({required this.needed, required this.free});
 }
 
 /// One pack's state as the Offline maps screen shows it.
@@ -65,6 +85,7 @@ class MapPacksService extends ChangeNotifier {
   static const updateCheckInterval = Duration(days: 1);
 
   static bool _never() => false;
+  static Future<int?> _unknown() async => null;
 
   final PackManager manager;
 
@@ -84,9 +105,13 @@ class MapPacksService extends ChangeNotifier {
   /// downloads wait, and [downloadsRefused] says so (MapStorage).
   final bool Function() storageOut;
 
-  /// A download asked for while [storageOut]: nothing started.
-  Stream<void> get downloadsRefused => _refused.stream;
-  final _refused = StreamController<void>.broadcast();
+  /// Bytes free where the maps are; null where the app can't tell, and
+  /// downloads then start without a check.
+  final Future<int?> Function() freeBytes;
+
+  /// A download that started nothing, and why.
+  Stream<DownloadRefused> get downloadsRefused => _refused.stream;
+  final _refused = StreamController<DownloadRefused>.broadcast();
   final http.Client _client;
 
   PackIndex? _index;
@@ -108,6 +133,10 @@ class MapPacksService extends ChangeNotifier {
   final _files = <String, FileStat>{};
   final _downloads = <String, PackDownload>{};
   Future<void>? _refreshing;
+
+  /// The last [download] call: the next one waits for it, so its room
+  /// check counts what that one started. Null before the first.
+  Future<void>? _starting;
   final _subscriptions = <StreamSubscription<Object?>>[];
 
   /// [downloader] downloads from the server; installs from a drive have a
@@ -118,6 +147,7 @@ class MapPacksService extends ChangeNotifier {
     required this.cacheDir,
     this.worldDir,
     this.storageOut = _never,
+    this.freeBytes = _unknown,
     http.Client? client,
     Uri? indexUrl,
     StyleRegistry? styles,
@@ -137,6 +167,7 @@ class MapPacksService extends ChangeNotifier {
     Directory? root,
     Directory? worldDir,
     bool Function() storageOut = _never,
+    Future<int?> Function()? freeBytes,
   }) async {
     final support = await getApplicationSupportDirectory();
     unawaited(
@@ -154,6 +185,7 @@ class MapPacksService extends ChangeNotifier {
       cacheDir: root,
       worldDir: worldDir,
       storageOut: storageOut,
+      freeBytes: freeBytes ?? _unknown,
     )..keepAwake = keepScreenOn;
     await service.start();
     await service.openWorld();
@@ -1058,17 +1090,39 @@ class MapPacksService extends ChangeNotifier {
   /// it has them; already-active ones are left alone. From a drive, items
   /// still downloading from the server are left to finish. Items the drive
   /// doesn't have come from the server.
-  Future<void> download(Iterable<DownloadItem> items) async {
+  ///
+  /// Nothing starts, and [downloadsRefused] says why, while the SD card with
+  /// the maps is out, or when [_noRoomFor] finds the items won't fit. Calls
+  /// take turns: a region's Download asks for its maps, routing, places and
+  /// water at once, and each check has to see what the others started.
+  Future<DownloadRefused?> download(Iterable<DownloadItem> items) {
+    final list = items.toList();
+    final before = _starting;
+    final turn = before == null
+        ? _download(list)
+        : before.then((_) => _download(list));
+    _starting = turn.then((_) {}, onError: (Object _) {});
+    return turn;
+  }
+
+  Future<DownloadRefused?> _download(List<DownloadItem> items) async {
     if (storageOut()) {
       appLogger.info(
         'Downloads wait: the SD card with the maps is out',
         tag: 'Maps',
       );
-      _refused.add(null);
-      return;
+      return _refuse(const DownloadsWaitForCard());
+    }
+    final all = items.toList();
+    if (await _noRoomFor(all) case final noRoom?) {
+      appLogger.info(
+        'Not downloaded: ${noRoom.needed ~/ 1000000} MB needed, '
+        '${noRoom.free ~/ 1000000} MB free',
+        tag: 'Maps',
+      );
+      return _refuse(noRoom);
     }
     final onDrive = _onDrive;
-    final all = items.toList();
     final fromDrive = [
       if (onDrive != null)
         for (final item in all)
@@ -1088,7 +1142,7 @@ class MapPacksService extends ChangeNotifier {
       for (final item in all)
         if (!fromDrive.contains(item)) item,
     ];
-    if (fromServer.isEmpty) return;
+    if (fromServer.isEmpty) return null;
     final d = downloader.network;
     if (d is BackgroundPackDownloader) {
       await d.requestNotificationPermission();
@@ -1096,6 +1150,39 @@ class MapPacksService extends ChangeNotifier {
     for (final item in fromServer) {
       await downloader.start(item);
     }
+    return null;
+  }
+
+  DownloadRefused _refuse(DownloadRefused why) {
+    _refused.add(why);
+    return why;
+  }
+
+  /// The room [items] need beside what the downloads under way still fetch,
+  /// with [MapStorage.spareBytes] left over, when more than is free. Null
+  /// when they fit, when they're all under way already, or when the free
+  /// space is unknown. Checked before a byte is fetched, so a slow
+  /// connection isn't spent on a download that can't be kept.
+  Future<NoRoomToDownload?> _noRoomFor(List<DownloadItem> items) async {
+    final going = {
+      for (final d in downloader.downloads)
+        if (!d.state.isFinal) d.id: d,
+    };
+    final fresh = [
+      for (final item in items)
+        if (!going.containsKey(item.id)) item,
+    ];
+    if (fresh.isEmpty) return null;
+    final free = await freeBytes();
+    if (free == null) return null;
+    var needed = MapStorage.spareBytes;
+    for (final item in fresh) {
+      needed += item.bytes;
+    }
+    for (final d in going.values) {
+      needed += (d.item.bytes * (1 - (d.progress ?? 0))).round();
+    }
+    return free < needed ? NoRoomToDownload(needed: needed, free: free) : null;
   }
 
   /// Translated titles for the download notifications (Android).

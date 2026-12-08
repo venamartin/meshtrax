@@ -607,11 +607,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get photo_keep => 'Запази';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Няма достатъчно място: моделът за снимки се нуждае от $needed свободно място, а това устройство има $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Модел за снимки ($index от $count)';
   }
@@ -6215,6 +6210,11 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Няма достатъчно място за преместване на картите: нужни $needed, свободни $free.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Няма достатъчно място за изтегляне: нужни $needed, свободни $free.';
   }
 
   @override

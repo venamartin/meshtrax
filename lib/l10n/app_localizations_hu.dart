@@ -588,11 +588,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get photo_keep => 'Megtartás';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Nincs elég hely: a fotómodellnek $needed szabad hely kell, ezen az eszközön pedig $free van.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Fotómodell ($index/$count)';
   }
@@ -6211,6 +6206,11 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Nincs elég hely a térképek áthelyezéséhez: $needed kell, $free szabad.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Nincs elég hely a letöltéshez: $needed kell, $free szabad.';
   }
 
   @override

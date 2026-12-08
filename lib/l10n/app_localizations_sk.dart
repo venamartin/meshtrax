@@ -603,11 +603,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get photo_keep => 'Ponechať';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Nedostatok miesta: model pre fotky potrebuje $needed voľného miesta a toto zariadenie má $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Model pre fotky ($index z $count)';
   }
@@ -6195,6 +6190,11 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Na presun máp nie je dosť miesta: treba $needed, voľné $free.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Na stiahnutie nie je dosť miesta: treba $needed, voľné $free.';
   }
 
   @override

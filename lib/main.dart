@@ -58,6 +58,7 @@ import 'storage/channel_message_store.dart';
 import 'storage/prefs_manager.dart';
 import 'utils/app_logger.dart';
 import 'utils/app_theme.dart';
+import 'utils/format_bytes.dart';
 import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
@@ -187,6 +188,7 @@ void main() async {
           root: MapStorage.instance?.mapsRoot,
           worldDir: MapStorage.instance?.worldDir,
           storageOut: () => MapStorage.instance?.mapsUnavailable ?? false,
+          freeBytes: MapStorage.instance?.freeForMaps,
         );
   // Offline routing and points of interest, per region, beside the packs.
   final routingService = mapPacksService == null
@@ -385,7 +387,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
   late final AppLifecycleListener _lifecycleListener;
   late final StreamSubscription<BlockedCliCommand> _blockedCliSubscription;
   late final StreamSubscription<TraxPrompt> _traxPrompts;
-  StreamSubscription<void>? _refusedDownloads;
+  StreamSubscription<DownloadRefused>? _refusedDownloads;
   late final TraxQuestions _trax;
 
   @override
@@ -413,14 +415,22 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
       );
     });
 
-    // A download asked for while the SD card with the maps is out says why
-    // nothing starts, from whatever screen asked.
-    _refusedDownloads = widget.mapPacksService?.downloadsRefused.listen((_) {
+    // A download that can't start (the SD card with the maps is out, or
+    // there isn't room) says why, from whatever screen asked.
+    _refusedDownloads = widget.mapPacksService?.downloadsRefused.listen((why) {
       final context = NotificationService.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
+      final l10n = context.l10n;
       showDismissibleSnackBar(
         context,
-        content: Text(context.l10n.offlineMaps_downloadsWaitCard),
+        content: Text(switch (why) {
+          DownloadsWaitForCard() => l10n.offlineMaps_downloadsWaitCard,
+          NoRoomToDownload(:final needed, :final free) =>
+            l10n.offlineMaps_downloadNoRoom(
+              formatBytes(needed),
+              formatBytes(free),
+            ),
+        }),
       );
     });
 

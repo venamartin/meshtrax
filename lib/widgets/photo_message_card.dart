@@ -404,19 +404,7 @@ class PhotoMessageCard extends StatelessWidget {
     );
     if (yes != true || !context.mounted) return;
     store.photosEnabled = true;
-    final short = await models.download(l10n);
-    if (short != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.photo_notEnoughSpace(
-              formatBytes(short.needed),
-              formatBytes(short.free),
-            ),
-          ),
-        ),
-      );
-    }
+    await models.download(l10n);
   }
 
   /// What a photo of mine is doing while its packets go.

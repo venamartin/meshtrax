@@ -1339,7 +1339,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       final fix = CliReply(await companionCli.run('gps fix')).value;
       final diag = CliReply(await companionCli.run('gps diag')).value;
       return RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
-    } on TimeoutException {
+    } on Exception {
+      // No answer in time, or the radio dropped between the commands.
       return null;
     }
   }

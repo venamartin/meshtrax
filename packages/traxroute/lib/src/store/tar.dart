@@ -6,9 +6,16 @@ import 'dart:typed_data';
 /// Valhalla tile paths, the only names a routing bundle may hold.
 final tilePath = RegExp(r'^[0-2]/\d{3}/\d{3}(/\d{3})?\.gph$');
 
+/// How much [copyTiles] lets [IOSink] hold before it waits for the disk.
+/// An IOSink takes everything added at once, and unpacking outruns the
+/// many small writes, so a big region's routing waited in memory whole
+/// until the app ran out of it (the owner's phone, 2026-12-08).
+const _flushEvery = 1 << 20;
+
 /// Copies the tiles of the tar streamed from [source] that [take] wants
-/// into [out] as tar entries, streaming. The end-of-archive blocks are
-/// left to the caller, who may copy from several sources into one tar.
+/// into [out] as tar entries, streaming, at most about [_flushEvery]
+/// bytes ahead of the disk. The end-of-archive blocks are left to the
+/// caller, who may copy from several sources into one tar.
 ///
 /// An entry that isn't a plain file with a tile path is refused, so a
 /// bundle can only ever add routing tiles.
@@ -20,16 +27,25 @@ Future<void> copyTiles(
   final header = BytesBuilder(copy: false);
   var remaining = 0, padding = 0;
   var copying = false, done = false;
+  var unflushed = 0;
+  Future<void> put(Uint8List bytes) async {
+    out.add(bytes);
+    unflushed += bytes.length;
+    if (unflushed < _flushEvery) return;
+    unflushed = 0;
+    await out.flush();
+  }
+
   await for (final chunk in source) {
     var data = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
     while (data.isNotEmpty && !done) {
       if (remaining > 0) {
         final n = math.min(remaining, data.length);
-        if (copying) out.add(data.sublist(0, n));
+        if (copying) await put(data.sublist(0, n));
         remaining -= n;
         data = data.sublist(n);
         if (remaining == 0 && copying && padding > 0) {
-          out.add(Uint8List(padding));
+          await put(Uint8List(padding));
         }
         continue;
       }
@@ -58,10 +74,10 @@ Future<void> copyTiles(
         throw FormatException('Not a routing tile: $name');
       }
       copying = take(name, size);
-      if (copying) out.add(_header(name, size));
+      if (copying) await put(_header(name, size));
       remaining = size;
       padding = (512 - size % 512) % 512;
-      if (size == 0 && copying && padding > 0) out.add(Uint8List(padding));
+      if (size == 0 && copying && padding > 0) await put(Uint8List(padding));
     }
     if (done) break;
   }

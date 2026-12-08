@@ -152,8 +152,12 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   Future<void> _readGps() async {
     if (_reading || !_connector.gpsOn || !_connector.supportsGpsStatus) return;
     _reading = true;
-    final status = await _connector.readGpsStatus();
-    _reading = false;
+    final RadioGpsStatus? status;
+    try {
+      status = await _connector.readGpsStatus();
+    } finally {
+      _reading = false;
+    }
     if (mounted && status != null) {
       setState(() {
         _gps = status;
