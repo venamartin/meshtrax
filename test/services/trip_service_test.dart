@@ -400,6 +400,28 @@ void main() {
   );
 
   test(
+    'GPS turned off during the trip stays off when its sleep goes back',
+    () async {
+      radio
+        ..gps = true
+        ..period = const Duration(minutes: 10);
+      await start();
+      radio
+        ..gps = false
+        ..changed();
+      await _settle();
+
+      await trax.updateSetup(trax.setup.copyWith(askMyRadio: false));
+      await _settle();
+      expect(radio.vars.sublist(radio.vars.length - 2), [
+        'gps period 600',
+        'gps:0',
+      ]);
+      expect(radio.gps, isFalse);
+    },
+  );
+
+  test(
     'GPS turned on for the trip: its sleep goes back before it goes off',
     () async {
       radio.period = const Duration(hours: 1);

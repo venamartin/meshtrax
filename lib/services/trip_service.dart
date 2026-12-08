@@ -492,14 +492,15 @@ class TripService extends ChangeNotifier {
         c.advertLocationPolicy,
       );
     }
-    // Only if it is still as Trip setup left it. Before the GPS goes off:
-    // a sleep turns it on.
+    // Only if it is still as Trip setup left it. Setting a sleep turns the
+    // GPS on: one that was off, or that Trip setup turned on, goes off again.
+    final wasOn = c.gpsOn;
     final period = grants.gpsPeriod;
     if (period != null &&
         (c.gpsPeriod == null || c.gpsPeriod == Duration.zero)) {
       await c.setGpsPeriod(Duration(seconds: period));
     }
-    if (grants.gpsSet && c.gpsOn) await c.setGps(false);
+    if ((grants.gpsSet || !wasOn) && c.gpsOn) await c.setGps(false);
     await PrefsManager.instance.remove(grantsKeyFor(key));
     appLogger.info('Trip setup: members may no longer ask', tag: 'Trip');
     notifyListeners();

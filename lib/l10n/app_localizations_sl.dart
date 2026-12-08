@@ -9118,7 +9118,7 @@ class AppLocalizationsSl extends AppLocalizations {
       other: 'Zbudi se vsakih $count minut',
       few: 'Zbudi se vsake $count minute',
       two: 'Zbudi se vsaki $count minuti',
-      one: 'Zbudi se vsako minuto',
+      one: 'Zbudi se vsako $count minuto',
     );
     return '$_temp0';
   }
@@ -9131,7 +9131,7 @@ class AppLocalizationsSl extends AppLocalizations {
       other: 'Zbudi se vsakih $count ur',
       few: 'Zbudi se vsake $count ure',
       two: 'Zbudi se vsaki $count uri',
-      one: 'Zbudi se vsako uro',
+      one: 'Zbudi se vsako $count uro',
     );
     return '$_temp0';
   }

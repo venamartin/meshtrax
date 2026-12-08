@@ -1113,7 +1113,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       border: const OutlineInputBorder(),
                     ),
                     items: [
-                      for (final seconds in {..._gpsSleepChoices, gpsSleep!})
+                      for (final seconds in {
+                        ..._gpsSleepChoices,
+                        gpsSleep!,
+                      }.toList()..sort())
                         DropdownMenuItem(
                           value: seconds,
                           child: Text(_gpsSleepText(l10n, seconds)),

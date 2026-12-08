@@ -9171,7 +9171,7 @@ class AppLocalizationsUk extends AppLocalizations {
       other: 'Прокидається раз на $count хвилини',
       many: 'Прокидається раз на $count хвилин',
       few: 'Прокидається раз на $count хвилини',
-      one: 'Прокидається щохвилини',
+      one: 'Прокидається раз на $count хвилину',
     );
     return '$_temp0';
   }
@@ -9184,7 +9184,7 @@ class AppLocalizationsUk extends AppLocalizations {
       other: 'Прокидається раз на $count години',
       many: 'Прокидається раз на $count годин',
       few: 'Прокидається раз на $count години',
-      one: 'Прокидається щогодини',
+      one: 'Прокидається раз на $count годину',
     );
     return '$_temp0';
   }

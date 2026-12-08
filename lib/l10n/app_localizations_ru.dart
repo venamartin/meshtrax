@@ -9165,7 +9165,7 @@ class AppLocalizationsRu extends AppLocalizations {
       other: 'Просыпается раз в $count минуты',
       many: 'Просыпается раз в $count минут',
       few: 'Просыпается раз в $count минуты',
-      one: 'Просыпается каждую минуту',
+      one: 'Просыпается раз в $count минуту',
     );
     return '$_temp0';
   }
@@ -9178,7 +9178,7 @@ class AppLocalizationsRu extends AppLocalizations {
       other: 'Просыпается раз в $count часа',
       many: 'Просыпается раз в $count часов',
       few: 'Просыпается раз в $count часа',
-      one: 'Просыпается каждый час',
+      one: 'Просыпается раз в $count час',
     );
     return '$_temp0';
   }
