@@ -16721,6 +16721,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 photo brought back} other{{count} photos brought back}}'**
   String trex_importPhotos(int count);
 
+  /// No description provided for @trex_importPhotosLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo couldn\'t be read} other{{count} photos couldn\'t be read}}'**
+  String trex_importPhotosLeftOut(int count);
+
   /// No description provided for @trex_importEmpty.
   ///
   /// In en, this message translates to:

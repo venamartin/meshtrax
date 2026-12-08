@@ -16,6 +16,7 @@ import '../models/trex.dart';
 import '../screens/trex_place_screen.dart';
 import '../services/app_settings_service.dart';
 import '../services/photo_save.dart';
+import '../services/trex_photo_jpeg.dart';
 import '../services/trex_store.dart';
 import 'thing_sheet.dart';
 
@@ -179,11 +180,26 @@ class TrexPhotoStrip extends StatelessWidget {
   }
 }
 
+/// A picture from the camera or the phone's photos, or null: asked for as
+/// a JPEG of [trexPhotoMaxPx], which only a phone's picker gives.
+typedef PickTrexPhoto = Future<XFile?> Function(ImageSource source);
+
+Future<XFile?> _pickWithPicker(ImageSource source) => ImagePicker().pickImage(
+  source: source,
+  maxWidth: trexPhotoMaxPx.toDouble(),
+  maxHeight: trexPhotoMaxPx.toDouble(),
+  imageQuality: trexPhotoQuality,
+);
+
 /// Adds a photo to [trex]: taken now (and kept in the phone's photos too)
-/// or picked from them (a 1600 px JPEG), placed where it was taken when it
-/// says, where the radio is, or at a point picked on the map, with a
-/// caption.
-Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
+/// or picked from them, kept as a JPEG of [trexPhotoMaxPx] wherever it was
+/// picked ([trexPhotoJpeg]), placed where it was taken when it says, where
+/// the radio is, or at a point picked on the map, with a caption.
+Future<void> addTrexPhoto(
+  BuildContext context,
+  Trex trex, {
+  PickTrexPhoto pick = _pickWithPicker,
+}) async {
   final l10n = context.l10n;
   final store = context.read<TrexStore>();
   final camera = Platform.isAndroid || Platform.isIOS;
@@ -213,12 +229,7 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
   if (source == null || !context.mounted) return;
   final XFile? file;
   try {
-    file = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 85,
-    );
+    file = await pick(source);
   } on PlatformException catch (e) {
     if (context.mounted) {
       showDismissibleSnackBar(
@@ -233,10 +244,15 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
     return;
   }
   if (file == null || !context.mounted) return;
-  final jpeg = await file.readAsBytes();
+  final picked = await file.readAsBytes();
   // Taken here, the app's copy would be the only one.
-  final saved = source == ImageSource.camera && await savePhotoPicture(jpeg);
+  final saved = source == ImageSource.camera && await savePhotoPicture(picked);
+  final jpeg = await trexPhotoJpeg(picked);
   if (!context.mounted) return;
+  if (jpeg == null) {
+    showDismissibleSnackBar(context, content: Text(l10n.trex_photoNotKept));
+    return;
+  }
   final connector = context.read<MeshCoreConnector?>();
   // Where the radio is, only when its GPS says so now: an old or typed-in
   // position isn't where the photo was taken.
@@ -248,7 +264,9 @@ Future<void> addTrexPhoto(BuildContext context, Trex trex) async {
           connector.hasSelfPosition
       ? (lat: connector.selfLatitude!, lon: connector.selfLongitude!)
       : null;
-  final taken = jpegGpsPosition(jpeg);
+  // From the file as picked: the kept picture is written again without
+  // its place.
+  final taken = jpegGpsPosition(picked);
   _Placed? place;
   TrailPoint? at;
   // Back from the map comes back to the question, not out.

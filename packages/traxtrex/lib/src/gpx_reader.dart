@@ -75,7 +75,8 @@ class GpxFile {
   /// Points left out for a missing or impossible latitude or longitude.
   int pointsSkipped = 0;
 
-  /// The XML broke off or went wrong part way: what came before is kept.
+  /// The XML broke off or went wrong part way, or went on after the
+  /// file's end: what came before is kept.
   bool damaged = false;
 }
 
@@ -127,6 +128,11 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
       path.add(name);
       return;
     }
+    // After the file's own end: a second file joined on to it, say.
+    if (path.isEmpty) {
+      file.damaged = true;
+      return;
+    }
     if (extensionDepth > 0 || name == 'extensions') {
       if (!e.isSelfClosing) extensionDepth++;
       return;
@@ -174,7 +180,12 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
       extensionDepth--;
       return;
     }
-    if (path.isEmpty) return;
+    // An end tag too many, or one that isn't the open element's: from
+    // here on the elements can't be told apart.
+    if (path.isEmpty || path.last != e.localName) {
+      file.damaged = true;
+      return;
+    }
     final name = path.removeLast();
     final parent = path.isEmpty ? '' : path.last;
     final value = textBuffer.toString().trim();
@@ -223,6 +234,7 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
 
   try {
     for (final e in parseEvents(text)) {
+      if (file.damaged) break;
       switch (e) {
         case XmlStartElementEvent():
           start(e);

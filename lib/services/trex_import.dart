@@ -45,6 +45,10 @@ class TrexImportResult {
   /// Photos brought back to Trex already kept, from a backup zip.
   int photos = 0;
 
+  /// Photos of the Trex in a zip whose pictures were left out of reading
+  /// it: more than can be held at once, or not readable.
+  int photosLeftOut = 0;
+
   /// GPX files with no line in them (waypoints only, or nothing).
   final empty = <String>[];
 
@@ -71,6 +75,9 @@ Future<TrexImportResult> importTrexFiles(
         result.empty.add(r.name);
         continue;
       }
+      for (final d in r.drafts!) {
+        result.photosLeftOut += d.photosLeftOut;
+      }
       final kept = await store.addDrafts(r.drafts!, source: TrexSource.gpx);
       result.added.addAll(kept.added);
       result.duplicates += kept.duplicates;
@@ -96,7 +103,7 @@ List<({String name, List<TrexDraft>? drafts})> readTrexFile(TrexFile f) {
     gpx = [(name: _gpxName(f.name), bytes: f.bytes, folder: '')];
   }
   // A zip MeshTrax exported with photos: they come back with their Trex.
-  final photos = isZip ? photosInZip(f.bytes) : const <String, Uint8List>{};
+  final photos = isZip ? photosInZip(f.bytes) : null;
   return [
     for (final g in gpx)
       if (_drafts(g, photos) case final drafts?)
@@ -113,15 +120,19 @@ String _gpxName(String name) => name.toLowerCase().endsWith('.bin')
     ? '${name.substring(0, name.length - 4)}.gpx'
     : name;
 
-List<TrexDraft>? _drafts(ZippedGpx g, Map<String, Uint8List> photos) {
+/// The drafts in [g]; null when it can't be read, whatever went wrong:
+/// one file that breaks the reader mustn't end the import of the others
+/// without a word.
+List<TrexDraft>? _drafts(ZippedGpx g, ZippedPhotos? photos) {
   try {
     return draftsFrom(
       readGpxBytes(g.bytes),
       fileName: g.name,
-      photos: photos,
+      photos: photos?.found ?? const {},
+      photosLeftOut: photos?.leftOut ?? const {},
       folder: g.folder,
     );
-  } on GpxReadException {
+  } on Object {
     return null;
   }
 }

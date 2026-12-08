@@ -65,6 +65,7 @@ class TrexDraft {
     required this.waypoints,
     this.notes,
     this.photos = const [],
+    this.photosLeftOut = 0,
   });
 
   final String name;
@@ -81,6 +82,11 @@ class TrexDraft {
 
   /// In order along the line.
   final List<TrexDraftPhoto> photos;
+
+  /// Its photos whose pictures the zip has but that were left out of
+  /// reading it (`photosInZip`): each is a waypoint here, without its
+  /// picture.
+  final int photosLeftOut;
 }
 
 /// Douglas–Peucker tolerance for an imported line, metres.
@@ -94,11 +100,13 @@ const maxTrexPoints = 10000;
 /// track with no line (fewer than two good points) gives none, and a file
 /// of waypoints only gives none at all. A waypoint whose link is one of
 /// [photos] (by its path in the zip the file came in, [folder] the GPX
-/// file's own) is that photo.
+/// file's own) is that photo. One whose link is in [photosLeftOut] stays a
+/// waypoint, and is counted for its Trex.
 List<TrexDraft> draftsFrom(
   GpxFile file, {
   required String fileName,
   Map<String, Uint8List> photos = const {},
+  Set<String> photosLeftOut = const {},
   String folder = '',
 }) {
   final base = _baseName(file.name, fileName);
@@ -127,6 +135,7 @@ List<TrexDraft> draftsFrom(
 
   final waypoints = List.generate(drafts.length, (_) => <TrexDraftWaypoint>[]);
   final pictures = List.generate(drafts.length, (_) => <TrexDraftPhoto>[]);
+  final leftOut = List.filled(drafts.length, 0);
   for (final w in file.waypoints) {
     var best = 0;
     TrexSpot? spot;
@@ -137,7 +146,9 @@ List<TrexDraft> draftsFrom(
         best = i;
       }
     }
-    final jpeg = w.link == null ? null : photos[_inZip(folder, w.link!)];
+    final path = w.link == null ? null : _inZip(folder, w.link!);
+    final jpeg = photos[path];
+    if (photosLeftOut.contains(path)) leftOut[best]++;
     if (jpeg != null) {
       pictures[best].add(
         TrexDraftPhoto(
@@ -173,6 +184,7 @@ List<TrexDraft> draftsFrom(
         line: drafts[i].line,
         waypoints: waypoints[i]..sort((a, b) => a.alongM.compareTo(b.alongM)),
         photos: pictures[i]..sort((a, b) => a.alongM.compareTo(b.alongM)),
+        photosLeftOut: leftOut[i],
       ),
   ];
 }

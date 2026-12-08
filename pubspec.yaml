@@ -81,6 +81,9 @@ dependencies:
   file_selector: ^1.1.0
   file_saver: ^0.7.0
   image_picker: ^1.2.2
+  # Writes the JPEG a Trex keeps of a picked picture: the picker resizes
+  # only on phones, and Flutter can't write a JPEG itself
+  image: ^4.12.0
   drift: ^2.34.2
   drift_flutter: ^0.3.1
   # Learns mesh routes from the radio's raw frames; observe-only hook

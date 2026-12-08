@@ -9935,6 +9935,17 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String trex_importPhotosLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos couldn\'t be read',
+      one: '1 photo couldn\'t be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String trex_importEmpty(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
