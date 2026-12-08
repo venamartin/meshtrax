@@ -435,9 +435,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final advName = result.advertisementData.advName;
     final name = advName.isNotEmpty ? advName : result.device.platformName;
     try {
+      // A new attempt: an error left from the last one goes.
+      ScaffoldMessenger.of(context).clearSnackBars();
       await connector.connect(
         result.device,
         displayName: name,
+        userTap: true,
         linuxPairingPinProvider: PlatformInfo.isLinux || PlatformInfo.isWindows
             ? () async {
                 if (!context.mounted) return null;

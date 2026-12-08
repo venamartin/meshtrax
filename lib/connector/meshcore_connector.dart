@@ -3373,21 +3373,33 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// [autoRetry] marks an attempt made by the reconnect timer rather than the
-  /// user: it keeps the backoff counter. On such a retry, to a radio we were
-  /// already talking to, a link that opened but stayed silent, or any other
-  /// failure ([kind] null: no link, a GATT error), is the radio at the edge
-  /// of range or switched off: the loop keeps going. A pairing failure stops
-  /// it. An attempt the user made, or the launch's one-shot, always stops,
-  /// so the scanner can show the error and a second tap is a new attempt:
-  /// an Android phone that couldn't reach a radio it had never paired with
-  /// kept retrying it silently, and ignored every tap on it (2026-12-08).
+  /// user: it keeps the backoff counter and survives a silent handshake.
+  /// A link that opened but stayed silent is, on a retry to a radio we were
+  /// already talking to, the radio at the edge of range rather than a pairing
+  /// problem: the loop keeps going. Every other failure still stops it, and a
+  /// user-initiated attempt always stops so the scanner can show the error.
   @visibleForTesting
   static bool shouldKeepAutoReconnect({
     required bool autoRetry,
-    MeshCoreBleFailure? kind,
+    required MeshCoreBleFailure kind,
   }) {
-    return autoRetry && kind != MeshCoreBleFailure.pairingFailed;
+    return autoRetry && kind == MeshCoreBleFailure.handshakeTimeout;
   }
+
+  /// Whether a connection that failed in any other way (no link, a GATT
+  /// error) stops, rather than handing over to the reconnect loop. Only a
+  /// [userTap] that never got as far as connected stops: the scanner shows
+  /// its error, and the next tap is a new attempt. The launch auto-connect
+  /// and the reconnect after a drop keep retrying, as in 1.13.0, so a radio
+  /// left at home or in the car connects again by itself when it's back
+  /// (owner, 2026-12-08), and so does a link that drops just after it
+  /// opened. Before, a tap that failed went on retrying silently, and every
+  /// tap on that radio was ignored while an attempt ran.
+  @visibleForTesting
+  static bool stopsAfterFailure({
+    required bool userTap,
+    required bool reachedConnected,
+  }) => userTap && !reachedConnected;
 
   /// Incremental needs something to merge onto and a cursor to ask from;
   /// the first full download of a radio seeds both.
@@ -3407,11 +3419,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return returned > stored ? returned : stored;
   }
 
+  /// [userTap]: the user tapped the radio in the scanner, which shows a
+  /// failure ([stopsAfterFailure]) and, on Android, asks to pair at once.
   Future<void> connect(
     BluetoothDevice device, {
     String? displayName,
     Future<String?> Function()? linuxPairingPinProvider,
     bool autoRetry = false,
+    bool userTap = false,
   }) async {
     final requestedDeviceId = device.remoteId.toString();
     if (_state == MeshCoreConnectionState.connecting ||
@@ -3467,6 +3482,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_backgroundService?.start());
     notifyListeners();
 
+    var reachedConnected = false;
     try {
       final connectLabel = _deviceDisplayName ?? _deviceId;
       _appDebugLogService?.info(
@@ -3504,12 +3520,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         );
       }
 
-      // Android gives a direct connection about 30 s, and flutter_blue_plus
-      // waits 35 by default: 15 cut off a first connection to a radio that
-      // advertises slowly.
+      // A tap on Android waits as long as Android itself does (about 30 s;
+      // flutter_blue_plus's default is 35): 15 cut off a first connection to
+      // a radio that advertises slowly. The launch auto-connect and the
+      // reconnect loop keep 1.13.0's 15 s, so a tap during one of their
+      // attempts is ignored no longer than before.
       final connectTimeout = PlatformInfo.isLinux
           ? const Duration(seconds: 6)
-          : PlatformInfo.isAndroid
+          : PlatformInfo.isAndroid && userTap
           ? const Duration(seconds: 35)
           : const Duration(seconds: 15);
       _appDebugLogService?.info(
@@ -3614,6 +3632,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           }
         }
       } else {
+        final connecting = Stopwatch()..start();
         try {
           await device.connect(
             timeout: connectTimeout,
@@ -3622,10 +3641,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             license: License.nonprofit,
           );
         } catch (error) {
-          bool shouldRetry = false;
-          if (error is FlutterBluePlusException && error.code == 133) {
-            shouldRetry = true;
-          }
+          // A quick 133 is the stack's hiccup, worth one more try. One after
+          // Android's own 30 s window is a radio that isn't there: trying
+          // again only doubles the wait (Nordic's Android library does the
+          // same).
+          final shouldRetry =
+              error is FlutterBluePlusException &&
+              error.code == 133 &&
+              connecting.elapsed < const Duration(seconds: 20);
           
           if (shouldRetry) {
             _appDebugLogService?.warn(
@@ -3693,7 +3716,6 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           onRequestPin: linuxPairingPinProvider,
         );
       }
-      if (PlatformInfo.isAndroid) await _ensureAndroidBleBond(device);
 
       // Request larger MTU only where the platform path supports it.
       if (!PlatformInfo.isWeb && !PlatformInfo.isLinux) {
@@ -3765,6 +3787,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       if (_rxCharacteristic == null || _txCharacteristic == null) {
         throw Exception("MeshCore characteristics not found");
       }
+      // Once it's known to be a MeshCore radio, so no other device is paired.
+      if (PlatformInfo.isAndroid && userTap) {
+        await _ensureAndroidBleBond(device);
+      }
 
       if (PlatformInfo.isWeb) {
         _appDebugLogService?.info(
@@ -3834,6 +3860,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
 
       _setState(MeshCoreConnectionState.connected);
+      reachedConnected = true;
       unawaited(_persistLastBleDevice());
       if (_shouldGateInitialChannelSync) {
         _hasReceivedDeviceInfo = false;
@@ -3912,7 +3939,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         await disconnect(manual: false, skipBleDeviceDisconnect: true);
       } else {
         await disconnect(
-          manual: !shouldKeepAutoReconnect(autoRetry: autoRetry),
+          manual: stopsAfterFailure(
+            userTap: userTap,
+            reachedConnected: reachedConnected,
+          ),
         );
       }
       rethrow;
@@ -4090,19 +4120,21 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  // Android pairs only when something asks: left to the first read the
-  // radio protects, its PIN prompt could come as a notification that is
-  // easy to miss, and that read gave up after 15 s. Asking right after the
-  // link opens brings the PIN dialog up at once, with 90 s to type it. A
-  // radio this phone has paired with is left alone.
+  // Android pairs only when something asks: left to the first read the radio
+  // protects, its PIN prompt can come as a notification that is easy to
+  // miss, since the stack starts it with no app in front (Android's Settings
+  // shows a dialog only for an app in the foreground). Asked by the app when
+  // the user taps the radio, it comes up as a dialog at once. A radio this
+  // phone has paired with is left alone; one already pairing (an RP2040
+  // asks as soon as the link opens) is waited for.
   Future<void> _ensureAndroidBleBond(BluetoothDevice device) async {
-    final state = await device.bondState.first;
-    if (state == BluetoothBondState.bonded) return;
-    _appDebugLogService?.info(
-      'Android: radio not paired ($state); asking to pair',
-      tag: 'BLE Connect',
-    );
     try {
+      final state = await device.bondState.first;
+      if (state == BluetoothBondState.bonded) return;
+      _appDebugLogService?.info(
+        'Android: radio not paired ($state); asking to pair',
+        tag: 'BLE Connect',
+      );
       await device.createBond();
     } catch (error) {
       _appDebugLogService?.warn(

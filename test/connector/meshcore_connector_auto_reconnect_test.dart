@@ -26,20 +26,6 @@ void main() {
       );
     });
 
-    // 2026-12-08: an Android phone that couldn't reach a radio it had never
-    // paired with kept retrying it in the background, and a second tap on
-    // the radio did nothing while it did.
-    test('any other failure: a retry keeps going, a user\'s tap stops', () {
-      expect(
-        MeshCoreConnector.shouldKeepAutoReconnect(autoRetry: true),
-        isTrue,
-      );
-      expect(
-        MeshCoreConnector.shouldKeepAutoReconnect(autoRetry: false),
-        isFalse,
-      );
-    });
-
     test('a user attempt always stops so the scanner can show the error', () {
       for (final kind in MeshCoreBleFailure.values) {
         expect(
@@ -52,5 +38,48 @@ void main() {
         );
       }
     });
+  });
+
+  // Owner, 2026-12-08: "When i leave home and come back i want my companion
+  // to reconnect automatically. or even when i leave it in the car and am
+  // out of range." Only a tap that never connected stops and shows why.
+  group('stopsAfterFailure', () {
+    test(
+      'the launch auto-connect and the reconnect after a drop keep going',
+      () {
+        for (final reachedConnected in [false, true]) {
+          expect(
+            MeshCoreConnector.stopsAfterFailure(
+              userTap: false,
+              reachedConnected: reachedConnected,
+            ),
+            isFalse,
+          );
+        }
+      },
+    );
+
+    test('a tap that never connected stops, so the scanner shows why', () {
+      expect(
+        MeshCoreConnector.stopsAfterFailure(
+          userTap: true,
+          reachedConnected: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'a link that drops just after a tap connected comes back by itself',
+      () {
+        expect(
+          MeshCoreConnector.stopsAfterFailure(
+            userTap: true,
+            reachedConnected: true,
+          ),
+          isFalse,
+        );
+      },
+    );
   });
 }
