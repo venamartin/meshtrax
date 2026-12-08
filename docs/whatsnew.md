@@ -15,6 +15,8 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 - Check sends with observers: a switch for each region. A region where no observer heard 3 sends in a row is left alone and tried again after 48 hours.
 - A contact or repeater code with words beside it on its line shows as a card.
 - "Keep MeshTrax running" asks once each time the app starts, not at every return from the map.
+- Map downloads, and the photo model's, check for room first: one that won't fit doesn't start, and says how much it needs and how much is free.
+- Trail routing for a big region no longer fails with "Out of Memory" while it installs.
 - Every new text is in all 18 languages.
 
 ## 1.13.0

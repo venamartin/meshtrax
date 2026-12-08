@@ -556,11 +556,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get photo_keep => '保留';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return '空间不足：照片模型需要 $needed 可用空间，而本设备的可用空间为 $free。';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return '照片模型（$index/$count）';
   }
@@ -5771,6 +5766,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return '空间不足，无法移动地图：需要 $needed，可用 $free。';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return '空间不足，无法下载：需要 $needed，可用 $free。';
   }
 
   @override

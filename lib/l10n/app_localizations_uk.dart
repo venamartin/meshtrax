@@ -620,11 +620,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get photo_keep => 'Залишити';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Не вистачає місця: моделі для фото потрібно $needed вільного місця, а на цьому пристрої вільно $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Модель для фото ($index з $count)';
   }
@@ -6240,6 +6235,11 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Недостатньо місця для перенесення карт: потрібно $needed, вільно $free.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Недостатньо місця для завантаження: потрібно $needed, вільно $free.';
   }
 
   @override

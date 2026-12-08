@@ -302,6 +302,17 @@ class MapStorage extends ChangeNotifier {
   MapStorageChoice get choice =>
       _wanted == phone ? MapStorageChoice.phone : MapStorageChoice.card;
 
+  /// Bytes free for downloads into this run's maps; null where not known.
+  /// With the maps on a card, the phone's free space counts too, whichever
+  /// is less: Android's downloader writes each file on the phone first and
+  /// moves it to the card when it's done.
+  Future<int?> freeForMaps() async {
+    final here = await _freeBytes(mapsRoot.path);
+    if (at == phone || here == null) return here;
+    final onPhone = await _freeBytes(_support.path);
+    return onPhone != null && onPhone < here ? onPhone : here;
+  }
+
   /// The bytes free on the card and on the phone; null where not known.
   Future<({int? card, int? phone})> freeSpace() async => (
     card: card == null ? null : await _freeBytes(card!),

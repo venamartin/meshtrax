@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshtrax/models/app_settings.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/map_storage.dart';
 import 'package:traxmap/traxmap.dart';
 
 import '../../packages/traxmap/test/support/fake_pmtiles.dart';
@@ -32,16 +33,25 @@ class _FakeDownloader implements PackDownloader {
   final startedWith = <DownloadItem>[];
   final cancelled = <String>[];
 
+  /// What [downloads] reports as under way.
+  var going = <PackDownload>[];
+
+  /// Each start joins [going], queued, as the real downloader's does.
+  var tracksStarts = false;
+
   void emit(PackDownload d) => _updates.add(d);
 
   @override
   Stream<PackDownload> get updates => _updates.stream;
   @override
-  List<PackDownload> get downloads => const [];
+  List<PackDownload> get downloads => going;
   @override
   Future<void> start(DownloadItem item) async {
     started.add(item.id);
     startedWith.add(item);
+    if (tracksStarts) {
+      going = [...going, PackDownload(item, PackDownloadState.queued)];
+    }
   }
 
   @override
@@ -762,5 +772,117 @@ void main() {
     expect(refusals, 1);
     await listening.cancel();
     maps.dispose();
+  });
+
+  group('room for a download', () {
+    const mb = 1000 * 1000;
+    const spare = MapStorage.spareBytes;
+    late int? free;
+    late MapPacksService maps;
+    late List<DownloadRefused> refusals;
+    late StreamSubscription<DownloadRefused> listening;
+
+    DownloadFile file(String id, int bytes) => DownloadFile(
+      id: id,
+      name: id,
+      url: Uri.parse('https://maps.example/$id.zip'),
+      bytes: bytes,
+      sha256: '00',
+      kind: 'routing',
+    );
+
+    setUp(() {
+      free = null;
+      maps = MapPacksService(
+        manager: PackManager(Directory('${tmp.path}/maps/packs')),
+        downloader: downloader,
+        cacheDir: Directory('${tmp.path}/maps'),
+        freeBytes: () async => free,
+      );
+      refusals = [];
+      listening = maps.downloadsRefused.listen(refusals.add);
+    });
+    tearDown(() async {
+      await listening.cancel();
+      maps.dispose();
+    });
+
+    test(
+      'a download that won\'t fit starts nothing and says what it needs',
+      () async {
+        free = 500 * mb;
+        final why = await maps.download([
+          file('a', 200 * mb),
+          file('b', 150 * mb),
+        ]);
+        await pumpEventQueue();
+        expect(downloader.started, isEmpty);
+        expect(why, isA<NoRoomToDownload>());
+        final noRoom = why! as NoRoomToDownload;
+        expect(noRoom.needed, 350 * mb + spare);
+        expect(noRoom.free, 500 * mb);
+        expect(refusals, [why]);
+      },
+    );
+
+    test('one that fits with the spare left over starts', () async {
+      free = 350 * mb + spare;
+      final why = await maps.download([
+        file('a', 200 * mb),
+        file('b', 150 * mb),
+      ]);
+      expect(why, isNull);
+      expect(downloader.started, ['a', 'b']);
+      expect(refusals, isEmpty);
+    });
+
+    test('counts what the downloads under way still have to fetch', () async {
+      final running = file('running', 400 * mb);
+      downloader.going = [
+        PackDownload(running, PackDownloadState.running, progress: 0.25),
+        PackDownload(file('done', 900 * mb), PackDownloadState.installed),
+      ];
+      free = 100 * mb + 300 * mb + spare - 1;
+      expect(
+        await maps.download([file('a', 100 * mb)]),
+        isA<NoRoomToDownload>(),
+      );
+      expect(downloader.started, isEmpty);
+
+      free = 100 * mb + 300 * mb + spare;
+      expect(await maps.download([file('a', 100 * mb)]), isNull);
+      expect(downloader.started, ['a']);
+    });
+
+    test('asking again for one under way needs no more room', () async {
+      final running = file('running', 400 * mb);
+      downloader.going = [
+        PackDownload(running, PackDownloadState.paused, progress: 0.5),
+      ];
+      free = 0;
+      expect(await maps.download([running]), isNull);
+      expect(refusals, isEmpty);
+    });
+
+    test(
+      'downloads asked for at once take turns, so each sees the other',
+      () async {
+        downloader.tracksStarts = true;
+        free = 700 * mb + spare;
+        final both = await Future.wait([
+          maps.download([file('maps', 500 * mb)]),
+          maps.download([file('routing', 500 * mb)]),
+        ]);
+        expect(both[0], isNull);
+        expect(both[1], isA<NoRoomToDownload>());
+        expect(downloader.started, ['maps']);
+      },
+    );
+
+    test('starts unchecked where the free space is unknown', () async {
+      free = null;
+      expect(await maps.download([file('a', 900 * 1000 * mb)]), isNull);
+      expect(downloader.started, ['a']);
+    });
   });
 }

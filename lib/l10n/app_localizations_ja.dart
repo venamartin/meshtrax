@@ -564,11 +564,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get photo_keep => '残す';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return '空き容量が足りません：写真用モデルには$neededの空きが必要ですが、この端末の空きは$freeです。';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return '写真用モデル（$index/$count）';
   }
@@ -5902,6 +5897,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return '地図を移動する空きが足りません：必要 $needed、空き $free。';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'ダウンロードする空きが足りません：必要 $needed、空き $free。';
   }
 
   @override

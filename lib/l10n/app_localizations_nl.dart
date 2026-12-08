@@ -585,11 +585,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get photo_keep => 'Behouden';
 
   @override
-  String photo_notEnoughSpace(String needed, String free) {
-    return 'Niet genoeg ruimte: het beeldmodel heeft $needed vrij nodig, en dit apparaat heeft $free.';
-  }
-
-  @override
   String photo_downloadName(int index, int count) {
     return 'Beeldmodel ($index van $count)';
   }
@@ -6169,6 +6164,11 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String offlineMaps_moveNoRoom(String needed, String free) {
     return 'Niet genoeg ruimte om de kaarten te verplaatsen: $needed nodig, $free vrij.';
+  }
+
+  @override
+  String offlineMaps_downloadNoRoom(String needed, String free) {
+    return 'Niet genoeg ruimte om te downloaden: $needed nodig, $free vrij.';
   }
 
   @override

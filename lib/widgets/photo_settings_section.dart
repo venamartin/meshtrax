@@ -165,21 +165,7 @@ class PhotoSettingsSection extends StatelessWidget {
         ? l10n.photo_modelFailed(failed.error ?? l10n.photo_modelNoReason)
         : l10n.photo_modelNeeded(formatBytes(total));
 
-    Future<void> download() async {
-      final short = await models.download(l10n);
-      if (short != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n.photo_notEnoughSpace(
-                formatBytes(short.needed),
-                formatBytes(short.free),
-              ),
-            ),
-          ),
-        );
-      }
-    }
+    Future<void> download() => models.download(l10n);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
