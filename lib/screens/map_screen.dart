@@ -101,6 +101,7 @@ import '../widgets/routing_dialog.dart';
 import '../widgets/thing_sheet.dart';
 import '../widgets/structured_message_card.dart';
 import '../widgets/structured_message_dialogs.dart';
+import '../widgets/channel_kind.dart';
 import 'path_graph_screen.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
@@ -5771,8 +5772,7 @@ class _ShareTarget {
     if (channel == null) {
       return contact!.type == advTypeRoom ? Icons.meeting_room : Icons.person;
     }
-    if (channel.isPublicChannel) return Icons.public;
-    return channel.name.startsWith('#') ? Icons.tag : Icons.lock;
+    return channel.kind.icon;
   }
 
   Color get color => channel != null

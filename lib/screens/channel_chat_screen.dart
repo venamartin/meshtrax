@@ -69,6 +69,7 @@ import '../widgets/composer_attach_tray.dart';
 import '../widgets/paste_conversion_bar.dart';
 import '../widgets/pinned_messages_bar.dart';
 import '../widgets/structured_message_card.dart';
+import '../widgets/channel_kind.dart';
 import '../widgets/structured_message_dialogs.dart';
 import '../widgets/reaction_details_sheet.dart';
 import '../widgets/region_dialogs.dart';
@@ -1080,9 +1081,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     }
   }
 
-  IconData get _typeIcon => widget.channel.isPublicChannel
-      ? Icons.public
-      : (widget.channel.name.startsWith('#') ? Icons.tag : Icons.lock);
+  IconData get _typeIcon => widget.channel.kind.icon;
 
   @override
   Widget build(BuildContext context) {
@@ -1262,13 +1261,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                            widget.channel.isPublicChannel
-                                ? Icons.public
-                                : Icons.tag,
+                            _typeIcon,
                             size: 64,
                             color: Colors.grey[400],
                           ),
                           const SizedBox(height: 16),
+                          Text(
+                            widget.channel.kind.label(context.l10n),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
                           Text(
                             context.l10n.chat_noMessages,
                             style: TextStyle(

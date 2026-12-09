@@ -52,6 +52,7 @@ import '../widgets/shares_position_icon.dart';
 import '../widgets/routing_dialog.dart';
 import '../widgets/thing_sheet.dart';
 import '../widgets/unread_badge.dart';
+import '../widgets/channel_kind.dart';
 
 
 import 'channel_chat_screen.dart';
@@ -119,12 +120,7 @@ Color _chatColor(_ChatListItem item) => item.channel != null
     : Colors.green;
 
 IconData _chatIcon(_ChatListItem item) => switch (item) {
-  _ChatListItem(channel: final c?) =>
-    c.isPublicChannel
-        ? Icons.public
-        : c.name.startsWith('#')
-        ? Icons.tag
-        : Icons.lock,
+  _ChatListItem(channel: final c?) => c.kind.icon,
   _ChatListItem(contact: final c?) when c.type == advTypeRoom =>
     Icons.meeting_room,
   _ => Icons.person,
