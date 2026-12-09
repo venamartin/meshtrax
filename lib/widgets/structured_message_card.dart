@@ -1,3 +1,4 @@
+import 'channel_kind.dart';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -247,8 +248,8 @@ class StructuredMessageCard extends StatelessWidget {
         SosMessage() => Icons.warning_rounded,
         EventMessage() => Icons.event,
         NoticeMessage() => Icons.campaign,
-        ShareMessage(:final kind) => switch (kind) {
-            ShareKind.channel => Icons.tag,
+        ShareMessage(:final kind, :final name, :final keyHex) => switch (kind) {
+            ShareKind.channel => ChannelKind.of(name, keyHex).icon,
             ShareKind.contact => Icons.person,
             ShareKind.room => Icons.meeting_room,
             ShareKind.repeater => Icons.cell_tower,
