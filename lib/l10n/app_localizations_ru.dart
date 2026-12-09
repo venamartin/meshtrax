@@ -10883,4 +10883,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Ни один наблюдатель не услышал последние отправки здесь ($count). Новая попытка: $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'Миниатюры YouTube';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Показывает картинку для ссылок на YouTube в чатах, загруженную с YouTube';
 }

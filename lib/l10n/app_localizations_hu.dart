@@ -10819,4 +10819,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Egy megfigyelő sem hallotta az utolsó $count itteni küldést. Újrapróbálás: $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube-bélyegképek';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve';
 }

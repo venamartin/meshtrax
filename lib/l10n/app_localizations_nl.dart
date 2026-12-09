@@ -10782,4 +10782,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Geen waarnemer hoorde de laatste $count verzendingen hier. Opnieuw proberen op $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube-miniaturen';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Toont een afbeelding bij YouTube-links in chats, opgehaald van YouTube';
 }

@@ -3902,5 +3902,7 @@
   "channelRegion_observers": "Ellenőrzés megfigyelőknél itt: {region}",
   "channelRegion_observersOn": "Megkérdezi a megfigyelőket, hogy minden itteni küldést hallottak-e",
   "channelRegion_observersOff": "Itt nincs ellenőrzés megfigyelőknél, és nincs extra küldés, ha csak egy jelismétlő hallotta",
-  "channelRegion_observersQuiet": "Egy megfigyelő sem hallotta az utolsó {count} itteni küldést. Újrapróbálás: {when}"
+  "channelRegion_observersQuiet": "Egy megfigyelő sem hallotta az utolsó {count} itteni küldést. Újrapróbálás: {when}",
+  "appSettings_youTubeThumbnails": "YouTube-bélyegképek",
+  "appSettings_youTubeThumbnailsSubtitle": "Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve"
 }

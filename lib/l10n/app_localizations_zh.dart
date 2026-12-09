@@ -10192,4 +10192,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return '此处最近 $count 次发送都没有观测站收到。将于 $when 再试';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube 缩略图';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
 }

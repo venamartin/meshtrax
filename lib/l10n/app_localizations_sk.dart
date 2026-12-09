@@ -10830,4 +10830,11 @@ class AppLocalizationsSk extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Žiadny pozorovateľ tu nepočul posledné odoslania ($count). Ďalší pokus: $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'Náhľady YouTube';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
 }

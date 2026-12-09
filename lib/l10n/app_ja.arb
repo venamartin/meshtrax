@@ -3902,5 +3902,7 @@
   "channelRegion_observers": "{region}でオブザーバーに確認",
   "channelRegion_observersOn": "ここでの送信ごとに、受信されたかをオブザーバーに問い合わせます",
   "channelRegion_observersOff": "ここではオブザーバーに確認せず、リピーター1台だけが中継したときの追加送信もしません",
-  "channelRegion_observersQuiet": "ここでの直近{count}回の送信は、どのオブザーバーにも受信されませんでした。{when}に再確認します"
+  "channelRegion_observersQuiet": "ここでの直近{count}回の送信は、どのオブザーバーにも受信されませんでした。{when}に再確認します",
+  "appSettings_youTubeThumbnails": "YouTubeのサムネイル",
+  "appSettings_youTubeThumbnailsSubtitle": "チャット内のYouTubeリンクに画像を表示します（YouTubeから取得）"
 }

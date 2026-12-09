@@ -18,6 +18,7 @@ formats from other apps that it reads but never sends.
 | Reply | MeshCore One reply | older MeshTrax `@[Name] re:…` |
 | Reaction | MeshCore One reaction | meshcore-open `r:HASH:INDEX`, older MeshCore One emoji-first order |
 | GIF | Giphy link (default) or `g:ID` | `media.giphy.com` links |
+| YouTube | the link as typed | the link, shown with its picture |
 | Markdown | whatever the user types | |
 | Cards | `Location:`, `SOS:` and its repeats, Got it and `SOS cancelled`, `Event:`, `Notice:` | `m:` marker, `loc:`, `[LOC]` and `[WAY]` lines, bare coordinates and maps links, Google Calendar shares, `meshcore://` links |
 | Drawings | `SVG:` and path data | |
@@ -214,6 +215,25 @@ The scheme is optional on both links (`http://`, `https://` or none). A link
 must stand alone, separated from other text by spaces or line breaks, so a
 GIF still shows after a leading `@[Name]` or inside a reply. Any other text
 in the message is shown under the GIF.
+
+## YouTube links
+
+A YouTube link is sent as typed: plain text, so every app shows the link.
+MeshTrax also shows the video's picture under the message text, fetched
+from YouTube by the video's ID (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`).
+A tap on it opens the link, after the same question as any link.
+**YouTube thumbnails** in App settings turns the pictures off.
+
+The first of these found anywhere in a message, with `http://` or
+`https://`, or starting with `www.`:
+
+- `youtube.com/watch?v={id}`, the `v=` anywhere among the link's options
+- `youtu.be/{id}`
+- `youtube.com/shorts/{id}`, `youtube.com/live/{id}`, `youtube.com/embed/{id}`
+
+on `www.`, `m.` or `music.` too. The id is 11 characters of
+`A-Z a-z 0-9 _ -`. A message with a GIF shows the GIF only. With no
+internet, no picture shows and the link stays as text.
 
 ## Markdown
 

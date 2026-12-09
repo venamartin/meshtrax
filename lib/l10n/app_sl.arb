@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Preverjaj pri opazovalcih v regiji {region}",
   "channelRegion_observersOn": "Vpraša opazovalce, ali je bilo vsako pošiljanje tukaj slišano",
   "channelRegion_observersOff": "Brez preverjanja pri opazovalcih in brez dodatnega pošiljanja, ko ga je slišal le en repetitor",
-  "channelRegion_observersQuiet": "Noben opazovalec tu ni slišal zadnjih {count} pošiljanj. Naslednji poskus: {when}"
+  "channelRegion_observersQuiet": "Noben opazovalec tu ni slišal zadnjih {count} pošiljanj. Naslednji poskus: {when}",
+  "appSettings_youTubeThumbnails": "Sličice YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Prikaže sliko za povezave do YouTuba v klepetih, preneseno z YouTuba"
 }

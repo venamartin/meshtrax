@@ -3902,5 +3902,7 @@
   "channelRegion_observers": "Sprawdzaj u obserwatorów w regionie {region}",
   "channelRegion_observersOn": "Pyta obserwatorów, czy każda wysyłka tutaj została usłyszana",
   "channelRegion_observersOff": "Bez sprawdzania u obserwatorów i bez dodatkowej wysyłki, gdy usłyszał ją tylko jeden przekaźnik",
-  "channelRegion_observersQuiet": "Żaden obserwator nie usłyszał tu ostatnich {count} wysyłek. Kolejna próba: {when}"
+  "channelRegion_observersQuiet": "Żaden obserwator nie usłyszał tu ostatnich {count} wysyłek. Kolejna próba: {when}",
+  "appSettings_youTubeThumbnails": "Miniatury YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Pokazuje obraz dla linków do YouTube w czatach, pobrany z YouTube"
 }

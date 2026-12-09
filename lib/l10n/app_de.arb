@@ -3892,5 +3892,7 @@
   "channelRegion_observers": "Bei Beobachtern in {region} prüfen",
   "channelRegion_observersOn": "Fragt Beobachter, ob jede Sendung hier gehört wurde",
   "channelRegion_observersOff": "Hier keine Prüfung bei Beobachtern und kein erneutes Senden, wenn nur ein Repeater weitergeleitet hat",
-  "channelRegion_observersQuiet": "Kein Beobachter hat die letzten {count} Sendungen hier gehört. Neuer Versuch am {when}"
+  "channelRegion_observersQuiet": "Kein Beobachter hat die letzten {count} Sendungen hier gehört. Neuer Versuch am {when}",
+  "appSettings_youTubeThumbnails": "YouTube-Vorschaubilder",
+  "appSettings_youTubeThumbnailsSubtitle": "Zeigt ein Bild zu YouTube-Links in Chats, von YouTube geladen"
 }

@@ -209,7 +209,7 @@ PRIVACY FIRST
 • No MeshTrax servers — the developer receives none of your data
 • Block and report tools to keep conversations civil
 
-The app reaches the internet only for the MeshTrax map server (map downloads) and Giphy (GIFs), plus links you tap. Line of sight, routing, and place search run on your device. See the privacy policy for details.
+The app reaches the internet only for the MeshTrax map server (map downloads), Giphy (GIFs) and YouTube (pictures for YouTube links), plus links you tap. Line of sight, routing, and place search run on your device. See the privacy policy for details.
 
 BUILT ON MESHCORE
 MeshTrax builds on the open MeshCore ecosystem and is forked from the open-source MeshCore Open client. All credit for the protocol, firmware, and official apps goes to the MeshCore project.

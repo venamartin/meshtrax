@@ -3892,5 +3892,7 @@
   "channelRegion_observers": "Comprobar con observadores en {region}",
   "channelRegion_observersOn": "Pregunta a los observadores si cada envío aquí se escuchó",
   "channelRegion_observersOff": "Sin comprobaciones con observadores aquí, ni envío extra tras un solo repetidor",
-  "channelRegion_observersQuiet": "Ningún observador escuchó los últimos {count} envíos aquí. Nuevo intento {when}"
+  "channelRegion_observersQuiet": "Ningún observador escuchó los últimos {count} envíos aquí. Nuevo intento {when}",
+  "appSettings_youTubeThumbnails": "Miniaturas de YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Muestra una imagen para los enlaces de YouTube en los chats, descargada de YouTube"
 }

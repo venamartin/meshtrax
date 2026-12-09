@@ -10801,4 +10801,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Nenhum observador ouviu os últimos $count envios aqui. Nova tentativa $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'Miniaturas do YouTube';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Mostra uma imagem para links do YouTube nos chats, obtida do YouTube';
 }

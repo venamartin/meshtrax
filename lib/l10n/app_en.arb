@@ -4878,5 +4878,9 @@
   "channelRegion_observersOff": "No observer checks here, and no extra send after only one repeater",
   "@channelRegion_observersOff": {"description": "Under the switch Check with observers in {region}, when it is off."},
   "channelRegion_observersQuiet": "No observer heard the last {count} sends here. Trying again {when}",
-  "@channelRegion_observersQuiet": {"description": "Under the switch Check with observers in {region}, while it is on but the app has learned that no observer hears this region: it checks one send again at {when}, a day and time.", "placeholders": {"count": {"type": "int"}, "when": {"type": "String"}}}
+  "@channelRegion_observersQuiet": {"description": "Under the switch Check with observers in {region}, while it is on but the app has learned that no observer hears this region: it checks one send again at {when}, a day and time.", "placeholders": {"count": {"type": "int"}, "when": {"type": "String"}}},
+  "appSettings_youTubeThumbnails": "YouTube thumbnails",
+  "@appSettings_youTubeThumbnails": {"description": "Switch in App settings, Messaging: show a thumbnail picture for YouTube video links in chat messages."},
+  "appSettings_youTubeThumbnailsSubtitle": "Show a picture for YouTube links in chats, fetched from YouTube",
+  "@appSettings_youTubeThumbnailsSubtitle": {"description": "Under the switch YouTube thumbnails. Says the picture is fetched from YouTube's servers (privacy)."}
 }

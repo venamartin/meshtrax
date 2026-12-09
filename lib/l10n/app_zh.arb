@@ -3869,5 +3869,7 @@
   "channelRegion_observers": "在 {region} 通过观测站确认",
   "channelRegion_observersOn": "每次在此发送都询问观测站是否收到",
   "channelRegion_observersOff": "此处不通过观测站确认，仅一个转发节点转发时也不额外发送",
-  "channelRegion_observersQuiet": "此处最近 {count} 次发送都没有观测站收到。将于 {when} 再试"
+  "channelRegion_observersQuiet": "此处最近 {count} 次发送都没有观测站收到。将于 {when} 再试",
+  "appSettings_youTubeThumbnails": "YouTube 缩略图",
+  "appSettings_youTubeThumbnailsSubtitle": "在聊天中为 YouTube 链接显示图片（从 YouTube 获取）"
 }

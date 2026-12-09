@@ -3256,5 +3256,7 @@
   "channelRegion_observers": "Проверять у наблюдателей в {region}",
   "channelRegion_observersOn": "Спрашивает наблюдателей, услышано ли каждое отправленное здесь сообщение",
   "channelRegion_observersOff": "Здесь без проверки у наблюдателей и без повторной отправки, если сообщение передал только один ретранслятор",
-  "channelRegion_observersQuiet": "Ни один наблюдатель не услышал последние отправки здесь ({count}). Новая попытка: {when}"
+  "channelRegion_observersQuiet": "Ни один наблюдатель не услышал последние отправки здесь ({count}). Новая попытка: {when}",
+  "appSettings_youTubeThumbnails": "Миниатюры YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Показывает картинку для ссылок на YouTube в чатах, загруженную с YouTube"
 }
