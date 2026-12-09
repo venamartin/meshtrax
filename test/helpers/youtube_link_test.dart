@@ -49,6 +49,24 @@ void main() {
     );
   });
 
+  test('the text around the link, which shows above the picture', () {
+    String? other(String text) => YouTubeLink.find(text)?.otherText;
+    expect(other('https://youtu.be/$id'), '');
+    expect(other('  https://youtu.be/$id  '), '');
+    expect(other('Watch this: https://youtu.be/$id!'), 'Watch this:');
+    expect(other('Look https://youtu.be/$id at 2:10'), 'Look at 2:10');
+    expect(other('Look\nhttps://youtu.be/$id\nfunny'), 'Look\nfunny');
+    expect(other('https://youtu.be/$id\n\nfunny'), 'funny');
+    expect(other('(https://www.youtube.com/watch?v=$id).'), '');
+    expect(other('**https://youtu.be/$id**'), '');
+    expect(other('See <https://youtu.be/$id>'), 'See');
+    expect(
+      other('https://youtu.be/$id and https://youtu.be/aaaaaaaaaaa'),
+      'and https://youtu.be/aaaaaaaaaaa',
+      reason: 'only the first moves under the picture',
+    );
+  });
+
   test('the first v= is the video YouTube plays', () {
     expect(
       YouTubeLink.find('https://www.youtube.com/watch?v=$id&v=aaaaaaaaaaa')

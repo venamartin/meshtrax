@@ -2885,6 +2885,47 @@ class _MessageBubble extends StatelessWidget {
                 .channelPath_pickedUpOnItsWay(message.passingCopyHopsLeft!),
           );
     final bodyFontSize = isJumboEmoji ? 48.0 : 14.0;
+    // The message without a YouTube link: the link shows under its picture.
+    final bodyText = youTube?.otherText ?? cleanDisplayText;
+    // What ends the message's last line: under a YouTube picture, the
+    // link's line.
+    final lineEnd = <Widget>[
+      if (orphanReaction != null) ...[
+        const SizedBox(width: 5),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          // Anchored to the icon, not the bubble: the bubble's own
+          // long-press opens the message actions sheet.
+          child: Tooltip(
+            message: context.l10n.chat_reactionTargetMissing(senderName),
+            triggerMode: TooltipTriggerMode.longPress,
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              Icons.add_reaction_outlined,
+              size: 15 * textScale,
+              color: displayMetaColor,
+            ),
+          ),
+        ),
+      ],
+      if (!enableTracing && isOutgoing) ...[
+        const SizedBox(width: 4),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: MessageStatusIcon(
+            isAcked: message.status == MessageStatus.delivered,
+            isFailed: message.status == MessageStatus.failed,
+          ),
+        ),
+      ],
+      if (!enableTracing && pickedUp != null) ...[
+        const SizedBox(width: 4),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: pickedUp,
+        ),
+      ],
+    ];
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -3061,76 +3102,49 @@ class _MessageBubble extends StatelessWidget {
                             ],
                           )
                         else ...[
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Flexible(
-                                // Large emoji shrink only when they would
-                                // not fit the bubble.
-                                child: isJumboEmoji
-                                    ? FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: Text(
-                                          cleanDisplayText,
+                          if (youTube == null || bodyText.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  // Large emoji shrink only when they would
+                                  // not fit the bubble.
+                                  child: isJumboEmoji
+                                      ? FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          child: Text(
+                                            bodyText,
+                                            style: TextStyle(
+                                              fontSize:
+                                                  bodyFontSize * textScale,
+                                            ),
+                                          ),
+                                        )
+                                      : MessageText(
+                                          onTap: onTap,
+                                          text: bodyText,
                                           style: TextStyle(
+                                            color: displayTextColor,
                                             fontSize: bodyFontSize * textScale,
                                           ),
                                         ),
-                                      )
-                                    : MessageText(
-                                        onTap: onTap,
-                                        text: cleanDisplayText,
-                                        style: TextStyle(
-                                          color: displayTextColor,
-                                          fontSize: bodyFontSize * textScale,
-                                        ),
-                                      ),
+                                ),
+                                if (youTube == null) ...lineEnd,
+                              ],
+                            ),
+                          if (youTube != null)
+                            YouTubeThumbnail(
+                              link: youTube,
+                              onTap: onTap,
+                              style: TextStyle(
+                                color: displayTextColor,
+                                fontSize: bodyFontSize * textScale,
                               ),
-                              if (orphanReaction != null) ...[
-                                const SizedBox(width: 5),
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  // Anchored to the icon, not the bubble: the
-                                  // bubble's own long-press opens the message
-                                  // actions sheet.
-                                  child: Tooltip(
-                                    message: context.l10n
-                                        .chat_reactionTargetMissing(senderName),
-                                    triggerMode: TooltipTriggerMode.longPress,
-                                    padding: const EdgeInsets.all(8),
-                                    child: Icon(
-                                      Icons.add_reaction_outlined,
-                                      size: 15 * textScale,
-                                      color: displayMetaColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              if (!enableTracing && isOutgoing) ...[
-                                const SizedBox(width: 4),
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: MessageStatusIcon(
-                                    isAcked:
-                                        message.status == MessageStatus.delivered,
-                                    isFailed:
-                                        message.status == MessageStatus.failed,
-                                  ),
-                                ),
-                              ],
-                              if (!enableTracing && pickedUp != null) ...[
-                                const SizedBox(width: 4),
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: pickedUp,
-                                ),
-                              ],
-                            ],
-                          ),
-                          if (youTube != null) YouTubeThumbnail(link: youTube),
+                              trailing: lineEnd,
+                            ),
                         ],
                         // Held by the radio past a failed read: it stands
                         // where it got here, with the time its sender claimed.

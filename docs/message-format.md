@@ -219,9 +219,11 @@ in the message is shown under the GIF.
 ## YouTube links
 
 A YouTube link is sent as typed: plain text, so every app shows the link.
-MeshTrax also shows the video's picture under the message text, fetched
-from YouTube by the video's ID (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`).
-A tap on it opens the link, after the same question as any link.
+MeshTrax also shows the video's picture, fetched from YouTube by the
+video's ID (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`): the rest of the
+message above it, and the link below it in smaller type. A tap on the
+picture or the link opens it, after the same question as any link. Until
+the picture arrives, or with no internet, the link shows at full size.
 **YouTube thumbnails** in App settings turns the pictures off.
 
 The first of these found anywhere in a message, with `http://` or
