@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Проверка при наблюдатели в {region}",
   "channelRegion_observersOn": "Пита наблюдателите дали всяко изпращане тук е чуто",
   "channelRegion_observersOff": "Тук без проверки при наблюдатели и без повторно изпращане, ако съобщението е предадено само от един ретранслатор",
-  "channelRegion_observersQuiet": "Никой наблюдател не чу последните изпращания тук ({count}). Нов опит: {when}"
+  "channelRegion_observersQuiet": "Никой наблюдател не чу последните изпращания тук ({count}). Нов опит: {when}",
+  "appSettings_youTubeThumbnails": "Миниатюри от YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Показва картинка за връзки към YouTube в чатовете, изтеглена от YouTube"
 }

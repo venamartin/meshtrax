@@ -17986,6 +17986,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No observer heard the last {count} sends here. Trying again {when}'**
   String channelRegion_observersQuiet(int count, String when);
+
+  /// Switch in App settings, Messaging: show a thumbnail picture for YouTube video links in chat messages.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube thumbnails'**
+  String get appSettings_youTubeThumbnails;
+
+  /// Under the switch YouTube thumbnails. Says the picture is fetched from YouTube's servers (privacy).
+  ///
+  /// In en, this message translates to:
+  /// **'Show a picture for YouTube links in chats, fetched from YouTube'**
+  String get appSettings_youTubeThumbnailsSubtitle;
 }
 
 class _AppLocalizationsDelegate

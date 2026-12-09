@@ -39,6 +39,7 @@ class UiViewStateService extends ChangeNotifier {
   static const _keyChannelsSortIndexLegacy = 'ui_channels_sort_index';
   static const _keyRenderGifs = 'ui_render_gifs';
   static const _keySendGifsAsLinks = 'ui_send_gifs_as_links';
+  static const _keyYouTubeThumbnails = 'ui_youtube_thumbnails';
   static const _keyMapCamera = 'ui_map_camera';
   static const _keyDismissedPins = 'ui_dismissed_pins';
   static const _maxDismissedPerChat = 50;
@@ -59,6 +60,7 @@ class UiViewStateService extends ChangeNotifier {
   ChannelSortOption _channelsSortOption = ChannelSortOption.manual;
   bool _renderGifs = true;
   bool _sendGifsAsLinks = true;
+  bool _youTubeThumbnails = true;
   MapCamera? _mapCamera;
   bool _mapShownThisRun = false;
 
@@ -97,6 +99,7 @@ class UiViewStateService extends ChangeNotifier {
   ChannelSortOption get channelsSortOption => _channelsSortOption;
   bool get renderGifs => _renderGifs;
   bool get sendGifsAsLinks => _sendGifsAsLinks;
+  bool get youTubeThumbnails => _youTubeThumbnails;
 
   /// Where the main map was last left (MapLibre zoom). Back on the map in
   /// the same run it opens there; the first map of a run opens there only
@@ -187,6 +190,7 @@ class UiViewStateService extends ChangeNotifier {
 
     _renderGifs = prefs.getBool(_keyRenderGifs) ?? true;
     _sendGifsAsLinks = prefs.getBool(_keySendGifsAsLinks) ?? true;
+    _youTubeThumbnails = prefs.getBool(_keyYouTubeThumbnails) ?? true;
 
     final camera = prefs.getStringList(_keyMapCamera)?.map(double.tryParse);
     if (camera != null && camera.length == 3 && !camera.contains(null)) {
@@ -340,6 +344,13 @@ class UiViewStateService extends ChangeNotifier {
     _renderGifs = value;
     notifyListeners();
     unawaited(PrefsManager.instance.setBool(_keyRenderGifs, value));
+  }
+
+  void setYouTubeThumbnails(bool value) {
+    if (_youTubeThumbnails == value) return;
+    _youTubeThumbnails = value;
+    notifyListeners();
+    unawaited(PrefsManager.instance.setBool(_keyYouTubeThumbnails, value));
   }
 
   void setSendGifsAsLinks(bool value) {

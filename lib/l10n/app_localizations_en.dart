@@ -10686,4 +10686,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'No observer heard the last $count sends here. Trying again $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube thumbnails';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Show a picture for YouTube links in chats, fetched from YouTube';
 }

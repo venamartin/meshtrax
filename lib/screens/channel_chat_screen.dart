@@ -74,6 +74,7 @@ import '../widgets/reaction_details_sheet.dart';
 import '../widgets/region_dialogs.dart';
 import '../widgets/region_label.dart';
 import '../widgets/wavy_divider.dart';
+import '../widgets/youtube_thumbnail.dart';
 import 'channel_message_path_screen.dart';
 import 'channel_share_screen.dart';
 import 'chat_screen.dart';
@@ -1592,6 +1593,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     final claimedAt = isOutgoing ? null : message.claimedAt;
     if (claimedAt != null) _rebuildAt(DateTimeHelper.nextDay(claimedAt));
     final gifId = facts.gifId;
+    final youTube = context.select<UiViewStateService, bool>(
+      (s) => s.youTubeThumbnails,
+    )
+        ? facts.youTube
+        : null;
     final structured = facts.structured;
     // A card hides the text around it: the mentions it was sent with go
     // above it. A reply's quote already names who it is for.
@@ -1877,6 +1883,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                             ],
                           ],
                         ),
+                        if (youTube != null) YouTubeThumbnail(link: youTube),
                         if (gifId != null) ...[
                           const SizedBox(height: 8),
                           Stack(

@@ -10888,4 +10888,11 @@ class AppLocalizationsPl extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Żaden obserwator nie usłyszał tu ostatnich $count wysyłek. Kolejna próba: $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'Miniatury YouTube';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Pokazuje obraz dla linków do YouTube w czatach, pobrany z YouTube';
 }

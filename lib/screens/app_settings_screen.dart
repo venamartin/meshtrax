@@ -559,6 +559,16 @@ class AppSettingsScreen extends StatelessWidget {
                     value: uiState.sendGifsAsLinks,
                     onChanged: (value) => uiState.setSendGifsAsLinks(value),
                   ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.smart_display_outlined),
+                    title: Text(context.l10n.appSettings_youTubeThumbnails),
+                    subtitle: Text(
+                      context.l10n.appSettings_youTubeThumbnailsSubtitle,
+                    ),
+                    value: uiState.youTubeThumbnails,
+                    onChanged: uiState.setYouTubeThumbnails,
+                  ),
                 ],
               );
             },

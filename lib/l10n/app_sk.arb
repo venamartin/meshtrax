@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Kontrolovať u pozorovateľov v regióne {region}",
   "channelRegion_observersOn": "Pýta sa pozorovateľov, či bolo počuť každé odoslanie tu",
   "channelRegion_observersOff": "Bez kontroly u pozorovateľov a bez ďalšieho odoslania, keď správu počul len jeden opakovač",
-  "channelRegion_observersQuiet": "Žiadny pozorovateľ tu nepočul posledné odoslania ({count}). Ďalší pokus: {when}"
+  "channelRegion_observersQuiet": "Žiadny pozorovateľ tu nepočul posledné odoslania ({count}). Ďalší pokus: {when}",
+  "appSettings_youTubeThumbnails": "Náhľady YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube"
 }

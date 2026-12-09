@@ -3,6 +3,7 @@ import '../utils/emoji_utils.dart';
 import 'gif_helper.dart';
 import 'reaction_helper.dart';
 import 'structured_message.dart';
+import 'youtube_link.dart';
 
 /// What a message's text says about how to draw it, worked out once per
 /// text and only as far as a row asks. A row is built again every time it
@@ -22,6 +23,8 @@ class MessageFacts {
       ReactionHelper.parseMeshCoreOneReaction(text);
   late final ReplyInfo? reply = ChannelMessage.parseReply(text);
   late final String? gifId = GifHelper.parseGif(text);
+  late final YouTubeLink? youTube =
+      gifId == null ? YouTubeLink.find(text) : null;
   late final StructuredMessage? structured = announcement
       ? StructuredMessage.parseAnnouncement(text)
       : StructuredMessage.parse(text);

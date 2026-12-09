@@ -3902,5 +3902,7 @@
   "channelRegion_observers": "{region}에서 옵저버로 확인",
   "channelRegion_observersOn": "여기서 보낼 때마다 수신되었는지 옵저버에게 묻습니다",
   "channelRegion_observersOff": "여기서는 옵저버로 확인하지 않으며, 리피터 하나만 전달했을 때 추가로 보내지도 않습니다",
-  "channelRegion_observersQuiet": "여기서 보낸 최근 {count}번을 어떤 옵저버도 수신하지 못했습니다. {when}에 다시 시도합니다"
+  "channelRegion_observersQuiet": "여기서 보낸 최근 {count}번을 어떤 옵저버도 수신하지 못했습니다. {when}에 다시 시도합니다",
+  "appSettings_youTubeThumbnails": "YouTube 썸네일",
+  "appSettings_youTubeThumbnailsSubtitle": "채팅의 YouTube 링크에 이미지를 표시합니다(YouTube에서 가져옴)"
 }

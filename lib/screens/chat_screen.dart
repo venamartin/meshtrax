@@ -73,6 +73,7 @@ import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
 import '../widgets/reaction_details_sheet.dart';
 import '../widgets/wavy_divider.dart';
+import '../widgets/youtube_thumbnail.dart';
 import 'telemetry_screen.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -2825,6 +2826,11 @@ class _MessageBubble extends StatelessWidget {
     final settingsService = context.watch<AppSettingsService>();
     final renderGifs =
         context.select<UiViewStateService, bool>((s) => s.renderGifs);
+    final youTube = context.select<UiViewStateService, bool>(
+      (s) => s.youTubeThumbnails,
+    )
+        ? facts.youTube
+        : null;
     final enableTracing = settingsService.settings.enableMessageTracing;
     final isOutgoing = message.isOutgoing;
     final colorScheme = Theme.of(context).colorScheme;
@@ -3054,7 +3060,7 @@ class _MessageBubble extends StatelessWidget {
                                 ),
                             ],
                           )
-                        else
+                        else ...[
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -3124,6 +3130,8 @@ class _MessageBubble extends StatelessWidget {
                               ],
                             ],
                           ),
+                          if (youTube != null) YouTubeThumbnail(link: youTube),
+                        ],
                         // Held by the radio past a failed read: it stands
                         // where it got here, with the time its sender claimed.
                         if (!isOutgoing && message.claimedAt != null)

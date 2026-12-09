@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Перевіряти у спостерігачів у {region}",
   "channelRegion_observersOn": "Питає спостерігачів, чи почули кожне надіслане тут повідомлення",
   "channelRegion_observersOff": "Тут без перевірки у спостерігачів і без повторного надсилання, якщо повідомлення передав лише один ретранслятор",
-  "channelRegion_observersQuiet": "Жоден спостерігач не почув останні надсилання тут ({count}). Нова спроба: {when}"
+  "channelRegion_observersQuiet": "Жоден спостерігач не почув останні надсилання тут ({count}). Нова спроба: {when}",
+  "appSettings_youTubeThumbnails": "Мініатюри YouTube",
+  "appSettings_youTubeThumbnailsSubtitle": "Показує зображення для посилань на YouTube у чатах, завантажене з YouTube"
 }

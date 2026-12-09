@@ -10352,4 +10352,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'ここでの直近$count回の送信は、どのオブザーバーにも受信されませんでした。$whenに再確認します';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTubeのサムネイル';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'チャット内のYouTubeリンクに画像を表示します（YouTubeから取得）';
 }

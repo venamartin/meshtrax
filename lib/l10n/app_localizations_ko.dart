@@ -10387,4 +10387,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return '여기서 보낸 최근 $count번을 어떤 옵저버도 수신하지 못했습니다. $when에 다시 시도합니다';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube 썸네일';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      '채팅의 YouTube 링크에 이미지를 표시합니다(YouTube에서 가져옴)';
 }

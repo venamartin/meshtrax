@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Controleren bij waarnemers in {region}",
   "channelRegion_observersOn": "Vraagt waarnemers of elke verzending hier is gehoord",
   "channelRegion_observersOff": "Hier geen controle bij waarnemers, en geen extra verzending na maar één repeater",
-  "channelRegion_observersQuiet": "Geen waarnemer hoorde de laatste {count} verzendingen hier. Opnieuw proberen op {when}"
+  "channelRegion_observersQuiet": "Geen waarnemer hoorde de laatste {count} verzendingen hier. Opnieuw proberen op {when}",
+  "appSettings_youTubeThumbnails": "YouTube-miniaturen",
+  "appSettings_youTubeThumbnailsSubtitle": "Toont een afbeelding bij YouTube-links in chats, opgehaald van YouTube"
 }

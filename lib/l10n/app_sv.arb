@@ -3864,5 +3864,7 @@
   "channelRegion_observers": "Kontrollera med observatörer i {region}",
   "channelRegion_observersOn": "Frågar observatörer om varje sändning här hördes",
   "channelRegion_observersOff": "Inga kontroller med observatörer här, och ingen extra sändning efter bara en repeater",
-  "channelRegion_observersQuiet": "Ingen observatör hörde de senaste {count} sändningarna här. Försöker igen på {when}"
+  "channelRegion_observersQuiet": "Ingen observatör hörde de senaste {count} sändningarna här. Försöker igen på {when}",
+  "appSettings_youTubeThumbnails": "YouTube-miniatyrer",
+  "appSettings_youTubeThumbnailsSubtitle": "Visar en bild för YouTube-länkar i chattar, hämtad från YouTube"
 }

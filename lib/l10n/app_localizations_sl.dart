@@ -10842,4 +10842,11 @@ class AppLocalizationsSl extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Noben opazovalec tu ni slišal zadnjih $count pošiljanj. Naslednji poskus: $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'Sličice YouTube';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Prikaže sliko za povezave do YouTuba v klepetih, preneseno z YouTuba';
 }

@@ -10736,4 +10736,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String channelRegion_observersQuiet(int count, String when) {
     return 'Ingen observatör hörde de senaste $count sändningarna här. Försöker igen på $when';
   }
+
+  @override
+  String get appSettings_youTubeThumbnails => 'YouTube-miniatyrer';
+
+  @override
+  String get appSettings_youTubeThumbnailsSubtitle =>
+      'Visar en bild för YouTube-länkar i chattar, hämtad från YouTube';
 }
