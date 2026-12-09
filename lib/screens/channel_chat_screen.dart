@@ -1628,6 +1628,39 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                 ? Theme.of(context).colorScheme.primaryContainer
                 : Theme.of(context).colorScheme.surfaceContainerHighest);
     final bodyFontSize = isJumboEmoji ? 48.0 : 14.0;
+    // The message without a YouTube link: the link shows under its picture.
+    final bodyText = youTube?.otherText ?? cleanDisplayText;
+    // What ends the message's last line: under a YouTube picture, the
+    // link's line.
+    final lineEnd = <Widget>[
+      if (orphanReaction != null) ...[
+        const SizedBox(width: 5),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          // Anchored to the icon, not the bubble: the bubble's own
+          // long-press opens the message actions sheet.
+          child: Tooltip(
+            message: context.l10n.chat_reactionTargetMissing(
+              message.senderName,
+            ),
+            triggerMode: TooltipTriggerMode.longPress,
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              Icons.add_reaction_outlined,
+              size: 15 * textScale,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+          ),
+        ),
+      ],
+      if (!enableTracing && isOutgoing) ...[
+        const SizedBox(width: 4),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: _statusIcon(context, message),
+        ),
+      ],
+    ];
 
     const maxSwipeOffset = 64.0;
     const replySwipeThreshold = 64.0;
@@ -1823,7 +1856,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                       ] else ...[
                         if (PhotoMesh.isIncompleteLine(message))
                           PhotoIncompleteCard(message: message)
-                        else if (cleanDisplayText.isNotEmpty)
+                        else if (bodyText.isNotEmpty)
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -1837,7 +1870,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                         alignment:
                                             AlignmentDirectional.centerStart,
                                         child: Text(
-                                          cleanDisplayText,
+                                          bodyText,
                                           style: TextStyle(
                                             fontSize: bodyFontSize * textScale,
                                           ),
@@ -1845,45 +1878,24 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                       )
                                     : MessageText(
                                         onTap: () => _showMessagePathInfo(message),
-                                        text: cleanDisplayText,
+                                        text: bodyText,
                                         style: TextStyle(
                                           fontSize: bodyFontSize * textScale,
                                         ),
                                       ),
                               ),
-                            if (orphanReaction != null) ...[
-                              const SizedBox(width: 5),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                // Anchored to the icon, not the bubble: the
-                                // bubble's own long-press opens the message
-                                // actions sheet.
-                                child: Tooltip(
-                                  message: context.l10n
-                                      .chat_reactionTargetMissing(
-                                          message.senderName),
-                                  triggerMode: TooltipTriggerMode.longPress,
-                                  padding: const EdgeInsets.all(8),
-                                  child: Icon(
-                                    Icons.add_reaction_outlined,
-                                    size: 15 * textScale,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .outline,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (!enableTracing && isOutgoing) ...[
-                              const SizedBox(width: 4),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: _statusIcon(context, message),
-                              ),
-                            ],
+                            if (youTube == null) ...lineEnd,
                           ],
                         ),
-                        if (youTube != null) YouTubeThumbnail(link: youTube),
+                        if (youTube != null)
+                          YouTubeThumbnail(
+                            link: youTube,
+                            onTap: () => _showMessagePathInfo(message),
+                            style: TextStyle(
+                              fontSize: bodyFontSize * textScale,
+                            ),
+                            trailing: lineEnd,
+                          ),
                         if (gifId != null) ...[
                           const SizedBox(height: 8),
                           Stack(
