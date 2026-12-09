@@ -3530,6 +3530,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (!PlatformInfo.isWeb) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
+    // Cancelled in that pause (the status already said Connecting, with its
+    // Cancel button): going on would undo the cancel and leave "Connecting…"
+    // with nothing behind it.
+    if (attemptId != _bleConnectAttempt) {
+      _appDebugLogService?.info(
+        'Connect cancelled before it began',
+        tag: 'BLE Connect',
+      );
+      return;
+    }
 
     _setState(MeshCoreConnectionState.connecting);
     _device = device;
@@ -4585,7 +4595,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> suspendBleAutoReconnect() async {
     _cancelReconnectTimer();
     _manualDisconnect = true;
-    if (_state == MeshCoreConnectionState.connecting &&
+    // Also one a scan has hidden: its status says Scanning.
+    if ((_state == MeshCoreConnectionState.connecting ||
+            _bleAttempts.running) &&
         _activeTransport == MeshCoreTransportType.bluetooth) {
       _appDebugLogService?.info(
         'Aborting BLE attempt: USB picker opened',
