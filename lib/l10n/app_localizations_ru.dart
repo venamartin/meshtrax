@@ -10437,6 +10437,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trex_returnSameWay => 'Обратно тем же путём';
 
   @override
+  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+
+  @override
+  String trex_redoLastAs(String type) {
+    return 'Redo last stretch as $type';
+  }
+
+  @override
   String get trex_leaveNewText => 'Этот новый TREX будет потерян.';
 
   @override

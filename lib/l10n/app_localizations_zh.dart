@@ -9770,6 +9770,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trex_returnSameWay => '原路返回';
 
   @override
+  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+
+  @override
+  String trex_redoLastAs(String type) {
+    return 'Redo last stretch as $type';
+  }
+
+  @override
   String get trex_leaveNewText => '这条新 TREX 将丢失。';
 
   @override

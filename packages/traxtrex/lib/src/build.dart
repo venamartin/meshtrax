@@ -2,21 +2,30 @@ import 'package:traxshare/traxshare.dart' show TrailPoint;
 
 import 'line.dart';
 
+/// What a stretch was asked to be: the point it was to reach, and how the
+/// app was to find the way there (the app's own value; null for straight).
+/// With it the last stretch can be found again another way.
+typedef TrexAsk = ({TrailPoint to, Object? how});
+
 /// One stretch of a Trex being built, from a stop to the next: the way a
 /// router found along paths, or a straight line.
 class TrexStretch {
-  const TrexStretch(this.points, {required this.straight});
+  const TrexStretch(this.points, {required this.straight, this.asked});
 
   /// A straight stretch from [from] to [to].
-  TrexStretch.straight(TrailPoint from, TrailPoint to)
+  TrexStretch.straight(TrailPoint from, TrailPoint to, {this.asked})
     : points = [from, to],
       straight = true;
 
   final List<TrailPoint> points;
   final bool straight;
+  final TrexAsk? asked;
 
   double get lengthM => TrexLine([points]).lengthM;
 
+  /// The same way back. It was asked for as part of a whole way back, not
+  /// as a stretch of its own, so it carries no [asked]: there is no one
+  /// stretch to find again.
   TrexStretch reversed() =>
       TrexStretch(points.reversed.toList(), straight: straight);
 }
@@ -116,6 +125,21 @@ class TrexBuild {
   bool get canGoBackToStart => stops.length > 2 && !isBack;
 
   bool get canReturnSameWay => stretches.isNotEmpty && !isBack;
+
+  /// The last stretch found again another way. Its stop moves to where
+  /// [stretch] ends, as [add] puts it; a Trex that is back stays on its
+  /// start.
+  void replaceLast(TrexStretch stretch) {
+    if (stretches.isEmpty) return;
+    final only = stretches.length == 1;
+    _push(
+      [
+        if (only) stretch.points.first else ...stops.take(stops.length - 1),
+        !only && isBack ? stops.first : stretch.points.last,
+      ],
+      [...stretches.take(stretches.length - 1), stretch],
+    );
+  }
 
   /// Back to the first stop by [stretch]: a loop. The last stop is the
   /// first even where the way stops short of it.

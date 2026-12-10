@@ -118,4 +118,74 @@ void main() {
     ]);
     expect(b.line.straightM, closeTo(b.offPathsM, 0.01));
   });
+
+  group('the last stretch again, another way', () {
+    test('it is replaced, and its stop moves to where the new way ends', () {
+      final b = TrexBuild()..start(east(0));
+      b.add(TrexStretch.straight(east(0), east(500)));
+      b.add(
+        TrexStretch(
+          [east(500), east(700, 80), east(950)],
+          straight: false,
+          asked: (to: east(1000), how: 'dirt'),
+        ),
+      );
+      expect(b.stretches.last.asked, (to: east(1000), how: 'dirt'));
+      b.replaceLast(
+        TrexStretch.straight(
+          east(500),
+          east(1000),
+          asked: (to: east(1000), how: null),
+        ),
+      );
+      expect(b.stops, [east(0), east(500), east(1000)]);
+      expect(b.stretches, hasLength(2));
+      expect(b.stretches.last.straight, isTrue);
+      expect(b.stretches.first.straight, isTrue, reason: 'the first is kept');
+      b.undo();
+      expect(b.stops.last, east(950), reason: 'one step to undo');
+      expect(b.stretches.last.straight, isFalse);
+    });
+
+    test('the only stretch: the start moves onto the new way too', () {
+      final b = TrexBuild()..start(east(0));
+      b.add(TrexStretch.straight(east(0), east(500)));
+      b.replaceLast(TrexStretch([east(15), east(480)], straight: false));
+      expect(b.stops, [east(15), east(480)]);
+    });
+
+    test('a Trex that is back stays on its start', () {
+      final b = TrexBuild()..start(east(0));
+      b.add(TrexStretch.straight(east(0), east(500)));
+      b.add(TrexStretch.straight(east(500), east(500, 500)));
+      b.backToStart(TrexStretch.straight(east(500, 500), east(0)));
+      b.replaceLast(
+        TrexStretch([east(500, 500), east(12, 9)], straight: false),
+      );
+      expect(b.stops.last, east(0));
+      expect(b.isBack, isTrue);
+    });
+
+    test('nothing built: nothing happens', () {
+      final b = TrexBuild()..start(east(0));
+      b.replaceLast(TrexStretch.straight(east(0), east(1)));
+      expect(b.stops, [east(0)]);
+      expect(b.canUndo, isTrue);
+      expect(b.stretches, isEmpty);
+    });
+
+    test('the same way back is no stretch to find again', () {
+      final b = TrexBuild()..start(east(0));
+      b.add(
+        TrexStretch(
+          [east(0), east(300)],
+          straight: false,
+          asked: (to: east(300), how: 'hiking'),
+        ),
+      );
+      b.returnSameWay();
+      expect(b.stretches.last.asked, isNull);
+      expect(b.stretches.first.asked, isNotNull);
+    });
+  });
 }
