@@ -10379,6 +10379,11 @@ class AppLocalizationsHu extends AppLocalizations {
   String get trex_returnSameWay => 'Vissza ugyanazon az úton';
 
   @override
+  String trex_redoLastAs(String type) {
+    return 'Redo last stretch as $type';
+  }
+
+  @override
   String get trex_leaveNewText => 'Ez az új TREX elvész.';
 
   @override

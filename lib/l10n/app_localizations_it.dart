@@ -10395,6 +10395,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get trex_returnSameWay => 'Torna per la stessa strada';
 
   @override
+  String trex_redoLastAs(String type) {
+    return 'Redo last stretch as $type';
+  }
+
+  @override
   String get trex_leaveNewText => 'Questo nuovo TREX andrà perso.';
 
   @override

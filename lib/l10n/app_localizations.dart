@@ -17315,6 +17315,12 @@ abstract class AppLocalizations {
   /// **'Return the same way'**
   String get trex_returnSameWay;
 
+  /// No description provided for @trex_redoLastAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo last stretch as {type}'**
+  String trex_redoLastAs(String type);
+
   /// No description provided for @trex_leaveNewText.
   ///
   /// In en, this message translates to:

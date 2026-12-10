@@ -4734,6 +4734,8 @@
   "trex_straight": "Straight",
   "trex_backToStart": "Back to start",
   "trex_returnSameWay": "Return the same way",
+  "trex_redoLastAs": "Redo last stretch as {type}",
+  "@trex_redoLastAs": {"placeholders": {"type": {"type": "String"}}},
   "trex_leaveNewText": "This new TREX will be lost.",
   "trex_saveRoute": "Save as TREX",
   "trex_routeName": "To {destination}",

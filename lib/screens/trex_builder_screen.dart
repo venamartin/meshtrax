@@ -82,14 +82,17 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
   Future<TrexStretch> _stretch(TrailPoint from, TrailPoint to) async {
     final type = _next;
     final routing = context.read<RoutingService?>();
+    final TrexAsk asked = (to: to, how: type);
     if (type == null || routing == null || !routing.hasRoutingData) {
-      return TrexStretch.straight(from, to);
+      return TrexStretch.straight(from, to, asked: asked);
     }
     final options = context.read<AppSettingsService>().settings.routeOptions;
     try {
       final r = await routing.route(from, to, type, options: options);
-      if (r.points.length < 2) return TrexStretch.straight(from, to);
-      return TrexStretch(r.points, straight: false);
+      if (r.points.length < 2) {
+        return TrexStretch.straight(from, to, asked: asked);
+      }
+      return TrexStretch(r.points, straight: false, asked: asked);
     } on RouteError {
       if (mounted) {
         showDismissibleSnackBar(
@@ -97,7 +100,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
           content: Text(context.l10n.trex_noRouteHere),
         );
       }
-      return TrexStretch.straight(from, to);
+      return TrexStretch.straight(from, to, asked: asked);
     }
   }
 
@@ -117,6 +120,22 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
     if (!mounted) return;
     setState(() {
       backToStart ? _build.backToStart(stretch) : _build.add(stretch);
+      _finding = false;
+    });
+    _workOutClimb();
+    _keepClear(_build.stops.last);
+  }
+
+  /// The last stretch again, as the buttons now say: to the point that was
+  /// tapped for it, from the stop before (a user, 2026-12-10: a new path
+  /// type did nothing until the end point was removed and added again).
+  Future<void> _redoLast(TrailPoint to) async {
+    setState(() => _finding = true);
+    final stops = _build.stops;
+    final stretch = await _stretch(stops[stops.length - 2], to);
+    if (!mounted) return;
+    setState(() {
+      _build.replaceLast(stretch);
       _finding = false;
     });
     _workOutClimb();
@@ -457,6 +476,21 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
                     icon: const Icon(Icons.u_turn_left, size: 18),
                     label: Text(l10n.trex_returnSameWay),
                   ),
+                  // The buttons above choose the next stretch's way; this
+                  // takes the last one that way too.
+                  if (_build.stretches.last.asked case final asked?
+                      when asked.how != _next)
+                    OutlinedButton.icon(
+                      onPressed: _finding ? null : () => _redoLast(asked.to),
+                      icon: const Icon(Icons.alt_route, size: 18),
+                      label: Text(
+                        l10n.trex_redoLastAs(
+                          _next == null
+                              ? l10n.trex_straight
+                              : pathTypeLabel(context, _next!),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],

@@ -9958,6 +9958,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trex_returnSameWay => '같은 길로 돌아가기';
 
   @override
+  String trex_redoLastAs(String type) {
+    return 'Redo last stretch as $type';
+  }
+
+  @override
   String get trex_leaveNewText => '이 새 TREX는 사라집니다.';
 
   @override
