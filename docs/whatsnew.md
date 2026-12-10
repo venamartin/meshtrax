@@ -2,6 +2,10 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.14.2
+
+- The same as 1.14.1, under a new number for the App Store.
+
 ## 1.14.1
 
 - Weather: alerts and reports from a weather bot show as cards. A warning pins at the top of the chat until it ends or is cancelled, a watch pins with the notices, and a report shows its readings in your units. An updated or cancelled alert says so. The format is in the [message format](message-format.md).
