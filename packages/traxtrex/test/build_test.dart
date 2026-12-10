@@ -174,13 +174,18 @@ void main() {
       expect(b.stretches, isEmpty);
     });
 
-    test('the same way back was asked the same way', () {
-      final out = TrexStretch(
-        [east(0), east(300)],
-        straight: false,
-        asked: (to: east(300), how: 'hiking'),
+    test('the same way back is no stretch to find again', () {
+      final b = TrexBuild()..start(east(0));
+      b.add(
+        TrexStretch(
+          [east(0), east(300)],
+          straight: false,
+          asked: (to: east(300), how: 'hiking'),
+        ),
       );
-      expect(out.reversed().asked, (to: east(0), how: 'hiking'));
+      b.returnSameWay();
+      expect(b.stretches.last.asked, isNull);
+      expect(b.stretches.first.asked, isNotNull);
     });
   });
 }

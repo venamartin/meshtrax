@@ -23,13 +23,11 @@ class TrexStretch {
 
   double get lengthM => TrexLine([points]).lengthM;
 
-  /// The same way back: it was asked, the same way, to reach where this
-  /// one starts.
-  TrexStretch reversed() => TrexStretch(
-    points.reversed.toList(),
-    straight: straight,
-    asked: asked == null ? null : (to: points.first, how: asked!.how),
-  );
+  /// The same way back. It was asked for as part of a whole way back, not
+  /// as a stretch of its own, so it carries no [asked]: there is no one
+  /// stretch to find again.
+  TrexStretch reversed() =>
+      TrexStretch(points.reversed.toList(), straight: straight);
 }
 
 /// One state of a build.

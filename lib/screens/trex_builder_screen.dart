@@ -17,6 +17,7 @@ import '../services/map_packs_service.dart';
 import '../services/routing_service.dart';
 import '../services/trex_store.dart';
 import '../services/ui_view_state_service.dart';
+import '../utils/app_logger.dart';
 import '../widgets/app_map.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
@@ -93,7 +94,10 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
         return TrexStretch.straight(from, to, asked: asked);
       }
       return TrexStretch(r.points, straight: false, asked: asked);
-    } on RouteError {
+    } on Object catch (e) {
+      // Whatever the router made of it: left to throw, the builder stayed
+      // on "Finding the way…" for good.
+      if (e is! RouteError) appLogger.warn('Route failed: $e', tag: 'Trex');
       if (mounted) {
         showDismissibleSnackBar(
           context,
@@ -208,20 +212,33 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
     if (name == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
-    final saved = await store.addLine(
-      name,
-      _build.line,
-      const [],
-      source: TrexSource.built,
-    );
+    final Trex? saved;
+    try {
+      saved = await store.addLine(
+        name,
+        _build.line,
+        const [],
+        source: TrexSource.built,
+      );
+    } on Object catch (e) {
+      // The build stays, to be saved again.
+      appLogger.warn('Saving a built Trex failed: $e', tag: 'Trex');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.trex_saveFailed)));
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
     if (saved == null) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.trex_alreadyKept)));
     }
     if (mounted) Navigator.pop(context);
   }
 
+  /// Nothing to lose by leaving: nothing built, and nothing undone that
+  /// Redo would bring back.
+  bool get _nothingToLose => _build.isEmpty && !_build.canRedo;
+
   Future<bool> _leave() async {
-    if (_build.isEmpty) return true;
+    if (_nothingToLose) return true;
     final l10n = context.l10n;
     final leave = await showDialog<bool>(
       context: context,
@@ -305,7 +322,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
     // Where the map was last left, as the map without a radio opens.
     final last = context.read<UiViewStateService?>()?.mapCamera;
     return PopScope(
-      canPop: _build.isEmpty,
+      canPop: _nothingToLose,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (await _leave() && context.mounted) Navigator.pop(context);
@@ -478,8 +495,12 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
                   ),
                   // The buttons above choose the next stretch's way; this
                   // takes the last one that way too.
-                  if (_build.stretches.last.asked case final asked?
-                      when asked.how != _next)
+                  // Not when it would change nothing: a stretch that came
+                  // out straight, asked to be straight.
+                  if (_build.stretches.last case TrexStretch(
+                    :final asked?,
+                    :final straight,
+                  ) when asked.how != _next && !(straight && _next == null))
                     OutlinedButton.icon(
                       onPressed: _finding ? null : () => _redoLast(asked.to),
                       icon: const Icon(Icons.alt_route, size: 18),

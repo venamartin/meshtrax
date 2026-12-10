@@ -17315,6 +17315,12 @@ abstract class AppLocalizations {
   /// **'Return the same way'**
   String get trex_returnSameWay;
 
+  /// No description provided for @trex_saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the TREX. Try again.'**
+  String get trex_saveFailed;
+
   /// No description provided for @trex_redoLastAs.
   ///
   /// In en, this message translates to:

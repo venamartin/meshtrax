@@ -10404,6 +10404,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trex_returnSameWay => 'Gleicher Weg zurück';
 
   @override
+  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+
+  @override
   String trex_redoLastAs(String type) {
     return 'Redo last stretch as $type';
   }
