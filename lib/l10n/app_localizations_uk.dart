@@ -10446,11 +10446,11 @@ class AppLocalizationsUk extends AppLocalizations {
   String get trex_returnSameWay => 'Назад тим самим шляхом';
 
   @override
-  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+  String get trex_saveFailed => 'Не вдалося зберегти TREX. Спробуйте ще раз.';
 
   @override
   String trex_redoLastAs(String type) {
-    return 'Redo last stretch as $type';
+    return 'Останню ділянку заново: $type';
   }
 
   @override
@@ -10494,12 +10494,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String trex_shareHashtagChannel(String channel) {
-    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+    return '$channel — канал з хештегом: будь-хто, хто знає його назву, може прочитати цей маршрут із його початком, кінцем і шляховими точками. Його показує лише MeshTrax, тож більшість людей там його не побачить, але кожен ретранслятор знову надсилає його повністю.';
   }
 
   @override
   String get trex_noChannel =>
-      'TREX go on private and hashtag channels. Add one to share.';
+      'TREX надсилаються в приватні канали та канали з хештегом. Додайте такий канал, щоб поділитися.';
 
   @override
   String trex_shareWaypointsLeftOut(int count) {
@@ -10693,7 +10693,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get trexGuide_shareOn =>
-      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+      '«Поділитися» надсилає TREX через радіо в приватний канал або канал з хештегом, кількома пакетами, у темпі фото. У каналі з хештегом маршрут може прочитати будь-хто, хто знає його назву.';
 
   @override
   String get trexGuide_heights =>
@@ -10915,87 +10915,87 @@ class AppLocalizationsUk extends AppLocalizations {
       'Показує зображення для посилань на YouTube у чатах, завантажене з YouTube';
 
   @override
-  String get alert_warning => 'Weather warning';
+  String get alert_warning => 'Погодне попередження';
 
   @override
-  String get alert_watch => 'Weather watch';
+  String get alert_watch => 'Погодна загроза';
 
   @override
-  String get alert_advisory => 'Weather advisory';
+  String get alert_advisory => 'Погодне застереження';
 
   @override
-  String get alert_statement => 'Weather statement';
+  String get alert_statement => 'Погодне повідомлення';
 
   @override
-  String get alert_general => 'Alert';
+  String get alert_general => 'Попередження';
 
   @override
   String alert_updated(String time) {
-    return 'Updated $time';
+    return 'Оновлено $time';
   }
 
   @override
   String alert_cancelledAt(String time) {
-    return 'Cancelled $time';
+    return 'Скасовано $time';
   }
 
   @override
   String alert_cancelNotVerified(String name) {
-    return 'Cancel from $name, not verified';
+    return 'Скасування від $name, не перевірено';
   }
 
   @override
   String alert_updateNotVerified(String name) {
-    return 'Update from $name, not verified';
+    return 'Оновлення від $name, не перевірено';
   }
 
   @override
-  String get alert_test => 'Test';
+  String get alert_test => 'Тест';
 
   @override
   String alert_relayedFrom(String source) {
-    return 'From $source · relayed';
+    return 'Від $source · ретрансльовано';
   }
 
   @override
-  String get alert_relayed => 'Relayed alert';
+  String get alert_relayed => 'Ретрансльоване попередження';
 
   @override
-  String get weather_report => 'Weather';
+  String get weather_report => 'Погода';
 
   @override
   String weather_forecast(String period) {
-    return 'Forecast · $period';
+    return 'Прогноз · $period';
   }
 
   @override
   String weather_sky(String sky) {
     String _temp0 = intl.Intl.selectLogic(sky, {
-      'clear': 'clear',
-      'sunny': 'sunny',
-      'fair': 'fair',
-      'partly': 'partly cloudy',
-      'cloudy': 'cloudy',
-      'overcast': 'overcast',
-      'fog': 'fog',
-      'frz_fog': 'freezing fog',
-      'mist': 'mist',
-      'haze': 'haze',
-      'smoke': 'smoke',
-      'dust': 'dust',
-      'sand': 'sand',
-      'ash': 'ash',
-      'drizzle': 'drizzle',
-      'rain': 'rain',
-      'showers': 'showers',
-      'tstorm': 'thunderstorm',
-      'snow': 'snow',
-      'blsnow': 'blowing snow',
-      'sleet': 'sleet',
-      'frz_rain': 'freezing rain',
-      'hail': 'hail',
-      'wind': 'wind',
-      'funnel': 'funnel cloud',
+      'clear': 'ясно',
+      'sunny': 'сонячно',
+      'fair': 'малохмарно',
+      'partly': 'мінлива хмарність',
+      'cloudy': 'хмарно',
+      'overcast': 'похмуро',
+      'fog': 'туман',
+      'frz_fog': 'переохолоджений туман',
+      'mist': 'серпанок',
+      'haze': 'імла',
+      'smoke': 'дим',
+      'dust': 'пил',
+      'sand': 'пісок',
+      'ash': 'попіл',
+      'drizzle': 'мряка',
+      'rain': 'дощ',
+      'showers': 'короткочасний дощ',
+      'tstorm': 'гроза',
+      'snow': 'сніг',
+      'blsnow': 'хуртовина',
+      'sleet': 'дощ зі снігом',
+      'frz_rain': 'крижаний дощ',
+      'hail': 'град',
+      'wind': 'вітер',
+      'funnel': 'лійкоподібна хмара',
       'other': '$sky',
     });
     return '$_temp0';
@@ -11003,101 +11003,101 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String weather_light(String sky) {
-    return 'light $sky';
+    return '$sky слабкої інтенсивності';
   }
 
   @override
   String weather_heavy(String sky) {
-    return 'heavy $sky';
+    return '$sky сильної інтенсивності';
   }
 
   @override
-  String get weather_skyLabel => 'Sky';
+  String get weather_skyLabel => 'Небо';
 
   @override
-  String get weather_temperature => 'Temperature';
+  String get weather_temperature => 'Температура';
 
   @override
   String weather_feelsLike(String value) {
-    return 'Feels like $value';
+    return 'Відчувається як $value';
   }
 
   @override
   String weather_dewPoint(String value) {
-    return 'Dew point $value';
+    return 'Точка роси $value';
   }
 
   @override
   String weather_high(String value) {
-    return 'High $value';
+    return 'Максимум $value';
   }
 
   @override
   String weather_low(String value) {
-    return 'Low $value';
+    return 'Мінімум $value';
   }
 
   @override
   String weather_sea(String value) {
-    return 'Sea $value';
+    return 'Море $value';
   }
 
   @override
-  String get weather_humidity => 'Humidity';
+  String get weather_humidity => 'Вологість';
 
   @override
-  String get weather_wind => 'Wind';
+  String get weather_wind => 'Вітер';
 
   @override
   String weather_gusts(String speed) {
-    return 'gusts $speed';
+    return 'пориви $speed';
   }
 
   @override
-  String get weather_pressure => 'Pressure';
+  String get weather_pressure => 'Тиск';
 
   @override
-  String get weather_visibility => 'Visibility';
+  String get weather_visibility => 'Видимість';
 
   @override
-  String get weather_cloud => 'Cloud cover';
+  String get weather_cloud => 'Хмарність';
 
   @override
-  String get weather_rain => 'Rain';
+  String get weather_rain => 'Дощ';
 
   @override
-  String get weather_snow => 'Snow';
+  String get weather_snow => 'Сніг';
 
   @override
-  String get weather_rainChance => 'Chance of rain or snow';
+  String get weather_rainChance => 'Імовірність дощу або снігу';
 
   @override
-  String get weather_uv => 'UV index';
+  String get weather_uv => 'УФ-індекс';
 
   @override
-  String get weather_airQuality => 'Air quality';
+  String get weather_airQuality => 'Якість повітря';
 
   @override
-  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+  String get weather_lightning => 'Найближча блискавка за останні 15 хвилин';
 
   @override
-  String get weather_waves => 'Waves';
+  String get weather_waves => 'Хвилі';
 
   @override
-  String get weather_tide => 'Tide';
+  String get weather_tide => 'Приплив і відплив';
 
   @override
-  String get weather_river => 'River stage / flood stage';
+  String get weather_river => 'Рівень річки / рівень повені';
 
   @override
-  String get weather_space => 'Space weather';
+  String get weather_space => 'Космічна погода';
 
   @override
-  String get weather_sun => 'Sunrise and sunset';
+  String get weather_sun => 'Схід і захід сонця';
 
   @override
-  String get weather_station => 'Station';
+  String get weather_station => 'Станція';
 
   @override
-  String get weather_alertInForce => 'Alert in force';
+  String get weather_alertInForce => 'Чинне попередження';
 }

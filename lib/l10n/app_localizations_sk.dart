@@ -10384,11 +10384,11 @@ class AppLocalizationsSk extends AppLocalizations {
   String get trex_returnSameWay => 'Späť tou istou cestou';
 
   @override
-  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+  String get trex_saveFailed => 'TREX sa nepodarilo uložiť. Skúste to znova.';
 
   @override
   String trex_redoLastAs(String type) {
-    return 'Redo last stretch as $type';
+    return 'Posledný úsek znova: $type';
   }
 
   @override
@@ -10432,12 +10432,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String trex_shareHashtagChannel(String channel) {
-    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+    return '$channel je kanál s hashtagom: ktokoľvek, kto pozná jeho názov, si môže prečítať túto trasu aj s jej začiatkom, cieľom a trasovými bodmi. Zobrazuje ju len MeshTrax, takže väčšina ľudí ju tam neuvidí, ale každý opakovač ju celú odošle znova.';
   }
 
   @override
   String get trex_noChannel =>
-      'TREX go on private and hashtag channels. Add one to share.';
+      'TREX sa posielajú v súkromných kanáloch a v kanáloch s hashtagom. Pridajte si taký kanál a zdieľajte.';
 
   @override
   String trex_shareWaypointsLeftOut(int count) {
@@ -10629,7 +10629,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get trexGuide_shareOn =>
-      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+      '„Zdieľať“ pošle TREX cez rádio v súkromnom kanáli alebo v kanáli s hashtagom, v niekoľkých paketoch, tempom fotky. V kanáli s hashtagom si trasu môže prečítať ktokoľvek, kto pozná jeho názov.';
 
   @override
   String get trexGuide_heights =>
@@ -10852,38 +10852,38 @@ class AppLocalizationsSk extends AppLocalizations {
       'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
 
   @override
-  String get alert_warning => 'Weather warning';
+  String get alert_warning => 'Meteorologická výstraha';
 
   @override
-  String get alert_watch => 'Weather watch';
+  String get alert_watch => 'Predbežná výstraha';
 
   @override
-  String get alert_advisory => 'Weather advisory';
+  String get alert_advisory => 'Meteorologické upozornenie';
 
   @override
-  String get alert_statement => 'Weather statement';
+  String get alert_statement => 'Meteorologická informácia';
 
   @override
-  String get alert_general => 'Alert';
+  String get alert_general => 'Výstraha';
 
   @override
   String alert_updated(String time) {
-    return 'Updated $time';
+    return 'Aktualizované $time';
   }
 
   @override
   String alert_cancelledAt(String time) {
-    return 'Cancelled $time';
+    return 'Zrušené $time';
   }
 
   @override
   String alert_cancelNotVerified(String name) {
-    return 'Cancel from $name, not verified';
+    return 'Zrušenie od $name, neoverené';
   }
 
   @override
   String alert_updateNotVerified(String name) {
-    return 'Update from $name, not verified';
+    return 'Aktualizácia od $name, neoverená';
   }
 
   @override
@@ -10891,48 +10891,48 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String alert_relayedFrom(String source) {
-    return 'From $source · relayed';
+    return 'Od $source · preposlané';
   }
 
   @override
-  String get alert_relayed => 'Relayed alert';
+  String get alert_relayed => 'Preposlaná výstraha';
 
   @override
-  String get weather_report => 'Weather';
+  String get weather_report => 'Počasie';
 
   @override
   String weather_forecast(String period) {
-    return 'Forecast · $period';
+    return 'Predpoveď · $period';
   }
 
   @override
   String weather_sky(String sky) {
     String _temp0 = intl.Intl.selectLogic(sky, {
-      'clear': 'clear',
-      'sunny': 'sunny',
-      'fair': 'fair',
-      'partly': 'partly cloudy',
-      'cloudy': 'cloudy',
-      'overcast': 'overcast',
-      'fog': 'fog',
-      'frz_fog': 'freezing fog',
-      'mist': 'mist',
-      'haze': 'haze',
-      'smoke': 'smoke',
-      'dust': 'dust',
-      'sand': 'sand',
-      'ash': 'ash',
-      'drizzle': 'drizzle',
-      'rain': 'rain',
-      'showers': 'showers',
-      'tstorm': 'thunderstorm',
-      'snow': 'snow',
-      'blsnow': 'blowing snow',
-      'sleet': 'sleet',
-      'frz_rain': 'freezing rain',
-      'hail': 'hail',
-      'wind': 'wind',
-      'funnel': 'funnel cloud',
+      'clear': 'jasno',
+      'sunny': 'slnečno',
+      'fair': 'takmer jasno',
+      'partly': 'polooblačno',
+      'cloudy': 'oblačno',
+      'overcast': 'zamračené',
+      'fog': 'hmla',
+      'frz_fog': 'mrznúca hmla',
+      'mist': 'dymno',
+      'haze': 'zákal',
+      'smoke': 'dym',
+      'dust': 'prach',
+      'sand': 'piesok',
+      'ash': 'popol',
+      'drizzle': 'mrholenie',
+      'rain': 'dážď',
+      'showers': 'prehánky',
+      'tstorm': 'búrka',
+      'snow': 'sneženie',
+      'blsnow': 'zvírený sneh',
+      'sleet': 'dážď so snehom',
+      'frz_rain': 'mrznúci dážď',
+      'hail': 'krupobitie',
+      'wind': 'vietor',
+      'funnel': 'lievikovitý oblak',
       'other': '$sky',
     });
     return '$_temp0';
@@ -10940,101 +10940,101 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String weather_light(String sky) {
-    return 'light $sky';
+    return '$sky slabej intenzity';
   }
 
   @override
   String weather_heavy(String sky) {
-    return 'heavy $sky';
+    return '$sky silnej intenzity';
   }
 
   @override
-  String get weather_skyLabel => 'Sky';
+  String get weather_skyLabel => 'Obloha';
 
   @override
-  String get weather_temperature => 'Temperature';
+  String get weather_temperature => 'Teplota';
 
   @override
   String weather_feelsLike(String value) {
-    return 'Feels like $value';
+    return 'Pocitovo $value';
   }
 
   @override
   String weather_dewPoint(String value) {
-    return 'Dew point $value';
+    return 'Rosný bod $value';
   }
 
   @override
   String weather_high(String value) {
-    return 'High $value';
+    return 'Najvyššia $value';
   }
 
   @override
   String weather_low(String value) {
-    return 'Low $value';
+    return 'Najnižšia $value';
   }
 
   @override
   String weather_sea(String value) {
-    return 'Sea $value';
+    return 'More $value';
   }
 
   @override
-  String get weather_humidity => 'Humidity';
+  String get weather_humidity => 'Vlhkosť';
 
   @override
-  String get weather_wind => 'Wind';
+  String get weather_wind => 'Vietor';
 
   @override
   String weather_gusts(String speed) {
-    return 'gusts $speed';
+    return 'nárazy $speed';
   }
 
   @override
-  String get weather_pressure => 'Pressure';
+  String get weather_pressure => 'Tlak';
 
   @override
-  String get weather_visibility => 'Visibility';
+  String get weather_visibility => 'Viditeľnosť';
 
   @override
-  String get weather_cloud => 'Cloud cover';
+  String get weather_cloud => 'Oblačnosť';
 
   @override
-  String get weather_rain => 'Rain';
+  String get weather_rain => 'Dážď';
 
   @override
-  String get weather_snow => 'Snow';
+  String get weather_snow => 'Sneh';
 
   @override
-  String get weather_rainChance => 'Chance of rain or snow';
+  String get weather_rainChance => 'Pravdepodobnosť dažďa alebo snehu';
 
   @override
   String get weather_uv => 'UV index';
 
   @override
-  String get weather_airQuality => 'Air quality';
+  String get weather_airQuality => 'Kvalita ovzdušia';
 
   @override
-  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+  String get weather_lightning => 'Najbližší blesk za posledných 15 minút';
 
   @override
-  String get weather_waves => 'Waves';
+  String get weather_waves => 'Vlny';
 
   @override
-  String get weather_tide => 'Tide';
+  String get weather_tide => 'Príliv a odliv';
 
   @override
-  String get weather_river => 'River stage / flood stage';
+  String get weather_river => 'Hladina rieky / povodňová hladina';
 
   @override
-  String get weather_space => 'Space weather';
+  String get weather_space => 'Kozmické počasie';
 
   @override
-  String get weather_sun => 'Sunrise and sunset';
+  String get weather_sun => 'Východ a západ slnka';
 
   @override
-  String get weather_station => 'Station';
+  String get weather_station => 'Stanica';
 
   @override
-  String get weather_alertInForce => 'Alert in force';
+  String get weather_alertInForce => 'Platná výstraha';
 }

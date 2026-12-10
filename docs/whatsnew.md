@@ -2,6 +2,19 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.14.1
+
+- Weather: alerts and reports from a weather bot show as cards. A warning pins at the top of the chat until it ends or is cancelled, a watch pins with the notices, and a report shows its readings in your units. An updated or cancelled alert says so. The format is in the [message format](message-format.md).
+- Chats: tables. Start two or more lines with `|`, as in `|Day|Hi|Lo`, and they show as a table with the first line as its header. Columns of numbers line up on the right.
+- Chats: a YouTube Short shows its tall picture. The link under a YouTube picture is the short one, with the start time when the link has one, and a tap still opens the link as it was sent.
+- TREX: share one on a hashtag channel too. MeshTrax first says that anyone who knows the channel's name can read the route.
+- TREX: a shared name can be about twice as long, and a longer one ends at a whole word with "…".
+- TREX: Open on the card of a TREX you keep goes to the map, where you can follow it.
+- TREX builder: after you change the path type, "Redo last stretch" finds the last stretch again that way.
+- TREX builder: Return the same way works once. Tapped again and again, it doubled the route until the app stopped answering.
+- TREX builder: a route that can't be found becomes a straight stretch, never an endless "Finding the way…", and a save that fails can be tried again.
+- Every new text is in all 18 languages.
+
 ## 1.14.0
 
 - TREX (experimental): routes to follow on a trip. TRAX are the tracks behind you; TREX are the routes ahead. Import a GPX file, or a zip of them (from Google Drive too), turn your TRAX track into one, or build one stop by stop on the map, on paved roads, dirt or hiking trails.
