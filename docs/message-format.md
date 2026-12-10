@@ -221,9 +221,21 @@ in the message is shown under the GIF.
 A YouTube link is sent as typed: plain text, so every app shows the link.
 MeshTrax also shows the video's picture, fetched from YouTube by the
 video's ID (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`): the rest of the
-message above it, and the link below it in smaller type. A tap on the
-picture or the link opens it, after the same question as any link. Until
-the picture arrives, or with no internet, the link shows at full size.
+message above it, and the video's short link below it in smaller type. A
+tap on the picture or the link opens the link as written, after the same
+question as any link. Until the picture arrives, or with no internet, the
+short link shows at full size.
+
+- **The short link** shows the video alone, however it was shared:
+  `youtu.be/{id}`, or `youtube.com/shorts/{id}` for a Short. `https://`,
+  `www.`, `m.`, a playlist and a share tag (`si=`, `is=`) are left out of
+  what shows, not out of what opens. A start time (`t=42`, `t=1m30s` or
+  `start=90`) shows after it: `youtu.be/{id} · 1:30`.
+- **A Short** (`/shorts/`) is tall: its picture is YouTube's own in the
+  video's shape (`https://i.ytimg.com/vi/{id}/oardefault.jpg`, 9:16), shown
+  3:4 and 192 points wide, a little wider than its short link, with a
+  smaller play mark low down, clear of the title most Shorts have in their
+  middle. Where YouTube has no tall picture, the wide one shows.
 **YouTube thumbnails** in App settings turns the pictures off.
 
 The first of these found anywhere in a message, with `http://` or
@@ -258,6 +270,7 @@ pieces still work and every markdown character is shown as typed.
 | `# `, `## `, `### ` at the start of a line | large, medium, small header |
 | `-# ` at the start of a line | small subtext |
 | `- ` or `* ` at the start of a line | a bullet (•), with the text wrapping beside it |
+| Two or more lines starting with `\|`, as `\|Day\|Hi\|Lo` | a table; the first line is its header |
 | `[text](https://…)` | `text` as a link |
 | `\*` | a literal `*` |
 
@@ -275,8 +288,20 @@ pieces still work and every markdown character is shown as typed.
   The marker needs a space and text after it, so `-5` and `*italic*` stay
   as they are, and `\-` at the start keeps a dash as typed.
 - A mention is kept whole even when the name holds markdown characters.
+- A table needs two or more lines in a row that start with one `|` (`||`
+  starts a spoiler). The closing `|` and spaces around cells are optional,
+  and a `|---|` line is allowed and left out, so a table copied from
+  elsewhere still works; the shortest form saves bytes on the air. Cells
+  are formatted inside; a `||spoiler||` in a cell works, and `\|` keeps a
+  `|` in a cell. It is drawn on a soft rounded panel: the header small,
+  grey and semi-bold with its capitals as typed, a line under it and
+  hairlines between rows. Each column is as wide as its widest cell; a
+  column whose cells are all numbers (`72`, `-4.5`, `910.525`, `12:30`,
+  `40%`) lines up on the right with even-width digits. A message with a
+  table may be as wide as a card (85% of the screen, at most 420 points),
+  and a table wider than that is drawn smaller to fit.
 - Previews, quotes and notifications show the text without markers, with a
-  spoiler as `▮▮▮` and a bullet as `•`.
+  spoiler as `▮▮▮`, a bullet as `•` and a table's cells split by ` | `.
 
 ## Tappable pieces
 

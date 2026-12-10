@@ -76,7 +76,7 @@ class TrexGuide extends StatelessWidget {
             l10n.trexGuide_photosTitle,
             l10n.trexGuide_photos,
           ),
-          step(Icons.share, l10n.trexGuide_shareTitle, l10n.trexGuide_share),
+          step(Icons.share, l10n.trexGuide_shareTitle, l10n.trexGuide_shareOn),
           const SizedBox(height: 8),
           Text(
             l10n.trex_caveat,

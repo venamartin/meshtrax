@@ -6,7 +6,6 @@ import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
-import 'package:meshtrax/widgets/message_text.dart';
 import 'package:meshtrax/widgets/youtube_thumbnail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,26 +38,41 @@ void main() {
     ),
   );
 
-  // The size the link's text is drawn at.
-  double linkSize(WidgetTester tester, YouTubeLink link) {
-    final text = tester.widget<MessageText>(
-      find.byWidgetPredicate((w) => w is MessageText && w.text == link.url),
-    );
-    return text.style.fontSize!;
-  }
+  // The size the short link under the picture is drawn at.
+  double linkSize(WidgetTester tester, YouTubeLink link) =>
+      tester.widget<Text>(find.text(link.label)).style!.fontSize!;
 
-  testWidgets('a 16:9 picture at most 320 wide, the link small below it; '
-      'a tap asks to open the link', (tester) async {
-    // The picture as if it had come from YouTube: tests have no internet.
+  // A picture as if it had come from YouTube: tests have no internet.
+  // A Short's picture is decoded at the width it shows: its key says so.
+  Future<void> cache(
+    WidgetTester tester,
+    String url,
+    int w,
+    int h, {
+    int? decodeWidth,
+  }) async {
     final picture = await tester.runAsync(
-      () => createTestImage(width: 480, height: 360),
+      () => createTestImage(width: w, height: h),
     );
+    final key = decodeWidth == null
+        ? NetworkImage(url)
+        : await tester.runAsync(
+            () => ResizeImage(
+              NetworkImage(url),
+              width: decodeWidth,
+            ).obtainKey(ImageConfiguration.empty),
+          );
     imageCache.putIfAbsent(
-      NetworkImage(link.thumbnailUrl),
+      key!,
       () => OneFrameImageStreamCompleter(
         SynchronousFuture(ImageInfo(image: picture!)),
       ),
     );
+  }
+
+  testWidgets('a 16:9 picture at most 320 wide, the link small below it; '
+      'a tap asks to open the link', (tester) async {
+    await cache(tester, link.thumbnailUrl, 480, 360);
     addTearDown(imageCache.clear);
 
     await tester.pumpWidget(app(link));
@@ -67,7 +81,7 @@ void main() {
     expect(box.width, YouTubeThumbnail.maxWidth);
     expect(box.height, closeTo(YouTubeThumbnail.maxWidth * 9 / 16, 0.01));
 
-    final line = find.textContaining(link.url, findRichText: true);
+    final line = find.text('youtu.be/dQw4w9WgXcQ');
     expect(tester.getTopLeft(line).dy, greaterThan(box.bottom));
     expect(linkSize(tester, link), textSize * YouTubeThumbnail.linkScale);
     expect(
@@ -75,6 +89,12 @@ void main() {
       greaterThan(box.bottom),
       reason: 'the message ends with the link',
     );
+
+    await tester.tap(line);
+    await tester.pumpAndSettle();
+    expect(find.text('Open Link?'), findsOneWidget, reason: 'the link too');
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(AspectRatio));
     await tester.pumpAndSettle();
@@ -112,4 +132,56 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a Short: a tall 3:4 picture, its short link below it', (
+    tester,
+  ) async {
+    final short = YouTubeLink.find(
+      'https://youtube.com/shorts/R-SBjl6Q-gI?is=yBgM7FZ6xnhoOfOL',
+    )!;
+    await cache(
+      tester,
+      short.tallThumbnailUrl,
+      576,
+      1024,
+      decodeWidth: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
+          .round(),
+    );
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await tester.pump();
+    final box = tester.getRect(find.byType(AspectRatio));
+    final line = find.text('youtube.com/shorts/R-SBjl6Q-gI');
+    expect(tester.getTopLeft(line).dy, greaterThan(box.bottom));
+    // As wide as its link, at least shortWidth, at most maxWidth (the
+    // test font draws every letter as a wide square).
+    expect(
+      box.width,
+      closeTo(
+        (tester.getSize(line).width + 4).clamp(
+          YouTubeThumbnail.shortWidth,
+          YouTubeThumbnail.maxWidth,
+        ),
+        0.01,
+      ),
+    );
+    expect(box.height, closeTo(box.width * 4 / 3, 0.01));
+  });
+
+  testWidgets('a Short with no tall picture gets the wide one', (tester) async {
+    final short = YouTubeLink.find('https://youtube.com/shorts/$_noTall')!;
+    await cache(tester, short.thumbnailUrl, 480, 360);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    // Tests have no internet: the tall one fails.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    final box = tester.getRect(find.byType(AspectRatio));
+    expect(box.width, YouTubeThumbnail.maxWidth);
+    expect(find.text('youtube.com/shorts/$_noTall'), findsOneWidget);
+  });
 }
+
+const _noTall = 'cccccccccc1';

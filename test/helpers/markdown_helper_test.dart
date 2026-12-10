@@ -237,6 +237,92 @@ void main() {
     });
   });
 
+  group('tables', () {
+    // Each table cell's text, row by row.
+    List<List<String>> table(List<MdRun> runs) {
+      final rows = <List<String>>[];
+      for (final r in runs) {
+        if (r.tableCell == null) continue;
+        if (r.text.isEmpty) {
+          if (r.tableCell == 0) rows.add([]);
+          rows.last.add('');
+        } else {
+          rows.last.last += r.text;
+        }
+      }
+      return rows;
+    }
+
+    test('two lines starting with | are a table; the first is the header', () {
+      final runs = parse('Forecast\n|Day|Hi|Lo\n|Mon|72|51\n|Tue|68|49');
+      expect(table(runs), [
+        ['Day', 'Hi', 'Lo'],
+        ['Mon', '72', '51'],
+        ['Tue', '68', '49'],
+      ]);
+      expect(run(runs, 'Day').tableRow, 0, reason: 'the header');
+      expect(run(runs, 'Mon').tableRow, 1);
+      expect(run(runs, 'Lo').tableCell, 2);
+      expect(run(runs, 'Forecast').tableRow, isNull);
+      expect(MarkdownHelper.hasTable('Forecast\n|Day|Hi\n|Mon|72'), isTrue);
+      expect(MarkdownHelper.hasTable('|Day|Hi'), isFalse);
+      expect(
+        MarkdownHelper.hasTable('```\n|a|b\n|c|d\n```'),
+        isFalse,
+        reason: 'inside code it stays as typed',
+      );
+    });
+
+    test('the closing |, spaces and a |---| line are all optional', () {
+      final runs = parse('| Day | Hi |\n|-----|:--:|\n| Mon | 72 |');
+      expect(table(runs), [
+        ['Day', 'Hi'],
+        ['Mon', '72'],
+      ]);
+      expect(shown(runs), 'DayHi\nMon72', reason: 'the |---| line is left out');
+    });
+
+    test('formatting, links and spoilers work in a cell', () {
+      final runs = parse('|Who|Note\n|**Ann**| ||ridge|| \n|Bob|`ch 3`');
+      expect(run(runs, 'Ann').bold, isTrue);
+      expect(run(runs, 'ridge').spoiler, isNotNull);
+      expect(run(runs, 'ch 3').code, isTrue);
+      expect(table(runs)[1], ['Ann', 'ridge']);
+    });
+
+    test('one line, a spoiler line or an escaped | is not a table', () {
+      for (final text in [
+        '|just one',
+        '||a||\n||b||',
+        r'\|a|b' '\n' r'\|c|d',
+      ]) {
+        expect(
+          parse(text).any((r) => r.tableCell != null),
+          isFalse,
+          reason: text,
+        );
+      }
+      expect(
+        parse('|Day|Hi\n|---|---').any((r) => r.tableCell != null),
+        isFalse,
+        reason: 'a header with no rows',
+      );
+    });
+
+    test('previews split the cells with |', () {
+      expect(
+        MarkdownHelper.toPlainText('|Day|Hi\n|-|-\n|Mon|72'),
+        'Day | Hi\nMon | 72',
+      );
+    });
+
+    test('with formatting off it stays as typed', () {
+      final runs = MarkdownHelper.parse('|a|b\n|c|d', formatting: false);
+      expect(shown(runs), '|a|b\n|c|d');
+      expect(runs.any((r) => r.tableCell != null), isFalse);
+    });
+  });
+
   group('toPlainText', () {
     test('strips markers and masks spoilers', () {
       expect(MarkdownHelper.toPlainText('the answer is ||42||'), 'the answer is ▮▮▮');

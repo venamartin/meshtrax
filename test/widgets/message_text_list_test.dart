@@ -66,4 +66,53 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets('a table: rows line up, numbers on the right, a smaller header', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      'Forecast:\n|Day|Hi|Lo\n|Mon|72|51\n|Tue|68|49\n|Wed|101|7\nDry.',
+    );
+    expect(find.byType(Table), findsOneWidget);
+    final day = tester.getTopLeft(find.text('Day')).dx;
+    expect(tester.getTopLeft(find.text('Mon')).dx, day);
+    expect(
+      tester.getTopLeft(find.text('Mon')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Day')).dy - 0.01),
+    );
+    expect(find.textContaining('Forecast:'), findsOneWidget);
+    // A column of numbers lines up on the right; text on the left.
+    expect(
+      tester.getTopRight(find.text('72')).dx,
+      closeTo(tester.getTopRight(find.text('68')).dx, 0.01),
+    );
+    expect(
+      tester.getTopRight(find.text('Hi')).dx,
+      closeTo(tester.getTopRight(find.text('72')).dx, 0.01),
+    );
+    // The header is smaller than the rows.
+    expect(
+      tester.getSize(find.text('Day')).height,
+      lessThan(tester.getSize(find.text('Mon')).height),
+    );
+    expect(
+      tester.getTopLeft(find.textContaining('Dry.')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Wed')).dy),
+    );
+  });
+
+  testWidgets('a table wider than the bubble is drawn smaller to fit', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      '|Repeater|Frequency|Last heard\n|Ridge top north|910.525 MHz|2 minutes ago',
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(FittedBox)).width,
+      lessThanOrEqualTo(200),
+    );
+  });
 }

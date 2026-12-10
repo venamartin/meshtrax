@@ -1,6 +1,7 @@
 import '../models/channel_message.dart';
 import '../utils/emoji_utils.dart';
 import 'gif_helper.dart';
+import 'markdown_helper.dart';
 import 'reaction_helper.dart';
 import 'structured_message.dart';
 import 'youtube_link.dart';
@@ -34,6 +35,9 @@ class MessageFacts {
   late final String withoutGif = GifHelper.stripGif(text);
   late final bool emojiOnly =
       gifId == null && structured == null && isEmojiOnly(text);
+
+  /// A table in it, with formatting on: the bubble takes a card's width.
+  late final bool hasTable = MarkdownHelper.hasTable(text);
 
   /// The next moment this text's card reads differently by the clock: an
   /// event's day label turns at midnight until it ends, and a notice

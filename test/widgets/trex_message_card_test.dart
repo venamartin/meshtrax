@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/l10n/l10n.dart';
+import 'package:meshtrax/models/map_focus.dart';
 import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/screens/trex_preview_screen.dart';
+import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:meshtrax/services/trex_store.dart';
@@ -23,6 +26,7 @@ void main() {
   late TrexMesh mesh;
   late Trex mine;
   late int packets;
+  late UiViewStateService view;
 
   // On real time: database calls don't finish inside a widget test's fake
   // clock.
@@ -31,6 +35,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
+    view = UiViewStateService();
     store = TrexStore();
     await store.load();
     // A line with more points than go over the radio: what is sent is
@@ -71,6 +76,7 @@ void main() {
           providers: [
             Provider.value(value: mesh),
             ChangeNotifierProvider.value(value: store),
+            ChangeNotifierProvider.value(value: view),
             ChangeNotifierProvider(create: (_) => AppSettingsService()),
           ],
           child: MaterialApp(
@@ -138,6 +144,22 @@ void main() {
     expect(find.text('Open'), findsOneWidget);
     expect(find.text('Saved'), findsOneWidget);
     expect(find.text('Follow'), findsNothing);
+  });
+
+  testWidgets('Open on a Trex I keep shows it on the map itself, to follow', (
+    tester,
+  ) async {
+    await show(tester, 'out');
+    await tester.pumpAndSettle();
+    // The map this chat is over, as MapScreen.show finds it.
+    MapFocus? shown;
+    final route = ModalRoute.of(tester.element(find.byType(TrexMessageCard)))!;
+    view.openMaps[route] = (focus) => shown = focus;
+    await tester.tap(find.text('Open'));
+    await tester.pump();
+    expect(shown, isA<MapFocusTrex>());
+    expect((shown! as MapFocusTrex).id, mine.id);
+    expect(find.byType(TrexPreviewScreen), findsNothing);
   });
 
   testWidgets('one that came in and is not kept offers Save', (tester) async {

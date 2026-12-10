@@ -2868,6 +2868,12 @@ class _MessageBubble extends StatelessWidget {
         : facts.withoutGif;
 
     final isJumboEmoji = facts.emojiOnly;
+    // A GIF or a YouTube picture fills its bubble but for a thin edge; the
+    // text around it keeps its own room.
+    final framed = gifId != null || youTube != null;
+    final formatting = context.select<AppSettingsService, bool>(
+      (s) => s.settings.showTextFormatting,
+    );
     final displayBubbleColor = isJumboEmoji ? Colors.transparent : bubbleColor;
     final displayTextColor = isJumboEmoji ? colorScheme.onSurface : textColor;
     final displayMetaColor = structured != null
@@ -2953,7 +2959,7 @@ class _MessageBubble extends StatelessWidget {
                   child: Container(
                     padding: structured != null
                         ? const EdgeInsets.fromLTRB(14, 12, 14, 10)
-                        : gifId != null
+                        : framed
                             ? const EdgeInsets.all(4)
                             : isJumboEmoji
                                 ? EdgeInsets.zero
@@ -2962,7 +2968,10 @@ class _MessageBubble extends StatelessWidget {
                                     vertical: 8,
                                   ),
                     constraints: BoxConstraints(
-                      maxWidth: structured != null
+                      // A table gets a card's room too.
+                      maxWidth:
+                          structured != null ||
+                              (facts.hasTable && formatting)
                           ? StructuredMessageCard.maxBubbleWidth(context)
                           : MediaQuery.sizeOf(context).width * 0.65,
                     ),
@@ -2981,7 +2990,7 @@ class _MessageBubble extends StatelessWidget {
                       children: [
                         if (!isOutgoing) ...[
                           Padding(
-                            padding: gifId != null || isJumboEmoji
+                            padding: framed || isJumboEmoji
                                 ? const EdgeInsets.only(
                                     left: 8,
                                     top: 4,
@@ -3103,46 +3112,53 @@ class _MessageBubble extends StatelessWidget {
                           )
                         else ...[
                           if (youTube == null || bodyText.isNotEmpty)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Flexible(
-                                  // Large emoji shrink only when they would
-                                  // not fit the bubble.
-                                  child: isJumboEmoji
-                                      ? FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment:
-                                              AlignmentDirectional.centerStart,
-                                          child: Text(
-                                            bodyText,
+                            Padding(
+                              // The text above a YouTube picture keeps the room the bubble's
+                              // thin edge doesn't give it.
+                              padding: youTube != null
+                                  ? const EdgeInsets.fromLTRB(8, 4, 8, 0)
+                                  : EdgeInsets.zero,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Flexible(
+                                    // Large emoji shrink only when they would
+                                    // not fit the bubble.
+                                    child: isJumboEmoji
+                                        ? FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment:
+                                                AlignmentDirectional.centerStart,
+                                            child: Text(
+                                              bodyText,
+                                              style: TextStyle(
+                                                fontSize:
+                                                    bodyFontSize * textScale,
+                                              ),
+                                            ),
+                                          )
+                                        : MessageText(
+                                            onTap: onTap,
+                                            text: bodyText,
                                             style: TextStyle(
-                                              fontSize:
-                                                  bodyFontSize * textScale,
+                                              color: displayTextColor,
+                                              fontSize: bodyFontSize * textScale,
                                             ),
                                           ),
-                                        )
-                                      : MessageText(
-                                          onTap: onTap,
-                                          text: bodyText,
-                                          style: TextStyle(
-                                            color: displayTextColor,
-                                            fontSize: bodyFontSize * textScale,
-                                          ),
-                                        ),
-                                ),
-                                if (youTube == null) ...lineEnd,
-                              ],
+                                  ),
+                                  if (youTube == null) ...lineEnd,
+                                ],
+                              ),
                             ),
                           if (youTube != null)
                             YouTubeThumbnail(
                               link: youTube,
-                              onTap: onTap,
                               style: TextStyle(
                                 color: displayTextColor,
                                 fontSize: bodyFontSize * textScale,
                               ),
+                              textInset: 8,
                               trailing: lineEnd,
                             ),
                         ],
@@ -3152,8 +3168,8 @@ class _MessageBubble extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.only(
                               top: 4,
-                              left: gifId != null ? 8 : 0,
-                              right: gifId != null ? 8 : 0,
+                              left: framed ? 8 : 0,
+                              right: framed ? 8 : 0,
                             ),
                             child: Text(
                               context.l10n.chat_sentByItsClock(
@@ -3174,7 +3190,7 @@ class _MessageBubble extends StatelessWidget {
                             structured == null) ...[
                           const SizedBox(height: 4),
                           Padding(
-                            padding: gifId != null
+                            padding: framed
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
                             child: Text(
@@ -3211,8 +3227,8 @@ class _MessageBubble extends StatelessWidget {
                               return Padding(
                                 padding: EdgeInsets.only(
                                   top: 4,
-                                  left: gifId != null ? 8 : 0,
-                                  right: gifId != null ? 8 : 0,
+                                  left: framed ? 8 : 0,
+                                  right: framed ? 8 : 0,
                                 ),
                                 child: mark < 0
                                     ? Text(line, style: style)
@@ -3271,7 +3287,7 @@ class _MessageBubble extends StatelessWidget {
                         else if (enableTracing) ...[
                           const SizedBox(height: 4),
                           Padding(
-                            padding: gifId != null
+                            padding: framed
                                 ? const EdgeInsets.only(
                                     left: 8,
                                     right: 8,

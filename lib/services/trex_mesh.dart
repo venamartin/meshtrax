@@ -74,6 +74,11 @@ typedef TrexIncoming = ({
 /// the rest asked for under the same rules ([PhotoMesh.rules]), and what is
 /// still coming in or can still be asked for kept across a restart.
 class TrexMesh {
+  /// A Trex can go on a private or a hashtag channel, never Public. On a
+  /// hashtag channel the sender is warned first: anyone can join it.
+  static bool canShareOn(Channel channel) =>
+      !channel.isEmpty && !channel.isPublicChannel;
+
   TrexMesh(
     this.connector, {
     TrexShareStore? shares,

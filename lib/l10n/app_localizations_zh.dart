@@ -9805,6 +9805,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String trex_shareHashtagChannel(String channel) {
+    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+  }
+
+  @override
+  String get trex_noChannel =>
+      'TREX go on private and hashtag channels. Add one to share.';
+
+  @override
   String trex_shareWaypointsLeftOut(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9814,9 +9823,6 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get trex_noPrivateChannel => 'TREX 通过私有频道发送。添加一个私有频道即可分享。';
 
   @override
   String get trex_notConnected => '连接电台后才能分享';
@@ -9986,13 +9992,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trexGuide_heightsTitle => '海拔';
 
   @override
+  String get trexGuide_shareOn =>
+      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+
+  @override
   String get trexGuide_heights => '爬升和海拔剖面来自您下载的等高线，而不是文件，因此每条 TREX 都以同样的方式测量。';
 
   @override
   String get trexGuide_shareTitle => '分享';
-
-  @override
-  String get trexGuide_share => '“分享”会通过电台在私有频道上发送 TREX，分成几个数据包，节奏与照片相同。';
 
   @override
   String get trexGuide_photosTitle => '照片';
