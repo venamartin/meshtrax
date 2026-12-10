@@ -71,6 +71,7 @@ import '../l10n/l10n.dart';
 import '../helpers/report_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
+import '../helpers/weather_alerts.dart';
 import '../widgets/reaction_details_sheet.dart';
 import '../widgets/wavy_divider.dart';
 import '../widgets/youtube_thumbnail.dart';
@@ -1361,9 +1362,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
               final senderName = isRoom
                   ? (roomAuthor?.name ?? "Unknown [$fourByteHex]")
                   : contact.name;
-              final isAnnouncement = isRoom &&
-                  roomAuthor != null &&
-                  roomAuthor.publicKeyHex == resolvedContact.publicKeyHex;
+              final isAnnouncement = _isServerPost(message, connector);
               // Same format as the channel screen: raw hop prefixes, not
               // resolved names ("via AA,3F"). Incoming: only the packet's
               // own path, never a copy of our route to the sender.
@@ -1385,6 +1384,8 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                 announcement: isAnnouncement,
               );
               _rebuildAt(facts.changesAt);
+              final alert = _alerts(_visible, connector)[message.messageId];
+              _rebuildAt(alert?.changesAt(DateTime.now()));
               final claimedAt = message.claimedAt;
               if (claimedAt != null) {
                 _rebuildAt(DateTimeHelper.nextDay(claimedAt));
@@ -1418,6 +1419,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                         ),
                 viaLabel: viaLabel,
                 isAnnouncement: isAnnouncement,
+                alert: alert,
                 textScale: textScale,
                 onTap: () => message.isOutgoing &&
                         message.status == MessageStatus.failed
@@ -2107,7 +2109,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
         _pinsDismissed = dismissed;
         final total = messages.length;
         final start = total > 200 ? total - 200 : 0;
-        final resolved = _resolveContact(connector);
+        final alerts = _alerts(messages, connector);
         final candidates = <PinCandidate>[
           for (var i = start; i < total; i++)
             PinCandidate(
@@ -2115,13 +2117,8 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
               text: messages[i].text,
               timestamp: messages[i].timestamp,
               index: total - 1 - i,
-              serverAuthored: _isRoom &&
-                  !messages[i].isOutgoing &&
-                  _resolveContactFrom4Bytes(
-                        connector,
-                        messages[i].fourByteRoomContactKey,
-                      )?.publicKeyHex ==
-                      resolved.publicKeyHex,
+              serverAuthored: _isServerPost(messages[i], connector),
+              alert: alerts[messages[i].messageId],
             ),
         ];
         final entries = PinnedMessagesBar.compute(
@@ -2394,6 +2391,44 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     }
     return connector.contacts[_resolveContactIndex];
   }
+
+  /// A post the room server authored (room.post): an announcement card,
+  /// and the only post that pins or updates an alert there.
+  bool _isServerPost(Message message, MeshCoreConnector connector) =>
+      _isRoom &&
+      !message.isOutgoing &&
+      _resolveContactFrom4Bytes(connector, message.fourByteRoomContactKey)
+              ?.publicKeyHex ==
+          _resolveContact(connector).publicKeyHex;
+
+  /// What each alert's and weather report's other copies make of it,
+  /// worked out once per list (and, in a room, per set of contacts, which
+  /// say whose posts are the server's).
+  Map<String, AlertState> _alerts(
+    List<Message> messages,
+    MeshCoreConnector connector,
+  ) {
+    final key = (messages, _isRoom ? connector.contactsStamp : null);
+    if (key != _alertsKey) {
+      _alertsKey = key;
+      _alertStates = WeatherAlerts.resolve(
+        _isRoom ? AlertChat.room : AlertChat.direct,
+        messages.map(
+          (m) => AlertCopy(
+            messageId: m.messageId,
+            text: m.text,
+            timestamp: m.timestamp,
+            isOutgoing: m.isOutgoing,
+            serverPost: _isServerPost(m, connector),
+          ),
+        ),
+      );
+    }
+    return _alertStates;
+  }
+
+  Object? _alertsKey;
+  Map<String, AlertState> _alertStates = const {};
 
   /// Resolves a room post's 4-byte author prefix to a contact, or null when
   /// no advert from the author has been heard. A match on the room's own key
@@ -2792,6 +2827,10 @@ class _MessageBubble extends StatelessWidget {
   /// Post authored by the room server itself (room.post / system post),
   /// shown as an announcement card.
   final bool isAnnouncement;
+
+  /// An alert's, a notice's with `id=` or a weather report's updates,
+  /// cancel and end.
+  final AlertState? alert;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final void Function(Message message, String emoji)? onRetryReaction;
@@ -2809,6 +2848,7 @@ class _MessageBubble extends StatelessWidget {
     this.onReplyTap,
     this.viaLabel,
     this.isAnnouncement = false,
+    this.alert,
     this.onTap,
     this.onLongPress,
     this.onRetryReaction,
@@ -3042,6 +3082,7 @@ class _MessageBubble extends StatelessWidget {
                             isOutgoing: isOutgoing,
                             // A room's own post is nobody's position.
                             senderName: isAnnouncement ? null : senderName,
+                            alert: alert,
                           ),
                         ] else if (gifId != null)
                           Stack(
@@ -3243,7 +3284,9 @@ class _MessageBubble extends StatelessWidget {
                           ),
                         ],
                         if (structured != null &&
-                            (enableTracing || isOutgoing))
+                            (enableTracing ||
+                                isOutgoing ||
+                                StructuredCardFooter.showsAlways(structured)))
                           StructuredCardFooter(
                             message: structured,
                             time: enableTracing

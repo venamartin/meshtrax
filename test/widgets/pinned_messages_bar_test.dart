@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/helpers/structured_message.dart';
+import 'package:meshtrax/helpers/weather_alerts.dart';
 import 'package:meshtrax/widgets/pinned_messages_bar.dart';
 
 void main() {
@@ -243,5 +244,172 @@ void main() {
           PinnedMessagesBar.stillPinned(p, DateTime(2026, 10, 20, 15))),
       isEmpty,
     );
+  });
+
+  group('weather alerts', () {
+    /// [candidates] with what their other copies make of them, as the
+    /// screens pass them.
+    List<PinnedEntry> pins(
+      List<PinCandidate> candidates, {
+      AlertChat chat = AlertChat.channel,
+      Set<String> dismissed = const {},
+      DateTime? at,
+    }) {
+      final states = WeatherAlerts.resolve(chat, [
+        for (final c in candidates)
+          AlertCopy(
+            messageId: c.id,
+            text: c.text,
+            timestamp: c.timestamp,
+            senderName: 'NWSBot',
+            serverPost: c.serverAuthored,
+          ),
+      ]);
+      return PinnedMessagesBar.compute(
+        candidates: [
+          for (final c in candidates)
+            PinCandidate(
+              id: c.id,
+              text: c.text,
+              timestamp: c.timestamp,
+              index: c.index,
+              serverAuthored: c.serverAuthored,
+              alert: states[c.id],
+            ),
+        ],
+        dismissed: dismissed,
+        isRoom: chat == AlertChat.room,
+        now: at ?? now,
+      );
+    }
+
+    String alert(
+      String level, {
+      String act = 'new',
+      String id = 'A1',
+      String expires = '2026-10-20 15:00',
+    }) =>
+        '${level == 'W' ? 'Alert' : 'Notice'}: Storm $level\n'
+        'expires=$expires\nwx=SV.$level\nid=$id\nact=$act';
+
+    test('a warning sits above events; a watch pins with the notices', () {
+      final result = pins([
+        c('event', 'Event: Net\n2026-10-21 18:00', minutesAgo: 1),
+        c('notice', 'Notice: Road closed', minutesAgo: 2),
+        c('watch', alert('A', id: 'W1'), minutesAgo: 3),
+        c('warning', alert('W', id: 'W2'), minutesAgo: 30),
+        c('sos', 'SOS: help\n$pos', minutesAgo: 60),
+      ]);
+      expect(result.map((p) => p.id),
+          ['sos', 'warning', 'event', 'notice', 'watch']);
+      final warning = result[1];
+      expect(warning.until, DateTime(2026, 10, 20, 15));
+    });
+
+    test('an Alert: without wx= pins as a warning, with an expiry', () {
+      final result = pins([
+        c('event', 'Event: Net\n2026-10-21 18:00', minutesAgo: 1),
+        c('general', 'Alert: Boil water\nexpires=2026-10-21', minutesAgo: 5),
+      ]);
+      expect(result.map((p) => p.id), ['general', 'event']);
+    });
+
+    test('only the pinning copy pins', () {
+      final result = pins([
+        c('a', alert('W'), minutesAgo: 20),
+        c('b', alert('W', act: 'upd'), minutesAgo: 10),
+      ]);
+      expect(result.map((p) => p.id), ['b']);
+    });
+
+    test('can and test copies never pin, plain notices included', () {
+      expect(
+        pins([
+          c('can', alert('W', act: 'can', id: 'X1')),
+          c('test', alert('W', act: 'test', id: 'X2')),
+          c('ncan', 'Notice: Net\nid=N1\nact=can'),
+          c('ntest', 'Notice: Net\nid=N2\nact=test'),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('a channel cancel greys the warning but leaves it pinned', () {
+      final result = pins([
+        c('a', alert('W'), minutesAgo: 20),
+        c('can', alert('W', act: 'can'), minutesAgo: 10),
+      ]);
+      expect(result.map((p) => p.id), ['a']);
+    });
+
+    test('a cancel in a DM unpins it', () {
+      expect(
+        pins([
+          c('a', alert('W'), minutesAgo: 20),
+          c('can', alert('W', act: 'can'), minutesAgo: 10),
+        ], chat: AlertChat.direct),
+        isEmpty,
+      );
+    });
+
+    test('no expiry means no alert pin; a plain notice still pins', () {
+      final result = pins([
+        c('alert', 'Alert: battery low'),
+        c('watch', 'Notice: Watch\nwx=WS.A'),
+        c('plain', 'Notice: hello'),
+      ]);
+      expect(result.map((p) => p.id), ['plain']);
+    });
+
+    test('a weather report never pins', () {
+      expect(pins([c('r', 'Weather: KOKC now\nt=14C\nexpires=2026-10-21')]),
+          isEmpty);
+    });
+
+    test("in a room only the server's alerts pin, and none of these takes "
+        'the announcement slot', () {
+      final result = pins([
+        c('plain', 'Welcome', minutesAgo: 30, server: true),
+        c('report', 'Weather: KOKC now\nt=14C', minutesAgo: 3, server: true),
+        c('noExpiry', 'Alert: Boil water', minutesAgo: 2, server: true),
+        c('cancel', alert('W', act: 'can', id: 'Z9'), minutesAgo: 1,
+            server: true),
+        c('test', alert('W', act: 'test', id: 'Z8'), server: true),
+        c('member', alert('W', id: 'M1'), minutesAgo: 4),
+        c('server', alert('W', id: 'S1'), minutesAgo: 5, server: true),
+      ], chat: AlertChat.room);
+      expect(result.map((p) => p.id), ['server', 'plain']);
+    });
+
+    test('stillPinned and nextChange apply the 48-hour cap', () {
+      final sent = now.subtract(const Duration(hours: 47));
+      final candidate = PinCandidate(
+        id: 'long',
+        text: alert('W', expires: '2026-10-25 12:00'),
+        timestamp: sent,
+        index: 0,
+      );
+      final entry = pins([candidate]).single;
+      final cap = sent.add(const Duration(hours: 48));
+      expect(entry.until, cap);
+      expect(PinnedMessagesBar.nextChange([entry]), cap);
+      expect(PinnedMessagesBar.stillPinned(entry, cap), isFalse);
+      expect(
+        PinnedMessagesBar.stillPinned(
+            entry, cap.subtract(const Duration(minutes: 1))),
+        isTrue,
+      );
+      expect(pins([candidate], at: cap), isEmpty);
+    });
+
+    test('a dismissed alert stays dismissed after an update, and pins again '
+        'when the level rises', () {
+      final watch = c('watch', alert('A'), minutesAgo: 30);
+      final same = c('same', alert('A', act: 'upd'), minutesAgo: 20);
+      expect(pins([watch, same], dismissed: {'watch'}), isEmpty);
+      final raised = c('raised', alert('W', act: 'upd'), minutesAgo: 10);
+      expect(pins([watch, same, raised], dismissed: {'watch'}).map((p) => p.id),
+          ['raised']);
+    });
   });
 }

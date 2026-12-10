@@ -1127,7 +1127,11 @@ class _NoticeDialogState extends State<_NoticeDialog> {
               ? null
               : () => Navigator.pop(
                     context,
-                    NoticeMessage(lines: _lines, expires: _expires).toWire(),
+                    NoticeMessage(
+                      lines: _lines,
+                      expires: _expires,
+                      expiresAtDayEnd: _expiryTime == null,
+                    ).toWire(),
                   ),
           child: Text(l10n.dialog_insert),
         ),

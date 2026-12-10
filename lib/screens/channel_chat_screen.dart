@@ -64,6 +64,7 @@ import '../widgets/message_status_icon.dart';
 import '../widgets/nickname_pill.dart';
 import '../widgets/swipe_reply_bubble.dart';
 import '../helpers/structured_message.dart';
+import '../helpers/weather_alerts.dart';
 import '../helpers/trex_icon.dart';
 import '../widgets/composer_attach_tray.dart';
 import '../widgets/paste_conversion_bar.dart';
@@ -1592,6 +1593,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     final facts = MessageFacts.of(message.text);
     final isPhoto = PhotoMesh.isPhotoMessage(message);
     _rebuildAt(facts.changesAt);
+    final alert = _alerts(_visible)[message.messageId];
+    _rebuildAt(alert?.changesAt(DateTime.now()));
     // With tracing on, a time reads with its date once it is a day old.
     if (enableTracing) {
       _rebuildAt(message.timestamp.add(const Duration(days: 1)));
@@ -1796,8 +1799,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           sos: structured is SosMessage
                               ? _sosState(message)
                               : null,
+                          alert: alert,
                         ),
-                        if (enableTracing || isOutgoing)
+                        if (enableTracing ||
+                            isOutgoing ||
+                            StructuredCardFooter.showsAlways(structured))
                           StructuredCardFooter(
                             message: structured,
                             time: enableTracing
@@ -2595,6 +2601,30 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   List<ChannelMessage>? _newestTraxIn;
   String? _newestTraxId;
 
+  /// What each alert's and weather report's other copies make of it,
+  /// worked out once per list.
+  Map<String, AlertState> _alerts(List<ChannelMessage> messages) {
+    if (!identical(messages, _alertsFor)) {
+      _alertsFor = messages;
+      _alertStates = WeatherAlerts.resolve(
+        AlertChat.channel,
+        messages.map(
+          (m) => AlertCopy(
+            messageId: m.messageId,
+            text: m.text,
+            timestamp: m.timestamp,
+            isOutgoing: m.isOutgoing,
+            senderName: m.senderName,
+          ),
+        ),
+      );
+    }
+    return _alertStates;
+  }
+
+  List<ChannelMessage>? _alertsFor;
+  Map<String, AlertState> _alertStates = const {};
+
   SosCardState _sosState(ChannelMessage message) {
     final cancelled = message.sosCancelledAt;
     return SosCardState(
@@ -2729,6 +2759,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         _pinsDismissed = dismissed;
         final total = messages.length;
         final start = total > 200 ? total - 200 : 0;
+        final alerts = _alerts(messages);
         final candidates = <PinCandidate>[
           for (var i = start; i < total; i++)
             PinCandidate(
@@ -2738,6 +2769,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               index: total - 1 - i,
               sosUpdatedAt: messages[i].sosUpdatedAt,
               sosCancelled: messages[i].sosCancelledAt != null,
+              alert: alerts[messages[i].messageId],
             ),
         ];
         final entries = PinnedMessagesBar.compute(

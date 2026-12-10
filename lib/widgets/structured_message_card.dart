@@ -14,6 +14,7 @@ import '../helpers/link_handler.dart';
 import '../helpers/navigate_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
+import '../helpers/weather_alerts.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
@@ -83,7 +84,16 @@ class StructuredPalette {
   static (Color, Color) accentsOf(StructuredMessage message) =>
       switch (message) {
         EventMessage() => (const Color(0xFF8AB8FF), const Color(0xFF3367D6)),
+        // A warning, and an Alert: with no wx= that pins with them, has a
+        // crimson of its own, apart from SOS's red.
+        NoticeMessage(level: WxLevel.warning) =>
+          (const Color(0xFFFF80AB), const Color(0xFFC2185B)),
+        // A watch takes the repeater share's orange.
+        NoticeMessage(level: WxLevel.watch) ||
+        ShareMessage(kind: ShareKind.repeater) =>
+          (const Color(0xFFFFB74D), const Color(0xFFEF6C00)),
         NoticeMessage() => (const Color(0xFFFFC24D), const Color(0xFFF2A900)),
+        WeatherMessage() => (const Color(0xFF81D4FA), const Color(0xFF0277BD)),
         LocationMessage() =>
           (const Color(0xFF5FD4BF), const Color(0xFF00796B)),
         SosMessage() => (const Color(0xFFFF8A80), const Color(0xFFC62828)),
@@ -91,8 +101,6 @@ class StructuredPalette {
           (const Color(0xFF90CAF9), const Color(0xFF1565C0)),
         ShareMessage(kind: ShareKind.room) =>
           (const Color(0xFFCE93D8), const Color(0xFF8E24AA)),
-        ShareMessage(kind: ShareKind.repeater) =>
-          (const Color(0xFFFFB74D), const Color(0xFFEF6C00)),
         ShareMessage() => (const Color(0xFF81C784), const Color(0xFF2E7D32)),
         SvgMessage() => (const Color(0xFF7BE08A), const Color(0xFF2E7D32)),
         TraxMessage() => (const Color(0xFFFF8A65), const Color(Trax.orange)),
@@ -213,6 +221,10 @@ class StructuredMessageCard extends StatelessWidget {
   /// An SOS card's repeats, cancel and answers.
   final SosCardState? sos;
 
+  /// An alert's, a notice's with `id=` or a weather report's updates,
+  /// cancel and end, from [WeatherAlerts.resolve].
+  final AlertState? alert;
+
   const StructuredMessageCard({
     super.key,
     required this.message,
@@ -222,6 +234,7 @@ class StructuredMessageCard extends StatelessWidget {
     this.senderName,
     this.traxChannel,
     this.sos,
+    this.alert,
   });
 
   /// What a location is called on screen: the sender's own position by
@@ -247,7 +260,10 @@ class StructuredMessageCard extends StatelessWidget {
         LocationMessage() => Icons.location_on,
         SosMessage() => Icons.warning_rounded,
         EventMessage() => Icons.event,
+        NoticeMessage(:final wx?) => _eventIcon(wx.event),
+        NoticeMessage(alert: true) => Icons.warning_amber_rounded,
         NoticeMessage() => Icons.campaign,
+        WeatherMessage(:final values) => skyIcon(values['sky']),
         ShareMessage(:final kind, :final name, :final keyHex) => switch (kind) {
             ShareKind.channel => ChannelKind.of(name, keyHex).icon,
             ShareKind.contact => Icons.person,
@@ -259,6 +275,53 @@ class StructuredMessageCard extends StatelessWidget {
         TraxMessage() => Icons.hiking,
         RepeaterStatusMessage() => Icons.battery_charging_full,
       };
+
+  /// A weather alert's event group, by its VTEC code
+  /// (docs/proposals/weather-format.md, "Events").
+  static IconData _eventIcon(String event) => switch (event) {
+        'TO' => Icons.tornado,
+        'SV' || 'LT' || 'MA' => Icons.thunderstorm,
+        'FF' || 'FA' || 'FL' || 'CF' || 'LS' || 'SS' || 'TS' => Icons.flood,
+        'HU' || 'TR' || 'TY' => Icons.cyclone,
+        'WS' || 'BZ' || 'IS' || 'LE' || 'WW' || 'SQ' || 'AV' => Icons.ac_unit,
+        'EC' || 'CW' || 'WC' || 'FZ' || 'FR' || 'HZ' => Icons.severe_cold,
+        'EH' || 'HT' => Icons.thermostat,
+        'EW' || 'HW' || 'WI' || 'LW' => Icons.air,
+        'FW' || 'SM' || 'AQ' || 'AF' || 'DS' || 'DU' =>
+          Icons.local_fire_department,
+        'FG' || 'ZF' => Icons.foggy,
+        'SC' || 'GL' || 'SE' || 'SR' || 'HF' || 'SU' || 'RP' || 'BH' || 'UP' =>
+          Icons.waves,
+        'GM' || 'RB' || 'SP' => Icons.satellite_alt,
+        _ => Icons.warning_amber_rounded,
+      };
+
+  /// A report's `sky=` drawn by its main word; a sun or moon by [night].
+  static IconData skyIcon(String? sky, {bool night = false}) {
+    final main = (sky ?? '')
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && w != 'light' && w != 'heavy')
+        .firstOrNull;
+    return switch (main) {
+      'clear' || 'sunny' || 'fair' =>
+        night ? Icons.nightlight_round : Icons.wb_sunny,
+      'partly' => night ? Icons.nights_stay : Icons.cloud_queue,
+      'cloudy' => Icons.wb_cloudy,
+      'overcast' => Icons.cloud,
+      'fog' || 'frz-fog' || 'mist' || 'haze' => Icons.foggy,
+      'smoke' || 'dust' || 'sand' => Icons.blur_on,
+      'ash' => Icons.volcano,
+      'drizzle' || 'rain' || 'showers' => Icons.water_drop,
+      'tstorm' => Icons.thunderstorm,
+      'snow' || 'blsnow' => Icons.ac_unit,
+      'sleet' || 'frz-rain' => Icons.cloudy_snowing,
+      'hail' => Icons.grain,
+      'wind' => Icons.air,
+      'funnel' => Icons.tornado,
+      _ => Icons.wb_cloudy,
+    };
+  }
 
   /// Cards need room for a map and a row of buttons, more than a text
   /// bubble's 65%. The size only: a row that read all of MediaQuery was
@@ -289,6 +352,7 @@ class StructuredMessageCard extends StatelessWidget {
       SosMessage m => _sosCard(context, p, m),
       EventMessage m => _event(context, p, m),
       NoticeMessage m => _notice(context, p, m),
+      WeatherMessage m => _weather(context, p, m),
       ShareMessage m => _share(context, p, m),
       SvgMessage m => _drawing(context, p, m),
       TraxMessage m => _trax(context, p, m),
@@ -733,24 +797,54 @@ class StructuredMessageCard extends StatelessWidget {
     );
   }
 
+  /// A notice, or an alert in its level's colour. With [alert] it reads
+  /// what later copies did to it.
   Widget _notice(BuildContext context, StructuredPalette p, NoticeMessage m) {
     final l10n = context.l10n;
-    final expired = m.isExpired(now ?? DateTime.now());
+    final clock = now ?? DateTime.now();
+    final state = alert;
+    String time(DateTime t) => DateTimeHelper.time(context, t);
+    final test = state?.test ?? m.act == AlertAct.test;
+    final until = state == null ? m.expires : state.until;
+    final expired = until != null && !until.isAfter(clock);
+    final cancelled = state?.cancelledAt;
+    final updated = state?.updatedAt;
+    final doubted = state?.unverifiedFrom;
     final card = _scaffold(
       context,
       p,
-      lead: _badge(p, Icons.campaign),
+      lead: _badge(p, iconFor(m)),
       overline: m.announcement
           ? l10n.structured_announcement
-          : l10n.structured_notice,
+          : switch (m.wx?.level) {
+              WxLevel.warning => l10n.alert_warning,
+              WxLevel.watch => l10n.alert_watch,
+              WxLevel.advisory => l10n.alert_advisory,
+              WxLevel.statement => l10n.alert_statement,
+              null => m.alert ? l10n.alert_general : l10n.structured_notice,
+            },
       title: m.headline,
       titleSize: 18,
       richTitle: true,
       chips: [
-        if (expired)
-          _chip(p, l10n.structured_expired)
-        else if (m.expires != null)
-          _chip(p, l10n.structured_until(_expiryText(context, m))),
+        if (test) _chip(p, l10n.alert_test, highlight: true),
+        if (cancelled != null)
+          _chip(p, l10n.alert_cancelledAt(time(cancelled)), highlight: true)
+        else if (doubted != null)
+          _chip(
+            p,
+            state!.unverifiedCancel
+                ? l10n.alert_cancelNotVerified(doubted)
+                : l10n.alert_updateNotVerified(doubted),
+            highlight: true,
+          )
+        else if (updated != null)
+          _chip(p, l10n.alert_updated(time(updated)), highlight: true),
+        if (cancelled == null && updated == null)
+          if (expired)
+            _chip(p, l10n.structured_expired)
+          else if (m.expires != null)
+            _chip(p, l10n.structured_until(_expiryText(context, m))),
       ],
       lines: m.lines.skip(1).toList(),
       position: m.position,
@@ -765,7 +859,265 @@ class StructuredMessageCard extends StatelessWidget {
           ),
       ],
     );
-    return expired ? Opacity(opacity: 0.6, child: card) : card;
+    final grey = state?.greyAt(clock) ?? (expired || test);
+    return grey ? Opacity(opacity: 0.6, child: card) : card;
+  }
+
+  /// A weather report or forecast: its readings as chips in this phone's
+  /// units, greyed once stale or replaced.
+  Widget _weather(BuildContext context, StructuredPalette p, WeatherMessage m) {
+    final l10n = context.l10n;
+    final clock = now ?? DateTime.now();
+    final state = alert;
+    final period = m.period;
+    final updated = state?.updatedAt;
+    final night = m.isNightAt(period?.start ?? state?.sentAt ?? clock);
+    final card = _scaffold(
+      context,
+      p,
+      lead: _badge(p, skyIcon(m.values['sky'], night: night)),
+      overline: period == null
+          ? l10n.weather_report
+          : l10n.weather_forecast(
+              DateFormat.MMMEd(DateTimeHelper.localeOf(context))
+                  .format(period.start),
+            ),
+      title: m.headline,
+      titleSize: 18,
+      richTitle: true,
+      chips: [
+        if (updated != null)
+          _chip(
+            p,
+            l10n.alert_updated(DateTimeHelper.time(context, updated)),
+            highlight: true,
+          ),
+      ],
+      lines: m.lines.skip(1).toList(),
+      // The readings across the card under the headline and its lines,
+      // as a Location card's motion chips.
+      keyRow: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: _readingChips(context, p, m, night: night),
+        ),
+      ),
+      position: m.position,
+      positionLabel: m.headline,
+      actions: [
+        if (m.position != null)
+          _Action(
+            Icons.map_outlined,
+            l10n.structured_map,
+            () => LinkHandler.openMapAt(context, m.position!, label: m.headline),
+            primary: false,
+          ),
+      ],
+    );
+    final stale = state?.greyAt(clock) ??
+        !m.staleAt(clock).isAfter(clock);
+    return stale ? Opacity(opacity: 0.6, child: card) : card;
+  }
+
+  static final _windShape = RegExp(
+    r'^(?:(\S+)\s+)?(\d+(?:\.\d+)?\s?[a-z/]+)(?:\s+g(\d+(?:\.\d+)?))?$',
+    caseSensitive: false,
+  );
+  static final _stageShape = RegExp(
+    r'^(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)\s?(m|ft)$',
+    caseSensitive: false,
+  );
+
+  /// Each `[number][unit]` in [raw] with a unit of [units] (alternatives,
+  /// longest first) as [format] writes it; anything else as sent.
+  static String _convert(
+    String raw,
+    String units,
+    String? Function(String value) format,
+  ) =>
+      raw.replaceAllMapped(
+        RegExp(
+          '(?<![\\w.])(-?\\d+(?:\\.\\d+)?)\\s?($units)(?![a-z])',
+          caseSensitive: false,
+        ),
+        (m) => format('${m[1]}${m[2]}') ?? m[0]!,
+      );
+
+  /// A report's readings in the order sent: an icon, the value in this
+  /// phone's units, and what it is on a long press. A value without a unit
+  /// it knows shows as sent.
+  List<Widget> _readingChips(
+    BuildContext context,
+    StructuredPalette p,
+    WeatherMessage m, {
+    required bool night,
+  }) {
+    final l10n = context.l10n;
+    final units = context.select<AppSettingsService, UnitSystem>(
+      (s) => s.settings.unitSystem,
+    );
+    String temperature(String v) => _convert(
+          v,
+          '°?c|°?f',
+          (t) => switch (Units.celsius(t)) {
+            final c? => GeoFormat.temperatureText(c, units),
+            null => null,
+          },
+        );
+    String? speed(String v) => switch (Units.metresPerSecond(v)) {
+          final s? => GeoFormat.speedText(s, units),
+          null => null,
+        };
+    String distance(String v) => _convert(
+          v,
+          'km|mi|m',
+          (d) => switch (Units.distance(d)) {
+            final m? => GeoFormat.distanceText(m, units),
+            null => null,
+          },
+        );
+    String height(String v) => _convert(
+          v,
+          'm|ft',
+          (h) => switch (Units.metres(h)) {
+            final m? => GeoFormat.heightText(m, units, fine: true),
+            null => null,
+          },
+        );
+    String wind(String v) {
+      final w = _windShape.firstMatch(v.trim());
+      final mean = w == null ? null : speed(w[2]!);
+      if (w == null || mean == null) return v;
+      final unit = w[2]!.replaceFirst(RegExp(r'^[\d.\s]+'), '');
+      final gust = w[3] == null ? null : speed('${w[3]}$unit');
+      return [
+        '${w[1] == null ? '' : '${w[1]} '}$mean',
+        if (gust != null) l10n.weather_gusts(gust),
+      ].join(', ');
+    }
+
+    String pressure(String v) => _convert(
+          v,
+          'hpa|mb|inhg',
+          (h) => switch (Units.hectopascals(h)) {
+            final hpa? => GeoFormat.pressureText(hpa, units),
+            null => null,
+          },
+        );
+    String precipitation(String v, bool snow) => _convert(
+          v,
+          'mm|cm|in',
+          (x) => switch (Units.millimetres(x)) {
+            final mm? => snow
+                ? GeoFormat.snowText(mm, units)
+                : GeoFormat.rainText(mm, units),
+            null => null,
+          },
+        );
+    String stage(String v) {
+      final s = _stageShape.firstMatch(v.trim());
+      if (s == null) return height(v);
+      return '${height('${s[1]}${s[3]}')} / ${height('${s[2]}${s[3]}')}';
+    }
+
+    final wx = m.wx;
+    return [
+      for (final MapEntry(:key, :value) in m.values.entries)
+        switch (key) {
+          't' => _chip(p, temperature(value),
+              icon: Icons.thermostat, tooltip: l10n.weather_temperature),
+          'fl' => _chip(p, l10n.weather_feelsLike(temperature(value)),
+              icon: Icons.accessibility_new, tooltip: l10n.weather_temperature),
+          'dp' => _chip(p, l10n.weather_dewPoint(temperature(value)),
+              icon: Icons.opacity, tooltip: l10n.weather_humidity),
+          'hi' => _chip(p, l10n.weather_high(temperature(value)),
+              icon: Icons.arrow_upward, tooltip: l10n.weather_temperature),
+          'lo' => _chip(p, l10n.weather_low(temperature(value)),
+              icon: Icons.arrow_downward, tooltip: l10n.weather_temperature),
+          'sst' => _chip(p, l10n.weather_sea(temperature(value)),
+              icon: Icons.pool, tooltip: l10n.weather_temperature),
+          'rh' => _chip(p, value,
+              icon: Icons.water_drop_outlined, tooltip: l10n.weather_humidity),
+          'w' => _chip(p, wind(value),
+              icon: Icons.air, tooltip: l10n.weather_wind),
+          'p' => _chip(p, pressure(value),
+              icon: Icons.compress, tooltip: l10n.weather_pressure),
+          'sky' => _chip(p, _skyText(l10n, value),
+              icon: skyIcon(value, night: night),
+              tooltip: l10n.weather_skyLabel),
+          'vis' => _chip(p, distance(value),
+              icon: Icons.visibility, tooltip: l10n.weather_visibility),
+          'cloud' => _chip(p, value,
+              icon: Icons.cloud_queue, tooltip: l10n.weather_cloud),
+          'rain' => _chip(p, precipitation(value, false),
+              icon: Icons.water_drop, tooltip: l10n.weather_rain),
+          'snow' => _chip(p, precipitation(value, true),
+              icon: Icons.ac_unit, tooltip: l10n.weather_snow),
+          'pop' => _chip(p, value,
+              icon: Icons.umbrella, tooltip: l10n.weather_rainChance),
+          'uv' => _chip(p, 'UV $value',
+              icon: Icons.wb_sunny, tooltip: l10n.weather_uv),
+          'aqi' => _chip(p, 'AQI $value',
+              icon: Icons.masks, tooltip: l10n.weather_airQuality),
+          'pm25' => _chip(p, 'PM2.5 $value',
+              icon: Icons.masks, tooltip: l10n.weather_airQuality),
+          'ltg' => _chip(p, distance(value),
+              icon: Icons.bolt, tooltip: l10n.weather_lightning),
+          'wave' => _chip(p, height(value),
+              icon: Icons.waves, tooltip: l10n.weather_waves),
+          'tide' => _chip(p, height(value),
+              icon: Icons.water, tooltip: l10n.weather_tide),
+          'stage' => _chip(p, stage(value),
+              icon: Icons.straighten, tooltip: l10n.weather_river),
+          'kp' => _chip(p, 'Kp $value',
+              icon: Icons.satellite_alt, tooltip: l10n.weather_space),
+          'sfi' => _chip(p, 'SFI $value',
+              icon: Icons.satellite_alt, tooltip: l10n.weather_space),
+          'sun' => _chip(p, value.replaceAll('-', '–'),
+              icon: Icons.wb_twilight, tooltip: l10n.weather_sun),
+          _ => _chip(p, value,
+              icon: Icons.location_city, tooltip: l10n.weather_station),
+        },
+      if (wx != null)
+        _chip(
+          p,
+          switch (wx.level) {
+            WxLevel.warning => l10n.alert_warning,
+            WxLevel.watch => l10n.alert_watch,
+            WxLevel.advisory => l10n.alert_advisory,
+            WxLevel.statement => l10n.alert_statement,
+          },
+          icon: _eventIcon(wx.event),
+          tooltip: l10n.weather_alertInForce,
+        ),
+    ];
+  }
+
+  /// `sky=` in words: "Heavy thunderstorm, hail". A word MeshTrax doesn't
+  /// know shows as sent.
+  static String _skyText(AppLocalizations l10n, String sky) {
+    final out = <String>[];
+    String? intensity;
+    for (final word in sky.toLowerCase().split(RegExp(r'\s+'))) {
+      if (word.isEmpty) continue;
+      if (word == 'light' || word == 'heavy') {
+        intensity = word;
+        continue;
+      }
+      final key = word.replaceAll('-', '_');
+      final name = l10n.weather_sky(key);
+      final shown = name == key ? word : name;
+      out.add(switch (intensity) {
+        'light' => l10n.weather_light(shown),
+        'heavy' => l10n.weather_heavy(shown),
+        _ => shown,
+      });
+      intensity = null;
+    }
+    final text = out.join(', ');
+    return text.isEmpty ? sky : text[0].toUpperCase() + text.substring(1);
   }
 
   /// "Thu, Oct 30" for the end of a day, else "Thu, Oct 30, 6:00 PM".
@@ -1441,7 +1793,9 @@ class StructuredMessageCard extends StatelessWidget {
 }
 
 /// The one meta line under a card: "12:29 · A277 › BEEF · ⟲ 3", with the
-/// delivery ticks on the right. Ticks keep their own status colours.
+/// delivery ticks on the right. Ticks keep their own status colours. An
+/// alert's ends with who issued it, relayed: it is not an official
+/// warning system.
 class StructuredCardFooter extends StatelessWidget {
   final StructuredMessage message;
   final String? time;
@@ -1461,6 +1815,11 @@ class StructuredCardFooter extends StatelessWidget {
     this.extra = const [],
     this.status,
   });
+
+  /// Whether [message] has a footer of its own, shown even when the screen
+  /// shows no time or ticks: an alert's.
+  static bool showsAlways(StructuredMessage message) =>
+      message is NoticeMessage && message.isAlert;
 
   @override
   Widget build(BuildContext context) {
@@ -1491,6 +1850,14 @@ class StructuredCardFooter extends StatelessWidget {
     }
     for (final e in extra) {
       add(TextSpan(text: e));
+    }
+    if (message case NoticeMessage(isAlert: true, :final source)) {
+      final l10n = context.l10n;
+      add(TextSpan(
+        text: source == null
+            ? l10n.alert_relayed
+            : l10n.alert_relayedFrom(source),
+      ));
     }
     return Padding(
       padding: const EdgeInsets.only(top: 10),
