@@ -10379,11 +10379,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get trex_returnSameWay => 'Vissza ugyanazon az úton';
 
   @override
-  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+  String get trex_saveFailed =>
+      'Nem sikerült menteni a TREX-et. Próbálja újra.';
 
   @override
   String trex_redoLastAs(String type) {
-    return 'Redo last stretch as $type';
+    return 'Utolsó szakasz újra: $type';
   }
 
   @override
@@ -10425,12 +10426,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String trex_shareHashtagChannel(String channel) {
-    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+    return 'A(z) $channel hashtag-csatorna: bárki, aki ismeri a nevét, elolvashatja ezt az útvonalat a kezdő- és végpontjával, valamint az útpontjaival együtt. Csak a MeshTrax jeleníti meg, így ott a legtöbben nem fogják látni, de minden repeater újra elküldi az egészet.';
   }
 
   @override
   String get trex_noChannel =>
-      'TREX go on private and hashtag channels. Add one to share.';
+      'A TREX-ek privát és hashtag-csatornákon mennek. A megosztáshoz vegyen fel egyet.';
 
   @override
   String trex_shareWaypointsLeftOut(int count) {
@@ -10617,7 +10618,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get trexGuide_shareOn =>
-      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+      'A „Megosztás” rádión küldi el a TREX-et egy privát vagy hashtag-csatornán, néhány csomagban, egy fotó ütemében. Hashtag-csatornán bárki elolvashatja az útvonalat, aki ismeri a csatorna nevét.';
 
   @override
   String get trexGuide_heights =>
@@ -10841,87 +10842,87 @@ class AppLocalizationsHu extends AppLocalizations {
       'Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve';
 
   @override
-  String get alert_warning => 'Weather warning';
+  String get alert_warning => 'Időjárási riasztás';
 
   @override
-  String get alert_watch => 'Weather watch';
+  String get alert_watch => 'Időjárási figyelmeztetés';
 
   @override
-  String get alert_advisory => 'Weather advisory';
+  String get alert_advisory => 'Időjárási figyelemfelhívás';
 
   @override
-  String get alert_statement => 'Weather statement';
+  String get alert_statement => 'Időjárási közlemény';
 
   @override
-  String get alert_general => 'Alert';
+  String get alert_general => 'Riasztás';
 
   @override
   String alert_updated(String time) {
-    return 'Updated $time';
+    return 'Frissítve: $time';
   }
 
   @override
   String alert_cancelledAt(String time) {
-    return 'Cancelled $time';
+    return 'Visszavonva: $time';
   }
 
   @override
   String alert_cancelNotVerified(String name) {
-    return 'Cancel from $name, not verified';
+    return 'Visszavonás tőle: $name, nem ellenőrzött';
   }
 
   @override
   String alert_updateNotVerified(String name) {
-    return 'Update from $name, not verified';
+    return 'Frissítés tőle: $name, nem ellenőrzött';
   }
 
   @override
-  String get alert_test => 'Test';
+  String get alert_test => 'Teszt';
 
   @override
   String alert_relayedFrom(String source) {
-    return 'From $source · relayed';
+    return 'Forrás: $source · továbbítva';
   }
 
   @override
-  String get alert_relayed => 'Relayed alert';
+  String get alert_relayed => 'Továbbított riasztás';
 
   @override
-  String get weather_report => 'Weather';
+  String get weather_report => 'Időjárás';
 
   @override
   String weather_forecast(String period) {
-    return 'Forecast · $period';
+    return 'Előrejelzés · $period';
   }
 
   @override
   String weather_sky(String sky) {
     String _temp0 = intl.Intl.selectLogic(sky, {
-      'clear': 'clear',
-      'sunny': 'sunny',
-      'fair': 'fair',
-      'partly': 'partly cloudy',
-      'cloudy': 'cloudy',
-      'overcast': 'overcast',
-      'fog': 'fog',
-      'frz_fog': 'freezing fog',
-      'mist': 'mist',
-      'haze': 'haze',
-      'smoke': 'smoke',
-      'dust': 'dust',
-      'sand': 'sand',
-      'ash': 'ash',
-      'drizzle': 'drizzle',
-      'rain': 'rain',
-      'showers': 'showers',
-      'tstorm': 'thunderstorm',
-      'snow': 'snow',
-      'blsnow': 'blowing snow',
-      'sleet': 'sleet',
-      'frz_rain': 'freezing rain',
-      'hail': 'hail',
-      'wind': 'wind',
-      'funnel': 'funnel cloud',
+      'clear': 'derült',
+      'sunny': 'napos',
+      'fair': 'gyengén felhős',
+      'partly': 'részben felhős',
+      'cloudy': 'felhős',
+      'overcast': 'borult',
+      'fog': 'köd',
+      'frz_fog': 'zúzmarás köd',
+      'mist': 'párásság',
+      'haze': 'légköri homály',
+      'smoke': 'füst',
+      'dust': 'por',
+      'sand': 'homok',
+      'ash': 'hamu',
+      'drizzle': 'szitálás',
+      'rain': 'eső',
+      'showers': 'zápor',
+      'tstorm': 'zivatar',
+      'snow': 'havazás',
+      'blsnow': 'hófúvás',
+      'sleet': 'fagyott eső',
+      'frz_rain': 'ónos eső',
+      'hail': 'jégeső',
+      'wind': 'szél',
+      'funnel': 'tölcsérfelhő',
       'other': '$sky',
     });
     return '$_temp0';
@@ -10929,101 +10930,101 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String weather_light(String sky) {
-    return 'light $sky';
+    return 'gyenge $sky';
   }
 
   @override
   String weather_heavy(String sky) {
-    return 'heavy $sky';
+    return 'erős $sky';
   }
 
   @override
-  String get weather_skyLabel => 'Sky';
+  String get weather_skyLabel => 'Égbolt';
 
   @override
-  String get weather_temperature => 'Temperature';
+  String get weather_temperature => 'Hőmérséklet';
 
   @override
   String weather_feelsLike(String value) {
-    return 'Feels like $value';
+    return 'Hőérzet: $value';
   }
 
   @override
   String weather_dewPoint(String value) {
-    return 'Dew point $value';
+    return 'Harmatpont: $value';
   }
 
   @override
   String weather_high(String value) {
-    return 'High $value';
+    return 'Maximum: $value';
   }
 
   @override
   String weather_low(String value) {
-    return 'Low $value';
+    return 'Minimum: $value';
   }
 
   @override
   String weather_sea(String value) {
-    return 'Sea $value';
+    return 'Tenger: $value';
   }
 
   @override
-  String get weather_humidity => 'Humidity';
+  String get weather_humidity => 'Páratartalom';
 
   @override
-  String get weather_wind => 'Wind';
+  String get weather_wind => 'Szél';
 
   @override
   String weather_gusts(String speed) {
-    return 'gusts $speed';
+    return 'széllökés $speed';
   }
 
   @override
-  String get weather_pressure => 'Pressure';
+  String get weather_pressure => 'Légnyomás';
 
   @override
-  String get weather_visibility => 'Visibility';
+  String get weather_visibility => 'Látótávolság';
 
   @override
-  String get weather_cloud => 'Cloud cover';
+  String get weather_cloud => 'Felhőzet';
 
   @override
-  String get weather_rain => 'Rain';
+  String get weather_rain => 'Eső';
 
   @override
-  String get weather_snow => 'Snow';
+  String get weather_snow => 'Hó';
 
   @override
-  String get weather_rainChance => 'Chance of rain or snow';
+  String get weather_rainChance => 'Eső vagy hó valószínűsége';
 
   @override
-  String get weather_uv => 'UV index';
+  String get weather_uv => 'UV-index';
 
   @override
-  String get weather_airQuality => 'Air quality';
+  String get weather_airQuality => 'Levegőminőség';
 
   @override
-  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+  String get weather_lightning => 'A legközelebbi villám az elmúlt 15 percben';
 
   @override
-  String get weather_waves => 'Waves';
+  String get weather_waves => 'Hullámok';
 
   @override
-  String get weather_tide => 'Tide';
+  String get weather_tide => 'Árapály';
 
   @override
-  String get weather_river => 'River stage / flood stage';
+  String get weather_river => 'Folyó vízállása / árvízi szint';
 
   @override
-  String get weather_space => 'Space weather';
+  String get weather_space => 'Űridőjárás';
 
   @override
-  String get weather_sun => 'Sunrise and sunset';
+  String get weather_sun => 'Napkelte és napnyugta';
 
   @override
-  String get weather_station => 'Station';
+  String get weather_station => 'Állomás';
 
   @override
-  String get weather_alertInForce => 'Alert in force';
+  String get weather_alertInForce => 'Érvényes riasztás';
 }

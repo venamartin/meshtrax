@@ -10395,11 +10395,11 @@ class AppLocalizationsIt extends AppLocalizations {
   String get trex_returnSameWay => 'Torna per la stessa strada';
 
   @override
-  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+  String get trex_saveFailed => 'Impossibile salvare il TREX. Riprova.';
 
   @override
   String trex_redoLastAs(String type) {
-    return 'Redo last stretch as $type';
+    return 'Rifai l\'ultimo tratto: $type';
   }
 
   @override
@@ -10441,12 +10441,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String trex_shareHashtagChannel(String channel) {
-    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+    return '$channel è un canale hashtag: chiunque ne conosca il nome può leggere questo percorso, con partenza, arrivo e waypoint. Solo MeshTrax lo mostra, quindi lì la maggior parte delle persone non lo vedrà, ma ogni ripetitore lo rimanda tutto.';
   }
 
   @override
   String get trex_noChannel =>
-      'TREX go on private and hashtag channels. Add one to share.';
+      'I TREX passano sui canali privati e sui canali hashtag. Aggiungine uno per condividere.';
 
   @override
   String trex_shareWaypointsLeftOut(int count) {
@@ -10634,7 +10634,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get trexGuide_shareOn =>
-      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+      'Condividi invia un TREX via radio su un canale privato o un canale hashtag, in pochi pacchetti, al ritmo di una foto. Su un canale hashtag chiunque ne conosca il nome può leggere il percorso.';
 
   @override
   String get trexGuide_heights =>
@@ -10858,38 +10858,38 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra un\'immagine per i link di YouTube nelle chat, scaricata da YouTube';
 
   @override
-  String get alert_warning => 'Weather warning';
+  String get alert_warning => 'Allerta meteo';
 
   @override
-  String get alert_watch => 'Weather watch';
+  String get alert_watch => 'Preallerta meteo';
 
   @override
-  String get alert_advisory => 'Weather advisory';
+  String get alert_advisory => 'Avviso meteo';
 
   @override
-  String get alert_statement => 'Weather statement';
+  String get alert_statement => 'Comunicato meteo';
 
   @override
-  String get alert_general => 'Alert';
+  String get alert_general => 'Allerta';
 
   @override
   String alert_updated(String time) {
-    return 'Updated $time';
+    return 'Aggiornato $time';
   }
 
   @override
   String alert_cancelledAt(String time) {
-    return 'Cancelled $time';
+    return 'Annullato $time';
   }
 
   @override
   String alert_cancelNotVerified(String name) {
-    return 'Cancel from $name, not verified';
+    return 'Annullamento da $name, non verificato';
   }
 
   @override
   String alert_updateNotVerified(String name) {
-    return 'Update from $name, not verified';
+    return 'Aggiornamento da $name, non verificato';
   }
 
   @override
@@ -10897,48 +10897,48 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String alert_relayedFrom(String source) {
-    return 'From $source · relayed';
+    return 'Da $source · ritrasmesso';
   }
 
   @override
-  String get alert_relayed => 'Relayed alert';
+  String get alert_relayed => 'Allerta ritrasmessa';
 
   @override
-  String get weather_report => 'Weather';
+  String get weather_report => 'Meteo';
 
   @override
   String weather_forecast(String period) {
-    return 'Forecast · $period';
+    return 'Previsioni · $period';
   }
 
   @override
   String weather_sky(String sky) {
     String _temp0 = intl.Intl.selectLogic(sky, {
-      'clear': 'clear',
-      'sunny': 'sunny',
-      'fair': 'fair',
-      'partly': 'partly cloudy',
-      'cloudy': 'cloudy',
-      'overcast': 'overcast',
-      'fog': 'fog',
-      'frz_fog': 'freezing fog',
-      'mist': 'mist',
-      'haze': 'haze',
-      'smoke': 'smoke',
-      'dust': 'dust',
-      'sand': 'sand',
-      'ash': 'ash',
-      'drizzle': 'drizzle',
-      'rain': 'rain',
-      'showers': 'showers',
-      'tstorm': 'thunderstorm',
-      'snow': 'snow',
-      'blsnow': 'blowing snow',
-      'sleet': 'sleet',
-      'frz_rain': 'freezing rain',
-      'hail': 'hail',
-      'wind': 'wind',
-      'funnel': 'funnel cloud',
+      'clear': 'sereno',
+      'sunny': 'soleggiato',
+      'fair': 'poco nuvoloso',
+      'partly': 'parzialmente nuvoloso',
+      'cloudy': 'nuvoloso',
+      'overcast': 'coperto',
+      'fog': 'nebbia',
+      'frz_fog': 'nebbia congelantesi',
+      'mist': 'foschia',
+      'haze': 'caligine',
+      'smoke': 'fumo',
+      'dust': 'polvere',
+      'sand': 'sabbia',
+      'ash': 'cenere',
+      'drizzle': 'pioviggine',
+      'rain': 'pioggia',
+      'showers': 'rovescio',
+      'tstorm': 'temporale',
+      'snow': 'neve',
+      'blsnow': 'scaccianeve',
+      'sleet': 'nevischio',
+      'frz_rain': 'pioggia congelantesi',
+      'hail': 'grandine',
+      'wind': 'vento',
+      'funnel': 'nube a imbuto',
       'other': '$sky',
     });
     return '$_temp0';
@@ -10946,101 +10946,101 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String weather_light(String sky) {
-    return 'light $sky';
+    return '$sky debole';
   }
 
   @override
   String weather_heavy(String sky) {
-    return 'heavy $sky';
+    return '$sky forte';
   }
 
   @override
-  String get weather_skyLabel => 'Sky';
+  String get weather_skyLabel => 'Cielo';
 
   @override
-  String get weather_temperature => 'Temperature';
+  String get weather_temperature => 'Temperatura';
 
   @override
   String weather_feelsLike(String value) {
-    return 'Feels like $value';
+    return 'Percepita $value';
   }
 
   @override
   String weather_dewPoint(String value) {
-    return 'Dew point $value';
+    return 'Punto di rugiada $value';
   }
 
   @override
   String weather_high(String value) {
-    return 'High $value';
+    return 'Massima $value';
   }
 
   @override
   String weather_low(String value) {
-    return 'Low $value';
+    return 'Minima $value';
   }
 
   @override
   String weather_sea(String value) {
-    return 'Sea $value';
+    return 'Mare $value';
   }
 
   @override
-  String get weather_humidity => 'Humidity';
+  String get weather_humidity => 'Umidità';
 
   @override
-  String get weather_wind => 'Wind';
+  String get weather_wind => 'Vento';
 
   @override
   String weather_gusts(String speed) {
-    return 'gusts $speed';
+    return 'raffiche a $speed';
   }
 
   @override
-  String get weather_pressure => 'Pressure';
+  String get weather_pressure => 'Pressione';
 
   @override
-  String get weather_visibility => 'Visibility';
+  String get weather_visibility => 'Visibilità';
 
   @override
-  String get weather_cloud => 'Cloud cover';
+  String get weather_cloud => 'Nuvolosità';
 
   @override
-  String get weather_rain => 'Rain';
+  String get weather_rain => 'Pioggia';
 
   @override
-  String get weather_snow => 'Snow';
+  String get weather_snow => 'Neve';
 
   @override
-  String get weather_rainChance => 'Chance of rain or snow';
+  String get weather_rainChance => 'Probabilità di pioggia o neve';
 
   @override
-  String get weather_uv => 'UV index';
+  String get weather_uv => 'Indice UV';
 
   @override
-  String get weather_airQuality => 'Air quality';
+  String get weather_airQuality => 'Qualità dell\'aria';
 
   @override
-  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+  String get weather_lightning => 'Fulmine più vicino negli ultimi 15 minuti';
 
   @override
-  String get weather_waves => 'Waves';
+  String get weather_waves => 'Onde';
 
   @override
-  String get weather_tide => 'Tide';
+  String get weather_tide => 'Marea';
 
   @override
-  String get weather_river => 'River stage / flood stage';
+  String get weather_river => 'Livello del fiume / soglia di piena';
 
   @override
-  String get weather_space => 'Space weather';
+  String get weather_space => 'Meteo spaziale';
 
   @override
-  String get weather_sun => 'Sunrise and sunset';
+  String get weather_sun => 'Alba e tramonto';
 
   @override
-  String get weather_station => 'Station';
+  String get weather_station => 'Stazione';
 
   @override
-  String get weather_alertInForce => 'Alert in force';
+  String get weather_alertInForce => 'Allerta in vigore';
 }

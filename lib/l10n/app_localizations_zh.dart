@@ -9770,11 +9770,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trex_returnSameWay => '原路返回';
 
   @override
-  String get trex_saveFailed => 'Couldn\'t save the TREX. Try again.';
+  String get trex_saveFailed => '无法保存 TREX。请重试。';
 
   @override
   String trex_redoLastAs(String type) {
-    return 'Redo last stretch as $type';
+    return '重新规划最后一段：$type';
   }
 
   @override
@@ -9814,12 +9814,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trex_shareHashtagChannel(String channel) {
-    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+    return '$channel 是标签频道：任何知道频道名称的人都能读取这条路线，包括它的起点、终点和航点。只有 MeshTrax 会显示它，所以那里的大多数人看不到，但每个转发节点都会把它完整地再发一遍。';
   }
 
   @override
-  String get trex_noChannel =>
-      'TREX go on private and hashtag channels. Add one to share.';
+  String get trex_noChannel => 'TREX 通过私有频道和标签频道发送。添加一个这样的频道即可分享。';
 
   @override
   String trex_shareWaypointsLeftOut(int count) {
@@ -10001,7 +10000,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trexGuide_shareOn =>
-      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+      '“分享”会通过电台在私有频道或标签频道上发送 TREX，分成几个数据包，节奏与照片相同。在标签频道上，任何知道频道名称的人都能读取路线。';
 
   @override
   String get trexGuide_heights => '爬升和海拔剖面来自您下载的等高线，而不是文件，因此每条 TREX 都以同样的方式测量。';
@@ -10216,87 +10215,87 @@ class AppLocalizationsZh extends AppLocalizations {
       '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
 
   @override
-  String get alert_warning => 'Weather warning';
+  String get alert_warning => '天气警报';
 
   @override
-  String get alert_watch => 'Weather watch';
+  String get alert_watch => '天气警戒';
 
   @override
-  String get alert_advisory => 'Weather advisory';
+  String get alert_advisory => '天气提示';
 
   @override
-  String get alert_statement => 'Weather statement';
+  String get alert_statement => '天气通报';
 
   @override
-  String get alert_general => 'Alert';
+  String get alert_general => '警报';
 
   @override
   String alert_updated(String time) {
-    return 'Updated $time';
+    return '更新于 $time';
   }
 
   @override
   String alert_cancelledAt(String time) {
-    return 'Cancelled $time';
+    return '已于 $time 取消';
   }
 
   @override
   String alert_cancelNotVerified(String name) {
-    return 'Cancel from $name, not verified';
+    return '来自 $name 的取消，未核实';
   }
 
   @override
   String alert_updateNotVerified(String name) {
-    return 'Update from $name, not verified';
+    return '来自 $name 的更新，未核实';
   }
 
   @override
-  String get alert_test => 'Test';
+  String get alert_test => '测试';
 
   @override
   String alert_relayedFrom(String source) {
-    return 'From $source · relayed';
+    return '来自 $source · 转发';
   }
 
   @override
-  String get alert_relayed => 'Relayed alert';
+  String get alert_relayed => '转发的警报';
 
   @override
-  String get weather_report => 'Weather';
+  String get weather_report => '天气';
 
   @override
   String weather_forecast(String period) {
-    return 'Forecast · $period';
+    return '预报 · $period';
   }
 
   @override
   String weather_sky(String sky) {
     String _temp0 = intl.Intl.selectLogic(sky, {
-      'clear': 'clear',
-      'sunny': 'sunny',
-      'fair': 'fair',
-      'partly': 'partly cloudy',
-      'cloudy': 'cloudy',
-      'overcast': 'overcast',
-      'fog': 'fog',
-      'frz_fog': 'freezing fog',
-      'mist': 'mist',
-      'haze': 'haze',
-      'smoke': 'smoke',
-      'dust': 'dust',
-      'sand': 'sand',
-      'ash': 'ash',
-      'drizzle': 'drizzle',
-      'rain': 'rain',
-      'showers': 'showers',
-      'tstorm': 'thunderstorm',
-      'snow': 'snow',
-      'blsnow': 'blowing snow',
-      'sleet': 'sleet',
-      'frz_rain': 'freezing rain',
-      'hail': 'hail',
-      'wind': 'wind',
-      'funnel': 'funnel cloud',
+      'clear': '晴',
+      'sunny': '晴朗',
+      'fair': '少云',
+      'partly': '晴间多云',
+      'cloudy': '多云',
+      'overcast': '阴',
+      'fog': '雾',
+      'frz_fog': '冻雾',
+      'mist': '轻雾',
+      'haze': '霾',
+      'smoke': '烟雾',
+      'dust': '浮尘',
+      'sand': '扬沙',
+      'ash': '火山灰',
+      'drizzle': '毛毛雨',
+      'rain': '雨',
+      'showers': '阵雨',
+      'tstorm': '雷阵雨',
+      'snow': '雪',
+      'blsnow': '吹雪',
+      'sleet': '雨夹雪',
+      'frz_rain': '冻雨',
+      'hail': '冰雹',
+      'wind': '风',
+      'funnel': '漏斗云',
       'other': '$sky',
     });
     return '$_temp0';
@@ -10304,101 +10303,101 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String weather_light(String sky) {
-    return 'light $sky';
+    return '小$sky';
   }
 
   @override
   String weather_heavy(String sky) {
-    return 'heavy $sky';
+    return '大$sky';
   }
 
   @override
-  String get weather_skyLabel => 'Sky';
+  String get weather_skyLabel => '天空状况';
 
   @override
-  String get weather_temperature => 'Temperature';
+  String get weather_temperature => '气温';
 
   @override
   String weather_feelsLike(String value) {
-    return 'Feels like $value';
+    return '体感 $value';
   }
 
   @override
   String weather_dewPoint(String value) {
-    return 'Dew point $value';
+    return '露点 $value';
   }
 
   @override
   String weather_high(String value) {
-    return 'High $value';
+    return '最高 $value';
   }
 
   @override
   String weather_low(String value) {
-    return 'Low $value';
+    return '最低 $value';
   }
 
   @override
   String weather_sea(String value) {
-    return 'Sea $value';
+    return '海温 $value';
   }
 
   @override
-  String get weather_humidity => 'Humidity';
+  String get weather_humidity => '湿度';
 
   @override
-  String get weather_wind => 'Wind';
+  String get weather_wind => '风';
 
   @override
   String weather_gusts(String speed) {
-    return 'gusts $speed';
+    return '阵风 $speed';
   }
 
   @override
-  String get weather_pressure => 'Pressure';
+  String get weather_pressure => '气压';
 
   @override
-  String get weather_visibility => 'Visibility';
+  String get weather_visibility => '能见度';
 
   @override
-  String get weather_cloud => 'Cloud cover';
+  String get weather_cloud => '云量';
 
   @override
-  String get weather_rain => 'Rain';
+  String get weather_rain => '降雨';
 
   @override
-  String get weather_snow => 'Snow';
+  String get weather_snow => '降雪';
 
   @override
-  String get weather_rainChance => 'Chance of rain or snow';
+  String get weather_rainChance => '降雨或降雪概率';
 
   @override
-  String get weather_uv => 'UV index';
+  String get weather_uv => '紫外线指数';
 
   @override
-  String get weather_airQuality => 'Air quality';
+  String get weather_airQuality => '空气质量';
 
   @override
-  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+  String get weather_lightning => '过去 15 分钟内距离最近的闪电';
 
   @override
-  String get weather_waves => 'Waves';
+  String get weather_waves => '波浪';
 
   @override
-  String get weather_tide => 'Tide';
+  String get weather_tide => '潮汐';
 
   @override
-  String get weather_river => 'River stage / flood stage';
+  String get weather_river => '河流水位 / 洪水水位';
 
   @override
-  String get weather_space => 'Space weather';
+  String get weather_space => '空间天气';
 
   @override
-  String get weather_sun => 'Sunrise and sunset';
+  String get weather_sun => '日出和日落';
 
   @override
-  String get weather_station => 'Station';
+  String get weather_station => '站点';
 
   @override
-  String get weather_alertInForce => 'Alert in force';
+  String get weather_alertInForce => '生效中的警报';
 }
