@@ -28,7 +28,7 @@ On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its data
   - a built Trex keeps its line and which of its edges are straight, not its stops, so it edits afterwards point by point, as any Trex
 - **Built for R5:**
   - kind 5 in traxproto, and what its packets hold in `traxtrex` (`trexBodies`, `readTrexBodies`): line, waypoint and straight parts, one a packet. The packets themselves, the repair packet, the retry count and putting them together are traxdtp's since 2026-12-07 (`trexLayout`, see below). The test set's 95 Trex take 2 to 9 packets with the repair packet, 3.4 on average
-  - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private channel (never Public or hashtag), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log are put together by `DtpMesh`, as a photo's are, and a Trex that came whole is filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
+  - `TrexMesh` (`lib/services/trex_mesh.dart`), outside the photo gate, so every phone shares and receives Trex: Share in the sheet picks a private or hashtag channel (never Public; on a hashtag channel it first says that anyone who knows the name can read the route), says what it takes and sends at a photo's pace and checks; packets coming in from the live frames and the radio's log are put together by `DtpMesh`, as a photo's are, and a Trex that came whole is filed as a chat row whose card shows the line, its length and waypoints, "Packet 2 of 5" while it goes, and Save
   - 1.13.0 drops kind 5 quietly, and so does 1.12.0
   - asking for missing parts: channel request kind 2 with traxdtp's body (`DtpRequest`), from Ask for the rest on a strip above the composer, under the photo's rules: only once parts are known lost, after a short random wait, leaving out what someone else asked for, and again after a rest; the sender gathers the asks and sends just those parts again, each a new copy
   - the repeats and Delivered tick on the sender's row, as a photo's (`PhotoRepeats`, `recordOwnRepeats`)
@@ -56,7 +56,7 @@ On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its data
 - **Fixed after the UX review, batch C:**
   - a Trex that doesn't all arrive in its 20 minutes stays in the chat's strip for an hour as "Trex from Alex didn't all arrive (3 of 5)", until put away
   - a Trex of mine not sent says why ("Not sent: not connected to a radio") and has Send again while its packets are kept, every packet that went before going as a new copy
-  - Trex in a private chat's attach tray: pick one and share it there
+  - Trex in a private or hashtag channel's attach tray: pick one and share it there
   - a waypoint tapped on the map opens its own sheet: its name, how far along the Trex, its note, and Open the Trex
   - Show on map from the Trex list goes to the map through `MapScreen.show` (`MapFocusTrex`), so a list opened from a chat opens a map, not the chat again; without a radio, the map without one under the list shows it
   - the sheet's readouts don't repeat the facts line or the profile: only the descent
@@ -420,7 +420,7 @@ Its own screen, the full map with the Trex on it:
 
 - **New Trex** on the Trex screen opens the editor empty: tap points on the map in order.
 - **Each stretch** between two points either follows paths, with Valhalla through `RoutingService` and the Trex's path type (Paved, Dirt or Hiking) and the route sheet's options, or runs straight for a wash, dunes or open desert. Where there's no routing data, a stretch is straight and says so.
-- **Helpers:** **Back to start** closes a loop. **Return the same way** adds the way back.
+- **Helpers:** **Back to start** closes a loop. **Return the same way** adds the way back, every stretch since the Trex last left its start turned round. Once the Trex is back at its start, neither adds more until a stop leads away again.
 - **While building:** the length, the climb (from contours) and "3.2 km off paths", updated as points change.
 - **Save on the route sheet:** the found route from Route here becomes a Trex. Its start and destination become its points, and its line is kept as found.
 - **Heights** come from contours here too, not from the routing tiles, so every Trex is measured the same way.
@@ -434,8 +434,8 @@ Its own screen, the full map with the Trex on it:
 - **A new MeshTrax packet kind:** 5, a Trex packet, version 1, under data type `0x0170` (`packages/traxproto/proto/meshtrax.proto`, kinds 5 to 15 free).
 - **The packets are traxdtp's** (`trexLayout`), the layout a photo goes in: a 6-byte header (the version and kind, the sender's key prefix, the retry count, a 1-byte id, the part's index and how many there are), then a body of at most 150 bytes; a repair packet, the XOR of the bodies, rebuilds any one lost part. At most 15 parts. docs/technical/photos.md describes the layout.
 - **A Trex goes in parts**, one a packet, each body starting with its type:
-  - **The line:** the first line part carries the name (UTF-8, at most 31 bytes, cut at a character). Each segment starts with its first point, packed like a TRAX report's position, and its grid. Then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. A part that doesn't start a segment carries on from the last point of the part before. So a segment has one grid, and where every point lands is known before the line is thinned.
-  - **Waypoints:** each as an index into the sent line plus a small offset on an 8 m grid of their own, an icon byte and its name (at most 24 bytes), after the line.
+  - **The line:** the first line part carries the name (UTF-8, at most 60 bytes; a longer one is shortened at a whole word and ends with "…", owner 2026-12-10: a 31-byte cut left "Point Lobos hike (OSM public tr"). Each segment starts with its first point, packed like a TRAX report's position, and its grid. Then the points with traxshare's `encodeTrail` (steps on the grid, zigzag, exp-Golomb order 3), in order. A part that doesn't start a segment carries on from the last point of the part before. So a segment has one grid, and where every point lands is known before the line is thinned.
+  - **Waypoints:** each as an index into the sent line plus a small offset on an 8 m grid of their own, an icon byte and its name (at most 24 bytes, shortened the same way), after the line.
   - **Straight edges:** for a line with any, a part listing them as runs of edges (each its first edge, numbered by its point's place among the points sent, and how many), after the waypoints. The line is thinned run by run, so where it turns between paths and straight is sent as it is.
 - **Fitting:** every point within 10 m of the line as it arrives: `simplify` measures against where the kept points land on the grid. A line that needs more than 8 parts at that goes at the finest tolerance that fits: it grows by 1.5 until the line fits, then the finest is found between the last two. The grid is 0.8 of the tolerance, 8 to 255 m. All 95 test Trex fit at 10 m, 49 of them in a single part. The distances are on a plane through each run's first point, so east to west the bound drifts with the latitude, about 1% for every 100 km a run goes north or south at 36 degrees: 10.3 m at the far end of a run 300 km to the south.
 - **Later versions:** a part of a type a reader doesn't know is skipped.
@@ -447,7 +447,7 @@ Its own screen, the full map with the Trex on it:
 - **Send:** **Share** in the Trex's sheet picks a channel, shows the size ("5 packets, about like a photo"), and sends the parts as a photo's packets go (`sendChannelPackets`): one at a time, the radio quiet first, the same repeat checks and retries.
 - **The sender's card:** the line, name and length, with the photo card's line under it ("Packet 2 of 5"). Once every packet has gone it is the receiver's card, for the sender's own Trex: **Open**, and on the trip channel **Follow**.
 - **The receiver's card:** a ring of the parts as they arrive, then "Trex from <sender>: Poker Flat, 46.7 km", with **Open** (the map, with the Trex's sheet) and **Save** (to Trex).
-- **Channels:** private channels and the trip channel ([open question 6](#open-questions-for-martin)). Not in direct messages for now.
+- **Channels:** private channels, the trip channel and hashtag channels ([open question 6](#open-questions-for-martin)); never Public. On a hashtag channel the share dialog also says that anyone who knows its name can read the route, until the sender ticks "Don't show this again" (owner, 2026-12-10). Not in direct messages for now.
 - **Older MeshTrax:** each part of the app checks its own kind (`MeshTraxKind.of`), so 1.13.0 should drop kind 5 quietly. Test it against 1.13.0 before R5 ships.
 
 ### The trip's Trex

@@ -17363,17 +17363,23 @@ abstract class AppLocalizations {
   /// **'{packets, plural, =1{1 packet} other{{packets} packets}}, about like a photo. Everyone on the channel with MeshTrax can save it. Its notes and photos stay on this phone.'**
   String trex_shareText(int packets);
 
+  /// No description provided for @trex_shareHashtagChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'{channel} is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.'**
+  String trex_shareHashtagChannel(String channel);
+
+  /// No description provided for @trex_noChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'TREX go on private and hashtag channels. Add one to share.'**
+  String get trex_noChannel;
+
   /// No description provided for @trex_shareWaypointsLeftOut.
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{The last waypoint doesn\'t fit, so it isn\'t sent.} other{The last {count} waypoints don\'t fit, so they aren\'t sent.}}'**
   String trex_shareWaypointsLeftOut(int count);
-
-  /// No description provided for @trex_noPrivateChannel.
-  ///
-  /// In en, this message translates to:
-  /// **'TREX go on private channels. Add one to share.'**
-  String get trex_noPrivateChannel;
 
   /// No description provided for @trex_notConnected.
   ///
@@ -17609,6 +17615,12 @@ abstract class AppLocalizations {
   /// **'Heights'**
   String get trexGuide_heightsTitle;
 
+  /// No description provided for @trexGuide_shareOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.'**
+  String get trexGuide_shareOn;
+
   /// No description provided for @trexGuide_heights.
   ///
   /// In en, this message translates to:
@@ -17620,12 +17632,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share it'**
   String get trexGuide_shareTitle;
-
-  /// No description provided for @trexGuide_share.
-  ///
-  /// In en, this message translates to:
-  /// **'Share sends a TREX over the radio on a private channel, in a few packets, at a photo\'s pace.'**
-  String get trexGuide_share;
 
   /// No description provided for @trexGuide_photosTitle.
   ///

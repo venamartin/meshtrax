@@ -55,6 +55,46 @@ void main() {
     expect(back.offPathsM, closeTo(600, 0.5));
   });
 
+  test('back at the start, neither helper adds more', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch.straight(east(0), east(500)));
+    expect(b.canGoBackToStart, isFalse);
+    expect(b.canReturnSameWay, isTrue);
+    b.returnSameWay();
+    expect(b.isBack, isTrue);
+    expect(b.canReturnSameWay, isFalse);
+    expect(b.canGoBackToStart, isFalse);
+    for (var i = 0; i < 20; i++) {
+      b.returnSameWay();
+      b.backToStart(TrexStretch.straight(east(0), east(0)));
+    }
+    expect(b.stops, [east(0), east(500), east(0)]);
+    expect(b.lengthM, closeTo(1000, 0.5));
+  });
+
+  test('a stop after coming back: the same way back goes to the start', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch.straight(east(0), east(500)));
+    b.returnSameWay();
+    b.add(TrexStretch.straight(east(0), east(0, 300)));
+    expect(b.isBack, isFalse);
+    b.returnSameWay();
+    expect(b.stops, [east(0), east(500), east(0), east(0, 300), east(0)]);
+    expect(b.lengthM, closeTo(1600, 0.5));
+  });
+
+  test('back to start ends on the start, even when the way stops short', () {
+    final b = TrexBuild()..start(east(0));
+    b.add(TrexStretch.straight(east(0), east(500)));
+    b.add(TrexStretch.straight(east(500), east(500, 500)));
+    expect(b.canGoBackToStart, isTrue);
+    b.backToStart(TrexStretch([east(500, 500), east(10, 10)], straight: false));
+    expect(b.stops.last, east(0));
+    expect(b.isBack, isTrue);
+    expect(b.canReturnSameWay, isFalse);
+    expect(b.canGoBackToStart, isFalse);
+  });
+
   test('every step undone and redone', () {
     final b = TrexBuild()..start(east(0));
     b.add(TrexStretch.straight(east(0), east(100)));

@@ -39,6 +39,7 @@ class _MessageTextState extends State<MessageText> {
   /// owner's pick, 2026-11-19).
   static const _monospaceFamily = 'JetBrains Mono';
   static const _codeScale = 0.8;
+  static const _tableHeaderScale = 0.78;
 
   @override
   void didUpdateWidget(MessageText oldWidget) {
@@ -88,7 +89,9 @@ class _MessageTextState extends State<MessageText> {
       (s) => s.settings.showTextFormatting,
     );
     final runs = _parsed(widget.text, formatting);
-    if (runs.any((r) => r.bullet)) return _withList(context, runs);
+    if (runs.any((r) => r.bullet || r.tableCell != null)) {
+      return _byLine(context, runs);
+    }
     final spans = [for (final run in runs) _span(context, run)];
     if (PlatformInfo.isDesktop) {
       // No Copy / Select all menu of its own: a right-click opens the
@@ -102,9 +105,10 @@ class _MessageTextState extends State<MessageText> {
     return Text.rich(TextSpan(children: spans));
   }
 
-  /// A message with a list, line by line: a bullet's wrapped lines line up
-  /// under its text, not under the bullet.
-  Widget _withList(BuildContext context, List<MdRun> runs) {
+  /// A message with a list or a table, line by line: a bullet's wrapped
+  /// lines line up under its text, not under the bullet, and a table's rows
+  /// make a grid.
+  Widget _byLine(BuildContext context, List<MdRun> runs) {
     final style = widget.style;
     final em = MediaQuery.textScalerOf(context).scale(
       style.fontSize ?? DefaultTextStyle.of(context).style.fontSize ?? 14,
@@ -115,6 +119,15 @@ class _MessageTextState extends State<MessageText> {
     var line = <InlineSpan>[];
     var bullet = false;
     InlineSpan? newline;
+    // The table being read: its rows, each row's cells, each cell's spans.
+    var table = <List<List<InlineSpan>>>[];
+    List<List<InlineSpan>>? cells;
+
+    void endTable() {
+      if (table.isEmpty) return;
+      children.add(_table(context, table));
+      table = [];
+    }
 
     void endParagraph() {
       if (paragraph.isEmpty) return;
@@ -134,6 +147,14 @@ class _MessageTextState extends State<MessageText> {
     }
 
     void endLine() {
+      if (cells != null) {
+        endParagraph();
+        table.add(cells!);
+        cells = null;
+        line = [];
+        return;
+      }
+      endTable();
       if (bullet) {
         endParagraph();
         children.add(
@@ -160,6 +181,8 @@ class _MessageTextState extends State<MessageText> {
     for (final run in runs) {
       if (run.bullet) {
         bullet = true;
+      } else if (run.tableCell != null && run.text.isEmpty) {
+        (cells ??= []).add(line = []);
       } else if (run.text == '\n' && !run.code) {
         newline ??= _span(context, run);
         endLine();
@@ -168,6 +191,7 @@ class _MessageTextState extends State<MessageText> {
       }
     }
     endLine();
+    endTable();
     endParagraph();
     final column = Column(
       mainAxisSize: MainAxisSize.min,
@@ -187,6 +211,90 @@ class _MessageTextState extends State<MessageText> {
         : column;
   }
 
+  /// A column of numbers: every filled cell under the header reads as one
+  /// (72, -4.5, 910.525, 12:30, 40%).
+  static final _number = RegExp(r'^[-+−]?\d[\d.,:]*%?$');
+
+  /// A table on a soft rounded panel: a small grey header, a firmer line
+  /// under it and hairlines between rows, no column lines. Each column is
+  /// as wide as its widest cell, a column of numbers lines up on the
+  /// right, and a table wider than the bubble is drawn smaller to fit.
+  Widget _table(BuildContext context, List<List<List<InlineSpan>>> rows) {
+    final color =
+        widget.style.color ??
+        DefaultTextStyle.of(context).style.color ??
+        Colors.grey;
+    final columns = rows.fold(0, (n, r) => r.length > n ? r.length : n);
+    String cellText(int r, int c) => c < rows[r].length
+        ? TextSpan(children: rows[r][c]).toPlainText().trim()
+        : '';
+    bool isNumbers(int c) {
+      final cells = [for (var r = 1; r < rows.length; r++) cellText(r, c)]
+        ..removeWhere((t) => t.isEmpty);
+      return cells.isNotEmpty && cells.every(_number.hasMatch);
+    }
+
+    final numbers = [for (var c = 0; c < columns; c++) isNumbers(c)];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            children: [
+              for (var r = 0; r < rows.length; r++)
+                TableRow(
+                  decoration: r == rows.length - 1
+                      ? null
+                      : BoxDecoration(
+                          border: Border(
+                            bottom: r == 0
+                                ? BorderSide(
+                                    color: color.withValues(alpha: 0.3),
+                                  )
+                                : BorderSide(
+                                    color: color.withValues(alpha: 0.14),
+                                    width: 0.5,
+                                  ),
+                          ),
+                        ),
+                  children: [
+                    for (var c = 0; c < columns; c++)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          c == 0 ? 10 : 9,
+                          r == 0 ? 6 : 5,
+                          c == columns - 1 ? 10 : 9,
+                          5,
+                        ),
+                        child: Text.rich(
+                          TextSpan(
+                            style: widget.style,
+                            children: c < rows[r].length
+                                ? rows[r][c]
+                                : const [],
+                          ),
+                          textAlign: numbers[c]
+                              ? TextAlign.right
+                              : TextAlign.left,
+                          softWrap: false,
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   TextSpan _span(BuildContext context, MdRun run) {
     final base = widget.style;
     final color = base.color ?? DefaultTextStyle.of(context).style.color;
@@ -194,12 +302,15 @@ class _MessageTextState extends State<MessageText> {
     final isMention = link is MentionElement;
     final isLink = link != null && !isMention;
     final isHeader = run.header >= 1 && run.header <= 3;
+    // A table's header: small, grey and semi-bold, its capitals as typed.
+    final tableHeader = run.tableRow == 0;
     var style = base.copyWith(
       fontSize: (base.fontSize ?? 14) *
-          (run.code ? _codeScale : _headerScale[run.header]),
+          (run.code ? _codeScale : _headerScale[run.header]) *
+          (tableHeader ? _tableHeaderScale : 1),
       fontWeight: run.bold || isHeader || isMention
           ? FontWeight.bold
-          : isLink
+          : isLink || tableHeader
               ? FontWeight.w600
               : null,
       fontStyle: run.italic ? FontStyle.italic : null,
@@ -209,7 +320,16 @@ class _MessageTextState extends State<MessageText> {
       ]),
       decorationColor: color,
       decorationThickness: run.strike ? 2.0 : null,
-      color: run.header == 4 || run.code ? color?.withValues(alpha: 0.75) : null,
+      color: tableHeader
+          ? color?.withValues(alpha: 0.62)
+          : run.header == 4 || run.code
+              ? color?.withValues(alpha: 0.75)
+              : null,
+      letterSpacing: tableHeader ? 0.3 : null,
+      // Every digit the same width, so a column of numbers lines up.
+      fontFeatures: run.tableRow != null
+          ? const [FontFeature.tabularFigures()]
+          : null,
       backgroundColor: isMention
           ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
           : null,

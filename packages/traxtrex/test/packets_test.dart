@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -132,9 +133,49 @@ void main() {
     expect(receive(all.skip(2)), isNull, reason: 'two lost: not yet');
   });
 
-  test('a long name is cut to 31 bytes, between characters', () {
+  test('a name of up to 60 bytes goes whole', () {
+    const name = 'Point Lobos hike (OSM public trails, south shore loop)';
+    expect(receive(packets(build(name: name)))!.name, name);
+    expect(receive(packets(build(name: 'ñ' * 30)))!.name, 'ñ' * 30);
+  });
+
+  test('a longer name is shortened at a whole word, ending with "…"', () {
+    final share = receive(
+      packets(
+        build(
+          name:
+              'Point Lobos State Natural Reserve hike with the south '
+              'shore and Bird Island trails',
+        ),
+      ),
+    )!;
+    expect(
+      share.name,
+      'Point Lobos State Natural Reserve hike with the south…',
+    );
+    expect(utf8.encode(share.name).length, lessThanOrEqualTo(60));
+  });
+
+  test('a long name with no space to cut at is cut between characters', () {
     final share = receive(packets(build(name: 'ñ' * 40)))!;
-    expect(share.name, 'ñ' * 15);
+    expect(share.name, '${'ñ' * 28}…');
+    expect(utf8.encode(share.name).length, lessThanOrEqualTo(60));
+  });
+
+  test('a long waypoint name is shortened the same way', () {
+    final p = trexBodies(
+      name: 'W',
+      line: line,
+      waypoints: [
+        TrexEditWaypoint(at(2000, 300), name: 'Old ranger station water tank'),
+      ],
+    );
+    final share = receive(packets(p))!;
+    expect(share.waypoints.single.name, 'Old ranger station…');
+    expect(
+      utf8.encode(share.waypoints.single.name).length,
+      lessThanOrEqualTo(24),
+    );
   });
 
   test('a long line goes at the finest tolerance that fits 8 packets', () {

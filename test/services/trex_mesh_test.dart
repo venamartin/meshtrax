@@ -11,6 +11,7 @@ import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/services/photo_rules.dart' show isOpenChannel;
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:traxdtp/traxdtp.dart';
 import 'package:traxproto/traxproto.dart' show meshTraxDataType;
@@ -192,6 +193,30 @@ void main() {
 
   /// The store of each time the app was opened in a test.
   late List<_Store> stores;
+
+  test('a Trex goes on private and hashtag channels, never Public', () {
+    final hashtag = Channel(
+      index: 2,
+      name: '#trails',
+      psk: Channel.derivePskFromHashtag('#trails'),
+    );
+    expect(TrexMesh.canShareOn(hashtag), isTrue);
+    expect(isOpenChannel(hashtag), isTrue, reason: 'it warns first');
+    final private = Channel.fromHex(
+      3,
+      'Crew',
+      '00112233445566778899aabbccddeeff',
+    );
+    expect(TrexMesh.canShareOn(private), isTrue);
+    expect(isOpenChannel(private), isFalse);
+    expect(
+      TrexMesh.canShareOn(
+        Channel.fromHex(0, 'Public', Channel.publicChannelPsk),
+      ),
+      isFalse,
+    );
+    expect(TrexMesh.canShareOn(Channel.empty(4)), isFalse);
+  });
 
   /// The photo's times, but for the waits a test would sit through.
   DtpRules rules({

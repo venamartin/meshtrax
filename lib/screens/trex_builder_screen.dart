@@ -441,7 +441,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
                 runSpacing: 4,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: _finding || _build.stops.length < 3
+                    onPressed: _finding || !_build.canGoBackToStart
                         ? null
                         : () => _addStretchTo(
                             _build.stops.first,
@@ -451,7 +451,7 @@ class _TrexBuilderScreenState extends State<TrexBuilderScreen> {
                     label: Text(l10n.trex_backToStart),
                   ),
                   OutlinedButton.icon(
-                    onPressed: _finding
+                    onPressed: _finding || !_build.canReturnSameWay
                         ? null
                         : () => _step(_build.returnSameWay),
                     icon: const Icon(Icons.u_turn_left, size: 18),

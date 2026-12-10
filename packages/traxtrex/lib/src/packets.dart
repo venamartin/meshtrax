@@ -44,7 +44,8 @@ enum TrexPartType { line, waypoints, straight }
 ///
 /// A line part: its type, then a flag byte (bit 0: a segment starts here, a
 /// gap before it; bit 1: the Trex's name follows), the name's length and
-/// its UTF-8 bytes when flagged. Where a segment starts: its first point as
+/// its UTF-8 bytes when flagged (at most 60, a longer name shortened to end
+/// with "…"). Where a segment starts: its first point as
 /// 3-byte latitude and longitude (TRAX's wire position) and the segment's
 /// grid in metres. Then the number of points and those points as TRAX
 /// trails code them, each a step from the one before on the segment's grid;
@@ -88,7 +89,7 @@ class TrexShare {
 
 /// Most a part holds: a packet's body.
 const _maxContent = DtpLayout.bodyBytes;
-const _maxName = 31;
+const _maxName = 60;
 const _maxWaypointName = 24;
 
 /// The waypoint icons a Trex has, by their code on the wire: none, then
@@ -130,7 +131,7 @@ TrexBodies trexBodies({
   required List<TrexEditWaypoint> waypoints,
 }) {
   var shape = _joinGaps(line, trexMaxLineParts);
-  final cut = _cutName(name);
+  final cut = _cutTo(name, _maxName);
   var tolerance = trexToleranceM;
   double? tooFine;
   var sized = _sized(cut, shape, tolerance);
@@ -256,16 +257,6 @@ TrexLine _joinGaps(TrexLine line, int most) {
     }
   }
   return TrexLine(segments, straight: flags);
-}
-
-Uint8List _cutName(String name) {
-  var bytes = utf8.encode(name.trim());
-  var runes = name.trim().runes.toList();
-  while (bytes.length > _maxName && runes.isNotEmpty) {
-    runes = runes.sublist(0, runes.length - 1);
-    bytes = utf8.encode(String.fromCharCodes(runes));
-  }
-  return Uint8List.fromList(bytes);
 }
 
 /// The line parts' contents, each filled with as many points as fit, and
@@ -409,14 +400,25 @@ List<Uint8List> _straightContents(List<({int start, int count})> ranges) {
   ];
 }
 
+/// [s] as it is sent: whole when it fits [maxBytes] of UTF-8, else
+/// shortened to end with "…": at the last whole word, or between
+/// characters where that would lose more than half of it.
 Uint8List _cutTo(String s, int maxBytes) {
-  var runes = s.trim().runes.toList();
-  var bytes = utf8.encode(String.fromCharCodes(runes));
-  while (bytes.length > maxBytes && runes.isNotEmpty) {
-    runes = runes.sublist(0, runes.length - 1);
-    bytes = utf8.encode(String.fromCharCodes(runes));
+  final whole = s.trim();
+  final all = utf8.encode(whole);
+  if (all.length <= maxBytes) return all;
+  const more = '…';
+  final room = maxBytes - utf8.encode(more).length;
+  final runes = whole.runes.toList();
+  while (utf8.encode(String.fromCharCodes(runes)).length > room) {
+    runes.removeLast();
   }
-  return Uint8List.fromList(bytes);
+  var cut = String.fromCharCodes(runes);
+  final space = cut.lastIndexOf(' ');
+  if (whole[cut.length] != ' ' && space > cut.length ~/ 2) {
+    cut = cut.substring(0, space);
+  }
+  return utf8.encode('${cut.trimRight()}$more');
 }
 
 /// The Trex [bodies] hold ([TrexBodies]), every part of it in order; null

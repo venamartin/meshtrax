@@ -75,6 +75,47 @@ void main() {
     );
   });
 
+  test('under the picture: the video alone, however it was shared', () {
+    for (final link in [
+      'https://youtu.be/$id',
+      'https://youtu.be/$id?si=Xb1-2c_3',
+      'https://www.youtube.com/watch?v=$id&list=PLx8mQ2kTqW9fz&index=3',
+      'https://m.youtube.com/watch?feature=shared&v=$id',
+      'https://www.youtube.com/live/$id',
+    ]) {
+      final found = YouTubeLink.find(link)!;
+      expect(found.label, 'youtu.be/$id', reason: link);
+      expect(found.isShort, isFalse, reason: link);
+      expect(found.url, link, reason: 'a tap opens the link as written');
+    }
+    final short = YouTubeLink.find(
+      'https://youtube.com/shorts/R-SBjl6Q-gI?is=yBgM7FZ6xnhoOfOL',
+    )!;
+    expect(short.isShort, isTrue);
+    expect(short.label, 'youtube.com/shorts/R-SBjl6Q-gI');
+    expect(
+      short.tallThumbnailUrl,
+      'https://i.ytimg.com/vi/R-SBjl6Q-gI/oardefault.jpg',
+    );
+  });
+
+  test('a start time shows after the video', () {
+    String? label(String query) =>
+        YouTubeLink.find('https://www.youtube.com/watch?v=$id&$query')?.label;
+    expect(label('t=42'), 'youtu.be/$id · 0:42');
+    expect(label('t=42s'), 'youtu.be/$id · 0:42');
+    expect(label('t=1m30s'), 'youtu.be/$id · 1:30');
+    expect(label('t=605'), 'youtu.be/$id · 10:05');
+    expect(label('t=1h2m3s'), 'youtu.be/$id · 1:02:03');
+    expect(label('start=90'), 'youtu.be/$id · 1:30');
+    expect(label('t=0'), 'youtu.be/$id', reason: 'from the top');
+    expect(label('t=soon'), 'youtu.be/$id');
+    expect(
+      YouTubeLink.find('https://youtu.be/$id?t=42')?.start,
+      const Duration(seconds: 42),
+    );
+  });
+
   test('only the video\'s own still goes to YouTube', () {
     expect(
       YouTubeLink.find('https://youtu.be/$id?si=private')?.thumbnailUrl,

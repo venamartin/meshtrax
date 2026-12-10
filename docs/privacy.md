@@ -69,7 +69,7 @@ The App contacts the MeshTrax map server, two third-party services, Giphy and Yo
 
 ### 3. YouTube (pictures for YouTube links)
 - **When:** A message with a YouTube video link is shown in a chat. The pictures can be turned off in App settings ("YouTube thumbnails").
-- **What is sent:** Only the video's **identifier**, contained in the link, used to fetch the video's picture from YouTube's image server (`i.ytimg.com`). Nothing else from the link, and no message text, contacts, or location, is sent. The video itself opens in your browser or the YouTube app only when you tap the picture and confirm.
+- **What is sent:** Only the video's **identifier**, contained in the link, used to fetch the video's picture from YouTube's image server (`i.ytimg.com`); for a Short, its tall picture first. Nothing else from the link, and no message text, contacts, or location, is sent. The video itself opens in your browser or the YouTube app only when you tap the picture and confirm.
 - **Their policy:** https://policies.google.com/privacy (YouTube is a Google service)
 
 ### 4. Observer server (optional, off by default)

@@ -7,7 +7,9 @@ import '../helpers/snack_bar_builder.dart';
 import '../helpers/trex_icon.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
+import '../models/map_focus.dart';
 import '../models/trex.dart';
+import '../screens/map_screen.dart';
 import '../screens/trex_preview_screen.dart';
 import '../screens/trex_screen.dart';
 import '../services/app_settings_service.dart';
@@ -16,6 +18,8 @@ import '../services/photo_rules.dart'
 import '../services/photo_store.dart';
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
+import '../storage/prefs_manager.dart';
+import 'channel_kind.dart';
 import 'dtp_ask.dart';
 
 /// A Trex shared in a chat (docs/technical/trex-plan.md, R5): a picture of
@@ -246,21 +250,24 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                       kept != null ? l10n.trex_saved : l10n.common_save,
                     ),
                   ),
+            // One I keep opens on the map itself, under its sheet, where it
+            // can be followed; one not kept yet has only a preview to look
+            // at before saving (owner, 2026-12-10).
             OutlinedButton.icon(
               style: outlined,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (preview) => TrexPreviewScreen(
-                    name: share.name,
-                    line: share.line,
-                    waypoints: share.waypoints,
-                    colour: colour,
-                    onSave: kept != null
-                        ? null
-                        : () => _saveShare(preview, share, sender),
-                  ),
-                ),
-              ),
+              onPressed: kept != null
+                  ? () => MapScreen.show(context, MapFocusTrex(kept.id))
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (preview) => TrexPreviewScreen(
+                          name: share.name,
+                          line: share.line,
+                          waypoints: share.waypoints,
+                          colour: colour,
+                          onSave: () => _saveShare(preview, share, sender),
+                        ),
+                      ),
+                    ),
               icon: const Icon(Icons.map, size: 18),
               label: Text(l10n.trex_open),
             ),
@@ -313,19 +320,21 @@ Future<void> _saveShare(
     say(l10n.trex_followingName(kept.name));
     return;
   }
+  // Open goes where the card's Open does: the map, under the Trex's sheet.
   say(
     l10n.trex_savedAs(saved?.name ?? name),
-    action: SnackBarAction(
-      label: l10n.trex_open,
-      onPressed: () => navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const TrexScreen()),
-      ),
-    ),
+    action: saved == null
+        ? null
+        : SnackBarAction(
+            label: l10n.trex_open,
+            onPressed: () =>
+                MapScreen.show(navigator.context, MapFocusTrex(saved.id)),
+          ),
   );
 }
 
 /// Trex in a chat's attach tray: pick one of yours and share it on
-/// [channel], a private one.
+/// [channel], a private or hashtag one ([TrexMesh.canShareOn]).
 Future<void> shareTrexOn(BuildContext context, Channel channel) async {
   final l10n = context.l10n;
   final all = context.read<TrexStore>().all;
@@ -367,9 +376,14 @@ Future<void> shareTrexOn(BuildContext context, Channel channel) async {
   }
 }
 
-/// Share in a Trex's sheet: pick a private channel (unless [channel] is
-/// given), see what it takes, and send. Trex go on private channels only,
-/// not Public or hashtag ones.
+/// Set once the sender ticks "Don't show this again" under the hashtag
+/// channel warning.
+const _hashtagWarnedKey = 'trex_hashtag_channel_explained';
+
+/// Share in a Trex's sheet: pick a channel (unless [channel] is given),
+/// see what it takes, and send. Trex go on private and hashtag channels,
+/// never Public; on a hashtag channel the sender reads first that anyone
+/// can join it.
 Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
   final l10n = context.l10n;
   final mesh = context.read<TrexMesh?>();
@@ -382,12 +396,14 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
     showDismissibleSnackBar(context, content: Text(l10n.trex_radioTooOld));
     return;
   }
+  // Private channels first, then hashtag ones, each in the radio's order.
   final channels = [
-    for (final c in connector.channels)
-      if (!c.isEmpty && !isOpenChannel(c)) c,
+    for (final open in [false, true])
+      for (final c in connector.channels)
+        if (TrexMesh.canShareOn(c) && isOpenChannel(c) == open) c,
   ];
   if (channels.isEmpty) {
-    showDismissibleSnackBar(context, content: Text(l10n.trex_noPrivateChannel));
+    showDismissibleSnackBar(context, content: Text(l10n.trex_noChannel));
     return;
   }
   final picked =
@@ -409,7 +425,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
             ),
             for (final ch in channels)
               ListTile(
-                leading: const Icon(Icons.forum_outlined),
+                leading: Icon(ch.kind.icon),
                 title: Text(ch.displayName),
                 onTap: () => Navigator.pop(c, ch),
               ),
@@ -443,30 +459,57 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
     return;
   }
   final bodies = TrexMesh.bodiesFor(t);
+  final warn =
+      isOpenChannel(picked) &&
+      !(PrefsManager.instance.getBool(_hashtagWarnedKey) ?? false);
+  var dontShowAgain = false;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
-      icon: const Icon(trexIcon, size: 32),
-      title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
-      content: Text(
-        [
-          l10n.trex_shareText(bodies.packets),
-          if (bodies.waypointsLeftOut > 0)
-            l10n.trex_shareWaypointsLeftOut(bodies.waypointsLeftOut),
-        ].join('\n\n'),
+    builder: (c) => StatefulBuilder(
+      builder: (c, setDialogState) => AlertDialog(
+        icon: const Icon(trexIcon, size: 32),
+        title: Text(l10n.trex_shareTitle(t.name, picked.displayName)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                [
+                  l10n.trex_shareText(bodies.packets),
+                  if (bodies.waypointsLeftOut > 0)
+                    l10n.trex_shareWaypointsLeftOut(bodies.waypointsLeftOut),
+                  if (warn) l10n.trex_shareHashtagChannel(picked.displayName),
+                ].join('\n\n'),
+              ),
+              if (warn)
+                CheckboxListTile(
+                  title: Text(l10n.photo_dontShowAgain),
+                  value: dontShowAgain,
+                  onChanged: (v) =>
+                      setDialogState(() => dontShowAgain = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l10n.common_cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l10n.trex_share),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(c, false),
-          child: Text(l10n.common_cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(c, true),
-          child: Text(l10n.trex_share),
-        ),
-      ],
     ),
   );
+  if (ok == true && dontShowAgain) {
+    await PrefsManager.instance.setBool(_hashtagWarnedKey, true);
+  }
   if (ok == true) await mesh.send(picked, t);
 }
 

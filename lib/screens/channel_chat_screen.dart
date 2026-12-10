@@ -21,7 +21,6 @@ import '../helpers/message_facts.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
-import '../services/photo_rules.dart' show isOpenChannel;
 import '../services/trex_mesh.dart';
 import '../widgets/trex_message_card.dart';
 import '../services/photo_store.dart';
@@ -1628,6 +1627,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               : "");
 
     final isJumboEmoji = facts.emojiOnly;
+    // A GIF or a YouTube picture fills its bubble but for a thin edge; the
+    // text around it keeps its own room.
+    final framed = gifId != null || youTube != null;
     final warmLight = ChatColors.isLight(context);
     final displayBubbleColor = isJumboEmoji
         ? Colors.transparent
@@ -1699,17 +1701,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                 child: Container(
                   padding: structured != null
                       ? const EdgeInsets.fromLTRB(14, 12, 14, 10)
-                      : gifId != null
+                      : framed
                           ? const EdgeInsets.all(4)
                           : isJumboEmoji
                               ? EdgeInsets.zero
                               : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   constraints: BoxConstraints(
-                    // A TREX and an incomplete photo are cards too: as wide.
+                    // A TREX and an incomplete photo are cards too: as wide;
+                    // a table gets a card's room.
                     maxWidth:
                         structured != null ||
                             TrexMesh.isTrexMessage(message) ||
-                            PhotoMesh.isIncompleteLine(message)
+                            PhotoMesh.isIncompleteLine(message) ||
+                            (facts.hasTable &&
+                                settingsService.settings.showTextFormatting)
                         ? StructuredMessageCard.maxBubbleWidth(context)
                         : MediaQuery.sizeOf(context).width * 0.65,
                   ),
@@ -1724,7 +1729,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                     children: [
                       if (!isOutgoing) ...[
                         Padding(
-                          padding: gifId != null || isJumboEmoji
+                          padding: framed || isJumboEmoji
                               ? const EdgeInsets.only(
                                   left: 8,
                                   top: 4,
@@ -1869,43 +1874,50 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         if (PhotoMesh.isIncompleteLine(message))
                           PhotoIncompleteCard(message: message)
                         else if (bodyText.isNotEmpty)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Flexible(
-                                // Large emoji shrink only when they would
-                                // not fit the bubble.
-                                child: isJumboEmoji
-                                    ? FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: Text(
-                                          bodyText,
+                          Padding(
+                            // The text above a YouTube picture keeps the room the bubble's
+                            // thin edge doesn't give it.
+                            padding: youTube != null
+                                ? const EdgeInsets.fromLTRB(8, 4, 8, 0)
+                                : EdgeInsets.zero,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  // Large emoji shrink only when they would
+                                  // not fit the bubble.
+                                  child: isJumboEmoji
+                                      ? FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          child: Text(
+                                            bodyText,
+                                            style: TextStyle(
+                                              fontSize: bodyFontSize * textScale,
+                                            ),
+                                          ),
+                                        )
+                                      : MessageText(
+                                          onTap: () => _showMessagePathInfo(message),
+                                          text: bodyText,
                                           style: TextStyle(
                                             fontSize: bodyFontSize * textScale,
                                           ),
                                         ),
-                                      )
-                                    : MessageText(
-                                        onTap: () => _showMessagePathInfo(message),
-                                        text: bodyText,
-                                        style: TextStyle(
-                                          fontSize: bodyFontSize * textScale,
-                                        ),
-                                      ),
-                              ),
-                            if (youTube == null) ...lineEnd,
-                          ],
-                        ),
+                                ),
+                              if (youTube == null) ...lineEnd,
+                            ],
+                          ),
+                          ),
                         if (youTube != null)
                           YouTubeThumbnail(
                             link: youTube,
-                            onTap: () => _showMessagePathInfo(message),
                             style: TextStyle(
                               fontSize: bodyFontSize * textScale,
                             ),
+                            textInset: 8,
                             trailing: lineEnd,
                           ),
                         if (gifId != null) ...[
@@ -1990,8 +2002,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         Padding(
                           padding: EdgeInsets.only(
                             top: 4,
-                            left: gifId != null ? 8 : 0,
-                            right: gifId != null ? 8 : 0,
+                            left: framed ? 8 : 0,
+                            right: framed ? 8 : 0,
                           ),
                           child: Text(
                             context.l10n.chat_sentByItsClock(
@@ -2007,7 +2019,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         if (displayPathString.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Padding(
-                            padding: gifId != null
+                            padding: framed
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
                             child: Text(
@@ -2021,7 +2033,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         ],
                         const SizedBox(height: 4),
                         Padding(
-                          padding: gifId != null
+                          padding: framed
                               ? const EdgeInsets.only(
                                   left: 8,
                                   right: 8,
@@ -2716,7 +2728,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             () => DrawingComposeScreen.open(context, maxBytes: maxBytes),
           ),
         ),
-        if (!isOpenChannel(widget.channel) &&
+        if (TrexMesh.canShareOn(widget.channel) &&
             context.read<TrexMesh?>() != null)
           AttachTile(
             icon: trexIcon,

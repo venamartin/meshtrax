@@ -10399,6 +10399,15 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String trex_shareHashtagChannel(String channel) {
+    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+  }
+
+  @override
+  String get trex_noChannel =>
+      'TREX go on private and hashtag channels. Add one to share.';
+
+  @override
   String trex_shareWaypointsLeftOut(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10409,10 +10418,6 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get trex_noPrivateChannel =>
-      'Os TREX vão por canais privados. Adicione um para compartilhar.';
 
   @override
   String get trex_notConnected => 'Conecte um rádio para compartilhar';
@@ -10587,15 +10592,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get trexGuide_heightsTitle => 'Altitudes';
 
   @override
+  String get trexGuide_shareOn =>
+      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+
+  @override
   String get trexGuide_heights =>
       'A subida e o perfil de altitude vêm das suas curvas de nível baixadas, não do arquivo, então todo TREX é medido do mesmo jeito.';
 
   @override
   String get trexGuide_shareTitle => 'Compartilhá-lo';
-
-  @override
-  String get trexGuide_share =>
-      'Compartilhar envia um TREX pelo rádio em um canal privado, em poucos pacotes, no ritmo de uma foto.';
 
   @override
   String get trexGuide_photosTitle => 'Fotos';

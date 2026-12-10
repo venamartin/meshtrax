@@ -9993,6 +9993,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String trex_shareHashtagChannel(String channel) {
+    return '$channel is a hashtag channel: anyone who knows its name can read this route, with its start, finish and waypoints. Only MeshTrax shows it, so most people there won\'t see it, but every repeater sends all of it again.';
+  }
+
+  @override
+  String get trex_noChannel =>
+      'TREX go on private and hashtag channels. Add one to share.';
+
+  @override
   String trex_shareWaypointsLeftOut(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10002,9 +10011,6 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get trex_noPrivateChannel => 'TREX는 개인 채널로 보냅니다. 공유하려면 개인 채널을 추가하세요.';
 
   @override
   String get trex_notConnected => '공유하려면 무전기를 연결하세요';
@@ -10175,15 +10181,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trexGuide_heightsTitle => '고도';
 
   @override
+  String get trexGuide_shareOn =>
+      'Share sends a TREX over the radio on a private or hashtag channel, in a few packets, at a photo\'s pace. On a hashtag channel anyone who knows its name can read the route.';
+
+  @override
   String get trexGuide_heights =>
       '오르막과 고도 프로필은 파일이 아니라 다운로드한 등고선에서 구하므로, 모든 TREX가 같은 방식으로 측정됩니다.';
 
   @override
   String get trexGuide_shareTitle => '공유하기';
-
-  @override
-  String get trexGuide_share =>
-      '\'공유\'는 TREX를 무전기로 개인 채널에 보냅니다. 패킷 몇 개로 나눠 사진과 같은 속도로 보냅니다.';
 
   @override
   String get trexGuide_photosTitle => '사진';

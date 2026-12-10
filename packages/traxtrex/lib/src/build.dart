@@ -108,13 +108,33 @@ class TrexBuild {
     [...stretches, stretch],
   );
 
-  /// Back to the first stop by [stretch]: a loop.
-  void backToStart(TrexStretch stretch) => add(stretch);
+  /// The last stop is the first: the Trex has come back by Back to start
+  /// or the same way. Neither helper adds more until a stop leads away
+  /// again.
+  bool get isBack => stops.length > 1 && stops.last == stops.first;
 
-  /// The same way back to the first stop, every stretch turned round.
+  bool get canGoBackToStart => stops.length > 2 && !isBack;
+
+  bool get canReturnSameWay => stretches.isNotEmpty && !isBack;
+
+  /// Back to the first stop by [stretch]: a loop. The last stop is the
+  /// first even where the way stops short of it.
+  void backToStart(TrexStretch stretch) {
+    if (!canGoBackToStart) return;
+    _push([...stops, stops.first], [...stretches, stretch]);
+  }
+
+  /// The same way back to the first stop, every stretch since the Trex
+  /// last left it turned round.
   void returnSameWay() {
-    if (stretches.isEmpty) return;
-    final back = [for (final s in stretches.reversed) s.reversed()];
-    _push([...stops, ...stops.reversed.skip(1)], [...stretches, ...back]);
+    if (!canReturnSameWay) return;
+    final left = stops.lastIndexOf(stops.first, stops.length - 2);
+    _push(
+      [...stops, ...stops.sublist(left, stops.length - 1).reversed],
+      [
+        ...stretches,
+        for (final s in stretches.sublist(left).reversed) s.reversed(),
+      ],
+    );
   }
 }
