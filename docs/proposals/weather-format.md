@@ -4,7 +4,7 @@
 >
 > **Who it's for:** MeshTrax developers and people who write weather bots.
 >
-> **Status:** draft for review, December 2026. Future work; nothing is built. It extends the cards in [message-format.md](../message-format.md). The format is not shaped around older MeshTrax versions (see [Rollout](#rollout)).
+> **Status:** reader side being built, December 2026 ([the plan](../technical/weather-plan.md)): MeshTrax reads `Alert:`, `Weather:` and `Wx:`, `wx=`, `id=`, `act=`, `src=` and `expires=` with an offset, draws alert and report cards, pins warnings and lesser alerts, and resolves updates and cancels as [message-format.md](../message-format.md#weather-alerts-and-reports) describes; cancels, tests and reports never notify. Not built yet: the "Weather warnings" notification setting (and so warnings in muted chats, and notifying an update only when its level rises), the map's `r=` circle, a MeteoAlarm table, and sending weather from the app. The format is not shaped around older MeshTrax versions (see [Rollout](#rollout)).
 >
 > New to the terms? See the [glossary](../glossary.md).
 

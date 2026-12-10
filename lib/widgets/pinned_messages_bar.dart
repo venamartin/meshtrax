@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/markdown_helper.dart';
 import '../helpers/structured_message.dart';
+import '../helpers/weather_alerts.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
 import 'structured_message_card.dart';
@@ -28,6 +29,10 @@ class PinCandidate {
   /// An SOS its sender cancelled, which no longer pins.
   final bool sosCancelled;
 
+  /// An alert, a notice with `id=` or a weather report: what its other
+  /// copies make of it ([WeatherAlerts.resolve]).
+  final AlertState? alert;
+
   const PinCandidate({
     required this.id,
     required this.text,
@@ -36,6 +41,7 @@ class PinCandidate {
     this.serverAuthored = false,
     this.sosUpdatedAt,
     this.sosCancelled = false,
+    this.alert,
   });
 }
 
@@ -47,11 +53,15 @@ class PinnedEntry {
   /// An SOS: when it was sent, or last repeated, shown on its row.
   final DateTime? at;
 
+  /// An alert: when it stops pinning, its expiry capped at 48 hours.
+  final DateTime? until;
+
   const PinnedEntry({
     required this.id,
     required this.message,
     required this.index,
     this.at,
+    this.until,
   });
 }
 
@@ -61,11 +71,16 @@ class PinnedEntry {
 /// Rules: everything stacks, one row per message, each until dismissed
 /// (owner, 2026-10-26: "if three came in, you should see them all"). Every
 /// SOS until dismissed or cancelled, newest (or newest repeated) first,
-/// with its time; then every Event until it is over, soonest first;
-/// then every notice until it expires, newest first; in a room only the
-/// server's own notices (room.post), with the newest of the server's other
-/// posts (a plain announcement) last. A Location never pins. An entry that
-/// runs out while the chat is open drops off on its own.
+/// with its time; then every weather warning (or `Alert:`), newest first;
+/// then every Event until it is over, soonest first; then every notice,
+/// lesser weather alerts among them, until it expires, newest first; in a
+/// room only the server's own notices and alerts (room.post), with the
+/// newest of the server's other posts (a plain announcement) last. Of an
+/// alert's copies only the one [WeatherAlerts.resolve] says pins, until its
+/// expiry or 48 hours, and never without an expiry; a cancel, a test or a
+/// weather report never pins. A dismissed alert stays dismissed across its
+/// updates until one raises its level. A Location never pins. An entry
+/// that runs out while the chat is open drops off on its own.
 class PinnedMessagesBar extends StatefulWidget {
   final List<PinnedEntry> entries;
   final void Function(PinnedEntry entry) onTap;
@@ -88,13 +103,18 @@ class PinnedMessagesBar extends StatefulWidget {
   }) {
     final clock = now ?? DateTime.now();
     final sos = <(DateTime, PinnedEntry)>[];
+    final warnings = <(DateTime, PinnedEntry)>[];
     // Keyed by start, not by when it was posted.
     final events = <(DateTime, PinnedEntry)>[];
     final notices = <(DateTime, PinnedEntry)>[];
     (DateTime, PinnedEntry)? announcement;
 
     for (final c in candidates) {
-      if (dismissed.contains(c.id)) continue;
+      final alert = c.alert;
+      if (dismissed.contains(c.id) ||
+          (alert?.dismissedIn(dismissed) ?? false)) {
+        continue;
+      }
       final server = isRoom && c.serverAuthored;
       final parsed = server
           ? StructuredMessage.parseAnnouncement(c.text, now: clock)
@@ -114,6 +134,29 @@ class PinnedMessagesBar extends StatefulWidget {
       switch (parsed) {
         case EventMessage(when: final span):
           if (span.effectiveEnd.isAfter(clock)) events.add((span.start, entry));
+        case WeatherMessage():
+        case NoticeMessage(act: AlertAct.cancel || AlertAct.test):
+          break;
+        case NoticeMessage notice when notice.isAlert:
+          final until = alert?.until;
+          if (alert == null ||
+              !alert.pins ||
+              (isRoom && !server) ||
+              until == null ||
+              !until.isAfter(clock)) {
+            break;
+          }
+          final pinned = PinnedEntry(
+            id: c.id,
+            message: parsed,
+            index: c.index,
+            until: until,
+          );
+          (notice.level == WxLevel.warning ? warnings : notices)
+              .add((c.timestamp, pinned));
+        // An older copy of a notice with id=.
+        case NoticeMessage() when alert != null && !alert.pins:
+          break;
         case NoticeMessage(:final expires?) when server:
           if (expires.isAfter(clock)) notices.add((c.timestamp, entry));
         // In a room a member's notice is just a post.
@@ -129,20 +172,24 @@ class PinnedMessagesBar extends StatefulWidget {
     int newestFirst((DateTime, PinnedEntry) a, (DateTime, PinnedEntry) b) =>
         b.$1.compareTo(a.$1);
     sos.sort(newestFirst);
+    warnings.sort(newestFirst);
     events.sort((a, b) => a.$1.compareTo(b.$1));
     notices.sort(newestFirst);
     return [
       for (final (_, e) in sos) e,
+      for (final (_, e) in warnings) e,
       for (final (_, e) in events) e,
       for (final (_, e) in notices) e,
       ?announcement?.$2,
     ].take(maxRows).toList();
   }
 
-  /// Whether [entry] still pins at [now]: an event until it is over, a
-  /// notice until it expires.
+  /// Whether [entry] still pins at [now]: an alert until its
+  /// [PinnedEntry.until], an event until it is over, a notice until it
+  /// expires.
   static bool stillPinned(PinnedEntry entry, DateTime now) =>
       switch (entry.message) {
+        _ when entry.until != null => entry.until!.isAfter(now),
         EventMessage(when: final span) => span.effectiveEnd.isAfter(now),
         NoticeMessage m => !m.isExpired(now),
         _ => true,
@@ -152,7 +199,7 @@ class PinnedMessagesBar extends StatefulWidget {
   static DateTime? nextChange(Iterable<PinnedEntry> entries) {
     DateTime? soonest;
     for (final e in entries) {
-      final at = switch (e.message) {
+      final at = e.until ?? switch (e.message) {
         EventMessage(when: final span) => span.effectiveEnd,
         NoticeMessage(:final expires) => expires,
         _ => null,

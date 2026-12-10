@@ -10848,4 +10848,191 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get appSettings_youTubeThumbnailsSubtitle =>
       'Mostra un\'immagine per i link di YouTube nelle chat, scaricata da YouTube';
+
+  @override
+  String get alert_warning => 'Weather warning';
+
+  @override
+  String get alert_watch => 'Weather watch';
+
+  @override
+  String get alert_advisory => 'Weather advisory';
+
+  @override
+  String get alert_statement => 'Weather statement';
+
+  @override
+  String get alert_general => 'Alert';
+
+  @override
+  String alert_updated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String alert_cancelledAt(String time) {
+    return 'Cancelled $time';
+  }
+
+  @override
+  String alert_cancelNotVerified(String name) {
+    return 'Cancel from $name, not verified';
+  }
+
+  @override
+  String alert_updateNotVerified(String name) {
+    return 'Update from $name, not verified';
+  }
+
+  @override
+  String get alert_test => 'Test';
+
+  @override
+  String alert_relayedFrom(String source) {
+    return 'From $source · relayed';
+  }
+
+  @override
+  String get alert_relayed => 'Relayed alert';
+
+  @override
+  String get weather_report => 'Weather';
+
+  @override
+  String weather_forecast(String period) {
+    return 'Forecast · $period';
+  }
+
+  @override
+  String weather_sky(String sky) {
+    String _temp0 = intl.Intl.selectLogic(sky, {
+      'clear': 'clear',
+      'sunny': 'sunny',
+      'fair': 'fair',
+      'partly': 'partly cloudy',
+      'cloudy': 'cloudy',
+      'overcast': 'overcast',
+      'fog': 'fog',
+      'frz_fog': 'freezing fog',
+      'mist': 'mist',
+      'haze': 'haze',
+      'smoke': 'smoke',
+      'dust': 'dust',
+      'sand': 'sand',
+      'ash': 'ash',
+      'drizzle': 'drizzle',
+      'rain': 'rain',
+      'showers': 'showers',
+      'tstorm': 'thunderstorm',
+      'snow': 'snow',
+      'blsnow': 'blowing snow',
+      'sleet': 'sleet',
+      'frz_rain': 'freezing rain',
+      'hail': 'hail',
+      'wind': 'wind',
+      'funnel': 'funnel cloud',
+      'other': '$sky',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String weather_light(String sky) {
+    return 'light $sky';
+  }
+
+  @override
+  String weather_heavy(String sky) {
+    return 'heavy $sky';
+  }
+
+  @override
+  String get weather_skyLabel => 'Sky';
+
+  @override
+  String get weather_temperature => 'Temperature';
+
+  @override
+  String weather_feelsLike(String value) {
+    return 'Feels like $value';
+  }
+
+  @override
+  String weather_dewPoint(String value) {
+    return 'Dew point $value';
+  }
+
+  @override
+  String weather_high(String value) {
+    return 'High $value';
+  }
+
+  @override
+  String weather_low(String value) {
+    return 'Low $value';
+  }
+
+  @override
+  String weather_sea(String value) {
+    return 'Sea $value';
+  }
+
+  @override
+  String get weather_humidity => 'Humidity';
+
+  @override
+  String get weather_wind => 'Wind';
+
+  @override
+  String weather_gusts(String speed) {
+    return 'gusts $speed';
+  }
+
+  @override
+  String get weather_pressure => 'Pressure';
+
+  @override
+  String get weather_visibility => 'Visibility';
+
+  @override
+  String get weather_cloud => 'Cloud cover';
+
+  @override
+  String get weather_rain => 'Rain';
+
+  @override
+  String get weather_snow => 'Snow';
+
+  @override
+  String get weather_rainChance => 'Chance of rain or snow';
+
+  @override
+  String get weather_uv => 'UV index';
+
+  @override
+  String get weather_airQuality => 'Air quality';
+
+  @override
+  String get weather_lightning => 'Nearest lightning in the last 15 minutes';
+
+  @override
+  String get weather_waves => 'Waves';
+
+  @override
+  String get weather_tide => 'Tide';
+
+  @override
+  String get weather_river => 'River stage / flood stage';
+
+  @override
+  String get weather_space => 'Space weather';
+
+  @override
+  String get weather_sun => 'Sunrise and sunset';
+
+  @override
+  String get weather_station => 'Station';
+
+  @override
+  String get weather_alertInForce => 'Alert in force';
 }

@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/radio_settings.dart';
 import 'calendar_share.dart';
+import 'geo_format.dart';
 import 'maps_link.dart';
 import 'meshcore_qr.dart';
 import 'svg_drawing.dart';
@@ -60,7 +61,8 @@ sealed class StructuredMessage {
   static final _extension = RegExp(r'^([a-z][a-z0-9_]*)=(.*)$');
 
   static final _header = RegExp(
-    r'^(location|poi|sos|event|notice|svg|trax|repeater)\s*:\s*',
+    r'^(location|poi|sos|event|notice|alert|weather|wx|svg|trax|repeater)'
+    r'\s*:\s*',
     caseSensitive: false,
   );
 
@@ -203,10 +205,10 @@ sealed class StructuredMessage {
           note: sorted.freeText.length > 1 ? sorted.freeText[1] : null,
           link: sorted.link,
           extraText: sorted.freeText.skip(2).toList(),
-          at: LocationMessage._take(extensions, 'at', ZonedTime.parse),
-          altitude: LocationMessage._take(extensions, 'alt', LocationMessage._metres),
-          heading: LocationMessage._take(extensions, 'hdg', LocationMessage._degrees),
-          speed: LocationMessage._take(extensions, 'spd', LocationMessage._metresPerSecond),
+          at: _take(extensions, 'at', ZonedTime.parse),
+          altitude: _take(extensions, 'alt', Units.metres),
+          heading: _take(extensions, 'hdg', Units.degrees),
+          speed: _take(extensions, 'spd', Units.metresPerSecond),
           extensions: extensions,
         );
       case 'sos':
@@ -231,18 +233,57 @@ sealed class StructuredMessage {
           extensions: sorted.extensions,
         );
       case 'notice':
+      case 'alert':
         // A date line is text here: a notice's date is its `expires=`.
         final lines = sorted.textAndDates;
         if (lines.isEmpty) return null;
         final extensions = Map.of(sorted.extensions);
-        final expires = NoticeMessage.parseExpiry(extensions['expires']);
-        if (expires != null) extensions.remove('expires');
+        final expiry = _take(extensions, 'expires', NoticeMessage.parseExpiry);
         return NoticeMessage(
           lines: lines,
           position: sorted.position,
           link: sorted.link,
+          alert: keyword == 'alert',
+          expires: expiry?.at,
+          zonedExpiry: expiry?.zoned ?? false,
+          expiresAtDayEnd: expiry?.dayEnd ?? false,
+          wx: _take(extensions, 'wx', WxCode.parse),
+          alertId: _take(extensions, 'id', _alertId),
+          act: _take(extensions, 'act', AlertAct.parse) ?? AlertAct.issue,
+          source: _take(extensions, 'src', _nonEmpty),
           extensions: extensions,
-          expires: expires,
+        );
+      case 'weather':
+      case 'wx':
+        // The first date line is a forecast's period; any other stays text.
+        final lines = [...sorted.textAndDates];
+        final period = sorted.when;
+        if (period != null) {
+          lines.removeAt(lines.indexWhere((l) => EventWhen.parse(l) != null));
+        }
+        if (lines.isEmpty) return null;
+        final extensions = Map.of(sorted.extensions);
+        final values = {
+          for (final MapEntry(:key, :value) in sorted.extensions.entries)
+            if (WeatherMessage.reportKeys.contains(key)) key: value,
+        };
+        extensions.removeWhere((key, _) => values.containsKey(key));
+        // "Weather: looks great, hike?" is a person talking: a report has
+        // readings or an id=.
+        if (values.isEmpty && !extensions.containsKey('id')) return null;
+        final expiry = _take(extensions, 'expires', NoticeMessage.parseExpiry);
+        return WeatherMessage(
+          lines: lines,
+          period: period,
+          position: sorted.position,
+          link: sorted.link,
+          values: values,
+          expires: expiry?.at,
+          zonedExpiry: expiry?.zoned ?? false,
+          expiresAtDayEnd: expiry?.dayEnd ?? false,
+          wx: _take(extensions, 'wx', WxCode.parse),
+          alertId: _take(extensions, 'id', _alertId),
+          extensions: extensions,
         );
     }
     return null;
@@ -335,6 +376,31 @@ sealed class StructuredMessage {
       .map((f) => f.trim())
       .where((f) => f.isNotEmpty)
       .toList();
+
+  static final _alertIdShape = RegExp(r'^[A-Za-z0-9]{1,8}$');
+
+  static String? _alertId(String raw) =>
+      _alertIdShape.hasMatch(raw.trim()) ? raw.trim() : null;
+
+  static String? _nonEmpty(String raw) =>
+      raw.trim().isEmpty ? null : raw.trim();
+
+  /// Whether this card may notify: never a cancel, a test or a weather
+  /// report.
+  bool get notifies => true;
+}
+
+/// The value under [key] read by [read], taken out of [extensions]; a value
+/// it can't read stays there, shown as sent.
+T? _take<T>(
+  Map<String, String> extensions,
+  String key,
+  T? Function(String) read,
+) {
+  final raw = extensions[key];
+  final value = raw == null ? null : read(raw.trim());
+  if (value != null) extensions.remove(key);
+  return value;
 }
 
 class _Fields {
@@ -588,53 +654,6 @@ class LocationMessage extends StructuredMessage {
   /// Standing still: a speed of 0 and no heading.
   bool get isStill => speed == 0 && heading == null;
 
-  /// The value under [key] read by [read], taken out of [extensions]; a
-  /// value it can't read stays there, shown as sent.
-  static T? _take<T>(
-    Map<String, String> extensions,
-    String key,
-    T? Function(String) read,
-  ) {
-    final raw = extensions[key];
-    final value = raw == null ? null : read(raw.trim().toLowerCase());
-    if (value != null) extensions.remove(key);
-    return value;
-  }
-
-  static final _number = RegExp(r'^(-?\d+(?:\.\d+)?)\s*(.*)$');
-
-  static double? _metres(String raw) {
-    final m = _number.firstMatch(raw);
-    if (m == null) return null;
-    final v = double.parse(m.group(1)!);
-    return switch (m.group(2)) {
-      '' || 'm' => v,
-      'ft' => v * 0.3048,
-      _ => null,
-    };
-  }
-
-  static double? _degrees(String raw) {
-    final m = _number.firstMatch(raw);
-    if (m == null || (m.group(2) != '' && m.group(2) != '°')) return null;
-    final v = double.parse(m.group(1)!);
-    return v < 0 || v > 360 ? null : v % 360;
-  }
-
-  static double? _metresPerSecond(String raw) {
-    final m = _number.firstMatch(raw);
-    if (m == null) return null;
-    final v = double.parse(m.group(1)!);
-    if (v < 0) return null;
-    return switch (m.group(2)) {
-      '' || 'km/h' => v / 3.6,
-      'mph' => v * 0.44704,
-      'kn' || 'kt' => v * 0.514444,
-      'm/s' => v,
-      _ => null,
-    };
-  }
-
   @override
   String get keyword => 'Location';
 
@@ -755,19 +774,110 @@ class EventMessage extends StructuredMessage {
   }
 }
 
+/// A weather alert's level, as the NWS VTEC significance letter.
+enum WxLevel {
+  warning('W'),
+  watch('A'),
+  advisory('Y'),
+  statement('S');
+
+  const WxLevel(this.letter);
+
+  final String letter;
+}
+
+/// `wx=TO.W`: a weather alert's two-letter event and its level
+/// (docs/message-format.md, "Weather alerts and reports"). An event code
+/// MeshTrax doesn't know keeps its level.
+class WxCode {
+  final String event;
+  final WxLevel level;
+
+  const WxCode(this.event, this.level);
+
+  static final _shape = RegExp(r'^([a-z]{2})\.([ways])$', caseSensitive: false);
+
+  static WxCode? parse(String raw) {
+    final m = _shape.firstMatch(raw.trim());
+    if (m == null) return null;
+    final letter = m.group(2)!.toUpperCase();
+    return WxCode(
+      m.group(1)!.toUpperCase(),
+      WxLevel.values.firstWhere((l) => l.letter == letter),
+    );
+  }
+
+  @override
+  String toString() => '$event.${level.letter}';
+}
+
+/// `act=` on a notice or alert: what this copy does to the one with the
+/// same sender and `id=`.
+enum AlertAct {
+  issue('new'),
+  update('upd'),
+  cancel('can'),
+  test('test');
+
+  const AlertAct(this.wire);
+
+  final String wire;
+
+  static AlertAct? parse(String raw) {
+    final word = raw.trim().toLowerCase();
+    return values.where((a) => a.wire == word).firstOrNull;
+  }
+}
+
+/// `expires=` as the wire has it: a zoned time goes back out zoned (in
+/// this phone's offset), a date alone as that date, anything else as a
+/// local date and time.
+String _expiryWire(DateTime expires, {required bool zoned, required bool dayEnd}) {
+  if (zoned) return ZonedTime.format(expires);
+  if (dayEnd) {
+    return EventWhen._dateText(
+      DateTime(expires.year, expires.month, expires.day - 1),
+    );
+  }
+  return '${EventWhen._dateText(expires)} ${EventWhen._timeText(expires)}';
+}
+
 class NoticeMessage extends StructuredMessage {
   /// The headline first, then any further lines.
   final List<String> lines;
   @override
   final LatLng? position;
 
-  /// When the notice stops applying, from its `expires=` field. A date
-  /// alone means the end of that day, so it is held as the next midnight.
+  /// When the notice stops applying, from its `expires=` field, in this
+  /// phone's time. A date alone means the end of that day, so it is held
+  /// as the next midnight.
   final DateTime? expires;
+
+  /// [expires] was sent with its offset from UTC, and goes out with one.
+  final bool zonedExpiry;
+
+  /// [expires] came from a date with no time.
+  final bool expiresAtDayEnd;
 
   /// A room server's post that is not in this format: the whole post as
   /// plain lines. Never on the wire.
   final bool announcement;
+
+  /// Sent as `Alert:`: a general alert, or a weather warning. Colour, pin
+  /// and wording go by [wx], never by the keyword.
+  final bool alert;
+
+  /// `wx=`: a weather alert's event and level.
+  final WxCode? wx;
+
+  /// `id=`: with the sender, what later copies update or cancel.
+  final String? alertId;
+
+  /// `act=`: what this copy does to the earlier ones with its [alertId].
+  final AlertAct act;
+
+  /// `src=`: who issued the alert.
+  final String? source;
 
   const NoticeMessage({
     required this.lines,
@@ -775,45 +885,59 @@ class NoticeMessage extends StructuredMessage {
     super.link,
     super.extensions,
     this.expires,
+    this.zonedExpiry = false,
+    this.expiresAtDayEnd = false,
     this.announcement = false,
+    this.alert = false,
+    this.wx,
+    this.alertId,
+    this.act = AlertAct.issue,
+    this.source,
   });
 
   String get headline => lines.first;
 
-  bool isExpired(DateTime now) => expires != null && !expires!.isAfter(now);
+  /// An alert card: an `Alert:` or a notice with `wx=`. It pins only with
+  /// an expiry, and for 48 hours at most.
+  bool get isAlert => alert || wx != null;
 
-  /// Whether [expires] came from a date with no time.
-  bool get expiresAtDayEnd =>
-      expires != null && expires!.hour == 0 && expires!.minute == 0;
+  /// The level it pins at: [wx]'s, and a warning's for an `Alert:` without
+  /// one.
+  WxLevel? get level => wx?.level ?? (alert ? WxLevel.warning : null);
+
+  bool isExpired(DateTime now) => expires != null && !expires!.isAfter(now);
 
   /// The day an end-of-day expiry names: the day before [expires].
   DateTime get expiryDay => expiresAtDayEnd
       ? DateTime(expires!.year, expires!.month, expires!.day - 1)
       : expires!;
 
-  static DateTime? parseExpiry(String? field) {
-    if (field == null) return null;
+  /// An `expires=` value: a time with its offset from UTC (in this phone's
+  /// time), else a local date and time, or a date alone for the end of
+  /// that day.
+  static ({DateTime at, bool zoned, bool dayEnd})? parseExpiry(String field) {
+    final zoned = ZonedTime.parse(field);
+    if (zoned != null) return (at: zoned.toLocal(), zoned: true, dayEnd: false);
     final when = EventWhen.parse(field);
     if (when == null || when.end != null) return null;
     final s = when.start;
-    return when.allDay ? DateTime(s.year, s.month, s.day + 1) : s;
-  }
-
-  String _expiryWire() {
-    final day = expiryDay;
-    if (expiresAtDayEnd) return EventWhen._dateText(day);
-    return '${EventWhen._dateText(day)} ${EventWhen._timeText(day)}';
+    return when.allDay
+        ? (at: DateTime(s.year, s.month, s.day + 1), zoned: false, dayEnd: true)
+        : (at: s, zoned: false, dayEnd: false);
   }
 
   @override
-  String get keyword => 'Notice';
+  bool get notifies => act != AlertAct.cancel && act != AlertAct.test;
 
   @override
-  String get summary => announcement ? headline : 'Notice: $headline';
+  String get keyword => alert ? 'Alert' : 'Notice';
+
+  @override
+  String get summary => announcement ? headline : '$keyword: $headline';
 
   @override
   String toWire() {
-    final out = <String>['Notice: ${StructuredMessage.sanitizeField(lines.first)}'];
+    final out = <String>['$keyword: ${StructuredMessage.sanitizeField(lines.first)}'];
     for (final line in lines.skip(1)) {
       final s = StructuredMessage.sanitizeField(line);
       if (s.isNotEmpty) out.add(s);
@@ -824,7 +948,122 @@ class NoticeMessage extends StructuredMessage {
       link: link,
       extraText: const [],
       extensions: {
-        if (expires != null) 'expires': _expiryWire(),
+        if (expires case final e?)
+          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd),
+        if (wx case final w?) 'wx': '$w',
+        'id': ?alertId,
+        if (act != AlertAct.issue) 'act': act.wire,
+        'src': ?source,
+        ...extensions,
+      },
+    );
+    return out.join('\n');
+  }
+}
+
+/// A weather report or forecast (docs/message-format.md, "Weather alerts
+/// and reports"): `Weather:` (or `Wx:`) and a headline, then any detail
+/// lines, a forecast's date line and `key=value` readings. The readings
+/// are kept as sent and converted only when drawn. A report never pins.
+class WeatherMessage extends StructuredMessage {
+  /// The keys a report reads, in [values]; any other key stays an
+  /// extension.
+  static const reportKeys = {
+    't', 'fl', 'dp', 'rh', 'w', 'p', 'sky', 'vis', 'cloud', 'rain', 'snow',
+    'hi', 'lo', 'pop', 'uv', 'aqi', 'pm25', 'ltg', 'wave', 'sst', 'tide',
+    'stage', 'kp', 'sfi', 'sun', 'stn',
+  };
+
+  /// How long a report with no expiry and no period holds.
+  static const life = Duration(hours: 3);
+
+  /// The headline first, then any further lines.
+  final List<String> lines;
+  @override
+  final LatLng? position;
+
+  /// A forecast's period, from its date line.
+  final EventWhen? period;
+
+  /// The readings under [reportKeys], in the order sent, as sent.
+  final Map<String, String> values;
+
+  /// When the report goes stale, as on a notice.
+  final DateTime? expires;
+  final bool zonedExpiry;
+  final bool expiresAtDayEnd;
+
+  /// `wx=`: an alert in force.
+  final WxCode? wx;
+
+  /// `id=`: a newer report with the same sender and id replaces this one.
+  final String? alertId;
+
+  const WeatherMessage({
+    required this.lines,
+    this.position,
+    this.period,
+    this.values = const {},
+    this.expires,
+    this.zonedExpiry = false,
+    this.expiresAtDayEnd = false,
+    this.wx,
+    this.alertId,
+    super.link,
+    super.extensions,
+  });
+
+  String get headline => lines.first;
+
+  /// When a report sent at [sentAt] goes stale: its expiry, else the end
+  /// of its period, else [life] after it was sent.
+  DateTime staleAt(DateTime sentAt) =>
+      expires ?? period?.effectiveEnd ?? sentAt.add(life);
+
+  static final _sun = RegExp(r'^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$');
+
+  /// Whether `sun=` (sunrise-sunset) says [t] is at night; false without
+  /// one.
+  bool isNightAt(DateTime t) {
+    final m = _sun.firstMatch(values['sun']?.trim() ?? '');
+    if (m == null) return false;
+    int n(int group) => int.parse(m.group(group)!);
+    final minute = t.hour * 60 + t.minute;
+    return minute < n(1) * 60 + n(2) || minute >= n(3) * 60 + n(4);
+  }
+
+  @override
+  bool get notifies => false;
+
+  @override
+  String get keyword => 'Weather';
+
+  @override
+  String get summary => 'Weather: $headline';
+
+  @override
+  String toWire() {
+    final out = <String>['Weather: ${StructuredMessage.sanitizeField(lines.first)}'];
+    for (final line in lines.skip(1)) {
+      final s = StructuredMessage.sanitizeField(line);
+      if (s.isNotEmpty) out.add(s);
+    }
+    if (period != null) out.add(period!.toWire());
+    if (position != null) out.add(StructuredMessage.formatCoordinates(position!));
+    if (values.isNotEmpty) {
+      out.add(values.entries
+          .map((e) => '${e.key}=${StructuredMessage.sanitizeField(e.value)}')
+          .join('|'));
+    }
+    _appendCommon(
+      out,
+      link: link,
+      extraText: const [],
+      extensions: {
+        if (expires case final e?)
+          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd),
+        if (wx case final w?) 'wx': '$w',
+        'id': ?alertId,
         ...extensions,
       },
     );

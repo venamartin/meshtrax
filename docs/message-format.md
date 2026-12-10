@@ -20,7 +20,7 @@ formats from other apps that it reads but never sends.
 | GIF | Giphy link (default) or `g:ID` | `media.giphy.com` links |
 | YouTube | the link as typed | the link, shown with its picture |
 | Markdown | whatever the user types | |
-| Cards | `Location:`, `SOS:` and its repeats, Got it and `SOS cancelled`, `Event:`, `Notice:` | `m:` marker, `loc:`, `[LOC]` and `[WAY]` lines, bare coordinates and maps links, Google Calendar shares, `meshcore://` links |
+| Cards | `Location:`, `SOS:` and its repeats, Got it and `SOS cancelled`, `Event:`, `Notice:` | `Alert:`, `Weather:` and `Wx:` from weather bots, `m:` marker, `loc:`, `[LOC]` and `[WAY]` lines, bare coordinates and maps links, Google Calendar shares, `meshcore://` links |
 | Drawings | `SVG:` and path data | |
 | Compression | `s:` SMAZ, only when switched on | `s:` SMAZ, always |
 
@@ -355,8 +355,11 @@ field
 
 ## Rules
 
-1. **Type.** The body starts with one of `Location`, `SOS`, `Event` or
-   `Notice`, then a colon. `POI` is accepted as an alias for `Location`.
+1. **Type.** The body starts with one of `Location`, `SOS`, `Event`,
+   `Notice`, `Alert` or `Weather`, then a colon. `POI` is accepted as an
+   alias for `Location`, and `Wx` for `Weather`; MeshTrax reads alerts and
+   weather and sends neither (see
+   [Weather alerts and reports](#weather-alerts-and-reports)).
    Case does not matter on receive; MeshTrax sends it capitalised. Reply and
    mention markup (`@[Name]`, a quoted `>` line) may come before it. An
    unknown type word is ordinary text. `SVG:` is a keyword too, but what
@@ -378,7 +381,12 @@ field
      unknown keys. Defined keys:
      - `expires=` on a `Notice`: when it stops applying, in the when shape
        without an end (`YYYY-MM-DD` means the end of that day). MeshTrax
-       pins a room's notice until then and greys it out afterwards.
+       pins a room's notice until then and greys it out afterwards. A time
+       may carry its offset from UTC, as `at=` does
+       (`expires=2026-11-18 16:45-06:00`); MeshTrax shows it in the
+       reader's own time and sends it back in the phone's own offset.
+     - `wx=`, `id=`, `act=` and `src=` on a `Notice` or `Alert`: see
+       [Weather alerts and reports](#weather-alerts-and-reports).
      - `alt=`, `hdg=` and `spd=` on a `Location`: the sender's altitude,
        heading and speed. MeshTrax sends them with My location when the
        sender picks "Position, heading, speed and altitude". `alt=35m` is
@@ -402,9 +410,11 @@ field
      label, the second the detail (the place of an event, a note on a
      location), the rest are extra lines.
 4. **Required shapes.** `Location` and `SOS` need a position, `Event` needs a
-   when, `Notice` needs text. Without them the line is ordinary text, so
-   "Event: see you at 5" stays a sentence. In a `Notice` a when-shaped line
-   is text; its date goes in `expires=`.
+   when, `Notice`, `Alert` and `Weather` need a line of text. Without them
+   the line is ordinary text, so "Event: see you at 5" stays a sentence. In
+   a `Notice` or `Alert` a when-shaped line is text; its date goes in
+   `expires=`. In a `Weather` the first when-shaped line is a forecast's
+   period.
    **The sender's own position.** A `Location` titled `My location` (any
    case, always English on the air) is where the sender is. Readers may
    show it as the sender's location, e.g. "GWQ's location". A `Location`
@@ -619,6 +629,117 @@ status: 2 critical, 3 waiting".
 A field like `A277 3.52V crit 2m` takes about 18 bytes, so 4 to 6
 repeaters fit one channel message.
 
+## Weather alerts and reports
+
+Weather bots send warnings, watches and reports as plain text; MeshTrax
+shows them as cards, pins a warning until it ends or is cancelled, and
+greys what is over. MeshTrax reads these and never sends one. The full
+design is in [the weather proposal](proposals/weather-format.md).
+
+```
+Alert: Tornado Warning till 4:45 PM
+Take shelter now. Norman, Moore
+35.220, -97.440
+expires=2026-11-18 16:45-06:00
+wx=TO.W
+id=K7Q2
+
+Notice: Winter Storm Watch Fri-Sat
+30-60cm above 1500m, gusts 80 km/h
+expires=2026-11-21 18:00-07:00
+wx=WS.A
+id=WS31
+
+Weather: KOKC now
+t=14C|rh=82%|w=NW 18kmh g30
+p=1012hPa falling|sky=overcast
+id=OBS
+```
+
+- **Keywords.** `Alert:` is a notice marked as an alert; colour, pin and
+  wording go by the level in `wx=`, never by the keyword, so a `Notice:`
+  with `wx=TO.W` is a warning too. An `Alert:` without `wx=` is a general
+  alert (boil water, road closed) and pins as a warning. `Weather:`, or
+  `Wx:` on receive, is a report or forecast; it never pins.
+- **Keys on a notice or alert:**
+  - `wx=EVENT.LEVEL`: the two-letter VTEC event and the level, `W`
+    warning, `A` watch, `Y` advisory, `S` statement. An event code
+    MeshTrax doesn't know keeps its level and a warning triangle.
+  - `id=`: 1 to 8 letters and digits. With the sender, what later copies
+    update or cancel. Works on any notice, not only weather.
+  - `act=new|upd|can|test`: `new` when left out.
+  - `src=`: who issued it, shown under the card as "From NWS · relayed";
+    without it the card says "Relayed alert". A relayed alert is not an
+    official warning system.
+  - `r=` (a radius) is kept and shown as sent; the map doesn't draw it
+    yet.
+- **A report's keys** (`t`, `fl`, `dp`, `rh`, `w`, `p`, `sky`, `vis`,
+  `cloud`, `rain`, `snow`, `hi`, `lo`, `pop`, `uv`, `aqi`, `pm25`, `ltg`,
+  `wave`, `sst`, `tide`, `stage`, `kp`, `sfi`, `sun`, `stn`) are kept as
+  sent and shown as chips, converted to the reader's units: C/F,
+  kmh/ms/mph/kt, hPa/inHg/mb, km/m/mi, mm/in, cm/in, m/ft. A value with no
+  unit, or one MeshTrax doesn't know, shows as sent. A report needs at
+  least one reading or an `id=`: "Weather: looks great, hike?" is plain
+  text, and notifies as a message does. `id=` on a report
+  makes a newer report replace it; `wx=` names an alert in force. A forecast
+  gives its day as a when line.
+- **Times.** `expires=` carries its offset from UTC straight after the
+  time (`-06:00`, `+05:30`, `+05:45`); without one it is the phone's local
+  time, and a date alone ends with that day. A zoned midnight is a time,
+  not the end of a day.
+- **Caps.** An alert with no usable `expires=` is a card that never pins.
+  An alert counts as over 48 hours after it was sent, whatever `expires=`
+  says. A report goes stale at its `expires=`, else at the end of its
+  forecast day, else 3 hours after it was sent; stale reports grey, never
+  hide.
+- **Notifications.** Cancels, tests and reports never notify.
+
+### Updates and cancels
+
+An alert is its sender plus its `id=`, within 48 hours of its first copy;
+a copy sent later with the same id starts a new alert. Without an `id=` a
+message stands alone. Stored times can't order one sender's copies (the
+check of sender clocks re-stamps one message and not the next), so two
+rules hold:
+
+1. **A cancel is final.** A cancel that counts ends that sender's alert
+   for the 48 hours, whatever the times: a later `new` or `upd` with the
+   same id doesn't bring it back, and an original that arrives late
+   arrives already cancelled.
+2. **Between updates, the newest stored time wins**, ties going to the
+   later arrival. That is the only place time orders copies.
+
+What each copy does, in each kind of chat:
+
+| Chat | Copy | Effect |
+|---|---|---|
+| DM, room server | `new` / `upd` | The newest pins; older copies read "Updated" and grey |
+| DM, room server | `can` | Ends the alert; every copy reads "Cancelled {time}" and greys; unpins |
+| DM, room server | `test` | Its own card reads Test and greys; never pins; doesn't touch the others |
+| Room member | anything | A plain card; never pins; its `act` is ignored |
+| Channel, same name | `upd` that keeps or raises (same or later end, same or higher level) | As in a DM |
+| Channel, same name | `upd` that weakens (earlier end, lower level), or `can` | Can't be verified: the copy before it keeps pinning until its own end, in full colour, and reads "Cancel from {name}, not verified" (or "Update from {name}, not verified"). The weakening copy's own card greys and never pins. A later copy that keeps the alert takes over, unmarked; a cancel's doubt stays |
+| Channel, my own copies | anything | As in a DM: my own cancel counts |
+| Channel, same name | `test` | As in a DM |
+| Any chat | a `can` with no original loaded, or with no `id=` (plain notices too) | Its own card, greyed; never pins |
+
+In a channel the sender is only a name, which anyone can use: a stale
+warning is safer than a real one hidden by a fake cancel.
+
+### Pinned bar
+
+From the top: every SOS, newest first; then weather warnings (and
+`Alert:` without `wx=`), newest first; then events, soonest first; then
+notices, watches, advisories and statements among them, newest first;
+then, in a room, the newest plain server post. At most 5 rows, so the
+order keeps warnings on screen first. In a room only the server's own
+posts pin, and no alert copy, report, cancel or test takes the
+announcement slot. Dismissing an alert covers it across its updates; it
+pins again only when an update raises its level.
+
+**Known limit:** only the newest 200 rows of a chat are read for pins, so
+in a busy chat an alert pushed out of them unpins early, as notices do.
+
 ## What MeshTrax also reads without the keyword
 
 - `m:LAT,LON|LABEL|FLAGS`, the marker line of meshcore-open, Offband and
@@ -657,7 +778,10 @@ command) 147. The type header costs 5 to 9 bytes, a position 22 plus a
 1-byte separator, a when 10 to 30, an `expires=` 19 to 25. An event with
 title, time, place and position needs about 60 bytes plus the title and the
 place. Heading, speed and altitude on a My location add about 27 bytes, a
-time (`at=`) 26.
+time (`at=`) 26. On a weather alert, `expires=` with its offset takes 30
+bytes, `wx=TO.W` 7, an `id=` 4 to 11, `act=upd` and `src=NWS` 7 each, plus
+a line break each; the proposal's tornado warning is 130 bytes, its cancel
+87, and a short report about 83.
 
 ---
 
