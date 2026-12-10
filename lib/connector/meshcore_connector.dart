@@ -10037,7 +10037,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
                 payload: incoming.senderKeyHex,
               );
             } else if (contact?.type == advTypeChat &&
-                settings.notifyOnNewMessage) {
+                settings.notifyOnNewMessage &&
+                // A cancel, a test and a weather report never notify.
+                sos?.notifies != false) {
               _notificationService.showMessageNotification(
                 contactName: contact?.name ?? 'Unknown',
                 message:
@@ -10433,6 +10435,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final replyInfo = ChannelMessage.parseReply(message.text);
     final replyBody = replyInfo?.actualMessage ?? message.text;
     final structured = StructuredMessage.parse(replyBody);
+    // A cancel, a test and a weather report never notify.
+    if (structured?.notifies == false) return;
 
     // A mention or reply-to-me outranks the channel-message toggle and the
     // channel's mute — cutting through a muted channel is the entire point.
@@ -15159,6 +15163,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       );
       return;
     }
+    // A cancel, a test and a weather report never notify.
+    if (structured?.notifies == false) return;
 
     final isMention = settings.notifyOnMention &&
         ChannelMessage.mentionsUser(message.text, _selfName);

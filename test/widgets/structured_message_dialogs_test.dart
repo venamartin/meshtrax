@@ -82,7 +82,8 @@ void main() {
       (
         'to the end of a day',
         NoticeMessage(lines: const ['Net tonight'],
-            expires: DateTime(date.year, date.month, date.day + 1)),
+            expires: DateTime(date.year, date.month, date.day + 1),
+            expiresAtDayEnd: true),
       ),
     ]) {
       testWidgets('a notice $label comes back unchanged', (tester) async {

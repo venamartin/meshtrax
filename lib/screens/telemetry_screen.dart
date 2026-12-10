@@ -386,7 +386,9 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
           channel == 1
               ? l10n.telemetry_mcuTemperatureLabel
               : l10n.telemetry_temperatureLabel,
-          _temperatureText(number, units == UnitSystem.imperial),
+          number == null
+              ? l10n.common_notAvailable
+              : GeoFormat.temperatureText(number, units, decimals: 1),
         ),
       ],
       'current' => [
@@ -514,16 +516,6 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
     return settingsService.batteryChemistryForRepeater(
       widget.contact.publicKeyHex,
     );
-  }
-
-  String _temperatureText(double? tempC, bool isImperialUnits) {
-    final l10n = context.l10n;
-    if (tempC == null) return l10n.common_notAvailable;
-    final tempF = (tempC * 9 / 5) + 32;
-    if (isImperialUnits) {
-      return '${tempF.toStringAsFixed(1)}°F';
-    }
-    return '${tempC.toStringAsFixed(1)}°C';
   }
 }
 

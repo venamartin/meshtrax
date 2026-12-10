@@ -38,6 +38,8 @@ Words you will meet in MeshTrax and in these docs, in plain language.
 
 **ACK (acknowledgement)**: A delivery receipt. When a DM arrives, the other radio sends an ACK back, and MeshTrax marks the message as delivered.
 
+**Weather warning, watch, advisory and statement**: The four levels of a weather alert a bot relays, from the US weather service's codes. A **warning** means act now (a tornado warning): MeshTrax shows it in crimson and pins it at the top. A **watch** means conditions are right for it (a winter storm watch), in orange. An **advisory** is a lesser hazard (a small craft advisory), and a **statement** is information about one; both show like a notice. Every alert drops off when it expires, is cancelled, or 48 hours after it was sent.
+
 **Public key and private key**: Each radio has a matching pair of keys. The public key is its identity, which anyone may know. The private key stays inside your radio and proves that messages really come from you. Anyone who has a radio's private key can pretend to be that radio.
 
 ## Routes

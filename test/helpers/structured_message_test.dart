@@ -544,6 +544,242 @@ void main() {
     });
   });
 
+  group('Alerts and weather (docs/proposals/weather-format.md)', () {
+    const tornado = 'Alert: Tornado Warning till 4:45 PM\n'
+        'Take shelter now. Norman, Moore\n'
+        '35.220, -97.440\n'
+        'expires=2026-11-18 16:45-06:00\n'
+        'wx=TO.W\n'
+        'id=K7Q2';
+
+    test("the proposal's warning: an alert notice with its keys taken out",
+        () {
+      final n = StructuredMessage.parse(tornado)! as NoticeMessage;
+      expect(n.alert, isTrue);
+      expect(n.isAlert, isTrue);
+      expect(n.keyword, 'Alert');
+      expect(n.summary, 'Alert: Tornado Warning till 4:45 PM');
+      expect(n.lines,
+          ['Tornado Warning till 4:45 PM', 'Take shelter now. Norman, Moore']);
+      expect(n.position, const LatLng(35.220, -97.440));
+      expect(n.wx.toString(), 'TO.W');
+      expect(n.level, WxLevel.warning);
+      expect(n.alertId, 'K7Q2');
+      expect(n.act, AlertAct.issue);
+      expect(n.expires, DateTime.utc(2026, 11, 18, 22, 45).toLocal());
+      expect(n.zonedExpiry, isTrue);
+      expect(n.expiresAtDayEnd, isFalse);
+      expect(n.extensions, isEmpty);
+      expect(n.notifies, isTrue);
+    });
+
+    test('an alert goes back out as Alert:, the same moment and keys', () {
+      final n = StructuredMessage.parse(tornado)! as NoticeMessage;
+      final wire = n.toWire();
+      expect(wire, startsWith('Alert: Tornado Warning till 4:45 PM\n'));
+      expect(wire, contains('expires=${ZonedTime.format(n.expires!)}'));
+      expect(wire, contains('wx=TO.W\nid=K7Q2'));
+      final back = StructuredMessage.parse(wire)! as NoticeMessage;
+      expect(back.expires, n.expires);
+      expect(back.zonedExpiry, isTrue);
+      expect(back.toWire(), wire);
+    });
+
+    test('a Notice: with wx= stays a notice, at its level', () {
+      final n = StructuredMessage.parse(
+        'Notice: Winter Storm Watch Fri-Sat\n'
+        '30-60cm above 1500m, gusts 80 km/h\n'
+        'expires=2026-11-21 18:00-07:00\n'
+        'wx=WS.A\n'
+        'id=WS31',
+      )! as NoticeMessage;
+      expect(n.alert, isFalse);
+      expect(n.isAlert, isTrue);
+      expect(n.keyword, 'Notice');
+      expect(n.summary, 'Notice: Winter Storm Watch Fri-Sat');
+      expect(n.level, WxLevel.watch);
+      expect(n.toWire(), startsWith('Notice: '));
+    });
+
+    test('an Alert: without wx= is a general alert, pinned as a warning', () {
+      final n = StructuredMessage.parse('Alert: Boil water\nexpires=2026-11-19')!
+          as NoticeMessage;
+      expect(n.isAlert, isTrue);
+      expect(n.wx, isNull);
+      expect(n.level, WxLevel.warning);
+      expect(n.expiresAtDayEnd, isTrue);
+      expect(n.toWire(), 'Alert: Boil water\nexpires=2026-11-19');
+    });
+
+    test('act=, src= and id= on any notice; r= stays as sent', () {
+      NoticeMessage read(String keys) =>
+          StructuredMessage.parse('Notice: Net\n$keys')! as NoticeMessage;
+      expect(read('act=upd').act, AlertAct.update);
+      expect(read('act=CAN').act, AlertAct.cancel);
+      expect(read('act=test').act, AlertAct.test);
+      expect(read('act=new').act, AlertAct.issue);
+      final n = read('id=N1\nsrc=NWS Norman\nr=25km');
+      expect(n.alertId, 'N1');
+      expect(n.source, 'NWS Norman');
+      expect(n.isAlert, isFalse);
+      expect(n.extensions, {'r': '25km'});
+      expect(n.toWire(), 'Notice: Net\nid=N1\nsrc=NWS Norman\nr=25km');
+      expect(read('id=N1\nact=can').toWire(), 'Notice: Net\nid=N1\nact=can');
+    });
+
+    test("a value it can't read stays as sent, and reads as new", () {
+      final n = StructuredMessage.parse(
+        'Alert: Storm\nwx=tornado\nid=TOOLONGID9\nact=maybe\nsrc=',
+      )! as NoticeMessage;
+      expect(n.wx, isNull);
+      expect(n.alertId, isNull);
+      expect(n.act, AlertAct.issue);
+      expect(n.source, isNull);
+      expect(n.extensions, {
+        'wx': 'tornado',
+        'id': 'TOOLONGID9',
+        'act': 'maybe',
+        'src': '',
+      });
+    });
+
+    test('an event code it does not know keeps its level; any case', () {
+      final n = StructuredMessage.parse('Notice: Odd\nwx=qq.y')!
+          as NoticeMessage;
+      expect(n.wx!.event, 'QQ');
+      expect(n.level, WxLevel.advisory);
+      expect(n.extensions, isEmpty);
+    });
+
+    test('cancels, tests and reports never notify', () {
+      NoticeMessage read(String act) => StructuredMessage.parse(
+            'Alert: Tornado Warning cancelled\nwx=TO.W\nid=K7Q2\nact=$act',
+          )! as NoticeMessage;
+      expect(read('upd').notifies, isTrue);
+      expect(read('can').notifies, isFalse);
+      expect(read('test').notifies, isFalse);
+      expect(StructuredMessage.parse('Weather: KOKC now\nt=14C')!.notifies,
+          isFalse);
+      expect(StructuredMessage.parse('Notice: hi')!.notifies, isTrue);
+    });
+
+    test('expires= offsets: whole, half and quarter hours', () {
+      for (final (offset, utc) in [
+        ('-06:00', DateTime.utc(2026, 11, 18, 22, 45)),
+        ('+05:30', DateTime.utc(2026, 11, 18, 11, 15)),
+        ('+05:45', DateTime.utc(2026, 11, 18, 11, 0)),
+        ('+00:00', DateTime.utc(2026, 11, 18, 16, 45)),
+      ]) {
+        final n = StructuredMessage.parse(
+          'Alert: x\nexpires=2026-11-18 16:45$offset',
+        )! as NoticeMessage;
+        expect(n.expires, utc.toLocal(), reason: offset);
+        expect(n.expires!.isUtc, isFalse, reason: 'shown in local time');
+      }
+    });
+
+    test('a zoned midnight is a time, not the end of a day', () {
+      final n = StructuredMessage.parse(
+        'Notice: Net\nexpires=2026-11-18 00:00+01:00',
+      )! as NoticeMessage;
+      expect(n.expiresAtDayEnd, isFalse);
+      expect(n.expires, DateTime.utc(2026, 11, 17, 23).toLocal());
+      final local = StructuredMessage.parse('Notice: Net\nexpires=2026-11-18 00:00')!
+          as NoticeMessage;
+      expect(local.expiresAtDayEnd, isFalse);
+      expect(local.toWire(), 'Notice: Net\nexpires=2026-11-18 00:00');
+    });
+
+    test('hasPrefix: Alert, Weather and Wx stay out of compression', () {
+      expect(StructuredMessage.hasPrefix('Alert: x'), isTrue);
+      expect(StructuredMessage.hasPrefix('Weather: x'), isTrue);
+      expect(StructuredMessage.hasPrefix('wx: x'), isTrue);
+      expect(StructuredMessage.hasPrefix('@[Bob] WX : x'), isTrue);
+    });
+
+    test("the proposal's report: its readings kept in order, as sent", () {
+      final w = StructuredMessage.parse(
+        'Weather: KOKC now\n'
+        't=14C|rh=82%|w=NW 18kmh g30\n'
+        'p=1012hPa falling|sky=overcast\n'
+        'id=OBS',
+      )! as WeatherMessage;
+      expect(w.keyword, 'Weather');
+      expect(w.summary, 'Weather: KOKC now');
+      expect(w.headline, 'KOKC now');
+      expect(w.values.keys, ['t', 'rh', 'w', 'p', 'sky']);
+      expect(w.values['w'], 'NW 18kmh g30');
+      expect(w.values['p'], '1012hPa falling');
+      expect(w.alertId, 'OBS');
+      expect(w.period, isNull);
+      expect(w.extensions, isEmpty);
+      final back = StructuredMessage.parse(w.toWire())! as WeatherMessage;
+      expect(back.values, w.values);
+      expect(back.alertId, 'OBS');
+    });
+
+    test('Wx: is read; Weather: is written', () {
+      final w = StructuredMessage.parse('Wx: nice day\nt=21C')!;
+      expect(w, isA<WeatherMessage>());
+      expect(w.toWire(), 'Weather: nice day\nt=21C');
+    });
+
+    test("a forecast's date line is its period; other keys stay", () {
+      final w = StructuredMessage.parse(
+        'Weather: Tonight\n'
+        'Rain, heavy at times. Low 7C\n'
+        '2026-11-18\n'
+        'lo=7C|pop=90%|rain=15mm\n'
+        'id=FC1\n'
+        'src=NWS',
+      )! as WeatherMessage;
+      expect(w.lines, ['Tonight', 'Rain, heavy at times. Low 7C']);
+      expect(w.period!.start, DateTime(2026, 11, 18));
+      expect(w.period!.allDay, isTrue);
+      expect(w.values, {'lo': '7C', 'pop': '90%', 'rain': '15mm'});
+      expect(w.extensions, {'src': 'NWS'});
+      expect(
+        w.toWire(),
+        'Weather: Tonight\nRain, heavy at times. Low 7C\n2026-11-18\n'
+        'lo=7C|pop=90%|rain=15mm\nid=FC1\nsrc=NWS',
+      );
+    });
+
+    test('"Weather:" with no readings or id= is a person talking', () {
+      expect(StructuredMessage.parse('Weather: looks great, hike?'), isNull);
+      expect(StructuredMessage.parse('Wx: nice day'), isNull);
+      expect(StructuredMessage.parse('Weather: KOKC\nid=OBS'), isNotNull);
+    });
+
+    test('a report goes stale at its expiry, its period, or 3 hours on', () {
+      final sent = DateTime(2026, 11, 18, 9);
+      WeatherMessage read(String extra) =>
+          StructuredMessage.parse('Weather: x\n$extra')! as WeatherMessage;
+      expect(read('t=1C').staleAt(sent), DateTime(2026, 11, 18, 12));
+      expect(read('2026-11-18\nt=1C').staleAt(sent), DateTime(2026, 11, 19));
+      expect(read('expires=2026-11-18 10:30\nt=1C').staleAt(sent),
+          DateTime(2026, 11, 18, 10, 30));
+    });
+
+    test('sun= says when it is night', () {
+      final w = StructuredMessage.parse('Weather: x\nt=1C|sun=07:12-16:45')!
+          as WeatherMessage;
+      expect(w.isNightAt(DateTime(2026, 11, 18, 7, 11)), isTrue);
+      expect(w.isNightAt(DateTime(2026, 11, 18, 12)), isFalse);
+      expect(w.isNightAt(DateTime(2026, 11, 18, 16, 45)), isTrue);
+      expect(
+        (StructuredMessage.parse('Weather: x\nt=1C')! as WeatherMessage)
+            .isNightAt(DateTime(2026, 11, 18, 23)),
+        isFalse,
+      );
+    });
+
+    test('a headline is required, as on a notice', () {
+      expect(StructuredMessage.parse('Weather: t=14C'), isNull);
+      expect(StructuredMessage.parse('Alert:'), isNull);
+    });
+  });
+
   group('room announcements', () {
     test('a post in the format is its own type', () {
       expect(
@@ -593,7 +829,8 @@ void main() {
     });
 
     test('unknown keyword stays plain', () {
-      expect(StructuredMessage.parse('Alert: $graz'), isNull);
+      expect(StructuredMessage.parse('Bulletin: $graz'), isNull);
+      expect(StructuredMessage.parse('Bulletin: Road closed'), isNull);
     });
   });
 

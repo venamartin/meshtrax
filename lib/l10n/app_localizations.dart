@@ -17998,6 +17998,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show a picture for YouTube links in chats, fetched from YouTube'**
   String get appSettings_youTubeThumbnailsSubtitle;
+
+  /// Small capitals over a weather warning card's headline (wx=...W): act now, e.g. a tornado warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather warning'**
+  String get alert_warning;
+
+  /// Small capitals over a weather watch card's headline (wx=...A): conditions are right for it, e.g. a winter storm watch.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather watch'**
+  String get alert_watch;
+
+  /// Small capitals over a weather advisory card's headline (wx=...Y), e.g. a small craft advisory.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather advisory'**
+  String get alert_advisory;
+
+  /// Small capitals over a weather statement card's headline (wx=...S).
+  ///
+  /// In en, this message translates to:
+  /// **'Weather statement'**
+  String get alert_statement;
+
+  /// Small capitals over a card sent as Alert: without a weather code: a general alert, e.g. boil water or road closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get alert_general;
+
+  /// Chip on an alert or weather report card that a newer copy from the same sender replaced, at {time}.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String alert_updated(String time);
+
+  /// Chip on an alert card its sender cancelled, at {time}. The card greys and leaves the pinned bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled {time}'**
+  String alert_cancelledAt(String time);
+
+  /// Chip on an alert card in a channel when a message with the same sender name cancels it. Anyone can use a name in a channel, so the alert stays pinned until it expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel from {name}, not verified'**
+  String alert_cancelNotVerified(String name);
+
+  /// Chip on an alert card in a channel when a message with the same sender name would end it sooner or lower its level. Anyone can use a name in a channel, so the alert stays pinned until it expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Update from {name}, not verified'**
+  String alert_updateNotVerified(String name);
+
+  /// Chip on an alert card sent as a test (act=test). It never pins or notifies.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get alert_test;
+
+  /// Under an alert card: who issued the alert, e.g. NWS, and that a bot relayed it. Not an official warning system.
+  ///
+  /// In en, this message translates to:
+  /// **'From {source} · relayed'**
+  String alert_relayedFrom(String source);
+
+  /// Under an alert card that names no issuer: a relayed alert, not an official warning system.
+  ///
+  /// In en, this message translates to:
+  /// **'Relayed alert'**
+  String get alert_relayed;
+
+  /// Small capitals over a weather report card's headline: current conditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get weather_report;
+
+  /// Small capitals over a weather forecast card's headline, with the day it is for, e.g. Wed, Nov 18.
+  ///
+  /// In en, this message translates to:
+  /// **'Forecast · {period}'**
+  String weather_forecast(String period);
+
+  /// One sky word of a weather report, in small letters (the app capitalises the first word of the line). The cases are the words bots send; keep the case names, translate the words.
+  ///
+  /// In en, this message translates to:
+  /// **'{sky, select, clear{clear} sunny{sunny} fair{fair} partly{partly cloudy} cloudy{cloudy} overcast{overcast} fog{fog} frz_fog{freezing fog} mist{mist} haze{haze} smoke{smoke} dust{dust} sand{sand} ash{ash} drizzle{drizzle} rain{rain} showers{showers} tstorm{thunderstorm} snow{snow} blsnow{blowing snow} sleet{sleet} frz_rain{freezing rain} hail{hail} wind{wind} funnel{funnel cloud} other{{sky}}}'**
+  String weather_sky(String sky);
+
+  /// A light sky condition, e.g. light rain; {sky} is one of the weather_sky words.
+  ///
+  /// In en, this message translates to:
+  /// **'light {sky}'**
+  String weather_light(String sky);
+
+  /// A heavy sky condition, e.g. heavy rain; {sky} is one of the weather_sky words.
+  ///
+  /// In en, this message translates to:
+  /// **'heavy {sky}'**
+  String weather_heavy(String sky);
+
+  /// Name of a weather report's sky chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get weather_skyLabel;
+
+  /// Name of a weather report's temperature chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get weather_temperature;
+
+  /// Chip on a weather report: the temperature it feels like, e.g. Feels like 12°C.
+  ///
+  /// In en, this message translates to:
+  /// **'Feels like {value}'**
+  String weather_feelsLike(String value);
+
+  /// Chip on a weather report: the dew point, e.g. Dew point 8°C.
+  ///
+  /// In en, this message translates to:
+  /// **'Dew point {value}'**
+  String weather_dewPoint(String value);
+
+  /// Chip on a weather forecast: the highest temperature, e.g. High 15°C.
+  ///
+  /// In en, this message translates to:
+  /// **'High {value}'**
+  String weather_high(String value);
+
+  /// Chip on a weather forecast: the lowest temperature, e.g. Low 7°C.
+  ///
+  /// In en, this message translates to:
+  /// **'Low {value}'**
+  String weather_low(String value);
+
+  /// Chip on a weather report: the sea's surface temperature, e.g. Sea 14°C.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea {value}'**
+  String weather_sea(String value);
+
+  /// Name of a weather report's humidity chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Humidity'**
+  String get weather_humidity;
+
+  /// Name of a weather report's wind chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Wind'**
+  String get weather_wind;
+
+  /// After the wind on a weather report: the gusts, e.g. NW 18 km/h, gusts 30 km/h.
+  ///
+  /// In en, this message translates to:
+  /// **'gusts {speed}'**
+  String weather_gusts(String speed);
+
+  /// Name of a weather report's air pressure chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressure'**
+  String get weather_pressure;
+
+  /// Name of a weather report's visibility chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get weather_visibility;
+
+  /// Name of a weather report's cloud cover chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud cover'**
+  String get weather_cloud;
+
+  /// Name of a weather report's rain chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get weather_rain;
+
+  /// Name of a weather report's snow chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get weather_snow;
+
+  /// Name of a weather forecast's chance-of-precipitation chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Chance of rain or snow'**
+  String get weather_rainChance;
+
+  /// Name of a weather report's UV index chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'UV index'**
+  String get weather_uv;
+
+  /// Name of a weather report's air quality chips (AQI, PM2.5), shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Air quality'**
+  String get weather_airQuality;
+
+  /// Name of a weather report's lightning chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest lightning in the last 15 minutes'**
+  String get weather_lightning;
+
+  /// Name of a weather report's waves chip (height, period, direction), shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves'**
+  String get weather_waves;
+
+  /// Name of a weather report's tide chip (high or low, time, height), shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Tide'**
+  String get weather_tide;
+
+  /// Name of a weather report's river level chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'River stage / flood stage'**
+  String get weather_river;
+
+  /// Name of a weather report's Kp index and solar flux chips, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Space weather'**
+  String get weather_space;
+
+  /// Name of a weather report's sunrise and sunset chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise and sunset'**
+  String get weather_sun;
+
+  /// Name of a weather report's station chip, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Station'**
+  String get weather_station;
+
+  /// Name of a weather report's chip naming a weather alert in force, shown on a long press.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert in force'**
+  String get weather_alertInForce;
 }
 
 class _AppLocalizationsDelegate

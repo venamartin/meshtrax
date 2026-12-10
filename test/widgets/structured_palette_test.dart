@@ -11,6 +11,16 @@ void main() {
   final kinds = <String, StructuredMessage>{
     'event': EventMessage(title: 'x', when: EventWhen(start: DateTime(2026))),
     'notice': const NoticeMessage(lines: ['x']),
+    'warning': const NoticeMessage(
+      lines: ['x'],
+      alert: true,
+      wx: WxCode('TO', WxLevel.warning),
+    ),
+    'watch': const NoticeMessage(
+      lines: ['x'],
+      wx: WxCode('WS', WxLevel.watch),
+    ),
+    'weather report': const WeatherMessage(lines: ['x']),
     'location': const LocationMessage(position: here),
     'sos': const SosMessage(position: here, text: 'x'),
     'drawing': StructuredMessage.parse('SVG:M0 0 9 9')!,
