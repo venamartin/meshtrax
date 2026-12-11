@@ -93,10 +93,16 @@ void main() {
     )!;
     expect(short.isShort, isTrue);
     expect(short.label, 'youtube.com/shorts/R-SBjl6Q-gI');
-    expect(
-      short.tallThumbnailUrl,
-      'https://i.ytimg.com/vi/R-SBjl6Q-gI/oardefault.jpg',
-    );
+    const at = 'https://i.ytimg.com/vi/R-SBjl6Q-gI';
+    expect(short.pictureUrls, [
+      '$at/oardefault.jpg',
+      '$at/oar2.jpg',
+      '$at/frame0.jpg',
+      '$at/hqdefault.jpg',
+    ], reason: 'tall stills first, best first; the wide one last');
+    expect(YouTubeLink.find('https://youtu.be/$id')!.pictureUrls, [
+      'https://i.ytimg.com/vi/$id/hqdefault.jpg',
+    ], reason: 'a video that isn\'t a Short is only asked for the wide one');
   });
 
   test('a start time shows after the video', () {
@@ -110,10 +116,31 @@ void main() {
     expect(label('start=90'), 'youtu.be/$id · 1:30');
     expect(label('t=0'), 'youtu.be/$id', reason: 'from the top');
     expect(label('t=soon'), 'youtu.be/$id');
+    expect(label('t=86400'), 'youtu.be/$id', reason: 'longer than any video');
+    expect(label('t=9999999999999'), 'youtu.be/$id', reason: 'no overflow');
+    expect(label('t=99999999999999999'), 'youtu.be/$id');
+    expect(label('t=23h59m59s'), 'youtu.be/$id · 23:59:59');
     expect(
       YouTubeLink.find('https://youtu.be/$id?t=42')?.start,
       const Duration(seconds: 42),
     );
+  });
+
+  test('a query that can\'t be read costs the start time, not the row', () {
+    // A `%` code that isn't UTF-8, as when a message is cut mid-letter:
+    // Uri.queryParameters throws on these.
+    for (final link in [
+      'https://youtu.be/$id?x=%FF',
+      'https://www.youtube.com/watch?v=$id&ab_channel=Caf%E9',
+      'https://www.youtube.com/watch?v=$id&ab_channel=%E3%81%95%E3%81',
+      'https://youtu.be/$id?t=42&x=%E3',
+    ]) {
+      final found = YouTubeLink.find(link);
+      expect(found?.videoId, id, reason: link);
+      expect(found?.start, isNull, reason: link);
+      expect(found?.label, 'youtu.be/$id', reason: link);
+      expect(MessageFacts.of('look $link').youTube?.videoId, id);
+    }
   });
 
   test('only the video\'s own still goes to YouTube', () {
@@ -134,6 +161,8 @@ void main() {
       'https://youtu.be.evil.example/$id',
       'mail me at x@youtu.be/$id',
       'youtu.be/$id',
+      'https://www.youtube.com/embed/videoseries?list=PL1234567890',
+      'https://www.youtube.com/embed/live_stream?channel=UC12345',
     ]) {
       expect(YouTubeLink.find(text), isNull, reason: text);
     }
