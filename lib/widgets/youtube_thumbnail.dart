@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/link_handler.dart';
@@ -38,6 +39,40 @@ class YouTubeThumbnail extends StatefulWidget {
   static const shortWidth = 192.0;
   static const linkScale = 0.8;
 
+  /// Whether a picture ([rgba] pixels, [width] wide) is one flat colour:
+  /// fewer than 1 in 100 of its pixels (every fourth, across and down) are
+  /// more than 24 away from its usual colour in red, green or blue. Of 281
+  /// first frames of Shorts, the blank ones had at most 0.3 in 100 such
+  /// pixels and the faintest real picture, a pale logo on white, 2.7.
+  @visibleForTesting
+  static bool isBlank(ByteData rgba, int width) {
+    final height = rgba.lengthInBytes ~/ (4 * width);
+    final spots = [
+      for (var y = 0; y < height; y += 4)
+        for (var x = 0; x < width; x += 4) (y * width + x) * 4,
+    ];
+    // The middle value of one channel over the spots.
+    int usual(int channel) {
+      final counts = List.filled(256, 0);
+      for (final i in spots) {
+        counts[rgba.getUint8(i + channel)]++;
+      }
+      var seen = 0;
+      for (var value = 0; value < 255; value++) {
+        seen += counts[value];
+        if (seen * 2 > spots.length) return value;
+      }
+      return 255;
+    }
+
+    final colour = [usual(0), usual(1), usual(2)];
+    final off = spots.where(
+      (i) =>
+          [0, 1, 2].any((c) => (rgba.getUint8(i + c) - colour[c]).abs() > 24),
+    );
+    return off.length * 100 < spots.length;
+  }
+
   @override
   State<YouTubeThumbnail> createState() => _YouTubeThumbnailState();
 }
@@ -46,8 +81,12 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   /// For each video, the first of its pictures YouTube may have this run:
   /// an index into [YouTubeLink.pictureUrls]. A row that comes back into
   /// view starts there, and doesn't ask again for pictures YouTube said
-  /// (404) it hasn't.
+  /// (404) it hasn't, or past a first frame that was blank.
   static final _found = <String, int>{};
+
+  /// The videos whose first frame was found not blank: it shows at once
+  /// when its row comes back into view.
+  static final _framesSeen = <String>{};
 
   YouTubeLink get _link => widget.link;
   String get _key => '${_link.videoId} ${_link.isShort}';
@@ -109,15 +148,47 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   }
 
   void _loaded(ImageInfo picture, bool _) {
-    _found[_key] = _step;
     if (!mounted) {
       picture.dispose();
       return;
     }
+    if (_link.pictureUrls[_step].endsWith('/frame0.jpg') &&
+        !_framesSeen.contains(_key)) {
+      _checkFrame(picture);
+    } else {
+      _show(picture);
+    }
+  }
+
+  void _show(ImageInfo picture) {
+    _found[_key] = _step;
     setState(() {
       _picture?.dispose();
       _picture = picture;
     });
+  }
+
+  /// Some older Shorts start on a black or one-colour frame, which in a
+  /// tall box looks like no picture at all: the next picture (the wide
+  /// one) is asked for instead.
+  Future<void> _checkFrame(ImageInfo picture) async {
+    final listener = _listener;
+    final pixels = await picture.image.toByteData().catchError((_) => null);
+    // Not ==: a listener of this row's next picture equals this one.
+    if (!mounted || !identical(_listener, listener)) {
+      picture.dispose();
+      return;
+    }
+    if (pixels == null ||
+        !YouTubeThumbnail.isBlank(pixels, picture.image.width)) {
+      _framesSeen.add(_key);
+      _show(picture);
+      return;
+    }
+    picture.dispose();
+    final next = _step + 1;
+    _stop();
+    _load(next);
   }
 
   /// When YouTube answers with an error, the next picture is asked for. A
@@ -152,9 +223,8 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
       text: TextSpan(
         text: _link.label,
         // As the line is drawn: the app's text style under the link's.
-        style: DefaultTextStyle.of(
-          context,
-        ).style.merge(_smallStyle().copyWith(fontWeight: FontWeight.w600)),
+        style: DefaultTextStyle.of(context).style
+            .merge(_smallStyle().copyWith(fontWeight: FontWeight.w600)),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),

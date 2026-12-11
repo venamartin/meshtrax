@@ -237,7 +237,10 @@ short link shows at full size.
   chose one), `oar2.jpg` (a frame YouTube took from it), then `frame0.jpg`
   (smaller, about 270x480; many Shorts from before 2023 have only this
   one), all at `https://i.ytimg.com/vi/{id}/`. Where it has none, the wide
-  one shows. A tall still shows 3:4 and 192 points wide, a little wider
+  one shows. So does it where `frame0.jpg` is blank, black or one colour
+  (fewer than 1 in 100 of its pixels more than 24 from its usual colour;
+  13 of 281 first frames sampled), which in a tall box looks
+  like no picture at all. A tall still shows 3:4 and 192 points wide, a little wider
   than its short link, with a smaller play mark low down, clear of the
   title most Shorts have in their middle; a square one is cut to 3:4. A
   still wider than tall (a `/shorts/` link to an ordinary video) shows in
