@@ -9194,6 +9194,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Радио не изменило сон GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9849,6 +9852,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Выключен на радио';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Что означают значки';

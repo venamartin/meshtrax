@@ -9148,6 +9148,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'A rádió nem módosította a GPS-alvást';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9795,6 +9798,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Kikapcsolva a rádión';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Mit jelentenek az ikonok';

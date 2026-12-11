@@ -9110,6 +9110,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'De radio heeft de GPS-slaap niet aangepast';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9756,6 +9759,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Uit op de radio';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Wat de pictogrammen betekenen';

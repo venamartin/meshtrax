@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,10 @@ class _Radio extends MeshCoreConnector {
 
   /// The GPS as firmware 1.19 reports it; null on older firmware.
   RadioGpsStatus? gpsStatus;
+
+  /// What `gps once` answers ([locateNow]), once completed.
+  Completer<bool>? locate;
+  int locates = 0;
   final List<Contact> saved;
   final latest = <String, Message>{};
 
@@ -66,10 +71,14 @@ class _Radio extends MeshCoreConnector {
   @override
   bool get gpsOn => gps == '1';
   @override
-  bool get selfGpsIsFresh => gpsOn && fresh;
+  bool get selfGpsIsFresh =>
+      gpsStatus != null ? super.selfGpsIsFresh : gpsOn && fresh;
   @override
-  DateTime? get selfGpsChangedAt =>
-      fresh ? DateTime.now().subtract(const Duration(seconds: 4)) : null;
+  DateTime? get selfGpsChangedAt => gpsStatus != null
+      ? super.selfGpsChangedAt
+      : fresh
+      ? DateTime.now().subtract(const Duration(seconds: 4))
+      : null;
   @override
   List<Contact> get contacts => saved;
   @override
@@ -122,8 +131,19 @@ class _Radio extends MeshCoreConnector {
 
   @override
   bool get supportsGpsStatus => gpsStatus != null;
+
+  /// The radio's report, taken as the connector takes it.
+  void report(RadioGpsStatus status) {
+    gpsStatus = status;
+    noteRadioGpsForTest(status);
+    notifyListeners();
+  }
+
   @override
-  Future<RadioGpsStatus?> readGpsStatus() async => gpsStatus;
+  Future<bool> locateNow() {
+    locates++;
+    return locate!.future;
+  }
 
   @override
   void addSelfPositionViewer() => viewers++;
@@ -367,12 +387,15 @@ void main() {
       'as the radio reports them', (tester) async {
     RadioGpsStatus status(String state, String fix, [String diag = '']) =>
         RadioGpsStatus.parse(state: state, fix: fix, diag: diag)!;
-    final radio = _Radio(gps: '1', fresh: true)
-      ..gpsStatus = status(
-        'on, active, 9 sats 1s ago, continuous',
-        'Fix (9 sat): 1.0, 2.0',
-        'sat:9 fm:3',
+    final radio = _Radio(gps: '1')
+      ..report(
+        status(
+          'on, active, 9 sats 1s ago, continuous',
+          'Fix (9 sat): 1.0, 2.0',
+          'sat:9 fm:3',
+        ),
       );
+    addTearDown(radio.dispose);
     radio.selfGps.value = (
       latitude: 36.457,
       longitude: -116.866,
@@ -387,7 +410,7 @@ void main() {
     expect(find.textContaining('Every'), findsNothing);
 
     Future<void> next(RadioGpsStatus s) async {
-      radio.gpsStatus = s;
+      radio.report(s);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
     }
@@ -412,10 +435,9 @@ void main() {
       ),
     );
     // The position holds still between fixes, and that is no lost fix.
-    radio.fresh = false;
-    await tester.pump();
     expect(find.text('Only you · GPS on'), findsOneWidget);
-    expect(find.textContaining('Fix 6m ago · '), findsOneWidget);
+    // "6m" is 6 to 7 minutes: the older end, never fresher than it is.
+    expect(find.textContaining('Fix 7m ago · '), findsOneWidget);
     expect(find.text('Every 15m'), findsOneWidget);
     expect(find.text('Next fix in 9m'), findsOneWidget);
     expect(
@@ -430,6 +452,54 @@ void main() {
 
     await tapText(tester, 'Radio GPS');
     expect(find.text('Off on the radio'), findsNothing);
+  });
+
+  testWidgets('firmware 1.19: Locate now wakes a sleeping GPS; a radio that '
+      'refuses says so', (tester) async {
+    RadioGpsStatus status(String state) => RadioGpsStatus.parse(
+      state: state,
+      fix: 'Fix 6m ago (8 sat), acq 40s: 1.0, 2.0',
+      diag: '',
+    )!;
+    final asleep = status('on, waiting, 8 sats 6m ago, periodic (900s)');
+    final radio = _Radio(gps: '1')..report(asleep);
+    addTearDown(radio.dispose);
+    await pump(tester, radio);
+    await openSheet(tester);
+    expect(find.text('Next fix in 9m'), findsOneWidget);
+
+    radio.locate = Completer();
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1, reason: 'one at a time');
+
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    radio.locate!.complete(true);
+    await tester.pump();
+    expect(find.text('Locate now'), findsNothing, reason: 'it is awake');
+    expect(find.text('Searching 40s'), findsOneWidget);
+
+    radio
+      ..report(asleep)
+      ..locate = Completer()
+      ..locate!.complete(false);
+    await tester.pump(const Duration(seconds: 1)); // the sheet's tick
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(find.text('The GPS did not wake'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // It woke after all: its next sleep is a new one.
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    await tester.pump(const Duration(seconds: 1));
+    radio.report(asleep);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Locate now'), findsOneWidget);
+    expect(find.text('The GPS did not wake'), findsNothing);
   });
 
   testWidgets('older firmware: no readouts from the radio', (tester) async {

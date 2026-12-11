@@ -15389,6 +15389,12 @@ abstract class AppLocalizations {
   /// **'The radio didn\'t change its GPS sleep'**
   String get settings_gpsSleepFailed;
 
+  /// No description provided for @settings_gpsSleepTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX keeps it on until you leave'**
+  String get settings_gpsSleepTrax;
+
   /// No description provided for @contacts_hopsAway.
   ///
   /// In en, this message translates to:
@@ -16384,6 +16390,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off on the radio'**
   String get myLocation_switchedOff;
+
+  /// No description provided for @myLocation_locateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate now'**
+  String get myLocation_locateNow;
+
+  /// No description provided for @myLocation_locateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The GPS did not wake'**
+  String get myLocation_locateFailed;
 
   /// No description provided for @iconHelp_title.
   ///

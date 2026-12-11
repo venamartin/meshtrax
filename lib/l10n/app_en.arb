@@ -4313,6 +4313,7 @@
   },
   "settings_gpsSleepNote": "Saves power. The position can be this old.",
   "settings_gpsSleepFailed": "The radio didn't change its GPS sleep",
+  "settings_gpsSleepTrax": "TRAX keeps it on until you leave",
   "contacts_hopsAway": "{count, plural, =0{Direct} =1{1 hop} other{{count} hops}}",
   "@contacts_hopsAway": {
     "placeholders": {
@@ -4553,6 +4554,8 @@
   "@myLocation_nextFix": {"placeholders": {"time": {"type": "String"}}},
   "myLocation_gpsSwitch": "GPS switch",
   "myLocation_switchedOff": "Off on the radio",
+  "myLocation_locateNow": "Locate now",
+  "myLocation_locateFailed": "The GPS did not wake",
   "iconHelp_title": "What the icons mean",
   "iconHelp_tap": "Tap an icon in the bar to open it.",
   "iconHelp_radio": "Radio",

@@ -8739,6 +8739,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9357,6 +9360,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => '無線機側でオフ';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'アイコンの意味';

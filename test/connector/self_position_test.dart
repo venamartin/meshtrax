@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/cayenne_lpp.dart';
+import 'package:meshtrax/models/radio_gps_status.dart';
+import 'package:meshtrax/services/companion_cli_service.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -20,8 +22,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Connector extends MeshCoreConnector {
   final sent = <Uint8List>[];
 
+  /// Firmware 1.19's GPS report, each command's reply; null on older
+  /// firmware.
+  Map<String, String>? gpsReplies;
+  final asked = <String>[];
+
+  /// Holds the CLI's replies until completed.
+  Completer<void>? hold;
+
   @override
   bool get isConnected => true;
+  @override
+  bool get supportsGpsStatus => gpsReplies != null;
+  late final _cli = _Cli(this);
+  @override
+  CompanionCliService get companionCli => _cli;
 
   @override
   Future<void> sendFrame(
@@ -33,6 +48,19 @@ class _Connector extends MeshCoreConnector {
   }
 
   int sentOf(int command) => sent.where((f) => f[0] == command).length;
+}
+
+class _Cli extends CompanionCliService {
+  _Cli(this.radio) : super(radio);
+
+  final _Connector radio;
+
+  @override
+  Future<String> run(String command) async {
+    radio.asked.add(command);
+    await radio.hold?.future;
+    return radio.gpsReplies?[command] ?? 'Unknown command';
+  }
 }
 
 Uint8List _selfInfo(Uint8List pubKey, double lat, double lon) {
@@ -536,6 +564,251 @@ void main() {
         expect(c.selfGps.value?.altitude, closeTo(40, 1e-9));
         expect(gpsLog(), isEmpty);
         expect(gpsSets('gps:0'), 0);
+      });
+    });
+  });
+  // Firmware 1.19 says how old its position is (`gps`), so a radio
+  // standing still with a fix is current: its reading never changes, and
+  // the map, TRAX and TREX took it as old.
+  group("firmware 1.19: the radio's own GPS report", () {
+    void reading(double alt) =>
+        c.handleFrameForTest(_telemetry(selfKey, 41.8301, -71.4012, alt: alt));
+    void report(String state, [String fix = '']) {
+      c.gpsReplies = {'gps': '> $state', 'gps fix': '> $fix', 'gps diag': ''};
+      unawaited(c.readGpsStatus());
+    }
+
+    test('standing still with a fix is fresh and live, until it is 3 min '
+        'old', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        reading(34.3);
+        reading(34.3);
+        expect(c.selfGpsIsFresh, isFalse, reason: 'the reading never moved');
+
+        report('on, active, 7 sats 1s ago, continuous', 'Fix (7 sat): 1, 2');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isTrue);
+        expect(c.selfPositionMayBeOld, isFalse);
+        expect(c.selfPositionIsLive, isTrue);
+        expect(c.radioGps?.satellites, 7);
+        expect(
+          DateTime.now().difference(c.selfGpsChangedAt!).inMilliseconds,
+          inInclusiveRange(1000, 2500),
+          reason: '"1s" is 1 to 2 s: the older end',
+        );
+
+        reading(34.3);
+        expect(c.selfGpsIsFresh, isTrue, reason: 'the report knows better');
+        async.elapse(const Duration(minutes: 3));
+        expect(c.selfGpsIsFresh, isFalse, reason: 'no newer report');
+      });
+    });
+
+    test(
+      "a fix now with an older kept position goes by the position's age",
+      () {
+        fakeAsync((async) {
+          radio(verCode: 14, gps: '1');
+          report('on, active, 7 sats 4m ago, continuous', 'Fix (5 sat): 1, 2');
+          async.flushMicrotasks();
+          expect(c.radioGps?.fix, isTrue);
+          expect(c.selfGpsIsFresh, isFalse);
+        });
+      },
+    );
+
+    test('an old fix is no fix; a GPS asleep since its last wake still '
+        'works', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        report('on, active, 4 sats 12m ago, continuous');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse);
+        expect(c.gpsAsleepWithFix, isFalse);
+        expect(
+          DateTime.now().difference(c.selfGpsChangedAt!).inMinutes,
+          13,
+          reason: '"12m" is 12 to 13 min: the older end',
+        );
+
+        report('on, waiting, 8 sats 6m ago, periodic (900s)');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse, reason: 'the position is 6 min old');
+        expect(c.gpsAsleepWithFix, isTrue);
+
+        report('on, waiting, 8 sats 5h ago, periodic (900s)');
+        async.flushMicrotasks();
+        expect(c.gpsAsleepWithFix, isFalse, reason: 'its wakes find no fix');
+      });
+    });
+
+    test('off, or readings refused as impossible: no fix', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        report('off, continuous');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse);
+
+        reading(34.3);
+        reading(-1169);
+        report('on, active, 7 sats 1s ago, continuous', 'Fix (7 sat): 1, 2');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse);
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+      });
+    });
+
+    test('a report counts for 2 min, then the reading changing does', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        report('on, active, no fix, continuous', 'No fix, acq 45s');
+        async.flushMicrotasks();
+        reading(34.3);
+        reading(34.5);
+        expect(c.selfGpsIsFresh, isFalse, reason: 'the report says no fix');
+
+        var notified = 0;
+        c.addListener(() => notified++);
+        c.gpsReplies = null; // stops answering
+        async.elapse(MeshCoreConnector.radioGpsCountsFor);
+        expect(c.radioGps, isNull);
+        expect(notified, greaterThan(0));
+        reading(34.7);
+        expect(c.selfGpsIsFresh, isTrue);
+      });
+    });
+
+    test('asked with the position, never twice within 9 s, not while the '
+        'radio syncs, and the details only for the My location sheet', () {
+      fakeAsync((async) {
+        c.gpsReplies = {
+          'gps': '> on, active, no fix, continuous',
+          'gps fix': '> No fix, acq 45s',
+          'gps diag': '> sat:0',
+        };
+        radio(verCode: 14, gps: '1');
+        async.elapse(const Duration(seconds: 61));
+        expect(c.asked, isEmpty, reason: 'still syncing');
+
+        c.markInitialSyncCompleteForTest();
+        async.elapse(const Duration(seconds: 60));
+        expect(c.asked, ['gps']);
+        c.addSelfPositionViewer(); // the map
+        async.flushMicrotasks();
+        expect(c.asked, ['gps'], reason: 'asked just now');
+        async.elapse(const Duration(seconds: 10));
+        expect(c.asked, ['gps', 'gps'], reason: 'the map shows no details');
+        c.addGpsDetailViewer();
+        async.flushMicrotasks();
+        expect(c.asked.skip(2), [
+          'gps',
+          'gps fix',
+          'gps diag',
+        ], reason: 'the sheet waits for them');
+        c.askRadioGps();
+        async.flushMicrotasks();
+        expect(c.asked, hasLength(5), reason: 'they are in');
+        c.removeGpsDetailViewer();
+        c.removeSelfPositionViewer();
+      });
+    });
+
+    test('the My location sheet gets the details at once, even right after '
+        'a read without them', () {
+      fakeAsync((async) {
+        c.gpsReplies = {
+          'gps': '> on, active, 7 sats 1s ago, continuous',
+          'gps fix': '> Fix (7 sat): 1, 2',
+          'gps diag': '> sat:7 fm:3',
+        };
+        c.markInitialSyncCompleteForTest();
+        radio(verCode: 14, gps: '1');
+        c.hold = Completer();
+        async.elapse(const Duration(seconds: 60));
+        expect(c.asked, ['gps']);
+
+        c.addGpsDetailViewer();
+        c.hold!.complete();
+        async.flushMicrotasks();
+        expect(c.asked, ['gps', 'gps', 'gps fix', 'gps diag']);
+        expect(c.radioGps?.detailed, isTrue);
+        expect(c.radioGps?.fix, isTrue);
+        c.removeGpsDetailViewer();
+      });
+    });
+
+    test('a radio that does not answer is asked no more than every 9 s, '
+        'even while the sheet waits for the details', () {
+      fakeAsync((async) {
+        c.gpsReplies = {}; // every command unknown: no report
+        c.markInitialSyncCompleteForTest();
+        radio(verCode: 14, gps: '1');
+        c.addGpsDetailViewer();
+        async.flushMicrotasks();
+        expect(c.asked, ['gps', 'gps fix', 'gps diag']);
+        c.addSpeedViewer();
+        async.elapse(const Duration(seconds: 8));
+        expect(c.asked, hasLength(3));
+        async.elapse(const Duration(seconds: 5));
+        expect(c.asked, hasLength(6), reason: 'once more, after 9 s');
+        c.removeSpeedViewer();
+        c.removeGpsDetailViewer();
+      });
+    });
+
+    test('a report that makes the position live says so', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        // Where the radio already was: only the altitude moves.
+        c.handleFrameForTest(_telemetry(selfKey, 41.8123, -71.4123, alt: 3));
+        c.handleFrameForTest(_telemetry(selfKey, 41.8123, -71.4123, alt: 4));
+        expect(c.selfGpsIsFresh, isTrue);
+        expect(c.selfPositionIsLive, isFalse);
+        async.elapse(const Duration(seconds: 1)); // notified
+
+        var notified = 0;
+        c.addListener(() => notified++);
+        report('on, active, 7 sats 1s ago, continuous', 'Fix (7 sat): 1, 2');
+        async.elapse(const Duration(seconds: 1));
+        expect(c.selfPositionIsLive, isTrue);
+        expect(notified, 1);
+      });
+    });
+
+    test('Locate now wakes the GPS and reads its report; a refusal reads '
+        'nothing', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        c.gpsReplies = {
+          'gps once': 'OK - waking gps',
+          'gps': '> on, active, 8 sats 6m ago, periodic (900s)',
+        };
+        bool? ok;
+        c.locateNow().then((v) => ok = v);
+        async.flushMicrotasks();
+        expect(ok, isTrue);
+        expect(c.asked, ['gps once', 'gps']);
+        expect(c.radioGps?.activity, GpsActivity.active);
+
+        c.gpsReplies!['gps once'] = 'Error, gps hw switch off';
+        c.locateNow().then((v) => ok = v);
+        async.flushMicrotasks();
+        expect(ok, isFalse);
+        expect(c.asked, ['gps once', 'gps', 'gps once']);
+      });
+    });
+
+    test('older firmware is never asked', () {
+      fakeAsync((async) {
+        c.markInitialSyncCompleteForTest();
+        radio(verCode: 9, gps: '1');
+        async.elapse(const Duration(seconds: 61));
+        c.addSelfPositionViewer();
+        async.flushMicrotasks();
+        expect(c.asked, isEmpty);
+        expect(c.radioGps, isNull);
+        c.removeSelfPositionViewer();
       });
     });
   });

@@ -8767,6 +8767,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9387,6 +9390,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => '무전기에서 꺼짐';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => '아이콘의 의미';

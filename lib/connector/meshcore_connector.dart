@@ -724,6 +724,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   final ValueNotifier<CompanionRadioStats?> radioStatsNotifier =
       ValueNotifier<CompanionRadioStats?>(null);
   int _selfPositionViewers = 0;
+  int _gpsDetailViewers = 0;
   int _speedViewers = 0;
 
   /// The radio's latest GPS reading ([requestSelfPosition]), for the GPS
@@ -769,7 +770,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// When the GPS reading last changed this connection: "Last known 14:02".
   DateTime? get selfGpsChangedAt => _selfGpsChangedAt;
 
-  /// Whether the GPS reading changed in the last [selfGpsFreshFor]. For the
+  /// Whether the GPS had a fix in the last [selfGpsFreshFor]: by the
+  /// radio's own report ([radioGps]), else by its reading changing. For the
   /// screen only: Pathfinder goes by [selfPositionIsLive], which must never
   /// expire (#206).
   bool get selfGpsIsFresh => _selfGpsFreshTimer?.isActive ?? false;
@@ -1335,19 +1337,139 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       supportsCompanionCli && firmwareAtLeast(_firmwareVersion, 1, 19);
 
   /// The GPS as the radio reports it, or null on older firmware or when it
-  /// does not answer.
-  Future<RadioGpsStatus?> readGpsStatus() async {
+  /// does not answer: its state (`gps`), and with [details] its receiver
+  /// (`gps fix`, `gps diag`) for the My location sheet. It becomes
+  /// [radioGps] and decides how fresh the position is ([selfGpsIsFresh]).
+  Future<RadioGpsStatus?> readGpsStatus({bool details = true}) async {
     if (!isConnected || !supportsGpsStatus) return null;
+    final radio = selfPublicKeyHex;
+    final RadioGpsStatus? status;
     try {
-      final state = CliReply(await companionCli.run('gps')).value;
-      final fix = CliReply(await companionCli.run('gps fix')).value;
-      final diag = CliReply(await companionCli.run('gps diag')).value;
-      return RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
+      Future<String> value(String command) async =>
+          CliReply(await companionCli.run(command)).value;
+      final state = await value('gps');
+      final fix = details ? await value('gps fix') : null;
+      final diag = details ? await value('gps diag') : null;
+      status = RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
     } on Exception {
       // No answer in time, or the radio dropped between the commands.
       return null;
     }
+    // A read that spanned a reconnect may be another radio's.
+    if (status != null && isConnected && selfPublicKeyHex == radio) {
+      _noteRadioGps(status);
+    }
+    return status;
   }
+
+  /// The radio's latest GPS report while it counts ([radioGpsCountsFor]),
+  /// firmware 1.19. A new one notifies only when it changes what the
+  /// position looks like: the My location sheet reads it every second.
+  RadioGpsStatus? get radioGps => _radioGps;
+  RadioGpsStatus? _radioGps;
+  Timer? _radioGpsExpiry;
+  Timer? _radioGpsAsked;
+  bool _radioGpsAsking = false;
+
+  /// After this, a report no longer counts: the position is judged by its
+  /// reading changing again, as on older firmware.
+  static const radioGpsCountsFor = Duration(minutes: 2);
+
+  /// The radio is asked at most this often ([askRadioGps]).
+  static const radioGpsAskEvery = Duration(seconds: 9);
+
+  /// How long a GPS woken from its sleep looks for a fix
+  /// (GPS_PERIODIC_ACQUISITION_TIMEOUT_MS), and the reply's rounding.
+  static const _gpsWakeFor = Duration(minutes: 6);
+
+  /// The GPS sleeps between fixes, as set, and its last fix is from its
+  /// last wake: it works, though the position is as old as that fix.
+  bool get gpsAsleepWithFix {
+    final gps = _radioGps;
+    final age = gps?.fixAge, period = gps?.period;
+    return gps != null &&
+        gps.activity == GpsActivity.waiting &&
+        age != null &&
+        period != null &&
+        age <= period + _gpsWakeFor;
+  }
+
+  /// Asks for [radioGps] with the position: not while the radio syncs, and
+  /// not twice within [radioGpsAskEvery] unless [now], once, for the
+  /// receiver's details the My location sheet waits for
+  /// ([addGpsDetailViewer]).
+  void askRadioGps({bool now = false}) {
+    final details = _gpsDetailViewers > 0;
+    if (_radioGpsAsking ||
+        !supportsGpsStatus ||
+        !_initialSyncComplete ||
+        ((_radioGpsAsked?.isActive ?? false) &&
+            (!now || (_radioGps?.detailed ?? false)))) {
+      return;
+    }
+    _radioGpsAsking = true;
+    _radioGpsAsked = Timer(radioGpsAskEvery, () {});
+    unawaited(
+      readGpsStatus(details: details).whenComplete(() {
+        _radioGpsAsking = false;
+        // The sheet opened while a read without them was under way.
+        if (!details && _gpsDetailViewers > 0) askRadioGps(now: true);
+      }),
+    );
+  }
+
+  /// The radio's report says how old its position is, so a radio standing
+  /// still with a fix is current, which its unchanging reading can't show.
+  /// While readings are refused as impossible, its fix counts for nothing.
+  void _noteRadioGps(RadioGpsStatus status) {
+    final wasFresh = selfGpsIsFresh;
+    final wasAsleep = gpsAsleepWithFix;
+    final wasAt = _selfGpsChangedAt;
+    final wasLive = _selfPositionLive;
+    _radioGps = status;
+    _radioGpsExpiry?.cancel();
+    _radioGpsExpiry = Timer(radioGpsCountsFor, () {
+      _radioGps = null;
+      notifyListeners();
+    });
+    final age = status.on ? status.fixAge : null;
+    final refused = _selfGpsCheck.refused > 0;
+    final now = DateTime.now();
+    if (age != null && !refused) {
+      // The age is rounded down: keep a time it allows, else take the
+      // oldest one it does.
+      final newest = now.subtract(age);
+      final oldest = newest.subtract(
+        age < const Duration(minutes: 1)
+            ? const Duration(seconds: 1)
+            : age < const Duration(hours: 1)
+            ? const Duration(minutes: 1)
+            : const Duration(hours: 1),
+      );
+      final at = _selfGpsChangedAt;
+      if (at == null || at.isAfter(newest) || at.isBefore(oldest)) {
+        _selfGpsChangedAt = oldest;
+      }
+    }
+    final left = age == null || refused
+        ? Duration.zero
+        : selfGpsFreshFor - now.difference(_selfGpsChangedAt!);
+    _selfGpsFreshTimer?.cancel();
+    _selfGpsFreshTimer = left > Duration.zero
+        ? Timer(left, notifyListeners)
+        : null;
+    // A fix since the radio started: its position is no stored one.
+    if (left > Duration.zero) _selfPositionLive = true;
+    if (selfGpsIsFresh != wasFresh ||
+        gpsAsleepWithFix != wasAsleep ||
+        _selfPositionLive != wasLive ||
+        (!selfGpsIsFresh && _selfGpsChangedAt != wasAt)) {
+      notifyListeners();
+    }
+  }
+
+  @visibleForTesting
+  void noteRadioGpsForTest(RadioGpsStatus status) => _noteRadioGps(status);
 
   /// CMD_SET_DEVICE_PIN and the PIN in the device info: firmware 1.4.0
   /// (ver 3) and newer.
@@ -1495,16 +1617,26 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _buzzerOn = buzzer.kind == CliReplyKind.value
           ? buzzer.value == 'on'
           : null;
-      if (supportsGpsStatus) {
-        final period = CliReply(await companionCli.run('gps period'));
-        _gpsPeriod = period.kind == CliReplyKind.value
-            ? _parseGpsPeriod(period.value)
-            : null;
-      }
+      if (supportsGpsStatus) await readGpsPeriod();
     } catch (_) {
       return; // No answer: they stay unknown until the next connect.
     }
     notifyListeners();
+  }
+
+  /// Asks the radio for its GPS sleep ([gpsPeriod]); null when it doesn't
+  /// say or doesn't answer.
+  Future<Duration?> readGpsPeriod() async {
+    if (!isConnected || !supportsGpsStatus) return null;
+    try {
+      final period = CliReply(await companionCli.run('gps period'));
+      _gpsPeriod = period.kind == CliReplyKind.value
+          ? _parseGpsPeriod(period.value)
+          : null;
+    } on Exception {
+      return null;
+    }
+    return _gpsPeriod;
   }
 
   /// Sets the name the radio advertises over Bluetooth; empty, back to its
@@ -1552,6 +1684,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _updateGpsPolling();
     }
     notifyListeners();
+    return true;
+  }
+
+  /// Wakes a GPS asleep between fixes for one now (`gps once`, firmware
+  /// 1.19), and reads its report. False: the radio did not take it.
+  Future<bool> locateNow() async {
+    try {
+      final reply = CliReply(await companionCli.run('gps once'));
+      if (reply.kind != CliReplyKind.ok) return false;
+    } catch (_) {
+      return false;
+    }
+    await readGpsStatus(details: _gpsDetailViewers > 0);
     return true;
   }
 
@@ -5510,7 +5655,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// in about 8 s, so asking faster adds little; a car crosses one in under
   /// a second, so every 3 s while its speed shows ([addSpeedViewer]). The
   /// radio refreshes it from the GPS every `gps_interval` seconds (1 s
-  /// unless set).
+  /// unless set). Firmware 1.19's GPS report comes with it ([radioGps]).
   void _updateGpsPolling() {
     _gpsPollTimer?.cancel();
     _gpsPollTimer = null;
@@ -5528,6 +5673,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       unawaited(requestSelfPosition());
+      askRadioGps();
     });
   }
 
@@ -5536,6 +5682,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void addSelfPositionViewer() {
     _selfPositionViewers++;
     unawaited(requestSelfPosition());
+    if (gpsOn) askRadioGps();
     _updateGpsPolling();
   }
 
@@ -5543,6 +5690,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (_selfPositionViewers == 0) return;
     _selfPositionViewers--;
     _updateGpsPolling();
+  }
+
+  /// The My location sheet opened: as [addSelfPositionViewer], and the
+  /// radio's GPS report comes with the receiver's details.
+  void addGpsDetailViewer() {
+    _gpsDetailViewers++;
+    addSelfPositionViewer();
+    if (gpsOn) askRadioGps(now: true);
+  }
+
+  void removeGpsDetailViewer() {
+    if (_gpsDetailViewers > 0) _gpsDetailViewers--;
+    removeSelfPositionViewer();
   }
 
   /// A screen showing how fast the radio goes opened (the map's speed
@@ -7550,6 +7710,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final last = _selfGpsLast;
     final reading = (latitude: lat, longitude: lon, altitude: alt);
     _selfGpsLast = reading;
+    // The radio's own report knows better ([_noteRadioGps]).
+    if (_radioGps != null) return;
     final now = DateTime.now();
     if (last != null && last != reading && hasValidLocation(lat, lon)) {
       final wasFresh = selfGpsIsFresh;
@@ -7642,6 +7804,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _selfGpsChangedAt = null;
     _selfGpsFreshTimer?.cancel();
     _selfGpsFreshTimer = null;
+    _radioGps = null;
+    _radioGpsExpiry?.cancel();
+    _radioGpsAsked?.cancel();
   }
 
   Future<void> setCustomVar(String value) async {
@@ -16615,6 +16780,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _channelMessageTimers.clear();
     radioStatsNotifier.dispose();
     selfGps.dispose();
+    _radioGpsExpiry?.cancel();
+    _radioGpsAsked?.cancel();
     _receivedFramesController.close();
     _roomLoginEventsController.close();
     _blockedCliCommandsController.close();
