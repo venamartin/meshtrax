@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'reading_dialog.dart';
 import '../models/trax.dart';
 import 'location_icon.dart';
 import 'signal_ui.dart';
@@ -108,42 +109,9 @@ class IconHelp extends StatelessWidget {
       ),
     );
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      namesRoute: true,
-                      header: true,
-                      child: Text(
-                        l10n.iconHelp_title,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.common_close,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Flexible(child: help),
-          ],
-        ),
-      ),
+    return ReadingDialog(
+      title: l10n.iconHelp_title,
+      body: help,
     );
   }
 

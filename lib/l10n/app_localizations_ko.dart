@@ -5609,6 +5609,51 @@ class AppLocalizationsKo extends AppLocalizations {
       '다른 앱이 이 무전기에 연결되어 있습니다. 메시지와 설정이 뒤섞일 수 있습니다. 다른 앱을 닫으세요.';
 
   @override
+  String radioClock_banner(String ahead) {
+    return 'Radio clock is $ahead fast. Tap for how to fix it.';
+  }
+
+  @override
+  String radioClock_aheadMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String radioClock_aheadHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String radioClock_aheadDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get radioClock_title => 'Radio clock is fast';
+
+  @override
+  String radioClock_why(String ahead) {
+    return 'Your radio\'s clock is $ahead ahead of this phone. MeshTrax sets it each time it connects, but the radio won\'t take a time earlier than its own, so no app can set it back. Until then, the times on what the radio sends are wrong.';
+  }
+
+  @override
+  String get radioClock_stepOff =>
+      'To fix it, turn the radio fully off: unplug its USB cable and switch off or unplug its battery. A restart isn\'t enough.';
+
+  @override
+  String get radioClock_stepOn =>
+      'After a few seconds, turn it on and connect. MeshTrax then sets its clock from this phone.';
+
+  @override
+  String get radioClock_stillFast =>
+      'If it\'s still fast after that, something on the radio keeps its time through a power-off, such as a clock chip with its own battery. Waiting doesn\'t help: a fast clock stays fast.';
+
+  @override
+  String radioClock_rooms(String ahead) {
+    return 'Once it\'s right, a room you used while it was fast may refuse your posts and logins for up to $ahead.';
+  }
+
+  @override
   String get wifi_title => 'Wi‑Fi';
 
   @override

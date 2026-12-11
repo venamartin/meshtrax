@@ -180,4 +180,38 @@ void main() {
     await settle();
     expect(_stampOf(c.lastDm) - _nowSeconds(), inInclusiveRange(-2, 2));
   });
+
+  group('the fast-clock warning', () {
+    test('shows for a radio far ahead, with how far', () async {
+      await radioClock(ahead);
+      expect(
+        c.deviceClockWarning!.inMinutes,
+        inInclusiveRange(ahead.inMinutes - 1, ahead.inMinutes),
+      );
+    });
+
+    test('not for a radio a little ahead, behind, or not read', () async {
+      expect(c.deviceClockWarning, isNull);
+      await radioClock(const Duration(minutes: 4));
+      expect(c.deviceClockWarning, isNull);
+      await radioClock(const Duration(minutes: -20));
+      expect(c.deviceClockWarning, isNull);
+    });
+
+    test('closed, it stays closed this connection and comes back on the '
+        'next', () async {
+      await radioClock(ahead);
+      c.closeDeviceClockWarning();
+      expect(c.deviceClockWarning, isNull);
+      await radioClock(ahead);
+      expect(c.deviceClockWarning, isNotNull);
+    });
+
+    test('goes once the clock is right', () async {
+      await radioClock(ahead);
+      await radioClock(Duration.zero);
+      expect(c.deviceClockWarning, isNull);
+      expect(c.deviceClockStuckAhead, isFalse);
+    });
+  });
 }

@@ -1291,9 +1291,7 @@ class _ChatsScreenState extends State<ChatsScreen>
 
           syncBanner = ConnectionStatusBanner(text: statusText);
         } else {
-          syncBanner =
-              ConnectionStatusBanner.ifDisconnected(context, connector) ??
-              ConnectionStatusBanner.ifSecondApp(context, connector);
+          syncBanner = ConnectionStatusBanner.forRadio(context, connector);
         }
 
         return PopScope(

@@ -9850,6 +9850,66 @@ abstract class AppLocalizations {
   /// **'Another app is connected to this radio. Messages and settings can get mixed up. Close the other app.'**
   String get connection_secondApp;
 
+  /// Banner while connected to a radio whose clock is ahead of the phone's; the app can't set it back.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio clock is {ahead} fast. Tap for how to fix it.'**
+  String radioClock_banner(String ahead);
+
+  /// No description provided for @radioClock_aheadMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String radioClock_aheadMinutes(int minutes);
+
+  /// No description provided for @radioClock_aheadHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String radioClock_aheadHours(int hours, int minutes);
+
+  /// No description provided for @radioClock_aheadDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String radioClock_aheadDays(int days);
+
+  /// No description provided for @radioClock_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio clock is fast'**
+  String get radioClock_title;
+
+  /// No description provided for @radioClock_why.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio\'s clock is {ahead} ahead of this phone. MeshTrax sets it each time it connects, but the radio won\'t take a time earlier than its own, so no app can set it back. Until then, the times on what the radio sends are wrong.'**
+  String radioClock_why(String ahead);
+
+  /// No description provided for @radioClock_stepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'To fix it, turn the radio fully off: unplug its USB cable and switch off or unplug its battery. A restart isn\'t enough.'**
+  String get radioClock_stepOff;
+
+  /// No description provided for @radioClock_stepOn.
+  ///
+  /// In en, this message translates to:
+  /// **'After a few seconds, turn it on and connect. MeshTrax then sets its clock from this phone.'**
+  String get radioClock_stepOn;
+
+  /// No description provided for @radioClock_stillFast.
+  ///
+  /// In en, this message translates to:
+  /// **'If it\'s still fast after that, something on the radio keeps its time through a power-off, such as a clock chip with its own battery. Waiting doesn\'t help: a fast clock stays fast.'**
+  String get radioClock_stillFast;
+
+  /// No description provided for @radioClock_rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Once it\'s right, a room you used while it was fast may refuse your posts and logins for up to {ahead}.'**
+  String radioClock_rooms(String ahead);
+
   /// No description provided for @wifi_title.
   ///
   /// In en, this message translates to:

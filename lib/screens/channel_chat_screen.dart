@@ -1244,8 +1244,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           children: [
             Consumer<MeshCoreConnector>(
               builder: (context, connector, _) =>
-                  ConnectionStatusBanner.ifDisconnected(context, connector) ??
-                  ConnectionStatusBanner.ifSecondApp(context, connector) ??
+                  ConnectionStatusBanner.forRadio(context, connector) ??
                   const SizedBox.shrink(),
             ),
             _buildActiveSos(),

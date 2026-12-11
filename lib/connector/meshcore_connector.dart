@@ -7184,6 +7184,29 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// the set/read round-trip itself costs tens of milliseconds.
   static const Duration deviceClockTolerance = Duration(seconds: 5);
 
+  /// A radio clock this far off is worth telling the user about.
+  static const Duration deviceClockWarnAfter = Duration(minutes: 5);
+
+  /// How far ahead the radio's clock runs, while it is far enough ahead to
+  /// warn about and the user hasn't closed the warning this connection. Only
+  /// the user can fix it, by turning the radio fully off and on.
+  Duration? get deviceClockWarning {
+    final skew = _lastDeviceClockSkew;
+    if (_deviceClockWarningClosed ||
+        skew == null ||
+        skew <= deviceClockWarnAfter) {
+      return null;
+    }
+    return skew;
+  }
+
+  bool _deviceClockWarningClosed = false;
+
+  void closeDeviceClockWarning() {
+    _deviceClockWarningClosed = true;
+    notifyListeners();
+  }
+
   /// The time a DM to [contact] carries on the air, for one this phone
   /// stamped [timestampSeconds].
   ///
@@ -7241,9 +7264,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     _lastDeviceClockSkew = before;
+    _deviceClockWarningClosed = false;
     switch (decideDeviceClockAction(before)) {
       case DeviceClockAction.ok:
+        final wasStuck = _deviceClockStuckAhead;
         _deviceClockStuckAhead = false;
+        if (wasStuck) notifyListeners();
         appLogger.info(
           'Radio clock within ${_describeSkew(before)} of this device',
           tag: 'Connector',
@@ -7263,6 +7289,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           'future timestamp until its clock is reset on the device itself.',
           tag: 'Connector',
         );
+        notifyListeners();
         return;
       case DeviceClockAction.windForward:
         await sendFrame(

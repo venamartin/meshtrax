@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../helpers/geo_format.dart';
 import '../l10n/l10n.dart';
+import 'reading_dialog.dart';
 import '../services/app_settings_service.dart';
 
 /// How Trex works, and how it differs from TRAX: from the info button on
@@ -86,42 +87,9 @@ class TrexGuide extends StatelessWidget {
       ),
     );
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      namesRoute: true,
-                      header: true,
-                      child: Text(
-                        l10n.trexGuide_title,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.common_close,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Flexible(child: guide),
-          ],
-        ),
-      ),
+    return ReadingDialog(
+      title: l10n.trexGuide_title,
+      body: guide,
     );
   }
 }

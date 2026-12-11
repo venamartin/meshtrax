@@ -464,7 +464,8 @@ final List<HealthRule> healthRules = [
     needsRadio: true,
     check: (ctx) async {
       final skew = ctx.connector.deviceClockSkew;
-      return skew != null && skew.abs() > const Duration(minutes: 5);
+      return skew != null &&
+          skew.abs() > MeshCoreConnector.deviceClockWarnAfter;
     },
     fix: HealthFix.apply,
     fixDescription: "Set the radio's clock from this device.",
@@ -473,12 +474,14 @@ final List<HealthRule> healthRules = [
     details: (ctx) => [
       if (ctx.connector.deviceClockStuckAhead)
         "The radio's clock is ahead of this device. The firmware will not wind "
-            'a clock back, so the app cannot fix this.',
+            'a clock back, so the app cannot fix this. Turn the radio fully '
+            'off (USB unplugged, battery off), then on, and connect.',
     ],
     notes:
-        'Messages from this app carry the phone time, not the radio time. A '
-        'clock a few seconds fast is normal and cannot be wound back, so small '
-        'differences are not flagged.',
+        'Messages from this app carry the phone time, not the radio time, '
+        'except posts to a room (wireTimestampFor). A clock a few seconds fast '
+        'is normal and cannot be wound back, so small differences are not '
+        'flagged. The chats show the same warning (deviceClockWarning).',
   ),
   HealthRule(
     id: 'radio_contacts_full',

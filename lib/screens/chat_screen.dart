@@ -1157,8 +1157,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
           );
           return Column(
             children: [
-              ?ConnectionStatusBanner.ifDisconnected(context, connector) ??
-                  ConnectionStatusBanner.ifSecondApp(context, connector),
+              ?ConnectionStatusBanner.forRadio(context, connector),
               if (_isRoom) ?_buildClockSkewBanner(connector),
               _buildNarrowHashNotice(),
               _buildPinnedBar(messages, connector),
@@ -1633,8 +1632,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     final skew = serverClock.difference(event.at);
     if (skew.abs() < const Duration(minutes: 5)) return null;
     // The firmware only winds a clock FORWARD: a room running behind is
-    // fixable from here, a room running ahead needs its own console.
-    final fixable = skew.isNegative;
+    // fixable from here, a room running ahead needs its own console. The
+    // fix is a CLI command, which our radio stamps with its own clock: with
+    // that clock fast, it would set the room fast too.
+    final fixable = skew.isNegative && !connector.deviceClockStuckAhead;
     final isAdmin = fixable &&
         connector.roomAdminPassword(widget.contact.publicKeyHex) != null;
     final colorScheme = Theme.of(context).colorScheme;
