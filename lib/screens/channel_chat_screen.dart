@@ -1591,7 +1591,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     final isOutgoing = message.isOutgoing;
     final facts = MessageFacts.of(message.text);
     final isPhoto = PhotoMesh.isPhotoMessage(message);
-    _rebuildAt(facts.changesAt);
+    _rebuildAt(facts.changesAt(message.timestamp));
     final alert = _alerts(_visible)[message.messageId];
     _rebuildAt(alert?.changesAt(DateTime.now()));
     // With tracing on, a time reads with its date once it is a day old.
@@ -1719,7 +1719,15 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         : MediaQuery.sizeOf(context).width * 0.65,
                   ),
                   decoration: structured != null
-                      ? StructuredMessageCard.bubbleDecoration(context, structured)
+                      ? StructuredMessageCard.bubbleDecoration(
+                          context,
+                          structured,
+                          sentAt: message.timestamp,
+                          greyed:
+                              (alert?.greyAt(DateTime.now()) ?? false) ||
+                              (structured is SosMessage &&
+                                  message.sosCancelledAt != null),
+                        )
                       : BoxDecoration(
                           color: displayBubbleColor,
                           borderRadius: BorderRadius.circular(12),
@@ -1794,6 +1802,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         StructuredMessageCard(
                           message: structured,
                           textScale: textScale,
+                          sentAt: message.timestamp,
                           isOutgoing: isOutgoing,
                           senderName: message.senderName,
                           traxChannel: structured is TraxMessage &&

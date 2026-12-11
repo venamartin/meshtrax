@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../models/radio_settings.dart';
 import 'calendar_share.dart';
+import 'date_time_helper.dart';
 import 'geo_format.dart';
 import 'maps_link.dart';
 import 'meshcore_qr.dart';
@@ -247,6 +248,9 @@ sealed class StructuredMessage {
           expires: expiry?.at,
           zonedExpiry: expiry?.zoned ?? false,
           expiresAtDayEnd: expiry?.dayEnd ?? false,
+          expiryClock: expiry == null
+              ? _take(extensions, 'expires', ExpiryClock.parse)
+              : null,
           wx: _take(extensions, 'wx', WxCode.parse),
           alertId: _take(extensions, 'id', _alertId),
           act: _take(extensions, 'act', AlertAct.parse) ?? AlertAct.issue,
@@ -281,6 +285,9 @@ sealed class StructuredMessage {
           expires: expiry?.at,
           zonedExpiry: expiry?.zoned ?? false,
           expiresAtDayEnd: expiry?.dayEnd ?? false,
+          expiryClock: expiry == null
+              ? _take(extensions, 'expires', ExpiryClock.parse)
+              : null,
           wx: _take(extensions, 'wx', WxCode.parse),
           alertId: _take(extensions, 'id', _alertId),
           extensions: extensions,
@@ -487,6 +494,65 @@ abstract final class ZonedTime {
     return '${local.year}-${two(local.month)}-${two(local.day)} '
         '${two(local.hour)}:${two(local.minute)}'
         '$sign${two(offset.abs() ~/ 60)}:${two(offset.abs() % 60)}';
+  }
+}
+
+/// An `expires=` with a time and no date, for a quick post: `18:30`,
+/// `6:30pm`, `6pm`, or `18:30-07:00` with its offset from UTC. It means the
+/// first such time after the message was sent.
+class ExpiryClock {
+  final int hour;
+  final int minute;
+
+  /// Minutes east of UTC when sent with an offset; else the reader's time.
+  final int? offset;
+
+  const ExpiryClock(this.hour, this.minute, {this.offset});
+
+  static final _clock24 = RegExp(
+    r'^(\d{1,2}):(\d{2})(?:(z)|([+-])(\d{2}):?(\d{2}))?$',
+    caseSensitive: false,
+  );
+  static final _clock12 = RegExp(
+    r'^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\.?$',
+    caseSensitive: false,
+  );
+
+  static ExpiryClock? parse(String raw) {
+    final text = raw.trim();
+    final m = _clock24.firstMatch(text);
+    if (m != null) {
+      int n(int group) => int.parse(m.group(group)!);
+      final offset = m.group(3) != null
+          ? 0
+          : m.group(4) == null
+          ? null
+          : (m.group(4) == '-' ? -1 : 1) * (n(5) * 60 + n(6));
+      if (n(1) > 23 || n(2) > 59 || (offset ?? 0).abs() > 14 * 60) {
+        return null;
+      }
+      return ExpiryClock(n(1), n(2), offset: offset);
+    }
+    final h = _clock12.firstMatch(text);
+    if (h == null) return null;
+    final hour = int.parse(h.group(1)!);
+    final minute = int.parse(h.group(2) ?? '0');
+    if (hour < 1 || hour > 12 || minute > 59) return null;
+    final pm = h.group(3)!.toLowerCase() == 'p';
+    return ExpiryClock(hour % 12 + (pm ? 12 : 0), minute);
+  }
+
+  /// The first time this clock reads after [sentAt], in this phone's time.
+  DateTime after(DateTime sentAt) =>
+      DateTimeHelper.nextClock(sentAt, hour, minute, offset: offset);
+
+  String toWire() {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final o = offset;
+    final zone = o == null
+        ? ''
+        : '${o < 0 ? '-' : '+'}${two(o.abs() ~/ 60)}:${two(o.abs() % 60)}';
+    return '${two(hour)}:${two(minute)}$zone';
   }
 }
 
@@ -859,6 +925,10 @@ class NoticeMessage extends StructuredMessage {
   /// [expires] came from a date with no time.
   final bool expiresAtDayEnd;
 
+  /// An `expires=` with a time and no date, in place of [expires]: it
+  /// needs the time the copy was sent, so read it with [expiresFor].
+  final ExpiryClock? expiryClock;
+
   /// A room server's post that is not in this format: the whole post as
   /// plain lines. Never on the wire.
   final bool announcement;
@@ -887,6 +957,7 @@ class NoticeMessage extends StructuredMessage {
     this.expires,
     this.zonedExpiry = false,
     this.expiresAtDayEnd = false,
+    this.expiryClock,
     this.announcement = false,
     this.alert = false,
     this.wx,
@@ -905,7 +976,16 @@ class NoticeMessage extends StructuredMessage {
   /// one.
   WxLevel? get level => wx?.level ?? (alert ? WxLevel.warning : null);
 
-  bool isExpired(DateTime now) => expires != null && !expires!.isAfter(now);
+  /// When a copy sent at [sentAt] stops applying: [expires], else the
+  /// first [expiryClock] time after it was sent. A time alone with no
+  /// [sentAt] is no expiry.
+  DateTime? expiresFor(DateTime? sentAt) =>
+      expires ?? (sentAt == null ? null : expiryClock?.after(sentAt));
+
+  bool isExpired(DateTime now, DateTime? sentAt) {
+    final end = expiresFor(sentAt);
+    return end != null && !end.isAfter(now);
+  }
 
   /// The day an end-of-day expiry names: the day before [expires].
   DateTime get expiryDay => expiresAtDayEnd
@@ -949,7 +1029,9 @@ class NoticeMessage extends StructuredMessage {
       extraText: const [],
       extensions: {
         if (expires case final e?)
-          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd),
+          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd)
+        else if (expiryClock case final c?)
+          'expires': c.toWire(),
         if (wx case final w?) 'wx': '$w',
         'id': ?alertId,
         if (act != AlertAct.issue) 'act': act.wire,
@@ -992,6 +1074,7 @@ class WeatherMessage extends StructuredMessage {
   final DateTime? expires;
   final bool zonedExpiry;
   final bool expiresAtDayEnd;
+  final ExpiryClock? expiryClock;
 
   /// `wx=`: an alert in force.
   final WxCode? wx;
@@ -1007,6 +1090,7 @@ class WeatherMessage extends StructuredMessage {
     this.expires,
     this.zonedExpiry = false,
     this.expiresAtDayEnd = false,
+    this.expiryClock,
     this.wx,
     this.alertId,
     super.link,
@@ -1018,7 +1102,10 @@ class WeatherMessage extends StructuredMessage {
   /// When a report sent at [sentAt] goes stale: its expiry, else the end
   /// of its period, else [life] after it was sent.
   DateTime staleAt(DateTime sentAt) =>
-      expires ?? period?.effectiveEnd ?? sentAt.add(life);
+      expires ??
+      expiryClock?.after(sentAt) ??
+      period?.effectiveEnd ??
+      sentAt.add(life);
 
   static final _sun = RegExp(r'^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$');
 
@@ -1061,7 +1148,9 @@ class WeatherMessage extends StructuredMessage {
       extraText: const [],
       extensions: {
         if (expires case final e?)
-          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd),
+          'expires': _expiryWire(e, zoned: zonedExpiry, dayEnd: expiresAtDayEnd)
+        else if (expiryClock case final c?)
+          'expires': c.toWire(),
         if (wx case final w?) 'wx': '$w',
         'id': ?alertId,
         ...extensions,
