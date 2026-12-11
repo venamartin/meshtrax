@@ -231,13 +231,23 @@ short link shows at full size.
   `www.`, `m.`, a playlist and a share tag (`si=`, `is=`) are left out of
   what shows, not out of what opens. A start time (`t=42`, `t=1m30s` or
   `start=90`) shows after it: `youtu.be/{id} · 1:30`.
-- **A Short** (`/shorts/`) is tall: its picture is YouTube's own in the
-  video's shape (`https://i.ytimg.com/vi/{id}/oardefault.jpg`, 9:16), shown
-  3:4 and 192 points wide, a little wider than its short link, with a
-  smaller play mark low down, clear of the title most Shorts have in their
-  middle. Many Shorts have no such cover: those show a frame from the
-  middle of the video in the same shape (`.../oar2.jpg`). Where YouTube has
-  neither, the wide one shows.
+- **A Short** (`/shorts/`) is tall. Each of YouTube's tall stills is
+  missing for some Shorts, so they are asked for in turn, the first found
+  showing: `oardefault.jpg` (the Short's own, its cover where the maker
+  chose one), `oar2.jpg` (a frame YouTube took from it), then `frame0.jpg`
+  (smaller, about 270x480; many Shorts from before 2023 have only this
+  one), all at `https://i.ytimg.com/vi/{id}/`. Where it has none, the wide
+  one shows. A tall still shows 3:4 and 192 points wide, a little wider
+  than its short link, with a smaller play mark low down, clear of the
+  title most Shorts have in their middle; a square one is cut to 3:4. A
+  still wider than tall (a `/shorts/` link to an ordinary video) shows in
+  the wide box.
+- **What YouTube says it hasn't** (404) isn't asked for again while the
+  app runs. With no internet the short link shows alone, and the picture
+  is asked for again when the message next comes into view.
+- **A start time that can't be read** (a link cut mid-letter, so its `%`
+  codes aren't UTF-8, or a time of a day or more) is left out; the
+  picture and link show as usual.
 **YouTube thumbnails** in App settings turns the pictures off.
 
 The first of these found anywhere in a message, with `http://` or

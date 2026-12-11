@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -141,7 +143,7 @@ void main() {
     )!;
     await cache(
       tester,
-      short.tallThumbnailUrl,
+      short.pictureUrls[0],
       576,
       1024,
       decodeWidth: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
@@ -168,28 +170,133 @@ void main() {
     expect(box.height, closeTo(box.width * 4 / 3, 0.01));
   });
 
+  // A tall still as if it had come from YouTube, under the key the widget
+  // asks for it by.
+  Future<void> cacheTall(WidgetTester tester, String url, int w, int h) =>
+      cache(
+        tester,
+        url,
+        w,
+        h,
+        decodeWidth: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
+            .round(),
+      );
+
+  // Tests have no internet: each request YouTube would answer fails with
+  // 400, which counts as "it hasn't that picture".
+  Future<void> failures(WidgetTester tester, int count) async {
+    for (var i = 0; i < count; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+    }
+    await tester.pump();
+  }
+
+  // The pixel width of the picture on screen.
+  int shownWidth(WidgetTester tester) =>
+      tester.widget<RawImage>(find.byType(RawImage)).image!.width;
+
   testWidgets('a Short with no cover gets a tall frame from it', (
     tester,
   ) async {
     final short = YouTubeLink.find('https://youtube.com/shorts/gzCvOvZ6IHM')!;
-    await cache(
-      tester,
-      short.tallFrameUrl,
-      576,
-      1024,
-      decodeWidth: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
-          .round(),
-    );
+    await cacheTall(tester, short.pictureUrls[1], 576, 1024);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    // Tests have no internet: the cover fails.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
+    await failures(tester, 1);
+    final box = tester.getRect(find.byType(AspectRatio));
+    expect(box.height, closeTo(box.width * 4 / 3, 0.01));
+  });
+
+  testWidgets('an older Short with neither gets its small first frame', (
+    tester,
+  ) async {
+    // xSQ9GscVZRo (2021): oardefault and oar2 are 404, frame0 202x360.
+    final short = YouTubeLink.find('https://youtube.com/shorts/xSQ9GscVZRo')!;
+    await cacheTall(tester, short.pictureUrls[2], 202, 360);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 2);
+    final box = tester.getRect(find.byType(AspectRatio));
+    expect(box.height, closeTo(box.width * 4 / 3, 0.01));
+    expect(shownWidth(tester), 202);
+  });
+
+  testWidgets('the cover wins over the frames when YouTube has them all', (
+    tester,
+  ) async {
+    final short = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa2')!;
+    await cacheTall(tester, short.pictureUrls[0], 540, 960);
+    await cacheTall(tester, short.pictureUrls[1], 360, 640);
+    await cacheTall(tester, short.pictureUrls[2], 270, 480);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
     await tester.pump();
+    expect(shownWidth(tester), 540);
+  });
+
+  testWidgets('a square still stays tall', (tester) async {
+    final short = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa3')!;
+    await cacheTall(tester, short.pictureUrls[0], 480, 480);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
     await tester.pump();
     final box = tester.getRect(find.byType(AspectRatio));
     expect(box.height, closeTo(box.width * 4 / 3, 0.01));
+  });
+
+  testWidgets('a /shorts/ link to a wide video gets a wide box', (
+    tester,
+  ) async {
+    // youtube.com/shorts/dQw4w9WgXcQ plays the ordinary video, whose oar2
+    // is 1920x1080: cropped into a tall box it would lose most of itself.
+    final wide = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa4')!;
+    await cacheTall(tester, wide.pictureUrls[1], 960, 540);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(wide));
+    await failures(tester, 1);
+    final box = tester.getRect(find.byType(AspectRatio));
+    expect(box.width, YouTubeThumbnail.maxWidth);
+    expect(box.height, closeTo(YouTubeThumbnail.maxWidth * 9 / 16, 0.01));
+  });
+
+  testWidgets('back in view, a row starts at the picture YouTube had', (
+    tester,
+  ) async {
+    final short = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa5')!;
+    await cacheTall(tester, short.pictureUrls[1], 576, 1024);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 1);
+    expect(find.byType(AspectRatio), findsOneWidget);
+
+    // Scrolled away and back: the cover isn't asked for again, so the
+    // picture is there in the first frame instead of after a failure.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(short));
+    expect(find.byType(AspectRatio), findsOneWidget);
+  });
+
+  testWidgets('with no internet the link shows alone after one try', (
+    tester,
+  ) async {
+    final offline = _Offline();
+    debugNetworkImageHttpClientProvider = () => offline;
+    addTearDown(() => debugNetworkImageHttpClientProvider = null);
+    final short = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa6')!;
+    await tester.pumpWidget(app(short));
+    await failures(tester, 3);
+    expect(find.byType(AspectRatio), findsNothing);
+    expect(linkSize(tester, short), textSize);
+    expect(offline.asked, 1, reason: 'no internet is not "YouTube hasn\'t it"');
+
+    // Not remembered: back in view, it asks again.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(short));
+    await failures(tester, 1);
+    expect(offline.asked, 2);
   });
 
   testWidgets('a Short with no tall picture gets the wide one', (tester) async {
@@ -197,18 +304,25 @@ void main() {
     await cache(tester, short.thumbnailUrl, 480, 360);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    // Tests have no internet: the cover fails, then the frame.
-    for (var i = 0; i < 2; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pump();
-    }
-    await tester.pump();
+    await failures(tester, 3);
     final box = tester.getRect(find.byType(AspectRatio));
     expect(box.width, YouTubeThumbnail.maxWidth);
     expect(find.text('youtube.com/shorts/$_noTall'), findsOneWidget);
   });
+}
+
+/// A phone with no internet: every request fails before YouTube answers.
+class _Offline implements HttpClient {
+  int asked = 0;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) {
+    asked++;
+    return Future.error(const SocketException('offline'));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 const _noTall = 'cccccccccc1';

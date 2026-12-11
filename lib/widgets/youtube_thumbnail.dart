@@ -5,12 +5,12 @@ import '../helpers/youtube_link.dart';
 
 /// A YouTube link's picture with a play mark, and the video's short link
 /// below it in smaller type ([YouTubeLink.label]): a tap on either opens the
-/// link as written, as a tap on any link does. A Short gets a tall 3:4
-/// picture: its cover, a frame from it where it has no cover, or the wide
-/// one where YouTube has neither. Until the
-/// picture is here, and with no internet, the short link shows alone at the
-/// message's own size.
-class YouTubeThumbnail extends StatelessWidget {
+/// link as written, as a tap on any link does. The pictures in
+/// [YouTubeLink.pictureUrls] are tried in turn and the first YouTube has
+/// shows: one at least as tall as it is wide (a Short's) in a 3:4 box, a
+/// wider one in a 16:9 box. Until the picture is here, and with no
+/// internet, the short link shows alone at the message's own size.
+class YouTubeThumbnail extends StatefulWidget {
   const YouTubeThumbnail({
     super.key,
     required this.link,
@@ -33,22 +33,127 @@ class YouTubeThumbnail extends StatelessWidget {
 
   static const maxWidth = 320.0;
 
-  /// A Short's picture at its narrowest; it is as wide as its link when
+  /// A tall picture's box at its narrowest; it is as wide as its link when
   /// that is wider (a larger chat text size), so the link ends inside it.
   static const shortWidth = 192.0;
   static const linkScale = 0.8;
 
-  TextStyle _smallStyle() =>
-      style.copyWith(fontSize: (style.fontSize ?? 14) * linkScale);
+  @override
+  State<YouTubeThumbnail> createState() => _YouTubeThumbnailState();
+}
+
+class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
+  /// For each video, the first of its pictures YouTube may have this run:
+  /// an index into [YouTubeLink.pictureUrls], their count when it has none.
+  /// A row that comes back into view starts there, and doesn't ask again
+  /// for pictures YouTube said it hasn't.
+  static final _found = <String, int>{};
+
+  YouTubeLink get _link => widget.link;
+  String get _key => '${_link.videoId} ${_link.isShort}';
+
+  int _step = 0;
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  ImageInfo? _picture;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_stream == null && _picture == null) _load(_found[_key] ?? 0);
+  }
+
+  @override
+  void didUpdateWidget(YouTubeThumbnail old) {
+    super.didUpdateWidget(old);
+    if (old.link.videoId != _link.videoId ||
+        old.link.isShort != _link.isShort) {
+      _stop();
+      _load(_found[_key] ?? 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  void _stop() {
+    final listener = _listener;
+    if (listener != null) _stream?.removeListener(listener);
+    _stream = null;
+    _listener = null;
+    _picture?.dispose();
+    _picture = null;
+  }
+
+  /// Asks for picture [step], or for none when [step] is past the last.
+  void _load(int step) {
+    _step = step;
+    final urls = _link.pictureUrls;
+    if (step >= urls.length) return;
+    // A tall still can be 1080 wide: decoded no wider than the widest box.
+    final ImageProvider provider = ResizeImage.resizeIfNeeded(
+      step < urls.length - 1
+          ? (YouTubeThumbnail.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                .round()
+          : null,
+      null,
+      NetworkImage(urls[step]),
+    );
+    final listener = ImageStreamListener(_loaded, onError: _failed);
+    _listener = listener;
+    _stream = provider.resolve(createLocalImageConfiguration(context))
+      ..addListener(listener);
+  }
+
+  void _loaded(ImageInfo picture, bool _) {
+    _found[_key] = _step;
+    if (!mounted) {
+      picture.dispose();
+      return;
+    }
+    setState(() {
+      _picture?.dispose();
+      _picture = picture;
+    });
+  }
+
+  /// YouTube answers 404 for a picture it hasn't: then the next one. Any
+  /// other failure (no internet, a timeout, a server error) leaves the
+  /// link alone and isn't remembered, so the row asks again when it next
+  /// comes into view.
+  void _failed(Object error, StackTrace? _) {
+    final missing =
+        error is NetworkImageLoadException &&
+        error.statusCode >= 400 &&
+        error.statusCode < 500;
+    final next = _step + 1;
+    _stop();
+    if (!mounted) return;
+    if (missing) {
+      _found[_key] = next;
+      _load(next);
+    } else {
+      _step = _link.pictureUrls.length;
+    }
+    setState(() {});
+  }
+
+  TextStyle _smallStyle() => widget.style.copyWith(
+    fontSize: (widget.style.fontSize ?? 14) * YouTubeThumbnail.linkScale,
+  );
 
   /// How wide the short link is drawn under the picture.
   double _linkWidth(BuildContext context) {
     final painter = TextPainter(
       text: TextSpan(
-        text: link.label,
+        text: _link.label,
         // As the line is drawn: the app's text style under the link's.
-        style: DefaultTextStyle.of(context).style
-            .merge(_smallStyle().copyWith(fontWeight: FontWeight.w600)),
+        style: DefaultTextStyle.of(
+          context,
+        ).style.merge(_smallStyle().copyWith(fontWeight: FontWeight.w600)),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
@@ -60,10 +165,10 @@ class YouTubeThumbnail extends StatelessWidget {
   }
 
   void _open(BuildContext context) =>
-      LinkHandler.handleLinkTap(context, link.url);
+      LinkHandler.handleLinkTap(context, _link.url);
 
   Widget _linkLine(BuildContext context, TextStyle style) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: textInset),
+    padding: EdgeInsets.symmetric(horizontal: widget.textInset),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -72,7 +177,7 @@ class YouTubeThumbnail extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _open(context),
             child: Text(
-              link.label,
+              _link.label,
               style: style.copyWith(
                 fontWeight: FontWeight.w600,
                 decoration: TextDecoration.underline,
@@ -82,111 +187,88 @@ class YouTubeThumbnail extends StatelessWidget {
             ),
           ),
         ),
-        ...trailing,
+        ...widget.trailing,
       ],
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final wide = _picture(
-      context,
-      link.thumbnailUrl,
-      tall: false,
-      orElse: _alone(context),
-    );
-    if (!link.isShort) return wide;
-    return _picture(
-      context,
-      link.tallThumbnailUrl,
-      tall: true,
-      orElse: _picture(context, link.tallFrameUrl, tall: true, orElse: wide),
-    );
-  }
-
-  /// The link alone at the message's size, while the picture loads or
-  /// when there is none.
-  Widget _alone(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: textInset / 2),
-    child: _linkLine(context, style),
-  );
-
-  /// The picture from [url] with its play mark and the link below, the
-  /// link alone while it loads, and [orElse] when it can't be had.
-  Widget _picture(
-    BuildContext context,
-    String url, {
-    required bool tall,
-    required Widget orElse,
-  }) {
+    final picture = _picture;
+    if (picture == null) {
+      // The link alone at the message's size, while the picture loads or
+      // when there is none.
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: widget.textInset / 2),
+        child: _linkLine(context, widget.style),
+      );
+    }
+    final tall = picture.image.height >= picture.image.width;
     final width = tall
-        ? (_linkWidth(context) + 2 * textInset + 4).clamp(shortWidth, maxWidth)
-        : maxWidth;
-    return Image.network(
-      url,
-      // hqdefault is 4:3 with bars above and below a wide video, and a
-      // Short's own picture is 9:16: covering cuts each to its box.
-      fit: BoxFit.cover,
-      // A Short's picture is 1080 wide: decoded no larger than it can show.
-      cacheWidth: tall
-          ? (maxWidth * MediaQuery.devicePixelRatioOf(context)).round()
-          : null,
-      errorBuilder: (_, _, _) => orElse,
-      frameBuilder: (context, picture, frame, _) => frame == null
-          ? _alone(context)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: link.otherText.isEmpty ? 0 : 6,
-                    bottom: 4,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: width),
-                    child: AspectRatio(
-                      aspectRatio: tall ? 3 / 4 : 16 / 9,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            picture,
-                            // A Short's title sits in its middle: its play
-                            // mark is smaller, low down.
-                            Align(
-                              alignment: tall
-                                  ? const Alignment(0, 0.68)
-                                  : Alignment.center,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.55),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.all(tall ? 4 : 6),
-                                  child: Icon(
-                                    Icons.play_arrow_rounded,
-                                    color: Colors.white,
-                                    size: tall ? 26 : 36,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Material(
-                              type: MaterialType.transparency,
-                              child: InkWell(onTap: () => _open(context)),
-                            ),
-                          ],
+        ? (_linkWidth(context) + 2 * widget.textInset + 4).clamp(
+            YouTubeThumbnail.shortWidth,
+            YouTubeThumbnail.maxWidth,
+          )
+        : YouTubeThumbnail.maxWidth;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(
+            top: _link.otherText.isEmpty ? 0 : 6,
+            bottom: 4,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width),
+            child: AspectRatio(
+              aspectRatio: tall ? 3 / 4 : 16 / 9,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // hqdefault is 4:3 with bars above and below a wide
+                    // video, and a tall still is 9:16 or squarer: covering
+                    // cuts each to its box.
+                    RawImage(
+                      image: picture.image,
+                      scale: picture.scale,
+                      fit: BoxFit.cover,
+                    ),
+                    // A Short's title sits in its middle: its play mark is
+                    // smaller, low down.
+                    Align(
+                      alignment: tall
+                          ? const Alignment(0, 0.68)
+                          : Alignment.center,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(tall ? 4 : 6),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: Colors.white,
+                            size: tall ? 26 : 36,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(onTap: () => _open(context)),
+                    ),
+                  ],
                 ),
-                _linkLine(context, _smallStyle()),
-              ],
+              ),
             ),
+          ),
+        ),
+        _linkLine(context, _smallStyle()),
+      ],
     );
   }
 }

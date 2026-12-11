@@ -25,16 +25,20 @@ class YouTubeLink {
   final Duration? start;
 
   /// YouTube's own still for the video, 4:3: only the ID goes to YouTube.
+  /// Every video has it.
   String get thumbnailUrl => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
 
-  /// The cover its maker chose, in the video's own shape: 9:16 for a Short.
-  /// Only a Short is asked for it, and many Shorts have none.
-  String get tallThumbnailUrl =>
-      'https://i.ytimg.com/vi/$videoId/oardefault.jpg';
-
-  /// A frame from the middle of a Short in its own shape, which YouTube
-  /// makes itself: the picture for a Short whose maker chose no cover.
-  String get tallFrameUrl => 'https://i.ytimg.com/vi/$videoId/oar2.jpg';
+  /// Where the preview picture may be, best first. A Short's tall stills
+  /// are each missing for some Shorts: `oardefault` (its own tall picture,
+  /// its cover where the maker chose one), `oar2` (a frame YouTube took from
+  /// it) and `frame0` (a smaller still that older Shorts have too). The wide
+  /// [thumbnailUrl] comes last.
+  List<String> get pictureUrls => [
+    if (isShort)
+      for (final name in const ['oardefault', 'oar2', 'frame0'])
+        'https://i.ytimg.com/vi/$videoId/$name.jpg',
+    thumbnailUrl,
+  ];
 
   /// What shows under the picture: the video alone, however it was shared
   /// (`www.`, `m.`, a playlist, a share tag), with its start time. A tap
@@ -53,11 +57,14 @@ class YouTubeLink {
 
   // The forms YouTube's Share button and browsers give: watch?v=, youtu.be,
   // shorts, live and embed, on www., m. or music. A link must start a word,
-  // so notyoutube.com is no match.
+  // so notyoutube.com is no match, and one inside another link's query
+  // (`?q=https://...`) is that link's business. `videoseries` and
+  // `live_stream` are embed pages, not videos.
   static final _pattern = RegExp(
-    r'(?<![\w.@/-])(?:https?://|www\.)(?:(?:www|m|music)\.)?'
+    r'(?<![\w.@/=-])(?:https?://|www\.)(?:(?:www|m|music)\.)?'
     r'(?:youtube\.com/(?:watch\?(?:[^\s#]*?&)??v=|(shorts)/|live/|embed/)'
     r'|youtu\.be/)'
+    r'(?!(?:videoseries|live_stream)(?![A-Za-z0-9_-]))'
     r'([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])',
     caseSensitive: false,
   );
@@ -65,8 +72,10 @@ class YouTubeLink {
   static final _token = RegExp(r'\S+');
   static final _trailing = RegExp(r'''[.,;:!?)\]}'"*>]+$''');
   static final _opening = RegExp(r'[(\[<*]+$');
-  // 42, 42s, 1m30s, 1h2m3s.
-  static final _time = RegExp(r'^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$');
+  // 42, 42s, 1m30s, 1h2m3s; seven digits at most, so it can't overflow.
+  static final _time = RegExp(
+    r'^(?:(\d{1,7})h)?(?:(\d{1,7})m)?(?:(\d{1,7})s?)?$',
+  );
 
   /// The first YouTube video link in [text], or null.
   static YouTubeLink? find(String text) {
@@ -85,13 +94,21 @@ class YouTubeLink {
     );
   }
 
+  /// The start time, or null: from the top, or when the link's query can't
+  /// be read (a `%` code that isn't UTF-8, as when a message cuts a link
+  /// mid-letter) or says something no video has.
   static Duration? _start(String url) {
-    final q = Uri.tryParse(url)?.queryParameters;
+    final Map<String, String>? q;
+    try {
+      q = Uri.tryParse(url)?.queryParameters;
+    } on FormatException {
+      return null;
+    }
     final m = _time.firstMatch(q?['t'] ?? q?['start'] ?? '');
     if (m == null) return null;
     int n(int g) => int.tryParse(m.group(g) ?? '') ?? 0;
     final d = Duration(hours: n(1), minutes: n(2), seconds: n(3));
-    return d == Duration.zero ? null : d;
+    return d == Duration.zero || d >= const Duration(days: 1) ? null : d;
   }
 
   /// The text on either side of the link, as one: a line break where the
