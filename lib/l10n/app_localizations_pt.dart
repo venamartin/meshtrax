@@ -10498,9 +10498,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get trex_withYou => 'Com você no TREX';
 
   @override
-  String get trex_tripTrex => 'Para a viagem: sigam juntos';
-
-  @override
   String get trex_gpsOff =>
       'O GPS do seu rádio está desligado, então não há progresso';
 

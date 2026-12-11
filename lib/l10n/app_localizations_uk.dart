@@ -10590,9 +10590,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get trex_withYou => 'Поруч із вами на TREX';
 
   @override
-  String get trex_tripTrex => 'Для поїздки: слідуйте ним разом';
-
-  @override
   String get trex_gpsOff => 'GPS вашого радіо вимкнено, тож прогресу немає';
 
   @override

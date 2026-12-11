@@ -10539,9 +10539,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get trex_withYou => 'Z vami na TREX';
 
   @override
-  String get trex_tripTrex => 'Za izlet: sledite mu skupaj';
-
-  @override
   String get trex_gpsOff => 'GPS vašega radia je izklopljen, zato napredka ni';
 
   @override

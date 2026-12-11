@@ -10514,9 +10514,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get trex_withYou => 'Önnel együtt a TREX-en';
 
   @override
-  String get trex_tripTrex => 'A túrához: kövessék együtt';
-
-  @override
   String get trex_gpsOff => 'A rádió GPS-e ki van kapcsolva, így nincs haladás';
 
   @override

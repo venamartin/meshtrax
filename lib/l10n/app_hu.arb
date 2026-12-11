@@ -3818,7 +3818,6 @@
   "trex_aheadOfYou": "{distance} távolságra Ön előtt a TREX-en",
   "trex_behindYou": "{distance} távolságra Ön mögött a TREX-en",
   "trex_withYou": "Önnel együtt a TREX-en",
-  "trex_tripTrex": "A túrához: kövessék együtt",
   "trex_gpsOff": "A rádió GPS-e ki van kapcsolva, így nincs haladás",
   "trex_notConnectedFollow": "A követéshez csatlakoztassa a rádióját",
   "trex_notConnectedLastKnown": "A rádió nincs csatlakoztatva · utolsó pozíció: {time}",

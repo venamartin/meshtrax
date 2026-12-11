@@ -9899,9 +9899,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trex_withYou => '在 TREX 上与您同一位置';
 
   @override
-  String get trex_tripTrex => '本次行程：一起跟随它';
-
-  @override
   String get trex_gpsOff => '您电台的 GPS 已关闭，因此没有进度';
 
   @override

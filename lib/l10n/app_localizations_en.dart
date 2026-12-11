@@ -10382,9 +10382,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trex_withYou => 'With you on the TREX';
 
   @override
-  String get trex_tripTrex => 'For the trip: follow it together';
-
-  @override
   String get trex_gpsOff => 'Your radio\'s GPS is off, so there\'s no progress';
 
   @override

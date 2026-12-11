@@ -10053,9 +10053,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trex_withYou => 'TREX上であなたと同じ位置';
 
   @override
-  String get trex_tripTrex => '旅のTREX：みんなでたどりましょう';
-
-  @override
   String get trex_gpsOff => '無線機のGPSがオフのため、進み具合を表示できません';
 
   @override

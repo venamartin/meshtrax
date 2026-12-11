@@ -3818,7 +3818,6 @@
   "trex_aheadOfYou": "TREX에서 나보다 {distance} 앞",
   "trex_behindYou": "TREX에서 나보다 {distance} 뒤",
   "trex_withYou": "TREX에서 나와 같은 위치",
-  "trex_tripTrex": "여행용: 함께 따라가세요",
   "trex_gpsOff": "무전기 GPS가 꺼져 있어 진행 상황을 알 수 없습니다",
   "trex_notConnectedFollow": "따라가려면 무전기를 연결하세요",
   "trex_notConnectedLastKnown": "무전기 연결 안 됨 · 마지막 위치 {time}",

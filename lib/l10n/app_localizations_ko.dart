@@ -10087,9 +10087,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trex_withYou => 'TREX에서 나와 같은 위치';
 
   @override
-  String get trex_tripTrex => '여행용: 함께 따라가세요';
-
-  @override
   String get trex_gpsOff => '무전기 GPS가 꺼져 있어 진행 상황을 알 수 없습니다';
 
   @override
