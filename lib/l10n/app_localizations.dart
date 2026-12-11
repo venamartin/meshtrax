@@ -16391,6 +16391,18 @@ abstract class AppLocalizations {
   /// **'Off on the radio'**
   String get myLocation_switchedOff;
 
+  /// No description provided for @myLocation_locateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate now'**
+  String get myLocation_locateNow;
+
+  /// No description provided for @myLocation_locateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The GPS did not wake'**
+  String get myLocation_locateFailed;
+
   /// No description provided for @iconHelp_title.
   ///
   /// In en, this message translates to:

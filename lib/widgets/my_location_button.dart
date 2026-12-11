@@ -119,6 +119,8 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   late final MeshCoreConnector _connector;
   // Keeps "Fix 4 s ago" counting, and shows the radio's latest report.
   Timer? _tick;
+  bool _locating = false;
+  bool _locateFailed = false;
 
   @override
   void initState() {
@@ -210,6 +212,33 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
                   children: _gpsReadouts(l10n, scheme, gps),
                 ),
               ),
+            if (gps?.activity == GpsActivity.waiting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                child: Row(
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: _locating ? null : () => unawaited(_locate(c)),
+                      icon: _locating
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.my_location),
+                      label: Text(l10n.myLocation_locateNow),
+                    ),
+                    if (_locateFailed) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          l10n.myLocation_locateFailed,
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             const Divider(height: 1, indent: 24, endIndent: 24),
           ],
           SwitchListTile(
@@ -291,6 +320,21 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
         ],
       ),
     );
+  }
+
+  /// A GPS asleep between fixes looks for one now: the readouts then show
+  /// it searching, and the button goes until it sleeps again.
+  Future<void> _locate(MeshCoreConnector c) async {
+    setState(() {
+      _locating = true;
+      _locateFailed = false;
+    });
+    final ok = await c.locateNow();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _locateFailed = !ok;
+    });
   }
 
   /// What the radio says of its GPS: the fix, satellites, how long it has

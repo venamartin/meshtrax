@@ -1686,6 +1686,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return true;
   }
 
+  /// Wakes a GPS asleep between fixes for one now (`gps once`, firmware
+  /// 1.19), and reads its report. False: the radio did not take it.
+  Future<bool> locateNow() async {
+    try {
+      final reply = CliReply(await companionCli.run('gps once'));
+      if (reply.kind != CliReplyKind.ok) return false;
+    } catch (_) {
+      return false;
+    }
+    await readGpsStatus(details: _gpsDetailViewers > 0);
+    return true;
+  }
+
   /// Turns the radio's buzzer on or off. False: the radio did not take it.
   Future<bool> setBuzzer(bool on) async {
     try {

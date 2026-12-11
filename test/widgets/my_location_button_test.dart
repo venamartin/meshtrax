@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,10 @@ class _Radio extends MeshCoreConnector {
 
   /// The GPS as firmware 1.19 reports it; null on older firmware.
   RadioGpsStatus? gpsStatus;
+
+  /// What `gps once` answers ([locateNow]), once completed.
+  Completer<bool>? locate;
+  int locates = 0;
   final List<Contact> saved;
   final latest = <String, Message>{};
 
@@ -132,6 +137,12 @@ class _Radio extends MeshCoreConnector {
     gpsStatus = status;
     noteRadioGpsForTest(status);
     notifyListeners();
+  }
+
+  @override
+  Future<bool> locateNow() {
+    locates++;
+    return locate!.future;
   }
 
   @override
@@ -441,6 +452,46 @@ void main() {
 
     await tapText(tester, 'Radio GPS');
     expect(find.text('Off on the radio'), findsNothing);
+  });
+
+  testWidgets('firmware 1.19: Locate now wakes a sleeping GPS; a radio that '
+      'refuses says so', (tester) async {
+    RadioGpsStatus status(String state) => RadioGpsStatus.parse(
+      state: state,
+      fix: 'Fix 6m ago (8 sat), acq 40s: 1.0, 2.0',
+      diag: '',
+    )!;
+    final asleep = status('on, waiting, 8 sats 6m ago, periodic (900s)');
+    final radio = _Radio(gps: '1')..report(asleep);
+    addTearDown(radio.dispose);
+    await pump(tester, radio);
+    await openSheet(tester);
+    expect(find.text('Next fix in 9m'), findsOneWidget);
+
+    radio.locate = Completer();
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1, reason: 'one at a time');
+
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    radio.locate!.complete(true);
+    await tester.pump();
+    expect(find.text('Locate now'), findsNothing, reason: 'it is awake');
+    expect(find.text('Searching 40s'), findsOneWidget);
+
+    radio
+      ..report(asleep)
+      ..locate = Completer()
+      ..locate!.complete(false);
+    await tester.pump(const Duration(seconds: 1)); // the sheet's tick
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(find.text('The GPS did not wake'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('older firmware: no readouts from the radio', (tester) async {

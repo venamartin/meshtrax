@@ -9392,6 +9392,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get myLocation_switchedOff => '무전기에서 꺼짐';
 
   @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
+
+  @override
   String get iconHelp_title => '아이콘의 의미';
 
   @override

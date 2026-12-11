@@ -9362,6 +9362,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get myLocation_switchedOff => '無線機側でオフ';
 
   @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
+
+  @override
   String get iconHelp_title => 'アイコンの意味';
 
   @override

@@ -9800,6 +9800,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get myLocation_switchedOff => 'Kikapcsolva a rádión';
 
   @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
+
+  @override
   String get iconHelp_title => 'Mit jelentenek az ikonok';
 
   @override

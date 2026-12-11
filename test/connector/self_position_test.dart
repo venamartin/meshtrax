@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/cayenne_lpp.dart';
+import 'package:meshtrax/models/radio_gps_status.dart';
 import 'package:meshtrax/services/companion_cli_service.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -753,6 +754,29 @@ void main() {
         async.elapse(const Duration(seconds: 1));
         expect(c.selfPositionIsLive, isTrue);
         expect(notified, 1);
+      });
+    });
+
+    test('Locate now wakes the GPS and reads its report; a refusal reads '
+        'nothing', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        c.gpsReplies = {
+          'gps once': 'OK - waking gps',
+          'gps': '> on, active, 8 sats 6m ago, periodic (900s)',
+        };
+        bool? ok;
+        c.locateNow().then((v) => ok = v);
+        async.flushMicrotasks();
+        expect(ok, isTrue);
+        expect(c.asked, ['gps once', 'gps']);
+        expect(c.radioGps?.activity, GpsActivity.active);
+
+        c.gpsReplies!['gps once'] = 'Error, gps hw switch off';
+        c.locateNow().then((v) => ok = v);
+        async.flushMicrotasks();
+        expect(ok, isFalse);
+        expect(c.asked, ['gps once', 'gps', 'gps once']);
       });
     });
 

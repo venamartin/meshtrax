@@ -9212,6 +9212,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myLocation_switchedOff => '已在电台上关闭';
 
   @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
+
+  @override
   String get iconHelp_title => '图标含义';
 
   @override

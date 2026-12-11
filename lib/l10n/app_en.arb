@@ -4554,6 +4554,8 @@
   "@myLocation_nextFix": {"placeholders": {"time": {"type": "String"}}},
   "myLocation_gpsSwitch": "GPS switch",
   "myLocation_switchedOff": "Off on the radio",
+  "myLocation_locateNow": "Locate now",
+  "myLocation_locateFailed": "The GPS did not wake",
   "iconHelp_title": "What the icons mean",
   "iconHelp_tap": "Tap an icon in the bar to open it.",
   "iconHelp_radio": "Radio",
