@@ -225,6 +225,54 @@ class StructuredMessageCard extends StatelessWidget {
   /// cancel and end, from [WeatherAlerts.resolve].
   final AlertState? alert;
 
+  /// A card that no longer applies (expired, stale, cancelled, over): its
+  /// colours taken out and faded, so a red or amber one can't be taken for
+  /// a live one at a glance.
+  static Widget _greyed(Widget card) => Opacity(
+    opacity: 0.5,
+    child: ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        0.2126, 0.7152, 0.0722, 0, 0, //
+        0.2126, 0.7152, 0.0722, 0, 0, //
+        0.2126, 0.7152, 0.0722, 0, 0, //
+        0, 0, 0, 1, 0,
+      ]),
+      child: card,
+    ),
+  );
+
+  /// An alert or report that no longer applies, folded to one line: its
+  /// icon, [title] and [status]. A tap opens the whole [card], greyed too.
+  Widget _folded(
+    StructuredPalette p,
+    IconData icon,
+    String title,
+    String status,
+    Widget card,
+  ) => _FoldedCard(
+    folded: _greyed(
+      Row(
+        children: [
+          Icon(icon, size: 18 * textScale, color: p.ink),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$title · $status',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: p.title,
+                fontSize: 15 * textScale,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+    open: _greyed(card),
+  );
+
   const StructuredMessageCard({
     super.key,
     required this.message,
@@ -333,14 +381,18 @@ class StructuredMessageCard extends StatelessWidget {
     BuildContext context,
     StructuredMessage message, {
     bool failed = false,
+
+    /// An alert or report that no longer applies: a plain grey bubble.
+    bool greyed = false,
   }) {
     final p = StructuredPalette.of(context, message);
+    final scheme = Theme.of(context).colorScheme;
     return BoxDecoration(
-      color: p.surface,
+      color: greyed ? scheme.surfaceContainerHigh : p.surface,
       borderRadius: BorderRadius.circular(20),
       border: failed
-          ? Border.all(color: Theme.of(context).colorScheme.error, width: 1.5)
-          : Border.all(color: p.border),
+          ? Border.all(color: scheme.error, width: 1.5)
+          : Border.all(color: greyed ? scheme.outlineVariant : p.border),
     );
   }
 
@@ -728,7 +780,7 @@ class StructuredMessageCard extends StatelessWidget {
         ),
       ],
     );
-    return cancelled != null ? Opacity(opacity: 0.6, child: card) : card;
+    return cancelled != null ? _greyed(card) : card;
   }
 
   Widget _drawing(BuildContext context, StructuredPalette p, SvgMessage m) {
@@ -860,7 +912,15 @@ class StructuredMessageCard extends StatelessWidget {
       ],
     );
     final grey = state?.greyAt(clock) ?? (expired || test);
-    return grey ? Opacity(opacity: 0.6, child: card) : card;
+    if (!grey) return card;
+    final status = cancelled != null
+        ? l10n.alert_cancelledAt(time(cancelled))
+        : updated != null
+        ? l10n.alert_updated(time(updated))
+        : test
+        ? l10n.alert_test
+        : l10n.structured_expired;
+    return _folded(p, iconFor(m), m.headline, status, card);
   }
 
   /// A weather report or forecast: its readings as chips in this phone's
@@ -872,6 +932,8 @@ class StructuredMessageCard extends StatelessWidget {
     final period = m.period;
     final updated = state?.updatedAt;
     final night = m.isNightAt(period?.start ?? state?.sentAt ?? clock);
+    final stale = state?.greyAt(clock) ??
+        !m.staleAt(clock).isAfter(clock);
     final card = _scaffold(
       context,
       p,
@@ -892,6 +954,7 @@ class StructuredMessageCard extends StatelessWidget {
             l10n.alert_updated(DateTimeHelper.time(context, updated)),
             highlight: true,
           ),
+        if (updated == null && stale) _chip(p, l10n.structured_expired),
       ],
       lines: m.lines.skip(1).toList(),
       // The readings across the card under the headline and its lines,
@@ -916,9 +979,17 @@ class StructuredMessageCard extends StatelessWidget {
           ),
       ],
     );
-    final stale = state?.greyAt(clock) ??
-        !m.staleAt(clock).isAfter(clock);
-    return stale ? Opacity(opacity: 0.6, child: card) : card;
+    if (!stale) return card;
+    final status = updated != null
+        ? l10n.alert_updated(DateTimeHelper.time(context, updated))
+        : l10n.structured_expired;
+    return _folded(
+      p,
+      skyIcon(m.values['sky'], night: night),
+      m.headline,
+      status,
+      card,
+    );
   }
 
   static final _windShape = RegExp(
@@ -1174,7 +1245,7 @@ class StructuredMessageCard extends StatelessWidget {
           ),
       ],
     );
-    return past ? Opacity(opacity: 0.6, child: card) : card;
+    return past ? _greyed(card) : card;
   }
 
   Widget _share(BuildContext context, StructuredPalette p, ShareMessage m) {
@@ -1789,6 +1860,40 @@ class StructuredMessageCard extends StatelessWidget {
         backgroundColor: Colors.red,
       );
     }
+  }
+}
+
+/// A card that no longer applies: [folded] with a down arrow until tapped,
+/// then [open] with an up arrow that folds it again.
+class _FoldedCard extends StatefulWidget {
+  final Widget folded;
+  final Widget open;
+
+  const _FoldedCard({required this.folded, required this.open});
+
+  @override
+  State<_FoldedCard> createState() => _FoldedCardState();
+}
+
+class _FoldedCardState extends State<_FoldedCard> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colour = Theme.of(context).colorScheme.onSurfaceVariant;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => setState(() => _open = !_open),
+      child: Row(
+        crossAxisAlignment: _open
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [
+          Expanded(child: _open ? widget.open : widget.folded),
+          Icon(_open ? Icons.expand_less : Icons.expand_more, color: colour),
+        ],
+      ),
+    );
   }
 }
 

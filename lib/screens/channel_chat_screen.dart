@@ -1719,7 +1719,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         : MediaQuery.sizeOf(context).width * 0.65,
                   ),
                   decoration: structured != null
-                      ? StructuredMessageCard.bubbleDecoration(context, structured)
+                      ? StructuredMessageCard.bubbleDecoration(
+                          context,
+                          structured,
+                          greyed: alert?.greyAt(DateTime.now()) ?? false,
+                        )
                       : BoxDecoration(
                           color: displayBubbleColor,
                           borderRadius: BorderRadius.circular(12),

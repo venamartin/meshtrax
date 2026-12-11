@@ -3020,6 +3020,7 @@ class _MessageBubble extends StatelessWidget {
                             context,
                             structured,
                             failed: isFailed,
+                            greyed: alert?.greyAt(DateTime.now()) ?? false,
                           )
                         : BoxDecoration(
                             color: displayBubbleColor,
