@@ -10540,9 +10540,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trex_withYou => 'Bei Ihnen auf dem TREX';
 
   @override
-  String get trex_tripTrex => 'Für die Tour: gemeinsam folgen';
-
-  @override
   String get trex_gpsOff =>
       'Das GPS Ihres Funkgeräts ist aus, daher kein Fortschritt';
 

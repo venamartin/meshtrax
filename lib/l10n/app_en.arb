@@ -4774,7 +4774,6 @@
   "trex_behindYou": "{distance} behind you on the TREX",
   "@trex_behindYou": {"placeholders": {"distance": {"type": "String"}}},
   "trex_withYou": "With you on the TREX",
-  "trex_tripTrex": "For the trip: follow it together",
   "trex_gpsOff": "Your radio's GPS is off, so there's no progress",
   "trex_notConnectedFollow": "Connect your radio to follow",
   "trex_notConnectedLastKnown": "Radio not connected · last known {time}",

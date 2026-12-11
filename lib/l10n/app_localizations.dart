@@ -17477,12 +17477,6 @@ abstract class AppLocalizations {
   /// **'With you on the TREX'**
   String get trex_withYou;
 
-  /// No description provided for @trex_tripTrex.
-  ///
-  /// In en, this message translates to:
-  /// **'For the trip: follow it together'**
-  String get trex_tripTrex;
-
   /// No description provided for @trex_gpsOff.
   ///
   /// In en, this message translates to:

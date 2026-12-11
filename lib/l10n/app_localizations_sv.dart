@@ -10432,9 +10432,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get trex_withYou => 'Med dig på TREX:en';
 
   @override
-  String get trex_tripTrex => 'För turen: följ den tillsammans';
-
-  @override
   String get trex_gpsOff => 'Radions GPS är avstängd, så inget förlopp visas';
 
   @override

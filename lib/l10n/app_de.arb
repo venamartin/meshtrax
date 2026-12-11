@@ -3808,7 +3808,6 @@
   "trex_aheadOfYou": "{distance} vor Ihnen auf dem TREX",
   "trex_behindYou": "{distance} hinter Ihnen auf dem TREX",
   "trex_withYou": "Bei Ihnen auf dem TREX",
-  "trex_tripTrex": "Für die Tour: gemeinsam folgen",
   "trex_gpsOff": "Das GPS Ihres Funkgeräts ist aus, daher kein Fortschritt",
   "trex_notConnectedFollow": "Verbinden Sie Ihr Funkgerät, um zu folgen",
   "trex_notConnectedLastKnown": "Funkgerät nicht verbunden · zuletzt bekannt {time}",

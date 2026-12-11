@@ -10580,9 +10580,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trex_withYou => 'Рядом с вами на TREX';
 
   @override
-  String get trex_tripTrex => 'Для поездки: следуйте по нему вместе';
-
-  @override
   String get trex_gpsOff => 'GPS вашего радио выключен, поэтому прогресса нет';
 
   @override

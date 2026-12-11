@@ -3785,7 +3785,6 @@
   "trex_aheadOfYou": "在 TREX 上领先您 {distance}",
   "trex_behindYou": "在 TREX 上落后您 {distance}",
   "trex_withYou": "在 TREX 上与您同一位置",
-  "trex_tripTrex": "本次行程：一起跟随它",
   "trex_gpsOff": "您电台的 GPS 已关闭，因此没有进度",
   "trex_notConnectedFollow": "连接电台后才能跟随",
   "trex_notConnectedLastKnown": "电台未连接 · 最后已知 {time}",

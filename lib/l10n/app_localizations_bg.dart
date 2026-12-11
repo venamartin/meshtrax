@@ -10513,9 +10513,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get trex_withYou => 'До вас по TREX';
 
   @override
-  String get trex_tripTrex => 'За пътуването: следвайте го заедно';
-
-  @override
   String get trex_gpsOff =>
       'GPS на радиото ви е изключен, затова няма напредък';
 

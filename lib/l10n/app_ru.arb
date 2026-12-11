@@ -3172,7 +3172,6 @@
   "trex_aheadOfYou": "{distance} впереди вас по TREX",
   "trex_behindYou": "{distance} позади вас по TREX",
   "trex_withYou": "Рядом с вами на TREX",
-  "trex_tripTrex": "Для поездки: следуйте по нему вместе",
   "trex_gpsOff": "GPS вашего радио выключен, поэтому прогресса нет",
   "trex_notConnectedFollow": "Подключите радио, чтобы следовать",
   "trex_notConnectedLastKnown": "Радио не подключено · последняя позиция {time}",

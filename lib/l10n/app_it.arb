@@ -3780,7 +3780,6 @@
   "trex_aheadOfYou": "{distance} davanti a te sul TREX",
   "trex_behindYou": "{distance} dietro di te sul TREX",
   "trex_withYou": "Con te sul TREX",
-  "trex_tripTrex": "Per l'uscita: da seguire insieme",
   "trex_gpsOff": "Il GPS della tua radio è spento, quindi nessun avanzamento",
   "trex_notConnectedFollow": "Connetti la tua radio per seguire",
   "trex_notConnectedLastKnown": "Radio non connessa · ultima posizione {time}",

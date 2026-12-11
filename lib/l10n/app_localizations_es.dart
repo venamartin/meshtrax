@@ -10504,9 +10504,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trex_withYou => 'Contigo en el TREX';
 
   @override
-  String get trex_tripTrex => 'De la salida: para seguirlo en grupo';
-
-  @override
   String get trex_gpsOff =>
       'El GPS de tu radio está apagado, así que no hay progreso';
 
