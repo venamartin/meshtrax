@@ -325,6 +325,8 @@ class TraxService extends ChangeNotifier {
       if (!await c.waitUntilSynced(timeout: syncTimeout)) {
         return TraxOutcome.busy;
       }
+      // A sleep from the last trip goes back first ([_forgetSession]).
+      await _forgetting;
       if (trip != null && !c.channelsVerified) return TraxOutcome.busy;
       final key = c.selfPublicKeyHex;
       final f = c.currentFreqHz, b = c.currentBwHz, s = c.currentSf;
@@ -354,6 +356,8 @@ class TraxService extends ChangeNotifier {
         return TraxOutcome.notAllowed;
       }
       final switchedAt = _clock();
+      // A sleep the radio didn't take back at the last Leave.
+      final notBack = sessionFor(key)?.gpsSleep;
       // Saved before anything moves: whatever happens next, Leave knows
       // where the radio came from.
       var kept = TraxSession(saved: saved, switchedAt: switchedAt, until: end);
@@ -398,7 +402,9 @@ class TraxService extends ChangeNotifier {
       // GPS would send old ones, also one turned on during the trip. The
       // sleep comes back at Leave.
       final sleep = c.gpsPeriod ?? await c.readGpsPeriod();
-      if (sleep != null && sleep > Duration.zero) {
+      if (sleep == null && c.supportsGpsStatus) {
+        appLogger.warn('GPS sleep unknown: not kept awake', tag: 'Trax');
+      } else if (sleep != null && sleep > Duration.zero) {
         final wasOn = c.gpsOn;
         await c.waitForRadio();
         if (await c.setGpsPeriod(Duration.zero)) {
@@ -408,6 +414,9 @@ class TraxService extends ChangeNotifier {
         } else {
           appLogger.warn('Radio did not keep its GPS awake', tag: 'Trax');
         }
+      } else if (notBack != null) {
+        kept = kept.copyWith(gpsSleep: notBack);
+        await _saveSession(key, kept);
       }
       if (_setup.advertPosition && c.advertLocationPolicy == 0) {
         await c.waitForRadio();
@@ -596,6 +605,9 @@ class TraxService extends ChangeNotifier {
     return true;
   }
 
+  /// [_forgetSession] under way: TRAX mode starting meanwhile waits for it.
+  Future<void>? _forgetting;
+
   /// The radio left TRAX mode elsewhere: its GPS sleep goes back, once the
   /// radio has synced, then its saved settings are forgotten.
   Future<void> _forgetSession(String key, TraxSession saved) async {
@@ -761,7 +773,7 @@ class TraxService extends ChangeNotifier {
           'Radio is off TRAX mode; forgetting its saved settings',
           tag: 'Trax',
         );
-        unawaited(_forgetSession(key, saved));
+        _forgetting = _forgetSession(key, saved);
       }
       return;
     }

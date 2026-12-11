@@ -615,6 +615,44 @@ void main() {
       expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
     });
 
+    test(
+      'put back before TRAX mode starts again right after a connect',
+      () async {
+        radio
+          ..gps = true
+          ..sleep = halfHour;
+        await connect(keyA);
+        expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+        await connect(keyB);
+        await connect(keyA);
+        // At once, while the sleep from the last trip is still going back.
+        expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+        expect(radio.sleep, Duration.zero);
+        expect(trax.session?.gpsSleep, halfHour);
+        expect(await trax.leave(tellGroup: false), TraxOutcome.ok);
+        expect(radio.sleep, halfHour);
+      },
+    );
+
+    test(
+      'not taken back at Leave is still put back after the next trip',
+      () async {
+        radio
+          ..gps = true
+          ..sleep = halfHour;
+        await connect(keyA);
+        expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+        radio.refuseSleep = true;
+        expect(await trax.leave(tellGroup: false), TraxOutcome.ok);
+        radio.refuseSleep = false;
+
+        expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+        expect(trax.session?.gpsSleep, halfHour, reason: 'carried over');
+        expect(await trax.leave(tellGroup: false), TraxOutcome.ok);
+        expect(radio.sleep, halfHour);
+      },
+    );
+
     test('put back when the radio left TRAX mode elsewhere', () async {
       radio
         ..gps = true
