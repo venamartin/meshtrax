@@ -50,7 +50,13 @@ Uint8List _selfInfo(Uint8List pubKey) {
   return w.toBytes();
 }
 
-Uint8List _contactFrame(Uint8List pubKey, String name, int type) {
+Uint8List _contactFrame(
+  Uint8List pubKey,
+  String name,
+  int type, {
+  int advert = 1,
+  int? lastmod,
+}) {
   final w = BytesBuilder();
   w.addByte(respCodeContact);
   w.add(pubKey);
@@ -61,8 +67,9 @@ Uint8List _contactFrame(Uint8List pubKey, String name, int type) {
   final nameBytes = Uint8List(maxNameSize);
   nameBytes.setRange(0, name.length, name.codeUnits);
   w.add(nameBytes);
-  w.add(Uint8List.fromList([1, 0, 0, 0]));
+  w.add(_u32(advert));
   w.add(Uint8List(8));
+  if (lastmod != null) w.add(_u32(lastmod));
   return w.toBytes();
 }
 
@@ -212,6 +219,87 @@ void main() {
       await radioClock(Duration.zero);
       expect(c.deviceClockWarning, isNull);
       expect(c.deviceClockStuckAhead, isFalse);
+    });
+  });
+
+  // On 2026-12-11 a radio stayed 7 h 30 min fast through a full power-off:
+  // at start-up the firmware sets its clock to its newest contact's lastmod,
+  // and 193 of its 325 contacts carried the fast time.
+  group('fixing a fast clock', () {
+    final carolKey = Uint8List.fromList(List.generate(32, (i) => 0x90 + i));
+
+    test('writes back only contacts stamped later than now, with now, keeps '
+        'the rest of each, and restarts the radio', () async {
+      await radioClock(ahead);
+      c.frames.clear();
+
+      final fix = c.fixFastRadioClock();
+      await settle();
+      expect(c.frames.single[0], cmdGetContacts);
+      final fast = _nowSeconds() + ahead.inSeconds;
+      c.handleFrameForTest(
+        Uint8List.fromList([respCodeContactsStart, 2, 0, 0, 0]),
+      );
+      c.handleFrameForTest(
+        _contactFrame(
+          roomKey,
+          'Room',
+          advTypeRoom,
+          advert: 1797000000,
+          lastmod: fast,
+        ),
+      );
+      c.handleFrameForTest(
+        _contactFrame(
+          carolKey,
+          'Carol',
+          advTypeChat,
+          advert: 1796000000,
+          lastmod: _nowSeconds() - 3600,
+        ),
+      );
+      c.handleFrameForTest(
+        Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]),
+      );
+      expect(await fix, 1);
+
+      final writes = c.frames
+          .where((f) => f[0] == cmdAddUpdateContact)
+          .toList();
+      expect(writes, hasLength(1));
+      final w = writes.single;
+      expect(w.sublist(1, 33), roomKey);
+      expect(w[33], advTypeRoom);
+      expect(utf8.decode(w.sublist(100, 104)), 'Room');
+      int u32At(int at) =>
+          ByteData.sublistView(w, at, at + 4).getUint32(0, Endian.little);
+      expect(u32At(132), 1797000000, reason: 'the advert time is kept');
+      expect(u32At(144) - _nowSeconds(), inInclusiveRange(-2, 0));
+      expect(c.frames.last, buildRebootFrame());
+    });
+
+    test('a restored contact is never stamped later than now', () {
+      final now = DateTime.now();
+      final fast = now.add(ahead);
+      final past = now.subtract(const Duration(days: 3));
+      expect(MeshCoreConnector.restoredLastmod(fast, now), now);
+      expect(MeshCoreConnector.restoredLastmod(past, now), past);
+      expect(
+        MeshCoreConnector.restoredLastmod(
+          DateTime.fromMillisecondsSinceEpoch(0),
+          now,
+        ),
+        isNull,
+      );
+    });
+
+    test('a contact sync cursor later than now is dropped', () {
+      final now = DateTime.now();
+      final secs = now.millisecondsSinceEpoch ~/ 1000;
+      expect(MeshCoreConnector.staleSyncCursor(secs + 27000, now), isTrue);
+      expect(MeshCoreConnector.staleSyncCursor(secs + 30, now), isFalse);
+      expect(MeshCoreConnector.staleSyncCursor(secs - 3600, now), isFalse);
+      expect(MeshCoreConnector.staleSyncCursor(0, now), isFalse);
     });
   });
 }

@@ -1077,6 +1077,22 @@ connect), and its ACK is expected for that time. A DM to anyone else keeps the p
 which its receiver shows. Left: a radio whose clock was ahead and is later set right still
 finds its posts and logins refused until real time passes the room's stored time.
 
+### Gotcha: a fast companion clock survives restarts and power-offs (1.19)
+CMD_SET_DEVICE_TIME only moves the clock forward (`companion_radio/MyMesh.cpp`, `secs >= curr`),
+and the companion has no CLI command for time (`time`, `clock sync`, `clkreboot` are
+repeater/room only). At every start-up the companion sets its clock to its newest contact's
+lastmod + 1 s (`bootstrapRTCfromContacts`, `BaseChatMesh.cpp`), and a heard contact's lastmod is
+the radio's own clock: once fast, the fast time is saved with the contacts and comes back on every
+start, power-off included. Upstream: issue meshcore-dev/MeshCore#3050; open PRs #3195, #3061,
+#3534, #3741; FAQ PR #3551. Seen 2026-12-11 on a Heltec V4, 7 h 36 min fast, 193 of 325 contacts
+stamped in the future.
+**In the app:** the chats show "Radio clock is … fast" (`deviceClockWarning`, over 5 min); its
+popup's Fix the clock (`fixFastRadioClock`) reads every contact, writes back each one stamped
+later than now with the phone's time (CMD_ADD_UPDATE_CONTACT's trailing lastmod), and sends
+CMD_REBOOT, which saves the contacts first. The radio starts from about now and the next connect
+sets it forward. A contact sync cursor later than now is dropped (`staleSyncCursor`), and a
+restored backup never writes a lastmod later than now (`restoredLastmod`).
+
 ### Bug (fixed 2026-12): Room users listed the reply's padding as users
 **File:** `lib/connector/meshcore_protocol.dart` (`parseAccessList`)
 A GET_ACCESS_LIST answer comes decrypted in whole 16-byte blocks, so it can end in zero bytes.

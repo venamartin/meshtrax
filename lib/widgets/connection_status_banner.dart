@@ -42,7 +42,8 @@ class ConnectionStatusBanner extends StatelessWidget {
       showSpinner: false,
       icon: Icons.schedule,
       onDismiss: connector.closeDeviceClockWarning,
-      onTap: () => showRadioClockHelp(context, ahead),
+      onTap: () =>
+          showRadioClockHelp(context, ahead, connector.fixFastRadioClock),
     );
   }
 

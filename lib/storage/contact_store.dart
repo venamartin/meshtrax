@@ -40,6 +40,13 @@ class ContactStore {
     await PrefsManager.instance.setInt('$_cursorKeyPrefix$publicKeyHex', value);
   }
 
+  /// The cursor only moves forward ([saveSyncCursor]): once a radio's clock
+  /// is set back, it is cleared so the next sync reads every contact.
+  Future<void> clearSyncCursor() async {
+    if (publicKeyHex.isEmpty) return;
+    await PrefsManager.instance.remove('$_cursorKeyPrefix$publicKeyHex');
+  }
+
   AppDatabase get _db => AppDatabase.instance;
 
   Future<List<Contact>> loadContacts() async {

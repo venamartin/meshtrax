@@ -11,6 +11,14 @@ class _Connector extends MeshCoreConnector {
 
   Duration? warning;
   var closed = false;
+  var fixes = 0;
+  int? fixResult = 3;
+
+  @override
+  Future<int?> fixFastRadioClock() async {
+    fixes++;
+    return fixResult;
+  }
 
   @override
   bool get isConnected => true;
@@ -57,9 +65,9 @@ void main() {
     await tester.tap(find.textContaining('Radio clock is'));
     await tester.pumpAndSettle();
     expect(find.text('Radio clock is fast'), findsOneWidget);
-    expect(find.textContaining('turn the radio fully off'), findsOneWidget);
+    expect(find.textContaining('7 h 36 min ahead'), findsOneWidget);
+    expect(find.textContaining("off and on doesn't help"), findsOneWidget);
     expect(find.textContaining('for up to 7 h 36 min'), findsOneWidget);
-    expect(find.textContaining('a fast clock stays fast'), findsOneWidget);
 
     await tester.tap(
       find.descendant(
@@ -69,6 +77,35 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Radio clock is fast'), findsNothing);
+  });
+
+  testWidgets('Fix the clock runs the fix and says the radio restarts', (
+    tester,
+  ) async {
+    final connector = _Connector(const Duration(hours: 7, minutes: 36));
+    await show(tester, connector);
+    await tester.tap(find.textContaining('Radio clock is'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fix the clock'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(connector.fixes, 1);
+    expect(find.text('Radio clock is fast'), findsNothing);
+    expect(find.text('Restarting the radio to set its clock…'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a fix that changed nothing says so', (tester) async {
+    final connector = _Connector(const Duration(hours: 7, minutes: 36))
+      ..fixResult = null;
+    await show(tester, connector);
+    await tester.tap(find.textContaining('Radio clock is'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fix the clock'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining("didn't send its contacts"), findsOneWidget);
+    expect(find.textContaining('Restarting the radio'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('its X closes it', (tester) async {

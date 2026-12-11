@@ -9883,26 +9883,38 @@ abstract class AppLocalizations {
   /// No description provided for @radioClock_why.
   ///
   /// In en, this message translates to:
-  /// **'Your radio\'s clock is {ahead} ahead of this phone. MeshTrax sets it each time it connects, but the radio won\'t take a time earlier than its own, so no app can set it back. Until then, the times on what the radio sends are wrong.'**
+  /// **'Your radio\'s clock is {ahead} ahead of this phone. The times on what it sends are wrong, and the radio won\'t take an earlier time, so connecting doesn\'t set it right.'**
   String radioClock_why(String ahead);
 
-  /// No description provided for @radioClock_stepOff.
+  /// No description provided for @radioClock_cause.
   ///
   /// In en, this message translates to:
-  /// **'To fix it, turn the radio fully off: unplug its USB cable and switch off or unplug its battery. A restart isn\'t enough.'**
-  String get radioClock_stepOff;
+  /// **'Turning it off and on doesn\'t help either: at start-up the radio sets its clock from the times saved with its contacts, and the fast clock saved its own time there.'**
+  String get radioClock_cause;
 
-  /// No description provided for @radioClock_stepOn.
+  /// No description provided for @radioClock_fix.
   ///
   /// In en, this message translates to:
-  /// **'After a few seconds, turn it on and connect. MeshTrax then sets its clock from this phone.'**
-  String get radioClock_stepOn;
+  /// **'Fix the clock puts this phone\'s time on those contacts and restarts the radio. MeshTrax connects again by itself and sets the clock.'**
+  String get radioClock_fix;
 
-  /// No description provided for @radioClock_stillFast.
+  /// No description provided for @radioClock_fixButton.
   ///
   /// In en, this message translates to:
-  /// **'If it\'s still fast after that, something on the radio keeps its time through a power-off, such as a clock chip with its own battery. Waiting doesn\'t help: a fast clock stays fast.'**
-  String get radioClock_stillFast;
+  /// **'Fix the clock'**
+  String get radioClock_fixButton;
+
+  /// No description provided for @radioClock_fixing.
+  ///
+  /// In en, this message translates to:
+  /// **'Restarting the radio to set its clock…'**
+  String get radioClock_fixing;
+
+  /// No description provided for @radioClock_fixFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio didn\'t send its contacts. Nothing was changed; try again.'**
+  String get radioClock_fixFailed;
 
   /// No description provided for @radioClock_rooms.
   ///

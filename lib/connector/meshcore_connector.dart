@@ -3459,6 +3459,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return enabled && cachedCount > 0 && cursor > 0;
   }
 
+  /// A contact sync cursor later than [now] came from a radio whose clock ran
+  /// fast. Once that clock is set back ([fixFastRadioClock]), every contact
+  /// changed since is older than it, and as it only moves forward
+  /// ([mergeSyncCursor]) those changes would go unread until real time passed
+  /// it: it is dropped, and the whole list read.
+  @visibleForTesting
+  static bool staleSyncCursor(int cursor, DateTime now) =>
+      cursor > now.millisecondsSinceEpoch ~/ 1000 + 60;
+
   /// The radio reports 0 when nothing passed its `since` filter; the cursor
   /// only ever moves forward.
   @visibleForTesting
@@ -5917,7 +5926,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// and a stored cursor for this radio, ask only for contacts changed since
   /// the cursor and merge onto the cache; otherwise the full download.
   Future<void> _syncContactsAfterSelfInfo() async {
-    final cursor = _contactStore.loadSyncCursor();
+    var cursor = _contactStore.loadSyncCursor();
+    if (staleSyncCursor(cursor, DateTime.now())) {
+      await _contactStore.clearSyncCursor();
+      cursor = 0;
+    }
     if (shouldSyncIncrementally(
       enabled: _appSettingsService?.settings.incrementalContactSync == true,
       cachedCount: _contacts.length,
@@ -7188,8 +7201,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   static const Duration deviceClockWarnAfter = Duration(minutes: 5);
 
   /// How far ahead the radio's clock runs, while it is far enough ahead to
-  /// warn about and the user hasn't closed the warning this connection. Only
-  /// the user can fix it, by turning the radio fully off and on.
+  /// warn about and the user hasn't closed the warning this connection.
+  /// [fixFastRadioClock] sets it right.
   Duration? get deviceClockWarning {
     final skew = _lastDeviceClockSkew;
     if (_deviceClockWarningClosed ||
@@ -7205,6 +7218,83 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void closeDeviceClockWarning() {
     _deviceClockWarningClosed = true;
     notifyListeners();
+  }
+
+  /// The lastmod a restored contact is written with: when it was last seen,
+  /// never later than [now], since the radio starts its clock from its newest
+  /// contact's lastmod ([fixFastRadioClock]) and a backup taken while a clock
+  /// ran fast would make the restored radio fast. Null for a contact never
+  /// seen: lastmod 0 would hide it from every later sync (the firmware never
+  /// streams such rows), so the radio stamps it.
+  @visibleForTesting
+  static DateTime? restoredLastmod(DateTime lastSeen, DateTime now) {
+    if (lastSeen.millisecondsSinceEpoch <= 0) return null;
+    return lastSeen.isAfter(now) ? now : lastSeen;
+  }
+
+  /// Sets a fast radio clock right, and returns how many contacts it
+  /// rewrote, or null when the radio's contact list didn't come.
+  ///
+  /// The firmware won't take a time earlier than its own, and at every
+  /// start-up it sets its clock to its newest contact's lastmod plus a
+  /// second (`bootstrapRTCfromContacts` in companion_radio's MyMesh.cpp). A
+  /// fast clock stamps every contact it hears, so turning the radio off and
+  /// on keeps it fast. Every contact stamped later than now is written back
+  /// with this phone's time, then the radio restarts (CMD_REBOOT saves the
+  /// contacts first) and starts from about now; the next connection sets it
+  /// forward to the second, and reads every contact ([staleSyncCursor]).
+  Future<int?> fixFastRadioClock() async {
+    if (!isConnected) return null;
+    final heard = <Contact>[];
+    final done = Completer<void>();
+    final subscription = receivedFrames.listen((frame) {
+      if (frame.isEmpty) return;
+      if (frame[0] == respCodeContact) {
+        final contact = Contact.fromFrame(frame);
+        if (contact != null) heard.add(contact);
+      } else if (frame[0] == respCodeEndOfContacts && !done.isCompleted) {
+        done.complete();
+      }
+    });
+    try {
+      await getContacts(preserveExisting: true);
+      await done.future.timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      return null;
+    } finally {
+      await subscription.cancel();
+    }
+    final now = DateTime.now();
+    final nowSecs = now.millisecondsSinceEpoch ~/ 1000;
+    final stamped = [
+      for (final c in heard)
+        if ((c.radioLastmodSecs ?? 0) > nowSecs) c,
+    ];
+    appLogger.info(
+      'Fixing the radio clock: ${stamped.length} of ${heard.length} contacts '
+      'carry a time later than now; writing them back, then restarting it',
+      tag: 'Connector',
+    );
+    for (final c in stamped) {
+      await sendFrame(
+        buildUpdateContactPathFrame(
+          c.publicKey,
+          c.path,
+          c.pathLength,
+          c.pathHashSize,
+          type: c.type,
+          flags: c.flags,
+          name: c.name,
+          lat: c.latitude,
+          lon: c.longitude,
+          lastModified: now,
+          lastAdvertEpochSeconds: c.lastAdvertSecs ?? 0,
+        ),
+        expectsGenericAck: true,
+      );
+    }
+    await sendFrame(buildRebootFrame());
+    return stamped.length;
   }
 
   /// The time a DM to [contact] carries on the air, for one this phone
@@ -16714,9 +16804,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         name: contact.name,
         lat: contact.latitude,
         lon: contact.longitude,
-        lastModified: contact.lastSeen.millisecondsSinceEpoch > 0
-            ? contact.lastSeen
-            : null,
+        lastModified: restoredLastmod(contact.lastSeen, DateTime.now()),
         lastAdvertEpochSeconds: contact.lastAdvertSecs ?? 0,
       );
 
@@ -17250,12 +17338,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         name: contact.name,
         lat: contact.latitude,
         lon: contact.longitude,
-        // lastmod 0 would make the contact invisible to every future sync
-        // (the firmware never streams such rows) — let the device stamp
-        // "now" instead.
-        lastModified: contact.lastSeen.millisecondsSinceEpoch > 0
-            ? contact.lastSeen
-            : null,
+        lastModified: restoredLastmod(contact.lastSeen, DateTime.now()),
         lastAdvertEpochSeconds: advertTs != null
             ? advertTs - 1
             : contact.lastSeen.millisecondsSinceEpoch ~/ 1000,

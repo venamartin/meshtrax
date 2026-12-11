@@ -5908,20 +5908,26 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String radioClock_why(String ahead) {
-    return 'Your radio\'s clock is $ahead ahead of this phone. MeshTrax sets it each time it connects, but the radio won\'t take a time earlier than its own, so no app can set it back. Until then, the times on what the radio sends are wrong.';
+    return 'Your radio\'s clock is $ahead ahead of this phone. The times on what it sends are wrong, and the radio won\'t take an earlier time, so connecting doesn\'t set it right.';
   }
 
   @override
-  String get radioClock_stepOff =>
-      'To fix it, turn the radio fully off: unplug its USB cable and switch off or unplug its battery. A restart isn\'t enough.';
+  String get radioClock_cause =>
+      'Turning it off and on doesn\'t help either: at start-up the radio sets its clock from the times saved with its contacts, and the fast clock saved its own time there.';
 
   @override
-  String get radioClock_stepOn =>
-      'After a few seconds, turn it on and connect. MeshTrax then sets its clock from this phone.';
+  String get radioClock_fix =>
+      'Fix the clock puts this phone\'s time on those contacts and restarts the radio. MeshTrax connects again by itself and sets the clock.';
 
   @override
-  String get radioClock_stillFast =>
-      'If it\'s still fast after that, something on the radio keeps its time through a power-off, such as a clock chip with its own battery. Waiting doesn\'t help: a fast clock stays fast.';
+  String get radioClock_fixButton => 'Fix the clock';
+
+  @override
+  String get radioClock_fixing => 'Restarting the radio to set its clock…';
+
+  @override
+  String get radioClock_fixFailed =>
+      'The radio didn\'t send its contacts. Nothing was changed; try again.';
 
   @override
   String radioClock_rooms(String ahead) {
