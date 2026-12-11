@@ -163,7 +163,6 @@ void main() {
       'youtu.be/$id',
       'https://www.youtube.com/embed/videoseries?list=PL1234567890',
       'https://www.youtube.com/embed/live_stream?channel=UC12345',
-      'https://www.google.com/url?q=https://www.youtube.com/watch?v=$id',
     ]) {
       expect(YouTubeLink.find(text), isNull, reason: text);
     }

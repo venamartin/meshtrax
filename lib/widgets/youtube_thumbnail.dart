@@ -44,9 +44,9 @@ class YouTubeThumbnail extends StatefulWidget {
 
 class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   /// For each video, the first of its pictures YouTube may have this run:
-  /// an index into [YouTubeLink.pictureUrls], their count when it has none.
-  /// A row that comes back into view starts there, and doesn't ask again
-  /// for pictures YouTube said it hasn't.
+  /// an index into [YouTubeLink.pictureUrls]. A row that comes back into
+  /// view starts there, and doesn't ask again for pictures YouTube said
+  /// (404) it hasn't.
   static final _found = <String, int>{};
 
   YouTubeLink get _link => widget.link;
@@ -120,20 +120,21 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     });
   }
 
-  /// YouTube answers 404 for a picture it hasn't: then the next one. Any
-  /// other failure (no internet, a timeout, a server error) leaves the
-  /// link alone and isn't remembered, so the row asks again when it next
-  /// comes into view.
+  /// When YouTube answers with an error, the next picture is asked for. A
+  /// 404 (it hasn't that picture) is remembered, unless it was the last
+  /// one: a video that has none yet, as just after its upload, is asked
+  /// again when it next comes into view. Any other answer (a rate limit, a
+  /// server error) isn't remembered. With no answer at all (no internet)
+  /// the link shows alone, and the row asks again when it next comes into
+  /// view.
   void _failed(Object error, StackTrace? _) {
-    final missing =
-        error is NetworkImageLoadException &&
-        error.statusCode >= 400 &&
-        error.statusCode < 500;
     final next = _step + 1;
     _stop();
     if (!mounted) return;
-    if (missing) {
-      _found[_key] = next;
+    if (error is NetworkImageLoadException) {
+      if (error.statusCode == 404 && next < _link.pictureUrls.length) {
+        _found[_key] = next;
+      }
       _load(next);
     } else {
       _step = _link.pictureUrls.length;

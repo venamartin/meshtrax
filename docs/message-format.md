@@ -243,8 +243,11 @@ short link shows at full size.
   still wider than tall (a `/shorts/` link to an ordinary video) shows in
   the wide box.
 - **What YouTube says it hasn't** (404) isn't asked for again while the
-  app runs. With no internet the short link shows alone, and the picture
-  is asked for again when the message next comes into view.
+  app runs, unless it had none of them (a video just uploaded may have
+  none yet). Other answers (a rate limit, a server error) move on to the
+  next picture and are asked again next time. With no internet the short
+  link shows alone, and the picture is asked for again when the message
+  next comes into view.
 - **A start time that can't be read** (a link cut mid-letter, so its `%`
   codes aren't UTF-8, or a time of a day or more) is left out; the
   picture and link show as usual.

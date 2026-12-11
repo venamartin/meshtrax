@@ -299,6 +299,114 @@ void main() {
     expect(offline.asked, 2);
   });
 
+  // YouTube answering every request with [status], counting what it was
+  // asked for. Pictures planted in the cache are never asked for.
+  _Answers answer(int status) {
+    final youTube = _Answers(status);
+    debugNetworkImageHttpClientProvider = () => youTube;
+    addTearDown(() => debugNetworkImageHttpClientProvider = null);
+    return youTube;
+  }
+
+  Future<void> remount(WidgetTester tester, YouTubeLink link) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app(link));
+  }
+
+  testWidgets('a 404 is remembered: back in view, it isn\'t asked again', (
+    tester,
+  ) async {
+    final youTube = answer(404);
+    final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb1')!;
+    await cacheTall(tester, short.pictureUrls[2], 270, 480);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 2);
+    expect(shownWidth(tester), 270);
+    expect(youTube.asked, 2, reason: 'oardefault and oar2');
+
+    await remount(tester, short);
+    expect(find.byType(AspectRatio), findsOneWidget, reason: 'at once');
+    await failures(tester, 2);
+    expect(youTube.asked, 2);
+  });
+
+  testWidgets('a rate limit isn\'t remembered', (tester) async {
+    final youTube = answer(429);
+    final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb2')!;
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 4);
+    expect(find.byType(AspectRatio), findsNothing);
+    expect(youTube.asked, 4, reason: 'each picture once');
+
+    // Later YouTube answers again: back in view, the cover is asked for.
+    await cacheTall(tester, short.pictureUrls[0], 540, 960);
+    await remount(tester, short);
+    await tester.pump();
+    expect(shownWidth(tester), 540);
+  });
+
+  testWidgets('a video with no picture yet is asked again later', (
+    tester,
+  ) async {
+    // Just uploaded: YouTube has made none of its pictures yet.
+    final youTube = answer(404);
+    final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb3')!;
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 4);
+    expect(find.byType(AspectRatio), findsNothing);
+    expect(youTube.asked, 4);
+
+    // Back in view: the three tall ones YouTube said it hasn't aren't
+    // asked again, the wide one is.
+    await remount(tester, short);
+    await failures(tester, 1);
+    expect(youTube.asked, 5);
+
+    await cache(tester, short.thumbnailUrl, 480, 360);
+    await remount(tester, short);
+    await tester.pump();
+    expect(find.byType(AspectRatio), findsOneWidget);
+  });
+
+  testWidgets('the picture that came is the one asked for next time', (
+    tester,
+  ) async {
+    final youTube = answer(429);
+    final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb4')!;
+    await cacheTall(tester, short.pictureUrls[1], 576, 1024);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await failures(tester, 1);
+    expect(shownWidth(tester), 576);
+    expect(youTube.asked, 1);
+
+    await remount(tester, short);
+    expect(find.byType(AspectRatio), findsOneWidget, reason: 'at once');
+    await failures(tester, 1);
+    expect(youTube.asked, 1, reason: 'the cover isn\'t asked again');
+  });
+
+  testWidgets('a row reused for another message shows that one\'s picture', (
+    tester,
+  ) async {
+    final first = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb5')!;
+    final second = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb6')!;
+    await cacheTall(tester, first.pictureUrls[0], 540, 960);
+    await cacheTall(tester, second.pictureUrls[0], 360, 640);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(first));
+    await tester.pump();
+    expect(shownWidth(tester), 540);
+
+    await tester.pumpWidget(app(second));
+    await tester.pump();
+    expect(shownWidth(tester), 360);
+    expect(find.text(second.label), findsOneWidget);
+  });
+
   testWidgets('a Short with no tall picture gets the wide one', (tester) async {
     final short = YouTubeLink.find('https://youtube.com/shorts/$_noTall')!;
     await cache(tester, short.thumbnailUrl, 480, 360);
@@ -326,3 +434,45 @@ class _Offline implements HttpClient {
 }
 
 const _noTall = 'cccccccccc1';
+
+/// YouTube answering every request with one status.
+class _Answers implements HttpClient {
+  _Answers(this.status);
+
+  final int status;
+  int asked = 0;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    asked++;
+    return _Request(_Response(status));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Request implements HttpClientRequest {
+  _Request(this.response);
+
+  final HttpClientResponse response;
+
+  @override
+  Future<HttpClientResponse> close() async => response;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Response implements HttpClientResponse {
+  _Response(this.statusCode);
+
+  @override
+  final int statusCode;
+
+  @override
+  Future<E> drain<E>([E? futureValue]) async => futureValue as E;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

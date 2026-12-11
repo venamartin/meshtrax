@@ -57,11 +57,10 @@ class YouTubeLink {
 
   // The forms YouTube's Share button and browsers give: watch?v=, youtu.be,
   // shorts, live and embed, on www., m. or music. A link must start a word,
-  // so notyoutube.com is no match, and one inside another link's query
-  // (`?q=https://...`) is that link's business. `videoseries` and
-  // `live_stream` are embed pages, not videos.
+  // so notyoutube.com is no match. `videoseries` and `live_stream` are
+  // embed pages, not videos.
   static final _pattern = RegExp(
-    r'(?<![\w.@/=-])(?:https?://|www\.)(?:(?:www|m|music)\.)?'
+    r'(?<![\w.@/-])(?:https?://|www\.)(?:(?:www|m|music)\.)?'
     r'(?:youtube\.com/(?:watch\?(?:[^\s#]*?&)??v=|(shorts)/|live/|embed/)'
     r'|youtu\.be/)'
     r'(?!(?:videoseries|live_stream)(?![A-Za-z0-9_-]))'
