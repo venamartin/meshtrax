@@ -406,12 +406,28 @@ int maxRoomAnnouncementBytes() => _minPositive(
       maxRoomPostTextBytes,
     );
 
-int maxChannelMessageBytes(String? senderName) {
+/// A Nearby only channel text goes as a packet the app builds
+/// (ChannelPacket.zeroHopText) in CMD_SEND_RAW_PACKET: command and
+/// priority, then header, path length, channel hash and 2 MAC bytes.
+const int _nearbyFrameOverheadBytes = 1 + 1 + 1 + 1 + 1 + 2;
+
+/// Sealed with the text: timestamp (4) and type (1).
+const int _nearbySealedOverheadBytes = 4 + 1;
+
+/// The most text bytes a channel message takes. [nearbyOnly]: it goes as
+/// the app's own zero-hop packet, sealed in 16-byte blocks, and the radio
+/// drops a frame over [maxFrameSize] without an answer
+/// (SerialBLEInterface::onWrite), so it takes 5 bytes less.
+int maxChannelMessageBytes(String? senderName, {bool nearbyOnly = false}) {
   final nameLength = _senderNameBytes(senderName);
   final prefixBytes = nameLength + 2; // "<name>: "
   final byPayload = maxTextPayloadBytes - prefixBytes;
   final byFrame = maxFrameSize - _sendChannelTextMsgOverheadBytes;
-  return _minPositive(byPayload, byFrame);
+  final limit = _minPositive(byPayload, byFrame);
+  if (!nearbyOnly) return limit;
+  final sealed = (maxFrameSize - _nearbyFrameOverheadBytes) ~/ 16 * 16;
+  final byNearby = sealed - _nearbySealedOverheadBytes - prefixBytes;
+  return _minPositive(limit, byNearby);
 }
 
 /// Whether a repeated copy of an outgoing channel message can EVER be

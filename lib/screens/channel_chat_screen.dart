@@ -3023,7 +3023,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   Widget _buildMessageComposer(MeshCoreConnector connector) {
     // Reserve room for the reply prefix ("@[Name]\n><snippet>..\n") while a
     // reply is active, so the byte counter and typing limit account for it.
-    final baseMaxBytes = maxChannelMessageBytes(connector.selfName);
+    final baseMaxBytes = connector.channelMessageMaxBytes(widget.channel);
     final reply = _replyingToMessage;
     final replyOverhead = reply == null
         ? 0
@@ -3231,7 +3231,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     }
     _lastChannelSendAt = now;
 
-    final maxBytes = maxChannelMessageBytes(connector.selfName);
+    final maxBytes = connector.channelMessageMaxBytes(widget.channel);
     final replyTarget = _replyingToMessage;
 
     bool fits(String candidate) {

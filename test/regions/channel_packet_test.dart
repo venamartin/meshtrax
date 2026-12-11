@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/channel_packet.dart';
 import 'package:traxheard/traxheard.dart';
 
@@ -64,5 +65,16 @@ void main() {
     );
     // timestamp 4 + type 1 + 160, padded to 176, behind hash and MAC.
     expect(build(long).length, 2 + 1 + 2 + 176);
+  });
+
+  // The radio drops a frame over 176 bytes unanswered
+  // (SerialBLEInterface::onWrite): command and priority, then the packet.
+  test('the longest Nearby only text fits a frame the radio takes', () {
+    final room = maxChannelMessageBytes('GWQ', nearbyOnly: true);
+    expect(room, 150);
+    expect(maxChannelMessageBytes('GWQ'), 155, reason: '5 bytes more');
+    expect(2 + build('x' * room).length, 167);
+    expect(2 + build('x' * (room + 1)).length, 183);
+    expect(183, greaterThan(maxFrameSize));
   });
 }

@@ -5041,7 +5041,7 @@ class _MapScreenState extends State<MapScreen> {
     final int maxBytes;
     final String outbound;
     if (channel != null) {
-      maxBytes = maxChannelMessageBytes(connector.selfName);
+      maxBytes = connector.channelMessageMaxBytes(channel);
       outbound = connector.prepareChannelOutboundText(channel.index, text);
     } else {
       maxBytes = contact!.type == advTypeRoom
