@@ -10,9 +10,11 @@ import 'package:traxmap/traxmap.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/models/trax.dart';
 import 'package:meshtrax/screens/settings_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/trax_service.dart';
 import 'package:meshtrax/services/trip_service.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -49,9 +51,34 @@ class _Radio extends MeshCoreConnector {
   }) async {}
 }
 
+/// TRAX mode on, having turned a 30-minute sleep to always on.
+class _Trax extends TraxService {
+  _Trax(super.connector);
+
+  @override
+  bool get isOn => true;
+  @override
+  TraxSession? get session => TraxSession(
+    saved: const TraxSavedRadio(
+      freqKhz: 910525,
+      bwHz: 62500,
+      sf: 7,
+      cr: 5,
+      txPowerDbm: 20,
+      repeat: false,
+    ),
+    switchedAt: DateTime(2026, 12, 11),
+    gpsSleep: const Duration(minutes: 30),
+  );
+}
+
 late MapPacksService _maps;
 
-Future<void> _openLocation(WidgetTester tester, _Radio radio) async {
+Future<void> _openLocation(
+  WidgetTester tester,
+  _Radio radio, {
+  TraxService? trax,
+}) async {
   tester.view.physicalSize = const Size(400, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -62,6 +89,7 @@ Future<void> _openLocation(WidgetTester tester, _Radio radio) async {
         ChangeNotifierProvider(create: (_) => AppSettingsService()),
         ChangeNotifierProvider.value(value: UiViewStateService()),
         ChangeNotifierProvider<MapPacksService>.value(value: _maps),
+        if (trax != null) ChangeNotifierProvider.value(value: trax),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -160,6 +188,22 @@ void main() {
       find.byType(DropdownButton<int>),
     );
     expect(field.onChanged, isNotNull);
+  });
+
+  testWidgets('TRAX mode keeping the GPS on says so, and it waits', (
+    tester,
+  ) async {
+    final radio = _Radio()..period = Duration.zero;
+    final trax = _Trax(radio);
+    addTearDown(trax.dispose);
+    await _openLocation(tester, radio, trax: trax);
+
+    expect(find.text('Always on'), findsOneWidget);
+    expect(find.text('TRAX keeps it on until you leave'), findsOneWidget);
+    final field = tester.widget<DropdownButton<int>>(
+      find.byType(DropdownButton<int>),
+    );
+    expect(field.onChanged, isNull);
   });
 
   testWidgets('older firmware: no GPS sleep', (tester) async {

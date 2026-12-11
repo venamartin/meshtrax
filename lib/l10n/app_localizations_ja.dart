@@ -8739,6 +8739,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

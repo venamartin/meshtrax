@@ -9110,6 +9110,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'De radio heeft de GPS-slaap niet aangepast';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -8598,6 +8598,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_gpsSleepFailed => '电台未更改 GPS 休眠设置';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

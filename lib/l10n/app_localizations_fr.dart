@@ -9181,6 +9181,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La radio n\'a pas changé la veille du GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

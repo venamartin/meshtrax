@@ -8767,6 +8767,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

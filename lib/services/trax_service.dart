@@ -301,8 +301,9 @@ class TraxService extends ChangeNotifier {
 
   /// One tap: save the radio's settings on this phone, tell the group and
   /// wait until the radio has sent it, move the radio in one settings
-  /// write with repeat on, put its position in adverts if TRAX settings say
-  /// so, then send one flood advert for the group check.
+  /// write with repeat on, keep a sleeping GPS awake, put its position in
+  /// adverts if TRAX settings say so, then send one flood advert for the
+  /// group check.
   /// [preset] and [until] come from a member's TRAX message when following.
   Future<TraxOutcome> start({
     LoRaParams? preset,
@@ -355,10 +356,8 @@ class TraxService extends ChangeNotifier {
       final switchedAt = _clock();
       // Saved before anything moves: whatever happens next, Leave knows
       // where the radio came from.
-      await _saveSession(
-        key,
-        TraxSession(saved: saved, switchedAt: switchedAt, until: end),
-      );
+      var kept = TraxSession(saved: saved, switchedAt: switchedAt, until: end);
+      await _saveSession(key, kept);
       var confirmed = true;
       if (trip != null) {
         _setStep(TraxStep.telling);
@@ -395,18 +394,21 @@ class TraxService extends ChangeNotifier {
         'TRAX mode on: ${saved.params} -> $target, repeat on',
         tag: 'Trax',
       );
+      // The trip gets this radio's position every few minutes: a sleeping
+      // GPS would send old ones. The sleep comes back at Leave.
+      final sleep = c.gpsPeriod;
+      if (c.gpsOn && sleep != null && sleep > Duration.zero) {
+        await c.waitForRadio();
+        if (await c.setGpsPeriod(Duration.zero)) {
+          kept = kept.copyWith(gpsSleep: sleep);
+          await _saveSession(key, kept);
+        }
+      }
       if (_setup.advertPosition && c.advertLocationPolicy == 0) {
         await c.waitForRadio();
         await _setAdvertPosition(true);
-        await _saveSession(
-          key,
-          TraxSession(
-            saved: saved,
-            switchedAt: switchedAt,
-            until: end,
-            advertSet: true,
-          ),
-        );
+        kept = kept.copyWith(advertSet: true);
+        await _saveSession(key, kept);
       }
       _setStep(TraxStep.checking);
       await c.waitForRadio();
@@ -470,9 +472,9 @@ class TraxService extends ChangeNotifier {
   }
 
   /// Tells the group first, if set up, then puts back the saved settings
-  /// with repeat off, and stops the position in adverts if TRAX mode
-  /// started it. With nothing saved on this phone, [returnTo] says where to
-  /// go ([TraxOutcome.needPreset] until it does).
+  /// with repeat off, and stops the position in adverts and puts back the
+  /// GPS sleep if TRAX mode changed them. With nothing saved on this phone,
+  /// [returnTo] says where to go ([TraxOutcome.needPreset] until it does).
   Future<TraxOutcome> leave({TraxSavedRadio? returnTo, bool? tellGroup}) async {
     final c = _connector;
     if (busy) return TraxOutcome.busy;
@@ -525,6 +527,15 @@ class TraxService extends ChangeNotifier {
       if (session?.advertSet == true && c.advertLocationPolicy != 0) {
         await c.waitForRadio();
         await _setAdvertPosition(false);
+      }
+      // Only if it is still as TRAX mode left it. Setting a sleep turns the
+      // GPS on: one turned off meanwhile goes off again.
+      final sleep = session?.gpsSleep;
+      if (sleep != null && (c.gpsPeriod ?? Duration.zero) == Duration.zero) {
+        final wasOn = c.gpsOn;
+        await c.waitForRadio();
+        await c.setGpsPeriod(sleep);
+        if (!wasOn && c.gpsOn) await c.setGps(false);
       }
       await PrefsManager.instance.remove(sessionKeyFor(key));
       _heardSince = null;

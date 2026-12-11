@@ -9026,6 +9026,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The radio didn\'t change its GPS sleep';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

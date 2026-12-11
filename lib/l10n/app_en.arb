@@ -4313,6 +4313,7 @@
   },
   "settings_gpsSleepNote": "Saves power. The position can be this old.",
   "settings_gpsSleepFailed": "The radio didn't change its GPS sleep",
+  "settings_gpsSleepTrax": "TRAX keeps it on until you leave",
   "contacts_hopsAway": "{count, plural, =0{Direct} =1{1 hop} other{{count} hops}}",
   "@contacts_hopsAway": {
     "placeholders": {

@@ -35,6 +35,30 @@ class _Radio extends MeshCoreConnector {
   bool refuseSettings = false;
   bool connected = true;
 
+  /// The GPS, as firmware 1.19 has it: on or off, and its sleep.
+  bool gps = false;
+  Duration? sleep;
+  final gpsSet = <String>[];
+
+  @override
+  bool get gpsOn => gps;
+  @override
+  Duration? get gpsPeriod => sleep;
+
+  @override
+  Future<bool> setGpsPeriod(Duration period) async {
+    gpsSet.add('period ${period.inSeconds}');
+    sleep = period;
+    gps = true; // as `gps period N` does
+    return true;
+  }
+
+  @override
+  Future<void> setGps(bool on) async {
+    gpsSet.add(on ? 'on' : 'off');
+    gps = on;
+  }
+
   /// Stats polls before the radio has sent what it was handed.
   int pollsUntilSent = 2;
   int _pollsLeft = 0;
@@ -493,6 +517,81 @@ void main() {
     expect(trax.session?.advertSet, isFalse);
     expect(await trax.leave(), TraxOutcome.ok);
     expect(radio.advertLocationPolicy, 1);
+  });
+
+  group('a sleeping GPS', () {
+    const halfHour = Duration(minutes: 30);
+
+    test('stays awake in TRAX mode and sleeps again at Leave', () async {
+      radio
+        ..gps = true
+        ..sleep = halfHour;
+      await connect(keyA);
+
+      expect(await trax.start(), TraxOutcome.ok);
+      expect(radio.gpsSet, ['period 0']);
+      expect(radio.sleep, Duration.zero);
+      expect(trax.session?.gpsSleep, halfHour, reason: 'kept on the phone');
+      final cmds = radio.commands();
+      expect(
+        cmds.lastIndexOf(cmdSendSelfAdvert),
+        greaterThan(cmds.indexOf(cmdSetRadioParams)),
+      );
+
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(radio.gpsSet, ['period 0', 'period 1800']);
+      expect(radio.sleep, halfHour);
+      expect(radio.gps, isTrue);
+    });
+
+    test(
+      'turned off during the trip gets its sleep back and stays off',
+      () async {
+        radio
+          ..gps = true
+          ..sleep = halfHour;
+        await connect(keyA);
+        expect(await trax.start(), TraxOutcome.ok);
+        radio.gps = false;
+
+        expect(await trax.leave(), TraxOutcome.ok);
+        expect(radio.gpsSet, ['period 0', 'period 1800', 'off']);
+        expect(radio.sleep, halfHour);
+        expect(radio.gps, isFalse);
+      },
+    );
+
+    test('a sleep set during the trip is kept at Leave', () async {
+      radio
+        ..gps = true
+        ..sleep = halfHour;
+      await connect(keyA);
+      expect(await trax.start(), TraxOutcome.ok);
+      radio.sleep = const Duration(minutes: 5);
+
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(radio.gpsSet, ['period 0']);
+      expect(radio.sleep, const Duration(minutes: 5));
+    });
+
+    test('an always-on, switched-off or older GPS is left alone', () async {
+      for (final (on, sleep) in [
+        (true, Duration.zero),
+        (false, halfHour),
+        (true, null),
+      ]) {
+        radio
+          ..gps = on
+          ..sleep = sleep
+          ..gpsSet.clear();
+        await connect(keyA);
+        expect(await trax.start(), TraxOutcome.ok);
+        expect(trax.session?.gpsSleep, isNull);
+        expect(await trax.leave(), TraxOutcome.ok);
+        expect(radio.gpsSet, isEmpty, reason: 'gps $on, sleep $sleep');
+        expect(radio.sleep, sleep);
+      }
+    });
   });
 
   test(

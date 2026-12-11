@@ -9200,6 +9200,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Радіо не змінило сон GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
