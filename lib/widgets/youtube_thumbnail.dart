@@ -6,7 +6,8 @@ import '../helpers/youtube_link.dart';
 /// A YouTube link's picture with a play mark, and the video's short link
 /// below it in smaller type ([YouTubeLink.label]): a tap on either opens the
 /// link as written, as a tap on any link does. A Short gets a tall 3:4
-/// picture, or the wide one where YouTube has no tall one. Until the
+/// picture: its cover, a frame from it where it has no cover, or the wide
+/// one where YouTube has neither. Until the
 /// picture is here, and with no internet, the short link shows alone at the
 /// message's own size.
 class YouTubeThumbnail extends StatelessWidget {
@@ -94,9 +95,13 @@ class YouTubeThumbnail extends StatelessWidget {
       tall: false,
       orElse: _alone(context),
     );
-    return link.isShort
-        ? _picture(context, link.tallThumbnailUrl, tall: true, orElse: wide)
-        : wide;
+    if (!link.isShort) return wide;
+    return _picture(
+      context,
+      link.tallThumbnailUrl,
+      tall: true,
+      orElse: _picture(context, link.tallFrameUrl, tall: true, orElse: wide),
+    );
   }
 
   /// The link alone at the message's size, while the picture loads or

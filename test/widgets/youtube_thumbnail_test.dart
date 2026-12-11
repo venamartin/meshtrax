@@ -168,15 +168,42 @@ void main() {
     expect(box.height, closeTo(box.width * 4 / 3, 0.01));
   });
 
+  testWidgets('a Short with no cover gets a tall frame from it', (
+    tester,
+  ) async {
+    final short = YouTubeLink.find('https://youtube.com/shorts/gzCvOvZ6IHM')!;
+    await cache(
+      tester,
+      short.tallFrameUrl,
+      576,
+      1024,
+      decodeWidth: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
+          .round(),
+    );
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    // Tests have no internet: the cover fails.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    await tester.pump();
+    final box = tester.getRect(find.byType(AspectRatio));
+    expect(box.height, closeTo(box.width * 4 / 3, 0.01));
+  });
+
   testWidgets('a Short with no tall picture gets the wide one', (tester) async {
     final short = YouTubeLink.find('https://youtube.com/shorts/$_noTall')!;
     await cache(tester, short.thumbnailUrl, 480, 360);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    // Tests have no internet: the tall one fails.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
+    // Tests have no internet: the cover fails, then the frame.
+    for (var i = 0; i < 2; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+    }
     await tester.pump();
     final box = tester.getRect(find.byType(AspectRatio));
     expect(box.width, YouTubeThumbnail.maxWidth);

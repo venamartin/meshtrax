@@ -97,6 +97,7 @@ void main() {
       short.tallThumbnailUrl,
       'https://i.ytimg.com/vi/R-SBjl6Q-gI/oardefault.jpg',
     );
+    expect(short.tallFrameUrl, 'https://i.ytimg.com/vi/R-SBjl6Q-gI/oar2.jpg');
   });
 
   test('a start time shows after the video', () {

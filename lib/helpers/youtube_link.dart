@@ -27,10 +27,14 @@ class YouTubeLink {
   /// YouTube's own still for the video, 4:3: only the ID goes to YouTube.
   String get thumbnailUrl => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
 
-  /// The still in the video's own shape: 9:16 for a Short. Only a Short is
-  /// asked for it; a video without one gets an error and the 4:3 one.
+  /// The cover its maker chose, in the video's own shape: 9:16 for a Short.
+  /// Only a Short is asked for it, and many Shorts have none.
   String get tallThumbnailUrl =>
       'https://i.ytimg.com/vi/$videoId/oardefault.jpg';
+
+  /// A frame from the middle of a Short in its own shape, which YouTube
+  /// makes itself: the picture for a Short whose maker chose no cover.
+  String get tallFrameUrl => 'https://i.ytimg.com/vi/$videoId/oar2.jpg';
 
   /// What shows under the picture: the video alone, however it was shared
   /// (`www.`, `m.`, a playlist, a share tag), with its start time. A tap

@@ -235,7 +235,9 @@ short link shows at full size.
   video's shape (`https://i.ytimg.com/vi/{id}/oardefault.jpg`, 9:16), shown
   3:4 and 192 points wide, a little wider than its short link, with a
   smaller play mark low down, clear of the title most Shorts have in their
-  middle. Where YouTube has no tall picture, the wide one shows.
+  middle. Many Shorts have no such cover: those show a frame from the
+  middle of the video in the same shape (`.../oar2.jpg`). Where YouTube has
+  neither, the wide one shows.
 **YouTube thumbnails** in App settings turns the pictures off.
 
 The first of these found anywhere in a message, with `http://` or
