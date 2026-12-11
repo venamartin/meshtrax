@@ -10,7 +10,6 @@ import 'package:traxmap/traxmap.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
-import 'package:meshtrax/models/trax.dart';
 import 'package:meshtrax/screens/settings_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
@@ -51,25 +50,12 @@ class _Radio extends MeshCoreConnector {
   }) async {}
 }
 
-/// TRAX mode on, having turned a 30-minute sleep to always on.
+/// TRAX mode on.
 class _Trax extends TraxService {
   _Trax(super.connector);
 
   @override
   bool get isOn => true;
-  @override
-  TraxSession? get session => TraxSession(
-    saved: const TraxSavedRadio(
-      freqKhz: 910525,
-      bwHz: 62500,
-      sf: 7,
-      cr: 5,
-      txPowerDbm: 20,
-      repeat: false,
-    ),
-    switchedAt: DateTime(2026, 12, 11),
-    gpsSleep: const Duration(minutes: 30),
-  );
 }
 
 late MapPacksService _maps;
@@ -204,6 +190,21 @@ void main() {
       find.byType(DropdownButton<int>),
     );
     expect(field.onChanged, isNull);
+  });
+
+  testWidgets('in TRAX mode a GPS still asleep can be woken here', (
+    tester,
+  ) async {
+    final radio = _Radio()..period = const Duration(minutes: 10);
+    final trax = _Trax(radio);
+    addTearDown(trax.dispose);
+    await _openLocation(tester, radio, trax: trax);
+
+    expect(find.text('TRAX keeps it on until you leave'), findsNothing);
+    final field = tester.widget<DropdownButton<int>>(
+      find.byType(DropdownButton<int>),
+    );
+    expect(field.onChanged, isNotNull);
   });
 
   testWidgets('older firmware: no GPS sleep', (tester) async {

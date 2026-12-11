@@ -395,13 +395,18 @@ class TraxService extends ChangeNotifier {
         tag: 'Trax',
       );
       // The trip gets this radio's position every few minutes: a sleeping
-      // GPS would send old ones. The sleep comes back at Leave.
-      final sleep = c.gpsPeriod;
-      if (c.gpsOn && sleep != null && sleep > Duration.zero) {
+      // GPS would send old ones, also one turned on during the trip. The
+      // sleep comes back at Leave.
+      final sleep = c.gpsPeriod ?? await c.readGpsPeriod();
+      if (sleep != null && sleep > Duration.zero) {
+        final wasOn = c.gpsOn;
         await c.waitForRadio();
         if (await c.setGpsPeriod(Duration.zero)) {
+          if (!wasOn) await c.setGps(false);
           kept = kept.copyWith(gpsSleep: sleep);
           await _saveSession(key, kept);
+        } else {
+          appLogger.warn('Radio did not keep its GPS awake', tag: 'Trax');
         }
       }
       if (_setup.advertPosition && c.advertLocationPolicy == 0) {
@@ -528,16 +533,11 @@ class TraxService extends ChangeNotifier {
         await c.waitForRadio();
         await _setAdvertPosition(false);
       }
-      // Only if it is still as TRAX mode left it. Setting a sleep turns the
-      // GPS on: one turned off meanwhile goes off again.
-      final sleep = session?.gpsSleep;
-      if (sleep != null && (c.gpsPeriod ?? Duration.zero) == Duration.zero) {
-        final wasOn = c.gpsOn;
-        await c.waitForRadio();
-        await c.setGpsPeriod(sleep);
-        if (!wasOn && c.gpsOn) await c.setGps(false);
+      // A sleep the radio didn't take back keeps the session, to try again
+      // at the next connect ([_onConnected]).
+      if (await _putGpsSleepBack(session?.gpsSleep)) {
+        await PrefsManager.instance.remove(sessionKeyFor(key));
       }
-      await PrefsManager.instance.remove(sessionKeyFor(key));
       _heardSince = null;
       _checkedAt = null;
       appLogger.info('TRAX mode off: back on ${target.params}', tag: 'Trax');
@@ -576,6 +576,36 @@ class TraxService extends ChangeNotifier {
       tag: 'Trax',
     );
     return false;
+  }
+
+  /// Puts back the GPS sleep TRAX mode held, if the GPS is still always
+  /// on. Setting a sleep turns the GPS on: one that is off goes off again.
+  /// False: the radio didn't take it.
+  Future<bool> _putGpsSleepBack(Duration? sleep) async {
+    final c = _connector;
+    if (sleep == null) return true;
+    final now = c.gpsPeriod ?? await c.readGpsPeriod();
+    if (now != null && now != Duration.zero) return true;
+    final wasOn = c.gpsOn;
+    await c.waitForRadio();
+    if (!await c.setGpsPeriod(sleep)) {
+      appLogger.warn('Radio did not take its GPS sleep back', tag: 'Trax');
+      return false;
+    }
+    if (!wasOn) await c.setGps(false);
+    return true;
+  }
+
+  /// The radio left TRAX mode elsewhere: its GPS sleep goes back, once the
+  /// radio has synced, then its saved settings are forgotten.
+  Future<void> _forgetSession(String key, TraxSession saved) async {
+    final c = _connector;
+    if (saved.gpsSleep != null) {
+      await c.waitUntilSynced(timeout: syncTimeout);
+      if (!c.isConnected || c.selfPublicKeyHex != key || isOn) return;
+      if (!await _putGpsSleepBack(saved.gpsSleep)) return;
+    }
+    await PrefsManager.instance.remove(sessionKeyFor(key));
   }
 
   Future<void> _setAdvertPosition(bool on) => _connector.setTelemetryModeBase(
@@ -731,7 +761,7 @@ class TraxService extends ChangeNotifier {
           'Radio is off TRAX mode; forgetting its saved settings',
           tag: 'Trax',
         );
-        unawaited(PrefsManager.instance.remove(sessionKeyFor(key)));
+        unawaited(_forgetSession(key, saved));
       }
       return;
     }

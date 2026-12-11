@@ -1558,16 +1558,26 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _buzzerOn = buzzer.kind == CliReplyKind.value
           ? buzzer.value == 'on'
           : null;
-      if (supportsGpsStatus) {
-        final period = CliReply(await companionCli.run('gps period'));
-        _gpsPeriod = period.kind == CliReplyKind.value
-            ? _parseGpsPeriod(period.value)
-            : null;
-      }
+      if (supportsGpsStatus) await readGpsPeriod();
     } catch (_) {
       return; // No answer: they stay unknown until the next connect.
     }
     notifyListeners();
+  }
+
+  /// Asks the radio for its GPS sleep ([gpsPeriod]); null when it doesn't
+  /// say or doesn't answer.
+  Future<Duration?> readGpsPeriod() async {
+    if (!isConnected || !supportsGpsStatus) return null;
+    try {
+      final period = CliReply(await companionCli.run('gps period'));
+      _gpsPeriod = period.kind == CliReplyKind.value
+          ? _parseGpsPeriod(period.value)
+          : null;
+    } on Exception {
+      return null;
+    }
+    return _gpsPeriod;
   }
 
   /// Sets the name the radio advertises over Bluetooth; empty, back to its

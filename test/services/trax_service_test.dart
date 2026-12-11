@@ -35,18 +35,30 @@ class _Radio extends MeshCoreConnector {
   bool refuseSettings = false;
   bool connected = true;
 
-  /// The GPS, as firmware 1.19 has it: on or off, and its sleep.
+  /// The GPS, as firmware 1.19 has it: on or off, and its sleep, which
+  /// the app may not have read yet.
   bool gps = false;
   Duration? sleep;
+  bool sleepKnown = true;
+  bool refuseSleep = false;
+  int sleepReads = 0;
   final gpsSet = <String>[];
 
   @override
   bool get gpsOn => gps;
   @override
-  Duration? get gpsPeriod => sleep;
+  Duration? get gpsPeriod => sleepKnown ? sleep : null;
+
+  @override
+  Future<Duration?> readGpsPeriod() async {
+    sleepReads++;
+    sleepKnown = true;
+    return sleep;
+  }
 
   @override
   Future<bool> setGpsPeriod(Duration period) async {
+    if (refuseSleep) return false;
     gpsSet.add('period ${period.inSeconds}');
     sleep = period;
     gps = true; // as `gps period N` does
@@ -544,6 +556,79 @@ void main() {
       expect(radio.gps, isTrue);
     });
 
+    test('read first when the app has not read it yet', () async {
+      radio
+        ..gps = true
+        ..sleep = halfHour
+        ..sleepKnown = false;
+      await connect(keyA);
+      expect(await trax.start(), TraxOutcome.ok);
+      expect(radio.sleepReads, 1);
+      expect(radio.gpsSet, ['period 0']);
+      expect(trax.session?.gpsSleep, halfHour);
+    });
+
+    test('off at the start is kept awake too, for when it is turned on, and '
+        'goes back off at Leave', () async {
+      radio
+        ..gps = false
+        ..sleep = halfHour;
+      await connect(keyA);
+
+      expect(await trax.start(), TraxOutcome.ok);
+      expect(radio.gpsSet, ['period 0', 'off']);
+      expect(radio.gps, isFalse);
+      expect(trax.session?.gpsSleep, halfHour);
+
+      // Trip setup, or the user, turns it on during the trip.
+      await radio.setGps(true);
+      expect(radio.sleep, Duration.zero, reason: 'on, and awake');
+
+      radio.gps = false;
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(radio.gpsSet.skip(3), ['period 1800', 'off']);
+      expect(radio.sleep, halfHour);
+      expect(radio.gps, isFalse);
+    });
+
+    test('not taken back at Leave is put back at the next connect', () async {
+      radio
+        ..gps = true
+        ..sleep = halfHour;
+      await connect(keyA);
+      expect(await trax.start(), TraxOutcome.ok);
+
+      radio.refuseSleep = true;
+      expect(await trax.leave(), TraxOutcome.ok);
+      expect(radio.sleep, Duration.zero);
+      expect(
+        TraxService.sessionFor(radio.selfPublicKeyHex)?.gpsSleep,
+        halfHour,
+        reason: 'kept to try again',
+      );
+
+      radio.refuseSleep = false;
+      await connect(keyB);
+      await connect(keyA);
+      await _settle();
+      expect(radio.sleep, halfHour);
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+    });
+
+    test('put back when the radio left TRAX mode elsewhere', () async {
+      radio
+        ..gps = true
+        ..sleep = halfHour;
+      await connect(keyA);
+      expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+      // Another phone took it back to the mesh.
+      await connect(keyB);
+      await connect(keyA);
+      await _settle();
+      expect(radio.sleep, halfHour);
+      expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+    });
+
     test(
       'turned off during the trip gets its sleep back and stays off',
       () async {
@@ -574,10 +659,10 @@ void main() {
       expect(radio.sleep, const Duration(minutes: 5));
     });
 
-    test('an always-on, switched-off or older GPS is left alone', () async {
+    test('an always-on or older GPS is left alone', () async {
       for (final (on, sleep) in [
         (true, Duration.zero),
-        (false, halfHour),
+        (false, Duration.zero),
         (true, null),
       ]) {
         radio

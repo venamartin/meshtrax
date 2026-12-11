@@ -1008,9 +1008,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final bool hasGPS = customVars.containsKey("gps");
     bool isGPSEnabled = customVars["gps"] == "1";
     int? gpsSleep = connector.gpsPeriod?.inSeconds;
-    final trax = context.read<TraxService?>();
     final traxHoldsGps =
-        trax != null && trax.isOn && trax.session?.gpsSleep != null;
+        (context.read<TraxService?>()?.isOn ?? false) && gpsSleep == 0;
     // Counts the choices the radio refused: a new field shows the old one.
     var gpsSleepRefused = 0;
 
