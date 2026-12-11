@@ -125,7 +125,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     super.initState();
     // Asks for the position, and the radio's GPS report, every 10 s.
     _connector = context.read<MeshCoreConnector>();
-    _connector.addSelfPositionViewer();
+    _connector.addGpsDetailViewer();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -134,7 +134,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   @override
   void dispose() {
     _tick?.cancel();
-    _connector.removeSelfPositionViewer();
+    _connector.removeGpsDetailViewer();
     super.dispose();
   }
 
@@ -144,8 +144,10 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = context.watch<MeshCoreConnector>();
-    final report = c.radioGps.value;
-    final gps = c.gpsOn && (report?.on ?? false) ? report : null;
+    final report = c.radioGps;
+    final gps = c.gpsOn && report != null && report.on && report.detailed
+        ? report
+        : null;
     final look = locationLookOf(c);
     final quiet = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,

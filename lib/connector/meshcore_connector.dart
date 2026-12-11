@@ -724,6 +724,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   final ValueNotifier<CompanionRadioStats?> radioStatsNotifier =
       ValueNotifier<CompanionRadioStats?>(null);
   int _selfPositionViewers = 0;
+  int _gpsDetailViewers = 0;
   int _speedViewers = 0;
 
   /// The radio's latest GPS reading ([requestSelfPosition]), for the GPS
@@ -1362,9 +1363,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// The radio's latest GPS report while it counts ([radioGpsCountsFor]),
-  /// firmware 1.19. A notifier: a report that changes nothing else
-  /// rebuilds only what shows it.
-  final radioGps = ValueNotifier<RadioGpsStatus?>(null);
+  /// firmware 1.19. A new one notifies only when it changes what the
+  /// position looks like: the My location sheet reads it every second.
+  RadioGpsStatus? get radioGps => _radioGps;
+  RadioGpsStatus? _radioGps;
   Timer? _radioGpsExpiry;
   Timer? _radioGpsAsked;
   bool _radioGpsAsking = false;
@@ -1383,7 +1385,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// The GPS sleeps between fixes, as set, and its last fix is from its
   /// last wake: it works, though the position is as old as that fix.
   bool get gpsAsleepWithFix {
-    final gps = radioGps.value;
+    final gps = _radioGps;
     final age = gps?.fixAge, period = gps?.period;
     return gps != null &&
         gps.activity == GpsActivity.waiting &&
@@ -1392,21 +1394,26 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         age <= period + _gpsWakeFor;
   }
 
-  /// Asks for [radioGps] with the position: not while the radio syncs, not
-  /// twice within [radioGpsAskEvery], and the details only while a screen
-  /// shows the position.
+  /// Asks for [radioGps] with the position: not while the radio syncs, and
+  /// not twice within [radioGpsAskEvery] unless the My location sheet waits
+  /// for the receiver's details ([addGpsDetailViewer]).
   void askRadioGps() {
+    final details = _gpsDetailViewers > 0;
     if (_radioGpsAsking ||
         !supportsGpsStatus ||
         !_initialSyncComplete ||
-        (_radioGpsAsked?.isActive ?? false)) {
+        ((_radioGpsAsked?.isActive ?? false) &&
+            (!details || (_radioGps?.detailed ?? false)))) {
       return;
     }
     _radioGpsAsking = true;
     _radioGpsAsked = Timer(radioGpsAskEvery, () {});
     unawaited(
-      readGpsStatus(details: _selfPositionViewers > 0)
-          .whenComplete(() => _radioGpsAsking = false),
+      readGpsStatus(details: details).whenComplete(() {
+        _radioGpsAsking = false;
+        // The sheet opened while a read without them was under way.
+        if (!details && _gpsDetailViewers > 0) askRadioGps();
+      }),
     );
   }
 
@@ -1417,10 +1424,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final wasFresh = selfGpsIsFresh;
     final wasAsleep = gpsAsleepWithFix;
     final wasAt = _selfGpsChangedAt;
-    radioGps.value = status;
+    final wasLive = _selfPositionLive;
+    _radioGps = status;
     _radioGpsExpiry?.cancel();
     _radioGpsExpiry = Timer(radioGpsCountsFor, () {
-      radioGps.value = null;
+      _radioGps = null;
       notifyListeners();
     });
     final age = status.on ? status.fixAge : null;
@@ -1453,6 +1461,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (left > Duration.zero) _selfPositionLive = true;
     if (selfGpsIsFresh != wasFresh ||
         gpsAsleepWithFix != wasAsleep ||
+        _selfPositionLive != wasLive ||
         (!selfGpsIsFresh && _selfGpsChangedAt != wasAt)) {
       notifyListeners();
     }
@@ -5668,6 +5677,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _updateGpsPolling();
   }
 
+  /// The My location sheet opened: as [addSelfPositionViewer], and the
+  /// radio's GPS report comes with the receiver's details.
+  void addGpsDetailViewer() {
+    _gpsDetailViewers++;
+    addSelfPositionViewer();
+  }
+
+  void removeGpsDetailViewer() {
+    if (_gpsDetailViewers > 0) _gpsDetailViewers--;
+    removeSelfPositionViewer();
+  }
+
   /// A screen showing how fast the radio goes opened (the map's speed
   /// card): ask now, then every 3 s until the last one closes.
   void addSpeedViewer() {
@@ -7656,7 +7677,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final reading = (latitude: lat, longitude: lon, altitude: alt);
     _selfGpsLast = reading;
     // The radio's own report knows better ([_noteRadioGps]).
-    if (radioGps.value != null) return;
+    if (_radioGps != null) return;
     final now = DateTime.now();
     if (last != null && last != reading && hasValidLocation(lat, lon)) {
       final wasFresh = selfGpsIsFresh;
@@ -7749,7 +7770,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _selfGpsChangedAt = null;
     _selfGpsFreshTimer?.cancel();
     _selfGpsFreshTimer = null;
-    radioGps.value = null;
+    _radioGps = null;
     _radioGpsExpiry?.cancel();
     _radioGpsAsked?.cancel();
   }
@@ -16727,7 +16748,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     selfGps.dispose();
     _radioGpsExpiry?.cancel();
     _radioGpsAsked?.cancel();
-    radioGps.dispose();
     _receivedFramesController.close();
     _roomLoginEventsController.close();
     _blockedCliCommandsController.close();

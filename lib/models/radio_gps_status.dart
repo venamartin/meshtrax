@@ -21,6 +21,10 @@ class RadioGpsStatus {
   final GpsActivity? activity;
   final int? satellites;
 
+  /// Whether the receiver's replies (`gps fix`, `gps diag`) are in:
+  /// without them [fix], [searching] and [fixMode] say nothing.
+  final bool detailed;
+
   /// Whether the receiver has a fix now.
   final bool fix;
 
@@ -43,6 +47,7 @@ class RadioGpsStatus {
     required this.on,
     this.activity,
     this.satellites,
+    this.detailed = false,
     this.fix = false,
     this.fixAge,
     this.searching,
@@ -82,6 +87,7 @@ class RadioGpsStatus {
       satellites: int.tryParse(
         diagSats?.group(1) ?? fixSats?.group(1) ?? sats?.group(1) ?? '',
       ),
+      detailed: fix != null,
       fix: now,
       fixAge: _duration(sats?.group(2) ?? fixAge?.group(1)),
       searching: _duration(searching?.group(1)),

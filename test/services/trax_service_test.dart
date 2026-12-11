@@ -653,6 +653,30 @@ void main() {
       },
     );
 
+    test(
+      'not taken back at Leave is still put back after a refused start',
+      () async {
+        radio
+          ..gps = true
+          ..sleep = halfHour;
+        await connect(keyA);
+        expect(await trax.start(tellGroup: false), TraxOutcome.ok);
+        radio.refuseSleep = true;
+        expect(await trax.leave(tellGroup: false), TraxOutcome.ok);
+        radio
+          ..refuseSleep = false
+          ..refuseSettings = true;
+        expect(await trax.start(tellGroup: false), TraxOutcome.refused);
+
+        radio.refuseSettings = false;
+        await connect(keyB);
+        await connect(keyA);
+        await _settle();
+        expect(radio.sleep, halfHour);
+        expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
+      },
+    );
+
     test('put back when the radio left TRAX mode elsewhere', () async {
       radio
         ..gps = true

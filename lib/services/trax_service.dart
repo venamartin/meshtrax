@@ -360,7 +360,12 @@ class TraxService extends ChangeNotifier {
       final notBack = sessionFor(key)?.gpsSleep;
       // Saved before anything moves: whatever happens next, Leave knows
       // where the radio came from.
-      var kept = TraxSession(saved: saved, switchedAt: switchedAt, until: end);
+      var kept = TraxSession(
+        saved: saved,
+        switchedAt: switchedAt,
+        until: end,
+        gpsSleep: notBack,
+      );
       await _saveSession(key, kept);
       var confirmed = true;
       if (trip != null) {
@@ -414,9 +419,6 @@ class TraxService extends ChangeNotifier {
         } else {
           appLogger.warn('Radio did not keep its GPS awake', tag: 'Trax');
         }
-      } else if (notBack != null) {
-        kept = kept.copyWith(gpsSleep: notBack);
-        await _saveSession(key, kept);
       }
       if (_setup.advertPosition && c.advertLocationPolicy == 0) {
         await c.waitForRadio();

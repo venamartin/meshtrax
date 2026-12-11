@@ -26,6 +26,9 @@ class _Connector extends MeshCoreConnector {
   Map<String, String>? gpsReplies;
   final asked = <String>[];
 
+  /// Holds the CLI's replies until completed.
+  Completer<void>? hold;
+
   @override
   bool get isConnected => true;
   @override
@@ -54,6 +57,7 @@ class _Cli extends CompanionCliService {
   @override
   Future<String> run(String command) async {
     radio.asked.add(command);
+    await radio.hold?.future;
     return radio.gpsReplies?[command] ?? 'Unknown command';
   }
 }
@@ -586,7 +590,7 @@ void main() {
         expect(c.selfGpsIsFresh, isTrue);
         expect(c.selfPositionMayBeOld, isFalse);
         expect(c.selfPositionIsLive, isTrue);
-        expect(c.radioGps.value?.satellites, 7);
+        expect(c.radioGps?.satellites, 7);
         expect(
           DateTime.now().difference(c.selfGpsChangedAt!).inMilliseconds,
           inInclusiveRange(1000, 2500),
@@ -607,7 +611,7 @@ void main() {
           radio(verCode: 14, gps: '1');
           report('on, active, 7 sats 4m ago, continuous', 'Fix (5 sat): 1, 2');
           async.flushMicrotasks();
-          expect(c.radioGps.value?.fix, isTrue);
+          expect(c.radioGps?.fix, isTrue);
           expect(c.selfGpsIsFresh, isFalse);
         });
       },
@@ -667,17 +671,21 @@ void main() {
         c.addListener(() => notified++);
         c.gpsReplies = null; // stops answering
         async.elapse(MeshCoreConnector.radioGpsCountsFor);
-        expect(c.radioGps.value, isNull);
+        expect(c.radioGps, isNull);
         expect(notified, greaterThan(0));
         reading(34.7);
         expect(c.selfGpsIsFresh, isTrue);
       });
     });
 
-    test('asked with the position, the details only while it shows, never '
-        'twice within 9 s, and not while the radio syncs', () {
+    test('asked with the position, never twice within 9 s, not while the '
+        'radio syncs, and the details only for the My location sheet', () {
       fakeAsync((async) {
-        c.gpsReplies = {'gps': '> on, active, no fix, continuous'};
+        c.gpsReplies = {
+          'gps': '> on, active, no fix, continuous',
+          'gps fix': '> No fix, acq 45s',
+          'gps diag': '> sat:0',
+        };
         radio(verCode: 14, gps: '1');
         async.elapse(const Duration(seconds: 61));
         expect(c.asked, isEmpty, reason: 'still syncing');
@@ -685,12 +693,66 @@ void main() {
         c.markInitialSyncCompleteForTest();
         async.elapse(const Duration(seconds: 60));
         expect(c.asked, ['gps']);
-        c.addSelfPositionViewer();
+        c.addSelfPositionViewer(); // the map
         async.flushMicrotasks();
         expect(c.asked, ['gps'], reason: 'asked just now');
         async.elapse(const Duration(seconds: 10));
-        expect(c.asked, ['gps', 'gps', 'gps fix', 'gps diag']);
+        expect(c.asked, ['gps', 'gps'], reason: 'the map shows no details');
+        c.addGpsDetailViewer();
+        async.flushMicrotasks();
+        expect(c.asked.skip(2), [
+          'gps',
+          'gps fix',
+          'gps diag',
+        ], reason: 'the sheet waits for them');
+        c.askRadioGps();
+        async.flushMicrotasks();
+        expect(c.asked, hasLength(5), reason: 'they are in');
+        c.removeGpsDetailViewer();
         c.removeSelfPositionViewer();
+      });
+    });
+
+    test('the My location sheet gets the details at once, even right after '
+        'a read without them', () {
+      fakeAsync((async) {
+        c.gpsReplies = {
+          'gps': '> on, active, 7 sats 1s ago, continuous',
+          'gps fix': '> Fix (7 sat): 1, 2',
+          'gps diag': '> sat:7 fm:3',
+        };
+        c.markInitialSyncCompleteForTest();
+        radio(verCode: 14, gps: '1');
+        c.hold = Completer();
+        async.elapse(const Duration(seconds: 60));
+        expect(c.asked, ['gps']);
+
+        c.addGpsDetailViewer();
+        c.hold!.complete();
+        async.flushMicrotasks();
+        expect(c.asked, ['gps', 'gps', 'gps fix', 'gps diag']);
+        expect(c.radioGps?.detailed, isTrue);
+        expect(c.radioGps?.fix, isTrue);
+        c.removeGpsDetailViewer();
+      });
+    });
+
+    test('a report that makes the position live says so', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        // Where the radio already was: only the altitude moves.
+        c.handleFrameForTest(_telemetry(selfKey, 41.8123, -71.4123, alt: 3));
+        c.handleFrameForTest(_telemetry(selfKey, 41.8123, -71.4123, alt: 4));
+        expect(c.selfGpsIsFresh, isTrue);
+        expect(c.selfPositionIsLive, isFalse);
+        async.elapse(const Duration(seconds: 1)); // notified
+
+        var notified = 0;
+        c.addListener(() => notified++);
+        report('on, active, 7 sats 1s ago, continuous', 'Fix (7 sat): 1, 2');
+        async.elapse(const Duration(seconds: 1));
+        expect(c.selfPositionIsLive, isTrue);
+        expect(notified, 1);
       });
     });
 
@@ -702,7 +764,7 @@ void main() {
         c.addSelfPositionViewer();
         async.flushMicrotasks();
         expect(c.asked, isEmpty);
-        expect(c.radioGps.value, isNull);
+        expect(c.radioGps, isNull);
         c.removeSelfPositionViewer();
       });
     });
