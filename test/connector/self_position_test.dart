@@ -738,6 +738,25 @@ void main() {
       });
     });
 
+    test('a radio that does not answer is asked no more than every 9 s, '
+        'even while the sheet waits for the details', () {
+      fakeAsync((async) {
+        c.gpsReplies = {}; // every command unknown: no report
+        c.markInitialSyncCompleteForTest();
+        radio(verCode: 14, gps: '1');
+        c.addGpsDetailViewer();
+        async.flushMicrotasks();
+        expect(c.asked, ['gps', 'gps fix', 'gps diag']);
+        c.addSpeedViewer();
+        async.elapse(const Duration(seconds: 8));
+        expect(c.asked, hasLength(3));
+        async.elapse(const Duration(seconds: 5));
+        expect(c.asked, hasLength(6), reason: 'once more, after 9 s');
+        c.removeSpeedViewer();
+        c.removeGpsDetailViewer();
+      });
+    });
+
     test('a report that makes the position live says so', () {
       fakeAsync((async) {
         radio(verCode: 14, gps: '1');

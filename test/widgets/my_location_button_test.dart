@@ -492,6 +492,14 @@ void main() {
     await tester.pump();
     expect(find.text('The GPS did not wake'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // It woke after all: its next sleep is a new one.
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    await tester.pump(const Duration(seconds: 1));
+    radio.report(asleep);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Locate now'), findsOneWidget);
+    expect(find.text('The GPS did not wake'), findsNothing);
   });
 
   testWidgets('older firmware: no readouts from the radio', (tester) async {

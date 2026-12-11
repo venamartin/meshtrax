@@ -1395,15 +1395,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Asks for [radioGps] with the position: not while the radio syncs, and
-  /// not twice within [radioGpsAskEvery] unless the My location sheet waits
-  /// for the receiver's details ([addGpsDetailViewer]).
-  void askRadioGps() {
+  /// not twice within [radioGpsAskEvery] unless [now], once, for the
+  /// receiver's details the My location sheet waits for
+  /// ([addGpsDetailViewer]).
+  void askRadioGps({bool now = false}) {
     final details = _gpsDetailViewers > 0;
     if (_radioGpsAsking ||
         !supportsGpsStatus ||
         !_initialSyncComplete ||
         ((_radioGpsAsked?.isActive ?? false) &&
-            (!details || (_radioGps?.detailed ?? false)))) {
+            (!now || (_radioGps?.detailed ?? false)))) {
       return;
     }
     _radioGpsAsking = true;
@@ -1412,7 +1413,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       readGpsStatus(details: details).whenComplete(() {
         _radioGpsAsking = false;
         // The sheet opened while a read without them was under way.
-        if (!details && _gpsDetailViewers > 0) askRadioGps();
+        if (!details && _gpsDetailViewers > 0) askRadioGps(now: true);
       }),
     );
   }
@@ -5695,6 +5696,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void addGpsDetailViewer() {
     _gpsDetailViewers++;
     addSelfPositionViewer();
+    if (gpsOn) askRadioGps(now: true);
   }
 
   void removeGpsDetailViewer() {

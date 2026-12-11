@@ -129,7 +129,13 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     _connector = context.read<MeshCoreConnector>();
     _connector.addGpsDetailViewer();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        // It woke after all, or by itself: the next sleep is a new one.
+        if (_connector.radioGps?.activity != GpsActivity.waiting) {
+          _locateFailed = false;
+        }
+      });
     });
   }
 
