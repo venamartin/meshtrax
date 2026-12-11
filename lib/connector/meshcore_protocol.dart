@@ -250,6 +250,17 @@ const int reqTypeGetNeighbors = 0x06;
 const int reqTypeSubscribe = 0x08; // sensors, firmware 1.18+
 const int reqTypeUnsubscribe = 0x09; // sensors, firmware 1.18+
 
+/// The entries of a [reqTypeGetAccessList] answer: a 6-byte key prefix and
+/// a permissions byte each. The answer comes decrypted in whole 16-byte
+/// blocks, so it can end in zero padding, which is no one.
+List<({Uint8List prefix, int permissions})> parseAccessList(
+  Uint8List payload,
+) => [
+  for (var i = 0; i + 7 <= payload.length; i += 7)
+    if (payload.sublist(i, i + 7).any((b) => b != 0))
+      (prefix: payload.sublist(i, i + 6), permissions: payload[i + 6]),
+];
+
 // Repeater response codes
 const int respServerLoginOk = 0;
 
