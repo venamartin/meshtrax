@@ -208,6 +208,10 @@ class StructuredMessageCard extends StatelessWidget {
   /// The clock for an event's Today / Past chip; tests pin it.
   final DateTime? now;
 
+  /// When it was sent: a notice with a time and no date in `expires=`
+  /// expires at the first such time after.
+  final DateTime? sentAt;
+
   /// Whose message this is. A Location titled "My location" is the
   /// sender's own position: "My location" on yours, "{name}'s location" on
   /// others ([locationTitle]).
@@ -278,6 +282,7 @@ class StructuredMessageCard extends StatelessWidget {
     required this.message,
     required this.textScale,
     this.now,
+    this.sentAt,
     this.isOutgoing = false,
     this.senderName,
     this.traxChannel,
@@ -383,13 +388,19 @@ class StructuredMessageCard extends StatelessWidget {
     bool failed = false,
 
     /// An alert, report or SOS that no longer applies: a plain grey bubble.
-    /// A past event greys by itself.
+    /// A past event and an expired notice (sent at [sentAt]) grey by
+    /// themselves.
     bool greyed = false,
+    DateTime? sentAt,
   }) {
+    final now = DateTime.now();
     final grey =
         greyed ||
-        (message is EventMessage &&
-            !message.when.effectiveEnd.isAfter(DateTime.now()));
+        switch (message) {
+          EventMessage(when: final span) => !span.effectiveEnd.isAfter(now),
+          NoticeMessage n => n.isExpired(now, sentAt),
+          _ => false,
+        };
     final p = StructuredPalette.of(context, message);
     final scheme = Theme.of(context).colorScheme;
     return BoxDecoration(
@@ -869,7 +880,8 @@ class StructuredMessageCard extends StatelessWidget {
     final state = alert;
     String time(DateTime t) => DateTimeHelper.time(context, t);
     final test = state?.test ?? m.act == AlertAct.test;
-    final until = state == null ? m.expires : state.until;
+    final stated = m.expiresFor(sentAt);
+    final until = state == null ? stated : state.until;
     final expired = until != null && !until.isAfter(clock);
     final cancelled = state?.cancelledAt;
     final updated = state?.updatedAt;
@@ -907,8 +919,8 @@ class StructuredMessageCard extends StatelessWidget {
         if (cancelled == null && updated == null)
           if (expired)
             _chip(p, l10n.structured_expired)
-          else if (m.expires != null)
-            _chip(p, l10n.structured_until(_expiryText(context, m))),
+          else if (stated != null)
+            _chip(p, l10n.structured_until(_expiryText(context, m, stated))),
       ],
       lines: m.lines.skip(1).toList(),
       position: m.position,
@@ -945,7 +957,7 @@ class StructuredMessageCard extends StatelessWidget {
     final updated = state?.updatedAt;
     final night = m.isNightAt(period?.start ?? state?.sentAt ?? clock);
     final stale = state?.greyAt(clock) ??
-        !m.staleAt(clock).isAfter(clock);
+        !m.staleAt(sentAt ?? clock).isAfter(clock);
     final card = _scaffold(
       context,
       p,
@@ -1204,11 +1216,17 @@ class StructuredMessageCard extends StatelessWidget {
   }
 
   /// "Thu, Oct 30" for the end of a day, else "Thu, Oct 30, 6:00 PM".
-  static String _expiryText(BuildContext context, NoticeMessage m) {
+  static String _expiryText(
+    BuildContext context,
+    NoticeMessage m,
+    DateTime end,
+  ) {
     final locale = DateTimeHelper.localeOf(context);
-    final day = DateFormat.MMMEd(locale).format(m.expiryDay);
-    if (m.expiresAtDayEnd) return day;
-    return '$day, ${DateTimeHelper.time(context, m.expires!)}';
+    if (m.expiresAtDayEnd) {
+      return DateFormat.MMMEd(locale).format(m.expiryDay);
+    }
+    return '${DateFormat.MMMEd(locale).format(end)}, '
+        '${DateTimeHelper.time(context, end)}';
   }
 
   Widget _event(BuildContext context, StructuredPalette p, EventMessage m) {
