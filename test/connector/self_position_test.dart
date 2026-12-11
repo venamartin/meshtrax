@@ -30,8 +30,9 @@ class _Connector extends MeshCoreConnector {
   bool get isConnected => true;
   @override
   bool get supportsGpsStatus => gpsReplies != null;
+  late final _cli = _Cli(this);
   @override
-  late final CompanionCliService companionCli = _Cli(this);
+  CompanionCliService get companionCli => _cli;
 
   @override
   Future<void> sendFrame(
