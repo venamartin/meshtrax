@@ -17,11 +17,24 @@ void main() {
     expect(s.on, isTrue);
     expect(s.activity, GpsActivity.active);
     expect(s.fix, isTrue);
-    expect(s.fixAge, Duration.zero);
+    expect(s.fixAge, const Duration(seconds: 1));
     expect(s.fixMode, 3);
     expect(s.satellites, 10);
     expect(s.searching, isNull);
     expect(s.period, isNull);
+  });
+
+  // MicroNMEALocationProvider.saveFix: a 2D fix now doesn't replace a 3D
+  // fix under 5 min old, so the position stays where that one was.
+  test("a 2D fix now, with the kept 3D fix's position and age", () {
+    final s = RadioGpsStatus.parse(
+      state: 'on, active, 7 sats 3m ago, continuous',
+      fix: 'Fix (5 sat): 36.457001, -116.866001',
+      diag: 'sat:5 fix:1 fm:2',
+    )!;
+    expect(s.fix, isTrue);
+    expect(s.fixMode, 2);
+    expect(s.fixAge, const Duration(minutes: 3));
   });
 
   test('searching after a lost fix', () {

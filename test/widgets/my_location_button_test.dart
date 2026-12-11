@@ -66,13 +66,14 @@ class _Radio extends MeshCoreConnector {
   @override
   bool get gpsOn => gps == '1';
   @override
-  bool get selfGpsIsFresh => gpsOn && fresh;
+  bool get selfGpsIsFresh =>
+      gpsStatus != null ? super.selfGpsIsFresh : gpsOn && fresh;
   @override
-  DateTime? get selfGpsChangedAt =>
-      lastFix ??
-      (fresh ? DateTime.now().subtract(const Duration(seconds: 4)) : null);
-  @override
-  RadioGpsStatus? get radioGps => gpsStatus;
+  DateTime? get selfGpsChangedAt => gpsStatus != null
+      ? super.selfGpsChangedAt
+      : fresh
+      ? DateTime.now().subtract(const Duration(seconds: 4))
+      : null;
   @override
   List<Contact> get contacts => saved;
   @override
@@ -125,20 +126,13 @@ class _Radio extends MeshCoreConnector {
 
   @override
   bool get supportsGpsStatus => gpsStatus != null;
-  @override
-  Future<RadioGpsStatus?> readGpsStatus() async => gpsStatus;
 
-  /// The radio's report, and the position's freshness as the connector
-  /// takes it from the report (test/connector/gps_status_read_test.dart).
+  /// The radio's report, taken as the connector takes it.
   void report(RadioGpsStatus status) {
     gpsStatus = status;
-    final age = status.on ? status.fixAge : null;
-    fresh = age != null && age < MeshCoreConnector.selfGpsFreshFor;
-    lastFix = age == null ? null : DateTime.now().subtract(age);
+    noteRadioGpsForTest(status);
     notifyListeners();
   }
-
-  DateTime? lastFix;
 
   @override
   void addSelfPositionViewer() => viewers++;
@@ -390,6 +384,7 @@ void main() {
           'sat:9 fm:3',
         ),
       );
+    addTearDown(radio.dispose);
     radio.selfGps.value = (
       latitude: 36.457,
       longitude: -116.866,
@@ -430,7 +425,8 @@ void main() {
     );
     // The position holds still between fixes, and that is no lost fix.
     expect(find.text('Only you · GPS on'), findsOneWidget);
-    expect(find.textContaining('Fix 6m ago · '), findsOneWidget);
+    // "6m" is 6 to 7 minutes: the older end, never fresher than it is.
+    expect(find.textContaining('Fix 7m ago · '), findsOneWidget);
     expect(find.text('Every 15m'), findsOneWidget);
     expect(find.text('Next fix in 9m'), findsOneWidget);
     expect(

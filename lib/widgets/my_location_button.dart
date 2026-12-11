@@ -117,7 +117,7 @@ class MyLocationSheet extends StatefulWidget {
 
 class _MyLocationSheetState extends State<MyLocationSheet> {
   late final MeshCoreConnector _connector;
-  // Keeps "Fix 4 s ago" counting.
+  // Keeps "Fix 4 s ago" counting, and shows the radio's latest report.
   Timer? _tick;
 
   @override
@@ -144,7 +144,8 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = context.watch<MeshCoreConnector>();
-    final gps = c.gpsOn && (c.radioGps?.on ?? false) ? c.radioGps : null;
+    final report = c.radioGps.value;
+    final gps = c.gpsOn && (report?.on ?? false) ? report : null;
     final look = locationLookOf(c);
     final quiet = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
@@ -195,7 +196,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
               value: c.gpsOn,
               onChanged: (on) async {
                 await c.setGps(on);
-                if (on) unawaited(c.readGpsStatus());
+                if (on) c.askRadioGps();
               },
             ),
             if (gps != null)

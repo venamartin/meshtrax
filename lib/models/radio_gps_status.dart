@@ -24,7 +24,9 @@ class RadioGpsStatus {
   /// Whether the receiver has a fix now.
   final bool fix;
 
-  /// The age of the last fix; null when there was none since the radio
+  /// The age of the position the radio reports: the fix it kept last (a
+  /// 3D fix is kept over a newer 2D one for 5 min), rounded down to whole
+  /// seconds, minutes or hours. Null when there was none since the radio
   /// started.
   final Duration? fixAge;
 
@@ -81,9 +83,7 @@ class RadioGpsStatus {
         diagSats?.group(1) ?? fixSats?.group(1) ?? sats?.group(1) ?? '',
       ),
       fix: now,
-      fixAge: now
-          ? Duration.zero
-          : _duration(fixAge?.group(1) ?? sats?.group(2)),
+      fixAge: _duration(sats?.group(2) ?? fixAge?.group(1)),
       searching: _duration(searching?.group(1)),
       period: mode == null
           ? null
