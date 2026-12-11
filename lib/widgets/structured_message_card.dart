@@ -382,17 +382,22 @@ class StructuredMessageCard extends StatelessWidget {
     StructuredMessage message, {
     bool failed = false,
 
-    /// An alert or report that no longer applies: a plain grey bubble.
+    /// An alert, report or SOS that no longer applies: a plain grey bubble.
+    /// A past event greys by itself.
     bool greyed = false,
   }) {
+    final grey =
+        greyed ||
+        (message is EventMessage &&
+            !message.when.effectiveEnd.isAfter(DateTime.now()));
     final p = StructuredPalette.of(context, message);
     final scheme = Theme.of(context).colorScheme;
     return BoxDecoration(
-      color: greyed ? scheme.surfaceContainerHigh : p.surface,
+      color: grey ? scheme.surfaceContainerHigh : p.surface,
       borderRadius: BorderRadius.circular(20),
       border: failed
           ? Border.all(color: scheme.error, width: 1.5)
-          : Border.all(color: greyed ? scheme.outlineVariant : p.border),
+          : Border.all(color: grey ? scheme.outlineVariant : p.border),
     );
   }
 
@@ -780,7 +785,14 @@ class StructuredMessageCard extends StatelessWidget {
         ),
       ],
     );
-    return cancelled != null ? _greyed(card) : card;
+    if (cancelled == null) return card;
+    return _folded(
+      p,
+      Icons.warning_rounded,
+      label,
+      l10n.sos_cancelledAt(time(cancelled)),
+      card,
+    );
   }
 
   Widget _drawing(BuildContext context, StructuredPalette p, SvgMessage m) {
@@ -1245,7 +1257,8 @@ class StructuredMessageCard extends StatelessWidget {
           ),
       ],
     );
-    return past ? _greyed(card) : card;
+    if (!past) return card;
+    return _folded(p, Icons.event, m.title, l10n.structured_past, card);
   }
 
   Widget _share(BuildContext context, StructuredPalette p, ShareMessage m) {

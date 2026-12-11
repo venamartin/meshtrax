@@ -1722,7 +1722,10 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                       ? StructuredMessageCard.bubbleDecoration(
                           context,
                           structured,
-                          greyed: alert?.greyAt(DateTime.now()) ?? false,
+                          greyed:
+                              (alert?.greyAt(DateTime.now()) ?? false) ||
+                              (structured is SosMessage &&
+                                  message.sosCancelledAt != null),
                         )
                       : BoxDecoration(
                           color: displayBubbleColor,

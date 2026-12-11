@@ -1,5 +1,5 @@
-// Renders weather alert and report cards live and expired, dark and light,
-// at phone width with real fonts, to look at before an APK. Skipped unless
+// Renders alert, notice, weather and event cards live and expired, dark and
+// light, at phone width with real fonts, to look at before an APK. Skipped unless
 // asked for:
 //
 //   flutter test test/tools/expired_cards_renders_test.dart \
@@ -59,6 +59,8 @@ void main() {
         'Weather: TEST forecast\nTest only, please ignore\n'
         '2026-12-10 17:00-17:15\nt=12C|w=SW 20kmh g35|sky=showers|pop=60%\n'
         'expires=2026-12-10 17:15\nid=F1',
+    'notice': 'Notice: Road closed\nMain St bridge\nexpires=2026-12-10 17:15',
+    'event': 'Event: Net night\n2026-12-10 16:30-17:15\nCommunity hall',
   };
 
   setUp(() async {
@@ -72,7 +74,7 @@ void main() {
     testWidgets('Cards live and expired, ${brightness.name}', (tester) async {
       await tester.runAsync(_loadFonts);
       Directory(_out).createSync(recursive: true);
-      tester.view.physicalSize = const Size(1080, 4200);
+      tester.view.physicalSize = const Size(1080, 6200);
       tester.view.devicePixelRatio = 2.625;
       addTearDown(tester.view.reset);
 
@@ -124,6 +126,8 @@ void main() {
                       (0, 'Warning'),
                       (1, 'Advisory'),
                       (2, 'Forecast'),
+                      (3, 'Notice'),
+                      (4, 'Event'),
                     ]) ...[
                       row('$name, live (5:00 PM)', n, sent),
                       row('$name, expired (5:30 PM)', n, later),
