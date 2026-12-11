@@ -40,7 +40,7 @@ LocationLook locationLookOf(MeshCoreConnector c) {
         : LocationAudience.onlyYou,
     gps: !c.hasGps || !c.gpsOn
         ? LocationGps.off
-        : c.selfGpsIsFresh
+        : c.selfGpsIsFresh || c.gpsAsleepWithFix
         ? LocationGps.on
         : LocationGps.noFix,
     hasGps: c.hasGps,
@@ -120,50 +120,22 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   // Keeps "Fix 4 s ago" counting.
   Timer? _tick;
 
-  /// The GPS as the radio reports it, every few seconds (firmware 1.19).
-  RadioGpsStatus? _gps;
-  DateTime? _gpsAt;
-  Timer? _gpsPoll;
-  bool _reading = false;
-
   @override
   void initState() {
     super.initState();
+    // Asks for the position, and the radio's GPS report, every 10 s.
     _connector = context.read<MeshCoreConnector>();
     _connector.addSelfPositionViewer();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
-    unawaited(_readGps());
-    _gpsPoll = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => unawaited(_readGps()),
-    );
   }
 
   @override
   void dispose() {
     _tick?.cancel();
-    _gpsPoll?.cancel();
     _connector.removeSelfPositionViewer();
     super.dispose();
-  }
-
-  Future<void> _readGps() async {
-    if (_reading || !_connector.gpsOn || !_connector.supportsGpsStatus) return;
-    _reading = true;
-    final RadioGpsStatus? status;
-    try {
-      status = await _connector.readGpsStatus();
-    } finally {
-      _reading = false;
-    }
-    if (mounted && status != null) {
-      setState(() {
-        _gps = status;
-        _gpsAt = DateTime.now();
-      });
-    }
   }
 
   @override
@@ -172,26 +144,8 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = context.watch<MeshCoreConnector>();
-    // Firmware 1.19 says itself whether its GPS has a fix, and when it had
-    // its last one; older radios are judged by their position changing.
-    final gps = c.gpsOn && (_gps?.on ?? false) ? _gps : null;
-    final radioLastFix = gps?.fixAge == null
-        ? null
-        : _gpsAt!.subtract(gps!.fixAge!);
-    final judged = locationLookOf(c);
-    final look = gps == null || !judged.hasGps
-        ? judged
-        : (
-            audience: judged.audience,
-            gps:
-                gps.fix ||
-                    (gps.activity == GpsActivity.waiting &&
-                        radioLastFix != null)
-                ? LocationGps.on
-                : LocationGps.noFix,
-            hasGps: true,
-            everyone: judged.everyone,
-          );
+    final gps = c.gpsOn && (c.radioGps?.on ?? false) ? c.radioGps : null;
+    final look = locationLookOf(c);
     final quiet = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -237,18 +191,11 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               title: Text(l10n.myLocation_radioGps),
-              subtitle: Text(
-                _gpsText(
-                  context,
-                  c,
-                  look,
-                  gps == null ? c.selfGpsChangedAt : radioLastFix,
-                ),
-              ),
+              subtitle: Text(_gpsText(context, c, look)),
               value: c.gpsOn,
               onChanged: (on) async {
                 await c.setGps(on);
-                if (on) unawaited(_readGps());
+                if (on) unawaited(c.readGpsStatus());
               },
             ),
             if (gps != null)
@@ -412,10 +359,10 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     BuildContext context,
     MeshCoreConnector c,
     LocationLook look,
-    DateTime? changed,
   ) {
     final l10n = context.l10n;
     final reading = c.selfGps.value;
+    final changed = c.selfGpsChangedAt;
     if (look.gps == LocationGps.on && changed != null && reading != null) {
       final format = coordFormatOf(context.read<AppSettingsService>().settings);
       return l10n.myLocation_fix(

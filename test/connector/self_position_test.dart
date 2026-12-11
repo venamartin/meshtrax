@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/cayenne_lpp.dart';
+import 'package:meshtrax/services/companion_cli_service.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -20,8 +21,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Connector extends MeshCoreConnector {
   final sent = <Uint8List>[];
 
+  /// Firmware 1.19's GPS report, each command's reply; null on older
+  /// firmware.
+  Map<String, String>? gpsReplies;
+  final asked = <String>[];
+
   @override
   bool get isConnected => true;
+  @override
+  bool get supportsGpsStatus => gpsReplies != null;
+  @override
+  late final CompanionCliService companionCli = _Cli(this);
 
   @override
   Future<void> sendFrame(
@@ -33,6 +43,18 @@ class _Connector extends MeshCoreConnector {
   }
 
   int sentOf(int command) => sent.where((f) => f[0] == command).length;
+}
+
+class _Cli extends CompanionCliService {
+  _Cli(this.radio) : super(radio);
+
+  final _Connector radio;
+
+  @override
+  Future<String> run(String command) async {
+    radio.asked.add(command);
+    return radio.gpsReplies?[command] ?? 'Unknown command';
+  }
 }
 
 Uint8List _selfInfo(Uint8List pubKey, double lat, double lon) {
@@ -536,6 +558,96 @@ void main() {
         expect(c.selfGps.value?.altitude, closeTo(40, 1e-9));
         expect(gpsLog(), isEmpty);
         expect(gpsSets('gps:0'), 0);
+      });
+    });
+  });
+  // Firmware 1.19 says when its GPS last had a fix (`gps`), so a radio
+  // standing still with a fix is current: its reading never changes, and
+  // the map, TRAX and TREX took it as old.
+  group("firmware 1.19: the radio's own GPS report", () {
+    void reading(double alt) =>
+        c.handleFrameForTest(_telemetry(selfKey, 41.8301, -71.4012, alt: alt));
+    void report(String state, String fix) {
+      c.gpsReplies = {'gps': '> $state', 'gps fix': '> $fix', 'gps diag': ''};
+      unawaited(c.readGpsStatus());
+    }
+
+    test('standing still with a fix is fresh and live, until it is 3 min '
+        'old', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        reading(34.3);
+        reading(34.3);
+        expect(c.selfGpsIsFresh, isFalse, reason: 'the reading never moved');
+
+        report('on, active, 7 sats 1s ago, continuous', 'Fix (7 sat): 1, 2');
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isTrue);
+        expect(c.selfPositionMayBeOld, isFalse);
+        expect(c.selfPositionIsLive, isTrue);
+        expect(c.radioGps?.satellites, 7);
+        expect(
+          DateTime.now().difference(c.selfGpsChangedAt!).inMilliseconds,
+          lessThan(1000),
+          reason: 'a fix now',
+        );
+
+        reading(34.3);
+        expect(c.selfGpsIsFresh, isTrue, reason: 'the report knows better');
+        async.elapse(const Duration(minutes: 3));
+        expect(c.selfGpsIsFresh, isFalse, reason: 'no newer report');
+      });
+    });
+
+    test('an old fix is no fix; a GPS asleep between fixes still works', () {
+      fakeAsync((async) {
+        radio(verCode: 14, gps: '1');
+        report(
+          'on, active, 4 sats 12m ago, continuous',
+          'Fix 12m ago (4 sat), acq 3m: 1, 2',
+        );
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse);
+        expect(c.gpsAsleepWithFix, isFalse);
+        expect(
+          DateTime.now().difference(c.selfGpsChangedAt!).inMinutes,
+          12,
+          reason: '"Last known" is the last fix',
+        );
+
+        report(
+          'on, waiting, 8 sats 6m ago, periodic (900s)',
+          'Fix 6m ago (8 sat): 1, 2',
+        );
+        async.flushMicrotasks();
+        expect(c.selfGpsIsFresh, isFalse, reason: 'the position is 6 min old');
+        expect(c.gpsAsleepWithFix, isTrue);
+      });
+    });
+
+    test('asked with the position, and at once on a screen opening, but '
+        'not twice within 9 s', () {
+      fakeAsync((async) {
+        c.gpsReplies = {'gps': '> on, active, no fix, continuous'};
+        radio(verCode: 14, gps: '1');
+        async.elapse(const Duration(seconds: 61));
+        expect(c.asked, ['gps', 'gps fix', 'gps diag']);
+        c.addSelfPositionViewer();
+        async.flushMicrotasks();
+        expect(c.asked, hasLength(3), reason: 'asked just now');
+        c.removeSelfPositionViewer();
+      });
+    });
+
+    test('older firmware is never asked', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        async.elapse(const Duration(seconds: 61));
+        c.addSelfPositionViewer();
+        async.flushMicrotasks();
+        expect(c.asked, isEmpty);
+        expect(c.radioGps, isNull);
+        c.removeSelfPositionViewer();
       });
     });
   });

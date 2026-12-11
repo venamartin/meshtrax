@@ -769,7 +769,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// When the GPS reading last changed this connection: "Last known 14:02".
   DateTime? get selfGpsChangedAt => _selfGpsChangedAt;
 
-  /// Whether the GPS reading changed in the last [selfGpsFreshFor]. For the
+  /// Whether the GPS had a fix in the last [selfGpsFreshFor]: by the
+  /// radio's own report ([radioGps]), else by its reading changing. For the
   /// screen only: Pathfinder goes by [selfPositionIsLive], which must never
   /// expire (#206).
   bool get selfGpsIsFresh => _selfGpsFreshTimer?.isActive ?? false;
@@ -1335,18 +1336,80 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       supportsCompanionCli && firmwareAtLeast(_firmwareVersion, 1, 19);
 
   /// The GPS as the radio reports it, or null on older firmware or when it
-  /// does not answer.
+  /// does not answer. It is also [radioGps], and decides how fresh the
+  /// position is ([selfGpsIsFresh]).
   Future<RadioGpsStatus?> readGpsStatus() async {
     if (!isConnected || !supportsGpsStatus) return null;
+    final RadioGpsStatus? status;
     try {
       final state = CliReply(await companionCli.run('gps')).value;
       final fix = CliReply(await companionCli.run('gps fix')).value;
       final diag = CliReply(await companionCli.run('gps diag')).value;
-      return RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
+      status = RadioGpsStatus.parse(state: state, fix: fix, diag: diag);
     } on Exception {
       // No answer in time, or the radio dropped between the commands.
       return null;
     }
+    if (status != null && isConnected) _noteRadioGps(status);
+    return status;
+  }
+
+  /// The radio's latest report on its GPS while it is current: asked with
+  /// the position ([_updateGpsPolling]), firmware 1.19.
+  RadioGpsStatus? get radioGps => _radioGpsCurrent ? _radioGps : null;
+  RadioGpsStatus? _radioGps;
+  DateTime? _radioGpsAt;
+  bool _radioGpsAsking = false;
+
+  /// A report older than this no longer counts: the position is judged by
+  /// its reading changing again, as on older firmware.
+  static const radioGpsCountsFor = Duration(minutes: 2);
+
+  bool get _radioGpsCurrent {
+    final at = _radioGpsAt;
+    return at != null && DateTime.now().difference(at) < radioGpsCountsFor;
+  }
+
+  /// The GPS sleeps between fixes, as set, and has had one: it works,
+  /// though the position is as old as that fix.
+  bool get gpsAsleepWithFix {
+    final gps = radioGps;
+    return gps != null &&
+        gps.activity == GpsActivity.waiting &&
+        gps.fixAge != null;
+  }
+
+  /// Asks for [radioGps] on the position's beat, not more often than every
+  /// 9 s, one question at a time.
+  void _askRadioGps() {
+    final at = _radioGpsAt;
+    if (_radioGpsAsking ||
+        !supportsGpsStatus ||
+        (at != null && DateTime.now().difference(at).inSeconds < 9)) {
+      return;
+    }
+    _radioGpsAsking = true;
+    unawaited(readGpsStatus().whenComplete(() => _radioGpsAsking = false));
+  }
+
+  /// The radio's report says when its GPS last had a fix, so a radio
+  /// standing still with one is current, which its unchanging reading
+  /// can't show. A reading refused as impossible still means no fix.
+  void _noteRadioGps(RadioGpsStatus status) {
+    final now = DateTime.now();
+    _radioGps = status;
+    _radioGpsAt = now;
+    final age = status.on ? status.fixAge : null;
+    if (age != null) _selfGpsChangedAt = now.subtract(age);
+    final fresh =
+        age != null && age < selfGpsFreshFor && _selfGpsCheck.refused == 0;
+    _selfGpsFreshTimer?.cancel();
+    _selfGpsFreshTimer = fresh
+        ? Timer(selfGpsFreshFor - age, notifyListeners)
+        : null;
+    // A fix since the radio started: its position is no stored one.
+    if (fresh) _selfPositionLive = true;
+    notifyListeners();
   }
 
   /// CMD_SET_DEVICE_PIN and the PIN in the device info: firmware 1.4.0
@@ -5509,7 +5572,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// in about 8 s, so asking faster adds little; a car crosses one in under
   /// a second, so every 3 s while its speed shows ([addSpeedViewer]). The
   /// radio refreshes it from the GPS every `gps_interval` seconds (1 s
-  /// unless set).
+  /// unless set). Firmware 1.19's GPS report comes with it ([radioGps]).
   void _updateGpsPolling() {
     _gpsPollTimer?.cancel();
     _gpsPollTimer = null;
@@ -5527,6 +5590,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       unawaited(requestSelfPosition());
+      _askRadioGps();
     });
   }
 
@@ -5535,6 +5599,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void addSelfPositionViewer() {
     _selfPositionViewers++;
     unawaited(requestSelfPosition());
+    if (gpsOn) _askRadioGps();
     _updateGpsPolling();
   }
 
@@ -7531,6 +7596,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final last = _selfGpsLast;
     final reading = (latitude: lat, longitude: lon, altitude: alt);
     _selfGpsLast = reading;
+    // The radio's own report knows better ([_noteRadioGps]).
+    if (_radioGpsCurrent) return;
     final now = DateTime.now();
     if (last != null && last != reading && hasValidLocation(lat, lon)) {
       final wasFresh = selfGpsIsFresh;
@@ -7623,6 +7690,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _selfGpsChangedAt = null;
     _selfGpsFreshTimer?.cancel();
     _selfGpsFreshTimer = null;
+    _radioGps = null;
+    _radioGpsAt = null;
   }
 
   Future<void> setCustomVar(String value) async {

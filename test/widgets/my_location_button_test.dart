@@ -69,7 +69,10 @@ class _Radio extends MeshCoreConnector {
   bool get selfGpsIsFresh => gpsOn && fresh;
   @override
   DateTime? get selfGpsChangedAt =>
-      fresh ? DateTime.now().subtract(const Duration(seconds: 4)) : null;
+      lastFix ??
+      (fresh ? DateTime.now().subtract(const Duration(seconds: 4)) : null);
+  @override
+  RadioGpsStatus? get radioGps => gpsStatus;
   @override
   List<Contact> get contacts => saved;
   @override
@@ -124,6 +127,18 @@ class _Radio extends MeshCoreConnector {
   bool get supportsGpsStatus => gpsStatus != null;
   @override
   Future<RadioGpsStatus?> readGpsStatus() async => gpsStatus;
+
+  /// The radio's report, and the position's freshness as the connector
+  /// takes it from the report (test/connector/gps_status_read_test.dart).
+  void report(RadioGpsStatus status) {
+    gpsStatus = status;
+    final age = status.on ? status.fixAge : null;
+    fresh = age != null && age < MeshCoreConnector.selfGpsFreshFor;
+    lastFix = age == null ? null : DateTime.now().subtract(age);
+    notifyListeners();
+  }
+
+  DateTime? lastFix;
 
   @override
   void addSelfPositionViewer() => viewers++;
@@ -367,11 +382,13 @@ void main() {
       'as the radio reports them', (tester) async {
     RadioGpsStatus status(String state, String fix, [String diag = '']) =>
         RadioGpsStatus.parse(state: state, fix: fix, diag: diag)!;
-    final radio = _Radio(gps: '1', fresh: true)
-      ..gpsStatus = status(
-        'on, active, 9 sats 1s ago, continuous',
-        'Fix (9 sat): 1.0, 2.0',
-        'sat:9 fm:3',
+    final radio = _Radio(gps: '1')
+      ..report(
+        status(
+          'on, active, 9 sats 1s ago, continuous',
+          'Fix (9 sat): 1.0, 2.0',
+          'sat:9 fm:3',
+        ),
       );
     radio.selfGps.value = (
       latitude: 36.457,
@@ -387,7 +404,7 @@ void main() {
     expect(find.textContaining('Every'), findsNothing);
 
     Future<void> next(RadioGpsStatus s) async {
-      radio.gpsStatus = s;
+      radio.report(s);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
     }
@@ -412,8 +429,6 @@ void main() {
       ),
     );
     // The position holds still between fixes, and that is no lost fix.
-    radio.fresh = false;
-    await tester.pump();
     expect(find.text('Only you · GPS on'), findsOneWidget);
     expect(find.textContaining('Fix 6m ago · '), findsOneWidget);
     expect(find.text('Every 15m'), findsOneWidget);
