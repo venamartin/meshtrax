@@ -1,6 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/blank_picture.dart';
 import '../helpers/link_handler.dart';
 import '../helpers/youtube_link.dart';
 
@@ -38,40 +38,6 @@ class YouTubeThumbnail extends StatefulWidget {
   /// that is wider (a larger chat text size), so the link ends inside it.
   static const shortWidth = 192.0;
   static const linkScale = 0.8;
-
-  /// Whether a picture ([rgba] pixels, [width] wide) is one flat colour:
-  /// fewer than 1 in 100 of its pixels (every fourth, across and down) are
-  /// more than 24 away from its usual colour in red, green or blue. Of 281
-  /// first frames of Shorts, the blank ones had at most 0.3 in 100 such
-  /// pixels and the faintest real picture, a pale logo on white, 2.7.
-  @visibleForTesting
-  static bool isBlank(ByteData rgba, int width) {
-    final height = rgba.lengthInBytes ~/ (4 * width);
-    final spots = [
-      for (var y = 0; y < height; y += 4)
-        for (var x = 0; x < width; x += 4) (y * width + x) * 4,
-    ];
-    // The middle value of one channel over the spots.
-    int usual(int channel) {
-      final counts = List.filled(256, 0);
-      for (final i in spots) {
-        counts[rgba.getUint8(i + channel)]++;
-      }
-      var seen = 0;
-      for (var value = 0; value < 255; value++) {
-        seen += counts[value];
-        if (seen * 2 > spots.length) return value;
-      }
-      return 255;
-    }
-
-    final colour = [usual(0), usual(1), usual(2)];
-    final off = spots.where(
-      (i) =>
-          [0, 1, 2].any((c) => (rgba.getUint8(i + c) - colour[c]).abs() > 24),
-    );
-    return off.length * 100 < spots.length;
-  }
 
   @override
   State<YouTubeThumbnail> createState() => _YouTubeThumbnailState();
@@ -179,8 +145,11 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
       picture.dispose();
       return;
     }
-    if (pixels == null ||
-        !YouTubeThumbnail.isBlank(pixels, picture.image.width)) {
+    if (pixels == null) {
+      _show(picture);
+      return;
+    }
+    if (!isBlankPicture(pixels, picture.image.width)) {
       _framesSeen.add(_key);
       _show(picture);
       return;

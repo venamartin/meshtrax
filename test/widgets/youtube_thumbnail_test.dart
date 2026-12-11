@@ -497,61 +497,6 @@ void main() {
     expect(box.width, YouTubeThumbnail.maxWidth);
     expect(find.text('youtube.com/shorts/$_noTall'), findsOneWidget);
   });
-
-  group('a blank picture', () {
-    // A picture 100 wide and 60 high: 25 x 15 = 375 spots are looked at.
-    ByteData picture(List<int> Function(int x, int y) colour) {
-      final data = ByteData(100 * 60 * 4);
-      for (var y = 0; y < 60; y++) {
-        for (var x = 0; x < 100; x++) {
-          final c = colour(x, y);
-          for (var k = 0; k < 3; k++) {
-            data.setUint8((y * 100 + x) * 4 + k, c[k]);
-          }
-          data.setUint8((y * 100 + x) * 4 + 3, 255);
-        }
-      }
-      return data;
-    }
-
-    bool blank(List<int> Function(int x, int y) colour) =>
-        YouTubeThumbnail.isBlank(picture(colour), 100);
-
-    test('one colour, black or not', () {
-      expect(blank((_, _) => [0, 0, 0]), isTrue);
-      expect(blank((_, _) => [64, 224, 232]), isTrue);
-    });
-
-    test('a JPEG\'s small wobbles are still one colour', () {
-      expect(blank((x, _) => [100, 100, x % 8 < 4 ? 100 : 124]), isTrue);
-      expect(blank((x, _) => [100, 100, x % 8 < 4 ? 100 : 125]), isFalse);
-    });
-
-    test('a spot under 1 in 100 is blank, over it is a picture', () {
-      // Spots fall on every fourth pixel: x < 12 on the top row is 3 of
-      // 375, x < 16 is 4.
-      List<int> Function(int, int) spot(int width) =>
-          (x, y) => x < width && y < 4 ? [255, 255, 255] : [0, 0, 0];
-      expect(blank(spot(12)), isTrue);
-      expect(blank(spot(16)), isFalse);
-    });
-
-    test('a dark scene is a picture', () {
-      expect(blank((_, y) => y < 30 ? [10, 10, 20] : [40, 40, 60]), isFalse);
-    });
-
-    test('it looks at every fourth pixel along each row', () {
-      // 102 wide: white everywhere but the looked-at columns.
-      final data = ByteData(102 * 60 * 4);
-      for (var i = 0; i < 102 * 60; i++) {
-        final shade = (i % 102) % 4 == 0 ? 0 : 255;
-        for (var k = 0; k < 3; k++) {
-          data.setUint8(i * 4 + k, shade);
-        }
-      }
-      expect(YouTubeThumbnail.isBlank(data, 102), isTrue);
-    });
-  });
 }
 
 // A picture with something in it (grey and black stripes), or a blank one

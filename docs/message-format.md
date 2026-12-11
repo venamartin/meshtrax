@@ -237,14 +237,15 @@ short link shows at full size.
   chose one), `oar2.jpg` (a frame YouTube took from it), then `frame0.jpg`
   (smaller, about 270x480; many Shorts from before 2023 have only this
   one), all at `https://i.ytimg.com/vi/{id}/`. Where it has none, the wide
-  one shows. So does it where `frame0.jpg` is blank, black or one colour
-  (fewer than 1 in 100 of its pixels more than 24 from its usual colour;
-  13 of 281 first frames sampled), which in a tall box looks
-  like no picture at all. A tall still shows 3:4 and 192 points wide, a little wider
-  than its short link, with a smaller play mark low down, clear of the
-  title most Shorts have in their middle; a square one is cut to 3:4. A
-  still wider than tall (a `/shorts/` link to an ordinary video) shows in
-  the wide box.
+  one shows. So does it where `frame0.jpg` is all but blank, black or one
+  colour with at most a speck or a small word (`isBlankPicture` in
+  `lib/helpers/blank_picture.dart`): in a tall box it looks like no
+  picture at all. About 1 in 25 of the Shorts that fall back to
+  `frame0.jpg` have such a frame. A tall still shows 3:4 and 192 points
+  wide, a little wider than its short link, with a smaller play mark low
+  down, clear of the title most Shorts have in their middle; a square one
+  is cut to 3:4. A still wider than tall (a `/shorts/` link to an ordinary
+  video) shows in the wide box.
 - **What YouTube says it hasn't** (404) isn't asked for again while the
   app runs, unless it had none of them (a video just uploaded may have
   none yet). Other answers (a rate limit, a server error) move on to the
