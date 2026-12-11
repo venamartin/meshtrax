@@ -2262,6 +2262,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         pathHashByteWidth: () => _pathHashByteWidth,
         estimateAirtime: _estimateAirtimeMs,
         prepareContactOutboundText: prepareContactOutboundText,
+        wireTimestampFor: wireTimestampFor,
         onFloodDelivered: _relearnRoomRouteAfterFlood,
         graphRoutes: (contact) => graphRouteCandidates?.call(contact),
         onAttemptResult: (contact, selection, delivered, tripMs, hopsHeard) =>
@@ -2498,7 +2499,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
           contact.publicKey,
           outboundText,
           attempt: attempt,
-          timestampSeconds: timestampSeconds,
+          timestampSeconds: wireTimestampFor(contact, timestampSeconds),
         ),
       );
     } catch (e) {
@@ -7182,6 +7183,24 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// A radio clock is only worth correcting once it is off by more than this;
   /// the set/read round-trip itself costs tens of milliseconds.
   static const Duration deviceClockTolerance = Duration(seconds: 5);
+
+  /// The time a DM to [contact] carries on the air, for one this phone
+  /// stamped [timestampSeconds].
+  ///
+  /// A room keeps the newest time it has had from each member and drops a
+  /// post stamped earlier as a replay: no ACK, not stored. The firmware
+  /// stamps a login and CLI commands with the radio's own clock
+  /// (CMD_SEND_TXT_MSG in companion_radio's MyMesh.cpp), so with that clock
+  /// ahead of the phone's, every post stamped with the phone's time was
+  /// dropped. A post to a room goes on the radio's clock; any other DM keeps
+  /// the phone's time, which its receiver shows.
+  int wireTimestampFor(Contact contact, int timestampSeconds) {
+    final skew = _lastDeviceClockSkew;
+    if (contact.type != advTypeRoom || skew == null || skew <= Duration.zero) {
+      return timestampSeconds;
+    }
+    return timestampSeconds + (skew.inMilliseconds / 1000).ceil();
+  }
 
   /// What to do about a radio whose clock differs from ours by [skew]
   /// (positive = radio ahead of us).
