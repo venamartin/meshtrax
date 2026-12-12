@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../connector/meshcore_connector.dart';
-import '../connector/meshcore_protocol.dart';
 import '../helpers/structured_message.dart';
 import '../l10n/app_localizations.dart';
 import '../models/channel.dart';
@@ -344,7 +343,7 @@ class SosService extends ChangeNotifier {
   /// even mid-sound, before the radio waits for a quiet channel to send.
   Future<bool> sendGotIt(Channel channel, ChannelMessage sos) async {
     if (!_connector.isConnected) return false;
-    final maxBytes = maxChannelMessageBytes(_connector.selfName);
+    final maxBytes = _connector.channelMessageMaxBytes(channel);
     final wire = ChannelMessage.buildReplyWireText(
       targetName: sos.senderName,
       quoteText: sos.text,

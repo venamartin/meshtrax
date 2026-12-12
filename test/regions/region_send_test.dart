@@ -315,6 +315,35 @@ void main() {
       expect(raw(), hasLength(1), reason: 'no repeat heard is expected');
     });
 
+    test('takes 5 bytes less than a normal channel message', () async {
+      expect(c.channelMessageMaxBytes(channel), 155);
+      await regions.setChannelRegion(channel.idKey, RegionHelper.nearbyOnly);
+      expect(c.channelMessageMaxBytes(channel), 150);
+      c.handleFrameForTest(_deviceInfo(12));
+      expect(c.channelMessageMaxBytes(channel), 155,
+          reason: 'older firmware floods it as a normal message');
+    });
+
+    test('the longest text goes; one byte more fails at once, unwritten',
+        () async {
+      await regions.setChannelRegion(channel.idKey, RegionHelper.nearbyOnly);
+      await c.sendChannelMessage(channel, 'x' * 150);
+      await pumpEventQueue(times: 200);
+      expect(raw().single.length, 167);
+
+      c.written.clear();
+      c.handleFrameForTest([respCodeOk]);
+      await pumpEventQueue(times: 200);
+      await c.sendChannelMessage(channel, 'y' * 151);
+      await pumpEventQueue(times: 200);
+      expect(raw(), isEmpty, reason: 'the radio would drop 183 bytes');
+      expect(c.pendingGenericAckIdsForTest, isEmpty);
+      final rows = await c.loadChannelMessagesFor(channel);
+      final over = rows.singleWhere((m) => m.text.startsWith('y'));
+      expect(over.status, ChannelMessageStatus.failed,
+          reason: 'failed now, not after 30 s');
+    });
+
     test('firmware older than 13 sends it as a normal channel message',
         () async {
       c.handleFrameForTest(_deviceInfo(12));
