@@ -5330,6 +5330,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool _isNearbyOnly(String idKey) =>
       regionService?.regionOf(idKey) == RegionHelper.nearbyOnly;
 
+  /// The most text bytes my message on [channel] takes: less on a Nearby
+  /// only channel, which goes as the app's own zero-hop packet.
+  int channelMessageMaxBytes(Channel channel) => maxChannelMessageBytes(
+    _selfName,
+    nearbyOnly: supportsNearbyOnly && _isNearbyOnly(channel.idKey),
+  );
+
   /// The channel a flooded channel send [data] goes to: a text
   /// ([cmd][type][idx]...), or channel data with no path ([cmd][idx][0xFF]...;
   /// one with a path goes direct and takes no region). Null for any other
@@ -5395,6 +5402,20 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     int? ackAs,
     Completer<Uint8List>? reply,
   }) async {
+    // The radio drops a longer frame without an answer
+    // (SerialBLEInterface::onWrite), so it would only wait for an OK.
+    if (data.length > maxFrameSize) {
+      appLogger.warn(
+        'A ${data.length}-byte frame is over the radio\'s $maxFrameSize: '
+        'not sent',
+        tag: 'Connector',
+      );
+      if (channelSendQueueId == null) {
+        throw Exception('Frame of ${data.length} bytes is too long');
+      }
+      _failChannelSendNow(channelSendQueueId);
+      return;
+    }
     _bleDebugLogService?.logFrame(data, outgoing: true);
     devFrameTap?.call(data);
 
@@ -6965,7 +6986,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// out as stored.
   String _rebuildOutboundWireText(int channelIndex, ChannelMessage message) {
     if (message.replyToSenderName == null) return message.text;
-    final maxBytes = maxChannelMessageBytes(_selfName);
+    final channel = _findChannelByIndex(channelIndex);
+    final maxBytes = channel == null
+        ? maxChannelMessageBytes(_selfName)
+        : channelMessageMaxBytes(channel);
     return ChannelMessage.buildReplyWireText(
           targetName: message.replyToSenderName!,
           quoteText: message.replyToText ?? '',
@@ -9559,6 +9583,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       return;
     }
     _startWaitForRepeatTimer(live.index, id);
+  }
+
+  /// My channel send [messageId] can't go: failed now, not when its timer
+  /// runs out.
+  void _failChannelSendNow(String messageId) {
+    final packet = _channelPackets[messageId];
+    if (packet != null) {
+      _failChannelPacket(packet, ChannelPacketsFailed(connected: isConnected));
+      return;
+    }
+    _channelMessageTimers.remove(messageId)?.cancel();
+    _pendingChannelSentQueue.remove(messageId);
+    _failPendingChannelSends([messageId]);
   }
 
   void _failChannelPacket(_ChannelPacket packet, ChannelPacketsFailed why) {

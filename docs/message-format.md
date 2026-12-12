@@ -690,8 +690,13 @@ id=OBS
 - **Caps.** An alert with no usable `expires=` is a card that never pins.
   An alert counts as over 48 hours after it was sent, whatever `expires=`
   says. A report goes stale at its `expires=`, else at the end of its
-  forecast day, else 3 hours after it was sent; stale reports grey, never
-  hide.
+  forecast's when line (the end of the day for a date alone, an hour
+  after a start with no end), else 3 hours after it was sent; stale
+  reports grey, never hide.
+- **Saving bytes.** `Wx:` reads the same as `Weather:` and is 5 bytes
+  shorter. A forecast that ends when its when line ends needs no
+  `expires=`: leaving it out saves about 25 bytes, and every version
+  that shows weather cards greys it at the same time.
 - **Notifications.** Cancels, tests and reports never notify.
 
 ### Updates and cancels
@@ -782,6 +787,10 @@ time (`at=`) 26. On a weather alert, `expires=` with its offset takes 30
 bytes, `wx=TO.W` 7, an `id=` 4 to 11, `act=upd` and `src=NWS` 7 each, plus
 a line break each; the proposal's tornado warning is 130 bytes, its cancel
 87, and a short report about 83.
+
+On a Nearby only channel a message takes 5 bytes less. The radio has no
+zero-hop text command, so MeshTrax builds the packet itself, and the radio
+takes no frame over 176 bytes from the phone; a longer one would never go.
 
 ---
 
