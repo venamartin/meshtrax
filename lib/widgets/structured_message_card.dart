@@ -11,6 +11,7 @@ import '../connector/meshcore_connector.dart';
 import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/link_handler.dart';
+import '../helpers/path_helper.dart';
 import '../helpers/navigate_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/structured_message.dart';
@@ -1792,7 +1793,7 @@ class StructuredMessageCard extends StatelessWidget {
   }
 }
 
-/// The one meta line under a card: "12:29 · A277 › BEEF · ⟲ 3", with the
+/// The one meta line under a card: "12:29 · A277 › BEEF (2) · ⟲ 3", with the
 /// delivery ticks on the right. Ticks keep their own status colours. An
 /// alert's ends with who issued it, relayed: it is not an official
 /// warning system.
@@ -1833,7 +1834,10 @@ class StructuredCardFooter extends StatelessWidget {
 
     if (time != null) add(TextSpan(text: time));
     if (path != null && path!.isNotEmpty) {
-      add(TextSpan(text: path!.split(',').join(' › ')));
+      add(TextSpan(
+        text:
+            '${PathHelper.arrowHops(path!)}\u00A0(${PathHelper.hopsIn(path!)})',
+      ));
     }
     if (repeats > 0) {
       add(WidgetSpan(

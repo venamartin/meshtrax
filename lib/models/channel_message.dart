@@ -140,6 +140,12 @@ class ChannelMessage {
 
   List<String> get displayPathVariants => pathVariants.map((p) => PathHelper.formatPathHex(p, stride: pathHashSize)).toList();
 
+  /// The path the message's "via" line shows: its own, else the first
+  /// variant heard; empty when it was heard direct.
+  String get viaPath => pathBytes.isNotEmpty
+      ? displayPathString
+      : (pathVariants.isNotEmpty ? displayPathVariants.first : '');
+
   ChannelMessage copyWith({
     String? senderName,
     String? text,

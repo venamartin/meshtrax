@@ -257,6 +257,14 @@ class PathHelper {
   static String wrapBetweenHops(String hexPath) =>
       hexPath.replaceAll(',', ',\u200B');
 
+  /// [hexPath] from [formatPathHex] with arrows between hops, as a card's
+  /// footer and Copy path show it ("A277 › BEEF").
+  static String arrowHops(String hexPath) => hexPath.replaceAll(',', ' › ');
+
+  /// How many hops [hexPath] from [formatPathHex] has.
+  static int hopsIn(String hexPath) =>
+      hexPath.isEmpty ? 0 : ','.allMatches(hexPath).length + 1;
+
   /// Hops as repeater/room names where a contact's prefix matches at
   /// [stride], hex otherwise; ambiguous prefixes list every match.
   static String resolvePathNames(

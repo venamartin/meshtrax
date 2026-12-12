@@ -13,8 +13,10 @@ import '../screens/location_people_screen.dart';
 import '../screens/settings_screen.dart';
 import '../services/app_settings_service.dart';
 import 'app_bar.dart';
+import 'gps_sleep.dart';
 import 'icon_help.dart';
 import 'location_icon.dart';
+import 'place_sheet.dart';
 import 'snr_indicator.dart';
 import 'thing_sheet.dart';
 
@@ -121,6 +123,10 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
   Timer? _tick;
   bool _locating = false;
   bool _locateFailed = false;
+  /// The GPS sleep, in seconds, the radio kept when it refused a choice:
+  /// the refusal shows until the sleep is another.
+  int? _sleepRefusedAt;
+  final _sleepMenu = GlobalKey<PopupMenuButtonState<int>>();
 
   @override
   void initState() {
@@ -201,47 +207,51 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           if (c.hasGps) ...[
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              visualDensity: VisualDensity.compact,
               title: Text(l10n.myLocation_radioGps),
-              subtitle: Text(_gpsText(context, c, look)),
+              subtitle: _gpsLine(context, c, look),
               value: c.gpsOn,
               onChanged: (on) async {
                 await c.setGps(on);
                 if (on) c.askRadioGps();
               },
             ),
+            if (c.gpsOn && c.gpsPeriod != null) _sleepRow(context, c),
             if (gps != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _gpsReadouts(l10n, scheme, gps),
-                ),
-              ),
-            if (gps?.activity == GpsActivity.waiting)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                child: Row(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton.tonalIcon(
-                      onPressed: _locating ? null : () => unawaited(_locate(c)),
-                      icon: _locating
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.my_location),
-                      label: Text(l10n.myLocation_locateNow),
+                    ..._gpsReadouts(
+                      l10n,
+                      scheme,
+                      gps,
+                      period: c.gpsPeriod == null,
                     ),
-                    if (_locateFailed) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          l10n.myLocation_locateFailed,
-                          style: TextStyle(color: scheme.error),
-                        ),
+                    // A GPS asleep between fixes can look for one now.
+                    if (gps.activity == GpsActivity.waiting)
+                      FilledButton.tonalIcon(
+                        onPressed: _locating
+                            ? null
+                            : () => unawaited(_locate(c)),
+                        icon: _locating
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.my_location),
+                        label: Text(l10n.myLocation_locateNow),
                       ),
-                    ],
+                    if (_locateFailed && gps.activity == GpsActivity.waiting)
+                      Text(
+                        l10n.myLocation_locateFailed,
+                        style: TextStyle(color: scheme.error),
+                      ),
                   ],
                 ),
               ),
@@ -249,6 +259,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           ],
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            visualDensity: VisualDensity.compact,
             title: Text(l10n.myLocation_inAdverts),
             subtitle: Text.rich(
               TextSpan(
@@ -275,6 +286,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           const Divider(height: 1, indent: 24, endIndent: 24),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            visualDensity: VisualDensity.compact,
             title: Text(l10n.myLocation_peopleWho),
             subtitle: look.everyone
                 ? Text(
@@ -343,13 +355,76 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     });
   }
 
+  /// GPS sleep (firmware 1.19): a tap on the row drops its choices down
+  /// from the arrow. While TRAX holds the GPS on it can't be changed, as in
+  /// Settings.
+  Widget _sleepRow(BuildContext context, MeshCoreConnector c) {
+    final l10n = context.l10n;
+    final seconds = c.gpsPeriod!.inSeconds;
+    final held = gpsSleepHeldByTrax(context, seconds);
+    return ListTile(
+      enabled: !held,
+      contentPadding: const EdgeInsets.only(left: 24, right: 12),
+      visualDensity: VisualDensity.compact,
+      title: Text(l10n.settings_gpsSleep),
+      subtitle: held
+          ? Text('${gpsSleepText(l10n, 0)} · ${l10n.settings_gpsSleepTrax}')
+          : Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: gpsSleepText(l10n, seconds)),
+                  if (_sleepRefusedAt == seconds)
+                    TextSpan(
+                      text: '\n${l10n.settings_gpsSleepFailed}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+      onTap: () => _sleepMenu.currentState?.showButtonMenu(),
+      trailing: PopupMenuButton<int>(
+        key: _sleepMenu,
+        enabled: !held,
+        icon: const Icon(Icons.arrow_drop_down),
+        tooltip: l10n.settings_gpsSleep,
+        position: PopupMenuPosition.under,
+        initialValue: seconds,
+        onSelected: (s) => unawaited(_setSleep(c, s)),
+        itemBuilder: (_) => [
+          for (final s in gpsSleepChoices(seconds))
+            CheckedPopupMenuItem(
+              value: s,
+              checked: s == seconds,
+              child: Text(gpsSleepText(l10n, s)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// A choice from a menu left open is checked again: the radio may have
+  /// gone, or TRAX taken the GPS, meanwhile.
+  Future<void> _setSleep(MeshCoreConnector c, int seconds) async {
+    final now = c.gpsPeriod?.inSeconds;
+    if (now == null || seconds == now || gpsSleepHeldByTrax(context, now)) {
+      return;
+    }
+    setState(() => _sleepRefusedAt = null);
+    final ok = await c.setGpsPeriod(Duration(seconds: seconds));
+    if (!mounted || ok) return;
+    setState(() => _sleepRefusedAt = c.gpsPeriod?.inSeconds);
+  }
+
   /// What the radio says of its GPS: the fix, satellites, how long it has
-  /// searched and its period.
+  /// searched and, without the GPS sleep row, its [period].
   List<Readout> _gpsReadouts(
     AppLocalizations l10n,
     ColorScheme scheme,
-    RadioGpsStatus gps,
-  ) {
+    RadioGpsStatus gps, {
+    required bool period,
+  }) {
     String span(Duration d) => formatAgo(DateTime.now().subtract(d));
     if (gps.activity == GpsActivity.switchedOff) {
       return [
@@ -391,7 +466,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           icon: Icons.hourglass_empty,
           value: l10n.myLocation_searching(span(s)),
         ),
-      if (gps.period case final p?)
+      if (gps.period case final p? when period)
         Readout(
           label: l10n.myLocation_gpsPeriod,
           icon: Icons.schedule,
@@ -406,9 +481,9 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     ];
   }
 
-  /// "Fix 4s ago · 36.4570, -116.8660", "No fix yet. Last fix 14:02.",
-  /// "Off saves battery. Last fix 14:02."
-  String _gpsText(
+  /// "Fix 4s ago · 36.4570, -116.8660" and a copy icon for the position,
+  /// "No fix yet. Last fix 14:02.", "Off saves battery. Last fix 14:02."
+  Widget _gpsLine(
     BuildContext context,
     MeshCoreConnector c,
     LocationLook look,
@@ -418,9 +493,23 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final changed = c.selfGpsChangedAt;
     if (look.gps == LocationGps.on && changed != null && reading != null) {
       final format = coordFormatOf(context.read<AppSettingsService>().settings);
-      return l10n.myLocation_fix(
-        formatAgo(changed),
-        positionLines(reading.latitude, reading.longitude, format).first,
+      final position = positionLines(
+        reading.latitude,
+        reading.longitude,
+        format,
+      ).first;
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '${l10n.myLocation_fix(formatAgo(changed), position)} ',
+            ),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: CopyPositionButton(text: position, inline: true),
+            ),
+          ],
+        ),
       );
     }
     final last = changed == null
@@ -428,10 +517,12 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
         : l10n.myLocation_lastFix(
             TimeOfDay.fromDateTime(changed).format(context),
           );
-    return [
-      c.gpsOn ? l10n.myLocation_noFix : l10n.myLocation_offSaves,
-      ?last,
-    ].join(' ');
+    return Text(
+      [
+        c.gpsOn ? l10n.myLocation_noFix : l10n.myLocation_offSaves,
+        ?last,
+      ].join(' '),
+    );
   }
 
   void _advertsInfo(BuildContext context) => showDialog<void>(
