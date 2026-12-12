@@ -292,6 +292,32 @@ void main() {
       });
     });
 
+    // Third review, 2026-12-12: the original packet, passed on late by
+    // A277, was credited to the route it was sent again on, and stopped
+    // that send's watch.
+    test('a late copy of the silent packet proves its own route, and the new '
+        'one is still watched', () {
+      fakeAsync((async) {
+        final viaA277 = _route([0xA2, 0x77, 0x13, 0x12]);
+        final viaAa771312 = _route([0xAA, 0x77, 0x13, 0x12]);
+        final r = _Rig()..routes = [viaA277];
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa771312, viaA277];
+        silent(r, async);
+        expect(r.sends, hasLength(3));
+        r.sentLast();
+        r.copyOf(0, const [0x13, 0x12]);
+        expect(r.proofs, [_hex(viaA277.pathBytes)]);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(4),
+            reason: 'the new packet was heard of by nobody: a second copy');
+      });
+    });
+
     // Second review, 2026-12-12: the route planned afresh started at the
     // silent repeater again, and went twice more on it at once.
     test('planned afresh, the route starts at the silent one again: it waits '
@@ -727,6 +753,45 @@ void main() {
             exactWire: r.sends[0].attempt);
         async.flushMicrotasks();
         expect(r.arrived, [_hex(_home.pathBytes)]);
+      });
+    });
+
+    // Third review, 2026-12-12: a firmware ACK heard on the air carries
+    // its attempt byte, 3 or below for a first send.
+    test('an ACK heard on the air with the byte of the first send takes its '
+        'failure back', () {
+      fakeAsync((async) {
+        final r = resent(async);
+        r.svc.handleAckReceived(r.ackFor(0), 30000,
+            wireAttempt: r.sends[0].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(_home.pathBytes)]);
+      });
+      fakeAsync((async) {
+        final r = resent(async);
+        r.svc.handleAckReceived(r.ackFor(2), 3000,
+            wireAttempt: r.sends[2].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, isEmpty, reason: "the new packet's own byte");
+      });
+    });
+
+    // Third review, 2026-12-12: a silent send told when it fell silent was
+    // told again when the message failed, a second silence for one send.
+    test('a silent send is told once, whatever ends the message', () {
+      fakeAsync((async) {
+        final r = start(async);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(_unanswered);
+        async.flushMicrotasks();
+        expect(r.reported, hasLength(1));
+        async.elapse(MessageRetryService.parkLimit +
+            MessageRetryService.lateAckGrace +
+            const Duration(minutes: 1));
+        async.flushMicrotasks();
+        expect(r.reported, hasLength(1));
       });
     });
 

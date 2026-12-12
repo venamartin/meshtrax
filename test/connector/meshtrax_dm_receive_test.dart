@@ -588,6 +588,31 @@ void main() {
           ['A277A477A377', 'A277A477A377', 'A277']);
     });
 
+    // Third review, 2026-12-12: the ACK of a DM sent again went the first
+    // way once more though its first repeater, heard here, had passed
+    // neither copy of the first ACK on: that ACK never left this radio.
+    test('the way back is not tried again when its first repeater, heard '
+        'here, stayed silent', () async {
+      await connect();
+      c.graphRouteCandidates = (_) => [way('AA77A277', 0.9)];
+      // A277 is heard here.
+      c.handleFrameForTest(_rxLog(
+          _flooded(Uint8List.fromList(List.filled(24, 0x07)), 'A277')));
+      Uint8List arrived(int tryNumber) => _rxLog(Uint8List.fromList([
+            (payloadTypeGRPDATA << 2) | 0x02,
+            0x40,
+            ..._dm(tryNumber: tryNumber, route: _hex('A377A477A277')),
+          ]));
+      c.handleFrameForTest(arrived(0));
+      expect(wayOf((await rawPackets(1)).single), 'A277A477A377');
+      // Neither copy of that ACK is heard passed on.
+      await Future<void>.delayed(const Duration(seconds: 7));
+      expect(c.rawPackets, hasLength(2), reason: 'sent once more, no more');
+      c.handleFrameForTest(arrived(1));
+      await rawPackets(3);
+      expect(wayOf(c.rawPackets.last), 'AA77A277');
+    });
+
     // Review, 2026-12-12: of the ACKs one phone sent, the best way's
     // arrived 10 times in 15, the next ways' 1 time in 6; each retry took
     // a new way.

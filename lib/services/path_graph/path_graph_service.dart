@@ -19,6 +19,7 @@ import '../../models/radio_settings.dart';
 import '../../storage/prefs_manager.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/platform_info.dart';
+import '../message_retry_service.dart';
 import 'frame_adapter.dart';
 import 'graph_book.dart';
 import 'place_cell.dart';
@@ -978,13 +979,28 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// A send to [contactKey] just failed a step: if Pathfinder has a doubt
   /// about my side of the air that one Discover would settle, and every
   /// gate is open, one goes out after a short random wait.
-  void _considerDiscover(String contactKey) {
+  void _considerDiscover(String contactKey, {String? silentStart}) {
     final graph = _graph;
     final c = _connector;
     if (graph == null || c == null) return;
     final reason = graph.selfAdvice();
     if (reason == null) return;
     final words = discoverReasonText(reason);
+    // Another start proved itself moments ago: the silence is that one
+    // repeater's, the message goes again at once on a route from the other
+    // (MessageRetryService.rerouteProofWindow), and answers to a Discover
+    // would cross its pass-on and ACK (third review, 2026-12-12).
+    final proved =
+        silentStart == null ? null : graph.otherStartProvedAgo(silentStart);
+    if (reason == DiscoverReason.doorstepSilent &&
+        proved != null &&
+        proved < MessageRetryService.rerouteProofWindow) {
+      appLogger.info(
+          'Pathfinder would like one Discover ($words) but held it: another '
+          'repeater proved it hears this radio ${proved.inSeconds} s ago',
+          tag: 'PathGraph');
+      return;
+    }
     final held = _discoverHold(c);
     if (held != null) {
       appLogger.info('Pathfinder would like one Discover ($words) but held it: $held',
@@ -1174,7 +1190,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         _graphFailed++;
       }
     }
-    if (!delivered) _considerDiscover(contact.publicKeyHex);
+    if (!delivered) {
+      _considerDiscover(contact.publicKeyHex,
+          silentStart: hopsHeard == 0
+              ? PathHelper.firstHopHex(selection.pathBytes,
+                  stride: selection.hashSize)
+              : null);
+    }
     _notifySoon();
   }
 

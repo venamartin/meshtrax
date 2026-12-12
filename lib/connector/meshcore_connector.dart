@@ -11018,6 +11018,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _meshTraxTriesArrived.clear();
     _meshTraxAcked.clear();
     _meshTraxAckWays.clear();
+    _meshTraxAckSilentWay.clear();
     _meshTraxAckRoute.clear();
     _meshTraxAckRouteByTry.clear();
     _meshTraxTravelledTold.clear();
@@ -11470,6 +11471,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   // The ways the ACKs of one MeshTrax DM have gone, in order, by sender and
   // message number ([_sendMeshTraxAck]).
   final Map<String, List<PathSelection?>> _meshTraxAckWays = {};
+  // By message, the way an ACK of it went whose first repeater, heard here
+  // lately, passed neither copy on.
+  final Map<String, String> _meshTraxAckSilentWay = {};
 
   // The route the last ACK of each of those messages went on, and the
   // route of each ACK by its try, until their next DM says which reached
@@ -12202,8 +12206,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // route does: a miss there is most often a collision (review,
       // 2026-12-12: of the ACKs one phone sent, the best way's arrived 10
       // times in 15, the next ways' 1 time in 6). Pathfinder's or not: the
-      // way their packet came is often in no list of its.
-      final again = tried.length == 1 ? tried.first : null;
+      // way their packet came is often in no list of its. Not when its
+      // first repeater, heard here, passed neither copy on: the ACK never
+      // left this radio (third review, 2026-12-12).
+      final again = tried.length == 1 &&
+              _meshTraxAckSilentWay[message] != _ackRouteKey(tried.first)
+          ? tried.first
+          : null;
       // The way their packet came, turned round, before any record: a new
       // way of theirs worked just now.
       route = back != null &&
@@ -12313,7 +12322,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
-    _watchAck(contact, route, routeBytes, packet, payload, delayMs);
+    _watchAck(contact, route, routeBytes, packet, payload, delayMs,
+        message: message);
     return route == null
         ? 'by flood'
         : route.hopCount == 0
@@ -12342,7 +12352,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// DMs (simulator, 2026-12-05 to 07: the first one arrived 31 of 58
   /// times, and in 9 of 42 runs neither phone's did).
   void _watchAck(Contact contact, PathSelection? route, List<int> routeBytes,
-      Uint8List packet, Uint8List payload, int delayMs) {
+      Uint8List packet, Uint8List payload, int delayMs, {String? message}) {
     final int waitMs;
     final String unheard;
     var listenOnly = false;
@@ -12406,7 +12416,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _meshTraxAckWatches[key] = (
           route: route,
           timer: Timer(Duration(milliseconds: waitMs), () {
-            _meshTraxAckWatches.remove(key);
+            if (_meshTraxAckWatches.remove(key) == null) return;
+            // Neither copy passed on: if they send the message again, its
+            // ACK takes another way.
+            if (message != null && route != null) {
+              _meshTraxAckSilentWay[message] = _ackRouteKey(route);
+              _cap(_meshTraxAckSilentWay);
+            }
           }),
         );
       }),

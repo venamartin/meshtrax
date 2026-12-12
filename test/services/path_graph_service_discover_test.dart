@@ -188,6 +188,21 @@ void main() {
     await service.stop();
   });
 
+  // Third review, 2026-12-12: a silent try goes again at once when another
+  // start proved itself moments ago, and a Discover's answers would cross
+  // its pass-on and ACK.
+  test('a silent repeater while another proved itself moments ago: no '
+      'Discover', () async {
+    final (service, c) = await doubtful();
+    service.graph!.reportSendResult(
+        Uint8List.fromList(const [0xAA, 0x77, 0xBE, 0xEF]), true,
+        contactPubkey: _bob.publicKeyHex);
+    c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+    await settle();
+    expect(c.discovers, 0);
+    await service.stop();
+  });
+
   test('every gate holds it', () async {
     for (final gate in <void Function(_Connector, PathGraphService)>[
       (c, _) => c.discovering = true,
