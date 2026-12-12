@@ -19,7 +19,6 @@ import '../../models/radio_settings.dart';
 import '../../storage/prefs_manager.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/platform_info.dart';
-import '../message_retry_service.dart';
 import 'frame_adapter.dart';
 import 'graph_book.dart';
 import 'place_cell.dart';
@@ -344,6 +343,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.meshTraxBest = _meshTraxBest;
     connector.onMeshTraxEnds = _onMeshTraxEnds;
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
+    connector.onDmWentAgainAtOnce = _onWentAgainAtOnce;
     connector.onSendArrivedAfterAll = _onSendArrivedAfterAll;
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
     connector.onMeshTraxAckArrived = _onMeshTraxAckArrived;
@@ -629,6 +629,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.meshTraxBest = null;
     _connector?.onMeshTraxEnds = null;
     _connector?.onMeshTraxTryArrived = null;
+    _connector?.onDmWentAgainAtOnce = null;
     _connector?.onSendArrivedAfterAll = null;
     _connector?.onMeshTraxAckLost = null;
     _connector?.onMeshTraxAckArrived = null;
@@ -979,28 +980,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// A send to [contactKey] just failed a step: if Pathfinder has a doubt
   /// about my side of the air that one Discover would settle, and every
   /// gate is open, one goes out after a short random wait.
-  void _considerDiscover(String contactKey, {String? silentStart}) {
+  void _considerDiscover(String contactKey) {
     final graph = _graph;
     final c = _connector;
     if (graph == null || c == null) return;
     final reason = graph.selfAdvice();
     if (reason == null) return;
     final words = discoverReasonText(reason);
-    // Another start proved itself moments ago: the silence is that one
-    // repeater's, the message goes again at once on a route from the other
-    // (MessageRetryService.rerouteProofWindow), and answers to a Discover
-    // would cross its pass-on and ACK (third review, 2026-12-12).
-    final proved =
-        silentStart == null ? null : graph.otherStartProvedAgo(silentStart);
-    if (reason == DiscoverReason.doorstepSilent &&
-        proved != null &&
-        proved < MessageRetryService.rerouteProofWindow) {
-      appLogger.info(
-          'Pathfinder would like one Discover ($words) but held it: another '
-          'repeater proved it hears this radio ${proved.inSeconds} s ago',
-          tag: 'PathGraph');
-      return;
-    }
     final held = _discoverHold(c);
     if (held != null) {
       appLogger.info('Pathfinder would like one Discover ($words) but held it: $held',
@@ -1190,14 +1176,24 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         _graphFailed++;
       }
     }
-    if (!delivered) {
-      _considerDiscover(contact.publicKeyHex,
-          silentStart: hopsHeard == 0
-              ? PathHelper.firstHopHex(selection.pathBytes,
-                  stride: selection.hashSize)
-              : null);
-    }
+    if (!delivered) _considerDiscover(contact.publicKeyHex);
     _notifySoon();
+  }
+
+  /// A silent try's message went again at once on a route from another
+  /// start, which proved it hears this radio moments ago: the Discover its
+  /// silence asked for is not sent. That start's proof answers it, and its
+  /// answers would cross the new try's pass-on and ACK (third review,
+  /// 2026-12-12). Only then: a message that waits still asks.
+  void _onWentAgainAtOnce(Contact contact) {
+    final pending = _autoDiscoverTimer;
+    if (pending == null) return;
+    pending.cancel();
+    _autoDiscoverTimer = null;
+    appLogger.info(
+        'Pathfinder held its Discover: the DM to ${contact.name} went again '
+        'at once from a repeater that proved it hears this radio',
+        tag: 'PathGraph');
   }
 
   // Sends and ACKs given up as failed, by contact and route, each as the

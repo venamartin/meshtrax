@@ -114,6 +114,9 @@ class RetryServiceConfig {
   // told.
   final void Function(Contact, PathSelection, int? hopsHeard)?
       onArrivedAfterAll;
+  // A silent try's message went again at once on a route from another
+  // start that proved itself moments ago ([MessageRetryService._rerouteNow]).
+  final void Function(Contact)? onWentAgainAtOnce;
   // Pathfinder may ask for a moment before a message's first attempt: the
   // time a Discover's answers take, where it does not know who hears this
   // radio. Null: send now.
@@ -179,6 +182,7 @@ class RetryServiceConfig {
     this.otherStartProvedAgo,
     this.onAttemptResult,
     this.onArrivedAfterAll,
+    this.onWentAgainAtOnce,
     this.beforeFirstAttempt,
     this.hearsPassOnBy,
     this.askWhoHearsMe,
@@ -1413,6 +1417,7 @@ class MessageRetryService extends ChangeNotifier {
       return false;
     }
     _quickReroutes[messageId] = done + 1;
+    config.onWentAgainAtOnce?.call(contact);
     config.debugLogService?.info(
       'Another repeater proved it hears this radio ${ago.inSeconds} s ago: '
       '"${_short(message.text)}" to ${contact.name} goes again at once '

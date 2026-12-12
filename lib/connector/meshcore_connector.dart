@@ -2433,6 +2433,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
                 contact, selection, delivered, tripMs, hopsHeard),
         onArrivedAfterAll: (contact, selection, hopsHeard) =>
             onSendArrivedAfterAll?.call(contact, selection, hopsHeard),
+        onWentAgainAtOnce: (contact) => onDmWentAgainAtOnce?.call(contact),
         beforeFirstAttempt: (contact) => beforeFirstDmAttempt?.call(contact),
         hearsPassOnBy: _hearsPassOnBy,
         askWhoHearsMe: () =>
@@ -11424,6 +11425,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// failure was told.
   void Function(Contact contact, PathSelection route, int? hopsHeard)?
       onSendArrivedAfterAll;
+
+  /// A silent try of a DM to [contact] went again at once on a route from
+  /// another start, which proved it hears this radio moments ago.
+  void Function(Contact contact)? onDmWentAgainAtOnce;
 
   /// A flooded MeshTrax ACK of mine, heard as a repeater passed it on
   /// along [pathBytes]: its first repeater heard me. [ack] tells one ACK

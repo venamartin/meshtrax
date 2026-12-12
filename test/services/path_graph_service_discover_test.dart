@@ -190,17 +190,32 @@ void main() {
 
   // Third review, 2026-12-12: a silent try goes again at once when another
   // start proved itself moments ago, and a Discover's answers would cross
-  // its pass-on and ACK.
-  test('a silent repeater while another proved itself moments ago: no '
-      'Discover', () async {
-    final (service, c) = await doubtful();
-    service.graph!.reportSendResult(
-        Uint8List.fromList(const [0xAA, 0x77, 0xBE, 0xEF]), true,
-        contactPubkey: _bob.publicKeyHex);
-    c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
-    await settle();
-    expect(c.discovers, 0);
-    await service.stop();
+  // its pass-on and ACK. A DM that waits still asks (the simulator, the
+  // same day: one held so waited 30 s asking nothing).
+  group('a silent repeater while another proved itself moments ago', () {
+    Future<(PathGraphService, _Connector)> silentBeside() async {
+      final (service, c) = await doubtful();
+      service.graph!.reportSendResult(
+          Uint8List.fromList(const [0xAA, 0x77, 0xBE, 0xEF]), true,
+          contactPubkey: _bob.publicKeyHex);
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+      return (service, c);
+    }
+
+    test('the DM goes again at once from the other: no Discover', () async {
+      final (service, c) = await silentBeside();
+      c.onDmWentAgainAtOnce!(_bob);
+      await settle();
+      expect(c.discovers, 0);
+      await service.stop();
+    });
+
+    test('the DM waits: one Discover', () async {
+      final (service, c) = await silentBeside();
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
   });
 
   test('every gate holds it', () async {

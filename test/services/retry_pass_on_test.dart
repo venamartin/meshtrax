@@ -79,6 +79,7 @@ class _Rig {
         hopsHeard: hopsHeard,
       )),
       onArrivedAfterAll: (_, sel, _) => arrived.add(_hex(sel.pathBytes)),
+      onWentAgainAtOnce: (_) => wentAgainAtOnce++,
     ));
     svc.setMaxRetries(budget);
   }
@@ -103,6 +104,8 @@ class _Rig {
   final reported = <({String route, bool delivered, int? hopsHeard})>[];
   // The tries told failed whose ACK came after all.
   final arrived = <String>[];
+  // Silent tries that went again at once from another start.
+  int wentAgainAtOnce = 0;
   final MessageRetryService svc;
 
   int ackFor(int i) => MessageRetryService.computeExpectedAckHash(
@@ -262,6 +265,7 @@ void main() {
         expect(r.sends[2].attempt, isNot(r.sends[0].attempt),
             reason: 'a new packet');
         expect(r.updates, isNot(contains(true)));
+        expect(r.wentAgainAtOnce, 1, reason: 'Pathfinder holds its Discover');
       });
     });
 
@@ -328,6 +332,7 @@ void main() {
         silent(r, async);
         expect(r.sends, hasLength(2), reason: 'no new packet on A277');
         expect(r.updates.last, isTrue);
+        expect(r.wentAgainAtOnce, 0, reason: 'its Discover goes');
       });
     });
   });
