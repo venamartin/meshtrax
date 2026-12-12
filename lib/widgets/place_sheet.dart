@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -188,26 +190,78 @@ Future<void> _openArticle(BuildContext context, String title) async {
   }
 }
 
-/// Copies a position as written, and says so.
-class CopyPositionButton extends StatelessWidget {
+/// Copies a position as written, and says so. [inline]: a small icon at
+/// the end of a line of text, as an ⓘ is, that says so by turning into a
+/// check for a moment: in a sheet a snack bar would show behind it.
+class CopyPositionButton extends StatefulWidget {
   final String text;
+  final bool inline;
 
-  const CopyPositionButton({super.key, required this.text});
+  const CopyPositionButton({
+    super.key,
+    required this.text,
+    this.inline = false,
+  });
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    icon: const Icon(Icons.copy, size: 20),
-    tooltip: context.l10n.map_copyPosition,
-    onPressed: () async {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (context.mounted) {
-        showDismissibleSnackBar(
-          context,
-          content: Text(context.l10n.common_copiedToClipboard),
+  State<CopyPositionButton> createState() => _CopyPositionButtonState();
+}
+
+class _CopyPositionButtonState extends State<CopyPositionButton> {
+  Timer? _copied;
+
+  @override
+  void dispose() {
+    _copied?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.text));
+    if (!mounted) return;
+    if (widget.inline) {
+      _copied?.cancel();
+      setState(() {
+        _copied = Timer(const Duration(seconds: 2), () {
+          if (mounted) setState(() => _copied = null);
+        });
+      });
+    } else {
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.common_copiedToClipboard),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.inline
+      ? InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _copy,
+          // A little room around it: a near miss in a switch's row flips
+          // the switch.
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: _copied != null
+                ? Icon(
+                    Icons.check,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
+                    semanticLabel: context.l10n.common_copiedToClipboard,
+                  )
+                : Icon(
+                    Icons.copy,
+                    size: 18,
+                    semanticLabel: context.l10n.map_copyPosition,
+                  ),
+          ),
+        )
+      : IconButton(
+          icon: const Icon(Icons.copy, size: 20),
+          tooltip: context.l10n.map_copyPosition,
+          onPressed: _copy,
         );
-      }
-    },
-  );
 }
 
 /// A Wikipedia lead (README: wiki) can run to many paragraphs: a few

@@ -1363,18 +1363,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                   ? (roomAuthor?.name ?? "Unknown [$fourByteHex]")
                   : contact.name;
               final isAnnouncement = _isServerPost(message, connector);
-              // Same format as the channel screen: raw hop prefixes, not
-              // resolved names ("via AA,3F"). Incoming: only the packet's
-              // own path, never a copy of our route to the sender.
-              String? viaLabel;
-              if (message.pathBytes.isNotEmpty &&
-                  (message.isOutgoing || message.pathFromPacket)) {
-                final hexPath = PathHelper.formatPathHex(
-                  message.pathBytes,
-                  stride: message.pathHashSize ?? resolvedContact.pathHashSize,
-                );
-                if (hexPath.isNotEmpty) viaLabel = hexPath;
-              }
+              final viaLabel = _viaPath(message, resolvedContact);
               final replyInfo =
                   isRoom ? MessageFacts.of(message.text).reply : null;
               // A post the room server authored (room.post) is an
@@ -2660,6 +2649,21 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     );
   }
 
+  /// Same format as the channel screen: raw hop prefixes, not resolved
+  /// names ("AA,3F"). Incoming: only the packet's own path, never a copy of
+  /// our route to the sender. Null when none is known.
+  String? _viaPath(Message message, Contact chatContact) {
+    if (message.pathBytes.isEmpty ||
+        !(message.isOutgoing || message.pathFromPacket)) {
+      return null;
+    }
+    final hexPath = PathHelper.formatPathHex(
+      message.pathBytes,
+      stride: message.pathHashSize ?? chatContact.pathHashSize,
+    );
+    return hexPath.isEmpty ? null : hexPath;
+  }
+
   /// The message's actions: a sheet after a long-press, a menu at [at]
   /// after a right-click on desktop. [plainText]: the bubble shows text,
   /// not a card or a GIF.
@@ -2667,6 +2671,8 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       {Offset? at, bool plainText = false}) {
     final l10n = context.l10n;
     final chatContact = _resolveContact(context.read<MeshCoreConnector>());
+    final viaPath =
+        message.isOutgoing ? null : _viaPath(message, chatContact);
     final isRoom = chatContact.type == advTypeRoom;
     // In a room, [contact] is the resolved post author; it falls back to the
     // room itself when the author is unknown or the room authored the post.
@@ -2690,6 +2696,13 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             Icons.route, l10n.chat_path, () => _openMessagePath(message)),
       MessageAction(
           Icons.copy, l10n.common_copy, () => _copyMessageText(message.text)),
+      // A room post's path is the room's push to us, not its author's.
+      if (viaPath != null)
+        copyPathAction(
+          context,
+          isRoom ? chatContact.name : contact.name,
+          viaPath,
+        ),
       // A desktop bubble is selectable itself.
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
@@ -3235,7 +3248,8 @@ class _MessageBubble extends StatelessWidget {
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
                             child: Text(
-                              'via ${PathHelper.wrapBetweenHops(viaLabel!)}',
+                              'via ${PathHelper.wrapBetweenHops(viaLabel!)}'
+                              '\u00A0(${PathHelper.hopsIn(viaLabel!)})',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: displayMetaColor,

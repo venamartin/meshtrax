@@ -1426,7 +1426,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final wasAsleep = gpsAsleepWithFix;
     final wasAt = _selfGpsChangedAt;
     final wasLive = _selfPositionLive;
+    final wasPeriod = _gpsPeriod;
     _radioGps = status;
+    // The report's mode is the GPS sleep as the radio has it, changed here
+    // or elsewhere (its own CLI, another app). On, it always names one: no
+    // period is continuous.
+    if (_gpsPeriod != null && status.on) {
+      _gpsPeriod = status.period ?? Duration.zero;
+    }
     _radioGpsExpiry?.cancel();
     _radioGpsExpiry = Timer(radioGpsCountsFor, () {
       _radioGps = null;
@@ -1463,6 +1470,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (selfGpsIsFresh != wasFresh ||
         gpsAsleepWithFix != wasAsleep ||
         _selfPositionLive != wasLive ||
+        _gpsPeriod != wasPeriod ||
         (!selfGpsIsFresh && _selfGpsChangedAt != wasAt)) {
       notifyListeners();
     }
@@ -1684,6 +1692,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _updateGpsPolling();
     }
     notifyListeners();
+    // Its report then shows the new sleep at once (its next fix, Locate
+    // now), not at the next poll.
+    unawaited(readGpsStatus(details: _gpsDetailViewers > 0));
     return true;
   }
 

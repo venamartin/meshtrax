@@ -124,12 +124,17 @@ class PhotoMessageCard extends StatelessWidget {
   final DateTime photoTime;
   final double size;
 
+  /// Room either side of the lines under the photo, in a bubble whose thin
+  /// edge lets the photo reach almost to its sides.
+  final double textInset;
+
   const PhotoMessageCard({
     super.key,
     required this.messageId,
     required this.senderName,
     required this.photoTime,
     this.size = 240,
+    this.textInset = 0,
   });
 
   Future<void> _block(BuildContext context) async {
@@ -219,7 +224,7 @@ class PhotoMessageCard extends StatelessWidget {
         models != null &&
         (!store.photosEnabled || !models.installed)) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: SizedBox.square(
           dimension: size,
           child: ColoredBox(
@@ -244,7 +249,7 @@ class PhotoMessageCard extends StatelessWidget {
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         child: SizedBox.square(
           dimension: size,
           child: image != null
@@ -433,7 +438,7 @@ class PhotoMessageCard extends StatelessWidget {
       PhotoSendStep.stopped => l10n.photo_sendStopped,
     };
     return SizedBox(
-      width: size,
+      width: size - 2 * textInset,
       child: Row(
         children: [
           if (failed)
@@ -468,7 +473,12 @@ class PhotoMessageCard extends StatelessWidget {
       ]),
       builder: (context, _) {
         final record = store.recordFor(messageId);
-        if (record == null) return Text(context.l10n.photo_chatPhoto);
+        if (record == null) {
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: textInset),
+            child: Text(context.l10n.photo_chatPhoto),
+          );
+        }
         final body = _body(context, record);
         final tag = record.tag;
         final position = record.position;
@@ -481,15 +491,27 @@ class PhotoMessageCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             body,
-            if (tag != null) ...[const SizedBox(height: 6), PhotoTagLabel(tag)],
-            if (position != null) ...[
-              const SizedBox(height: 4),
-              PhotoPositionRow(position, label: tag ?? senderName),
-            ],
-            if (going != null) ...[
-              const SizedBox(height: 6),
-              _sendingLine(context, going),
-            ],
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: textInset),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (tag != null) ...[
+                    const SizedBox(height: 6),
+                    PhotoTagLabel(tag),
+                  ],
+                  if (position != null) ...[
+                    const SizedBox(height: 4),
+                    PhotoPositionRow(position, label: tag ?? senderName),
+                  ],
+                  if (going != null) ...[
+                    const SizedBox(height: 6),
+                    _sendingLine(context, going),
+                  ],
+                ],
+              ),
+            ),
           ],
         );
       },

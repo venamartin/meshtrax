@@ -4655,6 +4655,24 @@ abstract class AppLocalizations {
   /// **'Message copied'**
   String get chat_messageCopied;
 
+  /// No description provided for @chat_copyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get chat_copyPath;
+
+  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›
+  ///
+  /// In en, this message translates to:
+  /// **'{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}'**
+  String chat_pathCopyLine(String sender, int count, String path);
+
+  /// No description provided for @chat_pathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Path copied (1 hop)} other{Path copied ({count} hops)}}'**
+  String chat_pathCopied(int count);
+
   /// No description provided for @chat_selectText.
   ///
   /// In en, this message translates to:

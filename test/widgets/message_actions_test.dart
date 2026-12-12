@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,4 +91,44 @@ void main() {
     expect(picked, ['reply']);
     expect(find.byType(BottomSheet), findsNothing);
   });
+  for (final (path, hops, line) in [
+    ('A277,BEEF', '2 hops', 'Ann → me, 2 hops: A277 › BEEF'),
+    ('A277', '1 hop', 'Ann → me, 1 hop: A277'),
+  ]) {
+    testWidgets('Copy path copies one line to send back: $hops', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMessageActions(context, [
+                copyPathAction(context, 'Ann', path),
+              ]),
+              child: const Text('the message'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('the message'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy path'));
+      await tester.pumpAndSettle();
+      expect(copied, line);
+      expect(find.text('Path copied ($hops)'), findsOneWidget);
+    });
+  }
 }

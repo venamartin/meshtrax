@@ -1314,6 +1314,30 @@
     }
   },
   "chat_messageCopied": "Message copied",
+  "chat_copyPath": "Copy path",
+  "chat_pathCopyLine": "{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}",
+  "@chat_pathCopyLine": {
+    "description": "Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chat_pathCopied": "{count, plural, =1{Path copied (1 hop)} other{Path copied ({count} hops)}}",
+  "@chat_pathCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chat_selectText": "Select text",
   "chat_messageDeleted": "Message deleted",
   "chat_sendGif": "Send GIF",

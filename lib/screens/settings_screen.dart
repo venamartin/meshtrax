@@ -16,7 +16,6 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../health/health_rules.dart';
 import '../helpers/path_helper.dart';
-import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/device_backup.dart';
 import '../models/radio_settings.dart';
@@ -32,6 +31,7 @@ import '../widgets/app_bar.dart';
 import '../widgets/ble_name_dialog.dart';
 import '../widgets/ble_pin_dialog.dart';
 import '../widgets/experimental_title.dart';
+import '../widgets/gps_sleep.dart';
 import '../widgets/remote_bench_pill.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'app_settings_screen.dart';
@@ -43,7 +43,6 @@ import 'regions_screen.dart';
 import 'trax_settings_screen.dart';
 import 'wifi_settings_screen.dart';
 import '../services/region_service.dart';
-import '../services/trax_service.dart';
 import '../services/ui_view_state_service.dart';
 import '../widgets/position_picker_map.dart';
 import '../widgets/radio_stats_entry.dart';
@@ -979,17 +978,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// GPS sleep choices, in seconds; 0 is always on.
-  static const _gpsSleepChoices = [0, 60, 300, 600, 1800, 3600];
-
-  static String _gpsSleepText(AppLocalizations l10n, int seconds) {
-    if (seconds == 0) return l10n.settings_gpsSleepAlwaysOn;
-    if (seconds % 3600 == 0) {
-      return l10n.settings_gpsSleepHours(seconds ~/ 3600);
-    }
-    return l10n.settings_gpsSleepMinutes((seconds / 60).ceil());
-  }
-
   Future<void> _editLocation(BuildContext context, MeshCoreConnector connector) {
     final l10n = context.l10n;
     final latController = TextEditingController();
@@ -1009,7 +997,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool isGPSEnabled = customVars["gps"] == "1";
     int? gpsSleep = connector.gpsPeriod?.inSeconds;
     final traxHoldsGps =
-        (context.read<TraxService?>()?.isOn ?? false) && gpsSleep == 0;
+        gpsSleep != null && gpsSleepHeldByTrax(context, gpsSleep);
     // Counts the choices the radio refused: a new field shows the old one.
     var gpsSleepRefused = 0;
 
@@ -1114,13 +1102,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       border: const OutlineInputBorder(),
                     ),
                     items: [
-                      for (final seconds in {
-                        ..._gpsSleepChoices,
-                        gpsSleep!,
-                      }.toList()..sort())
+                      for (final seconds in gpsSleepChoices(gpsSleep!))
                         DropdownMenuItem(
                           value: seconds,
-                          child: Text(_gpsSleepText(l10n, seconds)),
+                          child: Text(gpsSleepText(l10n, seconds)),
                         ),
                     ],
                     onChanged: traxHoldsGps
