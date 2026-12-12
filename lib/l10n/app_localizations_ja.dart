@@ -2608,6 +2608,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_messageCopied => 'メッセージがコピーされました';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => 'テキストを選択';
 
   @override
@@ -8739,6 +8764,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9357,6 +9385,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => '無線機側でオフ';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'アイコンの意味';
@@ -10051,9 +10085,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get trex_withYou => 'TREX上であなたと同じ位置';
-
-  @override
-  String get trex_tripTrex => '旅のTREX：みんなでたどりましょう';
 
   @override
   String get trex_gpsOff => '無線機のGPSがオフのため、進み具合を表示できません';

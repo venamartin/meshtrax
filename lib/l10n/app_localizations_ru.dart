@@ -2755,6 +2755,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chat_messageCopied => 'Сообщение скопировано';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => 'Выделить текст';
 
   @override
@@ -9194,6 +9219,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Радио не изменило сон GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9849,6 +9877,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Выключен на радио';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Что означают значки';
@@ -10578,9 +10612,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get trex_withYou => 'Рядом с вами на TREX';
-
-  @override
-  String get trex_tripTrex => 'Для поездки: следуйте по нему вместе';
 
   @override
   String get trex_gpsOff => 'GPS вашего радио выключен, поэтому прогресса нет';

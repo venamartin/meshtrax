@@ -2741,6 +2741,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chat_messageCopied => 'Message copié';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => 'Sélectionner le texte';
 
   @override
@@ -9181,6 +9206,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La radio n\'a pas changé la veille du GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9834,6 +9862,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Éteint sur la radio';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Signification des icônes';
@@ -10555,9 +10589,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trex_withYou => 'Avec vous sur le TREX';
-
-  @override
-  String get trex_tripTrex => 'Pour la sortie : à suivre ensemble';
 
   @override
   String get trex_gpsOff =>

@@ -114,15 +114,14 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
         widget.room,
         Uint8List.fromList([reqTypeGetAccessList, 0, 0]),
       );
-      final entries = <_AclEntry>[];
-      for (int i = 0; i + 7 <= payload.length; i += 7) {
-        final prefix = payload.sublist(i, i + 6);
-        entries.add(_AclEntry(
-          prefix: prefix,
-          permissions: payload[i + 6],
-          contact: _resolveByPrefix(prefix),
-        ));
-      }
+      final entries = [
+        for (final e in parseAccessList(payload))
+          _AclEntry(
+            prefix: e.prefix,
+            permissions: e.permissions,
+            contact: _resolveByPrefix(e.prefix),
+          ),
+      ];
       if (!mounted) return;
       setState(() {
         _entries = entries;

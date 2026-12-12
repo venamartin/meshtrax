@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:traxtrex/traxtrex.dart';
 
+import '../connector/meshcore_connector.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/trex_icon.dart';
+import '../helpers/trex_places.dart';
 import '../l10n/l10n.dart';
+import '../models/app_settings.dart';
 import '../models/channel.dart';
 import '../models/map_focus.dart';
 import '../models/trex.dart';
@@ -18,14 +21,16 @@ import '../services/photo_rules.dart'
 import '../services/photo_store.dart';
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
+import '../services/world_places_service.dart';
 import '../storage/prefs_manager.dart';
 import 'channel_kind.dart';
 import 'dtp_ask.dart';
 
 /// A Trex shared in a chat (docs/technical/trex-plan.md, R5): a picture of
-/// its line, its name, length and waypoints, and how its packets are going
-/// while it's sent. Then, for its sender as for those it came to, Follow
-/// on the trip channel, Save and Open.
+/// its line, its name, the states it passes through, its length and how far
+/// it is from me, and how its packets are going while it's sent. Then, for
+/// its sender as for those it came to, Follow on the trip channel, Save and
+/// Open.
 class TrexMessageCard extends StatefulWidget {
   const TrexMessageCard({
     super.key,
@@ -50,6 +55,9 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
   /// The Trex of mine this row sent, when it is one I sent.
   String? _sentFrom;
 
+  /// The states its line passes through, worked out once.
+  String? _places;
+
   Future<TrexShare?> _load(TrexShareStore shares) async {
     _sentFrom = await shares.sentFrom(widget.messageId);
     return shares.load(widget.messageId);
@@ -61,6 +69,13 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     final theme = Theme.of(context);
     final units = context.watch<AppSettingsService>().settings.unitSystem;
     final store = context.watch<TrexStore>();
+    final places = context.watch<WorldPlacesService?>()?.places;
+    // Only its position: the radio says many other things, many times.
+    final me = context.select<MeshCoreConnector?, TrailPoint?>(
+      (c) => c != null && c.hasValidLocation(c.selfLatitude, c.selfLongitude)
+          ? (lat: c.selfLatitude!, lon: c.selfLongitude!)
+          : null,
+    );
     return FutureBuilder<TrexShare?>(
       future: _share,
       builder: (context, snap) {
@@ -77,6 +92,15 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
         final colour = Color(
           trexColours[share.name.runes.fold(0, (sum, r) => sum + r) %
               trexColours.length],
+        );
+        final where = places == null
+            ? ''
+            : _places ??= trexPlacesText(places, share.line);
+        final away = me == null || share.line.isEmpty
+            ? null
+            : share.line.nearest(me).offM;
+        final quiet = theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,15 +135,20 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (where.isNotEmpty)
+                        Text(
+                          where,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: quiet,
+                        ),
                       Text(
                         [
                           GeoFormat.distanceText(share.line.lengthM, units),
-                          if (share.waypoints.isNotEmpty)
-                            l10n.trex_waypointCount(share.waypoints.length),
+                          if (away != null)
+                            l10n.trex_away(_awayText(away, units)),
                         ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: quiet,
                       ),
                     ],
                   ),
@@ -186,28 +215,19 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
     Color colour,
   ) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final sender = widget.senderName;
-    // A little tighter than stock, so Follow, Save and Open fit one row on
-    // a phone; they still wrap on a narrow screen.
-    const pad = EdgeInsetsDirectional.fromSTEB(12, 0, 16, 0);
+    // Tighter than stock, so Follow, Save and Open fit one row on a phone
+    // 360 dp wide (owner, 2026-12-11); they still wrap with larger text.
+    const pad = EdgeInsetsDirectional.fromSTEB(8, 0, 12, 0);
     final tonal = FilledButton.styleFrom(padding: pad);
     final outlined = OutlinedButton.styleFrom(padding: pad);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.tripChannel)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              l10n.trex_tripTrex,
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 8,
+          spacing: 6,
           runSpacing: 4,
           children: [
             if (widget.tripChannel && !following)
@@ -276,6 +296,22 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
       ],
     );
   }
+}
+
+/// How far a Trex is from me, rounded: whole km or miles, and metres or
+/// feet when it is closer than one.
+String _awayText(double m, UnitSystem units) {
+  int round(double v) => v < 100
+      ? v.round()
+      : v < 1000
+      ? (v / 10).round() * 10
+      : (v / 100).round() * 100;
+  if (units == UnitSystem.imperial) {
+    final ft = round(m * 3.28084);
+    return ft < 5280 ? '$ft ft' : '${(m / 1609.344).round()} mi';
+  }
+  final metres = round(m);
+  return metres < 1000 ? '$metres m' : '${(m / 1000).round()} km';
 }
 
 /// Keeps [share] from [sender] unless it's kept already ([known], or one

@@ -92,6 +92,9 @@ class RetryServiceConfig {
   // sizes the wait for a repeater's copy of my own flood.
   final int Function(int packetBytes)? estimateAirtime;
   final String Function(Contact, String)? prepareContactOutboundText;
+  // The time a DM to this contact carries on the air for one stamped this
+  // second: a room's is on the radio's clock. Its ACK is hashed over it.
+  final int Function(Contact, int timestampSeconds)? wireTimestampFor;
   // A message to this contact was just delivered by a flood attempt.
   final Function(Contact)? onFloodDelivered;
   // Pathfinder's ranked routes to a contact, best first; null while it is off.
@@ -161,6 +164,7 @@ class RetryServiceConfig {
     this.pathHashByteWidth,
     this.estimateAirtime,
     this.prepareContactOutboundText,
+    this.wireTimestampFor,
     this.onFloodDelivered,
     this.graphRoutes,
     this.onAttemptResult,
@@ -999,7 +1003,8 @@ class MessageRetryService extends ChangeNotifier {
           config.prepareContactOutboundText?.call(contact, message.text) ??
           message.text;
       final expectedHash = MessageRetryService.computeExpectedAckHash(
-        timestampSeconds,
+        config.wireTimestampFor?.call(contact, timestampSeconds) ??
+            timestampSeconds,
         attempt,
         outboundText,
         selfPubKey,

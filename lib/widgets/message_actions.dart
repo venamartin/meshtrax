@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, HardwareKeyboard;
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/path_helper.dart';
+import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 
 /// One entry of a message's action menu.
@@ -93,6 +96,30 @@ Future<void> showSelectTextDialog(BuildContext context, String text) {
       ],
     ),
   );
+}
+
+/// Copy path: the hops [sender]'s message came by, from [hexPath] (from
+/// [PathHelper.formatPathHex]), as one line short enough to send back:
+/// "Ann → me, 2 hops: A277 › BEEF".
+MessageAction copyPathAction(
+  BuildContext context,
+  String sender,
+  String hexPath,
+) {
+  final l10n = context.l10n;
+  final hops = PathHelper.hopsIn(hexPath);
+  return MessageAction(Icons.route, l10n.chat_copyPath, () {
+    Clipboard.setData(
+      ClipboardData(
+        text: l10n.chat_pathCopyLine(
+          sender,
+          hops,
+          PathHelper.arrowHops(hexPath),
+        ),
+      ),
+    );
+    showDismissibleSnackBar(context, content: Text(l10n.chat_pathCopied(hops)));
+  });
 }
 
 /// Reports a right-click, a Mac's Control-click, or a mouse button held

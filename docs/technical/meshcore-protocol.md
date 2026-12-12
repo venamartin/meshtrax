@@ -1062,6 +1062,27 @@ display. The real author identity never survived parsing.
 **Fix:** the parser keeps the 4 bytes read after the timestamp as `fourByteRoomContactKey`; the
 text is stored complete and no display site strips it. Never `substring(4)` room message text.
 
+### Bug (fixed 2026-12): room posts dropped when the radio's clock runs ahead
+**Files:** `lib/connector/meshcore_connector.dart` (`wireTimestampFor`), `lib/services/message_retry_service.dart`
+**Symptom:** logged in to a room, Status, Telemetry and the CLI all work, but every post fails
+after 4 tries: no ACK, and the room's status shows it was never stored.
+**Root cause:** a room keeps the newest time it has had from each member and drops anything
+stamped earlier as a replay (`simple_room_server` `onPeerDataRecv`, no answer at all). The
+companion stamps a login and CLI commands with the radio's own clock (CMD_SEND_TXT_MSG in
+`companion_radio/MyMesh.cpp`, "to avoid tripping replay protection"), but a post with the app's
+time. A radio 7 h 36 m ahead of its phone logged in, and every post after it was older than the
+login. The app cannot wind the radio's clock back (§ CMD_SET_DEVICE_TIME).
+**Fix:** a DM to a room carries the radio's time when the radio is ahead (the skew read at
+connect), and its ACK is expected for that time. A DM to anyone else keeps the phone's time,
+which its receiver shows. Left: a radio whose clock was ahead and is later set right still
+finds its posts and logins refused until real time passes the room's stored time.
+
+### Bug (fixed 2026-12): Room users listed the reply's padding as users
+**File:** `lib/connector/meshcore_protocol.dart` (`parseAccessList`)
+A GET_ACCESS_LIST answer comes decrypted in whole 16-byte blocks, so it can end in zero bytes.
+Read as 7-byte entries, they showed as read-only users "000000000000". An all-zero entry is
+padding.
+
 ### Gotcha: direct login times out on many repeaters
 Direct packets have no region → the repeater's reply becomes an unscoped global flood → blocked
 by wildcard `REGION_DENY_FLOOD` (§7, §8.4). Let the initial login flood; do NOT force direct.

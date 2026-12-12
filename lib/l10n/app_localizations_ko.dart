@@ -2610,6 +2610,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_messageCopied => '메시지가 복사되었습니다';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => '텍스트 선택';
 
   @override
@@ -8767,6 +8792,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9387,6 +9415,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => '무전기에서 꺼짐';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => '아이콘의 의미';
@@ -10085,9 +10119,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get trex_withYou => 'TREX에서 나와 같은 위치';
-
-  @override
-  String get trex_tripTrex => '여행용: 함께 따라가세요';
 
   @override
   String get trex_gpsOff => '무전기 GPS가 꺼져 있어 진행 상황을 알 수 없습니다';

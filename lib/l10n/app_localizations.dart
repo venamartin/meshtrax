@@ -4655,6 +4655,24 @@ abstract class AppLocalizations {
   /// **'Message copied'**
   String get chat_messageCopied;
 
+  /// No description provided for @chat_copyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get chat_copyPath;
+
+  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›
+  ///
+  /// In en, this message translates to:
+  /// **'{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}'**
+  String chat_pathCopyLine(String sender, int count, String path);
+
+  /// No description provided for @chat_pathCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Path copied (1 hop)} other{Path copied ({count} hops)}}'**
+  String chat_pathCopied(int count);
+
   /// No description provided for @chat_selectText.
   ///
   /// In en, this message translates to:
@@ -15389,6 +15407,12 @@ abstract class AppLocalizations {
   /// **'The radio didn\'t change its GPS sleep'**
   String get settings_gpsSleepFailed;
 
+  /// No description provided for @settings_gpsSleepTrax.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX keeps it on until you leave'**
+  String get settings_gpsSleepTrax;
+
   /// No description provided for @contacts_hopsAway.
   ///
   /// In en, this message translates to:
@@ -16384,6 +16408,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off on the radio'**
   String get myLocation_switchedOff;
+
+  /// No description provided for @myLocation_locateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate now'**
+  String get myLocation_locateNow;
+
+  /// No description provided for @myLocation_locateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The GPS did not wake'**
+  String get myLocation_locateFailed;
 
   /// No description provided for @iconHelp_title.
   ///
@@ -17476,12 +17512,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'With you on the TREX'**
   String get trex_withYou;
-
-  /// No description provided for @trex_tripTrex.
-  ///
-  /// In en, this message translates to:
-  /// **'For the trip: follow it together'**
-  String get trex_tripTrex;
 
   /// No description provided for @trex_gpsOff.
   ///

@@ -3780,7 +3780,6 @@
   "trex_aheadOfYou": "{distance} före dig på TREX:en",
   "trex_behindYou": "{distance} bakom dig på TREX:en",
   "trex_withYou": "Med dig på TREX:en",
-  "trex_tripTrex": "För turen: följ den tillsammans",
   "trex_gpsOff": "Radions GPS är avstängd, så inget förlopp visas",
   "trex_notConnectedFollow": "Anslut din radio för att följa",
   "trex_notConnectedLastKnown": "Radion inte ansluten · senast känd {time}",

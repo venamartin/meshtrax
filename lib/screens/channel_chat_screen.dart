@@ -1620,16 +1620,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                 : '') +
             orphanReaction.emoji
         : facts.withoutGif;
-    final displayPathString = message.pathBytes.isNotEmpty
-        ? message.displayPathString
-        : (message.pathVariants.isNotEmpty
-              ? message.displayPathVariants.first
-              : "");
+    final displayPathString = message.viaPath;
 
     final isJumboEmoji = facts.emojiOnly;
-    // A GIF or a YouTube picture fills its bubble but for a thin edge; the
-    // text around it keeps its own room.
-    final framed = gifId != null || youTube != null;
+    // A GIF, a YouTube picture or a photo fills its bubble but for a thin
+    // edge; the text around it keeps its own room.
+    final framed = gifId != null || youTube != null || isPhoto;
     final warmLight = ChatColors.isLight(context);
     final displayBubbleColor = isJumboEmoji
         ? Colors.transparent
@@ -1845,8 +1841,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               senderName: message.senderName,
                               photoTime: message.timestamp,
                               size: (MediaQuery.sizeOf(context).width * 0.65 -
-                                      24)
+                                      8)
                                   .clamp(120.0, 240.0),
+                              textInset: 8,
                             ),
                             if (!enableTracing && isOutgoing)
                               Positioned(
@@ -1858,7 +1855,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                     color: displayBubbleColor,
                                     borderRadius: const BorderRadius.only(
                                       bottomLeft: Radius.circular(10),
-                                      topRight: Radius.circular(12),
+                                      topRight: Radius.circular(8),
                                     ),
                                   ),
                                   child: _statusIcon(context, message),
@@ -2032,7 +2029,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
                             child: Text(
-                              'via ${PathHelper.wrapBetweenHops(displayPathString)}',
+                              'via ${PathHelper.wrapBetweenHops(displayPathString)}'
+                              '\u00A0(${PathHelper.hopsIn(displayPathString)})',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: Colors.grey[600],
@@ -3313,6 +3311,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   void _showMessageActions(ChannelMessage message,
       {Offset? at, bool plainText = false}) {
     final l10n = context.l10n;
+    final viaPath = message.isOutgoing ? '' : message.viaPath;
     showMessageActions(context, position: at, [
       MessageAction(Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
       if (PlatformInfo.isDesktop)
@@ -3333,6 +3332,8 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       // Keep brackets in clipboard for clarity (especially with emoji names)
       MessageAction(
           Icons.copy, l10n.common_copy, () => _copyMessageText(message.text)),
+      if (viaPath.isNotEmpty)
+        copyPathAction(context, message.senderName, viaPath),
       // A desktop bubble is selectable itself.
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,

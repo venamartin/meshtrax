@@ -2728,6 +2728,31 @@ class AppLocalizationsSl extends AppLocalizations {
   String get chat_messageCopied => 'Sporočilo poslano';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => 'Izberi besedilo';
 
   @override
@@ -9147,6 +9172,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Radio ni spremenil spanja GPS';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9800,6 +9828,12 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Izklopljen na radiu';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Kaj pomenijo ikone';
@@ -10537,9 +10571,6 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get trex_withYou => 'Z vami na TREX';
-
-  @override
-  String get trex_tripTrex => 'Za izlet: sledite mu skupaj';
 
   @override
   String get trex_gpsOff => 'GPS vašega radia je izklopljen, zato napredka ni';

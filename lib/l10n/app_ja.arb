@@ -3818,7 +3818,6 @@
   "trex_aheadOfYou": "TREX上であなたの{distance}先",
   "trex_behindYou": "TREX上であなたの{distance}後ろ",
   "trex_withYou": "TREX上であなたと同じ位置",
-  "trex_tripTrex": "旅のTREX：みんなでたどりましょう",
   "trex_gpsOff": "無線機のGPSがオフのため、進み具合を表示できません",
   "trex_notConnectedFollow": "たどるには無線機を接続してください",
   "trex_notConnectedLastKnown": "無線機未接続 · 最後の位置 {time}",

@@ -2579,6 +2579,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_messageCopied => '消息已复制';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => '选择文本';
 
   @override
@@ -8598,6 +8623,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_gpsSleepFailed => '电台未更改 GPS 休眠设置';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9207,6 +9235,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => '已在电台上关闭';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => '图标含义';
@@ -9897,9 +9931,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get trex_withYou => '在 TREX 上与您同一位置';
-
-  @override
-  String get trex_tripTrex => '本次行程：一起跟随它';
 
   @override
   String get trex_gpsOff => '您电台的 GPS 已关闭，因此没有进度';

@@ -2729,6 +2729,31 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chat_messageCopied => 'Üzenet másolva';
 
   @override
+  String get chat_copyPath => 'Copy path';
+
+  @override
+  String chat_pathCopyLine(String sender, int count, String path) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hops',
+      one: '1 hop',
+    );
+    return '$sender → me, $_temp0: $path';
+  }
+
+  @override
+  String chat_pathCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Path copied ($count hops)',
+      one: 'Path copied (1 hop)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get chat_selectText => 'Szöveg kijelölése';
 
   @override
@@ -9148,6 +9173,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'A rádió nem módosította a GPS-alvást';
 
   @override
+  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+
+  @override
   String contacts_hopsAway(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -9795,6 +9823,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get myLocation_switchedOff => 'Kikapcsolva a rádión';
+
+  @override
+  String get myLocation_locateNow => 'Locate now';
+
+  @override
+  String get myLocation_locateFailed => 'The GPS did not wake';
 
   @override
   String get iconHelp_title => 'Mit jelentenek az ikonok';
@@ -10512,9 +10546,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get trex_withYou => 'Önnel együtt a TREX-en';
-
-  @override
-  String get trex_tripTrex => 'A túrához: kövessék együtt';
 
   @override
   String get trex_gpsOff => 'A rádió GPS-e ki van kapcsolva, így nincs haladás';

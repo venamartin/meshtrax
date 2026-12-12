@@ -13,8 +13,10 @@ import '../screens/location_people_screen.dart';
 import '../screens/settings_screen.dart';
 import '../services/app_settings_service.dart';
 import 'app_bar.dart';
+import 'gps_sleep.dart';
 import 'icon_help.dart';
 import 'location_icon.dart';
+import 'place_sheet.dart';
 import 'snr_indicator.dart';
 import 'thing_sheet.dart';
 
@@ -40,7 +42,7 @@ LocationLook locationLookOf(MeshCoreConnector c) {
         : LocationAudience.onlyYou,
     gps: !c.hasGps || !c.gpsOn
         ? LocationGps.off
-        : c.selfGpsIsFresh
+        : c.selfGpsIsFresh || c.gpsAsleepWithFix
         ? LocationGps.on
         : LocationGps.noFix,
     hasGps: c.hasGps,
@@ -117,53 +119,37 @@ class MyLocationSheet extends StatefulWidget {
 
 class _MyLocationSheetState extends State<MyLocationSheet> {
   late final MeshCoreConnector _connector;
-  // Keeps "Fix 4 s ago" counting.
+  // Keeps "Fix 4 s ago" counting, and shows the radio's latest report.
   Timer? _tick;
-
-  /// The GPS as the radio reports it, every few seconds (firmware 1.19).
-  RadioGpsStatus? _gps;
-  DateTime? _gpsAt;
-  Timer? _gpsPoll;
-  bool _reading = false;
+  bool _locating = false;
+  bool _locateFailed = false;
+  /// The GPS sleep, in seconds, the radio kept when it refused a choice:
+  /// the refusal shows until the sleep is another.
+  int? _sleepRefusedAt;
+  final _sleepMenu = GlobalKey<PopupMenuButtonState<int>>();
 
   @override
   void initState() {
     super.initState();
+    // Asks for the position, and the radio's GPS report, every 10 s.
     _connector = context.read<MeshCoreConnector>();
-    _connector.addSelfPositionViewer();
+    _connector.addGpsDetailViewer();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {
+        // It woke after all, or by itself: the next sleep is a new one.
+        if (_connector.radioGps?.activity != GpsActivity.waiting) {
+          _locateFailed = false;
+        }
+      });
     });
-    unawaited(_readGps());
-    _gpsPoll = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => unawaited(_readGps()),
-    );
   }
 
   @override
   void dispose() {
     _tick?.cancel();
-    _gpsPoll?.cancel();
-    _connector.removeSelfPositionViewer();
+    _connector.removeGpsDetailViewer();
     super.dispose();
-  }
-
-  Future<void> _readGps() async {
-    if (_reading || !_connector.gpsOn || !_connector.supportsGpsStatus) return;
-    _reading = true;
-    final RadioGpsStatus? status;
-    try {
-      status = await _connector.readGpsStatus();
-    } finally {
-      _reading = false;
-    }
-    if (mounted && status != null) {
-      setState(() {
-        _gps = status;
-        _gpsAt = DateTime.now();
-      });
-    }
   }
 
   @override
@@ -172,26 +158,11 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final c = context.watch<MeshCoreConnector>();
-    // Firmware 1.19 says itself whether its GPS has a fix, and when it had
-    // its last one; older radios are judged by their position changing.
-    final gps = c.gpsOn && (_gps?.on ?? false) ? _gps : null;
-    final radioLastFix = gps?.fixAge == null
-        ? null
-        : _gpsAt!.subtract(gps!.fixAge!);
-    final judged = locationLookOf(c);
-    final look = gps == null || !judged.hasGps
-        ? judged
-        : (
-            audience: judged.audience,
-            gps:
-                gps.fix ||
-                    (gps.activity == GpsActivity.waiting &&
-                        radioLastFix != null)
-                ? LocationGps.on
-                : LocationGps.noFix,
-            hasGps: true,
-            everyone: judged.everyone,
-          );
+    final report = c.radioGps;
+    final gps = c.gpsOn && report != null && report.on && report.detailed
+        ? report
+        : null;
+    final look = locationLookOf(c);
     final quiet = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -236,34 +207,59 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           if (c.hasGps) ...[
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              visualDensity: VisualDensity.compact,
               title: Text(l10n.myLocation_radioGps),
-              subtitle: Text(
-                _gpsText(
-                  context,
-                  c,
-                  look,
-                  gps == null ? c.selfGpsChangedAt : radioLastFix,
-                ),
-              ),
+              subtitle: _gpsLine(context, c, look),
               value: c.gpsOn,
               onChanged: (on) async {
                 await c.setGps(on);
-                if (on) unawaited(_readGps());
+                if (on) c.askRadioGps();
               },
             ),
+            if (c.gpsOn && c.gpsPeriod != null) _sleepRow(context, c),
             if (gps != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: _gpsReadouts(l10n, scheme, gps),
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ..._gpsReadouts(
+                      l10n,
+                      scheme,
+                      gps,
+                      period: c.gpsPeriod == null,
+                    ),
+                    // A GPS asleep between fixes can look for one now.
+                    if (gps.activity == GpsActivity.waiting)
+                      FilledButton.tonalIcon(
+                        onPressed: _locating
+                            ? null
+                            : () => unawaited(_locate(c)),
+                        icon: _locating
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.my_location),
+                        label: Text(l10n.myLocation_locateNow),
+                      ),
+                    if (_locateFailed && gps.activity == GpsActivity.waiting)
+                      Text(
+                        l10n.myLocation_locateFailed,
+                        style: TextStyle(color: scheme.error),
+                      ),
+                  ],
                 ),
               ),
             const Divider(height: 1, indent: 24, endIndent: 24),
           ],
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            visualDensity: VisualDensity.compact,
             title: Text(l10n.myLocation_inAdverts),
             subtitle: Text.rich(
               TextSpan(
@@ -290,6 +286,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           const Divider(height: 1, indent: 24, endIndent: 24),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            visualDensity: VisualDensity.compact,
             title: Text(l10n.myLocation_peopleWho),
             subtitle: look.everyone
                 ? Text(
@@ -343,13 +340,91 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     );
   }
 
+  /// A GPS asleep between fixes looks for one now: the readouts then show
+  /// it searching, and the button goes until it sleeps again.
+  Future<void> _locate(MeshCoreConnector c) async {
+    setState(() {
+      _locating = true;
+      _locateFailed = false;
+    });
+    final ok = await c.locateNow();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _locateFailed = !ok;
+    });
+  }
+
+  /// GPS sleep (firmware 1.19): a tap on the row drops its choices down
+  /// from the arrow. While TRAX holds the GPS on it can't be changed, as in
+  /// Settings.
+  Widget _sleepRow(BuildContext context, MeshCoreConnector c) {
+    final l10n = context.l10n;
+    final seconds = c.gpsPeriod!.inSeconds;
+    final held = gpsSleepHeldByTrax(context, seconds);
+    return ListTile(
+      enabled: !held,
+      contentPadding: const EdgeInsets.only(left: 24, right: 12),
+      visualDensity: VisualDensity.compact,
+      title: Text(l10n.settings_gpsSleep),
+      subtitle: held
+          ? Text('${gpsSleepText(l10n, 0)} · ${l10n.settings_gpsSleepTrax}')
+          : Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: gpsSleepText(l10n, seconds)),
+                  if (_sleepRefusedAt == seconds)
+                    TextSpan(
+                      text: '\n${l10n.settings_gpsSleepFailed}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+      onTap: () => _sleepMenu.currentState?.showButtonMenu(),
+      trailing: PopupMenuButton<int>(
+        key: _sleepMenu,
+        enabled: !held,
+        icon: const Icon(Icons.arrow_drop_down),
+        tooltip: l10n.settings_gpsSleep,
+        position: PopupMenuPosition.under,
+        initialValue: seconds,
+        onSelected: (s) => unawaited(_setSleep(c, s)),
+        itemBuilder: (_) => [
+          for (final s in gpsSleepChoices(seconds))
+            CheckedPopupMenuItem(
+              value: s,
+              checked: s == seconds,
+              child: Text(gpsSleepText(l10n, s)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// A choice from a menu left open is checked again: the radio may have
+  /// gone, or TRAX taken the GPS, meanwhile.
+  Future<void> _setSleep(MeshCoreConnector c, int seconds) async {
+    final now = c.gpsPeriod?.inSeconds;
+    if (now == null || seconds == now || gpsSleepHeldByTrax(context, now)) {
+      return;
+    }
+    setState(() => _sleepRefusedAt = null);
+    final ok = await c.setGpsPeriod(Duration(seconds: seconds));
+    if (!mounted || ok) return;
+    setState(() => _sleepRefusedAt = c.gpsPeriod?.inSeconds);
+  }
+
   /// What the radio says of its GPS: the fix, satellites, how long it has
-  /// searched and its period.
+  /// searched and, without the GPS sleep row, its [period].
   List<Readout> _gpsReadouts(
     AppLocalizations l10n,
     ColorScheme scheme,
-    RadioGpsStatus gps,
-  ) {
+    RadioGpsStatus gps, {
+    required bool period,
+  }) {
     String span(Duration d) => formatAgo(DateTime.now().subtract(d));
     if (gps.activity == GpsActivity.switchedOff) {
       return [
@@ -391,7 +466,7 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
           icon: Icons.hourglass_empty,
           value: l10n.myLocation_searching(span(s)),
         ),
-      if (gps.period case final p?)
+      if (gps.period case final p? when period)
         Readout(
           label: l10n.myLocation_gpsPeriod,
           icon: Icons.schedule,
@@ -406,21 +481,35 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
     ];
   }
 
-  /// "Fix 4s ago · 36.4570, -116.8660", "No fix yet. Last fix 14:02.",
-  /// "Off saves battery. Last fix 14:02."
-  String _gpsText(
+  /// "Fix 4s ago · 36.4570, -116.8660" and a copy icon for the position,
+  /// "No fix yet. Last fix 14:02.", "Off saves battery. Last fix 14:02."
+  Widget _gpsLine(
     BuildContext context,
     MeshCoreConnector c,
     LocationLook look,
-    DateTime? changed,
   ) {
     final l10n = context.l10n;
     final reading = c.selfGps.value;
+    final changed = c.selfGpsChangedAt;
     if (look.gps == LocationGps.on && changed != null && reading != null) {
       final format = coordFormatOf(context.read<AppSettingsService>().settings);
-      return l10n.myLocation_fix(
-        formatAgo(changed),
-        positionLines(reading.latitude, reading.longitude, format).first,
+      final position = positionLines(
+        reading.latitude,
+        reading.longitude,
+        format,
+      ).first;
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '${l10n.myLocation_fix(formatAgo(changed), position)} ',
+            ),
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: CopyPositionButton(text: position, inline: true),
+            ),
+          ],
+        ),
       );
     }
     final last = changed == null
@@ -428,10 +517,12 @@ class _MyLocationSheetState extends State<MyLocationSheet> {
         : l10n.myLocation_lastFix(
             TimeOfDay.fromDateTime(changed).format(context),
           );
-    return [
-      c.gpsOn ? l10n.myLocation_noFix : l10n.myLocation_offSaves,
-      ?last,
-    ].join(' ');
+    return Text(
+      [
+        c.gpsOn ? l10n.myLocation_noFix : l10n.myLocation_offSaves,
+        ?last,
+      ].join(' '),
+    );
   }
 
   void _advertsInfo(BuildContext context) => showDialog<void>(

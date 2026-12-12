@@ -203,26 +203,35 @@ class TraxSession {
   /// TRAX mode turned on the position in adverts, so Leave turns it off.
   final bool advertSet;
 
+  /// The GPS sleep TRAX mode turned to always on, so Leave puts it back.
+  final Duration? gpsSleep;
+
   const TraxSession({
     required this.saved,
     required this.switchedAt,
     this.until,
     this.advertSet = false,
+    this.gpsSleep,
   });
 
-  TraxSession copyWith({DateTime? Function()? until, bool? advertSet}) =>
-      TraxSession(
-        saved: saved,
-        switchedAt: switchedAt,
-        until: until == null ? this.until : until(),
-        advertSet: advertSet ?? this.advertSet,
-      );
+  TraxSession copyWith({
+    DateTime? Function()? until,
+    bool? advertSet,
+    Duration? gpsSleep,
+  }) => TraxSession(
+    saved: saved,
+    switchedAt: switchedAt,
+    until: until == null ? this.until : until(),
+    advertSet: advertSet ?? this.advertSet,
+    gpsSleep: gpsSleep ?? this.gpsSleep,
+  );
 
   Map<String, dynamic> toJson() => {
     'saved': saved.toJson(),
     'switched_at': switchedAt.millisecondsSinceEpoch,
     'until': ?until?.millisecondsSinceEpoch,
     if (advertSet) 'advert_set': true,
+    'gps_sleep_s': ?gpsSleep?.inSeconds,
   };
 
   static TraxSession? fromJson(Object? json) {
@@ -231,11 +240,13 @@ class TraxSession {
     final at = json['switched_at'];
     if (saved == null || at is! int) return null;
     final until = json['until'];
+    final sleep = json['gps_sleep_s'];
     return TraxSession(
       saved: saved,
       switchedAt: DateTime.fromMillisecondsSinceEpoch(at),
       until: until is int ? DateTime.fromMillisecondsSinceEpoch(until) : null,
       advertSet: json['advert_set'] == true,
+      gpsSleep: sleep is int && sleep > 0 ? Duration(seconds: sleep) : null,
     );
   }
 }

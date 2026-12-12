@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +43,15 @@ class _Radio extends MeshCoreConnector {
 
   /// The GPS as firmware 1.19 reports it; null on older firmware.
   RadioGpsStatus? gpsStatus;
+
+  /// GPS sleep (`gps period`, firmware 1.19); null on older firmware.
+  Duration? period;
+  bool takesPeriod = true;
+  final periodSets = <Duration>[];
+
+  /// What `gps once` answers ([locateNow]), once completed.
+  Completer<bool>? locate;
+  int locates = 0;
   final List<Contact> saved;
   final latest = <String, Message>{};
 
@@ -66,10 +76,14 @@ class _Radio extends MeshCoreConnector {
   @override
   bool get gpsOn => gps == '1';
   @override
-  bool get selfGpsIsFresh => gpsOn && fresh;
+  bool get selfGpsIsFresh =>
+      gpsStatus != null ? super.selfGpsIsFresh : gpsOn && fresh;
   @override
-  DateTime? get selfGpsChangedAt =>
-      fresh ? DateTime.now().subtract(const Duration(seconds: 4)) : null;
+  DateTime? get selfGpsChangedAt => gpsStatus != null
+      ? super.selfGpsChangedAt
+      : fresh
+      ? DateTime.now().subtract(const Duration(seconds: 4))
+      : null;
   @override
   List<Contact> get contacts => saved;
   @override
@@ -123,7 +137,29 @@ class _Radio extends MeshCoreConnector {
   @override
   bool get supportsGpsStatus => gpsStatus != null;
   @override
-  Future<RadioGpsStatus?> readGpsStatus() async => gpsStatus;
+  Duration? get gpsPeriod => period;
+
+  @override
+  Future<bool> setGpsPeriod(Duration value) async {
+    periodSets.add(value);
+    if (!takesPeriod) return false;
+    period = value;
+    notifyListeners();
+    return true;
+  }
+
+  /// The radio's report, taken as the connector takes it.
+  void report(RadioGpsStatus status) {
+    gpsStatus = status;
+    noteRadioGpsForTest(status);
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> locateNow() {
+    locates++;
+    return locate!.future;
+  }
 
   @override
   void addSelfPositionViewer() => viewers++;
@@ -149,10 +185,13 @@ class _Trip extends ChangeNotifier implements TripService {
 }
 
 class _Trax extends ChangeNotifier implements TraxService {
-  _Trax(this.setup);
+  _Trax(this.setup, {this.on = false});
 
   @override
   final TraxSetup setup;
+  final bool on;
+  @override
+  bool get isOn => on;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -367,12 +406,15 @@ void main() {
       'as the radio reports them', (tester) async {
     RadioGpsStatus status(String state, String fix, [String diag = '']) =>
         RadioGpsStatus.parse(state: state, fix: fix, diag: diag)!;
-    final radio = _Radio(gps: '1', fresh: true)
-      ..gpsStatus = status(
-        'on, active, 9 sats 1s ago, continuous',
-        'Fix (9 sat): 1.0, 2.0',
-        'sat:9 fm:3',
+    final radio = _Radio(gps: '1')
+      ..report(
+        status(
+          'on, active, 9 sats 1s ago, continuous',
+          'Fix (9 sat): 1.0, 2.0',
+          'sat:9 fm:3',
+        ),
       );
+    addTearDown(radio.dispose);
     radio.selfGps.value = (
       latitude: 36.457,
       longitude: -116.866,
@@ -387,7 +429,7 @@ void main() {
     expect(find.textContaining('Every'), findsNothing);
 
     Future<void> next(RadioGpsStatus s) async {
-      radio.gpsStatus = s;
+      radio.report(s);
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
     }
@@ -412,10 +454,9 @@ void main() {
       ),
     );
     // The position holds still between fixes, and that is no lost fix.
-    radio.fresh = false;
-    await tester.pump();
     expect(find.text('Only you · GPS on'), findsOneWidget);
-    expect(find.textContaining('Fix 6m ago · '), findsOneWidget);
+    // "6m" is 6 to 7 minutes: the older end, never fresher than it is.
+    expect(find.textContaining('Fix 7m ago · '), findsOneWidget);
     expect(find.text('Every 15m'), findsOneWidget);
     expect(find.text('Next fix in 9m'), findsOneWidget);
     expect(
@@ -430,6 +471,54 @@ void main() {
 
     await tapText(tester, 'Radio GPS');
     expect(find.text('Off on the radio'), findsNothing);
+  });
+
+  testWidgets('firmware 1.19: Locate now wakes a sleeping GPS; a radio that '
+      'refuses says so', (tester) async {
+    RadioGpsStatus status(String state) => RadioGpsStatus.parse(
+      state: state,
+      fix: 'Fix 6m ago (8 sat), acq 40s: 1.0, 2.0',
+      diag: '',
+    )!;
+    final asleep = status('on, waiting, 8 sats 6m ago, periodic (900s)');
+    final radio = _Radio(gps: '1')..report(asleep);
+    addTearDown(radio.dispose);
+    await pump(tester, radio);
+    await openSheet(tester);
+    expect(find.text('Next fix in 9m'), findsOneWidget);
+
+    radio.locate = Completer();
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(radio.locates, 1, reason: 'one at a time');
+
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    radio.locate!.complete(true);
+    await tester.pump();
+    expect(find.text('Locate now'), findsNothing, reason: 'it is awake');
+    expect(find.text('Searching 40s'), findsOneWidget);
+
+    radio
+      ..report(asleep)
+      ..locate = Completer()
+      ..locate!.complete(false);
+    await tester.pump(const Duration(seconds: 1)); // the sheet's tick
+    await tester.tap(find.text('Locate now'));
+    await tester.pump();
+    expect(find.text('The GPS did not wake'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    // It woke after all: its next sleep is a new one.
+    radio.report(status('on, active, 8 sats 6m ago, periodic (900s)'));
+    await tester.pump(const Duration(seconds: 1));
+    radio.report(asleep);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Locate now'), findsOneWidget);
+    expect(find.text('The GPS did not wake'), findsNothing);
   });
 
   testWidgets('older firmware: no readouts from the radio', (tester) async {
@@ -596,5 +685,140 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(IconHelp), findsNothing);
+  });
+  group('GPS sleep (firmware 1.19)', () {
+    RadioGpsStatus asleep(int seconds) => RadioGpsStatus.parse(
+      state: 'on, waiting, 8 sats 6m ago, periodic (${seconds}s)',
+      fix: 'Fix 6m ago (8 sat): 1.0, 2.0',
+      diag: '',
+    )!;
+
+    testWidgets('a tap drops its choices down; a pick sets it, and a '
+        'refusal shows under the value it kept', (tester) async {
+      final radio = _Radio(gps: '1')
+        ..period = const Duration(minutes: 15)
+        ..report(asleep(900));
+      addTearDown(radio.dispose);
+      await pump(tester, radio);
+      await openSheet(tester);
+      expect(find.text('GPS sleep'), findsOneWidget);
+      expect(find.textContaining('Wakes every 15 minutes'), findsOneWidget);
+      expect(
+        find.text('Every 15m'),
+        findsNothing,
+        reason: 'the row says it',
+      );
+      expect(find.text('Next fix in 9m'), findsOneWidget);
+      expect(find.text('Locate now'), findsOneWidget);
+
+      await tester.tap(find.text('GPS sleep'));
+      await tester.pumpAndSettle();
+      for (final choice in [
+        'Always on',
+        'Wakes every minute',
+        'Wakes every 5 minutes',
+        'Wakes every 10 minutes',
+        'Wakes every 30 minutes',
+        'Wakes every hour',
+      ]) {
+        expect(find.text(choice), findsWidgets, reason: choice);
+      }
+      await tester.tap(find.text('Wakes every hour').last);
+      await tester.pumpAndSettle();
+      expect(radio.periodSets, [const Duration(hours: 1)]);
+      expect(find.textContaining('Wakes every hour'), findsOneWidget);
+
+      radio.takesPeriod = false;
+      await tester.tap(find.text('GPS sleep'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Always on').last);
+      await tester.pumpAndSettle();
+      expect(radio.periodSets.last, Duration.zero);
+      expect(
+        find.textContaining('Wakes every hour'),
+        findsOneWidget,
+        reason: 'the value the radio kept',
+      );
+      expect(
+        find.textContaining("The radio didn't change its GPS sleep"),
+        findsOneWidget,
+      );
+
+      // Changed elsewhere: the refusal was about another value.
+      radio
+        ..period = const Duration(minutes: 5)
+        ..report(asleep(300));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Wakes every 5 minutes'), findsOneWidget);
+      expect(find.textContaining("didn't change"), findsNothing);
+    });
+
+    for (final (why, make) in <(String, _Radio Function())>[
+      ('older firmware', () => _Radio(gps: '1', fresh: true)),
+      ('the GPS off', () => _Radio(gps: '0')..period = Duration.zero),
+      ('no GPS', () => _Radio()..period = Duration.zero),
+    ]) {
+      testWidgets('no row with $why', (tester) async {
+        final radio = make();
+        addTearDown(radio.dispose);
+        await pump(tester, radio);
+        await openSheet(tester);
+        expect(find.text('In my adverts'), findsOneWidget);
+        expect(find.text('GPS sleep'), findsNothing);
+      });
+    }
+
+    testWidgets('while TRAX holds the GPS on, the row says so and changes '
+        'nothing', (tester) async {
+      final radio = _Radio(gps: '1')..period = Duration.zero;
+      addTearDown(radio.dispose);
+      await pump(
+        tester,
+        radio,
+        trax: _Trax(const TraxSetup(), on: true),
+      );
+      await openSheet(tester);
+      expect(
+        find.textContaining('Always on · TRAX keeps it on until you leave'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('GPS sleep'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wakes every hour'), findsNothing);
+      expect(radio.periodSets, isEmpty);
+    });
+  });
+
+  testWidgets('the GPS position copies as shown, a check says so, and the '
+      'switch stays as it was', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    final radio = _Radio(gps: '1', fresh: true);
+    addTearDown(radio.dispose);
+    radio.selfGps.value = (
+      latitude: 36.457,
+      longitude: -116.866,
+      altitude: 0,
+      at: DateTime.now(),
+    );
+    await pump(tester, radio);
+    await openSheet(tester);
+    await tester.tap(find.byIcon(Icons.copy));
+    await tester.pump();
+    expect(copied, isNotNull);
+    expect(find.textContaining('ago · $copied'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(radio.gpsSets, isEmpty, reason: 'the GPS switch was not touched');
+    expect(find.byType(SnackBar), findsNothing, reason: 'hidden by the sheet');
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byIcon(Icons.copy), findsOneWidget);
   });
 }
