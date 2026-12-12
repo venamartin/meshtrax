@@ -1559,11 +1559,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// A routed MeshTrax packet of a contact's: the first repeater of its
   /// route heard them, and nothing is said of their other doorsteps.
+  /// [wholeWay]: the packet names every repeater it passed; a long route
+  /// carried as its ends only does not, and is no way back to them.
   void _onRoutedCopyOpened(String pubkeyHex, Uint8List pathBytes, int width,
-      int snrByte, Uint8List payload) {
+      int snrByte, Uint8List payload, {required bool wholeWay}) {
     if (_onOtherMesh) return;
     _adapter?.attributeOpenedCopy(pubkeyHex, pathBytes, width, snrByte, payload,
-        routed: true);
+        routed: true, wholeWay: wholeWay);
     _notifySoon();
   }
 

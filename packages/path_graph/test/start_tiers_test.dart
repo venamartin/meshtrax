@@ -152,6 +152,40 @@ void main() {
     });
   });
 
+  // Owner, 2026-12-12: "If you have a repeater next to you with 12db why
+  // on Earth would you go to one that you can't reach or have hardly ever
+  // reached?"
+  group('their own word starts only at one of the best starts', () {
+    test('their packet came by a repeater this radio only hears: the route '
+        'starts at the one that proved it hears this radio', () {
+      echo(aa77);
+      heard('AA77');
+      heard('A277');
+      bobBehind([aa77, a277]);
+      graph.observeTheirWay(bobPk, path([...r1312, ...a277]), 2, snr: 3);
+      expect(firstHop(), 'AA77');
+    });
+
+    test('their packet came by the one that proved it hears this radio: '
+        'their own word leads', () {
+      echo(aa77);
+      heard('AA77');
+      bobBehind([aa77]);
+      graph.observeTheirWay(bobPk, path([...r1312, ...aa77]), 2, snr: 3);
+      expect(graph.findPath(bobPk), isA<RouteResult>());
+      expect((graph.findPath(bobPk) as RouteResult).liveAgeMillis, isNotNull,
+          reason: 'rule 3, their own word');
+    });
+
+    test('with no start proved, their own word leads as before', () {
+      heard('A277');
+      heard('BEEF');
+      bobBehind([a277, beef]);
+      graph.observeTheirWay(bobPk, path([...r1312, ...a277]), 2, snr: 3);
+      expect(firstHop(), 'A277');
+    });
+  });
+
   group('another start proved itself', () {
     test('how long ago another repeater that may start a route proved it '
         'hears this radio, never the one named', () {

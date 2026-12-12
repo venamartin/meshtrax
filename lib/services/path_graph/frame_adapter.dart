@@ -1113,10 +1113,12 @@ class PathLabAdapter {
   ///
   /// [routed]: a routed packet of theirs the app opened (a MeshTrax DM or
   /// ACK), addressed to its first repeater alone
-  /// ([PathGraph.observeContactSender]).
+  /// ([PathGraph.observeContactSender]). [wholeWay] false: a long route
+  /// carried as its ends only, whose middle the packet does not name. Its
+  /// first repeater heard them, but [pathBytes] is no way back to them.
   void attributeOpenedCopy(String contactPubkeyHex, Uint8List pathBytes,
       int stride, int snrByte, Uint8List payload,
-      {bool routed = false}) {
+      {bool routed = false, bool wholeWay = true}) {
     // From a contact sharing my first key byte it reads exactly like my own
     // DM to them heard back, whose first repeater heard me, not them: the
     // same rule as [_rememberFloodMessage].
@@ -1134,7 +1136,8 @@ class PathLabAdapter {
     // Every copy within seconds of the first: the one heard best is the way
     // back ([PathGraph.findPath]). One later still came the long way round,
     // and takes no one's place (second review, 2026-12-12).
-    if (first == null || now.difference(first) <= _copiesWithin) {
+    if (wholeWay &&
+        (first == null || now.difference(first) <= _copiesWithin)) {
       graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
           snr: snrByte.toSigned(8) / 4.0);
     }

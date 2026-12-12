@@ -1992,13 +1992,7 @@ class PathGraph {
   /// since their last proof. [held] names the repeaters kept out, each with
   /// its reason; [gate] is the reason of the heaviest, for the flood when
   /// none is left.
-  ({
-    List<Candidate>? candidates,
-    List<List<Candidate>> tiers,
-    Map<String, FloodReason> held,
-    FloodReason? gate,
-    bool heardNow,
-  }) _egressCandidates(String self, int now) {
+  _Starts _egressCandidates(String self, int now) {
     int ago(double minutes) => now - (minutes * 60 * 1000).round();
     final all = [
       for (final c in _evidence.candidatesFor(self, now,
@@ -2067,6 +2061,26 @@ class PathGraph {
       gate: gate,
       heardNow: heardNow,
     );
+  }
+
+  /// Where a way that comes from outside the start order may start, as a
+  /// route the graph finds does ([_egressCandidates]): at a repeater of
+  /// the first list of [starts] that has any; with none, at one not held
+  /// and, while repeaters are heard now, one of them. Their own word is
+  /// such a way: the way their packet came, turned round, can start at a
+  /// repeater this radio hears and which never hears it (owner,
+  /// 2026-12-12: "If you have a repeater next to you with 12db why on Earth
+  /// would you go to one that you can't reach or have hardly ever
+  /// reached?").
+  static bool _mayStartAt(_Starts starts, String repeaterHash) {
+    final hash = repeaterHash.toUpperCase();
+    bool named(String h) => h.toUpperCase() == hash;
+    if (starts.tiers.isNotEmpty) {
+      return starts.tiers.first.any((c) => named(c.repeaterHash));
+    }
+    if (starts.held.keys.any(named)) return false;
+    return !starts.heardNow ||
+        (starts.candidates?.any((c) => named(c.repeaterHash)) ?? false);
   }
 
   /// When this radio last heard [c], one of its own repeaters, or heard it
@@ -2853,8 +2867,8 @@ class PathGraph {
 
   /// Rule 2's route while it leads, priced like any other: their newest
   /// packet's way turned round ([observeTheirWay]) or the way a flood of
-  /// mine took to them ([reportSendResult]). It must start where this radio
-  /// is heard from now, like any route.
+  /// mine took to them ([reportSendResult]). It must start where a route
+  /// may start ([_mayStartAt]), like any route.
   RouteResult? _liveRoute(String contactPubkey, int now) {
     final live = _liveRoutes[contactPubkey];
     if (live == null) return null;
@@ -2863,16 +2877,9 @@ class PathGraph {
       return null;
     }
     final self = _selfPubkey;
-    if (self != null) {
-      final mine = _egressCandidates(self, now);
-      if (mine.held.containsKey(live.hops.first)) return null;
-      // While any repeater is heard, the first one must be among them:
-      // one this radio has no row for is not.
-      if (mine.heardNow &&
-          !(mine.candidates?.any((c) => c.repeaterHash == live.hops.first) ??
-              false)) {
-        return null;
-      }
+    if (self != null &&
+        !_mayStartAt(_egressCandidates(self, now), live.hops.first)) {
+      return null;
     }
     return _toResult(
       PathFinder(estimator.config, estimator).score(
@@ -2914,3 +2921,12 @@ class _OwnPackets {
   final Set<String> relayed = {};
 
 }
+
+/// Where routes may start, as [PathGraph._egressCandidates] finds it.
+typedef _Starts = ({
+  List<Candidate>? candidates,
+  List<List<Candidate>> tiers,
+  Map<String, FloodReason> held,
+  FloodReason? gate,
+  bool heardNow,
+});

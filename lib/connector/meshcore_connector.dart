@@ -3052,8 +3052,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     Uint8List pathBytes,
     int hopWidth,
     int snrByte,
-    Uint8List payload,
-  )? onRoutedCopyOpened;
+    Uint8List payload, {
+    required bool wholeWay,
+  })? onRoutedCopyOpened;
 
   void _updateMessage(Message message) {
     final contactKey = pubKeyToHex(message.senderKey);
@@ -11312,45 +11313,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         .setStringList(_meshTraxKnowsMePref, _meshTraxKnowsMe.toList()));
   }
 
-  /// By contact: the repeaters their phone said it hears best, on its
-  /// latest MeshTrax DM or ACK, as codes of [width] bytes, the best first.
-  /// The way back their own packet came leads only when it ends at one of
-  /// them ([_meshTraxEndsTheirWay]).
-  final Map<String, ({List<String> codes, DateTime at})> _meshTraxTheirBest =
-      {};
-
-  /// How long the repeaters a contact said it hears best decide where the
-  /// way back to them ends: what their own phone counts as heard now.
-  static const Duration _meshTraxTheirBestFor = Duration(minutes: 30);
-
-  /// Whether [route] back to [contact] ends where they hear best: at a
-  /// repeater on the list of theirs still fresh, or with no repeater at
-  /// all. With no such list, any way does.
-  bool _meshTraxEndsTheirWay(Contact contact, PathSelection route) {
-    final best = _meshTraxTheirBest[contact.publicKeyHex];
-    if (best == null ||
-        DateTime.now().difference(best.at) > _meshTraxTheirBestFor ||
-        route.hopCount == 0) {
-      return true;
-    }
-    final last = PathHelper.hopHex(route.pathBytes.sublist(
-        (route.hopCount - 1) * route.hashSize, route.hopCount * route.hashSize));
-    return best.codes.contains(last);
-  }
-
-  void _noteMeshTraxTheirBest(Contact contact, Uint8List hears, int width) {
-    final entry = width + 1;
-    final codes = [
-      for (var i = 0; i + entry <= hears.length; i += entry)
-        PathHelper.hopHex(hears.sublist(i, i + width)),
-    ];
-    if (codes.isEmpty) return;
-    _meshTraxTheirBest.remove(contact.publicKeyHex);
-    _meshTraxTheirBest[contact.publicKeyHex] =
-        (codes: codes, at: DateTime.now());
-    _cap(_meshTraxTheirBest);
-  }
-
   /// Whether this radio can send a MeshTrax DM at all ([_sendMeshTraxDm]).
   /// Without it every DM is a standard one, and the message box is the
   /// standard box: a text only a MeshTrax DM holds would never be sent.
@@ -11818,37 +11780,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
   }
 
-  /// This phone's way back to a contact as their own packet shows it: the
-  /// repeaters this copy had passed ([travelled]), turned round. With none
-  /// passed, no repeater at all.
-  ///
-  /// Null when the packet does not say: codes of one byte, which name too
-  /// many repeaters, and a routed packet whose route is carried as its ends
-  /// only ([MeshTraxRouteEnds]), whose middle is not in it.
-  static PathSelection? _meshTraxWayBack(
-    _RawPacket packet,
-    ({Uint8List start, Uint8List? end})? travelled,
-    Uint8List carried,
-    int carriedHops,
-    int carriedWidth,
-  ) {
-    if (travelled == null) return null;
-    final width = packet.isFlood ? packet.hashSize : carriedWidth;
-    if (width < 2) return null;
-    if (!packet.isFlood &&
-        MeshTraxRouteEnds.isEnds(carried, carriedHops, carriedWidth)) {
-      return null;
-    }
-    final passed = travelled.start;
-    if (passed.length % width != 0 || passed.length > maxPathSize) return null;
-    return PathSelection(
-      pathBytes: PathHelper.reverseHops(passed, stride: width),
-      hopCount: passed.length ~/ width,
-      hashSize: width,
-      useFlood: false,
-    );
-  }
-
   /// Pathfinder is told what a MeshTrax packet from [contact] shows: the
   /// first repeater on [travelled] heard them, and with none on it they
   /// reached this radio with no repeater between. A flood as a flooded DM
@@ -11865,17 +11796,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     ({Uint8List start, Uint8List? end})? travelled,
     _RawPacket packet,
     int snrByte,
-    int carriedWidth,
-  ) {
+    int carriedWidth, {
+    required bool wholeWay,
+  }) {
     if (travelled == null) return;
     final width = packet.isFlood ? packet.hashSize : carriedWidth;
-    (packet.isFlood ? onFloodCopyOpened : onRoutedCopyOpened)?.call(
-      contact.publicKeyHex,
-      travelled.start,
-      width,
-      snrByte.toSigned(8),
-      Uint8List.fromList(packet.payload),
-    );
+    if (packet.isFlood) {
+      onFloodCopyOpened?.call(contact.publicKeyHex, travelled.start, width,
+          snrByte.toSigned(8), Uint8List.fromList(packet.payload));
+    } else {
+      onRoutedCopyOpened?.call(contact.publicKeyHex, travelled.start, width,
+          snrByte.toSigned(8), Uint8List.fromList(packet.payload),
+          wholeWay: wholeWay);
+    }
     if (packet.isFlood) return;
     final fingerprint = String.fromCharCodes(packet.payload);
     final end = travelled.end;
@@ -11932,9 +11865,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final travelled = carriesWay || packet.isFlood
         ? _meshTraxTravelled(packet, dm.route, dm.routeHops, codeBytes)
         : null;
-    _meshTraxHeardFrom(contact, travelled, packet, snrByte, codeBytes);
+    _meshTraxHeardFrom(contact, travelled, packet, snrByte, codeBytes,
+        wholeWay: packet.isFlood ||
+            !MeshTraxRouteEnds.isEnds(dm.route, dm.routeHops, codeBytes));
     if (dm.hears.isNotEmpty || dm.heardBy.isNotEmpty) {
-      _noteMeshTraxTheirBest(contact, dm.hears, codeBytes);
       onMeshTraxEnds?.call(contact, dm.hears, dm.heardBy, codeBytes);
     }
     final head = <int>[
@@ -12058,8 +11992,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // of 48, answered by flood 32 of 53).
         byFlood: packet.isFlood,
         cameByWidth: packet.isFlood ? packet.hashSize : codeBytes,
-        back: _meshTraxWayBack(
-            packet, travelled, dm.route, dm.routeHops, codeBytes),
       );
       final ackRoute = _meshTraxAckRoute[message];
       if (ackRoute != null) {
@@ -12139,29 +12071,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Sends [ack] to [contact] on this phone's own way to them, written
   /// into the ACK. Returns how it went, for the log.
   ///
-  /// With Pathfinder running the way is Pathfinder's and never the route
-  /// the radio holds: that one was learned where the contact was, and
-  /// after they move it leads to where they are no longer, with nothing
-  /// to say so (owner, 2026-11-27: "if we do not know the way back, we
-  /// send an ACK flood"). The tries of one [message] are answered on
-  /// different ways, so a way that lost one ACK is not given the next:
-  /// first the way their packet itself came, turned round ([back]), then
-  /// Pathfinder's best, then its next for each further try, then by flood.
-  /// [byFlood]: a flooded DM's, with Pathfinder running.
+  /// With Pathfinder running the way is Pathfinder's, chosen as a DM's is
+  /// (DM rules, section 1), and never the route the radio holds: that one
+  /// was learned where the contact was, and after they move it leads to
+  /// where they are no longer, with nothing to say so (owner, 2026-11-27:
+  /// "if we do not know the way back, we send an ACK flood"). The tries of
+  /// one [message] are answered on different ways, so a way that lost one
+  /// ACK is not given the next: Pathfinder's first, then its next for each
+  /// further try, then by flood. [byFlood]: a flooded DM's, with Pathfinder
+  /// running.
   ///
-  /// [back] goes first because the packet is the newest thing known of
-  /// where they are, and it is theirs for certain: Pathfinder's records
-  /// were made where they were (owner, 2026-11-29, his DM answered on the
-  /// repeater he had left: "my DM was the new MeshTrax one and it says
-  /// where I came from").
+  /// The way their packet came, turned round, is their own word in
+  /// Pathfinder (rule 3), told before this is called ([_meshTraxHeardFrom]):
+  /// it leads when it starts where a route may start and ends where they
+  /// hear best (owner, 2026-11-29, his DM answered on the repeater he had
+  /// left: "my DM was the new MeshTrax one and it says where I came from";
+  /// and 2026-12-12: "If you have a repeater next to you with 12db why on
+  /// Earth would you go to one that you can't reach or have hardly ever
+  /// reached?"). This keeps no way of its own.
   ///
   /// A route the user pinned, or Pathfinder not running: the route the
   /// radio holds is all there is, else a flood.
-  ///
-  /// Their packet now also says which repeaters they hear best, the end of
-  /// every way to them (owner, 2026-12-01): [back] goes first only when it
-  /// ends at one of those ([_meshTraxEndsTheirWay]); Pathfinder's routes
-  /// already end there, the best first.
   ///
   /// Version 1 to a contact that reads it, else version 0 with
   /// [directReadsVersion1]; [forStandardDm] (number 0) always version 0,
@@ -12173,7 +12103,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     DirectAck ack,
     int delayMs, {
     String? message,
-    PathSelection? back,
     bool byFlood = false,
     bool forStandardDm = false,
     int? cameByWidth,
@@ -12210,21 +12139,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // The first way gets a second go before the next, as a DM's best
       // route does: a miss there is most often a collision (review,
       // 2026-12-12: of the ACKs one phone sent, the best way's arrived 10
-      // times in 15, the next ways' 1 time in 6). Pathfinder's or not: the
-      // way their packet came is often in no list of its. Not when its
-      // first repeater, heard here, passed neither copy on: the ACK never
-      // left this radio (third review, 2026-12-12).
+      // times in 15, the next ways' 1 time in 6). Not when its first
+      // repeater, heard here, passed neither copy on: the ACK never left
+      // this radio (third review, 2026-12-12).
       final again = tried.length == 1 &&
               _meshTraxAckSilentWay[message] != _ackRouteKey(tried.first)
           ? tried.first
           : null;
-      // The way their packet came, turned round, before any record: a new
-      // way of theirs worked just now.
-      route = back != null &&
-              !triedKeys.contains(_ackRouteKey(back)) &&
-              _meshTraxEndsTheirWay(contact, back)
-          ? back
-          : again ?? untried.firstOrNull;
+      // A new way their DM came by, their own word (rule 3), goes first all
+      // the same: it worked just now.
+      final best = pathfinder.firstOrNull;
+      final newWord = best != null &&
+          best.liveAgeMillis != null &&
+          !triedKeys.contains(_ackRouteKey(best));
+      route = newWord ? best : again ?? untried.firstOrNull;
       tried.add(route);
       if (message != null) {
         _meshTraxAckRoute.remove(message);
@@ -12645,9 +12573,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       packet,
       snrByte,
       codeBytes,
+      wholeWay: packet.isFlood ||
+          !MeshTraxRouteEnds.isEnds(ack.route, ack.routeHops, codeBytes),
     );
     if (ack.hears.isNotEmpty || ack.heardBy.isNotEmpty) {
-      _noteMeshTraxTheirBest(contact, ack.hears, codeBytes);
       onMeshTraxEnds?.call(contact, ack.hears, ack.heardBy, codeBytes);
     }
     onMeshTraxAckHeard?.call(contact, ack);

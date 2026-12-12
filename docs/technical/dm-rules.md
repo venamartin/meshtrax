@@ -20,13 +20,13 @@ A rule belongs to one part. A change to a rule is made in that part and in this 
 
 ## 1. The chooser: which way
 
-For each try the first rule that applies decides.
+For each try the first rule that applies decides. A DM's tries and the ACK of a DM that came in ([section 3](#3-the-answer-the-ack-of-a-dm-that-came-in)) are chosen here alike. Every route starts where a route may start (below): a rule whose way would start elsewhere does not apply.
 
 | # | Rule | When | Then |
 |---|---|---|---|
 | 1 | Direct | The contact was heard with no repeater between us in the last 30 minutes (a zero-hop advert counts), and no direct send has failed since | No repeater |
 | 2 | Way back left behind | The contact's own radio answers (standard firmware, or a room), and the repeater its way back ends at has not been heard for 10 minutes while other repeaters are heard | Flood, so their radio learns the new way back. A room gets a flooded login first |
-| 3 | Their own word | A packet of theirs came in, or a flood of mine reached them, in the last 10 minutes | The way that packet came, turned round. Of a flood's copies, the one heard best. It leads until a send on it fails |
+| 3 | Their own word | A packet of theirs came in that names every repeater it passed (a long route carried as its ends only does not), or a flood of mine reached them, in the last 10 minutes | The way that packet came, turned round. Of a flood's copies, the one heard best. It leads until a send on it fails |
 | 4 | Graph route | Otherwise, when Pathfinder knows repeaters on both sides | The best route from a repeater that may start it to a repeater of theirs, in the orders below |
 | 5 | Flood | Nothing above gives a route | Flood |
 
@@ -40,6 +40,8 @@ A repeater is one this radio is **heard from now** when it was heard, or proved 
 - With none, a route starts at any repeater that has proved it hears this radio.
 - A proof never runs out for this: a repeater proved a day ago and heard now is one of the first group. How long ago it last proved itself ranks it, it does not drop it (field, 2026-12-12: AA77, heard at +12 dB 47 times an hour, last proved 26 hours before, had dropped out of the list, and every DM went first by A277, which never heard the radio).
 - A repeater that has never proved it hears this radio, and has stayed silent on two sends of mine since the app started (listened for, and heard passing on neither copy), starts no more routes until it proves itself. A failure nobody could listen for says nothing of it. With no other start left, the DM floods, which any repeater that hears it can pass on (field, 2026-12-12: A277, heard at -6 dB, started four tries and passed none on).
+
+- Rule 3's way comes from their packet, not from this order: it applies only when it starts at a repeater of the first group below that has any. A repeater this radio only hears, or one that failed since its proof, gives way to one that has proved it hears this radio and has not failed since (owner, 2026-12-12: "If you have a repeater next to you with 12db why on Earth would you go to one that you can't reach or have hardly ever reached?" Their DM had come by A277, which the radio hears at -6 dB and which never hears it, while AA77, heard at +12 dB, had proved itself many times).
 
 "Proved" means a delivered send, a packet of mine heard being passed on (a DM, an ACK, a photo packet), an echo of a flood of mine, a path reply naming it, a trace, or an answer to a Discover call.
 
@@ -103,16 +105,16 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 
 | DM came | The ACK goes |
 |---|---|
-| Routed, version 0 | At once, by the way the DM came, turned round, when that way ends at a repeater on their list or they sent none. Heard straight from the sender before its repeater passed it on: after that pass-on is heard, 2 seconds at most, so the ACK does not land on the repeat |
-| Routed, version 1 | The same, but it carries no way: by a route that ends at a repeater on their list, the best first |
+| Routed, version 0 | At once, by the chooser's way ([section 1](#1-the-chooser-which-way)), as a DM goes: the way this DM came, turned round, is their own word there (rule 3), told to Pathfinder with their list before the route is chosen. Heard straight from the sender before its repeater passed it on: after that pass-on is heard, 2 seconds at most, so the ACK does not land on the repeat |
+| Routed, version 1 | The same, but it carries no way, so their own word is what came before |
 | As a flood | By flood, after 2 seconds, so the DM's own copies have passed. It says the way of the copy heard best. A routed ACK back along the flood's way needs every link of it: 2 of 16 arrived in the field (2026-11-30), and in the route study (2026-12-04) a DM's first flood answered so delivered 3 times in 48, answered by flood 32 in 53. MeshCore answers its own flooded DMs by flood too |
 | With a route the user pinned, or Pathfinder off | By the radio's stored route |
-| They send it again | The ACK of the try before did not reach them: the next ACK takes the first way again, once, whether Pathfinder lists it or it was the way their DM came, unless its first repeater, heard here lately, passed neither copy of that ACK on; then the next ways, as a DM's ladder repeats its best route (review, 2026-12-12: of one phone's ACKs, the best way's arrived 10 times in 15, the next ways' 1 time in 6). A new way their DM came by goes first all the same: it worked just now |
+| They send it again | The ACK of the try before did not reach them: the next ACK takes the first way again, once, unless its first repeater, heard here lately, passed neither copy of that ACK on; then the chooser's next ways, as a DM's ladder repeats its best route (review, 2026-12-12: of one phone's ACKs, the best way's arrived 10 times in 15, the next ways' 1 time in 6). A new way their DM came by, now their own word, goes first all the same: it worked just now. A route only ranked up does not |
 | The second ACK of a standard DM that came by flood | Pathfinder is told of every copy of the flood that comes within 3 seconds of the first, and keeps the way of the one heard best; a copy later still came the long way round. The route is chosen after 2 seconds, once the other copies have come, so it takes the way of the copy heard best, not of the first, and ends at the repeater that heard the sender on that copy (field, 2026-12-12: it went on A277 alone, the way of a copy heard at -4 dB, 75 ms before the copy through AA77 came in at +12 dB) |
 | Not heard passed on | An ACK is listened for, as a DM is: a routed one for its first repeater's copy, when this phone has heard that repeater lately; a flooded one for any repeater's copy, while this phone has heard a repeater lately (about 10 seconds). Not heard: the same packet goes once more, and no more. A routed ACK's first repeater this phone has not heard lately is listened for too, only to learn from: its silence says nothing. One lost ACK costs the sender a whole try, and for a flooded DM another flood of it. The MeshTrax ACK for a standard DM ([section 4](#4-who-runs-meshtrax)) is listened for the same way. Heard passed on, an ACK proves its first repeater hears this radio, as a DM's pass-on does, routed or flooded, whatever DM it answered: a waiting DM goes again, and Pathfinder is told (field, 2026-12-12: a DM waited 4 minutes while its first repeater passed on five of this phone's ACKs) |
 | No ACK reached them, and this phone sends them a DM | The DM says it: every version-1 MeshTrax DM names the last DM of theirs this phone got, and the tries of it that arrived, for 15 minutes after it arrived. Their phone takes that DM as delivered, as a late ACK would say, a DM it had given up as failed included. The newest try named stands for the delivery; Pathfinder is told each earlier one arrived, as an ACK's list of tries tells it. A DM already answered, or one sent before their app started, is left as it is (owner, 2026-12-06: "a free way to get an extra ACK out") |
 
-The DM's list reaches Pathfinder before its ACK's route is chosen.
+The DM's way and list reach Pathfinder before its ACK's route is chosen.
 
 ## 4. Who runs MeshTrax
 
@@ -200,7 +202,7 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 
 | Rule | Test file |
 |---|---|
-| Where a route starts, their own word | `packages/path_graph/test/start_tiers_test.dart` |
+| Where a route starts, their own word | `packages/path_graph/test/start_tiers_test.dart`, `test/services/path_graph_service_their_word_test.dart` |
 | Way back left behind | `packages/path_graph/test/way_back_left_behind_test.dart` |
 | Where a route ends | `packages/path_graph/test/doorstep_ladder_test.dart`, `contact_gate_test.dart` |
 | Their best repeaters first, their own word, two chances | `packages/path_graph/test/their_best_test.dart` |
