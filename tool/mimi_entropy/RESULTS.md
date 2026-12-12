@@ -7,29 +7,34 @@ the packet's frame count. 1 codebook is out of scope (too poor to use).
 
 ## Answer
 
-**With the final tables (200 h of clean + noisy speech), at 2 codebooks one
-150-byte packet holds 6.7-7.3 s of speech, against 4.3 s uncoded (+55-70%).**
-Measured with the real range coder, every token checked:
+**Through the app's sender chain (RNNoise, then pauses trimmed by RNNoise's
+VAD) and with the final tables (400 h: clean and noisy speech, raw and through
+RNNoise), at 2 codebooks one 150-byte packet holds 7.2-7.7 s of speech,
+against 4.3 s uncoded (+66-78%).** Real range coder, every token checked:
 
 | 2 codebooks | s/packet mean | 95% of packets hold ≥ | bits/frame (all bytes counted) | vs uncoded |
 |---|---:|---:|---:|---:|
-| Clean read speech | 7.34 | 6.64 | 12.97 | +70% |
-| Speech + public-square noise (never trained on) | 7.04 | 6.08 | 13.53 | +63% |
-| Speech + indoor café noise (never trained on) | 6.70 | 5.76 | 14.18 | +55% |
-| Your outdoor phone recording (97 s, as one note) | 6.5 | | 17.3 → 13.9* | 23 → 15 packets |
+| Clean read speech | 7.69 | 6.80 | 12.57 | +78% |
+| Speech + public-square noise (never trained on) | 7.58 | 6.64 | 12.71 | +75% |
+| Speech + indoor café noise (never trained on) | 7.20 | 6.08 | 13.43 | +66% |
+| Your outdoor walk (97 s, 7 notes) | | | | 26 → 13 packets, 1,425 bytes |
 
-\*17.3 with the first tables (5.4 h clean), 13.9 with the final ones.
+Seconds here are seconds of sent (trimmed) speech; trimming also makes the
+note shorter to send and to hear (your walk: 97 s → 72 s).
 
-At 3 codebooks: 4.0-4.3 s per packet (2.9 uncoded). At 4: 2.75-2.94 s (2.2
-uncoded). A 15-packet voice note at 2 codebooks holds about 100-110 s.
+At 3 codebooks your walk takes 20 packets, at 4 codebooks 25 (uncoded: 37 and
+48). A 5-packet note at 2 codebooks holds about 36-38 s of trimmed speech, a
+15-packet note about 108-115 s.
 
-The two things that mattered, in order:
+What mattered, in order:
 1. **Noise in the training set.** Tables from clean speech barely help on noisy
    speech (café: 4.7 s per packet, about what uncoded gives); with noise in
-   training, 6.7 s.
+   training, 6.7 s (part 2).
 2. **Sparse context tables** (part 1): the full previous index for codebook 1,
    codebook k-1 in the same frame for the rest, with an escape. They beat every
    bucketed table.
+3. **Tables trained on what the chain sends**, RNNoise output as well as raw
+   audio: +4-8% (part 4).
 
 ## Data
 
@@ -253,7 +258,7 @@ Your recordings are too few for packed averages, so their seconds are 1,192 bits
 | 3 codebooks | 4.29 | 4.17 | 3.97 | 3.98 | 2.89 |
 | 4 codebooks | 2.94 | 2.88 | 2.75 | 2.76 | 2.17 |
 
-### Real coder, final tables
+### Real coder, part 2 tables
 
 All 7,860 test clips (clean, public square, café) coded into packets and back
 with the 200 h, min 1 tables: **0 mismatched clips**, at 2 and 4 codebooks,
@@ -293,7 +298,8 @@ At 2 codebooks the final tables take the walk from 26 packets to 17 (-35%).
 ## Voice note length at the packet limits
 
 Your limits: **regular mesh 5 data packets** (plus the repair packet), **Trax
-mode 15**. Seconds of speech that fit, final tables, real coder. LibriSpeech
+mode 15**. Seconds of speech that fit, part 2 tables on raw audio, real coder
+(through the final chain and tables, add about 4-8%; see the Answer). LibriSpeech
 figures are from 124 notes of 160 s (test-clean chapters joined), coded until
 the limit. "95% get ≥" is the 5th percentile.
 
@@ -364,9 +370,11 @@ noise and with café noise. 2 codebooks, seconds per packet:
 
 ### Pause trimming
 
-[pauses.py](pauses.py) removes the quiet at the start and end of a note
-entirely and caps each pause inside at a set length (half kept at each side,
-10 ms crossfade). Your walk's 7 notes, final tables:
+Removing the quiet at the start and end of a note entirely, and capping each
+pause inside at a set length (half kept at each side, 10 ms crossfade). This
+first test found pauses by loudness against the noise floor; the final chain
+finds them with RNNoise's VAD instead (part 4). Your walk's 7 notes, the
+part 2 tables:
 
 | Version | Length | 2 cb packets (bytes) | 4 cb packets (bytes) |
 |---|---:|---:|---:|
@@ -386,21 +394,75 @@ entirely and caps each pause inside at a set length (half kept at each side,
 - Your walk's pauses were deliberately long; everyday notes have shorter ones,
   so expect less.
 
+## Part 4: pauses by RNNoise's VAD, and tables for the sender chain
+
+**Pauses by VAD.** [pauses.py](pauses.py) now finds pauses with RNNoise's own
+speech probability (every 10 ms): speech where it is at least 0.5, widened by
+100 ms each side to keep word onsets and endings; the rest is pause. No second
+model: RNNoise already runs. It cuts the denoised audio directly (its output
+lags the input by 20 ms; with the filter switched off the cuts shift to match).
+On your walk it trims more than the loudness rule did (97 s → 72 s), because
+noise no longer hides the pauses.
+
+**Tables.** Two new table sets, from train-clean-100 through the chain
+(`encode.py --rnnoise --trim 0.4`, clean and with the training noise): one
+from that alone (200 h), one with the raw 200 h as well (400 h). 2 codebooks,
+seconds per packet (estimates, 1-hour test subsets):
+
+| Test audio | Raw tables (200 h, part 2) | RNNoise-only (200 h) | **Raw + RNNoise (400 h)** |
+|---|---:|---:|---:|
+| Clean, through the chain | 7.39 | 7.76 | **7.71** |
+| Public square, through the chain | 7.23 | 7.70 | **7.62** |
+| Café, through the chain | 6.70 | 7.30 | **7.22** |
+| Your walk, through the chain | 7.11 | 7.61 | **7.59** |
+| Clean, filter off | 7.46 | 6.62 | **7.53** |
+| Public square, filter off | 7.16 | 5.54 | **7.08** |
+| Café, filter off | 6.81 | 4.90 | **6.66** |
+| Your walk, filter off | 6.83 | 4.96 | **6.85** |
+
+- Tables trained on the chain's output give 4-8% more speech per packet on
+  chain audio.
+- RNNoise-only tables collapse when the filter is switched off (café 4.9 s);
+  the filter is a setting, so they're out.
+- **Raw + RNNoise tables lose under 1% to either specialist on its own audio**:
+  one set covers both settings. 3 and 4 codebooks show the same pattern (4
+  codebooks through the chain: 3.07-3.23 s per packet).
+
+Real coder on the chain test sets with the 400 h tables: 0 mismatched clips of
+1,572, at 2 and 4 codebooks (numbers in the Answer). Your walk, through the
+chain, packets (bytes) per note:
+
+| Note | Length (trimmed) | 2 codebooks | 3 codebooks | 4 codebooks |
+|---|---:|---:|---:|---:|
+| 1 | 18.6 → 11.9 s | 2 (254) | 3 (424) | 4 (595) |
+| 2 | 12.6 → 11.4 s | 2 (228) | 3 (387) | 4 (550) |
+| 3 | 12.6 → 9.0 s | 2 (187) | 3 (307) | 3 (436) |
+| 4 | 10.6 → 6.0 s | 1 (122) | 2 (194) | 2 (265) |
+| 5 | 4.7 → 3.2 s | 1 (75) | 1 (120) | 2 (167) |
+| 6 | 21.9 → 18.5 s | 3 (369) | 5 (611) | 6 (867) |
+| 7 | 16.2 → 11.6 s | 2 (190) | 3 (326) | 4 (470) |
+| **Total** | **97 → 72 s** | **13 (1,425)** | **20 (2,369)** | **25 (3,350)** |
+
+As recorded, with the part 2 tables: 17 packets (2,150 bytes) at 2 codebooks,
+38 at 4. Uncoded: 26 and 48.
+
 ## Recommendation
 
-**Sender pipeline:** microphone → RNNoise (a setting, on by default) → remove
-quiet at the start and end → cap pauses inside at 0.4 s (your pick by ear) →
-Mimi → range coder → traxdtp packets. The receiver only decodes.
+**Sender pipeline:** microphone (48 kHz) → RNNoise (a setting, on by default)
+→ pauses found by RNNoise's VAD: removed at the start and end, capped at 0.4 s
+inside (your pick by ear) → 24 kHz → Mimi → range coder → traxdtp packets. The
+receiver only decodes.
 
-Use **sparse context tables built from 200 h of clean + noisy speech, min count
-1**, at 2 codebooks (3 or 4 work the same way with the same file):
+Use **sparse context tables built from 400 h: train-clean-100 clean and with
+noise, each raw and through the chain; min count 1**, at 2 codebooks (3 or 4
+work the same way with the same file):
 
-- **Gain at 2 codebooks**: 6.7-7.3 s per packet against 4.3 s, on clean and
-  noisy speech alike; 35% fewer packets on your outdoor recording.
-- **Tables**: one file for all 4 codebooks, `mimi_sparse_v1.bin`, 18.6 MB
-  (10.0 MB gzipped; sha256 `264b1b12e5ee0ad1…7ef9f23259`). 2 codebooks need only
-  the first two codebooks' tables: 4.8 MB in this file (3.4 MB if entries were
-  packed in 3 bytes). Download it **with the Mimi model**, pinned by SHA-256
+- **Gain at 2 codebooks**: 7.2-7.7 s of trimmed speech per packet against 4.3 s;
+  your walk in half the packets (26 → 13).
+- **Tables**: one file for all 4 codebooks, `mimi_sparse_v1.bin`, 23.6 MB
+  (13.5 MB gzipped; sha256 `02cdcd5caccef920…0ac15d84624a`). 2 codebooks need
+  only the first two codebooks' tables: 6.0 MB in this file (4.5 MB if entries
+  were packed in 3 bytes). Download it **with the Mimi model**, pinned by SHA-256
   as the photo models are (`docs/technical/photos.md`), never overwritten: a
   better table is a new file with a new pin.
 - **Versioning**: sender and receiver must have the identical file. Each voice
@@ -422,6 +484,29 @@ Use **sparse context tables built from 200 h of clean + noisy speech, min count
   random tokens that take the escape path. A decoder that reads only the table
   file decodes them all back. The vectors need that exact file (by SHA-256);
   rebuild both together.
+
+### Dart port: memory
+
+The Python tools hit a leak in pyrnnoise: about 0.6 MB per clip, enough over
+28,000 clips to need recycled worker processes. Measured over 200 clips of 12 s:
+RNNoise's C library (create, run, destroy) and the wrapper at 48 kHz stay flat;
+the wrapper at 24 kHz grows, because it resamples through FFmpeg filter graphs
+it never frees. So for the app:
+
+1. **Run RNNoise at 48 kHz**, its own rate: record at 48 kHz, denoise, then halve
+   to 24 kHz for Mimi with a small low-pass filter and every second sample. No
+   resampler library.
+2. **One RNNoise state per recording**: `rnnoise_create` at the start,
+   `rnnoise_destroy` in a `finally` (cancel and errors too), with a
+   `NativeFinalizer` as the safety net.
+3. **No allocation per 10 ms frame**: the native input and output buffers are
+   allocated once per recording and reused, 100 frames a second.
+4. **Mimi's LiteRT interpreter** loads once, is reused for every note and is
+   closed when the voice feature goes away.
+5. **The range coder and tables are plain Dart objects**, loaded once and shared.
+6. **A leak test**: encode and decode a few hundred notes in a loop and check
+   that `ProcessInfo.currentRss` (native memory included) stops growing; run it on
+   a phone as well as the desktop.
 
 ### Possible next steps
 

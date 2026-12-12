@@ -1,6 +1,6 @@
 """Export the recommended model's tables and golden test vectors for a Dart port.
 
-    uv run golden.py models.pkl <test.npz> <tables.bin> golden.json --method "Sparse 200 h, min 1"
+    uv run golden.py models.pkl <test.npz> <tables.bin> golden.json --method "Sparse 400 h raw + RNNoise, min 1"
 
 tables.bin (little-endian), all 4 codebooks; a voice note at n codebooks uses
 the first n:
@@ -122,7 +122,7 @@ def main():
     ap.add_argument("test")
     ap.add_argument("tables")
     ap.add_argument("out")
-    ap.add_argument("--method", default="Sparse 200 h, min 1")
+    ap.add_argument("--method", default="Sparse 400 h raw + RNNoise, min 1")
     a = ap.parse_args()
 
     models = pickle.load(open(a.models, "rb"))[a.method]

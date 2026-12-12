@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "scipy",
     "av>=19.1.0",
+    "pyrnnoise>=0.4.6",
 ]
 
 [tool.uv]

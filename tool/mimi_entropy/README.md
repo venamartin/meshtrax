@@ -30,13 +30,19 @@ cd -   # back to tool/mimi_entropy
 | noise | `uv run encode.py $L/train-clean-100 $D/train100-noisy.npz --noise $D/demand/{STRAFFIC,NFIELD,NPARK,SCAFE} --snr 0 20` | The same speech with recorded noise mixed in (seeded, so it repeats). Test sets the same way with `SPSQUARE` or `PCAFETER`, which training never hears. |
 | split | `uv run split.py <recording> <out dir>` | Cuts one long recording at its pauses (measured from the noise floor) into voice-note-sized WAVs. |
 | compare | `uv run compare.py --train clean100=$D/train100-clean.npz both200=$D/train100-clean.npz,$D/train100-noisy.npz --test clean=... cafe=...` | The recommended method's tables from each training set, at several min counts, on each test set. |
-| tables | `uv run build_tables.py $D/models200.pkl "Sparse 200 h, min 1" $D/train100-clean.npz $D/train100-noisy.npz` | Builds the final tables. |
-| port | `uv run golden.py $D/models200.pkl $D/test-clean.npz $D/mimi_sparse_v1.bin golden_vectors.json` | Exports the final tables (all 4 codebooks) and writes [golden_vectors.json](golden_vectors.json). |
+| chain | `uv run encode.py $L/train-clean-100 $D/train100-noisy-rnn.npz --noise ... --rnnoise --trim 0.4` | The same, through the app's sender chain (pauses.py: RNNoise, pauses trimmed by RNNoise's VAD). Workers run on all cores beside the GPU. |
+| tables | `uv run build_tables.py $D/models200.pkl "Sparse 400 h raw + RNNoise, min 1" $D/train100-{clean,noisy}.npz $D/train100-{clean,noisy}-rnn.npz` | Builds the final tables. |
+| port | `uv run golden.py $D/models200.pkl $D/test-clean.npz $D/mimi_sparse_v1.bin golden_vectors.json --method "Sparse 400 h raw + RNNoise, min 1"` | Exports the final tables (all 4 codebooks) and writes [golden_vectors.json](golden_vectors.json). |
 
 `$L` is `$D/librispeech/LibriSpeech`. Mimi runs on the GPU when torch can get
 one (about 900× real time on an RTX 5080: 100 h in 6.5 minutes);
 `CUDA_VISIBLE_DEVICES=` forces the CPU (about 60× real time on 24 cores).
 Keep your own recordings in `~/code/meshtrax/private/`, never here.
+
+Run anything big in a memory-capped scope, as this PC's rule is:
+`systemd-run --user --wait --collect --unit=<name> -p MemoryMax=14G -p MemorySwapMax=0 --setenv=PATH="$PATH" <command>`.
+`encode.py --rnnoise` replaces its workers every 100 clips because pyrnnoise
+leaks about 0.6 MB per clip at 24 kHz (see RESULTS.md, Dart port: memory).
 
 ## Files
 
