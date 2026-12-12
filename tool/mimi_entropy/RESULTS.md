@@ -2,29 +2,34 @@
 
 Measured 2026-12-12 with `kyutai/mimi` (Transformers 5.27.1, PyTorch 2.15.0;
 CPU for part 1, GPU for part 2). Mimi: 12.5 frames/s, 11-bit indices. One
-packet body is 150 bytes (`DtpLayout.bodyBytes`), of which 1 byte here holds
-the packet's frame count. 1 codebook is out of scope (too poor to use).
+packet body is 150 bytes (`DtpLayout.bodyBytes`). Parts 1-4 spend 1 byte of it
+on the packet's frame count; the final format (see [Voice note
+format](#voice-note-format)) adds a metadata byte, and the Answer counts both. 1 codebook is out of scope (too poor to use).
 
 ## Answer
 
 **Through the app's sender chain (RNNoise, then pauses trimmed by RNNoise's
 VAD) and with the final tables (400 h: clean and noisy speech, raw and through
-RNNoise), at 2 codebooks one 150-byte packet holds 7.2-7.7 s of speech,
-against 4.3 s uncoded (+66-78%).** Real range coder, every token checked:
+RNNoise), at 2 codebooks one 150-byte packet holds 7.2-7.6 s of speech,
+against 4.3 s uncoded (+65-76%).** Real range coder, final packet format
+(metadata and frame count in every packet), every token checked:
 
 | 2 codebooks | s/packet mean | 95% of packets hold ≥ | bits/frame (all bytes counted) | vs uncoded |
 |---|---:|---:|---:|---:|
-| Clean read speech | 7.69 | 6.80 | 12.57 | +78% |
-| Speech + public-square noise (never trained on) | 7.58 | 6.64 | 12.71 | +75% |
-| Speech + indoor café noise (never trained on) | 7.20 | 6.08 | 13.43 | +66% |
-| Your outdoor walk (97 s, 7 notes) | | | | 26 → 13 packets, 1,425 bytes |
+| Clean read speech | 7.63 | 6.72 | 12.70 | +76% |
+| Speech + public-square noise (never trained on) | 7.53 | 6.56 | 12.85 | +74% |
+| Speech + indoor café noise (never trained on) | 7.16 | 6.06 | 13.56 | +65% |
+| Your outdoor walk (97 s, 7 notes) | | | | 26 → 13 packets, 1,439 bytes |
+
+4 codebooks: 3.00-3.09 s per packet (95% hold at least 2.64-2.72 s), against
+2.2 s uncoded.
 
 Seconds here are seconds of sent (trimmed) speech; trimming also makes the
 note shorter to send and to hear (your walk: 97 s → 72 s).
 
-At 3 codebooks your walk takes 20 packets, at 4 codebooks 25 (uncoded: 37 and
+At 3 codebooks your walk takes 20 packets, at 4 codebooks 26 (uncoded: 37 and
 48). A 5-packet note at 2 codebooks holds about 36-38 s of trimmed speech, a
-15-packet note about 108-115 s.
+15-packet note about 107-114 s.
 
 What mattered, in order:
 1. **Noise in the training set.** Tables from clean speech barely help on noisy
@@ -434,17 +439,58 @@ chain, packets (bytes) per note:
 
 | Note | Length (trimmed) | 2 codebooks | 3 codebooks | 4 codebooks |
 |---|---:|---:|---:|---:|
-| 1 | 18.6 → 11.9 s | 2 (254) | 3 (424) | 4 (595) |
-| 2 | 12.6 → 11.4 s | 2 (228) | 3 (387) | 4 (550) |
-| 3 | 12.6 → 9.0 s | 2 (187) | 3 (307) | 3 (436) |
-| 4 | 10.6 → 6.0 s | 1 (122) | 2 (194) | 2 (265) |
-| 5 | 4.7 → 3.2 s | 1 (75) | 1 (120) | 2 (167) |
-| 6 | 21.9 → 18.5 s | 3 (369) | 5 (611) | 6 (867) |
-| 7 | 16.2 → 11.6 s | 2 (190) | 3 (326) | 4 (470) |
-| **Total** | **97 → 72 s** | **13 (1,425)** | **20 (2,369)** | **25 (3,350)** |
+| 1 | 18.6 → 11.9 s | 2 (257) | 3 (426) | 5 (604) |
+| 2 | 12.6 → 11.4 s | 2 (230) | 3 (390) | 4 (554) |
+| 3 | 12.6 → 9.0 s | 2 (189) | 3 (312) | 3 (439) |
+| 4 | 10.6 → 6.0 s | 1 (123) | 2 (196) | 2 (267) |
+| 5 | 4.7 → 3.2 s | 1 (76) | 1 (121) | 2 (169) |
+| 6 | 21.9 → 18.5 s | 3 (372) | 5 (616) | 6 (873) |
+| 7 | 16.2 → 11.6 s | 2 (192) | 3 (329) | 4 (474) |
+| **Total** | **97 → 72 s** | **13 (1,439)** | **20 (2,390)** | **26 (3,380)** |
+
+(Final format, metadata byte included; every packet also decoded on its own.)
 
 As recorded, with the part 2 tables: 17 packets (2,150 bytes) at 2 codebooks,
 38 at 4. Uncoded: 26 and 48.
+
+## Voice note format
+
+Voice notes go out as traxdtp transfers like photos and Trex
+(`DtpLayout(MeshTraxKind.voice)`, kind 6): traxdtp's header, reassembler,
+retries, XOR repair packet and asking for lost packets (`DtpRequest`,
+`rules.dart`) as they are. The limit is 5 data packets + repair on the regular
+mesh and 15 in Trax mode. What is voice's own is each packet's body:
+
+```
+  off  size  field
+  0    1     metadata: table id (bits 0-3) | codebooks - 2 (bits 4-5) | 0 (bits 6-7)
+  1    1     frames in this packet
+  2    ..    range-coded tokens (rangecoder.py), the coder restarted in this packet
+```
+
+- **Every packet carries the metadata and restarts the coder, so every packet
+  plays on its own.** If packets 2-4 arrive and packet 1 and the repair don't,
+  2-4 still play, with a gap where packet 1's seconds were. Photos keep their
+  metadata in packet 0 only, but a photo needs every packet; a voice note
+  doesn't. The cost: one byte a packet, about 0.7%.
+- **Table id**: which tables coded the note. 0 is uncoded (plain 11-bit
+  indices, which every version can play); 1 is the 400 h tables here. A new
+  table file (other training data, more data, LiteRT tokens) takes the next id;
+  ids are never reused and files never overwritten. The app keeps a list of
+  table id → SHA-256 and downloads the files with the Mimi model, checked like
+  the photo models; it keeps every table it has used, so old notes still play.
+  A phone that doesn't know a note's table id says "needs a newer MeshTrax".
+- **Codebooks**: 2, 3 or 4 (one value spare).
+- **Bits 6-7** are zero; a reader refuses a packet with them set.
+- **A new format** (a different Mimi model or coder, or a changed body) is a new
+  version in traxdtp's version nibble instead, which older phones ignore, as
+  traxdtp already does.
+- **Rolling out a new table id** takes two releases: release N can decode it,
+  release N+1 sends it. In DMs a phone can use it once it has received a note
+  with that id from the contact.
+- **Each table id's build is written down** in the repository (training data,
+  noise, chain settings, min count, SHA-256), so it can be rebuilt exactly
+  with `build_tables.py` and `golden.py`.
 
 ## Recommendation
 
@@ -457,8 +503,10 @@ Use **sparse context tables built from 400 h: train-clean-100 clean and with
 noise, each raw and through the chain; min count 1**, at 2 codebooks (3 or 4
 work the same way with the same file):
 
-- **Gain at 2 codebooks**: 7.2-7.7 s of trimmed speech per packet against 4.3 s;
+- **Gain at 2 codebooks**: 7.2-7.6 s of trimmed speech per packet against 4.3 s;
   your walk in half the packets (26 → 13).
+- **Format**: as in [Voice note format](#voice-note-format); these tables are
+  table id 1.
 - **Tables**: one file for all 4 codebooks, `mimi_sparse_v1.bin`, 23.6 MB
   (13.5 MB gzipped; sha256 `02cdcd5caccef920…0ac15d84624a`). 2 codebooks need
   only the first two codebooks' tables: 6.0 MB in this file (4.5 MB if entries
@@ -479,9 +527,10 @@ work the same way with the same file):
   offline, so there's no cross-device bit-exactness to prove.
 - **Golden vectors**: [golden_vectors.json](golden_vectors.json) has
   self-contained range-coder cases (small tables, symbols in, bytes out) and
-  model cases at 2 and 4 codebooks (frames in, packet bodies out): three test
-  clips (shortest, about 60 frames, longest) plus one frame, a held token, and
-  random tokens that take the escape path. A decoder that reads only the table
+  model cases at 2 and 4 codebooks (frames in, packet bodies out, final
+  format): three test clips (shortest, about 60 frames, longest) plus one
+  frame, a held token, random tokens that take the escape path, and one packet
+  decoded alone, the others missing. A decoder that reads only the table
   file decodes them all back. The vectors need that exact file (by SHA-256);
   rebuild both together.
 

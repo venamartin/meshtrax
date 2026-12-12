@@ -2,9 +2,14 @@
 
     uv run realcode.py models.pkl <test.npz>... --methods "Prev, cluster 64" --out real.json
 
-Per packet body: [frame count (1 byte)] + range-coded bytes, the coder and the
-"previous frame" context restarted in every packet, so each packet decodes on
-its own. Every packet is decoded and checked against the tokens. Also codes each
+Per packet body (the voice note format):
+  byte 0  metadata: table id (bits 0-3; 0 = uncoded) | codebooks - 2 (bits 4-5)
+          | 0 (bits 6-7)
+  byte 1  frames in this packet
+  then    range-coded bytes
+The coder and the "previous frame" context restart in every packet and every
+packet carries the metadata, so each packet decodes on its own: a lost packet
+costs only its own seconds. Every packet is decoded and checked against the tokens. Also codes each
 clip as one continuous stream (no restarts) to measure what independence costs.
 """
 
@@ -20,6 +25,19 @@ from rangecoder import Decoder, Encoder
 
 BODY = 150
 FPS = 12.5
+HEAD = 2  # metadata byte + frame count
+TABLE_ID = 1  # the 400 h raw + RNNoise tables
+
+
+def meta_byte(table_id, ncb):
+    assert 0 <= table_id < 16 and 2 <= ncb <= 4
+    return table_id | (ncb - 2) << 4
+
+
+def read_meta(b):
+    """(table id, codebooks) from a packet body's first byte."""
+    assert b >> 6 == 0, "spare bits set: a newer format"
+    return b & 0x0F, ((b >> 4) & 0x03) + 2
 
 
 class Coder:
@@ -41,30 +59,43 @@ class Coder:
         return frame
 
 
-def packetize(coder, frames):
+def packetize(coder, frames, table_id=TABLE_ID):
     """frames: (T, ncb) ints -> list of packet bodies."""
+    meta = meta_byte(table_id, len(coder.m))
     bodies, enc, n = [], Encoder(), 0
     for t in range(len(frames)):
         prev = frames[t - 1] if n else None
         trial = enc.copy()
         coder.encode_frame(trial, frames[t], prev, n == 0)
-        if n and (n == 255 or 1 + len(trial.copy().finish()) > BODY):
-            bodies.append(bytes([n]) + enc.finish())
+        if n and (n == 255 or HEAD + len(trial.copy().finish()) > BODY):
+            bodies.append(bytes([meta, n]) + enc.finish())
             enc, n = Encoder(), 0
             coder.encode_frame(enc, frames[t], None, True)
         else:
             enc = trial
         n += 1
-    bodies.append(bytes([n]) + enc.finish())
+    bodies.append(bytes([meta, n]) + enc.finish())
     assert all(len(b) <= BODY for b in bodies)
     return bodies
+
+
+def decode_packet(coder, b):
+    """One packet on its own -> its frames."""
+    _, ncb = read_meta(b[0])
+    assert ncb == len(coder.m)
+    dec, prev, out = Decoder(b[HEAD:]), None, []
+    for i in range(b[1]):
+        prev = coder.decode_frame(dec, prev, i == 0)
+        out.append(prev)
+    return out
 
 
 def depacketize(coder, bodies):
     out = []
     for b in bodies:
-        dec, prev = Decoder(b[1:]), None
-        for i in range(b[0]):
+        dec, prev = Decoder(b[HEAD:]), None
+        assert read_meta(b[0])[1] == len(coder.m)
+        for i in range(b[1]):
             prev = coder.decode_frame(dec, prev, i == 0)
             out.append(prev)
     return out
@@ -102,7 +133,7 @@ def main():
                     frames = c[:ncb].T.tolist()
                     bodies = packetize(coder, frames)
                     bad += depacketize(coder, bodies) != frames
-                    secs += [b[0] / FPS for b in bodies[:-1]]
+                    secs += [b[1] / FPS for b in bodies[:-1]]
                     body_bytes += sum(len(b) for b in bodies)
                     data, got = continuous(coder, frames)
                     bad += got != frames

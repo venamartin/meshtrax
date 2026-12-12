@@ -19,8 +19,11 @@ frame of the same packet, lower = codebook k-1's index in this frame):
   No context: code s with parent.
   Else the context's table is [counts..., escape], total = sum(counts) + escape:
   s in the list -> its interval; else the escape interval, then s with parent.
-Packet body = [frame count] + range coder bytes (rangecoder.py), the coder reset
-per packet. golden.json's "packets" are the bodies, hex.
+Packet body = [metadata] + [frame count] + range coder bytes (rangecoder.py).
+Metadata: table id in bits 0-3 (0 = uncoded; these tables are id 1), codebooks
+- 2 in bits 4-5, bits 6-7 zero. The coder restarts in every packet, so any
+packet decodes on its own. golden.json's "packets" are the bodies, hex; each
+"alone" case is one packet decoded without the others.
 """
 
 import argparse
@@ -68,8 +71,9 @@ class FileModel:
         assert p == len(b)
 
     def decode_packet(self, body, ncb):
-        dec, frames = Decoder(body[1:]), []
-        for i in range(body[0]):
+        assert body[0] >> 6 == 0 and ((body[0] >> 4) & 3) + 2 == ncb
+        dec, frames = Decoder(body[2:]), []
+        for i in range(body[1]):
             frame = []
             for k, (src, parent, pcum, esc, off, ent) in enumerate(self.cb[:ncb]):
                 x = (frames[-1][k] if i else None) if src == 0 else frame[k - 1]
@@ -143,6 +147,16 @@ def main():
             bodies = packetize(coder, frames)
             assert sum((fm.decode_packet(b, ncb) for b in bodies), []) == frames
             vectors.append({"codebooks": ncb, "clip": label, "frames": frames, "packets": [b.hex() for b in bodies]})
+            # every packet on its own (packet 0 and the repair lost): its own frames
+            pos = 0
+            for b in bodies:
+                assert fm.decode_packet(b, ncb) == frames[pos:pos + b[1]]
+                pos += b[1]
+        long = [v for v in vectors if v["codebooks"] == ncb and len(v["packets"]) >= 3][0]
+        b = bytes.fromhex(long["packets"][2])
+        start = sum(bytes.fromhex(p)[1] for p in long["packets"][:2])
+        vectors.append({"codebooks": ncb, "clip": long["clip"] + ", packet 2 alone", "frames": long["frames"][start:start + b[1]],
+                        "packets": [b.hex()], "alone": True})
 
     json.dump({
         "method": a.method,
