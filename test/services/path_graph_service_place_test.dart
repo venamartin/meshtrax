@@ -152,32 +152,89 @@ void main() {
     await service.stop();
   });
 
-  test('the cell beside the one the radio is in needs no second reading',
+  test('a reading in the cell beside is a move once the next agrees',
       () async {
     final c = _Connector();
     final service = PathGraphService();
     await service.start(c, database: NativeDatabase.memory());
     final graph = service.graph!;
-    c.fix(lat, lon);
-    c.fix(lat + 0.0045, lon); // about 500 m north
-    expect(graph.currentCell, PlaceCell.of(lat + 0.0045, lon).key);
+    final home = PlaceCell.of(lat, lon).key;
+    final t = DateTime(2026, 12, 12, 9);
+    c.fix(lat, lon, at: t);
+    c.fix(lat + 0.0045, lon, at: t.add(const Duration(minutes: 1)));
+    expect(graph.currentCell, home, reason: 'one reading is no move');
+    c.fix(lat + 0.0046, lon, at: t.add(const Duration(minutes: 2)));
+    expect(graph.currentCell, PlaceCell.of(lat + 0.0046, lon).key);
     await service.stop();
   });
 
-  test('driving: each reading agrees with the one before it', () async {
+  test('standing on the line between two cells: never a move', () async {
+    // Field, 2026-12-12: a radio on a desk "moved" 55 times in a morning,
+    // its GPS wandering across the line between the same two cells.
     final c = _Connector();
     final service = PathGraphService();
     await service.start(c, database: NativeDatabase.memory());
     final graph = service.graph!;
+    const step = 0.0045, metre = 1 / 111320.0;
+    // The line between this cell and the one north of it.
+    final line = ((lat / step).floor() + 1) * step;
+    final t = DateTime(2026, 12, 12, 9);
+    c.fix(line - 10 * metre, lon, at: t);
+    final home = graph.currentCell;
+    expect(home, isNotNull);
+    for (var i = 1; i <= 30; i++) {
+      final wander = (i.isOdd ? 1 : -1) * (5 + i % 7 * 8) * metre;
+      c.fix(line + wander, lon, at: t.add(Duration(minutes: i)));
+      expect(graph.currentCell, home, reason: 'reading $i');
+    }
+    await service.stop();
+  });
+
+  test('driving: each move needs the next reading to agree', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    const step = 0.0045;
     final t = DateTime(2026, 11, 29, 15);
     c.fix(lat, lon, at: t);
-    // About 700 m a minute, north: a far reading, then each next one in
-    // the cell beside it.
-    c.fix(lat + 0.0100, lon, at: t.add(const Duration(minutes: 1)));
-    c.fix(lat + 0.0163, lon, at: t.add(const Duration(minutes: 2)));
-    expect(graph.currentCell, PlaceCell.of(lat + 0.0163, lon).key);
-    c.fix(lat + 0.0226, lon, at: t.add(const Duration(minutes: 3)));
-    expect(graph.currentCell, PlaceCell.of(lat + 0.0226, lon).key);
+    final home = graph.currentCell;
+    // About 500 m a minute, north: each reading in the cell beside the one
+    // before it.
+    String? after(int i) {
+      c.fix(lat + i * step, lon, at: t.add(Duration(minutes: i)));
+      return graph.currentCell;
+    }
+
+    expect(after(1), home, reason: 'one reading is no move');
+    expect(after(2), PlaceCell.of(lat + 2 * step, lon).key);
+    expect(after(3), PlaceCell.of(lat + 2 * step, lon).key,
+        reason: 'nor is one reading after a move');
+    expect(after(4), PlaceCell.of(lat + 4 * step, lon).key);
+    await service.stop();
+  });
+
+  // Second review, 2026-12-12: after one move, a single reading back across
+  // the line moved the radio back, and so on with every reading.
+  test('a GPS swinging 200 m either side of the line moves once at most',
+      () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    await service.start(c, database: NativeDatabase.memory());
+    final graph = service.graph!;
+    const step = 0.0045, metre = 1 / 111320.0;
+    final line = ((lat / step).floor() + 1) * step;
+    final north = line + 200 * metre, south = line - 200 * metre;
+    final t = DateTime(2026, 12, 12, 9);
+    c.fix(south, lon, at: t);
+    c.fix(north, lon, at: t.add(const Duration(minutes: 1)));
+    c.fix(north, lon, at: t.add(const Duration(minutes: 2)));
+    final moved = graph.currentCell;
+    expect(moved, PlaceCell.of(north, lon).key);
+    for (var i = 3; i < 23; i++) {
+      c.fix(i.isOdd ? south : north, lon, at: t.add(Duration(minutes: i)));
+      expect(graph.currentCell, moved, reason: 'reading $i');
+    }
     await service.stop();
   });
 

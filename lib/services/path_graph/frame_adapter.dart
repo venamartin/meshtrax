@@ -419,6 +419,8 @@ class PathLabAdapter {
   final List<_Attempt> _attempts = [];
   static const int _attemptCap = 16;
   static const Duration _attemptWindow = Duration(seconds: 60);
+  // How long after a send's first copy its other copies come.
+  static const Duration _copiesWithin = Duration(seconds: 3);
 
   /// First hops credited from a login echo, hop → when: copies of one
   /// login that share a first hop are one proof, and the firmware route
@@ -533,6 +535,25 @@ class PathLabAdapter {
     if (firstHop == null) return;
     _creditDmEcho(contactByte, pathBytes, stride, firstHop);
   }
+
+  /// The echo of a flooded MeshTrax ACK of mine, [ack] telling one from
+  /// another: its first hop heard me, once per ACK and repeater. The
+  /// connector opened it and knows it for mine, so no DM of mine need be
+  /// in flight ([_creditDmEcho]).
+  void observeOwnMeshTraxAckEcho(String ack, Uint8List pathBytes, int stride) {
+    if (graph.selfPubkey == null) return;
+    final firstHop = _firstHopId(pathBytes, stride);
+    if (firstHop == null) return;
+    final now = _now();
+    _ackEchoCredited.removeWhere((_, at) => now.difference(at) > _attemptWindow);
+    if (_ackEchoCredited.containsKey('$ack $firstHop')) return;
+    _ackEchoCredited['$ack $firstHop'] = now;
+    graph.observeOwnEcho(pathBytes, stride);
+    appLogger.info('own MeshTrax ACK echo via $firstHop — it heard me',
+        tag: 'PathGraph');
+  }
+
+  final Map<String, DateTime> _ackEchoCredited = {};
 
   void _log(String kind, String path, String verdict, double rxSnr) {
     packetLog.insert(
@@ -1106,13 +1127,18 @@ class PathLabAdapter {
       return;
     }
     final now = _now();
-    // Every copy: the one heard best is the way back ([PathGraph.findPath]).
-    graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
-        snr: snrByte.toSigned(8) / 4.0);
     _openedCopies
         .removeWhere((_, at) => now.difference(at) > _floodMessageWindow);
     final fingerprint = payloadFingerprint(payload);
-    if (_openedCopies.containsKey(fingerprint)) return;
+    final first = _openedCopies[fingerprint];
+    // Every copy within seconds of the first: the one heard best is the way
+    // back ([PathGraph.findPath]). One later still came the long way round,
+    // and takes no one's place (second review, 2026-12-12).
+    if (first == null || now.difference(first) <= _copiesWithin) {
+      graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
+          snr: snrByte.toSigned(8) / 4.0);
+    }
+    if (first != null) return;
     _openedCopies[fingerprint] = now;
     // How far their flood came, by its first copy: the radio's decoded
     // message says it again for a firmware DM ([attributeContactMessage]),

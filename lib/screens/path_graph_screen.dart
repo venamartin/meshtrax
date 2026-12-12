@@ -50,6 +50,8 @@ String floodReasonText(FloodReason reason,
         'its way back ends at a repeater I no longer hear',
       FloodReason.doorstepsMoving =>
         'the repeaters that hear me are moving and none has answered me lately',
+      FloodReason.startsSilent =>
+        'the repeaters I hear never passed a message of mine on',
     };
   }
   if (back) {
@@ -68,6 +70,8 @@ String floodReasonText(FloodReason reason,
         'its way back ends at a repeater I no longer hear',
       FloodReason.doorstepsMoving =>
         'the repeaters that hear me are moving and none has answered me lately',
+      FloodReason.startsSilent =>
+        'the repeaters I hear never passed a message of mine on',
     };
   }
   return switch (reason) {
@@ -86,6 +90,9 @@ String floodReasonText(FloodReason reason,
     FloodReason.doorstepsMoving =>
       'the repeaters that hear me are moving and none has answered me lately '
           '— flooding to find one',
+    FloodReason.startsSilent =>
+      'the repeaters I hear never passed a message of mine on — flooding, '
+          'so any repeater that hears me can',
   };
 }
 

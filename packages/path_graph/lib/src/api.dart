@@ -119,6 +119,14 @@ enum FloodReason {
   /// [PathGraphConfig.mobileFreshMinutes].
   doorstepsMoving,
 
+  /// Every repeater that could start a route has never proved it hears
+  /// this radio, and stayed silent on [PathGraph.silentStartLimit] sends of
+  /// mine (listened for, heard passing on neither copy):
+  /// hearing it says nothing of being heard by it (field, 2026-12-12: A277,
+  /// heard at -6 dB, started four tries and passed none on). A flood can
+  /// be passed on by any repeater that hears this radio.
+  startsSilent,
+
 }
 
 /// The three-tier return contract: direct | bidirectional path | flood.
@@ -507,6 +515,13 @@ class PathGraph {
   final Map<String, int> _silentAt = {};
   static const _doubtMinutes = 10;
 
+  // How many sends of mine each doorstep has stayed silent on since the
+  // app started (listened for, heard passing on neither copy), until it
+  // proves it hears me: [FloodReason.startsSilent]. Not a failure nobody
+  // listened for, which says nothing of my doorstep (second review,
+  // 2026-12-12).
+  final Map<String, int> _silences = {};
+
   // Per contact: the repeaters my routed sends to them ended at and got
   // no ACK through, since the last delivery to them, and when. The next
   // delivery settles each: by the same repeater, the misses were chance;
@@ -593,6 +608,7 @@ class PathGraph {
   void _notePlace(String repeater, {double? uplinkSnr}) {
     final upper = repeater.toUpperCase();
     _silentAt.remove(upper);
+    _silences.remove(upper);
     _unansweredLadderAt = null;
     final self = _selfPubkey, cell = _cell;
     if (self == null) return;
@@ -610,6 +626,7 @@ class PathGraph {
     _ownPackets.clear();
     _missedEnds.clear();
     _silentAt.clear();
+    _silences.clear();
   }
 
   String? get selfPubkey => _selfPubkey;
@@ -1345,7 +1362,10 @@ class PathGraph {
       // as it was heard ([observePassedOn]).
       if (silent || (hopsHeard == null && !secondOpinion)) {
         _evidence.recordFailedEgress(_selfPubkey!, first);
-        if (silent) _silentAt[first] = arrival;
+        if (silent) {
+          _silentAt[first] = arrival;
+          _silences[first] = (_silences[first] ?? 0) + 1;
+        }
       }
       // ...and their end: a miss is remembered, and the next delivery to
       // them says whether it counts ([_settleMissedEnds]). A packet that
@@ -1478,6 +1498,7 @@ class PathGraph {
     final first = _hopHex(pathBytes, stride, 0);
     final end = _hopHex(pathBytes, stride, hopCount - 1);
     _silentAt.remove(first.toUpperCase());
+    _silences.remove(first.toUpperCase());
     _missedEnds[contactPubkey]?.remove(end);
     final self = _selfPubkey;
     if (self != null) {
@@ -1941,6 +1962,10 @@ class PathGraph {
 
   bool get _provenOnly => !config.allowInferredEndpoints;
 
+  /// Sends of mine a repeater never proven to hear this radio may stay
+  /// silent on before it starts no more routes ([FloodReason.startsSilent]).
+  static const silentStartLimit = 2;
+
   /// Where a route may start (owner, 2026-11-30 and 2026-12-01). A
   /// repeater is one this radio is heard from now when it was heard, or
   /// proved it hears this radio, in the last
@@ -1974,8 +1999,12 @@ class PathGraph {
     FloodReason? gate,
     bool heardNow,
   }) _egressCandidates(String self, int now) {
+    int ago(double minutes) => now - (minutes * 60 * 1000).round();
     final all = [
-      for (final c in _evidence.candidatesFor(self, now, isSelf: true))
+      for (final c in _evidence.candidatesFor(self, now,
+          isSelf: true,
+          heardSince: ago(config.heardNowMinutes),
+          provenHeardSince: ago(config.provenStartMinutes)))
         if (c.repeaterHash != directHash) c
     ];
     if (all.isEmpty) {
@@ -2006,11 +2035,20 @@ class PathGraph {
       } else {
         hold = doorstepHold(c, now: now);
       }
+      if (hold == null &&
+          !c.proven &&
+          (_silences[c.repeaterHash.toUpperCase()] ?? 0) >= silentStartLimit) {
+        held[c.repeaterHash] = FloodReason.startsSilent;
+        gate ??= FloodReason.startsSilent;
+        continue;
+      }
       if (hold == null) {
         kept.add(c);
       } else {
         held[c.repeaterHash] = hold;
-        gate ??= hold;
+        // Never the reason for a flood ([FloodReason.notHeardNow]): with
+        // none kept, the ones heard now were held for their own reason.
+        if (hold != FloodReason.notHeardNow) gate ??= hold;
       }
     }
     bool sound(Candidate c) => c.failedSinceProof == 0;
@@ -2037,6 +2075,30 @@ class PathGraph {
     final heard = _evidence.entries[(self, c.repeaterHash)]?.lastHeardAt ?? 0;
     final proven = c.provenAt ?? 0;
     return heard > proven ? heard : proven;
+  }
+
+  /// How long ago a repeater other than [repeaterHash] that may start a
+  /// route now, and has failed no send since, last proved it hears this
+  /// radio; null when none has. A silent try's silence is then that
+  /// repeater's, not the radio's (field, 2026-12-12: three DMs waited 47 s
+  /// to 4 minutes after A277, which never heard the radio, though AA77 had
+  /// proved it does 10 to 22 s before).
+  Duration? otherStartProvedAgo(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return null;
+    final now = _arrivalMillis;
+    final hash = repeaterHash.toUpperCase();
+    int? newest;
+    for (final c in _egressCandidates(self, now).candidates ?? const []) {
+      final at = c.provenAt;
+      if (at == null ||
+          c.failedSinceProof > 0 ||
+          c.repeaterHash.toUpperCase() == hash) {
+        continue;
+      }
+      if (newest == null || at > newest) newest = at;
+    }
+    return newest == null ? null : Duration(milliseconds: now - newest);
   }
 
   /// Whether a route may start at [repeaterHash] right now

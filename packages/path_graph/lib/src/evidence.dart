@@ -558,8 +558,17 @@ class EvidenceStore {
   /// Ranked candidates for an owner. Self rows get fast decay and the
   /// hub demotion (penultimate ≫ final, vetoed by proven tier).
   /// [provenOnly] keeps rows proven in the sending direction.
+  /// A self row heard since [heardSince], or proven and heard (or proven)
+  /// since [provenHeardSince], is kept however little weight it has left:
+  /// weight ranks my repeaters, it does not decide which may start a route
+  /// (field, 2026-12-12: a repeater heard at +12 dB 47 times an hour, last
+  /// proven 26 hours before, had faded out, and every DM went first by a
+  /// repeater that never heard this radio).
   List<Candidate> candidatesFor(String owner, int now,
-      {required bool isSelf, bool provenOnly = false}) {
+      {required bool isSelf,
+      bool provenOnly = false,
+      int? heardSince,
+      int? provenHeardSince}) {
     final out = <Candidate>[];
     for (final entry in entries.entries) {
       if (entry.key.$1 != owner) continue;
@@ -573,7 +582,13 @@ class EvidenceStore {
           w *= (e.finalCount / appearances); // hub signature demotion
         }
       }
-      if (w > 0.05) {
+      final heardAt = e.lastHeardAt ?? 0;
+      final lately = isSelf &&
+          ((heardSince != null && heardAt >= heardSince) ||
+              (provenHeardSince != null &&
+                  e.proven &&
+                  math.max(heardAt, e.provenAt ?? 0) >= provenHeardSince));
+      if (w > 0.05 || lately) {
         out.add(Candidate(entry.key.$2, w, e.tier,
             uplinkSnr: e.uplinkSnr,
             downlinkSnr: e.downlinkSnr,

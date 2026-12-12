@@ -34,6 +34,27 @@ class PlaceCell {
     return PlaceCell._(key, near);
   }
 
+  /// Whether [lat], [lon] falls in the cell [key] or within [margin] of a
+  /// cell's size past its edge: a radio standing still near the line
+  /// between two cells wanders across it (field, 2026-12-12: a radio on a
+  /// desk "moved" 55 times in a morning, always between the same two
+  /// cells). False for a key not made by [of].
+  static bool covers(String key, double lat, double lon,
+      {double margin = 0.3}) {
+    final parts = RegExp(r'^c(-?\d+)_(-?\d+)$').firstMatch(key);
+    if (parts == null) return false;
+    final band = int.parse(parts.group(1)!);
+    final index = int.parse(parts.group(2)!);
+    final latIn = lat / _step - band;
+    final centreLat = (band + 0.5) * _step * math.pi / 180;
+    final lonStep = _step / math.max(math.cos(centreLat), 0.2);
+    final lonIn = lon / lonStep - index;
+    return latIn >= -margin &&
+        latIn <= 1 + margin &&
+        lonIn >= -margin &&
+        lonIn <= 1 + margin;
+  }
+
   static String _key(int band, double lon) => 'c${band}_${_lonIndex(band, lon)}';
 
   static int _lonIndex(int band, double lon) {

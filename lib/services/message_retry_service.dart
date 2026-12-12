@@ -99,12 +99,21 @@ class RetryServiceConfig {
   final Function(Contact)? onFloodDelivered;
   // Pathfinder's ranked routes to a contact, best first; null while it is off.
   final List<PathSelection>? Function(Contact)? graphRoutes;
+  // How long ago a repeater other than the one named, that may start a
+  // route now, proved it hears this radio; null: none has, or Pathfinder
+  // is off.
+  final Duration? Function(String repeaterHash)? otherStartProvedAgo;
   // How one direct attempt ended: the route it went on, whether its ACK
   // came, and how many hops of the route were heard passing it on (0: the
   // first repeater was listened for and not heard; null: nobody could be
   // listened for).
   final void Function(Contact, PathSelection, bool delivered,
       int? tripTimeMs, int? hopsHeard)? onAttemptResult;
+  // A direct attempt told failed ([onAttemptResult]) was acked after all:
+  // its ACK was late, and the failure is taken back. [hopsHeard] as it was
+  // told.
+  final void Function(Contact, PathSelection, int? hopsHeard)?
+      onArrivedAfterAll;
   // Pathfinder may ask for a moment before a message's first attempt: the
   // time a Discover's answers take, where it does not know who hears this
   // radio. Null: send now.
@@ -167,7 +176,9 @@ class RetryServiceConfig {
     this.wireTimestampFor,
     this.onFloodDelivered,
     this.graphRoutes,
+    this.otherStartProvedAgo,
     this.onAttemptResult,
+    this.onArrivedAfterAll,
     this.beforeFirstAttempt,
     this.hearsPassOnBy,
     this.askWhoHearsMe,
@@ -227,6 +238,13 @@ class MessageRetryService extends ChangeNotifier {
   final Map<String, Set<int>> _onAir = {};
   // Attempts already reported to Pathfinder as failed, at their timeout.
   final Map<String, Set<int>> _reported = {};
+  // Each failure Pathfinder was told of, by attempt: the route, and the
+  // tries on the wire it stood for (an attempt can go again, on another
+  // route too, and its ACK code stays the same). An ACK of one of those
+  // takes the failure back ([_reportAttempts]).
+  final Map<String,
+          Map<int, List<({PathSelection route, Set<int> wires, int? hops})>>>
+      _toldFailed = {};
   // Each try on the air, by attempt index ([_Try]), and the watch for the
   // first repeater of the routed try in flight ([_armPassOnWatch]).
   final Map<String, Map<int, _Try>> _tries = {};
@@ -248,6 +266,13 @@ class MessageRetryService extends ChangeNotifier {
   final Map<String, int> _quickResends = {};
   static const int maxQuickResends = 2;
   static const Duration quickResendWindow = Duration(minutes: 1);
+  // How often a routed try whose first repeater stayed silent went again
+  // at once by another repeater that had just proved it hears this radio
+  // (see [_neverCarried]).
+  final Map<String, int> _quickReroutes = {};
+  static const int maxQuickReroutes = 2;
+  static const Duration rerouteProofWindow = Duration(minutes: 2);
+
   // Per contact: routed attempts in a row that got no ACK, and when the
   // last of them was. Attempts that never left my first repeater are not
   // counted.
@@ -481,6 +506,12 @@ class MessageRetryService extends ChangeNotifier {
             ? null
             : _config?.beforeFirstAttempt?.call(contact);
         if (wait == null) {
+          // Planned again now its turn has come: the plan made when it was
+          // queued is from before the messages ahead of it went (field,
+          // 2026-12-10 and 12: messages queued while a failed try had
+          // flipped the ranking went first on a route rated 24%, though
+          // the one at 94% had just delivered the message ahead).
+          if (contact != null) _plan(messageId, contact);
           _send(messageId);
         } else {
           // The ladder is planned again from what the wait brought; a
@@ -1169,7 +1200,7 @@ class MessageRetryService extends ChangeNotifier {
     }
     _ackHashToMessageId[ackHashHex] = (
       messageId: messageId,
-      timestamp: DateTime.now(),
+      timestamp: _now(),
       attemptIndex: message.retryCount,
       pathLength: message.pathLength,
     );
@@ -1339,6 +1370,56 @@ class MessageRetryService extends ChangeNotifier {
     );
   }
 
+  /// A routed try's first repeater stayed silent, but another repeater
+  /// that may start a route proved it hears this radio in the last
+  /// [rerouteProofWindow]: the silence is that repeater's, not the
+  /// radio's. The try does not count, and the message goes again at once
+  /// as a new packet on a route planned afresh, which Pathfinder no longer
+  /// starts at the silent one; twice at most, then it waits as usual
+  /// (field, 2026-12-12: three DMs waited 47 s to 4 minutes after A277,
+  /// which never heard the radio, though AA77 had proved it does 10 to
+  /// 22 s before).
+  bool _rerouteNow(String messageId, Message message, Contact contact,
+      PathSelection selection) {
+    final config = _config;
+    final hop = PathHelper.firstHopHex(selection.pathBytes,
+        stride: selection.hashSize);
+    final done = _quickReroutes[messageId] ?? 0;
+    if (config == null || hop == null || done >= maxQuickReroutes) {
+      return false;
+    }
+    final ago = config.otherStartProvedAgo?.call(hop);
+    if (ago == null || ago.isNegative || ago >= rerouteProofWindow) {
+      return false;
+    }
+    // Only when the route planned afresh no longer starts at the silent
+    // one: Pathfinder may still put it first, where the repeater that
+    // proved itself leads nowhere near them (second review, 2026-12-12).
+    _plan(messageId, contact, keep: message.retryCount);
+    final next = _plans[messageId]?.elementAtOrNull(message.retryCount);
+    if (next == null ||
+        (!next.useFlood &&
+            PathHelper.firstHopHex(next.pathBytes, stride: next.hashSize) ==
+                hop)) {
+      return false;
+    }
+    _quickReroutes[messageId] = done + 1;
+    config.debugLogService?.info(
+      'Another repeater proved it hears this radio ${ago.inSeconds} s ago: '
+      '"${_short(message.text)}" to ${contact.name} goes again at once '
+      '(${done + 1}/$maxQuickReroutes)',
+      tag: 'AckHash',
+    );
+    _timeoutTimers.remove(messageId)?.cancel();
+    final again = message.copyWith(status: MessageStatus.pending);
+    _pendingMessages[messageId] = again;
+    _config?.updateMessage(again);
+    // A new packet: a new try record.
+    _tries[messageId]?.remove(again.retryCount);
+    _send(messageId, resend: true);
+    return true;
+  }
+
   /// The ACK wait of try [rung] ended with nothing heard of it since its
   /// last copy's watch ran out: no repeater's copy, no ACK. Only now is it
   /// settled that the mesh never carried it, so it is not one of the
@@ -1362,6 +1443,7 @@ class MessageRetryService extends ChangeNotifier {
         tag: 'AckHash',
       );
       _routedResult(messageId, rung, contact, selection, delivered: false);
+      if (_rerouteNow(messageId, message, contact, selection)) return;
       _wait(messageId, message, cooldownMs: repeaterCooldownMs);
       return;
     }
@@ -1560,7 +1642,10 @@ class MessageRetryService extends ChangeNotifier {
         _heardLate(id, message, tried);
       }
     }
-    noteHeardByRepeater();
+    // Once Pathfinder has filed the echo, which it reads in a later
+    // microtask: a woken message is planned from it (second review,
+    // 2026-12-12).
+    Timer.run(noteHeardByRepeater);
   }
 
   void _park(String messageId) {
@@ -1593,9 +1678,12 @@ class MessageRetryService extends ChangeNotifier {
     final heardAt = _repeaterHeardAt;
     final quick = _quickResends[messageId] ?? 0;
     if (heardAt != null &&
-        quick < maxQuickResends &&
-        // Parked before, it keeps the pace of a parked message.
-        !_autoResends.containsKey(messageId) &&
+        // A message that waited before goes again once: it was woken by a
+        // repeater that proved it hears this radio, and on an edge where
+        // proofs come and go each wake would otherwise bring three floods
+        // (field, 2026-12-12: two floods nobody echoed, sent seconds after
+        // such a proof, waited 2 minutes each).
+        quick < (_autoResends.containsKey(messageId) ? 1 : maxQuickResends) &&
         !_now().difference(heardAt).isNegative &&
         _now().difference(heardAt) < quickResendWindow) {
       _quickResends[messageId] = quick + 1;
@@ -1804,8 +1892,9 @@ class MessageRetryService extends ChangeNotifier {
   /// A direct attempt that went on the air timed out: tell the graph now,
   /// not at the message's end, so the rungs still to come can be planned
   /// around it (field 2026-10-17: rungs 2 and 3 repeated rung 1's stale
-  /// first hop). A late ACK still reports it delivered; the graph then
-  /// sees one failure and one delivery on that route.
+  /// first hop), and a Discover the failure calls for is answered within
+  /// the backoff. An ACK of it after that takes the failure back
+  /// ([_reportAttempts]).
   void _reportTimedOut(String messageId, int attempt) {
     final contact = _pendingContacts[messageId];
     final selection = _attemptRoutes[messageId]?[attempt];
@@ -1830,6 +1919,15 @@ class MessageRetryService extends ChangeNotifier {
       _unanswered[key] = (count: _unansweredTo(key) + 1, at: _now());
     }
     if (!heard.skip) {
+      if (!delivered) {
+        final told = (_toldFailed[messageId] ??= {})[attempt] ??= [];
+        final before = {for (final t in told) ...t.wires};
+        told.add((
+          route: selection,
+          wires: _wiresOf(messageId, attempt).difference(before),
+          hops: heard.hops,
+        ));
+      }
       _config?.onAttemptResult
           ?.call(contact, selection, delivered, tripTimeMs, heard.hops);
     }
@@ -1841,7 +1939,10 @@ class MessageRetryService extends ChangeNotifier {
   /// on the air when an earlier one is acked is left unjudged, and one the
   /// radio never accepted (a dropped link) says nothing about its route.
   void _reportAttempts(String messageId,
-      {int? ackedAttempt, int? tripTimeMs, Set<int> unjudged = const {}}) {
+      {int? ackedAttempt,
+      int? tripTimeMs,
+      int? ackedWire,
+      Set<int> unjudged = const {}}) {
     final message = _pendingMessages[messageId];
     final contact = _pendingContacts[messageId];
     final routes = _attemptRoutes[messageId];
@@ -1852,7 +1953,19 @@ class MessageRetryService extends ChangeNotifier {
         ? message.retryCount + 1
         : message.retryCount;
     for (final MapEntry(key: i, value: selection) in routes.entries) {
-      if (selection.useFlood || unjudged.contains(i)) continue;
+      if (unjudged.contains(i)) continue;
+      final told = i == ackedAttempt ? _toldOf(messageId, i, ackedWire) : null;
+      if (told != null) {
+        // Told it had failed, and its ACK came after all: the failure is
+        // taken back, not answered by a delivery beside it (review,
+        // 2026-12-12: ACKs 0.3 to 1 s late each flipped the ranking, and
+        // a DM typed then went on the worse route). On the route it was
+        // told on: the attempt may have gone again on another since.
+        _unanswered.remove(contact.publicKeyHex);
+        _config?.onArrivedAfterAll?.call(contact, told.route, told.hops);
+        continue;
+      }
+      if (selection.useFlood) continue;
       if (i == ackedAttempt) {
         _routedResult(messageId, i, contact, selection,
             delivered: true, tripTimeMs: tripTimeMs);
@@ -1860,6 +1973,29 @@ class MessageRetryService extends ChangeNotifier {
         _routedResult(messageId, i, contact, selection, delivered: false);
       }
     }
+  }
+
+  /// The tries on the wire attempt [rung] of [messageId] has made.
+  Set<int> _wiresOf(String messageId, int rung) => {
+        for (final MapEntry(:key, :value) in _ackHashToMessageId.entries)
+          if (value.messageId == messageId)
+            for (final s in _sendsByAck[key] ?? const [])
+              if (s.rung == rung) s.wire,
+      };
+
+  /// The failure told of attempt [rung] that an ACK of it answers: the one
+  /// that stood for [wire], the try the ACK names; with none named, the
+  /// last told, unless the attempt has gone again since, whose ACK it then
+  /// is taken to be.
+  ({PathSelection route, Set<int> wires, int? hops})? _toldOf(
+      String messageId, int rung, int? wire) {
+    final told = _toldFailed[messageId]?[rung];
+    if (told == null || told.isEmpty) return null;
+    if (wire != null) {
+      return told.where((t) => t.wires.contains(wire)).firstOrNull;
+    }
+    final wires = {for (final t in told) ...t.wires};
+    return _wiresOf(messageId, rung).every(wires.contains) ? told.last : null;
   }
 
   void _cleanupMessage(String messageId) {
@@ -1880,6 +2016,7 @@ class MessageRetryService extends ChangeNotifier {
     _attemptRoutes.remove(messageId);
     _onAir.remove(messageId);
     _reported.remove(messageId);
+    _toldFailed.remove(messageId);
     _tries.remove(messageId);
     _passOnTimers.remove(messageId)?.cancel();
     _echoTimers.remove(messageId)?.cancel();
@@ -1891,6 +2028,7 @@ class MessageRetryService extends ChangeNotifier {
     _parkLimitTimers.remove(messageId)?.cancel();
     _autoResends.remove(messageId);
     _quickResends.remove(messageId);
+    _quickReroutes.remove(messageId);
     _resendAttempts.remove(messageId);
     _wireAttempts.remove(messageId);
     _wireRungs.remove(messageId);
@@ -2047,7 +2185,7 @@ class MessageRetryService extends ChangeNotifier {
     if (mapping == null || !_pendingMessages.containsKey(mapping.messageId)) {
       return null;
     }
-    return DateTime.now().difference(mapping.timestamp);
+    return _now().difference(mapping.timestamp);
   }
 
   /// Which rung of [sends], the sends sharing one ACK code, an ACK was for,
@@ -2100,10 +2238,14 @@ class MessageRetryService extends ChangeNotifier {
     final ackHashHex = ackHash.toRadixString(16).padLeft(8, '0');
 
     // Clean up old ACK hash mappings (older than 15 minutes)
-    final cutoffTime = DateTime.now().subtract(TimeoutHelper.lateAckWindow);
+    final cutoffTime = _now().subtract(TimeoutHelper.lateAckWindow);
     final hashesToRemove = <String>[];
     for (var entry in _ackHashToMessageId.entries) {
-      if (entry.value.timestamp.isBefore(cutoffTime)) {
+      // Not while its message is on the way: one that waited for a
+      // repeater longer still needs its tries told apart (second review,
+      // 2026-12-12).
+      if (entry.value.timestamp.isBefore(cutoffTime) &&
+          !_pendingMessages.containsKey(entry.value.messageId)) {
         hashesToRemove.add(entry.key);
       }
     }
@@ -2237,6 +2379,8 @@ class MessageRetryService extends ChangeNotifier {
       _reportAttempts(matchedMessageId,
           ackedAttempt: unjudged.isEmpty ? ackedAttempt : null,
           tripTimeMs: tripTimeMs,
+          ackedWire: exactWire ??
+              (wireAttempt != null && wireAttempt > 3 ? wireAttempt : null),
           unjudged: unjudged);
       if (contact != null) {
         _logSummary(matchedMessageId, message, contact,
@@ -2301,6 +2445,7 @@ class MessageRetryService extends ChangeNotifier {
     _attemptRoutes.clear();
     _onAir.clear();
     _reported.clear();
+    _toldFailed.clear();
     for (final timer in _passOnTimers.values) {
       timer.cancel();
     }
@@ -2323,6 +2468,7 @@ class MessageRetryService extends ChangeNotifier {
     _cooldownTimers.clear();
     _autoResends.clear();
     _quickResends.clear();
+    _quickReroutes.clear();
     _resendAttempts.clear();
     _wireAttempts.clear();
     _wireRungs.clear();

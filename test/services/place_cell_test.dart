@@ -32,4 +32,17 @@ void main() {
     final eastOfFar = PlaceCell.of(60.0, 10.0 + 500 * metre / 0.5);
     expect({far.key, ...far.near}, contains(eastOfFar.key));
   });
+
+  test('a cell covers itself and a margin past its edge, not the next cell',
+      () {
+    const step = 0.0045;
+    final key = PlaceCell.of(lat, lon).key;
+    final north = ((lat / step).floor() + 1) * step;
+    expect(PlaceCell.covers(key, lat, lon), isTrue);
+    expect(PlaceCell.covers(key, north + 100 * metre, lon), isTrue,
+        reason: '100 m over the line');
+    expect(PlaceCell.covers(key, north + 250 * metre, lon), isFalse,
+        reason: 'half way into the next cell');
+    expect(PlaceCell.covers('not a key', lat, lon), isFalse);
+  });
 }

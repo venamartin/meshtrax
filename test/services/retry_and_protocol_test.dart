@@ -91,6 +91,8 @@ class _Harness {
   final floodDeliveries = <String>[];
   // How each direct attempt was reported to the graph.
   final attempts = <({String bytes, bool delivered})>[];
+  // Routes told failed at their timeout whose ACK came after all.
+  final takenBack = <String>[];
   Message? lastUpdate;
   static const timeoutMs = 2000;
 
@@ -110,6 +112,8 @@ class _Harness {
         graphRoutes: graphRoutes == null ? null : (_) => graphRoutes,
         onAttemptResult: (_, selection, delivered, _, _) => attempts
             .add((bytes: selection.pathBytes.join(","), delivered: delivered)),
+        onArrivedAfterAll: (_, selection, _) =>
+            takenBack.add(selection.pathBytes.join(",")),
       ),
     );
   }
@@ -1128,10 +1132,11 @@ void main() {
             equals([
               (bytes: g1.pathBytes.join(","), delivered: false),
               (bytes: g1.pathBytes.join(","), delivered: false),
-              (bytes: g1.pathBytes.join(","), delivered: true),
             ]),
-            reason: 'each timeout was reported when it happened; the late '
-                'ACK adds the delivery; the flood in flight is not judged');
+            reason: 'each timeout was reported when it happened; the flood '
+                'in flight is not judged');
+        expect(h.takenBack, [g1.pathBytes.join(",")],
+            reason: "the late ACK takes the first try's failure back");
       });
     });
 

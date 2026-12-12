@@ -21,6 +21,7 @@ const minute = 60 * 1000;
 const a277 = [0xA2, 0x77];
 const beef = [0xBE, 0xEF];
 const r1312 = [0x13, 0x12];
+const aa77 = [0xAA, 0x77];
 
 void main() {
   late PathGraph graph;
@@ -63,6 +64,113 @@ void main() {
             .toUpperCase(),
         _ => null,
       };
+
+  // Field, 2026-12-12: AA77, heard at +12 dB 47 times an hour, was last
+  // proven 26 hours before. Its weight had faded out of the list, so every
+  // DM went first by A277, heard at -6 dB, which never passed one on.
+  group('a proven repeater heard now', () {
+    test('leads one only heard, however old its proof', () {
+      echo(aa77);
+      bobBehind([aa77, a277]);
+      nowMillis += 26 * 60 * minute;
+      heard('AA77');
+      heard('A277');
+      final route = graph.findPath(bobPk) as RouteResult;
+      expect(firstHop(), 'AA77');
+      expect(route.egressProven, isTrue);
+    });
+
+    test('not heard lately, an old proof starts nothing while another is '
+        'heard', () {
+      echo(aa77);
+      bobBehind([aa77, a277]);
+      nowMillis += 26 * 60 * minute;
+      heard('A277');
+      expect(firstHop(), 'A277');
+    });
+  });
+
+  // Field, 2026-12-12: A277, heard at -6 dB and never proven, started four
+  // tries and passed none on, staying the start because it was the only one.
+  group('a start never proven that stays silent', () {
+    void silentTry() => graph.reportSendResult(path([...a277, ...r1312]),
+        false, contactPubkey: bobPk, stride: 2, hopsHeard: 0);
+
+    test('twice: it starts no more routes, and the DM floods', () {
+      heard('A277');
+      bobBehind([a277]);
+      expect(firstHop(), 'A277');
+      silentTry();
+      expect(firstHop(), 'A277', reason: 'once may be a collision');
+      silentTry();
+      final result = graph.findPath(bobPk);
+      expect(result, isA<FloodResult>());
+      expect((result as FloodResult).reason, FloodReason.startsSilent);
+    });
+
+    test('a proven start is never held so', () {
+      echo(aa77);
+      heard('AA77');
+      bobBehind([aa77]);
+      graph.reportSendResult(path([...aa77, ...r1312]), false,
+          contactPubkey: bobPk, stride: 2, hopsHeard: 0);
+      graph.reportSendResult(path([...aa77, ...r1312]), false,
+          contactPubkey: bobPk, stride: 2, hopsHeard: 0);
+      expect(firstHop(), 'AA77');
+    });
+
+    // Second review, 2026-12-12: on a phone that cannot listen for its own
+    // packets, two DMs to a contact who was off the air shut the only
+    // start it had.
+    test('failures nobody listened for never hold it', () {
+      heard('A277');
+      bobBehind([a277]);
+      for (var i = 0; i < 3; i++) {
+        graph.reportSendResult(path(a277), false,
+            contactPubkey: bobPk, stride: 2, hopsHeard: null);
+      }
+      expect(
+          graph
+              .egressCandidates()
+              .singleWhere((c) => c.repeaterHash == 'A277')
+              .failedSinceProof,
+          3,
+          reason: 'charged as failures, which they are');
+      expect(firstHop(), 'A277');
+    });
+
+    test('the flood says why, though a heavier start not heard lately was '
+        'held first', () {
+      echo(aa77);
+      nowMillis += 11 * minute;
+      heard('A277');
+      bobBehind([a277]);
+      silentTry();
+      silentTry();
+      final result = graph.findPath(bobPk);
+      expect((result as FloodResult).reason, FloodReason.startsSilent);
+    });
+  });
+
+  group('another start proved itself', () {
+    test('how long ago another repeater that may start a route proved it '
+        'hears this radio, never the one named', () {
+      echo(aa77);
+      heard('A277');
+      nowMillis += 20 * 1000;
+      expect(graph.otherStartProvedAgo('A277'),
+          const Duration(seconds: 20));
+      expect(graph.otherStartProvedAgo('AA77'), isNull,
+          reason: 'A277 only heard: it proved nothing');
+    });
+
+    test('one that failed a send since its proof is not counted', () {
+      echo(aa77);
+      graph.reportSendResult(path([...aa77, ...r1312]), false,
+          contactPubkey: bobPk, stride: 2, hopsHeard: 0);
+      expect(graph.otherStartProvedAgo('A277'), isNull);
+    });
+  });
 
   group('the two minute window', () {
     test('a repeater only heard starts a route while it is heard', () {
