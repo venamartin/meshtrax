@@ -140,6 +140,44 @@ void main() {
     });
   });
 
+  group('hop count and arrows', () {
+    test('hopsIn counts the hops formatPathHex shows', () {
+      expect(PathHelper.hopsIn(''), 0);
+      expect(PathHelper.hopsIn('A2'), 1);
+      expect(PathHelper.hopsIn('A277,BEEF'), 2);
+      expect(
+        PathHelper.hopsIn(
+          PathHelper.formatPathHex([0xA2, 0x77, 0xBE, 0xEF, 0x41, 0xB1], stride: 2),
+        ),
+        3,
+      );
+    });
+
+    test('arrowHops puts arrows between hops', () {
+      expect(PathHelper.arrowHops('A277,BEEF,41B1'), 'A277 › BEEF › 41B1');
+      expect(PathHelper.arrowHops('A2'), 'A2');
+    });
+
+    testWidgets('the count after a via line stays with the last hop', (
+      tester,
+    ) async {
+      const path = 'A1B2,C3D4,E5F6,0718,293A,4B5C,6D7E,8F90';
+      final text =
+          'via ${PathHelper.wrapBetweenHops(path)}'
+          ' (${PathHelper.hopsIn(path)})';
+      for (var width = 100.0; width <= 500; width += 5) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: const TextStyle(fontSize: 10)),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: width);
+        for (final line in _lines(painter, text)) {
+          expect(line.trim(), isNot(startsWith('(')), reason: 'at $width px');
+        }
+        painter.dispose();
+      }
+    });
+  });
+
   group('getHopCount / getHops / lastHop', () {
     test('counts hops at the given width', () {
       expect(PathHelper.getHopCount(_twoByteRoute, stride: 2), 2);
