@@ -252,10 +252,13 @@ void main() {
         onCancel: () => cancels++,
       ),
     );
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pump();
     expect(buttons(tester), ['Map', 'Navigate']);
   });
 
-  testWidgets('a cancelled card says so, greyed, and offers no Got it', (
+  testWidgets('a cancelled card folds to one grey line that opens, with no '
+      'Got it', (
     tester,
   ) async {
     await pumpCard(
@@ -265,6 +268,14 @@ void main() {
         onGotIt: () {},
       ),
     );
+    expect(
+      find.textContaining(RegExp(r'^Broken leg · Cancelled 2:20\sPM$')),
+      findsOneWidget,
+    );
+    expect(buttons(tester), isEmpty);
+
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pump();
     expect(
       find.textContaining(RegExp(r'^Cancelled 2:20\sPM$')),
       findsOneWidget,
@@ -279,7 +290,7 @@ void main() {
             ),
           )
           .opacity,
-      0.6,
+      0.5,
     );
   });
 

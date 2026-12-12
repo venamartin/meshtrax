@@ -1372,7 +1372,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                 replyInfo?.actualMessage ?? message.text,
                 announcement: isAnnouncement,
               );
-              _rebuildAt(facts.changesAt);
+              _rebuildAt(facts.changesAt(message.timestamp));
               final alert = _alerts(_visible, connector)[message.messageId];
               _rebuildAt(alert?.changesAt(DateTime.now()));
               final claimedAt = message.claimedAt;
@@ -3033,6 +3033,8 @@ class _MessageBubble extends StatelessWidget {
                             context,
                             structured,
                             failed: isFailed,
+                            sentAt: message.timestamp,
+                            greyed: alert?.greyAt(DateTime.now()) ?? false,
                           )
                         : BoxDecoration(
                             color: displayBubbleColor,
@@ -3101,6 +3103,7 @@ class _MessageBubble extends StatelessWidget {
                           StructuredMessageCard(
                             message: structured,
                             textScale: textScale,
+                            sentAt: message.timestamp,
                             isOutgoing: isOutgoing,
                             // A room's own post is nobody's position.
                             senderName: isAnnouncement ? null : senderName,

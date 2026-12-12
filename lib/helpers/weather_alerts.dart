@@ -311,11 +311,12 @@ class _Copy {
   /// never pins; a plain notice without one pins until dismissed.
   DateTime? get until => switch (card) {
     WeatherMessage w => w.staleAt(sentAt),
-    NoticeMessage(:final expires?) when _alert =>
-      expires.isBefore(sentAt.add(WeatherAlerts.window))
-          ? expires
-          : sentAt.add(WeatherAlerts.window),
-    NoticeMessage(:final expires) => expires,
+    NoticeMessage n when _alert => switch (n.expiresFor(sentAt)) {
+      final e? when e.isBefore(sentAt.add(WeatherAlerts.window)) => e,
+      _? => sentAt.add(WeatherAlerts.window),
+      null => null,
+    },
+    NoticeMessage n => n.expiresFor(sentAt),
     _ => null,
   };
 

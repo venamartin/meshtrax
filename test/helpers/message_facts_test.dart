@@ -52,19 +52,31 @@ void main() {
         later.year, later.month, later.day, later.hour, later.minute);
 
     // Its day label turns at midnight, every night until it is over.
-    expect(MessageFacts.of('Event: Net\n${_stamp(later)}').changesAt,
+    expect(MessageFacts.of('Event: Net\n${_stamp(later)}').changesAt(now),
         midnight);
     expect(
         MessageFacts.of('Event: Net\n${_stamp(now.subtract(const Duration(days: 3)))}')
-            .changesAt,
+            .changesAt(now),
         isNull);
     expect(MessageFacts.of('Notice: Road closed\nexpires=${_stamp(later)}')
-            .changesAt,
+            .changesAt(now),
         laterMinute);
     expect(
         MessageFacts.of('Notice: Road closed\nexpires=${_stamp(now.subtract(const Duration(days: 1)))}')
-            .changesAt,
+            .changesAt(now),
         isNull);
-    expect(MessageFacts.of('just words').changesAt, isNull);
+    // A time alone: the first such time after it was sent.
+    String clock(DateTime t) => '${_two(t.hour)}:${_two(t.minute)}';
+    final soon = now.add(const Duration(hours: 2));
+    expect(
+        MessageFacts.of('Notice: Net tonight\nexpires=${clock(soon)}')
+            .changesAt(now),
+        DateTime(soon.year, soon.month, soon.day, soon.hour, soon.minute));
+    final ago = now.subtract(const Duration(hours: 1));
+    expect(
+        MessageFacts.of('Notice: Net tonight\nexpires=${clock(ago)}')
+            .changesAt(now.subtract(const Duration(hours: 5))),
+        isNull);
+    expect(MessageFacts.of('just words').changesAt(now), isNull);
   });
 }

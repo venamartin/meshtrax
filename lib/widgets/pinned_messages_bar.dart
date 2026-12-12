@@ -53,7 +53,8 @@ class PinnedEntry {
   /// An SOS: when it was sent, or last repeated, shown on its row.
   final DateTime? at;
 
-  /// An alert: when it stops pinning, its expiry capped at 48 hours.
+  /// An alert or notice: when it stops pinning, an alert's expiry capped
+  /// at 48 hours.
   final DateTime? until;
 
   const PinnedEntry({
@@ -157,11 +158,23 @@ class PinnedMessagesBar extends StatefulWidget {
         // An older copy of a notice with id=.
         case NoticeMessage() when alert != null && !alert.pins:
           break;
-        case NoticeMessage(:final expires?) when server:
-          if (expires.isAfter(clock)) notices.add((c.timestamp, entry));
-        // In a room a member's notice is just a post.
-        case NoticeMessage notice when !isRoom:
-          if (!notice.isExpired(clock)) notices.add((c.timestamp, entry));
+        // In a room a member's notice is just a post, and the server's
+        // without an expiry is its announcement.
+        case NoticeMessage notice
+            when !isRoom ||
+                (server && notice.expiresFor(c.timestamp) != null):
+          final until = notice.expiresFor(c.timestamp);
+          if (until == null || until.isAfter(clock)) {
+            notices.add((
+              c.timestamp,
+              PinnedEntry(
+                id: c.id,
+                message: parsed,
+                index: c.index,
+                until: until,
+              ),
+            ));
+          }
         default:
           if (server &&
               (announcement == null || c.timestamp.isAfter(announcement.$1))) {
@@ -191,7 +204,6 @@ class PinnedMessagesBar extends StatefulWidget {
       switch (entry.message) {
         _ when entry.until != null => entry.until!.isAfter(now),
         EventMessage(when: final span) => span.effectiveEnd.isAfter(now),
-        NoticeMessage m => !m.isExpired(now),
         _ => true,
       };
 
@@ -201,7 +213,6 @@ class PinnedMessagesBar extends StatefulWidget {
     for (final e in entries) {
       final at = e.until ?? switch (e.message) {
         EventMessage(when: final span) => span.effectiveEnd,
-        NoticeMessage(:final expires) => expires,
         _ => null,
       };
       if (at != null && (soonest == null || at.isBefore(soonest))) {

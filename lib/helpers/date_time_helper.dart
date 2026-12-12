@@ -112,6 +112,31 @@ class DateTimeHelper {
   /// The midnight after [t]: when [timeWithDay] adds the day.
   static DateTime nextDay(DateTime t) => DateTime(t.year, t.month, t.day + 1);
 
+  /// The first moment after [after] that a clock reads [hour]:[minute]:
+  /// this phone's clock, or with [offset] (minutes east of UTC) a clock at
+  /// that offset. In this phone's time.
+  static DateTime nextClock(
+    DateTime after,
+    int hour,
+    int minute, {
+    int? offset,
+  }) {
+    if (offset == null) {
+      final a = after.toLocal();
+      final t = DateTime(a.year, a.month, a.day, hour, minute);
+      return t.isAfter(a)
+          ? t
+          : DateTime(a.year, a.month, a.day + 1, hour, minute);
+    }
+    final shift = Duration(minutes: offset);
+    final a = after.toUtc().add(shift);
+    var t = DateTime.utc(a.year, a.month, a.day, hour, minute);
+    if (!t.isAfter(a)) {
+      t = DateTime.utc(a.year, a.month, a.day + 1, hour, minute);
+    }
+    return t.subtract(shift).toLocal();
+  }
+
   /// "11/3/2026" or "03/11/2026".
   static String date(BuildContext context, DateTime t) =>
       _format(context, 'yMd').format(t);

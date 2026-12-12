@@ -84,9 +84,8 @@ void main() {
       AlertCopy(messageId: id, text: text, timestamp: at, senderName: 'NWSBot'),
   ]);
 
-  bool greyed(WidgetTester tester) => tester
-      .widgetList<Opacity>(find.byType(Opacity))
-      .any((o) => o.opacity == 0.6);
+  bool greyed(WidgetTester tester) =>
+      find.byType(ColorFiltered).evaluate().isNotEmpty;
 
   Finder text(String pattern) => find.textContaining(RegExp(pattern));
 
@@ -160,7 +159,7 @@ void main() {
       ('b', upd, sent.add(const Duration(minutes: 20))),
     ]);
     await show(tester, warning, alert: states['a']);
-    expect(text(r'^Updated 4:20\WPM$'), findsOneWidget);
+    expect(text(r' · Updated 4:20\WPM$'), findsOneWidget);
     expect(find.textContaining('Until'), findsNothing);
     expect(greyed(tester), isTrue);
 
@@ -173,12 +172,12 @@ void main() {
       ('c', can, sent.add(const Duration(minutes: 12))),
     ]);
     await show(tester, warning, alert: cancelled['a']);
-    expect(text(r'^Cancelled 4:12\WPM$'), findsOneWidget);
+    expect(text(r' · Cancelled 4:12\WPM$'), findsOneWidget);
     expect(greyed(tester), isTrue);
 
     final tested = resolve(AlertChat.direct, [('t', test, sent)]);
     await show(tester, test, alert: tested['t']);
-    expect(find.text('Test'), findsOneWidget);
+    expect(text(r' · Test$'), findsOneWidget);
     expect(greyed(tester), isTrue);
   });
 
@@ -209,8 +208,17 @@ void main() {
   testWidgets('an alert greys at its expiry, and at 48 hours whatever it '
       'says', (tester) async {
     await show(tester, warning, now: DateTime(2026, 11, 18, 16, 45));
-    expect(find.text('Expired'), findsOneWidget);
+    expect(find.text('Tornado Warning till 4:45 PM · Expired'), findsOneWidget);
+    expect(find.text('Take shelter now. Norman, Moore'), findsNothing);
     expect(greyed(tester), isTrue);
+    await tester.tap(find.byIcon(Icons.expand_more));
+    await tester.pump();
+    expect(find.text('Expired'), findsOneWidget, reason: 'opened');
+    expect(find.text('Take shelter now. Norman, Moore'), findsOneWidget);
+    expect(greyed(tester), isTrue);
+    await tester.tap(find.byIcon(Icons.expand_less));
+    await tester.pump();
+    expect(find.text('Take shelter now. Norman, Moore'), findsNothing);
 
     final long = warning.replaceFirst('2026-11-18 16:45', '2026-11-25 12:00');
     final state = resolve(AlertChat.direct, [('a', long, sent)])['a']!;
@@ -223,7 +231,7 @@ void main() {
     );
     expect(greyed(tester), isFalse);
     await show(tester, long, alert: state, now: cap);
-    expect(find.text('Expired'), findsOneWidget);
+    expect(text(r' · Expired$'), findsOneWidget);
     expect(greyed(tester), isTrue);
   });
 
@@ -338,7 +346,7 @@ void main() {
       alert: states['r1'],
       now: sent.add(const Duration(minutes: 31)),
     );
-    expect(text(r'^Updated 4:30\WPM$'), findsOneWidget);
+    expect(text(r' · Updated 4:30\WPM$'), findsOneWidget);
     expect(greyed(tester), isTrue);
   });
 }

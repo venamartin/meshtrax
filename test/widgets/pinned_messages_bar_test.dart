@@ -246,6 +246,21 @@ void main() {
     );
   });
 
+  test('a notice with a time alone pins until that time after it was sent',
+      () {
+    final pins = compute([
+      c('today', 'Notice: Net\nexpires=18:30', minutesAgo: 60),
+      // Sent at 10:00: 11:30 that morning, already past.
+      c('gone', 'Notice: Coffee\nexpires=11:30', minutesAgo: 120),
+    ]);
+    expect(pins.map((p) => p.id), ['today']);
+    expect(PinnedMessagesBar.nextChange(pins), DateTime(2026, 10, 20, 18, 30));
+    expect(
+      PinnedMessagesBar.stillPinned(pins.single, DateTime(2026, 10, 20, 18, 30)),
+      isFalse,
+    );
+  });
+
   group('weather alerts', () {
     /// [candidates] with what their other copies make of them, as the
     /// screens pass them.

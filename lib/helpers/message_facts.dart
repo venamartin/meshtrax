@@ -41,8 +41,8 @@ class MessageFacts {
 
   /// The next moment this text's card reads differently by the clock: an
   /// event's day label turns at midnight until it ends, and a notice
-  /// expires. Null when nothing on it changes again.
-  DateTime? get changesAt {
+  /// expires (sent at [sentAt]). Null when nothing on it changes again.
+  DateTime? changesAt(DateTime sentAt) {
     final now = DateTime.now();
     switch (structured) {
       case EventMessage(when: final span) when span.effectiveEnd.isAfter(now):
@@ -50,8 +50,9 @@ class MessageFacts {
         return span.effectiveEnd.isBefore(midnight)
             ? span.effectiveEnd
             : midnight;
-      case NoticeMessage(:final expires?) when expires.isAfter(now):
-        return expires;
+      case NoticeMessage notice:
+        final expires = notice.expiresFor(sentAt);
+        return expires != null && expires.isAfter(now) ? expires : null;
       default:
         return null;
     }

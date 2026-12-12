@@ -515,8 +515,8 @@ void main() {
       ) as NoticeMessage;
       expect(n.expires, DateTime(2026, 10, 30, 18));
       expect(n.extensions, isEmpty);
-      expect(n.isExpired(DateTime(2026, 10, 30, 17, 59)), isFalse);
-      expect(n.isExpired(DateTime(2026, 10, 30, 18)), isTrue);
+      expect(n.isExpired(DateTime(2026, 10, 30, 17, 59), null), isFalse);
+      expect(n.isExpired(DateTime(2026, 10, 30, 18), null), isTrue);
       expect(n.toWire(), 'Notice: Road closed\nexpires=2026-10-30 18:00');
     });
 
@@ -534,6 +534,89 @@ void main() {
           as NoticeMessage;
       expect(n.expires, isNull);
       expect(n.extensions, {'expires': 'soon'});
+    });
+
+    test('a time alone expires at the first such time after it was sent', () {
+      final n = StructuredMessage.parse(
+        'Notice: 🕕 Thursday Night Net\n'
+        'Tonight at 6 pm on Channel 7\n'
+        'expires=18:30',
+      ) as NoticeMessage;
+      expect(n.lines, ['🕕 Thursday Night Net', 'Tonight at 6 pm on Channel 7']);
+      expect(n.expires, isNull);
+      expect(n.extensions, isEmpty);
+      final sent = DateTime(2026, 12, 10, 17);
+      expect(n.expiresFor(sent), DateTime(2026, 12, 10, 18, 30));
+      expect(n.isExpired(DateTime(2026, 12, 10, 18, 29), sent), isFalse);
+      expect(n.isExpired(DateTime(2026, 12, 10, 18, 30), sent), isTrue);
+      // With no send time to go by, no expiry.
+      expect(n.expiresFor(null), isNull);
+      expect(n.toWire(), endsWith('\nexpires=18:30'));
+      final back = StructuredMessage.parse(n.toWire()) as NoticeMessage;
+      expect(back.expiresFor(sent), DateTime(2026, 12, 10, 18, 30));
+    });
+
+    test('a time alone past midnight is the next day', () {
+      final n = StructuredMessage.parse('Notice: Late net\nexpires=01:00')
+          as NoticeMessage;
+      expect(
+        n.expiresFor(DateTime(2026, 12, 10, 23)),
+        DateTime(2026, 12, 11, 1),
+      );
+    });
+
+    test('a time alone reads 12-hour times too', () {
+      final sent = DateTime(2026, 12, 10, 0, 0);
+      for (final (raw, hour, minute) in const [
+        ('6:30pm', 18, 30),
+        ('6pm', 18, 0),
+        ('6:30 PM', 18, 30),
+        ('6 p.m.', 18, 0),
+        ('9am', 9, 0),
+        ('12am', 0, 0),
+        ('12:15pm', 12, 15),
+        ('7:05', 7, 5),
+      ]) {
+        final n = StructuredMessage.parse('Notice: Net\nexpires=$raw')
+            as NoticeMessage;
+        final at = n.expiresFor(sent)!;
+        expect((at.hour, at.minute), (hour, minute), reason: raw);
+        expect(n.toWire(), endsWith(
+          'expires=${hour.toString().padLeft(2, '0')}:'
+          '${minute.toString().padLeft(2, '0')}',
+        ), reason: raw);
+      }
+    });
+
+    test('a time alone with its offset from UTC', () {
+      final n = StructuredMessage.parse('Notice: Net\nexpires=18:30-08:00')
+          as NoticeMessage;
+      // Sent at 17:00 at -08:00.
+      expect(
+        n.expiresFor(DateTime.utc(2026, 12, 11, 1)),
+        DateTime.utc(2026, 12, 11, 2, 30).toLocal(),
+      );
+      expect(n.toWire(), endsWith('expires=18:30-08:00'));
+    });
+
+    test('a time alone that is no time stays an extension', () {
+      for (final raw in ['25:00', '18:60', '13pm', '0am', '18:30-20:00']) {
+        final n = StructuredMessage.parse('Notice: Net\nexpires=$raw')
+            as NoticeMessage;
+        expect(n.expiryClock, isNull, reason: raw);
+        expect(n.extensions, {'expires': raw}, reason: raw);
+      }
+    });
+
+    test('a weather report with a time alone goes stale then', () {
+      final w = StructuredMessage.parse(
+        'Weather: Now\nt=12C\nexpires=18:30',
+      ) as WeatherMessage;
+      expect(
+        w.staleAt(DateTime(2026, 12, 10, 17)),
+        DateTime(2026, 12, 10, 18, 30),
+      );
+      expect(w.toWire(), endsWith('expires=18:30'));
     });
 
     test('a date line stays in the text', () {

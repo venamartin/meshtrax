@@ -999,10 +999,13 @@ class _NoticeDialogState extends State<_NoticeDialog> {
     final initial = widget.initial;
     if (initial == null) return;
     _text.text = initial.lines.join('\n');
-    if (initial.expires != null) {
-      _expiryDay = DateUtils.dateOnly(initial.expiryDay);
-      if (!initial.expiresAtDayEnd) {
-        _expiryTime = TimeOfDay.fromDateTime(initial.expires!);
+    final end = initial.expiresFor(DateTime.now());
+    if (end != null) {
+      if (initial.expiresAtDayEnd) {
+        _expiryDay = DateUtils.dateOnly(initial.expiryDay);
+      } else {
+        _expiryDay = DateUtils.dateOnly(end);
+        _expiryTime = TimeOfDay.fromDateTime(end);
       }
     }
   }
@@ -1043,6 +1046,29 @@ class _NoticeDialogState extends State<_NoticeDialog> {
       first: today,
     );
     if (picked != null) setState(() => _expiryDay = picked);
+  }
+
+  /// No expiry yet: a time today, or tomorrow once it has passed. The day
+  /// can be changed after.
+  Future<void> _pickExpiryToday() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 18, minute: 0),
+    );
+    if (picked == null) return;
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final at = DateTime(
+      today.year,
+      today.month,
+      today.day,
+      picked.hour,
+      picked.minute,
+    );
+    setState(() {
+      _expiryDay = at.isAfter(now) ? today : DateUtils.addDaysToDate(today, 1);
+      _expiryTime = picked;
+    });
   }
 
   Future<void> _pickExpiryTime() async {
@@ -1096,7 +1122,7 @@ class _NoticeDialogState extends State<_NoticeDialog> {
                     _expiryTime = null;
                   }),
                 ),
-          onTap: _pickExpiryDay,
+          onTap: day == null ? _pickExpiryToday : _pickExpiryDay,
         ),
         if (day != null)
           ListTile(

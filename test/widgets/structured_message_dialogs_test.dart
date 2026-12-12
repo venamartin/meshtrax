@@ -99,6 +99,35 @@ void main() {
       });
     }
 
+    testWidgets('a new notice\'s expiry starts on today: just pick a time',
+        (tester) async {
+      String? wire;
+      await host(
+        tester,
+        (context) =>
+            StructuredMessageDialogs.notice(context).then((w) => wire = w),
+      );
+      await tester.enterText(find.byType(TextField), 'Net tonight');
+      await tester.tap(find.text('Expires'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Insert'));
+      await tester.pumpAndSettle();
+
+      // The picker opens on 6:00 PM: today, or tomorrow once that's past.
+      final now = DateTime.now();
+      final six = DateTime(now.year, now.month, now.day, 18);
+      final n = StructuredMessage.parse(wire!) as NoticeMessage;
+      expect(
+        n.expires,
+        six.isAfter(now)
+            ? six
+            : DateTime(now.year, now.month, now.day + 1, 18),
+      );
+      expect(n.expiresAtDayEnd, isFalse);
+    });
+
     for (final (label, span) in [
       ('with an end', EventWhen(start: at(18, 0), end: at(20, 0))),
       ('overnight', EventWhen(start: at(22, 0), end: at(2, 0, plusDays: 1))),
