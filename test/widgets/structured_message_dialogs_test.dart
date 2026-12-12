@@ -188,13 +188,16 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Insert'));
     await tester.pumpAndSettle();
-    expect(find.text('Meetup'), findsOneWidget, reason: 'the preview');
+    // The event is today at 18:00: after that its card folds to one line,
+    // "Meetup · Past" (GitHub's run at 21:16 UTC, 2026-12-12).
+    final preview = find.textContaining('Meetup');
+    expect(preview, findsOneWidget, reason: 'the preview');
 
     // The chosen chip again: nothing opens, nothing is lost.
     await tester.tap(find.text('Event'));
     await tester.pumpAndSettle();
     expect(find.text('Insert'), findsNothing);
-    expect(find.text('Meetup'), findsOneWidget);
+    expect(preview, findsOneWidget);
 
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
