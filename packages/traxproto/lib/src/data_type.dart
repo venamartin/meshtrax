@@ -33,6 +33,10 @@ abstract final class MeshTraxKind {
   /// docs/technical/trex-plan.md R5).
   static const int trex = 5;
 
+  /// A packet of a voice note (packages/traxvoice,
+  /// docs/technical/voice-plan.md).
+  static const int voice = 6;
+
   /// The kind of the packet [data], or 0 when it isn't a MeshTrax packet:
   /// fewer than 4 bytes, or byte 3's low 4 bits set, as in MeshTrax 1.12.0's
   /// photos.

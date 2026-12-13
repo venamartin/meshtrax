@@ -11135,4 +11135,240 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Obowiązujące ostrzeżenie';
+
+  @override
+  String get tray_voice => 'Wiadomość głosowa';
+
+  @override
+  String get voice_settingsTitle => 'Wiadomości głosowe';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Nagrywaj, wysyłaj i odtwarzaj wiadomości głosowe przez radio. Wymaga modelu głosowego ($size) na tym telefonie.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Model głosowy';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Potrzebny do nagrywania i odtwarzania wiadomości głosowych: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Pobierz model głosowy';
+
+  @override
+  String get voice_deleteModel => 'Usuń model głosowy';
+
+  @override
+  String get voice_deleteModelTitle => 'Usunąć model głosowy?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Do czasu ponownego pobrania ($size) nie będzie można nagrywać ani odtwarzać wiadomości głosowych.';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Model głosowy ($index z $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Licencja modelu głosowego ($index z $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licencje';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Licencje modelu głosowego';
+
+  @override
+  String get voice_licencesIntro =>
+      'Wiadomości głosowe są kodowane przez Mimi od Kyutai (CC BY 4.0), a RNNoise od Xiph (BSD-3-Clause) usuwa z nich szum tła. Oto noty prawne i licencje, które są do nich dołączone.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Teksty licencji pobierają się razem z modelem głosowym.';
+
+  @override
+  String get voice_noiseFilter => 'Filtr szumów';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Usuwa szum tła przed wysłaniem wiadomości';
+
+  @override
+  String get voice_quality => 'Jakość dźwięku';
+
+  @override
+  String get voice_qualityStandard => 'Standard';
+
+  @override
+  String get voice_qualityClearer => 'Wyższa';
+
+  @override
+  String get voice_qualityClearest => 'Najwyższa';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Około $seconds s mowy w każdym pakiecie';
+  }
+
+  @override
+  String get voice_title => 'Wiadomość głosowa';
+
+  @override
+  String get voice_cantRead => 'Nie można odczytać tej wiadomości głosowej';
+
+  @override
+  String get voice_newer =>
+      'Ta wiadomość głosowa wymaga nowszej wersji MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Odtwórz ją na telefonie';
+
+  @override
+  String get voice_getVoice => 'Włącz wiadomości głosowe';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'Aby ją odtworzyć, ten telefon potrzebuje modelu głosowego: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'Wiadomości głosowe są wyłączone na tym telefonie.';
+
+  @override
+  String get voice_getVoiceTitle => 'Włączyć wiadomości głosowe?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax pobierze model głosowy, $size, aby móc nagrywać i odtwarzać wiadomości głosowe. Nie zamykaj MeshTrax, dopóki pobieranie się nie zakończy; postęp widać też w Ustawieniach aplikacji, w sekcji Wiadomości, Wiadomości głosowe.';
+  }
+
+  @override
+  String get voice_play => 'Odtwórz';
+
+  @override
+  String get voice_stop => 'Zatrzymaj';
+
+  @override
+  String get voice_preparing => 'Przygotowywanie…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have z $count pakietów';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Za mało wolnej pamięci. Zamknij inne aplikacje i spróbuj ponownie.';
+
+  @override
+  String get voice_playFailed => 'Nie udało się jej odtworzyć';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Wiadomość głosowa od $name: $have z $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Wiadomość głosowa od $name nie dotarła w całości ($have z $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Odtwórz to, co dotarło';
+
+  @override
+  String get voice_notConnected => 'Połącz radio, aby wysłać wiadomość głosową';
+
+  @override
+  String get voice_radioTooOld =>
+      'Oprogramowanie tego radia jest za stare, by wysyłać wiadomości głosowe. Wymaga wersji 1.15 lub nowszej.';
+
+  @override
+  String get voice_waitTitle => 'Poczekaj z wysłaniem';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Poczekaj $minutes minuty',
+      many: 'Poczekaj $minutes minut',
+      few: 'Poczekaj $minutes minuty',
+      one: 'Poczekaj minutę',
+    );
+    return '$_temp0: na częstotliwościach MeshCore zdjęcia, TREX i wiadomości głosowe wysyłane przez przekaźniki dzielą eter.';
+  }
+
+  @override
+  String get voice_starting => 'Przygotowywanie…';
+
+  @override
+  String get voice_recording => 'Nagrywanie';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · zostało ok. $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pauzy są skracane. Nagrywanie zatrzyma się samo, gdy wiadomość będzie pełna.';
+
+  @override
+  String get voice_finishing => 'Kończenie…';
+
+  @override
+  String get voice_full => 'Wiadomość jest pełna';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets pakietu',
+      many: '$packets pakietach',
+      few: '$packets pakietach',
+      one: '1 pakiecie',
+    );
+    return '$length w $_temp0 + pakiet naprawczy';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Potem zdjęcia, TREX i wiadomości głosowe wysyłane przez przekaźniki czekają $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return 'Kanał $channel jest otwarty: każdy, kto do niego dołączy, może to usłyszeć.';
+  }
+
+  @override
+  String get voice_send => 'Wyślij';
+
+  @override
+  String get voice_listen => 'Odsłuchaj';
+
+  @override
+  String get voice_again => 'Nagraj ponownie';
+
+  @override
+  String get voice_nothingHeard => 'Nie wykryto mowy';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax nie może używać mikrofonu. Zezwól na to w ustawieniach telefonu.';
+
+  @override
+  String get voice_failed => 'Nagrywanie zostało przerwane';
 }

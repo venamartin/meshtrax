@@ -23,6 +23,7 @@ import 'package:meshtrax/screens/trex_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/trex_follow_service.dart';
+import 'package:meshtrax/services/dtp_chat.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:meshtrax/services/trex_store.dart';
 import 'package:meshtrax/services/world_places_service.dart';
@@ -645,7 +646,7 @@ void main() {
       await mesh.shares.load('out');
       await mesh.shares.load('gone');
     });
-    TrexMesh.sending.value = {'out': TrexSendState(2, share.packets)};
+    TrexMesh.sending.value = {'out': DtpSendState(2, share.packets)};
     TrexMesh.receiving.value = [
       (
         key: DtpKey(

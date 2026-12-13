@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
@@ -17,147 +15,12 @@ import 'package:traxdtp/traxdtp.dart';
 import 'package:traxproto/traxproto.dart' show meshTraxDataType;
 import 'package:traxtrex/traxtrex.dart';
 
+import 'dtp_chat_radio.dart';
+
 const _perM = 1 / 111195.0;
 
 TrailPoint east(double m, [double n = 0]) =>
     (lat: 36.4 + n * _perM, lon: -116.8 + m * _perM / cos(36.4 * pi / 180));
-
-final _channel = Channel(index: 2, name: 'Trip', psk: Uint8List(16));
-
-typedef Filed = ({
-  String id,
-  String text,
-  bool outgoing,
-  String hash,
-  int channel,
-  TrexShare? readable,
-});
-
-class _Radio extends MeshCoreConnector {
-  final filed = <Filed>[];
-
-  /// The Trex as its chat card would read it the moment its row is filed.
-  late Future<TrexShare?> Function(String id) cardReads;
-  final sent = <List<Uint8List>>[];
-  final groups = <String>[];
-
-  /// The retry count of every copy handed over.
-  final retries = <int>[];
-  bool? delivered;
-
-  /// Each packet sent is heard back through one repeater.
-  var repeated = false;
-
-  /// The next sending stops with the radio gone, after its first packet.
-  var failNext = false;
-  final markedSent = <String>[];
-
-  /// Rows filed without a notification.
-  final quiet = <String>[];
-  final blocked = <String>{};
-  var firmware = 11;
-  Uint8List? Function(Uint8List, int)? again;
-  bool Function(Uint8List, Uint8List)? same;
-  final datagrams = StreamController<ChannelDatagram>.broadcast();
-
-  @override
-  Stream<ChannelDatagram> get channelDatagrams => datagrams.stream;
-  @override
-  List<Channel> get channels => [_channel];
-  @override
-  Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
-  @override
-  String get selfPublicKeyHex => 'aabb0102';
-  @override
-  int? get firmwareVerCode => firmware;
-  @override
-  bool isSenderBlocked(String senderName) => blocked.contains(senderName);
-  @override
-  String? get selfName => 'Me';
-  @override
-  bool get isConnected => true;
-  @override
-  bool isNearbyOnlyChannel(int channelIndex) => false;
-  @override
-  int estimatePacketAirtimeMs(int bytes) => 400;
-  @override
-  void waitForRepeats(String messageId, {required bool waiting}) {}
-
-  @override
-  Future<String?> ingestPhotoMessage({
-    required int channelIndex,
-    required String senderName,
-    required String text,
-    required bool isOutgoing,
-    required String packetHash,
-    int? hops,
-    bool notify = true,
-    String? messageId,
-  }) async {
-    final id = messageId ?? 'row${filed.length + 1}';
-    if (!notify) quiet.add(id);
-    filed.add((
-      id: id,
-      text: text,
-      outgoing: isOutgoing,
-      hash: packetHash,
-      channel: channelIndex,
-      readable: await cardReads(id),
-    ));
-    return id;
-  }
-
-  @override
-  Future<void> sendChannelPackets({
-    required Channel channel,
-    required String groupId,
-    required int dataType,
-    required List<Uint8List> packets,
-    Uint8List? Function(Uint8List packet, int sendsBefore)? again,
-    bool Function(Uint8List copy, Uint8List sent)? same,
-    Duration gap = Duration.zero,
-    bool zeroHop = false,
-    bool once = false,
-    bool ahead = false,
-    Duration? againWithin,
-    DateTime? againUntil,
-    void Function(int index, ChannelPacketStep step)? onPacket,
-    void Function(int index, Uint8List path, int pathHashSize)? onCopy,
-  }) async {
-    if (failNext) {
-      failNext = false;
-      onPacket?.call(0, ChannelPacketStep.sending);
-      throw const ChannelPacketsFailed(connected: false);
-    }
-    sent.add(packets);
-    groups.add(groupId);
-    this.again ??= again;
-    this.same ??= same;
-    for (var i = 0; i < packets.length; i++) {
-      if (again?.call(packets[i], 0) case final copy?) {
-        retries.add(copy[DtpLayout.retryByteOffset] >> 4);
-      }
-      onPacket?.call(i, ChannelPacketStep.sending);
-      if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
-      onPacket?.call(i, ChannelPacketStep.done);
-    }
-  }
-
-  @override
-  Future<void> failOwnSend(String messageId) async {}
-
-  @override
-  Future<void> markOwnSent(String messageId) async => markedSent.add(messageId);
-
-  @override
-  Future<void> recordOwnRepeats(
-    String messageId, {
-    required int copies,
-    required List<Uint8List> paths,
-    required int pathHashSize,
-    required bool delivered,
-  }) async => this.delivered = delivered;
-}
 
 /// The store, counting what it still has to do ([busy]): a share's row is
 /// filed only once its packets were written to the disk and read back, and
@@ -188,7 +51,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const folders = MethodChannel('plugins.flutter.io/path_provider');
   late Directory dir;
-  late _Radio radio;
+  late ChatRadio radio;
   late TrexMesh mesh;
 
   /// The store of each time the app was opened in a test.
@@ -273,7 +136,7 @@ void main() {
     // Where the packets kept across a restart go.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(folders, (call) async => dir.path);
-    radio = _Radio();
+    radio = ChatRadio();
     times = rules();
     stores = [];
     open();
@@ -315,7 +178,7 @@ void main() {
   /// Someone else's share, as heard in the radio's log.
   void hear(Uint8List blob) {
     for (final l in radio.rawChannelDataListeners) {
-      l(_channel.index, meshTraxDataType, blob, Uint8List(0), 1);
+      l(chatChannel.index, meshTraxDataType, blob, Uint8List(0), 1);
     }
   }
 
@@ -331,7 +194,7 @@ void main() {
   );
 
   test('a deleted row takes its packets, and stops answering', () async {
-    final id = (await mesh.send(_channel, trex))!;
+    final id = (await mesh.send(chatChannel, trex))!;
     await settled();
     expect(await mesh.shares.load(id), isNotNull);
     expect(mesh.canSendAgain(id), isTrue);
@@ -377,7 +240,7 @@ void main() {
     for (final b in p) {
       radio.datagrams.add(
         ChannelDatagram(
-          channel: _channel,
+          channel: chatChannel,
           dataType: meshTraxDataType,
           payload: b,
           receivedAt: DateTime.now(),
@@ -401,7 +264,7 @@ void main() {
   });
 
   test('sending files my row, then every packet as a photo goes', () async {
-    final id = await mesh.send(_channel, trex);
+    final id = await mesh.send(chatChannel, trex);
     await settled();
     expect(id, isNotNull);
     expect(radio.filed.single.outgoing, isTrue);
@@ -424,7 +287,7 @@ void main() {
   });
 
   test('my row still knows its Trex after the app was closed', () async {
-    final id = (await mesh.send(_channel, trex))!;
+    final id = (await mesh.send(chatChannel, trex))!;
     await settled();
     await restart();
     expect(await mesh.shares.sentFrom(id), trex.id);
@@ -472,12 +335,12 @@ void main() {
   );
 
   test('asked for parts of mine, those parts go again', () async {
-    await mesh.send(_channel, trex);
+    await mesh.send(chatChannel, trex);
     await settled();
     final mine = radio.sent.single;
     radio.datagrams.add(
       ChannelDatagram(
-        channel: _channel,
+        channel: chatChannel,
         dataType: meshTraxDataType,
         payload: ChannelRequest(
           kind: ChannelRequestKind.trexParts,
@@ -503,7 +366,7 @@ void main() {
 
   test('every part carried by a repeater: Delivered', () async {
     radio.repeated = true;
-    await mesh.send(_channel, trex);
+    await mesh.send(chatChannel, trex);
     await settled();
     expect(radio.delivered, isTrue);
   });
@@ -555,7 +418,7 @@ void main() {
   test('not sent says why, and goes again as new copies', () async {
     times = rules(keepFor: const Duration(milliseconds: 400));
     radio.failNext = true;
-    final id = (await mesh.send(_channel, trex))!;
+    final id = (await mesh.send(chatChannel, trex))!;
     await settled();
     final failed = TrexMesh.sending.value[id]!;
     expect(failed.failed, isTrue);
@@ -577,7 +440,7 @@ void main() {
   test('a failed one that can no longer go again stops saying so', () async {
     times = rules(keepFor: const Duration(milliseconds: 200));
     radio.failNext = true;
-    final id = (await mesh.send(_channel, trex))!;
+    final id = (await mesh.send(chatChannel, trex))!;
     await settled();
     expect(TrexMesh.sending.value[id]!.failed, isTrue);
     await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -612,7 +475,7 @@ void main() {
 
   test('a Trex of mine still answers after the app was closed; my next one '
       'takes the next number', () async {
-    await mesh.send(_channel, trex);
+    await mesh.send(chatChannel, trex);
     await settled();
     final mine = radio.sent.single;
     final id = trexLayout.read(mine[0])!.id;
@@ -620,7 +483,7 @@ void main() {
     await restart();
     radio.datagrams.add(
       ChannelDatagram(
-        channel: _channel,
+        channel: chatChannel,
         dataType: meshTraxDataType,
         payload: ChannelRequest(
           kind: ChannelRequestKind.trexParts,
@@ -644,7 +507,7 @@ void main() {
     expect(radio.sent.last, [mine[1]]);
     expect(radio.retries.last, 1, reason: 'its copies count on');
 
-    await mesh.send(_channel, trex);
+    await mesh.send(chatChannel, trex);
     await settled();
     expect(trexLayout.read(radio.sent.last[0])!.id, (id + 1) & 0xFF);
   });
@@ -696,7 +559,7 @@ void main() {
     'Send again says it waits at once, and a second tap does nothing',
     () async {
       radio.failNext = true;
-      final id = (await mesh.send(_channel, trex))!;
+      final id = (await mesh.send(chatChannel, trex))!;
       await settled();
       expect(TrexMesh.sending.value[id]!.failed, isTrue);
 
@@ -714,7 +577,7 @@ void main() {
   test('a radio whose firmware cannot carry one sends none', () async {
     radio.firmware = 10;
     expect(mesh.radioSupported, isFalse);
-    expect(await mesh.send(_channel, trex), isNull);
+    expect(await mesh.send(chatChannel, trex), isNull);
     expect(radio.filed, isEmpty);
     radio.firmware = 11;
     expect(mesh.radioSupported, isTrue);

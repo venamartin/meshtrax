@@ -1,0 +1,26 @@
+name: traxvoice_litert
+description: >
+  Mimi for MeshTrax voice notes on LiteRT: MeshTrax's own 20 s encoder and
+  decoder through traxpix_litert's LiteRT binding, the sender's whole chain
+  in a worker isolate, and the voice model files the app downloads.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  traxpix_litert:
+    path: ../traxpix_litert
+  traxvoice:
+    path: ../traxvoice
+  traxvoice_rnnoise:
+    path: ../traxvoice_rnnoise
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

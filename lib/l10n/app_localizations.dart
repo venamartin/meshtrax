@@ -18316,6 +18316,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alert in force'**
   String get weather_alertInForce;
+
+  /// No description provided for @tray_voice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get tray_voice;
+
+  /// No description provided for @voice_settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice notes'**
+  String get voice_settingsTitle;
+
+  /// No description provided for @voice_enableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record, send and play voice notes over the radio. Needs the {size} voice model on this phone.'**
+  String voice_enableHint(String size);
+
+  /// No description provided for @voice_modelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice model'**
+  String get voice_modelTitle;
+
+  /// No description provided for @voice_modelNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to record and play voice notes: {size}'**
+  String voice_modelNeeded(String size);
+
+  /// No description provided for @voice_downloadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download voice model'**
+  String get voice_downloadModel;
+
+  /// No description provided for @voice_deleteModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete voice model'**
+  String get voice_deleteModel;
+
+  /// No description provided for @voice_deleteModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the voice model?'**
+  String get voice_deleteModelTitle;
+
+  /// No description provided for @voice_deleteModelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice notes can\'t be recorded or played until it\'s downloaded again ({size}).'**
+  String voice_deleteModelBody(String size);
+
+  /// No description provided for @voice_downloadName.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice model ({index} of {count})'**
+  String voice_downloadName(int index, int count);
+
+  /// No description provided for @voice_downloadLicenceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice model licence ({index} of {count})'**
+  String voice_downloadLicenceName(int index, int count);
+
+  /// No description provided for @voice_licencesLink.
+  ///
+  /// In en, this message translates to:
+  /// **'{credit} · Licences'**
+  String voice_licencesLink(String credit);
+
+  /// No description provided for @voice_licencesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice model licences'**
+  String get voice_licencesTitle;
+
+  /// No description provided for @voice_licencesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice notes are coded with Kyutai\'s Mimi (CC BY 4.0) and cleared of background noise with Xiph\'s RNNoise (BSD-3-Clause). These are the notices and licences that come with them.'**
+  String get voice_licencesIntro;
+
+  /// No description provided for @voice_licencesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The licence texts download with the voice model.'**
+  String get voice_licencesMissing;
+
+  /// No description provided for @voice_noiseFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Noise filter'**
+  String get voice_noiseFilter;
+
+  /// No description provided for @voice_noiseFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes out background noise before a note is sent'**
+  String get voice_noiseFilterHint;
+
+  /// No description provided for @voice_quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound quality'**
+  String get voice_quality;
+
+  /// No description provided for @voice_qualityStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get voice_qualityStandard;
+
+  /// No description provided for @voice_qualityClearer.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearer'**
+  String get voice_qualityClearer;
+
+  /// No description provided for @voice_qualityClearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearest'**
+  String get voice_qualityClearest;
+
+  /// No description provided for @voice_qualityPerPacket.
+  ///
+  /// In en, this message translates to:
+  /// **'About {seconds} s of speech in each packet'**
+  String voice_qualityPerPacket(String seconds);
+
+  /// No description provided for @voice_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get voice_title;
+
+  /// No description provided for @voice_cantRead.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice note can\'t be read'**
+  String get voice_cantRead;
+
+  /// No description provided for @voice_newer.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice note needs a newer MeshTrax'**
+  String get voice_newer;
+
+  /// No description provided for @voice_playOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Play it on your phone'**
+  String get voice_playOnPhone;
+
+  /// No description provided for @voice_getVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Get voice notes'**
+  String get voice_getVoice;
+
+  /// No description provided for @voice_getVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To play it, this phone needs the voice model: {size}.'**
+  String voice_getVoiceHint(String size);
+
+  /// No description provided for @voice_offHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice notes are off on this phone.'**
+  String get voice_offHint;
+
+  /// No description provided for @voice_getVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get voice notes?'**
+  String get voice_getVoiceTitle;
+
+  /// No description provided for @voice_getVoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax downloads the voice model, {size}, so it can record and play voice notes. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Voice notes.'**
+  String voice_getVoiceBody(String size);
+
+  /// No description provided for @voice_play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get voice_play;
+
+  /// No description provided for @voice_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get voice_stop;
+
+  /// No description provided for @voice_preparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting it ready…'**
+  String get voice_preparing;
+
+  /// No description provided for @voice_partial.
+  ///
+  /// In en, this message translates to:
+  /// **'{have} of {count} packets'**
+  String voice_partial(int have, int count);
+
+  /// No description provided for @voice_noMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free memory. Close other apps and try again.'**
+  String get voice_noMemory;
+
+  /// No description provided for @voice_playFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It couldn\'t be played'**
+  String get voice_playFailed;
+
+  /// No description provided for @voice_incoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note from {name}: {have} of {count}'**
+  String voice_incoming(String name, int have, int count);
+
+  /// No description provided for @voice_incomingLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note from {name} didn\'t all arrive ({have} of {count})'**
+  String voice_incomingLost(String name, int have, int count);
+
+  /// No description provided for @voice_playWhatCame.
+  ///
+  /// In en, this message translates to:
+  /// **'Play what came'**
+  String get voice_playWhatCame;
+
+  /// No description provided for @voice_notConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a radio to send a voice note'**
+  String get voice_notConnected;
+
+  /// No description provided for @voice_radioTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware is too old to send voice notes. It needs 1.15 or newer.'**
+  String get voice_radioTooOld;
+
+  /// No description provided for @voice_waitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait to send'**
+  String get voice_waitTitle;
+
+  /// No description provided for @voice_waitText.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Wait a minute} other{Wait {minutes} minutes}}: on MeshCore frequencies, photos, TREX and voice notes sent through repeaters share the air.'**
+  String voice_waitText(int minutes);
+
+  /// No description provided for @voice_starting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready…'**
+  String get voice_starting;
+
+  /// No description provided for @voice_recording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voice_recording;
+
+  /// No description provided for @voice_recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'{speech} · about {left} left'**
+  String voice_recorded(String speech, String left);
+
+  /// No description provided for @voice_recordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses are shortened. It stops by itself when the note is full.'**
+  String get voice_recordHint;
+
+  /// No description provided for @voice_finishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing…'**
+  String get voice_finishing;
+
+  /// No description provided for @voice_full.
+  ///
+  /// In en, this message translates to:
+  /// **'The note is full'**
+  String get voice_full;
+
+  /// No description provided for @voice_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} in {packets, plural, =1{1 packet} other{{packets} packets}} + repair'**
+  String voice_ready(String length, int packets);
+
+  /// No description provided for @voice_waitAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Then photos, TREX and voice notes through repeaters wait {minutes} min'**
+  String voice_waitAfter(int minutes);
+
+  /// No description provided for @voice_openChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'{channel} is open: anyone who joins it can hear this.'**
+  String voice_openChannel(String channel);
+
+  /// No description provided for @voice_send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get voice_send;
+
+  /// No description provided for @voice_listen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get voice_listen;
+
+  /// No description provided for @voice_again.
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get voice_again;
+
+  /// No description provided for @voice_nothingHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech was heard'**
+  String get voice_nothingHeard;
+
+  /// No description provided for @voice_noMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax may not use the microphone. Allow it in the phone\'s settings.'**
+  String get voice_noMicrophone;
+
+  /// No description provided for @voice_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording stopped'**
+  String get voice_failed;
 }
 
 class _AppLocalizationsDelegate

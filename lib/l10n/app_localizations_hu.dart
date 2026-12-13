@@ -11066,4 +11066,235 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Érvényes riasztás';
+
+  @override
+  String get tray_voice => 'Hangüzenet';
+
+  @override
+  String get voice_settingsTitle => 'Hangüzenetek';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Hangüzenetek felvétele, küldése és lejátszása a rádión keresztül. Ehhez a hangmodell ($size) kell ezen a telefonon.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Hangmodell';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'A hangüzenetek felvételéhez és lejátszásához kell: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Hangmodell letöltése';
+
+  @override
+  String get voice_deleteModel => 'Hangmodell törlése';
+
+  @override
+  String get voice_deleteModelTitle => 'Törli a hangmodellt?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Amíg újra le nem tölti ($size), nem lehet hangüzeneteket felvenni vagy lejátszani.';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Hangmodell ($index/$count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Hangmodell-licenc ($index/$count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licencek';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Hangmodell-licencek';
+
+  @override
+  String get voice_licencesIntro =>
+      'A hangüzeneteket a Kyutai Mimi modellje (CC BY 4.0) kódolja, a háttérzajt pedig a Xiph RNNoise könyvtára (BSD-3-Clause) szűri ki belőlük. Ezek a hozzájuk tartozó közlemények és licencek.';
+
+  @override
+  String get voice_licencesMissing =>
+      'A licencszövegek a hangmodellel együtt töltődnek le.';
+
+  @override
+  String get voice_noiseFilter => 'Zajszűrő';
+
+  @override
+  String get voice_noiseFilterHint => 'Küldés előtt kiszűri a háttérzajt';
+
+  @override
+  String get voice_quality => 'Hangminőség';
+
+  @override
+  String get voice_qualityStandard => 'Normál';
+
+  @override
+  String get voice_qualityClearer => 'Tisztább';
+
+  @override
+  String get voice_qualityClearest => 'Legtisztább';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Csomagonként kb. $seconds s beszéd';
+  }
+
+  @override
+  String get voice_title => 'Hangüzenet';
+
+  @override
+  String get voice_cantRead => 'Ez a hangüzenet nem olvasható';
+
+  @override
+  String get voice_newer => 'Ehhez a hangüzenethez újabb MeshTrax kell';
+
+  @override
+  String get voice_playOnPhone => 'Játssza le a telefonján';
+
+  @override
+  String get voice_getVoice => 'Hangüzenetek bekapcsolása';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'A lejátszásához ennek a telefonnak kell a hangmodell: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'A hangüzenetek ki vannak kapcsolva ezen a telefonon.';
+
+  @override
+  String get voice_getVoiceTitle => 'Bekapcsolja a hangüzeneteket?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'A MeshTrax letölti a hangmodellt ($size), hogy hangüzeneteket vehessen fel és játszhasson le. Tartsa nyitva a MeshTraxot, amíg be nem fejeződik; az Alkalmazási beállítások, Üzenetek küldése, Hangüzenetek részben is látszik.';
+  }
+
+  @override
+  String get voice_play => 'Lejátszás';
+
+  @override
+  String get voice_stop => 'Leállítás';
+
+  @override
+  String get voice_preparing => 'Előkészítés…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have/$count csomag';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Nincs elég szabad memória. Zárjon be más alkalmazásokat, majd próbálja újra.';
+
+  @override
+  String get voice_playFailed => 'Nem sikerült lejátszani';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return '$name hangüzenete: $count közül $have';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return '$name hangüzenete nem érkezett meg teljesen ($count közül $have)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'A megérkezett rész lejátszása';
+
+  @override
+  String get voice_notConnected =>
+      'Hangüzenet küldéséhez csatlakoztasson rádiót';
+
+  @override
+  String get voice_radioTooOld =>
+      'A rádió firmware-e túl régi a hangüzenetek küldéséhez. 1.15-ös vagy újabb kell.';
+
+  @override
+  String get voice_waitTitle => 'Várjon a küldéssel';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Várjon $minutes percet',
+      one: 'Várjon egy percet',
+    );
+    return '$_temp0: MeshCore-frekvenciákon a repeatereken át küldött fotók, TREX-ek és hangüzenetek osztoznak az éteren.';
+  }
+
+  @override
+  String get voice_starting => 'Előkészítés…';
+
+  @override
+  String get voice_recording => 'Felvétel';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · még kb. $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'A szünetek lerövidülnek. Ha az üzenet megtelik, a felvétel magától leáll.';
+
+  @override
+  String get voice_finishing => 'Befejezés…';
+
+  @override
+  String get voice_full => 'Az üzenet megtelt';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets csomagban',
+      one: '1 csomagban',
+    );
+    return '$length, $_temp0 + javító csomag';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Utána a repeatereken át küldött fotók, TREX-ek és hangüzenetek $minutes percet várnak';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return 'A(z) $channel csatorna nyitott: bárki, aki csatlakozik hozzá, hallhatja ezt.';
+  }
+
+  @override
+  String get voice_send => 'Küldés';
+
+  @override
+  String get voice_listen => 'Meghallgatás';
+
+  @override
+  String get voice_again => 'Újrafelvétel';
+
+  @override
+  String get voice_nothingHeard => 'Nem hallatszott beszéd';
+
+  @override
+  String get voice_noMicrophone =>
+      'A MeshTrax nem használhatja a mikrofont. Engedélyezze a telefon beállításaiban.';
+
+  @override
+  String get voice_failed => 'A felvétel leállt';
 }

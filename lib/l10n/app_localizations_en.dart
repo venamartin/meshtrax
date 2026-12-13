@@ -10932,4 +10932,234 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Alert in force';
+
+  @override
+  String get tray_voice => 'Voice note';
+
+  @override
+  String get voice_settingsTitle => 'Voice notes';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Record, send and play voice notes over the radio. Needs the $size voice model on this phone.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Voice model';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Needed to record and play voice notes: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Download voice model';
+
+  @override
+  String get voice_deleteModel => 'Delete voice model';
+
+  @override
+  String get voice_deleteModelTitle => 'Delete the voice model?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Voice notes can\'t be recorded or played until it\'s downloaded again ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Voice model ($index of $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Voice model licence ($index of $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licences';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Voice model licences';
+
+  @override
+  String get voice_licencesIntro =>
+      'Voice notes are coded with Kyutai\'s Mimi (CC BY 4.0) and cleared of background noise with Xiph\'s RNNoise (BSD-3-Clause). These are the notices and licences that come with them.';
+
+  @override
+  String get voice_licencesMissing =>
+      'The licence texts download with the voice model.';
+
+  @override
+  String get voice_noiseFilter => 'Noise filter';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Takes out background noise before a note is sent';
+
+  @override
+  String get voice_quality => 'Sound quality';
+
+  @override
+  String get voice_qualityStandard => 'Standard';
+
+  @override
+  String get voice_qualityClearer => 'Clearer';
+
+  @override
+  String get voice_qualityClearest => 'Clearest';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'About $seconds s of speech in each packet';
+  }
+
+  @override
+  String get voice_title => 'Voice note';
+
+  @override
+  String get voice_cantRead => 'This voice note can\'t be read';
+
+  @override
+  String get voice_newer => 'This voice note needs a newer MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Play it on your phone';
+
+  @override
+  String get voice_getVoice => 'Get voice notes';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'To play it, this phone needs the voice model: $size.';
+  }
+
+  @override
+  String get voice_offHint => 'Voice notes are off on this phone.';
+
+  @override
+  String get voice_getVoiceTitle => 'Get voice notes?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax downloads the voice model, $size, so it can record and play voice notes. Keep MeshTrax open until it finishes; it also shows in App settings, Messaging, Voice notes.';
+  }
+
+  @override
+  String get voice_play => 'Play';
+
+  @override
+  String get voice_stop => 'Stop';
+
+  @override
+  String get voice_preparing => 'Getting it ready…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have of $count packets';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Not enough free memory. Close other apps and try again.';
+
+  @override
+  String get voice_playFailed => 'It couldn\'t be played';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Voice note from $name: $have of $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Voice note from $name didn\'t all arrive ($have of $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Play what came';
+
+  @override
+  String get voice_notConnected => 'Connect a radio to send a voice note';
+
+  @override
+  String get voice_radioTooOld =>
+      'This radio\'s firmware is too old to send voice notes. It needs 1.15 or newer.';
+
+  @override
+  String get voice_waitTitle => 'Wait to send';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Wait $minutes minutes',
+      one: 'Wait a minute',
+    );
+    return '$_temp0: on MeshCore frequencies, photos, TREX and voice notes sent through repeaters share the air.';
+  }
+
+  @override
+  String get voice_starting => 'Getting ready…';
+
+  @override
+  String get voice_recording => 'Recording';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · about $left left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pauses are shortened. It stops by itself when the note is full.';
+
+  @override
+  String get voice_finishing => 'Finishing…';
+
+  @override
+  String get voice_full => 'The note is full';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets packets',
+      one: '1 packet',
+    );
+    return '$length in $_temp0 + repair';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Then photos, TREX and voice notes through repeaters wait $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel is open: anyone who joins it can hear this.';
+  }
+
+  @override
+  String get voice_send => 'Send';
+
+  @override
+  String get voice_listen => 'Listen';
+
+  @override
+  String get voice_again => 'Record again';
+
+  @override
+  String get voice_nothingHeard => 'No speech was heard';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax may not use the microphone. Allow it in the phone\'s settings.';
+
+  @override
+  String get voice_failed => 'The recording stopped';
 }

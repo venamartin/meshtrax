@@ -11066,4 +11066,238 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Действащо предупреждение';
+
+  @override
+  String get tray_voice => 'Гласово';
+
+  @override
+  String get voice_settingsTitle => 'Гласови съобщения';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Записване, изпращане и слушане на гласови съобщения по радиото. Нужен е гласовият модел ($size) на този телефон.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Гласов модел';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Нужен за записване и слушане на гласови съобщения: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Изтегли гласовия модел';
+
+  @override
+  String get voice_deleteModel => 'Изтрий гласовия модел';
+
+  @override
+  String get voice_deleteModelTitle => 'Да се изтрие ли гласовият модел?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Гласовите съобщения няма да могат да се записват или слушат, докато не го изтеглите отново ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Гласов модел ($index от $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Лиценз на гласовия модел ($index от $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Лицензи';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Лицензи на гласовия модел';
+
+  @override
+  String get voice_licencesIntro =>
+      'Гласовите съобщения се кодират с Mimi на Kyutai (CC BY 4.0) и се изчистват от фонов шум с RNNoise на Xiph (BSD-3-Clause). Това са уведомленията и лицензите, които ги придружават.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Текстовете на лицензите се изтеглят заедно с гласовия модел.';
+
+  @override
+  String get voice_noiseFilter => 'Филтър за шум';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Премахва фоновия шум, преди съобщението да бъде изпратено';
+
+  @override
+  String get voice_quality => 'Качество на звука';
+
+  @override
+  String get voice_qualityStandard => 'Стандартно';
+
+  @override
+  String get voice_qualityClearer => 'Високо';
+
+  @override
+  String get voice_qualityClearest => 'Най-високо';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Около $seconds с реч във всеки пакет';
+  }
+
+  @override
+  String get voice_title => 'Гласово съобщение';
+
+  @override
+  String get voice_cantRead =>
+      'Това гласово съобщение не може да бъде прочетено';
+
+  @override
+  String get voice_newer =>
+      'Това гласово съобщение изисква по-нова версия на MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Пуснете го на телефона си';
+
+  @override
+  String get voice_getVoice => 'Включи гласовите съобщения';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'За да го чуете, на този телефон трябва гласовият модел: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'Гласовите съобщения са изключени на този телефон.';
+
+  @override
+  String get voice_getVoiceTitle => 'Да се включат ли гласовите съобщения?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax изтегля гласовия модел ($size), за да може да записва и пуска гласови съобщения. Не затваряйте MeshTrax, докато не приключи; изтеглянето се вижда и в „Настройки на приложението“ → „Съобщения“ → „Гласови съобщения“.';
+  }
+
+  @override
+  String get voice_play => 'Пусни';
+
+  @override
+  String get voice_stop => 'Спри';
+
+  @override
+  String get voice_preparing => 'Подготвя се…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have от $count пакета';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Няма достатъчно свободна памет. Затворете други приложения и опитайте отново.';
+
+  @override
+  String get voice_playFailed => 'Не можа да бъде пуснато';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Гласово съобщение от $name: $have от $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Гласовото съобщение от $name не пристигна изцяло ($have от $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Пусни пристигналото';
+
+  @override
+  String get voice_notConnected =>
+      'Свържете радио, за да изпратите гласово съобщение';
+
+  @override
+  String get voice_radioTooOld =>
+      'Фърмуерът на това радио е твърде стар, за да изпраща гласови съобщения. Нужна е версия 1.15 или по-нова.';
+
+  @override
+  String get voice_waitTitle => 'Изчакайте, преди да изпратите';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Изчакайте $minutes минути',
+      one: 'Изчакайте една минута',
+    );
+    return '$_temp0: на честотите на MeshCore снимките, TREX и гласовите съобщения през повторители делят ефира.';
+  }
+
+  @override
+  String get voice_starting => 'Подготовка…';
+
+  @override
+  String get voice_recording => 'Записване';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · остават около $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Паузите се съкращават. Записът спира сам, когато съобщението се запълни.';
+
+  @override
+  String get voice_finishing => 'Завършване…';
+
+  @override
+  String get voice_full => 'Съобщението е запълнено';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets пакета',
+      one: '1 пакет',
+    );
+    return '$length в $_temp0 + възстановяващ пакет';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'След това снимките, TREX и гласовите съобщения през повторители чакат $minutes мин';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel е отворен канал: всеки, който се присъедини към него, може да чуе това.';
+  }
+
+  @override
+  String get voice_send => 'Изпрати';
+
+  @override
+  String get voice_listen => 'Чуй';
+
+  @override
+  String get voice_again => 'Запиши отново';
+
+  @override
+  String get voice_nothingHeard => 'Не се чу реч';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax няма достъп до микрофона. Разрешете го в настройките на телефона.';
+
+  @override
+  String get voice_failed => 'Записът спря';
 }
