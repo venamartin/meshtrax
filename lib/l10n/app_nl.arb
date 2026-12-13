@@ -3970,5 +3970,14 @@
   "voice_again": "Opnieuw opnemen",
   "voice_nothingHeard": "Er was geen spraak te horen",
   "voice_noMicrophone": "MeshTrax mag de microfoon niet gebruiken. Sta het toe in de instellingen van de telefoon.",
-  "voice_failed": "De opname is gestopt"
+  "voice_failed": "De opname is gestopt",
+  "appSettings_heardServerMovedTitle": "Waarnemersserver gewijzigd",
+  "appSettings_heardServerMoved": "De waarnemersserver van Noord-Californië is verhuisd naar {server}. MeshTrax controleert je verzendingen nu daar. Verder verandert er niets.",
+  "chat_copyPath": "Pad kopiëren",
+  "chat_pathCopyLine": "{sender} → mij, {count, plural, =1{1 hop} other{{count} hops}}: {path}",
+  "chat_pathCopied": "{count, plural, =1{Pad gekopieerd (1 hop)} other{Pad gekopieerd ({count} hops)}}",
+  "repeater_guestPasswordHelperRoom": "Leden loggen in en posten met dit wachtwoord",
+  "settings_gpsSleepTrax": "TRAX houdt het aan tot je TRAX verlaat",
+  "myLocation_locateNow": "Nu lokaliseren",
+  "myLocation_locateFailed": "De GPS werd niet wakker"
 }

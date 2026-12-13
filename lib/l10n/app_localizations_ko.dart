@@ -1995,11 +1995,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appSettings_heardServerAnswered => '서버가 응답했습니다';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle => '옵저버 서버가 바뀌었습니다';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return '북부 캘리포니아 옵저버 서버가 $server(으)로 옮겨졌습니다. 이제 MeshTrax는 그곳에서 보낸 메시지를 확인합니다. 그 밖에는 바뀌는 것이 없습니다.';
   }
 
   @override
@@ -2618,17 +2618,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_messageCopied => '메시지가 복사되었습니다';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => '경로 복사';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count홉',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → 나, $_temp0: $path';
   }
 
   @override
@@ -2636,8 +2635,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: '경로를 복사했습니다($count홉)',
     );
     return '$_temp0';
   }
@@ -3450,8 +3448,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_guestPasswordHelper => '읽기 전용 접근 비밀번호';
 
   @override
-  String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+  String get repeater_guestPasswordHelperRoom => '멤버는 이 비밀번호로 로그인하고 글을 올립니다';
 
   @override
   String get repeater_radioSettings => '라디오 설정';
@@ -8804,7 +8801,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_gpsSleepFailed => '무전기가 GPS 절전 설정을 바꾸지 않았습니다';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'TRAX를 나갈 때까지 TRAX가 켜 둡니다';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9429,10 +9426,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get myLocation_switchedOff => '무전기에서 꺼짐';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => '지금 위치 찾기';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS가 깨어나지 않았습니다';
 
   @override
   String get iconHelp_title => '아이콘의 의미';

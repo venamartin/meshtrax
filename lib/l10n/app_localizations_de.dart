@@ -2086,11 +2086,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Der Server hat geantwortet';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle => 'Beobachter-Server geändert';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Der Beobachter-Server für Nordkalifornien ist nach $server umgezogen. MeshTrax prüft Ihre Sendungen jetzt dort. Sonst ändert sich nichts.';
   }
 
   @override
@@ -2735,17 +2735,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chat_messageCopied => 'Nachricht kopiert';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Pfad kopieren';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count Sprünge',
+      one: '1 Sprung',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → mir, $_temp0: $path';
   }
 
   @override
@@ -2753,8 +2753,8 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Pfad kopiert ($count Sprünge)',
+      one: 'Pfad kopiert (1 Sprung)',
     );
     return '$_temp0';
   }
@@ -3591,7 +3591,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Mitglieder melden sich mit diesem Passwort an und schreiben damit';
 
   @override
   String get repeater_radioSettings => 'Funk Einstellungen';
@@ -9200,7 +9200,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Funkgerät hat die GPS-Ruhezeit nicht geändert';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax =>
+      'TRAX lässt es an, bis Sie TRAX verlassen';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9855,10 +9856,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get myLocation_switchedOff => 'Am Funkgerät aus';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Jetzt orten';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'Das GPS ist nicht aufgewacht';
 
   @override
   String get iconHelp_title => 'Was die Symbole bedeuten';

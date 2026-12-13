@@ -4008,5 +4008,14 @@
   "voice_again": "Újrafelvétel",
   "voice_nothingHeard": "Nem hallatszott beszéd",
   "voice_noMicrophone": "A MeshTrax nem használhatja a mikrofont. Engedélyezze a telefon beállításaiban.",
-  "voice_failed": "A felvétel leállt"
+  "voice_failed": "A felvétel leállt",
+  "appSettings_heardServerMovedTitle": "Megváltozott a megfigyelő szerver",
+  "appSettings_heardServerMoved": "Az észak-kaliforniai megfigyelő szerver új címe: {server}. A MeshTrax mostantól ott ellenőrzi a küldéseidet. Más nem változik.",
+  "chat_copyPath": "Útvonal másolása",
+  "chat_pathCopyLine": "{sender} → nekem, {count, plural, =1{1 ugrás} other{{count} ugrás}}: {path}",
+  "chat_pathCopied": "{count, plural, =1{Útvonal másolva (1 ugrás)} other{Útvonal másolva ({count} ugrás)}}",
+  "repeater_guestPasswordHelperRoom": "A tagok ezzel a jelszóval lépnek be és írnak",
+  "settings_gpsSleepTrax": "A TRAX bekapcsolva tartja, amíg ki nem lépsz",
+  "myLocation_locateNow": "Helymeghatározás most",
+  "myLocation_locateFailed": "A GPS nem ébredt fel"
 }

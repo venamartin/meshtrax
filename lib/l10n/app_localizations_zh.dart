@@ -1965,11 +1965,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appSettings_heardServerAnswered => '服务器已回应';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle => '观测服务器已更改';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return '北加州的观测服务器已迁至 $server。MeshTrax 现在会在那里检查你发出的消息。其他一切不变。';
   }
 
   @override
@@ -2587,17 +2587,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_messageCopied => '消息已复制';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => '复制路径';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count 跳',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → 我，$_temp0：$path';
   }
 
   @override
@@ -2605,8 +2604,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: '路径已复制（$count 跳）',
     );
     return '$_temp0';
   }
@@ -3406,8 +3404,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_guestPasswordHelper => '只读访问密码';
 
   @override
-  String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+  String get repeater_guestPasswordHelperRoom => '成员用此密码登录并发帖';
 
   @override
   String get repeater_radioSettings => '无线电设置';
@@ -8635,7 +8632,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_gpsSleepFailed => '电台未更改 GPS 休眠设置';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'TRAX 会让它保持开启，直到你退出';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9249,10 +9246,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get myLocation_switchedOff => '已在电台上关闭';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => '立即定位';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS 未能唤醒';
 
   @override
   String get iconHelp_title => '图标含义';

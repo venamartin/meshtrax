@@ -4008,5 +4008,14 @@
   "voice_again": "다시 녹음",
   "voice_nothingHeard": "말소리가 들리지 않았습니다",
   "voice_noMicrophone": "MeshTrax가 마이크를 사용할 수 없습니다. 휴대폰 설정에서 허용하세요.",
-  "voice_failed": "녹음이 중단되었습니다"
+  "voice_failed": "녹음이 중단되었습니다",
+  "appSettings_heardServerMovedTitle": "옵저버 서버가 바뀌었습니다",
+  "appSettings_heardServerMoved": "북부 캘리포니아 옵저버 서버가 {server}(으)로 옮겨졌습니다. 이제 MeshTrax는 그곳에서 보낸 메시지를 확인합니다. 그 밖에는 바뀌는 것이 없습니다.",
+  "chat_copyPath": "경로 복사",
+  "chat_pathCopyLine": "{sender} → 나, {count, plural, other{{count}홉}}: {path}",
+  "chat_pathCopied": "{count, plural, other{경로를 복사했습니다({count}홉)}}",
+  "repeater_guestPasswordHelperRoom": "멤버는 이 비밀번호로 로그인하고 글을 올립니다",
+  "settings_gpsSleepTrax": "TRAX를 나갈 때까지 TRAX가 켜 둡니다",
+  "myLocation_locateNow": "지금 위치 찾기",
+  "myLocation_locateFailed": "GPS가 깨어나지 않았습니다"
 }

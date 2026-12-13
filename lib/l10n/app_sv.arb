@@ -3970,5 +3970,14 @@
   "voice_again": "Spela in igen",
   "voice_nothingHeard": "Inget tal hördes",
   "voice_noMicrophone": "MeshTrax får inte använda mikrofonen. Tillåt det i telefonens inställningar.",
-  "voice_failed": "Inspelningen stoppades"
+  "voice_failed": "Inspelningen stoppades",
+  "appSettings_heardServerMovedTitle": "Observatörsservern har bytts",
+  "appSettings_heardServerMoved": "Observatörsservern för norra Kalifornien har flyttat till {server}. MeshTrax kontrollerar nu dina sändningar där. Inget annat ändras.",
+  "chat_copyPath": "Kopiera rutt",
+  "chat_pathCopyLine": "{sender} → mig, {count, plural, =1{1 hopp} other{{count} hopp}}: {path}",
+  "chat_pathCopied": "{count, plural, =1{Rutt kopierad (1 hopp)} other{Rutt kopierad ({count} hopp)}}",
+  "repeater_guestPasswordHelperRoom": "Medlemmar loggar in och skriver med det här lösenordet",
+  "settings_gpsSleepTrax": "TRAX håller den på tills du lämnar",
+  "myLocation_locateNow": "Hitta position nu",
+  "myLocation_locateFailed": "GPS:en vaknade inte"
 }
