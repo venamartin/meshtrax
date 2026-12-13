@@ -10,6 +10,7 @@ import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
 import '../models/contact.dart';
+import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import 'dtp_mesh.dart';
 import 'photo_mesh.dart' show PhotoMesh, PhotoSendException;
@@ -65,6 +66,16 @@ typedef DtpChatIncoming = ({
 /// notification).
 typedef DtpChatFiled = ({String text, bool read});
 
+/// How a kind files one that didn't all arrive in its time (voice notes):
+/// [keep] keeps the packets that came under its row (a lost one null), [has]
+/// says whether a row's packets are still kept (not deleted), [text] is the
+/// row's text.
+typedef DtpChatIncomplete = ({
+  Future<void> Function(String messageId, List<Uint8List?> bodies) keep,
+  Future<bool> Function(String messageId) has,
+  String Function(List<Uint8List?> bodies, int id) text,
+});
+
 /// One kind of transfer shared in chats as a row of its own, a Trex or a
 /// voice note: [DtpMesh] takes its packets to and from the radio, and this
 /// files them in the chat. A transfer of mine is filed at once and its
@@ -88,6 +99,7 @@ class DtpChat {
     required this.forget,
     DtpRules Function()? rules,
     this.lostFor = const Duration(hours: 1),
+    this.incomplete,
   }) : _rules = rules ?? (() => PhotoMesh.rules);
 
   final MeshCoreConnector connector;
@@ -127,6 +139,19 @@ class DtpChat {
   /// to come together ran out, unless put away sooner.
   final Duration lostFor;
 
+  /// Set: one that didn't all arrive in its time is filed too, quietly,
+  /// with the packets that came, as a photo's incomplete line is; if the
+  /// rest comes, that row's packets are completed in place. Unset (TREX):
+  /// it stays in its strip for [lostFor].
+  final DtpChatIncomplete? incomplete;
+
+  /// Something about those coming in changed (packets, asks), for a row
+  /// filed incomplete ([incomingOf]).
+  final changed = ValueNotifier<int>(0);
+
+  /// The ones filed incomplete this run.
+  final _filedIncomplete = <DtpKey>{};
+
   DtpMesh? _dtp;
   Timer? _sweep;
 
@@ -158,6 +183,7 @@ class DtpChat {
   }
 
   void dispose() {
+    changed.dispose();
     connector.channelMessageDeletedListeners.remove(_onDeleted);
     _sweep?.cancel();
     _dtp?.dispose();
@@ -179,6 +205,13 @@ class DtpChat {
     final dtp = _dtp;
     if (dtp == null) return Future<void>.value();
     final written = dtp.sweep();
+    if (incomplete != null) {
+      for (final r in dtp.receiving) {
+        if (r.incompleteSince != null && _filedIncomplete.add(r.key)) {
+          unawaited(_fileIncomplete(r));
+        }
+      }
+    }
     final kept = {for (final s in dtp.sent.values) s.messageId};
     final gone = [
       for (final MapEntry(:key, :value) in sending.value.entries)
@@ -439,22 +472,84 @@ class DtpChat {
             !connector.isSenderBlocked(senderName(r.key.senderPrefix)) &&
             (r.incompleteSince == null ||
                 now.difference(r.incompleteSince!) < lostFor))
-          (
-            key: r.key,
-            senderName: senderName(r.key.senderPrefix),
-            received: r.received,
-            total: r.total,
-            lost: r.lost,
-            canAsk: r.canAsk,
-            askableAt: r.askableAt,
-            asking: r.asking,
-            othersAsked: r.othersAsked,
-            asked: r.asked,
-            incompleteSince: r.incompleteSince,
-          ),
+          _incoming(r),
     ];
+    changed.value++;
     if (next.isEmpty && receiving.value.isEmpty) return;
     receiving.value = next;
+  }
+
+  DtpChatIncoming _incoming(DtpIncoming r) => (
+    key: r.key,
+    senderName: senderName(r.key.senderPrefix),
+    received: r.received,
+    total: r.total,
+    lost: r.lost,
+    canAsk: r.canAsk,
+    askableAt: r.askableAt,
+    asking: r.asking,
+    othersAsked: r.othersAsked,
+    asked: r.asked,
+    incompleteSince: r.incompleteSince,
+  );
+
+  /// The row one that didn't all arrive is filed under: the same each time,
+  /// so the rest finds it.
+  String _incompleteId(DtpKey key, DateTime since) =>
+      '${since.millisecondsSinceEpoch}_${key.senderPrefix}_$name${key.id}'
+      '_${key.channelIndex}';
+
+  /// What came of the one filed incomplete as chat row [messageId], while
+  /// its packets are kept and the rest can be asked for; null once it came
+  /// whole or was forgotten.
+  DtpChatIncoming? incomingOf(String messageId) {
+    for (final r in _dtp?.receiving ?? const <DtpIncoming>[]) {
+      final since = r.incompleteSince;
+      if (since != null && _incompleteId(r.key, since) == messageId) {
+        return _incoming(r);
+      }
+    }
+    return null;
+  }
+
+  String get _filedKey => '${name}_incomplete_filed';
+
+  /// Files [r], whose time to come together ran out, with the packets that
+  /// came: quietly, once, also across restarts; a row deleted is not filed
+  /// again.
+  Future<void> _fileIncomplete(DtpIncoming r) async {
+    final inc = incomplete!;
+    final key = r.key;
+    final sender = senderName(key.senderPrefix);
+    if (connector.isSenderBlocked(sender)) return;
+    final since = r.incompleteSince!;
+    final messageId = _incompleteId(key, since);
+    final prefs = PrefsManager.instance;
+    final filed = prefs.getStringList(_filedKey) ?? const <String>[];
+    if (filed.contains(messageId)) return;
+    // what was filed longer ago than the rules keep a transfer is dropped
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final keep = (_rules().keepFor + const Duration(hours: 1)).inMilliseconds;
+    await prefs.setStringList(_filedKey, [
+      for (final id in filed)
+        if (now - (int.tryParse(id.split('_').first) ?? 0) < keep) id,
+      messageId,
+    ]);
+    final held = this.held(key);
+    final bodies = [for (var i = 0; i < r.total; i++) held[i]];
+    await inc.keep(messageId, bodies);
+    final row = await connector.ingestPhotoMessage(
+      channelIndex: key.channelIndex,
+      senderName: sender,
+      text: inc.text(bodies, key.id),
+      isOutgoing: false,
+      packetHash:
+          '$name:incomplete:${key.senderPrefix}:${key.id}:'
+          '${since.millisecondsSinceEpoch}',
+      messageId: messageId,
+      notify: false,
+    );
+    if (row == null) await forget(messageId);
   }
 
   /// One came whole: it is filed in its channel's chat, its packets' bodies
@@ -469,6 +564,15 @@ class DtpChat {
       return;
     }
     final bodies = received.rebuilt.bodies;
+    // its row filed incomplete, if still there, is completed in place
+    final since = received.incompleteSince;
+    if (incomplete case final inc? when since != null) {
+      final id = _incompleteId(key, since);
+      if (await inc.has(id)) {
+        await inc.keep(id, bodies);
+        return;
+      }
+    }
     final filed = file(bodies, key.id, sender);
     final now = DateTime.now();
     final messageId =

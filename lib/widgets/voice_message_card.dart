@@ -8,60 +8,32 @@ import 'package:traxvoice_litert/traxvoice_litert.dart' show voiceNotePlayable;
 
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
-import '../services/app_settings_service.dart';
 import '../services/photo_mesh.dart' show photosSupported;
 import '../services/voice_mesh.dart';
 import '../services/voice_model_downloads.dart';
 import '../services/voice_player.dart';
 import '../services/voice_settings.dart';
 import '../utils/format_bytes.dart';
+import 'dtp_ask.dart';
 import 'dtp_chat_widgets.dart';
+import 'model_download_section.dart' show enableWithModel;
 
 /// Whether this phone can play voice notes: where photos run (LiteRT, and
 /// memory enough), with the voice model's downloads followed.
 bool get _canPlay => photosSupported && VoiceModelDownloads.instance != null;
 
 /// Turns voice notes on, and downloads the voice model once the user said
-/// yes to its size, as App settings, Messaging, Voice notes does.
-Future<void> getVoiceNotes(
-  BuildContext context,
-  VoiceModelDownloads models,
-) async {
-  final settings = VoiceSettings.instance;
-  if (models.installed) {
-    settings.enabled = true;
-    return;
-  }
+/// yes to its size ([enableWithModel]).
+Future<void> getVoiceNotes(BuildContext context, VoiceModelDownloads models) {
   final l10n = context.l10n;
-  final size = formatBytes(VoiceModelDownloads.totalBytes);
-  final wifiOnly = context
-      .read<AppSettingsService>()
-      .settings
-      .mapDownloadsWifiOnly;
-  final yes = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.voice_getVoiceTitle),
-      content: Text(
-        wifiOnly
-            ? '${l10n.voice_getVoiceBody(size)} ${l10n.photo_getPhotosWifi}'
-            : l10n.voice_getVoiceBody(size),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(l10n.common_cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          child: Text(l10n.voice_downloadModel),
-        ),
-      ],
-    ),
+  return enableWithModel(
+    context,
+    models,
+    title: l10n.voice_getVoiceTitle,
+    body: l10n.voice_getVoiceBody,
+    downloadLabel: l10n.voice_downloadModel,
+    enable: () => VoiceSettings.instance.enabled = true,
   );
-  if (yes != true || !context.mounted) return;
-  settings.enabled = true;
-  await models.download(l10n);
 }
 
 /// Plays [bodies] as chat row [id], saying why when it can't.
@@ -112,10 +84,26 @@ class VoiceMessageCard extends StatefulWidget {
 }
 
 class _VoiceMessageCardState extends State<VoiceMessageCard> {
-  late final Future<List<Uint8List?>?> _note = context
-      .read<VoiceMesh>()
-      .notes
-      .load(widget.messageId);
+  late final VoiceMesh _mesh = context.read<VoiceMesh>();
+  late Future<List<Uint8List?>?> _note = _mesh.notes.load(widget.messageId);
+
+  @override
+  void initState() {
+    super.initState();
+    _mesh.notes.saved.addListener(_onSaved);
+  }
+
+  @override
+  void dispose() {
+    _mesh.notes.saved.removeListener(_onSaved);
+    super.dispose();
+  }
+
+  /// The rest of a note filed incomplete came: read it again.
+  void _onSaved() {
+    if (_mesh.notes.saved.value != widget.messageId) return;
+    setState(() => _note = _mesh.notes.load(widget.messageId));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +161,7 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
                 ],
               ),
               _below(context, bodies, quiet),
+              if (have < bodies.length) _askForRest(),
               DtpSendLine(
                 messageId: widget.messageId,
                 sending: VoiceMesh.sending,
@@ -187,6 +176,26 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
       },
     );
   }
+
+  /// Ask for the rest of one filed incomplete, while it can be asked for.
+  Widget _askForRest() => ListenableBuilder(
+    listenable: _mesh.changed,
+    builder: (context, _) {
+      final i = _mesh.incompleteOf(widget.messageId);
+      if (i == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: DtpAsk(
+          canAsk: i.canAsk,
+          askableAt: i.askableAt,
+          asking: i.asking,
+          othersAsked: i.othersAsked,
+          asked: i.asked,
+          onAsk: () => _mesh.askForRest(i),
+        ),
+      );
+    },
+  );
 
   /// Play or Stop; a microphone where the note can't be played here.
   Widget _button(BuildContext context, List<Uint8List?> bodies) {
@@ -323,7 +332,7 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
 
 /// The voice notes coming in on [channelIndex], each a slim bar above the
 /// composer ([DtpReceivingStrip]). One that didn't all arrive in its time
-/// can still play what came.
+/// leaves it for its row in the chat, which plays what came.
 class VoiceReceivingStrip extends StatelessWidget {
   const VoiceReceivingStrip({super.key, required this.channelIndex});
 
@@ -342,24 +351,6 @@ class VoiceReceivingStrip extends StatelessWidget {
           l10n.voice_incomingLost(i.senderName, i.received, i.total),
       onAsk: mesh.askForRest,
       onDismiss: mesh.dismiss,
-      extra: (i) {
-        final models = VoiceModelDownloads.instance;
-        if (i.incompleteSince == null ||
-            !_canPlay ||
-            !models!.installed ||
-            !VoiceSettings.instance.enabled) {
-          return null;
-        }
-        final id = 'incoming-${i.key.senderPrefix}-${i.key.id}';
-        return ValueListenableBuilder<String?>(
-          valueListenable: VoicePlayer.shared.playing,
-          builder: (context, playing, _) => IconButton(
-            tooltip: playing == id ? l10n.voice_stop : l10n.voice_playWhatCame,
-            icon: Icon(playing == id ? Icons.stop : Icons.play_arrow),
-            onPressed: () => unawaited(_play(context, id, mesh.heard(i))),
-          ),
-        );
-      },
     );
   }
 }

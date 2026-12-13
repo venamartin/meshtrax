@@ -1,16 +1,59 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
+import '../models/channel.dart';
 import '../services/dtp_chat.dart';
+import '../services/photo_rules.dart'
+    show photoLastSentViaRepeaters, photoSendBlocked;
+import '../services/photo_store.dart';
 import 'dtp_ask.dart';
+
+/// Whether one of mine through repeaters on [channel] (a TREX, a voice note)
+/// must wait after this radio's last photo, TREX or note: on MeshCore
+/// frequencies they share the air (photo_rules.dart). When it must, a
+/// dialog says so with [title] and [text] of the minutes left. Zero hop and
+/// "Emergency: no wait between photos" never wait.
+Future<bool> mustWaitForRepeaters(
+  BuildContext context,
+  MeshCoreConnector connector,
+  Channel channel, {
+  required String title,
+  required String Function(int minutes) text,
+}) async {
+  final blocked =
+      PhotoStore.instance.waitsLifted ||
+          connector.isNearbyOnlyChannel(channel.index)
+      ? null
+      : photoSendBlocked(
+          freqKhz: connector.currentFreqHz,
+          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
+          now: DateTime.now(),
+        );
+  if (blocked == null) return false;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(title),
+      content: Text(text(blocked.minutes)),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(context.l10n.common_ok),
+        ),
+      ],
+    ),
+  );
+  return true;
+}
 
 /// What comes in on [channelIndex] of one kind shared in chats (TREX, voice
 /// notes; [DtpChat]), each a slim bar above the composer: who from, how many
 /// packets are here ([text], or [lostText] once its time ran out), and for
 /// one with packets lost, Ask for the rest, as a photo's strip has it
 /// ([DtpAsk]). One that didn't all arrive in its time says so, and can be
-/// put away. [extra] goes before Ask, for one that can use what came.
+/// put away.
 class DtpReceivingStrip extends StatelessWidget {
   const DtpReceivingStrip({
     super.key,
@@ -20,7 +63,6 @@ class DtpReceivingStrip extends StatelessWidget {
     required this.lostText,
     required this.onAsk,
     required this.onDismiss,
-    this.extra,
   });
 
   final int channelIndex;
@@ -29,7 +71,6 @@ class DtpReceivingStrip extends StatelessWidget {
   final String Function(DtpChatIncoming i) lostText;
   final Future<bool> Function(DtpChatIncoming i) onAsk;
   final void Function(DtpChatIncoming i) onDismiss;
-  final Widget? Function(DtpChatIncoming i)? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +124,6 @@ class DtpReceivingStrip extends StatelessWidget {
                           ),
                         ),
                       ),
-                      ?extra?.call(i),
                       DtpAsk(
                         canAsk: i.canAsk,
                         askableAt: i.askableAt,

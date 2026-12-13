@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:traxdtp/traxdtp.dart';
 import 'package:traxvoice/traxvoice.dart';
 
@@ -11,6 +9,7 @@ import '../connector/meshcore_connector.dart';
 import '../models/channel.dart';
 import '../models/channel_message.dart';
 import '../models/channel_request.dart';
+import 'body_files.dart';
 import 'dtp_chat.dart';
 import 'photo_mesh.dart' show PhotoMesh;
 import 'photo_rules.dart' show photoRulesApply;
@@ -22,13 +21,12 @@ import 'photo_rules.dart' show photoRulesApply;
 /// paced and checked as a photo's, one lost packet rebuilt from the repair
 /// packet, the rest asked for under the same rules ([PhotoMesh.rules]), and
 /// what is still coming in or can still be asked for kept across a restart.
+/// A note that didn't all arrive in its time is filed with the packets that
+/// came, which play; the rest can be asked for from its row, and fills it
+/// in.
 class VoiceMesh {
-  VoiceMesh(
-    this.connector, {
-    VoiceStore? notes,
-    DtpRules Function()? rules,
-    Duration lostFor = const Duration(hours: 1),
-  }) : notes = notes ?? VoiceStore() {
+  VoiceMesh(this.connector, {VoiceStore? notes, DtpRules Function()? rules})
+    : notes = notes ?? VoiceStore() {
     _chat = DtpChat(
       connector,
       layout: voiceLayout,
@@ -43,7 +41,13 @@ class VoiceMesh {
       keep: this.notes.save,
       forget: this.notes.delete,
       rules: rules,
-      lostFor: lostFor,
+      // one that didn't all arrive leaves its strip for its row in the chat
+      lostFor: Duration.zero,
+      incomplete: (
+        keep: this.notes.save,
+        has: (id) async => await this.notes.load(id) != null,
+        text: (bodies, id) => _text(voiceLength(bodies), id),
+      ),
     );
   }
 
@@ -102,13 +106,14 @@ class VoiceMesh {
   /// packets stay kept, and it is still filed if the rest comes.
   void dismiss(DtpChatIncoming incoming) => _chat.dismiss(incoming);
 
-  /// The packets of [incoming] that came so far, in order, a lost one null:
-  /// every packet plays on its own, so a note that didn't all arrive plays
-  /// what came.
-  List<Uint8List?> heard(DtpChatIncoming incoming) {
-    final held = _chat.held(incoming.key);
-    return [for (var i = 0; i < incoming.total; i++) held[i]];
-  }
+  /// What came of the note filed incomplete as chat row [messageId], while
+  /// the rest can still be asked for ([DtpChat.incomingOf]).
+  DtpChatIncoming? incompleteOf(String messageId) =>
+      _chat.incomingOf(messageId);
+
+  /// Something about the notes coming in changed, for a row filed
+  /// incomplete.
+  Listenable get changed => _chat.changed;
 
   /// The row's text, for the chat list and notifications: the note's length
   /// and its id, which keeps two of the same length apart (same-text rows
@@ -127,51 +132,27 @@ class VoiceMesh {
 /// The packet bodies of every voice note in the chats, by chat row: a note
 /// is decoded again each time it plays, never kept as audio. A lost packet
 /// is kept as nothing, so a note that didn't all arrive still plays what
-/// came. Files in the app's support folder.
+/// came. [saved] says which row's note was kept last, so its card can read
+/// it again when the rest came.
 class VoiceStore {
   VoiceStore({Future<Directory> Function()? folder})
-    : _folder = folder ?? (() async => getApplicationSupportDirectory());
+    : _files = BodyFiles('voice_notes', folder: folder);
 
-  final Future<Directory> Function() _folder;
+  final BodyFiles _files;
 
-  Future<File> _file(String id) async {
-    final dir = Directory('${(await _folder()).path}/voice_notes');
-    await dir.create(recursive: true);
-    return File('${dir.path}/${id.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_')}');
-  }
+  /// The chat row whose note was kept last.
+  final saved = ValueNotifier<String?>(null);
 
   /// Keeps the [bodies] of the note of chat row [id], a lost one null.
   Future<void> save(String id, List<Uint8List?> bodies) async {
-    final b = BytesBuilder();
-    for (final body in bodies) {
-      b
-        ..addByte(body?.length ?? 0)
-        ..add(body ?? const []);
-    }
-    await (await _file(id)).writeAsBytes(b.toBytes(), flush: true);
+    await _files.write(id, bodies);
+    saved.value = null;
+    saved.value = id;
   }
 
-  Future<void> delete(String id) async {
-    final f = await _file(id);
-    if (await f.exists()) await f.delete();
-  }
+  Future<void> delete(String id) => _files.delete(id);
 
   /// The bodies of the note of chat row [id], a lost one null; null when it
   /// isn't here.
-  Future<List<Uint8List?>?> load(String id) async {
-    final Uint8List bytes;
-    try {
-      bytes = await (await _file(id)).readAsBytes();
-    } on FileSystemException {
-      return null; // not here, or deleted meanwhile
-    }
-    final bodies = <Uint8List?>[];
-    for (var o = 0; o < bytes.length;) {
-      final n = bytes[o++];
-      if (o + n > bytes.length) break;
-      bodies.add(n == 0 ? null : Uint8List.sublistView(bytes, o, o + n));
-      o += n;
-    }
-    return bodies;
-  }
+  Future<List<Uint8List?>?> load(String id) => _files.read(id);
 }

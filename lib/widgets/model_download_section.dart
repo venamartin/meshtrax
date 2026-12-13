@@ -151,3 +151,49 @@ class ModelDownloadSection extends StatelessWidget {
     if (yes == true) await models.delete();
   }
 }
+
+/// Turns a feature on with its model (photos, voice notes): with the model
+/// here it just [enable]s it; otherwise it says how big the model is (and
+/// that downloads wait for Wi-Fi, when they do), and once the user says yes,
+/// [enable]s it and downloads the model, as App settings, Messaging does.
+Future<void> enableWithModel(
+  BuildContext context,
+  ModelDownloads models, {
+  required String title,
+  required String Function(String size) body,
+  required String downloadLabel,
+  required VoidCallback enable,
+}) async {
+  if (models.installed) {
+    enable();
+    return;
+  }
+  final l10n = context.l10n;
+  final size = formatBytes(models.modelBytes);
+  final wifiOnly = context
+      .read<AppSettingsService>()
+      .settings
+      .mapDownloadsWifiOnly;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(
+        wifiOnly ? '${body(size)} ${l10n.photo_getPhotosWifi}' : body(size),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(downloadLabel),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || !context.mounted) return;
+  enable();
+  await models.download(l10n);
+}

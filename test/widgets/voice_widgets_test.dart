@@ -65,11 +65,17 @@ class _Recorder extends VoiceRecorder {
 
   void say(VoiceProgress p) => progress.value = p;
 
+  /// The worker fails at the next Stop.
+  var fails = false;
+
   @override
-  Future<List<Uint8List>> stop() async {
-    if (!_end!.isCompleted) _end!.complete(note);
+  Future<void> stop() async {
+    if (!_end!.isCompleted) {
+      fails
+          ? _end!.completeError(StateError('worker gone'))
+          : _end!.complete(note);
+    }
     progress.value = null;
-    return _end!.future;
   }
 
   @override
@@ -289,6 +295,25 @@ void main() {
     await tester.tap(find.text('Record again'));
     await tester.pumpAndSettle();
     expect(recorder.started, 2);
+  });
+
+  testWidgets('a recording that fails says it stopped, not that it heard '
+      'nothing', (tester) async {
+    final recorder = _Recorder(_note(8))..fails = true;
+    await show(
+      tester,
+      VoiceRecordSheet(
+        channel: chatChannel,
+        dir: '/none',
+        maxPackets: 5,
+        recorder: recorder,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('The recording stopped'), findsOneWidget);
+    expect(find.text('No speech was heard'), findsNothing);
   });
 
   testWidgets('settings: on shows the noise filter and the sound quality', (

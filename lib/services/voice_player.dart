@@ -29,8 +29,10 @@ class VoicePlayer {
   VoicePlayer({
     AudioPlayer Function()? player,
     Future<Directory> Function()? folder,
+    Future<Float32List> Function(String dir, List<Uint8List?> bodies)? decode,
   }) : _make = player ?? AudioPlayer.new,
-       _folder = folder ?? getTemporaryDirectory;
+       _folder = folder ?? getTemporaryDirectory,
+       _decode = decode ?? decodeVoiceNote;
 
   /// The one that plays notes, made when the first plays.
   static VoicePlayer get shared => _shared ??= VoicePlayer();
@@ -38,7 +40,14 @@ class VoicePlayer {
 
   final AudioPlayer Function() _make;
   final Future<Directory> Function() _folder;
-  String? _decoded; // the note in the WAV file
+  final Future<Float32List> Function(String dir, List<Uint8List?> bodies)
+  _decode;
+
+  /// The note in the WAV file: its row and its packets ([_keyOf]).
+  String? _decoded;
+
+  /// The play before, which the next waits for: one at a time.
+  Future<void> _last = Future<void>.value();
 
   // made when the first note plays
   AudioPlayer? _audio;
@@ -63,7 +72,9 @@ class VoicePlayer {
 
   /// Plays the note of chat row [id], with packet [bodies] (a lost one
   /// null), using the voice files in [dir]. Returns why it didn't play, or
-  /// null; it plays on after this returns.
+  /// null; it plays on after this returns. Plays go one at a time: one asked
+  /// for while another is decoded waits for it, and plays only if nothing
+  /// else was asked for meanwhile.
   Future<VoicePlayRefused?> play(
     String id,
     List<Uint8List?> bodies, {
@@ -72,25 +83,33 @@ class VoicePlayer {
     await stop();
     if (!voiceNotePlayable(bodies)) return VoicePlayRefused.newer;
     playing.value = id;
+    final before = _last;
+    final mine = Completer<void>();
+    _last = mine.future;
     try {
+      await before;
+      if (playing.value != id) return null;
       final file = File('${(await _folder()).path}/voice_note.wav');
-      if (_decoded != id || !file.existsSync()) {
+      final key = _keyOf(id, bodies);
+      if (_decoded != key || !file.existsSync()) {
         if (!voiceHasRoom()) {
           playing.value = null;
           return VoicePlayRefused.memory;
         }
-        _decoded = null;
         decoding.value = true;
         final Float32List audio;
         try {
-          audio = await decodeVoiceNote(dir, bodies);
+          audio = await _decode(dir, bodies);
         } finally {
           decoding.value = false;
         }
+        // stopped, or another asked for: it waits for this one and decodes
+        // its own
+        if (playing.value != id) return null;
+        _decoded = null;
         await file.writeAsBytes(voiceWav(audio), flush: true);
-        _decoded = id;
+        _decoded = key;
       }
-      // stopped, or another note asked for, while it was decoded
       if (playing.value != id) return null;
       await _player.setFilePath(file.path);
       unawaited(_player.play());
@@ -99,8 +118,15 @@ class VoicePlayer {
       appLogger.warn('Voice note $id not played: $e', tag: 'Voice');
       if (playing.value == id) playing.value = null;
       return VoicePlayRefused.failed;
+    } finally {
+      mine.complete();
     }
   }
+
+  /// A row's note as it is now: a draft recorded again, or a note whose
+  /// rest came, is decoded again.
+  static String _keyOf(String id, List<Uint8List?> bodies) =>
+      '$id#${Object.hashAll([for (final b in bodies) b == null ? null : Object.hashAll(b)])}';
 
   /// How far the note playing is, and how long it is.
   Stream<Duration> get position =>

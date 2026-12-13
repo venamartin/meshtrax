@@ -154,6 +154,9 @@ class MimiEncoder implements VoiceEncoder {
       final j = start + i - _base;
       _window[i] = j < _len ? _buf[j] : 0;
     }
+    // checked before every load, as the plan asks: what else runs may have
+    // grown since the recording started
+    if (!voiceHasRoom()) throw StateError('not enough free memory for Mimi');
     final model = LiteRtModel.load(_env, _path, threads: _threads);
     final Float32List latents;
     try {

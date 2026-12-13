@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:traxdtp/traxdtp.dart';
 import 'package:traxtrex/traxtrex.dart';
 
@@ -13,6 +11,7 @@ import '../models/channel_message.dart';
 import '../models/channel_request.dart';
 import '../models/trex.dart';
 import '../utils/app_logger.dart';
+import 'body_files.dart';
 import 'dtp_chat.dart';
 import 'photo_mesh.dart' show PhotoMesh;
 
@@ -139,39 +138,27 @@ class TrexMesh {
 /// was made from. Files in the app's support folder.
 class TrexShareStore {
   TrexShareStore({Future<Directory> Function()? folder})
-    : _folder = folder ?? (() async => getApplicationSupportDirectory());
+    : _files = BodyFiles('trex_shares', folder: folder);
 
-  final Future<Directory> Function() _folder;
+  final BodyFiles _files;
   final _cache = <String, TrexShare?>{};
   final _sentFrom = <String, String?>{};
-
-  Future<File> _file(String id) async {
-    final dir = Directory('${(await _folder()).path}/trex_shares');
-    await dir.create(recursive: true);
-    return File('${dir.path}/${id.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_')}');
-  }
 
   /// [from]: the Trex of mine that the row sends. What goes over the radio
   /// is a thinned line, so it can't be matched to that Trex afterwards.
   Future<void> save(String id, List<Uint8List> bodies, {String? from}) async {
-    final b = BytesBuilder();
-    for (final body in bodies) {
-      b
-        ..addByte(body.length)
-        ..add(body);
+    await _files.write(id, bodies);
+    if (from != null) {
+      await _from(await _files.file(id)).writeAsString(from, flush: true);
     }
-    final f = await _file(id);
-    await f.writeAsBytes(b.toBytes(), flush: true);
-    if (from != null) await _from(f).writeAsString(from, flush: true);
     _cache.remove(id);
     _sentFrom[id] = from;
   }
 
   Future<void> delete(String id) async {
-    final f = await _file(id);
-    for (final file in [f, _from(f)]) {
-      if (await file.exists()) await file.delete();
-    }
+    await _files.delete(id);
+    final from = _from(await _files.file(id));
+    if (await from.exists()) await from.delete();
     _cache.remove(id);
     _sentFrom.remove(id);
   }
@@ -182,7 +169,7 @@ class TrexShareStore {
   /// that came in.
   Future<String?> sentFrom(String id) async {
     if (_sentFrom.containsKey(id)) return _sentFrom[id];
-    final f = _from(await _file(id));
+    final f = _from(await _files.file(id));
     return _sentFrom[id] = await f.exists() ? await f.readAsString() : null;
   }
 
@@ -190,19 +177,9 @@ class TrexShareStore {
   /// read.
   Future<TrexShare?> load(String id) async {
     if (_cache.containsKey(id)) return _cache[id];
-    final f = await _file(id);
-    TrexShare? share;
-    if (await f.exists()) {
-      final bytes = await f.readAsBytes();
-      final bodies = <Uint8List>[];
-      for (var o = 0; o < bytes.length;) {
-        final n = bytes[o++];
-        if (o + n > bytes.length) break;
-        bodies.add(Uint8List.sublistView(bytes, o, o + n));
-        o += n;
-      }
-      share = readTrexBodies(bodies);
-    }
-    return _cache[id] = share;
+    final bodies = await _files.read(id);
+    return _cache[id] = bodies == null
+        ? null
+        : readTrexBodies(bodies.whereType<Uint8List>().toList());
   }
 }

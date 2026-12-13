@@ -16,9 +16,7 @@ import '../screens/map_screen.dart';
 import '../screens/trex_preview_screen.dart';
 import '../screens/trex_screen.dart';
 import '../services/app_settings_service.dart';
-import '../services/photo_rules.dart'
-    show isOpenChannel, photoLastSentViaRepeaters, photoSendBlocked;
-import '../services/photo_store.dart';
+import '../services/photo_rules.dart' show isOpenChannel;
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
 import '../services/world_places_service.dart';
@@ -436,31 +434,16 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
         ),
       );
   if (picked == null || !context.mounted) return;
-  final blocked =
-      PhotoStore.instance.waitsLifted ||
-          connector.isNearbyOnlyChannel(picked.index)
-      ? null
-      : photoSendBlocked(
-          freqKhz: connector.currentFreqHz,
-          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
-          now: DateTime.now(),
-        );
-  if (blocked != null) {
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.trex_waitTitle),
-        content: Text(l10n.trex_waitText(blocked.minutes)),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(l10n.common_ok),
-          ),
-        ],
-      ),
-    );
+  if (await mustWaitForRepeaters(
+    context,
+    connector,
+    picked,
+    title: l10n.trex_waitTitle,
+    text: l10n.trex_waitText,
+  )) {
     return;
   }
+  if (!context.mounted) return;
   final bodies = TrexMesh.bodiesFor(t);
   final warn =
       isOpenChannel(picked) &&

@@ -33,6 +33,11 @@ class VoiceRecorder {
   Timer? _longest;
   Completer<List<Uint8List>>? _done;
 
+  /// Bumped by [cancel]: a [start] still under way drops what it started.
+  int _run = 0;
+  bool _starting = false;
+  bool _disposed = false;
+
   /// Where the recording is; null when none is.
   final progress = ValueNotifier<VoiceProgress?>(null);
 
@@ -40,64 +45,84 @@ class VoiceRecorder {
   bool get recording => _recording != null;
 
   /// The note's packet bodies, once the recording ended: none when it was
-  /// cancelled or heard no speech. Null before the first recording.
+  /// cancelled or heard no speech; an error when it failed. Null before the
+  /// first recording.
   Future<List<Uint8List>>? get done => _done?.future;
 
   /// Starts a recording with the voice files in [dir]: [codebooks], at most
   /// [maxPackets] data packets, RNNoise's noise [filter] on or off. The
   /// microphone is asked for the first time. Returns why it didn't start,
-  /// or null.
+  /// or null. Throws when the recording's worker can't start.
   Future<VoiceRecordRefused?> start({
     required String dir,
     required int codebooks,
     required int maxPackets,
     bool filter = true,
   }) async {
-    if (_recording != null) throw StateError('already recording');
-    if (!await _mic.hasPermission()) return VoiceRecordRefused.microphone;
-    if (!voiceHasRoom()) return VoiceRecordRefused.memory;
-    final r = await VoiceRecording.start(
-      dir: dir,
-      codebooks: codebooks,
-      maxPackets: maxPackets,
-      filter: filter,
-    );
-    final Stream<Uint8List> audio;
+    if (_recording != null || _starting) throw StateError('already recording');
+    final run = ++_run;
+    _starting = true;
     try {
-      audio = await _mic.startStream(
-        const RecordConfig(
-          encoder: AudioEncoder.pcm16bits,
-          sampleRate: 48000,
-          numChannels: 1,
-        ),
+      if (!await _mic.hasPermission()) return VoiceRecordRefused.microphone;
+      if (!voiceHasRoom()) return VoiceRecordRefused.memory;
+      final r = await VoiceRecording.start(
+        dir: dir,
+        codebooks: codebooks,
+        maxPackets: maxPackets,
+        filter: filter,
       );
-    } catch (_) {
-      r.cancel();
-      rethrow;
+      if (run != _run) {
+        r.cancel();
+        return null;
+      }
+      final Stream<Uint8List> audio;
+      try {
+        audio = await _mic.startStream(
+          const RecordConfig(
+            encoder: AudioEncoder.pcm16bits,
+            sampleRate: 48000,
+            numChannels: 1,
+          ),
+        );
+      } catch (_) {
+        r.cancel();
+        rethrow;
+      }
+      // cancelled while the microphone started
+      if (run != _run) {
+        r.cancel();
+        await _quietly(_mic.cancel);
+        return null;
+      }
+      _recording = r;
+      final done = _done = Completer<List<Uint8List>>();
+      // nobody may be waiting for a failure
+      unawaited(done.future.then((_) {}, onError: (_) {}));
+      _said = r.progress.listen(
+        (p) {
+          if (!_disposed) progress.value = p;
+          if (p.full || p.left == Duration.zero) unawaited(stop());
+        },
+        // the worker ended on its own: it failed
+        onDone: () {
+          if (_recording == r) unawaited(stop());
+        },
+      );
+      _audio = audio.listen(r.add);
+      _longest = Timer(longest, () => unawaited(stop()));
+      return null;
+    } finally {
+      _starting = false;
     }
-    _recording = r;
-    _done = Completer<List<Uint8List>>();
-    _said = r.progress.listen(
-      (p) {
-        progress.value = p;
-        if (p.full || p.left == Duration.zero) unawaited(stop());
-      },
-      // the worker ended on its own: it failed
-      onDone: () {
-        if (_recording == r) unawaited(stop());
-      },
-    );
-    _audio = audio.listen(r.add);
-    _longest = Timer(longest, () => unawaited(stop()));
-    return null;
   }
 
   /// Ends the recording: Mimi codes what is left, and the note's packet
-  /// bodies come back ([done]).
-  Future<List<Uint8List>> stop() async {
+  /// bodies come in [done]. A microphone that doesn't stop cleanly loses
+  /// only its last samples.
+  Future<void> stop() async {
     final r = _recording;
     final done = _done;
-    if (r == null || done == null) return done?.future ?? Future.value([]);
+    if (r == null || done == null) return;
     _recording = null;
     _longest?.cancel();
     try {
@@ -105,26 +130,31 @@ class VoiceRecorder {
       final flushed = _audio?.asFuture<void>();
       await _mic.stop();
       await flushed?.timeout(const Duration(seconds: 1), onTimeout: () {});
+    } on Object catch (e) {
+      appLogger.warn('Microphone did not stop cleanly: $e', tag: 'Voice');
+    }
+    try {
       done.complete(await r.finish());
     } on Object catch (e) {
       appLogger.warn('Voice note not recorded: $e', tag: 'Voice');
-      if (!done.isCompleted) done.complete(const []);
+      r.cancel();
+      if (!done.isCompleted) done.completeError(e);
     } finally {
       _end();
     }
-    return done.future;
   }
 
-  /// Drops the recording: nothing is sent.
+  /// Drops the recording, or the one still starting: nothing is sent.
   Future<void> cancel() async {
+    _run++;
     final r = _recording;
     if (r == null) return;
     _recording = null;
     _longest?.cancel();
     r.cancel();
-    _done?.complete(const []);
+    if (_done case final done? when !done.isCompleted) done.complete(const []);
     _end();
-    await _mic.cancel();
+    await _quietly(_mic.cancel);
   }
 
   void _end() {
@@ -132,12 +162,21 @@ class VoiceRecorder {
     unawaited(_said?.cancel());
     _audio = null;
     _said = null;
-    progress.value = null;
+    if (!_disposed) progress.value = null;
+  }
+
+  static Future<void> _quietly(Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (e) {
+      appLogger.warn('Microphone: $e', tag: 'Voice');
+    }
   }
 
   Future<void> dispose() async {
     await cancel();
+    _disposed = true;
     progress.dispose();
-    await _mic.dispose();
+    await _quietly(_mic.dispose);
   }
 }

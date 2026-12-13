@@ -9,6 +9,7 @@ import 'package:traxvoice/traxvoice.dart';
 import 'package:traxvoice_rnnoise/traxvoice_rnnoise.dart';
 
 import 'mimi_encoder.dart';
+import 'mimi_turn.dart';
 import 'voice_chain.dart';
 import 'voice_model_files.dart';
 
@@ -28,17 +29,29 @@ typedef _Boot = ({
 /// and the tables when the recording starts, Mimi's encoder only while a
 /// window runs, and frees everything before it exits: when the recording is
 /// [finish]ed or [cancel]led, or fails. Nothing stays loaded between notes.
+///
+/// It holds Mimi's turn ([MimiTurn]) from [start] until the worker has
+/// exited, so no note is decoded while the encoder may be loaded.
 class VoiceRecording {
-  VoiceRecording._(this._toWorker, this._fromWorker);
+  VoiceRecording._(this._worker, this._toWorker, this._giveBack, this._gone);
 
+  final Isolate _worker;
   final SendPort _toWorker;
-  final ReceivePort _fromWorker;
+  final void Function() _giveBack;
+
+  /// Whether the worker has exited.
+  final bool Function() _gone;
   final _progress = StreamController<VoiceProgress>.broadcast();
   final _done = Completer<List<Uint8List>>();
 
-  /// Starts the worker with the voice files in [dir] (`kVoiceModelFiles`).
-  /// [maxPackets]: data packets the note may take; [filter]: RNNoise's
-  /// noise filter on. Throws when the files can't be loaded.
+  /// How long a worker told to stop may take before it is stopped by force:
+  /// one that hangs would keep Mimi's turn for ever.
+  static const _exitWithin = Duration(minutes: 2);
+
+  /// Starts the worker with the voice files in [dir] (`kVoiceModelFiles`),
+  /// once Mimi's turn comes. [maxPackets]: data packets the note may take;
+  /// [filter]: RNNoise's noise filter on. Throws when the files can't be
+  /// loaded.
   static Future<VoiceRecording> start({
     required String dir,
     required int codebooks,
@@ -47,8 +60,10 @@ class VoiceRecording {
     int threads = 4,
     String? libraryPath,
   }) async {
+    final giveBack = await MimiTurn.take();
     final from = ReceivePort();
     final ready = Completer<SendPort>();
+    var gone = false;
     VoiceRecording? recording;
     void failed(Object error) {
       if (!ready.isCompleted) ready.completeError(error);
@@ -56,13 +71,21 @@ class VoiceRecording {
     }
 
     from.listen((message) {
-      // onError gives [error, stack], onExit null
+      // onExit gives null: the worker is gone, and what it held is freed
+      if (message == null) {
+        gone = true;
+        from.close();
+        giveBack();
+        failed(StateError('voice recording stopped'));
+        return;
+      }
+      // onError gives [error, stack]; the exit follows
       if (message is! Map) {
         failed(
           StateError(
             message is List && message.isNotEmpty
                 ? 'voice recording failed: ${message.first}'
-                : 'voice recording stopped',
+                : 'voice recording failed',
           ),
         );
         return;
@@ -104,15 +127,17 @@ class VoiceRecording {
       );
     } catch (_) {
       from.close();
+      giveBack();
       rethrow;
     }
-    try {
-      return recording = VoiceRecording._(await ready.future, from);
-    } catch (_) {
-      worker.kill(priority: Isolate.immediate);
-      from.close();
-      rethrow;
-    }
+    // a worker that failed to start frees what it loaded and exits, which
+    // gives the turn back
+    return recording = VoiceRecording._(
+      worker,
+      await ready.future,
+      giveBack,
+      () => gone,
+    );
   }
 
   /// Where the recording is: once at the start, then after each chunk the
@@ -129,15 +154,30 @@ class VoiceRecording {
   /// Ends the recording: the rest is coded, and the note's packet bodies
   /// come back (none when no speech was heard). The worker then exits.
   Future<List<Uint8List>> finish() {
-    if (!_done.isCompleted) _toWorker.send('finish');
+    if (!_done.isCompleted) {
+      _toWorker.send('finish');
+      _watchExit();
+    }
     return _done.future;
   }
 
-  /// Drops the recording: the worker frees what it holds and exits.
+  /// Drops the recording: the worker frees what it holds and exits; Mimi's
+  /// turn comes back once it has.
   void cancel() {
     if (_done.isCompleted) return;
     _toWorker.send('cancel');
+    _watchExit();
     _end(error: StateError('voice recording cancelled'));
+  }
+
+  /// A worker that doesn't exit in time is stopped: what it holds is lost,
+  /// but Mimi's turn comes back.
+  void _watchExit() {
+    Timer(_exitWithin, () {
+      if (_gone()) return;
+      _worker.kill(priority: Isolate.immediate);
+      _giveBack();
+    });
   }
 
   void _end({List<Uint8List>? bodies, Object? error}) {
@@ -150,9 +190,6 @@ class VoiceRecording {
       unawaited(_done.future.then((_) {}, onError: (_) {}));
     }
     unawaited(_progress.close());
-    // the worker exits by itself, its native memory freed: killing it could
-    // stop it between loading the encoder and freeing it
-    _fromWorker.close();
   }
 }
 

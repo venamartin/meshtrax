@@ -8,6 +8,7 @@ import 'package:traxvoice/traxvoice.dart';
 
 import 'mimi_decoder.dart';
 import 'mimi_encoder.dart' show mimiFrameSamples;
+import 'mimi_turn.dart';
 import 'voice_model_files.dart';
 
 /// The table ids this build can read: none (uncoded) and the 400 h tables.
@@ -28,9 +29,10 @@ bool voiceNotePlayable(Iterable<Uint8List?> bodies) => bodies.every((b) {
 
 /// The note in [bodies] (a lost packet null) as 24 kHz audio, -1..1, made
 /// in a worker isolate that loads Mimi's decoder, the quantizer and the
-/// tables, and frees them before it returns: nothing stays loaded. Every
-/// packet decodes on its own, so a note missing packets plays what came,
-/// with silence as long as an average packet where each lost one was.
+/// tables, and frees them before it returns: nothing stays loaded. It waits
+/// for Mimi's turn ([MimiTurn]). Every packet decodes on its own, so a note
+/// missing packets plays what came, with silence as long as an average
+/// packet where each lost one was.
 /// Throws [FormatException] for a packet this build can't read
 /// ([voiceNotePlayable]).
 Future<Float32List> decodeVoiceNote(
@@ -38,10 +40,18 @@ Future<Float32List> decodeVoiceNote(
   List<Uint8List?> bodies, {
   int threads = 4,
   String? libraryPath,
-}) => Isolate.run(
-  () => _decode(dir, bodies, threads, libraryPath),
-  debugName: 'voice-decoding',
-);
+}) async {
+  // never beside a recording's encoder, nor another decoder
+  final giveBack = await MimiTurn.take();
+  try {
+    return await Isolate.run(
+      () => _decode(dir, bodies, threads, libraryPath),
+      debugName: 'voice-decoding',
+    );
+  } finally {
+    giveBack();
+  }
+}
 
 Float32List _decode(
   String dir,

@@ -8,6 +8,9 @@ import 'package:meshtrax/models/radio_settings.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/services/photo_rules.dart' show photoRulesApply;
 import 'package:meshtrax/services/voice_mesh.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxdtp/traxdtp.dart' show DtpRules;
 import 'package:traxproto/traxproto.dart' show MeshTraxKind, meshTraxDataType;
 import 'package:traxvoice/traxvoice.dart';
 
@@ -31,17 +34,17 @@ void main() {
     tableId: voiceUncoded,
   );
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
     ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('voicemesh');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(folders, (call) async => dir.path);
     radio = ChatRadio();
-    mesh = VoiceMesh(
-      radio,
-      notes: VoiceStore(folder: () async => dir),
-      lostFor: const Duration(hours: 1),
-    )..start();
+    mesh = VoiceMesh(radio, notes: VoiceStore(folder: () async => dir))
+      ..start();
     radio.cardReads = mesh.notes.load;
   });
 
@@ -132,7 +135,25 @@ void main() {
     expect(await mesh.notes.load(radio.filed.single.id), bodies);
   });
 
-  test('a note that did not all arrive plays what came', () async {
+  test('a note that did not all arrive is filed quietly with what came; '
+      'the rest fills in the same row', () async {
+    mesh.dispose();
+    mesh = VoiceMesh(
+      radio,
+      notes: VoiceStore(folder: () async => dir),
+      rules: () => DtpRules(
+        window: const Duration(milliseconds: 100),
+        askWithin: const Duration(hours: 24),
+        keepFor: const Duration(hours: 24, minutes: 20),
+        askSilence: const Duration(minutes: 3),
+        askRest: const Duration(minutes: 2),
+        askWaitLeast: const Duration(milliseconds: 10),
+        askWaitMost: const Duration(milliseconds: 20),
+        askGather: const Duration(milliseconds: 50),
+        askRounds: 6,
+      ),
+    )..start();
+    radio.cardReads = mesh.notes.load;
     final bodies = note(16);
     expect(bodies, hasLength(4));
     final packets = voiceLayout.build(
@@ -143,16 +164,31 @@ void main() {
     // packets 1 and 3 and the repair packet lost
     hear([packets[0], packets[2]]);
     await until(() => VoiceMesh.receiving.value.isNotEmpty);
-    final incoming = VoiceMesh.receiving.value.single;
-    expect(incoming.received, 2);
-    expect(incoming.total, 4);
-    final heard = mesh.heard(incoming);
-    expect(heard, [bodies[0], null, bodies[2], null]);
-    expect(
-      voiceLength(heard),
-      voiceFrame * (voiceBodyFrames(bodies[0]) + voiceBodyFrames(bodies[2])),
-    );
-    expect(radio.filed, isEmpty, reason: 'filed when whole');
+    expect(radio.filed, isEmpty, reason: 'not while it can still come');
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    await mesh.sweep();
+    await until(() => radio.filed.isNotEmpty);
+    final row = radio.filed.single;
+    expect(row.hash, startsWith('voice:incomplete:${0x1234}:79:'));
+    expect(row.outgoing, isFalse);
+    expect(radio.quiet, [row.id], reason: 'filed quietly');
+    expect(await mesh.notes.load(row.id), [bodies[0], null, bodies[2], null]);
+    expect(VoiceMesh.receiving.value, isEmpty, reason: 'its row has it now');
+    expect(mesh.incompleteOf(row.id)?.received, 2);
+    // filed once, also at the next sweep
+    await mesh.sweep();
+    await pumpEventQueue();
+    expect(radio.filed, hasLength(1));
+    // the rest comes: the same row, now whole
+    hear([packets[1], packets[3]]);
+    await until(() => mesh.incompleteOf(row.id) == null);
+    final clock = Stopwatch()..start();
+    while ((await mesh.notes.load(row.id))!.contains(null)) {
+      await pumpEventQueue();
+      if (clock.elapsed > const Duration(seconds: 10)) fail('not filled in');
+    }
+    expect(await mesh.notes.load(row.id), bodies);
+    expect(radio.filed, hasLength(1), reason: 'no second row');
   });
 
   test('the store keeps a lost packet as nothing', () async {

@@ -402,5 +402,27 @@ native code either way.)
    - **Strip** above the composer: "Voice note from Ada: 2 of 5", lost
      packets, Ask for the rest, and once its time ran out Play what came.
    - 59 strings, in all 18 languages.
+   - **After a review** (a fresh agent, 2026-12-12), fixed before the phone
+     test:
+     - **Mimi's turn** (`MimiTurn`): a recording holds it from its start
+       until its worker has exited, decoding a note while it decodes, so
+       the encoder and decoder never load together, not even right after a
+       cancel or while a stopped decode finishes. A worker that hangs is
+       stopped after 2 minutes.
+     - The player plays one note at a time and decodes again when the
+       packets changed (a draft recorded again, the rest of a note), never
+       writing over the file another plays.
+     - Recording stops a note that plays (it would be recorded), a cancel
+       while the microphone starts drops the recording, a failure says "The
+       recording stopped", and a send after the radio went says so.
+     - A note that didn't all arrive is filed in the chat quietly with what
+       came, as a photo's incomplete line is: it plays, says "3 of 4
+       packets", asks for the rest from its row, and the rest fills in the
+       same row.
+     - Free memory checked before every encoder window.
+     - Shared with photos and TREX, not copied: the turn-on-and-download
+       dialog (`enableWithModel`), the wait after a photo or TREX
+       (`mustWaitForRepeaters`), the packet-body files (`BodyFiles`).
+     - RNNoise's Windows build exports its functions (`WIN32`).
 6. ~~TRAXMAPMAKER uploads~~ (done with stage 3); a test APK; a two-phone test on
    the mesh; then the PR.

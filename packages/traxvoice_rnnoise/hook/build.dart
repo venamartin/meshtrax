@@ -32,7 +32,8 @@ void main(List<String> args) async {
       defines: {
         'USE_WEIGHTS_FILE': null,
         'RNNOISE_BUILD': null,
-        if (windows) 'DLL_EXPORT': null,
+        // rnnoise.h exports only where WIN32 is defined; MSVC doesn't define it
+        if (windows) ...{'WIN32': null, 'DLL_EXPORT': null},
       },
       libraries: windows ? const [] : const ['m'],
     ).run(input: input, output: output);

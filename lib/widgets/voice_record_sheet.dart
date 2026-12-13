@@ -10,19 +10,14 @@ import '../helpers/snack_bar_builder.dart';
 import '../l10n/l10n.dart';
 import '../models/channel.dart';
 import '../services/photo_rules.dart'
-    show
-        PhotoWarning,
-        photoGapRepeaters,
-        photoLastSentViaRepeaters,
-        photoRulesApply,
-        photoSendBlocked,
-        photoWarningFor;
+    show PhotoWarning, photoGapRepeaters, photoRulesApply, photoWarningFor;
 import '../services/photo_store.dart';
 import '../services/voice_mesh.dart';
 import '../services/voice_model_downloads.dart';
 import '../services/voice_player.dart';
 import '../services/voice_recorder.dart';
 import '../services/voice_settings.dart';
+import 'dtp_chat_widgets.dart' show mustWaitForRepeaters;
 import 'thing_sheet.dart';
 import 'voice_message_card.dart' show getVoiceNotes;
 
@@ -47,31 +42,18 @@ Future<void> recordVoiceNote(BuildContext context, Channel channel) async {
     await getVoiceNotes(context, models);
     return;
   }
-  final zeroHop = connector.isNearbyOnlyChannel(channel.index);
-  final freq = connector.currentFreqHz;
-  final blocked = PhotoStore.instance.waitsLifted || zeroHop
-      ? null
-      : photoSendBlocked(
-          freqKhz: freq,
-          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
-          now: DateTime.now(),
-        );
-  if (blocked != null) {
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.voice_waitTitle),
-        content: Text(l10n.voice_waitText(blocked.minutes)),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(l10n.common_ok),
-          ),
-        ],
-      ),
-    );
+  if (await mustWaitForRepeaters(
+    context,
+    connector,
+    channel,
+    title: l10n.voice_waitTitle,
+    text: l10n.voice_waitText,
+  )) {
     return;
   }
+  if (!context.mounted) return;
+  final zeroHop = connector.isNearbyOnlyChannel(channel.index);
+  final freq = connector.currentFreqHz;
   final bodies = await showModalBottomSheet<List<Uint8List>>(
     context: context,
     showDragHandle: true,
@@ -86,7 +68,14 @@ Future<void> recordVoiceNote(BuildContext context, Channel channel) async {
       openChannel: photoWarningFor(channel, freq) == PhotoWarning.openChannel,
     ),
   );
-  if (bodies != null && bodies.isNotEmpty) await mesh.send(channel, bodies);
+  if (bodies == null || bodies.isEmpty) return;
+  // the radio may have gone while the note was recorded
+  if (await mesh.send(channel, bodies) == null && context.mounted) {
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.voice_notConnected),
+    );
+  }
 }
 
 enum _Step { starting, recording, finishing, ready, nothing, refused }
@@ -167,6 +156,9 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
       _step = _Step.starting;
       _full = false;
     });
+    // a note playing would be recorded with it; its decoder, if still
+    // loaded, holds Mimi's turn until it is done
+    await VoicePlayer.shared.stop();
     try {
       final refused = await _recorder.start(
         dir: widget.dir,
@@ -185,8 +177,10 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
         });
         return;
       }
+      final done = _recorder.done;
+      if (done == null) return;
       setState(() => _step = _Step.recording);
-      final bodies = await _recorder.done!;
+      final bodies = await done;
       if (!mounted) return;
       setState(() {
         _bodies = bodies;
@@ -318,8 +312,6 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
                     style: quiet,
                   ),
                 const SizedBox(height: 12),
-                // Not Record again while the draft plays: its decoder may
-                // still be loaded, and the encoder never loads beside it.
                 ValueListenableBuilder<String?>(
                   valueListenable: VoicePlayer.shared.playing,
                   builder: (context, playing, _) => Wrap(
@@ -343,7 +335,7 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
                         ),
                       ),
                       OutlinedButton.icon(
-                        onPressed: playing == _draft ? null : _start,
+                        onPressed: _start,
                         icon: const Icon(Icons.replay),
                         label: Text(l10n.voice_again),
                       ),
