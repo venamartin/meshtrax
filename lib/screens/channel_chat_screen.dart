@@ -75,6 +75,7 @@ import '../widgets/reaction_details_sheet.dart';
 import '../widgets/region_dialogs.dart';
 import '../widgets/region_label.dart';
 import '../widgets/wavy_divider.dart';
+import '../widgets/wraps_to_bubble.dart';
 import '../widgets/youtube_thumbnail.dart';
 import 'channel_message_path_screen.dart';
 import 'channel_share_screen.dart';
@@ -1626,6 +1627,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     // A GIF, a YouTube picture or a photo fills its bubble but for a thin
     // edge; the text around it keeps its own room.
     final framed = gifId != null || youTube != null || isPhoto;
+    // A GIF's bubble is the GIF's width: a long path wraps under it.
+    Widget gifWidth(Widget column) =>
+        gifId != null && renderGifs ? IntrinsicWidth(child: column) : column;
     final warmLight = ChatColors.isLight(context);
     final displayBubbleColor = isJumboEmoji
         ? Colors.transparent
@@ -1728,11 +1732,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           color: displayBubbleColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                  child: Column(
+                  child: gifWidth(Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (!isOutgoing) ...[
-                        Padding(
+                        WrapsToBubble(child: Padding(
                           padding: framed || isJumboEmoji
                               ? const EdgeInsets.only(
                                   left: 8,
@@ -1777,11 +1781,13 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               ],
                             ],
                           ),
-                        ),
+                        )),
                         if (gifId == null) const SizedBox(height: 4),
                       ],
                       if (message.replyToSenderName != null) ...[
-                        _buildReplyPreview(context, message, textScale),
+                        WrapsToBubble(
+                          child: _buildReplyPreview(context, message, textScale),
+                        ),
                       ],
                       if (structured != null) ...[
                         if (mentions.isNotEmpty)
@@ -1880,7 +1886,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         if (PhotoMesh.isIncompleteLine(message))
                           PhotoIncompleteCard(message: message)
                         else if (bodyText.isNotEmpty)
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             // The text above a YouTube picture keeps the room the bubble's
                             // thin edge doesn't give it.
                             padding: youTube != null
@@ -1916,7 +1922,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               if (youTube == null) ...lineEnd,
                             ],
                           ),
-                          ),
+                          )),
                         if (youTube != null)
                           YouTubeThumbnail(
                             link: youTube,
@@ -2005,7 +2011,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                       // Held by the radio past a failed read: shown when
                       // it got here, with the time its sender claimed.
                       if (claimedAt != null)
-                        Padding(
+                        WrapsToBubble(child: Padding(
                           padding: EdgeInsets.only(
                             top: 4,
                             left: framed ? 8 : 0,
@@ -2020,11 +2026,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                               color: Colors.grey[600],
                             ),
                           ),
-                        ),
+                        )),
                       if (enableTracing && structured == null) ...[
                         if (displayPathString.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             padding: framed
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
@@ -2036,7 +2042,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 color: Colors.grey[600],
                               ),
                             ),
-                          ),
+                          )),
                         ],
                         const SizedBox(height: 4),
                         Padding(
@@ -2081,7 +2087,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                         ),
                       ],
                     ],
-                  ),
+                  )),
                 ),
               ),
             ),
