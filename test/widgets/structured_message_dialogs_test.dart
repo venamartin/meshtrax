@@ -128,6 +128,33 @@ void main() {
       expect(n.expiresAtDayEnd, isFalse);
     });
 
+    // Owner, 2026-12-13: yes to "a new event starts at the next 18:00,
+    // tomorrow once today's has passed". Today's 18:00 opened as Past.
+    testWidgets('a new event starts at 6:00 PM: today, or tomorrow once '
+        'that\'s past', (tester) async {
+      String? wire;
+      await host(
+        tester,
+        (context) =>
+            StructuredMessageDialogs.event(context).then((w) => wire = w),
+      );
+      await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Meetup');
+      await tester.pump();
+      await tester.tap(find.text('Insert'));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      final six = DateTime(now.year, now.month, now.day, 18);
+      final e = StructuredMessage.parse(wire!) as EventMessage;
+      expect(
+        e.when.start,
+        six.isAfter(now)
+            ? six
+            : DateTime(now.year, now.month, now.day + 1, 18),
+      );
+      expect(e.when.end, isNull);
+    });
+
     for (final (label, span) in [
       ('with an end', EventWhen(start: at(18, 0), end: at(20, 0))),
       ('overnight', EventWhen(start: at(22, 0), end: at(2, 0, plusDays: 1))),
