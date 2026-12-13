@@ -2428,6 +2428,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         onFloodDelivered: _relearnRoomRouteAfterFlood,
         graphRoutes: (contact) => graphRouteCandidates?.call(contact),
         otherStartProvedAgo: (hash) => graphOtherStartProvedAgo?.call(hash),
+        startProvedAgo: (hash) => graphStartProvedAgo?.call(hash),
         onAttemptResult: (contact, selection, delivered, tripMs, hopsHeard) =>
             onSendAttemptResult?.call(
                 contact, selection, delivered, tripMs, hopsHeard),
@@ -2709,6 +2710,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// Pathfinder: how long ago a repeater other than the one named last
   /// proved it hears this radio ([MessageRetryService]).
   Duration? Function(String repeaterHash)? graphOtherStartProvedAgo;
+
+  /// Pathfinder: how long ago the repeater named last proved it hears this
+  /// radio ([MessageRetryService]).
+  Duration? Function(String repeaterHash)? graphStartProvedAgo;
 
   /// Whether repeater code [hop] ([width] bytes) is one the user told
   /// Pathfinder moves: someone's car repeater, or one riding with this

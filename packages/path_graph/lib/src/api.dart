@@ -2101,6 +2101,15 @@ class PathGraph {
     _scheduleFlush();
   }
 
+  /// How long ago [repeaterHash] last proved it hears this radio; null
+  /// when it never has.
+  Duration? provedAgo(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return null;
+    final at = _evidence.entries[(self, repeaterHash.toUpperCase())]?.provenAt;
+    return at == null ? null : Duration(milliseconds: _arrivalMillis - at);
+  }
+
   /// Whether [repeaterHash] has ever proved it hears this radio, however
   /// long ago.
   bool hasProvedItHearsMe(String repeaterHash) {

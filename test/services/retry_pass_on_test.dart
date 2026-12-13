@@ -67,6 +67,7 @@ class _Rig {
       estimateAirtime: airtime ?? (_) => _airtimeMs,
       graphRoutes: (_) => routes,
       otherStartProvedAgo: (_) => otherProvedAgo,
+      startProvedAgo: (_) => provedAgo,
       hearsPassOnBy: (hop, width) {
         asked.add(_hex(hop));
         return hears;
@@ -92,6 +93,8 @@ class _Rig {
   int discovers = 0;
   // How long ago another repeater proved it hears this radio.
   Duration? otherProvedAgo;
+  // How long ago the repeater named proved it hears this radio.
+  Duration? provedAgo;
   // The packet size each ACK wait was worked out for.
   final timedFor = <int>[];
   final updates = <bool>[];
@@ -366,6 +369,57 @@ void main() {
         async.flushMicrotasks();
         expect(r.sends, hasLength(4),
             reason: 'the new packet was heard of by nobody: a second copy');
+      });
+    });
+
+    // Owner, 2026-12-12, of a repeater that hears the radio well but passes
+    // a send on unheard: "It happens a lot." Simulator, the same day: a DM
+    // whose repeater had passed this phone's ACKs on 15 s before waited 4
+    // minutes for a Discover answer that never came.
+    group('its repeater proved it hears this radio moments before', () {
+      test('the message goes again after the retry pause, with no new proof',
+          () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          expect(r.updates.last, isTrue, reason: 'the pause shows waiting');
+          final sent = r.sends.length;
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent + 1), reason: 'not 30 s: 5 s');
+        });
+      });
+
+      test('once: a second silence waits for a proof', () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          r.sentLast();
+          silent(r, async);
+          final sent = r.sends.length;
+          async.elapse(const Duration(minutes: 2));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent));
+          expect(r.updates.last, isTrue);
+        });
+      });
+
+      test('proved longer ago than two minutes: it waits as before', () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(minutes: 3);
+          silent(r, async);
+          final sent = r.sends.length;
+          async.elapse(const Duration(minutes: 2));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent));
+        });
       });
     });
 

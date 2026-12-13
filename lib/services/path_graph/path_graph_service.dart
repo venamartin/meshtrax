@@ -336,6 +336,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.graphRouteCandidates = candidatesFor;
     connector.graphOtherStartProvedAgo = (hash) =>
         _onOtherMesh ? null : _graph?.otherStartProvedAgo(hash);
+    connector.graphStartProvedAgo =
+        (hash) => _onOtherMesh ? null : _graph?.provedAgo(hash);
     connector.isCarRepeater = isCarRepeater;
     connector.graphDistanceTo = distanceTo;
     connector.onChannelPacketHeard = _onChannelPacket;

@@ -103,6 +103,9 @@ class RetryServiceConfig {
   // route now, proved it hears this radio; null: none has, or Pathfinder
   // is off.
   final Duration? Function(String repeaterHash)? otherStartProvedAgo;
+  // How long ago the repeater named last proved it hears this radio; null:
+  // never, or Pathfinder is off.
+  final Duration? Function(String repeaterHash)? startProvedAgo;
   // How one direct attempt ended: the route it went on, whether its ACK
   // came, and how many hops of the route were heard passing it on (0: the
   // first repeater was listened for and not heard; null: nobody could be
@@ -180,6 +183,7 @@ class RetryServiceConfig {
     this.onFloodDelivered,
     this.graphRoutes,
     this.otherStartProvedAgo,
+    this.startProvedAgo,
     this.onAttemptResult,
     this.onArrivedAfterAll,
     this.onWentAgainAtOnce,
@@ -277,6 +281,9 @@ class MessageRetryService extends ChangeNotifier {
   // By message, the first repeaters its tries found silent: a quick reroute
   // never goes back to one (final review, 2026-12-12).
   final Map<String, Set<String>> _silentStarts = {};
+  // Messages that went again once after a silence, their repeater having
+  // proved itself moments before ([_goAgainAfterSilence]).
+  final Set<String> _wentAgainAfterSilence = {};
   static const int maxQuickReroutes = 2;
   static const Duration rerouteProofWindow = Duration(minutes: 2);
 
@@ -1444,6 +1451,38 @@ class MessageRetryService extends ChangeNotifier {
     return true;
   }
 
+  /// A silent try's first repeater proved it hears this radio within
+  /// [rerouteProofWindow] before it went silent: on a busy mesh such a
+  /// repeater often misses a send, or this radio misses its pass-on (owner,
+  /// 2026-12-12: "It happens a lot"), far more often than the radio has
+  /// moved. The message goes again once, after [retryBackoffMs] rather than
+  /// [repeaterCooldownMs], with no new proof; a second silence waits for
+  /// one (simulator, 2026-12-12: a DM whose repeater had passed this phone's
+  /// ACKs on 15 s before waited 4 minutes for a Discover answer).
+  bool _goAgainAfterSilence(String messageId, Message message,
+      Contact contact, PathSelection selection) {
+    final config = _config;
+    final hop = PathHelper.firstHopHex(selection.pathBytes,
+        stride: selection.hashSize);
+    if (config == null ||
+        hop == null ||
+        _wentAgainAfterSilence.contains(messageId)) {
+      return false;
+    }
+    final ago = config.startProvedAgo?.call(hop);
+    if (ago == null || ago.isNegative || ago >= rerouteProofWindow) {
+      return false;
+    }
+    _wentAgainAfterSilence.add(messageId);
+    config.debugLogService?.info(
+      '$hop proved it hears this radio ${ago.inSeconds} s before it went '
+      'silent: "${_short(message.text)}" to ${contact.name} goes again in '
+      '${retryBackoffMs ~/ 1000} s, once',
+      tag: 'AckHash',
+    );
+    return true;
+  }
+
   /// The ACK wait of try [rung] ended with nothing heard of it since its
   /// last copy's watch ran out: no repeater's copy, no ACK. Only now is it
   /// settled that the mesh never carried it, so it is not one of the
@@ -1468,7 +1507,11 @@ class MessageRetryService extends ChangeNotifier {
       );
       _routedResult(messageId, rung, contact, selection, delivered: false);
       if (_rerouteNow(messageId, message, contact, selection)) return;
-      _wait(messageId, message, cooldownMs: repeaterCooldownMs);
+      final goAgain =
+          _goAgainAfterSilence(messageId, message, contact, selection);
+      _wait(messageId, message,
+          cooldownMs: goAgain ? retryBackoffMs : repeaterCooldownMs,
+          goAgain: goAgain);
       return;
     }
     config?.debugLogService?.warn(
@@ -1800,12 +1843,17 @@ class MessageRetryService extends ChangeNotifier {
   /// ([noteHeardByRepeater]), at most [waitLimit]. The ACK wait is
   /// cancelled, not the ACK itself: a copy I failed to hear can still be
   /// delivered, and its ACK flips the message as usual.
-  void _wait(String messageId, Message message, {required int cooldownMs}) {
+  void _wait(String messageId, Message message,
+      {required int cooldownMs, bool goAgain = false}) {
     _timeoutTimers.remove(messageId)?.cancel();
     final parked = message.copyWith(waitingForRepeater: true);
     _pendingMessages[messageId] = parked;
     _parkedReady[messageId] = false;
     _heardInCooldown.remove(messageId);
+    // Its repeater proved it hears this radio moments before it went
+    // silent: it goes when the pause ends, as if heard hearing this radio
+    // in it ([_goAgainAfterSilence]).
+    if (goAgain) _heardInCooldown.add(messageId);
     _cooldownTimers[messageId]?.cancel();
     _cooldownTimers[messageId] = Timer(Duration(milliseconds: cooldownMs), () {
       _cooldownTimers.remove(messageId);
@@ -2188,6 +2236,7 @@ class MessageRetryService extends ChangeNotifier {
     _quickResends.remove(messageId);
     _quickReroutes.remove(messageId);
     _silentStarts.remove(messageId);
+    _wentAgainAfterSilence.remove(messageId);
     _heardInCooldown.remove(messageId);
     _resendAttempts.remove(messageId);
     _wireAttempts.remove(messageId);
@@ -2634,6 +2683,7 @@ class MessageRetryService extends ChangeNotifier {
     _quickResends.clear();
     _quickReroutes.clear();
     _silentStarts.clear();
+    _wentAgainAfterSilence.clear();
     _heardInCooldown.clear();
     _resendAttempts.clear();
     _wireAttempts.clear();
