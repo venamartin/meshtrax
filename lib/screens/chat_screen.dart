@@ -2925,9 +2925,12 @@ class _MessageBubble extends StatelessWidget {
     // A GIF or a YouTube picture fills its bubble but for a thin edge; the
     // text around it keeps its own room.
     final framed = gifId != null || youTube != null;
-    // A GIF's bubble is the GIF's width: a long path wraps under it.
-    Widget gifWidth(Widget column) =>
-        gifId != null && renderGifs ? IntrinsicWidth(child: column) : column;
+    // A picture's bubble is the picture's width: a long path wraps under
+    // it. With GIFs turned off a GIF is a small chip, in a text's bubble.
+    Widget pictureWidth(Widget column) =>
+        framed && (gifId == null || renderGifs)
+        ? IntrinsicWidth(child: column)
+        : column;
     final formatting = context.select<AppSettingsService, bool>(
       (s) => s.settings.showTextFormatting,
     );
@@ -3044,7 +3047,7 @@ class _MessageBubble extends StatelessWidget {
                             color: displayBubbleColor,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                    child: gifWidth(Column(
+                    child: pictureWidth(Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (!isOutgoing) ...[
@@ -3175,7 +3178,7 @@ class _MessageBubble extends StatelessWidget {
                           )
                         else ...[
                           if (youTube == null || bodyText.isNotEmpty)
-                            Padding(
+                            WrapsToBubble(child: Padding(
                               // The text above a YouTube picture keeps the room the bubble's
                               // thin edge doesn't give it.
                               padding: youTube != null
@@ -3213,7 +3216,7 @@ class _MessageBubble extends StatelessWidget {
                                   if (youTube == null) ...lineEnd,
                                 ],
                               ),
-                            ),
+                            )),
                           if (youTube != null)
                             YouTubeThumbnail(
                               link: youTube,

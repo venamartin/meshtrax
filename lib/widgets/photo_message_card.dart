@@ -23,6 +23,7 @@ import '../utils/format_bytes.dart';
 import 'photo_ai_mark.dart';
 import 'photo_footprint_mark.dart';
 import 'photo_report_dialog.dart';
+import 'wraps_to_bubble.dart';
 
 /// The sender's tag, drawn as text by this app, never by the AI.
 class PhotoTagLabel extends StatelessWidget {
@@ -89,17 +90,30 @@ class PhotoPositionRow extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 4,
       children: [
-        Icon(
-          Icons.place_outlined,
-          size: 16,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        Text(
-          l10n.photo_positionAt(
-            positionLines(position.lat, position.lon, format).first,
-            photoPositionDistance(l10n, position.bytes),
-          ),
-          style: theme.textTheme.bodySmall,
+        // The pin stays beside its position when the line wraps.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.place_outlined,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                l10n.photo_positionAt(
+                  positionLines(position.lat, position.lon, format).first,
+                  // "40 m" stays on one line.
+                  photoPositionDistance(
+                    l10n,
+                    position.bytes,
+                  ).replaceAll(' ', '\u00A0'),
+                ),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
         ),
         TextButton.icon(
           onPressed: () => LinkHandler.openMapAt(context, at, label: label),
@@ -491,7 +505,8 @@ class PhotoMessageCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             body,
-            Padding(
+            // Wraps to the photo: a position's Map and Navigate go under it.
+            WrapsToBubble(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: textInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -511,7 +526,7 @@ class PhotoMessageCard extends StatelessWidget {
                   ],
                 ],
               ),
-            ),
+            )),
           ],
         );
       },

@@ -1627,9 +1627,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     // A GIF, a YouTube picture or a photo fills its bubble but for a thin
     // edge; the text around it keeps its own room.
     final framed = gifId != null || youTube != null || isPhoto;
-    // A GIF's bubble is the GIF's width: a long path wraps under it.
-    Widget gifWidth(Widget column) =>
-        gifId != null && renderGifs ? IntrinsicWidth(child: column) : column;
+    // A picture's bubble is the picture's width: a long path wraps under
+    // it. With GIFs turned off a GIF is a small chip, in a text's bubble.
+    Widget pictureWidth(Widget column) =>
+        framed && (gifId == null || renderGifs)
+        ? IntrinsicWidth(child: column)
+        : column;
     final warmLight = ChatColors.isLight(context);
     final displayBubbleColor = isJumboEmoji
         ? Colors.transparent
@@ -1732,7 +1735,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           color: displayBubbleColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                  child: gifWidth(Column(
+                  child: pictureWidth(Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (!isOutgoing) ...[
