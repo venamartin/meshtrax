@@ -4,14 +4,13 @@ import 'package:traxvoice_litert/traxvoice_litert.dart';
 void main() {
   test('the voice files the app downloads', () {
     expect(kVoiceModelFiles.map((f) => f.name), [
-      kMimiEncConvFile,
-      kMimiEncTxFile,
+      kMimiEncoderFile,
       kMimiQuantizerFile,
       kMimiDecoderFile,
       kVoiceTablesV1File,
       kRnnoiseWeightsFile,
     ]);
-    expect(kVoiceModelFiles.fold(0, (s, f) => s + f.bytes), 208317249);
+    expect(kVoiceModelFiles.fold(0, (s, f) => s + f.bytes), 209029249);
   });
 
   test('each is served from its own SHA-256 folder under voice/v1-litert', () {

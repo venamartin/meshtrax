@@ -199,8 +199,35 @@ def decode_windows(m, codes, keep=STEP, xfade=0):
     return out / np.maximum(weight, 1e-6)
 
 
+def encode_long(m, x, graph_path, context=50, threads=8, ncb=4):
+    """Encode with our own long encoder graph (export_mimi.py --part encoder):
+    windows of the graph's length, each starting `context` frames before the
+    previous one ends and keeping the frames after them (the first keeps all),
+    as the app's MimiEncoder does."""
+    from ai_edge_litert.interpreter import Interpreter
+
+    it = Interpreter(model_path=graph_path, num_threads=threads)
+    it.allocate_tensors()
+    F = it.get_output_details()[0]["shape"][2]
+    keep = F - context
+    T = -(-len(x) // HOP)
+    out, k = [], 0
+    while True:
+        start = k * keep
+        w = np.zeros(F * HOP, np.float32)
+        piece = x[start * HOP : start * HOP + F * HOP]
+        w[: len(piece)] = piece
+        lat = m.run(it, w[None, None])[0]  # [512, F]
+        codes = m.quantize(lat)[:ncb]
+        out.append(codes if k == 0 else codes[:, context:])
+        if start + F >= T:
+            break
+        k += 1
+    return np.concatenate(out, axis=1)[:, :T]
+
+
 def decode_long(m, codes, graph_path, context=50, threads=8):
-    """Decode with our own long decoder graph (export_decoder.py): one run for a
+    """Decode with our own long decoder graph (export_mimi.py --part decoder): one run for a
     note that fits, else windows of the graph's length, each new window starting
     `context` frames before the previous one ends."""
     from ai_edge_litert.interpreter import Interpreter
@@ -247,7 +274,7 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--keep", type=int, default=STEP, help="decode: frames kept per window")
     ap.add_argument("--xfade", type=int, default=0, help="decode: crossfade frames between windows")
-    ap.add_argument("--graph", help="decode: our own long decoder graph (export_decoder.py)")
+    ap.add_argument("--graph", help="our own long encoder or decoder graph (export_mimi.py)")
     a = ap.parse_args()
     m = Mimi(a.model)
     if a.cmd == "encode":
@@ -255,7 +282,7 @@ def main():
         codes, starts, names, rms = [], [0], [], []
         for p in files:
             x = load_audio(p)
-            c = encode_clip(m, x, a.mode)
+            c = encode_long(m, x, a.graph) if a.graph else encode_clip(m, x, a.mode)
             codes.append(c.astype(np.int16))
             starts.append(starts[-1] + c.shape[1])
             names.append(str(p.relative_to(a.src)))

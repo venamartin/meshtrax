@@ -36,12 +36,13 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
   models, pinned by SHA-256, never overwritten.
 - **No memory leaks** (RESULTS.md, "Dart port: memory").
 - **Models are loaded only while in use, and unloaded straight after. Memory
-  is critical.** The encoder graphs (about 80 MB of files, about 270 MB in
-  memory) are loaded when recording starts and disposed when it stops; the
-  decoder (81.5 MB file, about 1.28 GB peak while decoding a 20 s window) is
-  loaded to decode a note and disposed as soon as its audio is made: nothing
-  stays resident between notes, and the encoder and decoder are never loaded
-  at the same time. Before loading, check free memory as the photo code does
+  is critical.** Encoder and decoder each peak at about 1.3 GB while running
+  a 20 s window. The encoder (78.7 MB file) is loaded for each window run and
+  freed straight after (about 0.15 s to load on a Galaxy S20), so a recording
+  holds only its audio between runs; the decoder (81.5 MB) is loaded to decode
+  a note and disposed as soon as its audio is made: nothing stays resident
+  between notes, and the encoder and decoder are never loaded at the same
+  time. Before loading, check free memory as the photo code does
   (`image_codec_memory.dart`); every `LiteRtModel` and the RNNoise state is
   disposed in a `finally`, also on cancel and errors. The phone test showed the
   memory coming back (1.28 GB → 427 MB in a debug build) once the models were
@@ -76,12 +77,20 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 
 ### 3. Mimi on LiteRT
 
-- **Encoder**: Kyutai's LiteRT export (`litert-community/Mimi`, CC-BY-4.0),
-  its two encoder graphs (fixed at 2 s), run in overlapping windows.
-- **Quantizer**: done in Dart from `mimi_rvq_4cb.bin` (Kyutai's `mimi_rvq.bin`
-  cut to the 4 codebooks we use): nearest codebook entry, residual loop; and
+- **Both halves are our own export** of `kyutai/mimi` (CC-BY-4.0) through
+  Hugging Face Transformers (`tool/mimi_entropy/export_mimi.py`, litert-torch
+  0.11.1), fixed at 20 s, fp16 weights, run the same way: a note up to 20 s in
+  one run, a longer one in 20 s windows each starting 4 s before the previous
+  one ends. The owner's call: having the two sides differ was a risk.
+- **Encoder**: `mimi_encoder_20s_fp16.tflite`, audio to the quantizer's input.
+  Kyutai's 2 s encoder graphs cost no extra bits, but their tokens drift from
+  Mimi's own (only 54% of codebook 4 equal to whole-note encoding); 20 s
+  windows with 4 s context keep 93-99% equal (see "Encoder windows").
+- **Quantizer**: done in Dart from `mimi_rvq_4cb.bin` (`export_quantizer.py`,
+  from PyTorch Mimi: byte for byte Kyutai's `mimi_rvq.bin` cut to the 4
+  codebooks we use): nearest codebook entry, residual loop; and
   the reverse (sum the entries, project) before decoding.
-- **Decoder: our own export** (`tool/mimi_entropy/export_decoder.py`,
+- **Decoder: our own export** (`tool/mimi_entropy/export_mimi.py --part decoder`,
   litert-torch 0.11.1 from PyTorch Mimi): one graph for 20 s, fp16 weights.
   A note up to 20 s decodes in one run; a longer one in 20 s windows, each
   starting 4 s before the previous one ends. Kyutai's 2 s decoder graphs clicked
@@ -93,9 +102,9 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 - Today's binding is CPU-only and Android/iOS/macOS only. The card puts Mimi's
   convolution graphs on the GPU (CPU decode on a Pixel 8a: about 0.94 s per 2 s
   graph run). Adding the GPU accelerator to the binding is likely needed.
-- Encoding uses **overlapping 2 s windows** (step 0.96 s; see "LiteRT test"),
-  a window every 0.96 s while recording, so sending can start as soon as
-  recording stops. Decoding uses our 20 s graph.
+- While recording, the encoder runs a window after the first 20 s and then
+  every 16 s; at the end it runs the last one, padded (about 2.5 s on a
+  Galaxy S20 before a note under 20 s can go).
 
 ### 4. App: recording, playback, sending (`lib/services/voice_*.dart`)
 
@@ -133,14 +142,13 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 
 `https://maps.meshtrax.io/models/voice/v1-litert/<sha256>/<name>`, next to
 `models/ft8/v1-litert`, downloaded through the map downloader with SHA-256
-checks, like `PhotoModelDownloads`. 200 MB in all:
+checks, like `PhotoModelDownloads`. 209.0 MB in all (`kVoiceModelFiles`):
 
 | File | Bytes | SHA-256 | From |
 |---|---:|---|---|
-| `mimi_enc_conv_fp16.tflite` | 25,348,960 | `ed26b976c200f65e8d14c4daf7f0549e671ca5ceb48ad3cb791abd1e871944b2` | Kyutai (litert-community/Mimi) |
-| `mimi_enc_tx_fp16.tflite` | 52,627,312 | `56eaaa6eb24017e714efcbd8935065209c7e3ff0a0e780aa297cc9f941a0d178` | Kyutai |
-| `mimi_rvq_4cb.bin` | 10,485,760 | `45c5b7ce5a9b12b7c00e6e15cee431220b04a1495f61601c89a5fb964eca2d6a` | Kyutai's `mimi_rvq.bin`, first 4 codebooks |
-| `mimi_decoder_20s_fp16.tflite` | 81,516,256 | `aba8cd03026dc962be0c429635c21fce53bf38292dcb62c5c64e07a542baa309` | ours, `export_decoder.py --seconds 20 --fp16` |
+| `mimi_encoder_20s_fp16.tflite` | 78,688,272 | `38c2dd6542e90a999167ec197adc1ab620b9e2124b62774b9f7b25d7a7cb52a9` | ours, `export_mimi.py --part encoder --seconds 20 --fp16` |
+| `mimi_rvq_4cb.bin` | 10,485,760 | `45c5b7ce5a9b12b7c00e6e15cee431220b04a1495f61601c89a5fb964eca2d6a` | ours, `export_quantizer.py` |
+| `mimi_decoder_20s_fp16.tflite` | 81,516,256 | `aba8cd03026dc962be0c429635c21fce53bf38292dcb62c5c64e07a542baa309` | ours, `export_mimi.py --part decoder --seconds 20 --fp16` (re-exports byte for byte) |
 | `mimi_sparse_v1.bin` | 23,587,537 | `02cdcd5caccef920b0fdf39b28163dfad48c5ca7c66d8050b9030ac15d84624a` | ours, table id 1, `build_tables.py` + `golden.py` |
 | `rnnoise_weights_blob.bin` | 14,751,424 | `1b99898350e75656c77d068162fea402afe51eff15dc751989b1e9f53b98bf91` | Xiph's RNNoise model (BSD-3-Clause), as a weights blob for `packages/traxvoice_rnnoise` |
 
@@ -149,9 +157,9 @@ For RNNoise: `NOTICE-RNNoise.txt` (809 bytes,
 `LICENSE-RNNoise-BSD-3-Clause.txt` (1,612 bytes,
 `45d37ca1cdb278c088e1aa85e0e65ca3a534ed86a28dcc96ca16810248a61d35`).
 
-Beside them, as the photo models have: `NOTICE.txt` (2,233 bytes,
-`256b59dca52cd89eda18ab797ae0a11127e1d2f2acf6572fb518c559e02dfc30`), crediting
-Kyutai, LibriSpeech and DEMAND and saying what was changed, and
+Beside them, as the photo models have: `NOTICE.txt` (2,234 bytes,
+`7a169e3c9ab81bdea5c6dfd4fe269506cba7fbbb8178796b120accf9096c3baa`), crediting
+Kyutai, LibriSpeech and DEMAND and saying how each file was made, and
 `LICENSE-CC-BY-4.0.txt` (18,656 bytes,
 `9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94`). All
 CC-BY-4.0 (Mimi's licence; credit Kyutai).
@@ -190,13 +198,39 @@ and needs the owner's go again. The built files are also kept in
   LiteRT. Mimi's decoder needs history: 4 s windows 1.36 dB, 8 s 0.48, 12 s
   0.17, 20 s with 4 s context 0.10 (the noise floor: the same decode on CPU vs
   GPU).
-- **Our own 20 s decoder graph** (`export_decoder.py`) matches: 0.23 dB, fp32
+- **Our own 20 s decoder graph** (`export_mimi.py --part decoder`) matches: 0.23 dB, fp32
   and fp16 alike; it decodes a 20 s window in 0.48 s on this PC's CPU
   (8 threads). fp16 weights: 81.5 MB.
 - **The encoder's 2 s windows are fine**: decoded and compared with the
   recording, whole-clip tokens 7.05 dB, overlapping 2 s windows 7.13 dB, plain
   2 s pieces 7.19 dB.
-- So: Kyutai's encoder in overlapping 2 s windows, our 20 s decoder.
+- So at first: Kyutai's encoder in overlapping 2 s windows, our 20 s decoder.
+  Then the owner chose our own export for both sides (see "Encoder windows").
+
+## Encoder windows (2026-12-12)
+
+20 LibriSpeech chapters cut to 60 s, encoded by PyTorch Mimi in windows and
+compared with encoding each whole note at once:
+
+| Window | Context | Codes equal to whole-note (cb 1 / 2 / 3 / 4) | 2-cb bits/frame |
+|---|---|---|---:|
+| whole note | | 100% | 12.13 |
+| 2 s (Kyutai's graphs) | 1 s | 86 / 86 / 67 / 54% | 12.16 |
+| 10 s | 4 s | 94 / 97 / 91 / 86% | 12.13 |
+| 20 s | 4 s | 96 / 99 / 96 / 93% | 12.16 |
+
+Bits hardly change, but tokens drift with short windows. Our 20 s encoder
+export (fp32 115 dB SNR to PyTorch; fp16 70 dB) gives the same codes as
+PyTorch through the same windows (99.0-99.9%, fp16 and fp32 alike), so the
+fp16 file is used. Only the first part (whole-note equality) is not reachable
+with any fixed window: Mimi's encoder carries its whole history.
+
+On the Android emulator and the Galaxy S20, with the encoder loaded per window
+run: the Dart encoder gives **the same codes as Python** (100%), the chain
+carries the walk recording as 13 packets (1,362 bytes), and a window run takes
+about 1 s on the emulator and 2.5-3 s on the S20 (debug build), peaking at about
+1.3 GB like the decoder; between runs a recording holds about 290 MB, the app's
+own.
 
 ## Android emulator test (2026-12-12)
 
@@ -272,8 +306,9 @@ native code either way.)
 3. ~~Mimi on LiteRT (shared binding); round trip on a phone~~: done
    (2026-12-12). `packages/traxvoice_litert`, a Flutter package on
    `traxpix_litert`'s binding (shared, not copied; its `ImageCodecFile` also
-   lists the voice files): `MimiEncoder` (Kyutai's 2 s graphs in overlapping
-   windows, fed audio as it comes, codes out as soon as they are final),
+   lists the voice files): `MimiEncoder` (first Kyutai's 2 s graphs; now our
+   own 20 s graph, loaded per window run, fed audio as it comes, codes out as
+   soon as a window is done),
    `MimiDecoder` (our 20 s graph, 20 s windows with 4 s context), and
    `kVoiceModelFiles` / `kVoiceModelLicences` (the 10 hosted files). A
    throwaway app ran the whole chain on the Android emulator and the Galaxy

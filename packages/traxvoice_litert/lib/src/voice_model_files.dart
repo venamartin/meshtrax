@@ -6,11 +6,8 @@ import 'package:traxpix_litert/traxpix_litert.dart' show ImageCodecFile;
 const String kVoiceModelBaseUrl =
     'https://maps.meshtrax.io/models/voice/v1-litert';
 
-/// Kyutai's LiteRT encoder, first part (convolutions), 2 s fixed.
-const String kMimiEncConvFile = 'mimi_enc_conv_fp16.tflite';
-
-/// Kyutai's LiteRT encoder, second part (transformer), 2 s fixed.
-const String kMimiEncTxFile = 'mimi_enc_tx_fp16.tflite';
+/// MeshTrax's own export of Mimi's encoder, 20 s fixed.
+const String kMimiEncoderFile = 'mimi_encoder_20s_fp16.tflite';
 
 /// Mimi's quantizer, its first 4 codebooks.
 const String kMimiQuantizerFile = 'mimi_rvq_4cb.bin';
@@ -24,18 +21,13 @@ const String kVoiceTablesV1File = 'mimi_sparse_v1.bin';
 /// RNNoise's weights.
 const String kRnnoiseWeightsFile = 'rnnoise_weights_blob.bin';
 
-/// The files the app downloads for voice notes, 208,317,249 bytes in all.
+/// The files the app downloads for voice notes, 209,029,249 bytes in all.
+/// Every Mimi file is MeshTrax's own export of kyutai/mimi.
 const List<ImageCodecFile> kVoiceModelFiles = [
   ImageCodecFile(
-    kMimiEncConvFile,
-    25348960,
-    'ed26b976c200f65e8d14c4daf7f0549e671ca5ceb48ad3cb791abd1e871944b2',
-    base: kVoiceModelBaseUrl,
-  ),
-  ImageCodecFile(
-    kMimiEncTxFile,
-    52627312,
-    '56eaaa6eb24017e714efcbd8935065209c7e3ff0a0e780aa297cc9f941a0d178',
+    kMimiEncoderFile,
+    78688272,
+    '38c2dd6542e90a999167ec197adc1ab620b9e2124b62774b9f7b25d7a7cb52a9',
     base: kVoiceModelBaseUrl,
   ),
   ImageCodecFile(
@@ -69,8 +61,8 @@ const List<ImageCodecFile> kVoiceModelFiles = [
 const List<ImageCodecFile> kVoiceModelLicences = [
   ImageCodecFile(
     'NOTICE.txt',
-    2233,
-    '256b59dca52cd89eda18ab797ae0a11127e1d2f2acf6572fb518c559e02dfc30',
+    2234,
+    '7a169e3c9ab81bdea5c6dfd4fe269506cba7fbbb8178796b120accf9096c3baa',
     base: kVoiceModelBaseUrl,
   ),
   ImageCodecFile(

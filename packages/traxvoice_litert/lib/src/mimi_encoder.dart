@@ -12,45 +12,57 @@ const int mimiSampleRate = 24000;
 /// Samples of one Mimi frame (80 ms).
 const int mimiFrameSamples = 1920;
 
-/// Frames in one of Kyutai's 2 s encoder windows.
-const int _windowFrames = 25;
+/// Frames in one run of the encoder graph (20 s), as for the decoder.
+const int _windowFrames = 250;
 
-/// Frames each window after the first adds; the 13 before them are context.
-const int _stepFrames = 12;
+/// Frames of a window that overlap the one before (4 s of history).
+const int _contextFrames = 50;
+
+/// Frames each window after the first adds.
+const int _stepFrames = _windowFrames - _contextFrames;
 
 const int _windowSamples = _windowFrames * mimiFrameSamples;
 
-/// Mimi's encoder on Kyutai's LiteRT graphs, which are fixed at 2 s, as
-/// `tool/mimi_entropy/litert_mimi.py` runs it: overlapping windows stepping
-/// 0.96 s, each keeping its last 12 frames and using the 13 before as context
-/// (the first window keeps all 25). That costs no more bits than encoding the
-/// whole clip at once (docs/technical/voice-plan.md, "LiteRT test").
+/// Mimi's encoder on MeshTrax's own LiteRT export
+/// (`tool/mimi_entropy/export_mimi.py --part encoder`), fixed at 20 s, run as
+/// `litert_mimi.py`'s `encode_long` does and as [MimiDecoder] decodes: a note
+/// up to 20 s in one run; a longer one in 20 s windows, each starting 4 s
+/// before the previous one ends and keeping what comes after those 4 s.
 ///
 /// Feed it 24 kHz audio as it comes ([add]); it runs a window as soon as one
-/// is complete and returns the codes that are final, so a recording is
-/// coded while it is made. [finish] pads the end with silence and returns the
-/// rest. Load it when recording starts and [dispose] it when it stops:
-/// memory is critical (about 270 MB).
+/// is complete and returns the codes that are final (the first after 20 s,
+/// then every 16 s). [finish] pads the end with silence and returns the rest.
+///
+/// Memory is critical: the graph peaks at about 1.3 GB while it runs, so it
+/// is loaded for each window run and freed straight after (loading takes
+/// about 0.15 s on a Galaxy S20). Between runs a recording holds only its
+/// audio. Never run it while the decoder is loaded.
 class MimiEncoder {
-  final LiteRtModel _conv;
-  final LiteRtModel _tx;
+  final LiteRtEnvironment _env;
+  final String _path;
+  final int _threads;
   final VoiceQuantizer quantizer;
   final int codebooks;
   // audio from sample [_base] on; what the next window doesn't need is dropped
-  Float32List _buf = Float32List(_windowSamples * 2);
+  Float32List _buf = Float32List(_windowSamples);
   int _base = 0;
   int _len = 0; // samples in _buf
   final Float32List _window = Float32List(_windowSamples);
-  final Float32List _txIn = Float32List(50 * mimiLatentDim);
   int _next = 0; // the next window to run
   int _framesOut = 0;
   bool _done = false;
 
-  MimiEncoder._(this._conv, this._tx, this.quantizer, this.codebooks);
+  MimiEncoder._(
+    this._env,
+    this._path,
+    this._threads,
+    this.quantizer,
+    this.codebooks,
+  );
 
-  /// Loads the two encoder graphs from [dir] (the downloaded voice files).
-  /// Throws what LiteRT throws; on a throw nothing stays loaded.
-  factory MimiEncoder.load(
+  /// An encoder for one recording, its graph in [dir] (the downloaded voice
+  /// files). Nothing is loaded until a window runs.
+  factory MimiEncoder.open(
     LiteRtEnvironment env,
     String dir, {
     required VoiceQuantizer quantizer,
@@ -60,22 +72,13 @@ class MimiEncoder {
     if (codebooks < 2 || codebooks > 4) {
       throw ArgumentError('2 to 4 codebooks');
     }
-    final conv = LiteRtModel.load(
+    return MimiEncoder._(
       env,
-      '$dir/$kMimiEncConvFile',
-      threads: threads,
+      '$dir/$kMimiEncoderFile',
+      threads,
+      quantizer,
+      codebooks,
     );
-    try {
-      final tx = LiteRtModel.load(
-        env,
-        '$dir/$kMimiEncTxFile',
-        threads: threads,
-      );
-      return MimiEncoder._(conv, tx, quantizer, codebooks);
-    } catch (_) {
-      conv.dispose();
-      rethrow;
-    }
   }
 
   /// Frames coded so far.
@@ -119,7 +122,7 @@ class MimiEncoder {
     _done = true;
     final total = (_end + mimiFrameSamples - 1) ~/ mimiFrameSamples;
     final out = <List<int>>[];
-    // the windows litert_mimi.py's encode_clip runs: until one reaches the end
+    // the windows encode_long runs: until one reaches the end
     while (_next == 0 || (_next - 1) * _stepFrames + _windowFrames < total) {
       out.addAll(_runWindow(_next++));
     }
@@ -135,19 +138,19 @@ class MimiEncoder {
       final j = start + i - _base;
       _window[i] = j < _len ? _buf[j] : 0;
     }
-    final feat = _conv.run([_window]).values.first; // [512][50]
-    for (var c = 0; c < mimiLatentDim; c++) {
-      for (var t = 0; t < 50; t++) {
-        _txIn[t * mimiLatentDim + c] = feat[c * 50 + t];
-      }
+    final model = LiteRtModel.load(_env, _path, threads: _threads);
+    final Float32List latents;
+    try {
+      latents = model.run([_window]).values.first; // [512][250]
+    } finally {
+      model.dispose();
     }
-    final emb = _tx.run([_txIn]).values.first; // [512][25]
-    final first = k == 0 ? 0 : _windowFrames - _stepFrames;
+    final first = k == 0 ? 0 : _contextFrames;
     final n = _windowFrames - first;
     final kept = Float32List(mimiLatentDim * n);
     for (var c = 0; c < mimiLatentDim; c++) {
       for (var t = 0; t < n; t++) {
-        kept[c * n + t] = emb[c * _windowFrames + first + t];
+        kept[c * n + t] = latents[c * _windowFrames + first + t];
       }
     }
     final codes = quantizer.quantize(kept, n, codebooks);
@@ -155,9 +158,8 @@ class MimiEncoder {
     return codes;
   }
 
+  /// Drops the audio. Call it when the recording ends or is cancelled.
   void dispose() {
-    _conv.dispose();
-    _tx.dispose();
     _buf = Float32List(0);
     _len = 0;
   }

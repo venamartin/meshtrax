@@ -2,16 +2,17 @@
 # requires-python = ">=3.11,<3.13"
 # dependencies = ["litert-torch", "transformers", "numpy"]
 # ///
-"""Export Mimi's decoder to LiteRT at a fixed length, so a whole note decodes in one run.
+"""Export Mimi's encoder or decoder to LiteRT at a fixed length (litert-torch).
 
-    uv run export_decoder.py <out dir> --seconds 20 [--fp16]
+    uv run export_mimi.py <out dir> --part encoder|decoder --seconds 20 [--fp16]
 
-Input: the quantizer's output embeddings [1, 512, frames] (the app sums the
-codebook entries and projects them, as litert_mimi.py's dequantize does);
-output: audio [1, 1, frames * 1920] at 24 kHz. frames = seconds * 12.5.
-Kyutai's LiteRT export is fixed at 2 s, and Mimi's decoder needs 12-20 s of
-history to sound right (RESULTS.md / voice-plan.md), hence our own graph.
-Writes mimi_decoder_<seconds>s[_fp16].tflite and checks it against PyTorch.
+Encoder: audio [1, 1, seconds * 24000] at 24 kHz -> latents [1, 512, frames],
+the quantizer's input (the app quantizes them, as litert_mimi.py does).
+Decoder: the quantizer's output [1, 512, frames] -> audio [1, 1, frames * 1920].
+frames = seconds * 12.5. Kyutai's LiteRT export is fixed at 2 s, too short for
+both halves (docs/technical/voice-plan.md): the app runs 20 s windows with 4 s
+of context on both sides. Writes mimi_<part>_<seconds>s[_fp16].tflite and
+checks it against PyTorch.
 """
 
 import argparse
@@ -57,9 +58,19 @@ class Decoder(torch.nn.Module):
         return self.dec(latents, use_cache=False).audio_values
 
 
+class Encoder(torch.nn.Module):
+    def __init__(self, mimi):
+        super().__init__()
+        self.enc = mimi.encoder
+
+    def forward(self, audio):
+        return self.enc(audio, use_streaming=False).latents
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
+    ap.add_argument("--part", choices=["encoder", "decoder"], required=True)
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--fp16", action="store_true")
     a = ap.parse_args()
@@ -67,10 +78,14 @@ def main():
 
     frames = int(round(a.seconds * 12.5))
     mimi = MimiModel.from_pretrained("kyutai/mimi", attn_implementation="eager").eval()
-    model = Decoder(mimi).eval()
+    model = (Encoder if a.part == "encoder" else Decoder)(mimi).eval()
     static_padding(model)
     torch.manual_seed(0)
-    x = torch.randn(1, 512, frames) * 2
+    if a.part == "encoder":
+        t = torch.arange(frames * 1920) / 24000
+        x = (0.3 * torch.sin(2 * torch.pi * 220 * t) + 0.05 * torch.randn(frames * 1920))[None, None]
+    else:
+        x = torch.randn(1, 512, frames) * 2
     with torch.no_grad():
         ref = model(x).numpy()
     kwargs = {}
@@ -79,10 +94,17 @@ def main():
 
         kwargs["quant_config"] = quant_recipes.full_fp16_recipe()
     edge = litert_torch.convert(model, (x,), **kwargs)
-    name = f"mimi_decoder_{a.seconds:g}s{'_fp16' if a.fp16 else ''}.tflite"
+    name = f"mimi_{a.part}_{a.seconds:g}s{'_fp16' if a.fp16 else ''}.tflite"
     path = os.path.join(a.out, name)
     edge.export(path)
-    got = np.asarray(edge(x))
+    # check the written file itself (litert-torch can't run its fp16 models)
+    from ai_edge_litert.interpreter import Interpreter
+
+    it = Interpreter(model_path=path, num_threads=8)
+    it.allocate_tensors()
+    it.set_tensor(it.get_input_details()[0]["index"], x.numpy())
+    it.invoke()
+    got = it.get_tensor(it.get_output_details()[0]["index"])
     err = np.abs(got - ref).max()
     snr = 10 * np.log10((ref ** 2).mean() / ((got - ref) ** 2).mean())
     print(f"{name}: {os.path.getsize(path) / 1e6:.1f} MB, out {got.shape}, max abs err {err:.2e}, SNR vs PyTorch {snr:.1f} dB")

@@ -51,7 +51,8 @@ leaks about 0.6 MB per clip at 24 kHz (see RESULTS.md, Dart port: memory).
 |---|---|
 | `uv run litert_mimi.py encode <wav dir> <out.npz> --model <dir> --mode overlap` | Encodes with Kyutai's 2 s LiteRT graphs in overlapping windows and the quantizer in plain code, as the app will. |
 | `uv run litert_mimi.py decode <tokens.npz> <out dir> --model <dir> --graph mimi_decoder_20s_fp16.tflite` | Decodes with our own 20 s decoder graph. |
-| `uv run export_decoder.py <out dir> --seconds 20 --fp16` | Exports Mimi's decoder from PyTorch to LiteRT (litert-torch) and checks it against PyTorch. |
+| `uv run export_mimi.py <out dir> --part encoder --seconds 20 --fp16` (or `--part decoder`) | Exports Mimi's encoder or decoder from PyTorch to LiteRT (litert-torch) at a fixed length and checks the written file against PyTorch. |
+| `uv run export_quantizer.py <out dir>` | Writes `mimi_rvq_4cb.bin`, Mimi's quantizer (first 4 codebooks), from PyTorch Mimi. |
 
 Both are PEP 723 scripts with their own environments (LiteRT and litert-torch
 need Python 3.11-3.12). The app's file set and its SHA-256s are in

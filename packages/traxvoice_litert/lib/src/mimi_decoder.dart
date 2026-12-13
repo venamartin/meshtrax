@@ -13,7 +13,8 @@ const int _windowFrames = 250;
 /// Frames of a window that overlap the one before (4 s of history).
 const int _contextFrames = 50;
 
-/// Mimi's decoder on MeshTrax's own LiteRT export (`export_decoder.py`),
+/// Mimi's decoder on MeshTrax's own LiteRT export
+/// (`tool/mimi_entropy/export_mimi.py --part decoder`),
 /// fixed at 20 s, as `litert_mimi.py`'s `decode_long` runs it: a note up to
 /// 20 s in one run; a longer one in 20 s windows, each starting 4 s before the
 /// previous one ends and keeping what comes after those 4 s. Mimi's decoder
