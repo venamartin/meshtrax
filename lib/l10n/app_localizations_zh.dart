@@ -10443,4 +10443,227 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get weather_alertInForce => '生效中的警报';
+
+  @override
+  String get tray_voice => '语音消息';
+
+  @override
+  String get voice_settingsTitle => '语音消息';
+
+  @override
+  String voice_enableHint(String size) {
+    return '通过电台录制、发送和播放语音消息。需要在这部手机上安装 $size 的语音模型。';
+  }
+
+  @override
+  String get voice_modelTitle => '语音模型';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return '录制和播放语音消息所需：$size';
+  }
+
+  @override
+  String get voice_downloadModel => '下载语音模型';
+
+  @override
+  String get voice_deleteModel => '删除语音模型';
+
+  @override
+  String get voice_deleteModelTitle => '删除语音模型？';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return '在重新下载（$size）之前，将无法录制或播放语音消息。';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return '语音模型（$index/$count）';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return '语音模型许可证（$index/$count）';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · 许可证';
+  }
+
+  @override
+  String get voice_licencesTitle => '语音模型许可证';
+
+  @override
+  String get voice_licencesIntro =>
+      '语音消息使用 Kyutai 的 Mimi（CC BY 4.0）编码，并使用 Xiph 的 RNNoise（BSD-3-Clause）去除背景噪音。以下是它们附带的声明和许可证。';
+
+  @override
+  String get voice_licencesMissing => '许可证文本会随语音模型一起下载。';
+
+  @override
+  String get voice_noiseFilter => '降噪';
+
+  @override
+  String get voice_noiseFilterHint => '发送前去除背景噪音';
+
+  @override
+  String get voice_quality => '音质';
+
+  @override
+  String get voice_qualityStandard => '标准';
+
+  @override
+  String get voice_qualityClearer => '较清晰';
+
+  @override
+  String get voice_qualityClearest => '最清晰';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return '每个数据包约含 $seconds 秒语音';
+  }
+
+  @override
+  String get voice_title => '语音消息';
+
+  @override
+  String get voice_cantRead => '无法读取这条语音消息';
+
+  @override
+  String get voice_newer => '这条语音消息需要更新版本的 MeshTrax';
+
+  @override
+  String get voice_playOnPhone => '请在手机上播放';
+
+  @override
+  String get voice_getVoice => '开启语音消息';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return '要播放它，这部手机需要语音模型：$size。';
+  }
+
+  @override
+  String get voice_offHint => '这部手机上的语音消息功能已关闭。';
+
+  @override
+  String get voice_getVoiceTitle => '开启语音消息？';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax 会下载语音模型（$size），以便录制和播放语音消息。请保持 MeshTrax 打开，直到下载完成；进度也会显示在“应用设置”的“消息”中的“语音消息”里。';
+  }
+
+  @override
+  String get voice_play => '播放';
+
+  @override
+  String get voice_stop => '停止';
+
+  @override
+  String get voice_preparing => '正在准备…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have/$count 个数据包';
+  }
+
+  @override
+  String get voice_noMemory => '可用内存不足。请关闭其他应用，然后重试。';
+
+  @override
+  String get voice_playFailed => '无法播放';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return '来自 $name 的语音消息：$have/$count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return '来自 $name 的语音消息未全部收到（$have/$count）';
+  }
+
+  @override
+  String get voice_playWhatCame => '播放已收到的部分';
+
+  @override
+  String get voice_notConnected => '连接电台后才能发送语音消息';
+
+  @override
+  String get voice_radioTooOld => '此电台的固件太旧，无法发送语音消息。需要 1.15 或更新版本。';
+
+  @override
+  String get voice_waitTitle => '请稍后再发送';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '请等待 $minutes 分钟',
+      one: '请等待一分钟',
+    );
+    return '$_temp0：在 MeshCore 频率上，经转发节点发送的照片、TREX 和语音消息共用频率。';
+  }
+
+  @override
+  String get voice_starting => '正在准备…';
+
+  @override
+  String get voice_recording => '正在录音';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · 还剩约 $left';
+  }
+
+  @override
+  String get voice_recordHint => '停顿会被缩短。消息录满后会自动停止。';
+
+  @override
+  String get voice_finishing => '正在完成…';
+
+  @override
+  String get voice_full => '消息已录满';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets 个数据包',
+    );
+    return '$length，共 $_temp0 + 修复包';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return '之后，经转发节点发送的照片、TREX 和语音消息需等待 $minutes 分钟';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel 是开放频道：任何加入的人都能听到这条消息。';
+  }
+
+  @override
+  String get voice_send => '发送';
+
+  @override
+  String get voice_listen => '试听';
+
+  @override
+  String get voice_again => '重新录制';
+
+  @override
+  String get voice_nothingHeard => '没有听到说话声';
+
+  @override
+  String get voice_noMicrophone => 'MeshTrax 无法使用麦克风。请在手机设置中允许。';
+
+  @override
+  String get voice_failed => '录音已停止';
 }

@@ -16,6 +16,7 @@ export 'src/image_codec_memory.dart'
         kImageCodecEnhanceBytes,
         kImageCodecRebuildBytes,
         imageCodecAvailableMemory,
+        imageCodecHasRoom,
         imageCodecHasRoomToEnhance,
         imageCodecHasRoomToRebuild;
 export 'src/image_codec_session.dart' show ImageCodecSession;

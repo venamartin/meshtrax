@@ -1,0 +1,20 @@
+name: traxvoice
+description: >
+  Voice notes for MeshTrax: Mimi tokens entropy coded into traxdtp packets,
+  every packet decodable on its own, and the sender's pause trimming. Pure
+  Dart, no screens, no audio, no models.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  traxdtp:
+    path: ../traxdtp
+  traxproto:
+    path: ../traxproto
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.8

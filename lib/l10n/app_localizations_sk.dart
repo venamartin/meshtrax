@@ -11080,4 +11080,240 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Platná výstraha';
+
+  @override
+  String get tray_voice => 'Hlasová správa';
+
+  @override
+  String get voice_settingsTitle => 'Hlasové správy';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Nahrávajte, posielajte a prehrávajte hlasové správy cez rádio. Vyžaduje hlasový model ($size) v tomto telefóne.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Hlasový model';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Potrebný na nahrávanie a prehrávanie hlasových správ: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Stiahnuť hlasový model';
+
+  @override
+  String get voice_deleteModel => 'Odstrániť hlasový model';
+
+  @override
+  String get voice_deleteModelTitle => 'Odstrániť hlasový model?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Hlasové správy nebude možné nahrávať ani prehrávať, kým ho znova nestiahnete ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Hlasový model ($index z $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Licencia hlasového modelu ($index z $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licencie';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Licencie hlasového modelu';
+
+  @override
+  String get voice_licencesIntro =>
+      'Hlasové správy sa kódujú pomocou Mimi od Kyutai (CC BY 4.0) a RNNoise od Xiph (BSD-3-Clause) z nich odstraňuje šum v pozadí. Toto sú oznámenia a licencie, ktoré k nim patria.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Texty licencií sa stiahnu spolu s hlasovým modelom.';
+
+  @override
+  String get voice_noiseFilter => 'Filter šumu';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Pred odoslaním správy odstráni šum v pozadí';
+
+  @override
+  String get voice_quality => 'Kvalita zvuku';
+
+  @override
+  String get voice_qualityStandard => 'Štandard';
+
+  @override
+  String get voice_qualityClearer => 'Vyššia';
+
+  @override
+  String get voice_qualityClearest => 'Najvyššia';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Asi $seconds s reči v každom pakete';
+  }
+
+  @override
+  String get voice_title => 'Hlasová správa';
+
+  @override
+  String get voice_cantRead => 'Táto hlasová správa sa nedá prečítať';
+
+  @override
+  String get voice_newer =>
+      'Táto hlasová správa vyžaduje novšiu verziu MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Prehrajte si ju v telefóne';
+
+  @override
+  String get voice_getVoice => 'Zapnúť hlasové správy';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'Na jej prehratie potrebuje tento telefón hlasový model: $size.';
+  }
+
+  @override
+  String get voice_offHint => 'Hlasové správy sú v tomto telefóne vypnuté.';
+
+  @override
+  String get voice_getVoiceTitle => 'Zapnúť hlasové správy?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax stiahne hlasový model, $size, aby mohol nahrávať a prehrávať hlasové správy. Nechajte MeshTrax otvorený, kým sa sťahovanie nedokončí; priebeh je vidno aj v Nastaveniach aplikácie, v časti Správy, Hlasové správy.';
+  }
+
+  @override
+  String get voice_play => 'Prehrať';
+
+  @override
+  String get voice_stop => 'Zastaviť';
+
+  @override
+  String get voice_preparing => 'Pripravuje sa…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have z $count paketov';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Nie je dosť voľnej pamäte. Zatvorte iné aplikácie a skúste to znova.';
+
+  @override
+  String get voice_playFailed => 'Nepodarilo sa ju prehrať';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Hlasová správa od $name: $have z $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Hlasová správa od $name neprišla celá ($have z $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Prehrať, čo prišlo';
+
+  @override
+  String get voice_notConnected =>
+      'Na odoslanie hlasovej správy pripojte rádio';
+
+  @override
+  String get voice_radioTooOld =>
+      'Firmvér tohto rádia je príliš starý na posielanie hlasových správ. Potrebuje verziu 1.15 alebo novšiu.';
+
+  @override
+  String get voice_waitTitle => 'Počkajte s odoslaním';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Počkajte $minutes minút',
+      many: 'Počkajte $minutes minúty',
+      few: 'Počkajte $minutes minúty',
+      one: 'Počkajte minútu',
+    );
+    return '$_temp0: na frekvenciách MeshCore sa fotky, TREX a hlasové správy posielané cez opakovače delia o éter.';
+  }
+
+  @override
+  String get voice_starting => 'Pripravuje sa…';
+
+  @override
+  String get voice_recording => 'Nahrávanie';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · zostáva asi $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pauzy sa skracujú. Keď je správa plná, nahrávanie sa zastaví samo.';
+
+  @override
+  String get voice_finishing => 'Dokončuje sa…';
+
+  @override
+  String get voice_full => 'Správa je plná';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets paketoch',
+      many: '$packets paketu',
+      few: '$packets paketoch',
+      one: '1 pakete',
+    );
+    return '$length v $_temp0 + opravný paket';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Potom fotky, TREX a hlasové správy posielané cez opakovače čakajú $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return 'Kanál $channel je otvorený: ktokoľvek, kto sa k nemu pripojí, to môže počuť.';
+  }
+
+  @override
+  String get voice_send => 'Odoslať';
+
+  @override
+  String get voice_listen => 'Vypočuť';
+
+  @override
+  String get voice_again => 'Nahrať znova';
+
+  @override
+  String get voice_nothingHeard => 'Nezachytila sa žiadna reč';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax nemôže používať mikrofón. Povoľte to v nastaveniach telefónu.';
+
+  @override
+  String get voice_failed => 'Nahrávanie sa zastavilo';
 }

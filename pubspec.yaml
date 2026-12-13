@@ -122,6 +122,17 @@ dependencies:
     path: packages/traxshare
   traxtrex:
     path: packages/traxtrex
+  # Voice notes: Mimi's tokens entropy coded into traxdtp packets
+  # (docs/technical/voice-plan.md); RNNoise; Mimi on LiteRT
+  traxvoice:
+    path: packages/traxvoice
+  traxvoice_rnnoise:
+    path: packages/traxvoice_rnnoise
+  traxvoice_litert:
+    path: packages/traxvoice_litert
+  # The microphone (48 kHz PCM as it comes) and playing voice notes
+  record: ^7.2.0
+  just_audio: ^0.10.6
   # The protobuf messages MeshTrax phones send each other
   traxproto:
     path: packages/traxproto

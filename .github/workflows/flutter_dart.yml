@@ -52,12 +52,13 @@ jobs:
 
       # Offline routing, points of interest, coordinates, line of sight, the
       # observer check, TRAX locations, routes on the water, the protobuf
-      # messages phones send each other, data transfer in packets and Trex:
-      # pure Dart, each with its own pubspec. Tests that need local routing
-      # data skip here.
-      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater, traxproto, traxdtp and traxtrex
+      # messages phones send each other, data transfer in packets, Trex and
+      # voice notes: Dart, each with its own pubspec (traxvoice_rnnoise builds
+      # RNNoise's C with its hook). Tests that need local routing data or the
+      # voice model files skip here.
+      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater, traxproto, traxdtp, traxtrex, traxvoice and traxvoice_rnnoise
         run: |
-          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto traxdtp traxtrex; do
+          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto traxdtp traxtrex traxvoice traxvoice_rnnoise; do
             (cd packages/$p && dart pub get && dart analyze --fatal-infos --fatal-warnings && dart test -r github) || exit 1
           done
 
@@ -94,6 +95,16 @@ jobs:
       # The model itself isn't in git, so its reference tests skip here.
       - name: Analyze and test traxpix_litert package
         working-directory: packages/traxpix_litert
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test -r github
+
+      # Mimi for voice notes on LiteRT: a Flutter package on traxpix_litert's
+      # binding. LiteRT doesn't run here, so only its file list is tested; the
+      # models were tested on Android (docs/technical/voice-plan.md).
+      - name: Analyze and test traxvoice_litert package
+        working-directory: packages/traxvoice_litert
         run: |
           flutter pub get
           flutter analyze --fatal-infos --fatal-warnings

@@ -674,6 +674,43 @@ void main() {
           unorderedEquals([(0xa1b2, 'Node a1b2'), (0xc3d4, 'Node c3d4')]));
     });
 
+    // A voice note's packet hash has its sender's prefix in decimal after its
+    // kind, and after "incomplete" on one filed incomplete (dtp_chat.dart).
+    test("renames that sender's voice notes, whole or incomplete", () async {
+      await store.upsertMessage(
+          idKeyA,
+          msg('🎤 Voice note 4d',
+              id: 'v1', hash: 'voice:${0xa1b2}:77:1', name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🎤 Voice note 4e',
+              id: 'v2',
+              hash: 'voice:incomplete:${0xa1b2}:78:2',
+              name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🎤 Voice note 05',
+              id: 'mine', hash: 'voice:own:5:3', name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🎤 Voice note 06',
+              id: 'old', hash: 'voice:${0xa1b2}:79:4', name: 'A1B2'));
+
+      final asked = <(int, String)>[];
+      expect(
+          await store.renameUnknownSenders(['Node %'], (prefix, filedAs) {
+            asked.add((prefix, filedAs));
+            return toAnn(prefix, filedAs);
+          }),
+          2);
+      expect(await nameOf(idKeyA, 'v1'), 'Ann');
+      expect(await nameOf(idKeyA, 'v2'), 'Ann');
+      expect(await nameOf(idKeyA, 'mine'), 'Node a1b2');
+      expect(await nameOf(idKeyA, 'old'), 'A1B2',
+          reason: 'no release filed a voice note under its bare prefix');
+      expect(asked, hasLength(2));
+    });
+
     // 1.14 filed a Trex from a node it had no name for under the sender's
     // prefix, "A1B2"; it never filed a photo so.
     test('asks of a Trex filed under 4 characters, not of a photo', () async {

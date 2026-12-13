@@ -191,11 +191,9 @@ class MeshTraxUsbFunctions(
             return
         }
 
-        if (pendingConnectResult != null) {
-            result.error("usb_busy", null, null)
-            return
-        }
-
+        // An ask the user never answered (the app was sent away while
+        // Android's dialog was up) gives way to this one, which asks again.
+        pendingConnectResult?.error("usb_permission_superseded", null, null)
         pendingConnectResult = result
         pendingConnectPortName = portName
         pendingConnectBaudRate = baudRate

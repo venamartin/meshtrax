@@ -1,0 +1,17 @@
+[project]
+name = "mimi-entropy"
+version = "0.1.0"
+description = "Measure lossless entropy coding of Mimi codec tokens for MeshTrax voice notes"
+requires-python = ">=3.12"
+dependencies = [
+    "torch",
+    "transformers",
+    "soundfile",
+    "numpy",
+    "scipy",
+    "av>=19.1.0",
+    "pyrnnoise>=0.4.6",
+]
+
+[tool.uv]
+package = false
