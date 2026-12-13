@@ -67,6 +67,8 @@ import 'services/trex_follow_service.dart';
 import 'services/trex_heights_queue.dart';
 import 'services/trex_mesh.dart';
 import 'services/trex_store.dart';
+import 'services/voice_mesh.dart';
+import 'services/voice_model_downloads.dart';
 import 'services/world_places_service.dart';
 
 void main() async {
@@ -208,6 +210,12 @@ void main() async {
       mapPacksService,
       dir: MapStorage.instance?.modelDir,
     );
+    // Voice notes run where photos do (LiteRT); their model sits in the
+    // photo model's folder.
+    VoiceModelDownloads.start(
+      mapPacksService,
+      modelDir: PhotoModelDownloads.instance!.dir,
+    );
   }
   // An old copy from a finished move goes, or the move asked for starts.
   // A card that goes out takes its maps off the map until it's back.
@@ -240,6 +248,8 @@ void main() async {
     settings: appSettingsService,
   ).start();
   final trexMesh = TrexMesh(connector)..start();
+  // Voice notes come in on every platform; phones and Macs record and play.
+  final voiceMesh = VoiceMesh(connector)..start();
   final trexFollow = TrexFollowService(
     store: trexStore,
     connector: connector,
@@ -276,6 +286,7 @@ void main() async {
       trexStore: trexStore,
       trexFollow: trexFollow,
       trexMesh: trexMesh,
+      voiceMesh: voiceMesh,
     ),
   );
   // Rows from before v12 get their match columns, once the app is drawn.
@@ -355,6 +366,7 @@ class MeshTraxApp extends StatefulWidget {
   final TrexStore? trexStore;
   final TrexFollowService? trexFollow;
   final TrexMesh? trexMesh;
+  final VoiceMesh? voiceMesh;
 
   const MeshTraxApp({
     super.key,
@@ -377,6 +389,7 @@ class MeshTraxApp extends StatefulWidget {
     this.trexStore,
     this.trexFollow,
     this.trexMesh,
+    this.voiceMesh,
   });
 
   @override
@@ -547,6 +560,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
         if (widget.trexFollow case final follow?)
           ChangeNotifierProvider.value(value: follow),
         if (widget.trexMesh case final mesh?) Provider.value(value: mesh),
+        if (widget.voiceMesh case final mesh?) Provider.value(value: mesh),
         ChangeNotifierProvider(
           create: (_) => RadioAskService(
             widget.connector,

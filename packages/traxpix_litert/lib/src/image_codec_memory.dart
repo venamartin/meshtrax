@@ -35,12 +35,15 @@ bool imageCodecHasRoomToRebuild() {
 /// point, plus 0.1 GiB for the app's own growth.
 const int kImageCodecEnhanceBytes = 1075 * 1024 * 1024;
 
-/// Whether an enlargement fits now. On Android, where no limit per app is
+/// Whether an enlargement fits now ([imageCodecHasRoom]).
+bool imageCodecHasRoomToEnhance() => imageCodecHasRoom(kImageCodecEnhanceBytes);
+
+/// Whether [bytes] more fit now. On Android, where no limit per app is
 /// given, this is the memory the whole phone has available: a little less
 /// than the app could get. True where the platform can't tell.
-bool imageCodecHasRoomToEnhance() {
+bool imageCodecHasRoom(int bytes) {
   final available = imageCodecAvailableMemory() ?? _androidMemAvailable();
-  return available == null || available >= kImageCodecEnhanceBytes;
+  return available == null || available >= bytes;
 }
 
 int? _androidMemAvailable() {

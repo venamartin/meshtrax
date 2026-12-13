@@ -2066,6 +2066,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Servern svarade';
 
   @override
+  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+
+  @override
+  String appSettings_heardServerMoved(String server) {
+    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+  }
+
+  @override
   String chat_heardBy(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10974,4 +10982,236 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Gällande varning';
+
+  @override
+  String get tray_voice => 'Röstmeddelande';
+
+  @override
+  String get voice_settingsTitle => 'Röstmeddelanden';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Spela in, skicka och spela upp röstmeddelanden via radion. Kräver röstmodellen på $size på den här telefonen.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Röstmodell';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Behövs för att spela in och spela upp röstmeddelanden: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Ladda ner röstmodellen';
+
+  @override
+  String get voice_deleteModel => 'Ta bort röstmodellen';
+
+  @override
+  String get voice_deleteModelTitle => 'Ta bort röstmodellen?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Röstmeddelanden kan inte spelas in eller spelas upp förrän den laddas ner igen ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Röstmodell ($index av $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Röstmodellens licens ($index av $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licenser';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Röstmodellens licenser';
+
+  @override
+  String get voice_licencesIntro =>
+      'Röstmeddelanden kodas med Mimi från Kyutai (CC BY 4.0) och rensas från bakgrundsljud med RNNoise från Xiph (BSD-3-Clause). Här är upphovsrättsmeddelandena och licenserna som följer med dem.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Licenstexterna laddas ner med röstmodellen.';
+
+  @override
+  String get voice_noiseFilter => 'Brusfilter';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Tar bort bakgrundsljud innan ett meddelande skickas';
+
+  @override
+  String get voice_quality => 'Ljudkvalitet';
+
+  @override
+  String get voice_qualityStandard => 'Standard';
+
+  @override
+  String get voice_qualityClearer => 'Tydligare';
+
+  @override
+  String get voice_qualityClearest => 'Tydligast';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Cirka $seconds s tal i varje paket';
+  }
+
+  @override
+  String get voice_title => 'Röstmeddelande';
+
+  @override
+  String get voice_cantRead => 'Det här röstmeddelandet kan inte läsas';
+
+  @override
+  String get voice_newer => 'Det här röstmeddelandet kräver en nyare MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Spela upp det på din telefon';
+
+  @override
+  String get voice_getVoice => 'Slå på röstmeddelanden';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'För att spela upp det behöver den här telefonen röstmodellen: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'Röstmeddelanden är avstängda på den här telefonen.';
+
+  @override
+  String get voice_getVoiceTitle => 'Slå på röstmeddelanden?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax laddar ner röstmodellen, $size, så att den kan spela in och spela upp röstmeddelanden. Håll MeshTrax öppet tills det är klart; nedladdningen visas också i Appinställningar, Meddelanden, Röstmeddelanden.';
+  }
+
+  @override
+  String get voice_play => 'Spela upp';
+
+  @override
+  String get voice_stop => 'Stoppa';
+
+  @override
+  String get voice_preparing => 'Förbereder…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have av $count paket';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Inte tillräckligt med ledigt minne. Stäng andra appar och försök igen.';
+
+  @override
+  String get voice_playFailed => 'Det gick inte att spela upp';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Röstmeddelande från $name: $have av $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Röstmeddelande från $name kom inte fram helt ($have av $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Spela upp det som kom fram';
+
+  @override
+  String get voice_notConnected =>
+      'Anslut en radio för att skicka ett röstmeddelande';
+
+  @override
+  String get voice_radioTooOld =>
+      'Radions firmware är för gammal för att skicka röstmeddelanden. Den behöver 1.15 eller nyare.';
+
+  @override
+  String get voice_waitTitle => 'Vänta med att skicka';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Vänta $minutes minuter',
+      one: 'Vänta en minut',
+    );
+    return '$_temp0: på MeshCore-frekvenser delar foton, TREX och röstmeddelanden via repeatrar etern.';
+  }
+
+  @override
+  String get voice_starting => 'Förbereder…';
+
+  @override
+  String get voice_recording => 'Spelar in';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · cirka $left kvar';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pauser kortas. Inspelningen stoppar av sig själv när meddelandet är fullt.';
+
+  @override
+  String get voice_finishing => 'Avslutar…';
+
+  @override
+  String get voice_full => 'Meddelandet är fullt';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets paket',
+      one: '1 paket',
+    );
+    return '$length i $_temp0 + reparationspaket';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Sedan väntar foton, TREX och röstmeddelanden via repeatrar $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel är öppen: alla som går med i den kan höra det här.';
+  }
+
+  @override
+  String get voice_send => 'Skicka';
+
+  @override
+  String get voice_listen => 'Lyssna';
+
+  @override
+  String get voice_again => 'Spela in igen';
+
+  @override
+  String get voice_nothingHeard => 'Inget tal hördes';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax får inte använda mikrofonen. Tillåt det i telefonens inställningar.';
+
+  @override
+  String get voice_failed => 'Inspelningen stoppades';
 }

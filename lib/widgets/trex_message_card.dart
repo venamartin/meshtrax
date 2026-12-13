@@ -16,15 +16,13 @@ import '../screens/map_screen.dart';
 import '../screens/trex_preview_screen.dart';
 import '../screens/trex_screen.dart';
 import '../services/app_settings_service.dart';
-import '../services/photo_rules.dart'
-    show isOpenChannel, photoLastSentViaRepeaters, photoSendBlocked;
-import '../services/photo_store.dart';
+import '../services/photo_rules.dart' show isOpenChannel;
 import '../services/trex_mesh.dart';
 import '../services/trex_store.dart';
 import '../services/world_places_service.dart';
 import '../storage/prefs_manager.dart';
 import 'channel_kind.dart';
-import 'dtp_ask.dart';
+import 'dtp_chat_widgets.dart';
 
 /// A Trex shared in a chat (docs/technical/trex-plan.md, R5): a picture of
 /// its line, its name, the states it passes through, its length and how far
@@ -50,13 +48,24 @@ class TrexMessageCard extends StatefulWidget {
 }
 
 class _TrexMessageCardState extends State<TrexMessageCard> {
-  late final Future<TrexShare?> _share = _load(context.read<TrexMesh>().shares);
+  late Future<TrexShare?> _share = _load(context.read<TrexMesh>().shares);
 
   /// The Trex of mine this row sent, when it is one I sent.
   String? _sentFrom;
 
   /// The states its line passes through, worked out once.
   String? _places;
+
+  /// The chat's list hands a card to another row as rows come in.
+  @override
+  void didUpdateWidget(TrexMessageCard old) {
+    super.didUpdateWidget(old);
+    if (old.messageId != widget.messageId) {
+      _sentFrom = null;
+      _places = null;
+      _share = _load(context.read<TrexMesh>().shares);
+    }
+  }
 
   Future<TrexShare?> _load(TrexShareStore shares) async {
     _sentFrom = await shares.sentFrom(widget.messageId);
@@ -155,47 +164,14 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
                 ),
               ],
             ),
-            ValueListenableBuilder(
-              valueListenable: TrexMesh.sending,
-              builder: (context, sending, _) {
-                final s = sending[widget.messageId];
-                if (s == null) {
-                  return _actions(context, share, kept, following, colour);
-                }
-                final mesh = context.read<TrexMesh>();
-                final text = Text(
-                  s.waiting
-                      ? l10n.photo_waitingToSend
-                      : !s.failed
-                      ? l10n.trex_sendingPacket(s.packet, s.packets)
-                      : s.error == null
-                      ? l10n.trex_notSent
-                      : l10n.photo_notSent(s.error!.text(l10n)),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: s.failed
-                        ? theme.colorScheme.error
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
-                );
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: s.failed && mesh.canSendAgain(widget.messageId)
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            text,
-                            const SizedBox(height: 6),
-                            OutlinedButton.icon(
-                              onPressed: () => mesh.sendAgain(widget.messageId),
-                              icon: const Icon(Icons.refresh, size: 18),
-                              label: Text(l10n.trex_sendAgain),
-                            ),
-                          ],
-                        )
-                      : text,
-                );
-              },
+            DtpSendLine(
+              messageId: widget.messageId,
+              sending: TrexMesh.sending,
+              canSendAgain: () =>
+                  context.read<TrexMesh>().canSendAgain(widget.messageId),
+              onSendAgain: () =>
+                  context.read<TrexMesh>().sendAgain(widget.messageId),
+              gone: _actions(context, share, kept, following, colour),
             ),
           ],
         );
@@ -469,31 +445,16 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
         ),
       );
   if (picked == null || !context.mounted) return;
-  final blocked =
-      PhotoStore.instance.waitsLifted ||
-          connector.isNearbyOnlyChannel(picked.index)
-      ? null
-      : photoSendBlocked(
-          freqKhz: connector.currentFreqHz,
-          last: photoLastSentViaRepeaters(connector.selfPublicKeyHex),
-          now: DateTime.now(),
-        );
-  if (blocked != null) {
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l10n.trex_waitTitle),
-        content: Text(l10n.trex_waitText(blocked.minutes)),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text(l10n.common_ok),
-          ),
-        ],
-      ),
-    );
+  if (await mustWaitForRepeaters(
+    context,
+    connector,
+    picked,
+    title: l10n.trex_waitTitle,
+    text: l10n.trex_waitText,
+  )) {
     return;
   }
+  if (!context.mounted) return;
   final bodies = TrexMesh.bodiesFor(t);
   final warn =
       isOpenChannel(picked) &&
@@ -550,9 +511,7 @@ Future<void> shareTrex(BuildContext context, Trex t, {Channel? channel}) async {
 }
 
 /// The Trex coming in on [channelIndex], each a slim bar above the
-/// composer: who from, how many parts are here, and for one with parts
-/// lost, Ask for the rest, as a photo's strip has it ([DtpAsk]). One that
-/// didn't all arrive in its time says so, and can be put away.
+/// composer ([DtpReceivingStrip]).
 class TrexReceivingStrip extends StatelessWidget {
   const TrexReceivingStrip({super.key, required this.channelIndex});
 
@@ -561,85 +520,16 @@ class TrexReceivingStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final mesh = context.read<TrexMesh?>();
-    return ValueListenableBuilder(
-      valueListenable: TrexMesh.receiving,
-      builder: (context, incoming, _) {
-        final here = [
-          for (final i in incoming)
-            if (i.key.channelIndex == channelIndex) i,
-        ];
-        if (here.isEmpty || mesh == null) return const SizedBox.shrink();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final i in here)
-              Material(
-                color: theme.colorScheme.surfaceContainerHigh,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    children: [
-                      SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          value: i.received / i.total,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            text: i.incompleteSince == null
-                                ? l10n.trex_incoming(
-                                    i.senderName,
-                                    i.received,
-                                    i.total,
-                                  )
-                                : l10n.trex_incomingLost(
-                                    i.senderName,
-                                    i.received,
-                                    i.total,
-                                  ),
-                            children: [
-                              if (i.lost > 0 && i.incompleteSince == null)
-                                TextSpan(
-                                  text:
-                                      ' · ${l10n.photo_receivingLost(i.lost)}',
-                                  style: TextStyle(
-                                    color: theme.colorScheme.error,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      DtpAsk(
-                        canAsk: i.canAsk,
-                        askableAt: i.askableAt,
-                        asking: i.asking,
-                        othersAsked: i.othersAsked,
-                        asked: i.asked,
-                        onAsk: () => mesh.askForRest(i),
-                      ),
-                      if (i.incompleteSince != null)
-                        IconButton(
-                          tooltip: l10n.common_close,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => mesh.dismiss(i),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
+    if (mesh == null) return const SizedBox.shrink();
+    return DtpReceivingStrip(
+      channelIndex: channelIndex,
+      incoming: TrexMesh.receiving,
+      text: (i) => l10n.trex_incoming(i.senderName, i.received, i.total),
+      lostText: (i) =>
+          l10n.trex_incomingLost(i.senderName, i.received, i.total),
+      onAsk: mesh.askForRest,
+      onDismiss: mesh.dismiss,
     );
   }
 }

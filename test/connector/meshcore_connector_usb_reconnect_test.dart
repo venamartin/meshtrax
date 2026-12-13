@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 
@@ -46,6 +47,34 @@ void main() {
 
         expect(result, isFalse, reason: 'transport=$transport');
       }
+    });
+  });
+
+  group('isUsbAccessRefused', () {
+    test('is true for Android refusing access to the radio', () {
+      final refused = MeshCoreConnector.isUsbAccessRefused(
+        PlatformException(code: 'usb_permission_denied'),
+      );
+
+      expect(refused, isTrue);
+    });
+
+    test('is false for a radio that is missing or asked again', () {
+      for (final code in ['usb_device_missing', 'usb_permission_superseded']) {
+        final refused = MeshCoreConnector.isUsbAccessRefused(
+          PlatformException(code: code),
+        );
+
+        expect(refused, isFalse, reason: 'code=$code');
+      }
+    });
+
+    test('is false for other errors', () {
+      final refused = MeshCoreConnector.isUsbAccessRefused(
+        StateError('Timed out waiting for SELF_INFO during connect'),
+      );
+
+      expect(refused, isFalse);
     });
   });
 

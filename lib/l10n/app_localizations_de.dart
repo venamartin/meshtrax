@@ -2086,6 +2086,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Der Server hat geantwortet';
 
   @override
+  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+
+  @override
+  String appSettings_heardServerMoved(String server) {
+    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+  }
+
+  @override
   String chat_heardBy(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -11085,4 +11093,238 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Gültige Warnmeldung';
+
+  @override
+  String get tray_voice => 'Sprachnachricht';
+
+  @override
+  String get voice_settingsTitle => 'Sprachnachrichten';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Sprachnachrichten über das Funkgerät aufnehmen, senden und abspielen. Benötigt das $size große Audiomodell auf diesem Handy.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Audiomodell';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Zum Aufnehmen und Abspielen von Sprachnachrichten nötig: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Audiomodell herunterladen';
+
+  @override
+  String get voice_deleteModel => 'Audiomodell löschen';
+
+  @override
+  String get voice_deleteModelTitle => 'Audiomodell löschen?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Sprachnachrichten können erst wieder aufgenommen oder abgespielt werden, wenn es erneut heruntergeladen ist ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Audiomodell ($index von $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Lizenz des Audiomodells ($index von $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Lizenzen';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Lizenzen des Audiomodells';
+
+  @override
+  String get voice_licencesIntro =>
+      'Sprachnachrichten werden mit Mimi von Kyutai (CC BY 4.0) codiert und mit RNNoise von Xiph (BSD-3-Clause) von Hintergrundgeräuschen befreit. Dies sind die Hinweise und Lizenzen, die dazugehören.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Die Lizenztexte werden mit dem Audiomodell heruntergeladen.';
+
+  @override
+  String get voice_noiseFilter => 'Rauschfilter';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Entfernt Hintergrundgeräusche, bevor eine Nachricht gesendet wird';
+
+  @override
+  String get voice_quality => 'Klangqualität';
+
+  @override
+  String get voice_qualityStandard => 'Standard';
+
+  @override
+  String get voice_qualityClearer => 'Klarer';
+
+  @override
+  String get voice_qualityClearest => 'Glasklar';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Etwa $seconds s Sprache pro Paket';
+  }
+
+  @override
+  String get voice_title => 'Sprachnachricht';
+
+  @override
+  String get voice_cantRead =>
+      'Diese Sprachnachricht kann nicht gelesen werden';
+
+  @override
+  String get voice_newer =>
+      'Diese Sprachnachricht braucht eine neuere MeshTrax-Version';
+
+  @override
+  String get voice_playOnPhone => 'Spielen Sie sie auf Ihrem Handy ab';
+
+  @override
+  String get voice_getVoice => 'Sprachnachrichten einschalten';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'Um sie abzuspielen, braucht dieses Handy das Audiomodell: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'Sprachnachrichten sind auf diesem Handy ausgeschaltet.';
+
+  @override
+  String get voice_getVoiceTitle => 'Sprachnachrichten einschalten?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax lädt das Audiomodell ($size) herunter, damit es Sprachnachrichten aufnehmen und abspielen kann. Lassen Sie MeshTrax geöffnet, bis der Download fertig ist; der Fortschritt erscheint auch in den App-Einstellungen unter „Nachrichten“, „Sprachnachrichten“.';
+  }
+
+  @override
+  String get voice_play => 'Abspielen';
+
+  @override
+  String get voice_stop => 'Stopp';
+
+  @override
+  String get voice_preparing => 'Wird vorbereitet…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have von $count Paketen';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Nicht genug freier Arbeitsspeicher. Schließen Sie andere Apps und versuchen Sie es erneut.';
+
+  @override
+  String get voice_playFailed => 'Die Nachricht konnte nicht abgespielt werden';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Sprachnachricht von $name: $have von $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Sprachnachricht von $name kam nicht vollständig an ($have von $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Abspielen, was ankam';
+
+  @override
+  String get voice_notConnected =>
+      'Verbinden Sie ein Funkgerät, um eine Sprachnachricht zu senden';
+
+  @override
+  String get voice_radioTooOld =>
+      'Die Firmware dieses Funkgeräts ist zu alt, um Sprachnachrichten zu senden. Sie braucht 1.15 oder neuer.';
+
+  @override
+  String get voice_waitTitle => 'Mit dem Senden warten';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Warten Sie $minutes Minuten',
+      one: 'Warten Sie eine Minute',
+    );
+    return '$_temp0: Auf MeshCore-Frequenzen teilen sich Fotos, TREX und Sprachnachrichten über Repeater den Funkkanal.';
+  }
+
+  @override
+  String get voice_starting => 'Wird vorbereitet…';
+
+  @override
+  String get voice_recording => 'Aufnahme läuft';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · noch etwa $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pausen werden gekürzt. Die Aufnahme stoppt von selbst, wenn die Nachricht voll ist.';
+
+  @override
+  String get voice_finishing => 'Wird abgeschlossen…';
+
+  @override
+  String get voice_full => 'Die Nachricht ist voll';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets Paketen',
+      one: '1 Paket',
+    );
+    return '$length in $_temp0 + Reparaturpaket';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Danach warten Fotos, TREX und Sprachnachrichten über Repeater $minutes Min.';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel ist offen: Jeder, der beitritt, kann das hören.';
+  }
+
+  @override
+  String get voice_send => 'Senden';
+
+  @override
+  String get voice_listen => 'Anhören';
+
+  @override
+  String get voice_again => 'Neu aufnehmen';
+
+  @override
+  String get voice_nothingHeard => 'Es war keine Sprache zu hören';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax darf das Mikrofon nicht verwenden. Erlauben Sie es in den Einstellungen des Handys.';
+
+  @override
+  String get voice_failed => 'Die Aufnahme wurde abgebrochen';
 }

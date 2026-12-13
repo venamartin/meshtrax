@@ -2075,6 +2075,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'De server antwoordde';
 
   @override
+  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+
+  @override
+  String appSettings_heardServerMoved(String server) {
+    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+  }
+
+  @override
   String chat_heardBy(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -11022,4 +11030,235 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Waarschuwing van kracht';
+
+  @override
+  String get tray_voice => 'Spraakbericht';
+
+  @override
+  String get voice_settingsTitle => 'Spraakberichten';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Spraakberichten via de radio opnemen, versturen en afspelen. Hiervoor is het spraakmodel van $size op deze telefoon nodig.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Spraakmodel';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Nodig om spraakberichten op te nemen en af te spelen: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Spraakmodel downloaden';
+
+  @override
+  String get voice_deleteModel => 'Spraakmodel verwijderen';
+
+  @override
+  String get voice_deleteModelTitle => 'Spraakmodel verwijderen?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Spraakberichten kunnen pas weer worden opgenomen of afgespeeld als het opnieuw is gedownload ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Spraakmodel ($index van $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Licentie van het spraakmodel ($index van $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licenties';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Licenties van het spraakmodel';
+
+  @override
+  String get voice_licencesIntro =>
+      'Spraakberichten worden gecodeerd met Mimi van Kyutai (CC BY 4.0) en ontdaan van achtergrondgeluid met RNNoise van Xiph (BSD-3-Clause). Dit zijn de kennisgevingen en licenties die erbij horen.';
+
+  @override
+  String get voice_licencesMissing =>
+      'De licentieteksten worden met het spraakmodel gedownload.';
+
+  @override
+  String get voice_noiseFilter => 'Ruisfilter';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Haalt achtergrondgeluid weg voordat een bericht wordt verstuurd';
+
+  @override
+  String get voice_quality => 'Geluidskwaliteit';
+
+  @override
+  String get voice_qualityStandard => 'Standaard';
+
+  @override
+  String get voice_qualityClearer => 'Helderder';
+
+  @override
+  String get voice_qualityClearest => 'Helderst';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Ongeveer $seconds s spraak per pakket';
+  }
+
+  @override
+  String get voice_title => 'Spraakbericht';
+
+  @override
+  String get voice_cantRead => 'Dit spraakbericht kan niet worden gelezen';
+
+  @override
+  String get voice_newer => 'Dit spraakbericht vereist een nieuwere MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Speel het af op je telefoon';
+
+  @override
+  String get voice_getVoice => 'Spraakberichten aanzetten';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'Om het af te spelen heeft deze telefoon het spraakmodel nodig: $size.';
+  }
+
+  @override
+  String get voice_offHint => 'Spraakberichten staan uit op deze telefoon.';
+
+  @override
+  String get voice_getVoiceTitle => 'Spraakberichten aanzetten?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax downloadt het spraakmodel, $size, zodat het spraakberichten kan opnemen en afspelen. Houd MeshTrax open tot het klaar is; de download staat ook bij App Instellingen, Berichten, Spraakberichten.';
+  }
+
+  @override
+  String get voice_play => 'Afspelen';
+
+  @override
+  String get voice_stop => 'Stoppen';
+
+  @override
+  String get voice_preparing => 'Wordt klaargemaakt…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have van $count pakketten';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Niet genoeg vrij geheugen. Sluit andere apps en probeer het opnieuw.';
+
+  @override
+  String get voice_playFailed => 'Het kon niet worden afgespeeld';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Spraakbericht van $name: $have van $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Spraakbericht van $name kwam niet helemaal aan ($have van $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Afspelen wat binnenkwam';
+
+  @override
+  String get voice_notConnected =>
+      'Verbind een radio om een spraakbericht te versturen';
+
+  @override
+  String get voice_radioTooOld =>
+      'De firmware van deze radio is te oud om spraakberichten te versturen. Er is 1.15 of nieuwer nodig.';
+
+  @override
+  String get voice_waitTitle => 'Wacht met versturen';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Wacht $minutes minuten',
+      one: 'Wacht een minuut',
+    );
+    return '$_temp0: op MeshCore-frequenties delen foto\'s, TREX en spraakberichten via repeaters de ether.';
+  }
+
+  @override
+  String get voice_starting => 'Klaarmaken…';
+
+  @override
+  String get voice_recording => 'Neemt op';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · nog ongeveer $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Pauzes worden ingekort. Het stopt vanzelf als het bericht vol is.';
+
+  @override
+  String get voice_finishing => 'Afronden…';
+
+  @override
+  String get voice_full => 'Het bericht is vol';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets pakketten',
+      one: '1 pakket',
+    );
+    return '$length in $_temp0 + herstelpakket';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Daarna wachten foto\'s, TREX en spraakberichten via repeaters $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel is open: iedereen die lid wordt, kan dit horen.';
+  }
+
+  @override
+  String get voice_send => 'Versturen';
+
+  @override
+  String get voice_listen => 'Beluisteren';
+
+  @override
+  String get voice_again => 'Opnieuw opnemen';
+
+  @override
+  String get voice_nothingHeard => 'Er was geen spraak te horen';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax mag de microfoon niet gebruiken. Sta het toe in de instellingen van de telefoon.';
+
+  @override
+  String get voice_failed => 'De opname is gestopt';
 }

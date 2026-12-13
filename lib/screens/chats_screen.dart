@@ -15,6 +15,7 @@ import '../models/contact.dart';
 import '../models/message.dart';
 import '../models/trax.dart';
 import '../services/app_settings_service.dart';
+import '../services/heard_service.dart';
 import '../services/notification_service.dart';
 import '../services/region_service.dart';
 import '../services/trax_service.dart';
@@ -280,6 +281,7 @@ class _ChatsScreenState extends State<ChatsScreen>
     _connector = context.read<MeshCoreConnector>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (HeardService.instance.serverMoved) _showServerMoved();
       _tableFullSubscription = _connector.contactTableFullEvents.listen((_) {
         // With Overwrite Oldest on, the radio makes room by itself.
         if (!mounted ||
@@ -376,6 +378,26 @@ class _ChatsScreenState extends State<ChatsScreen>
         );
       },
     );
+  }
+
+  void _showServerMoved() {
+    final heard = HeardService.instance;
+    unawaited(heard.serverMoveShown());
+    final l10n = context.l10n;
+    final host = Uri.parse(HeardService.serverMovedTo).host;
+    unawaited(showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.appSettings_heardServerMovedTitle),
+        content: Text(l10n.appSettings_heardServerMoved(host)),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.common_ok),
+          ),
+        ],
+      ),
+    ));
   }
 
   /// With a filter on, [shown] are the chats it shows, and only those are

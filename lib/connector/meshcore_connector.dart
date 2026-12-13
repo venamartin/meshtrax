@@ -811,6 +811,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   String? _lastUsbPort;
   String? _lastUsbHardwareId;
   bool _usbSessionEstablished = false;
+  bool _usbAccessRefused = false;
   bool _notifyListenersDirty = false;
   static const Duration _notifyListenersDebounce = Duration(milliseconds: 50);
 
@@ -1075,6 +1076,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   String get deviceIdLabel => _deviceId ?? 'Unknown';
 
   MeshCoreTransportType get activeTransport => _activeTransport;
+
+  /// The link of the last session the radio answered on; Bluetooth when
+  /// none is remembered.
+  MeshCoreTransportType get lastTransport => switch (_lastTransport) {
+    'usb' => MeshCoreTransportType.usb,
+    'tcp' => MeshCoreTransportType.tcp,
+    _ => MeshCoreTransportType.bluetooth,
+  };
   String? get activeUsbPort => _usbManager.activePortKey;
   String? get activeUsbPortDisplayLabel => _usbManager.activePortDisplayLabel;
   bool get isUsbTransportConnected =>
@@ -3337,6 +3346,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // alive now.
     unawaited(_backgroundService?.stop());
     _manualDisconnect = false;
+    _usbAccessRefused = false;
     _resetConnectionHandshakeState();
     _activeTransport = MeshCoreTransportType.usb;
     _setState(MeshCoreConnectionState.connecting);
@@ -4598,13 +4608,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool get _shouldAutoReconnectTcp =>
       !_manualDisconnect && _lastTcpHost != null && _lastTcpPort != null;
 
-  /// Desktop only: on Android every USB connection needs the user's consent,
-  /// and the port name changes with each plug-in.
+  /// On Android a radio plugged back in asks the user again for access, so a
+  /// refusal stops the retries until the user connects by hand.
   bool get _shouldAutoReconnectUsb =>
       !_manualDisconnect &&
+      !_usbAccessRefused &&
       _lastTransport == 'usb' &&
       _lastUsbPort != null &&
-      PlatformInfo.isDesktop;
+      (PlatformInfo.isDesktop || PlatformInfo.isAndroid);
+
+  /// Android's answer when the user says no to "Allow MeshTrax to access …?".
+  @visibleForTesting
+  static bool isUsbAccessRefused(Object error) =>
+      error is PlatformException && error.code == 'usb_permission_denied';
 
   /// True when a previously connected Bluetooth device is remembered and can be
   /// auto-connected on the next launch.
@@ -4926,11 +4942,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     });
   }
 
-  /// Mirror of [_scheduleTcpReconnect] for USB on desktop: after a drop the
-  /// user did not cause (the radio rebooted, a cable was pulled), wait for
-  /// the same radio to show up again, under any port name, and reconnect.
+  /// Mirror of [_scheduleTcpReconnect] for USB: after a drop the user did
+  /// not cause (the radio rebooted, a cable was pulled), wait for the same
+  /// radio to show up again, under any port name, and reconnect.
   /// The waits stop growing at 5s, not 30s: looking for the radio only lists
   /// the ports, and a radio that is plugged back in is then found quickly.
+  /// On Android the try waits for the app to be on screen, where Android
+  /// can ask the user for access to the radio.
   void _scheduleUsbReconnect() {
     if (!_shouldAutoReconnectUsb) return;
     if (_reconnectTimer?.isActive == true) return;
@@ -4946,11 +4964,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       // connectUsb zeroes the backoff counter as a fresh attempt: keep it, so
       // a radio that is not back yet keeps backing off.
       final priorAttempts = _reconnectAttempts;
-      if (port != null) {
+      if (port != null && !(PlatformInfo.isAndroid && _appAway)) {
         try {
           await connectUsb(portName: port);
-        } catch (_) {
+        } catch (error) {
           // Already logged by connectUsb.
+          if (isUsbAccessRefused(error)) {
+            _usbAccessRefused = true;
+            _appDebugLogService?.info(
+              'Access to the radio refused: no more reconnects',
+              tag: 'USB',
+            );
+            notifyListeners();
+          }
         }
       }
       if (_state != MeshCoreConnectionState.connected &&

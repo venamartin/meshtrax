@@ -27,6 +27,7 @@ class UsbSerialService {
     'meshtrax/android_usb_serial_events',
   );
   static const String _nodeNamesPrefsKey = 'usb_port_node_names';
+  static const Duration _androidConnectWait = Duration(seconds: 60);
   final StreamController<Uint8List> _frameController =
       StreamController<Uint8List>.broadcast();
   final UsbSerialFrameDecoder _frameDecoder = UsbSerialFrameDecoder();
@@ -219,10 +220,14 @@ class UsbSerialService {
 
     if (_useAndroidUsbHost) {
       try {
-        await _androidMethodChannel.invokeMethod<void>('connect', {
-          'portName': normalizedPortName,
-          'baudRate': baudRate,
-        });
+        // Android may first ask the user for access to the radio: an ask
+        // left unanswered must not hold the connection in "connecting".
+        await _androidMethodChannel
+            .invokeMethod<void>('connect', {
+              'portName': normalizedPortName,
+              'baudRate': baudRate,
+            })
+            .timeout(_androidConnectWait);
         _debugLogService?.info(
           'USB serial opened port=$normalizedPortName on Android via USB host bridge',
           tag: 'USB Serial',
@@ -232,6 +237,13 @@ class UsbSerialService {
         final msg = error.message ?? error.code;
         _debugLogService?.error(
           'Android connect failed: $msg',
+          tag: 'USB Serial',
+        );
+        rethrow;
+      } on TimeoutException {
+        _status = UsbSerialStatus.disconnected;
+        _debugLogService?.warn(
+          'Android connect: no answer to the access ask',
           tag: 'USB Serial',
         );
         rethrow;

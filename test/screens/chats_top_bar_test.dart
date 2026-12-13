@@ -244,4 +244,49 @@ void main() {
     expect(find.byType(TraxSheet), findsOneWidget);
     expect(find.text('Leave TRAX'), findsOneWidget);
   });
+
+  testWidgets('after the observer server moved, the chats list says so once',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'heard_check_enabled': true,
+      'heard_check_server': 'https://cs.baymc.org',
+      'heard_check_server_moved': true,
+    });
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    final radio = _Radio();
+    addTearDown(radio.dispose);
+    final trax = TraxService(radio);
+    addTearDown(trax.dispose);
+    Widget chats() => MultiProvider(
+      providers: [
+        ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
+        ChangeNotifierProvider.value(value: trax),
+        ChangeNotifierProvider.value(value: AppSettingsService()),
+        ChangeNotifierProvider.value(value: UiViewStateService()),
+        ChangeNotifierProvider.value(value: ChatTextScaleService()),
+        ChangeNotifierProvider.value(value: PathGraphService()),
+        ChangeNotifierProvider.value(value: MessageRetryService()),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: const ChatsScreen(),
+      ),
+    );
+    await tester.pumpWidget(chats());
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Observer server changed'), findsOneWidget);
+    expect(find.textContaining('moved to cs.baymc.org'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Observer server changed'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(chats());
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Observer server changed'), findsNothing);
+  });
 }

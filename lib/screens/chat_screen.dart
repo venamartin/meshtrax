@@ -74,6 +74,7 @@ import '../helpers/structured_message.dart';
 import '../helpers/weather_alerts.dart';
 import '../widgets/reaction_details_sheet.dart';
 import '../widgets/wavy_divider.dart';
+import '../widgets/wraps_to_bubble.dart';
 import '../widgets/youtube_thumbnail.dart';
 import 'telemetry_screen.dart';
 
@@ -2924,6 +2925,12 @@ class _MessageBubble extends StatelessWidget {
     // A GIF or a YouTube picture fills its bubble but for a thin edge; the
     // text around it keeps its own room.
     final framed = gifId != null || youTube != null;
+    // A picture's bubble is the picture's width: a long path wraps under
+    // it. With GIFs turned off a GIF is a small chip, in a text's bubble.
+    Widget pictureWidth(Widget column) =>
+        framed && (gifId == null || renderGifs)
+        ? IntrinsicWidth(child: column)
+        : column;
     final formatting = context.select<AppSettingsService, bool>(
       (s) => s.settings.showTextFormatting,
     );
@@ -3040,11 +3047,11 @@ class _MessageBubble extends StatelessWidget {
                             color: displayBubbleColor,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                    child: Column(
+                    child: pictureWidth(Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (!isOutgoing) ...[
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             padding: framed || isJumboEmoji
                                 ? const EdgeInsets.only(
                                     left: 8,
@@ -3076,15 +3083,17 @@ class _MessageBubble extends StatelessWidget {
                                 ],
                               ],
                             ),
-                          ),
+                          )),
                           if (gifId == null) const SizedBox(height: 4),
                         ],
                         if (replyInfo != null) ...[
-                          _buildReplyQuote(
-                            context,
-                            replyInfo!,
-                            colorScheme,
-                            renderGifs,
+                          WrapsToBubble(
+                            child: _buildReplyQuote(
+                              context,
+                              replyInfo!,
+                              colorScheme,
+                              renderGifs,
+                            ),
                           ),
                         ],
                         if (structured != null) ...[
@@ -3169,7 +3178,7 @@ class _MessageBubble extends StatelessWidget {
                           )
                         else ...[
                           if (youTube == null || bodyText.isNotEmpty)
-                            Padding(
+                            WrapsToBubble(child: Padding(
                               // The text above a YouTube picture keeps the room the bubble's
                               // thin edge doesn't give it.
                               padding: youTube != null
@@ -3207,7 +3216,7 @@ class _MessageBubble extends StatelessWidget {
                                   if (youTube == null) ...lineEnd,
                                 ],
                               ),
-                            ),
+                            )),
                           if (youTube != null)
                             YouTubeThumbnail(
                               link: youTube,
@@ -3222,7 +3231,7 @@ class _MessageBubble extends StatelessWidget {
                         // Held by the radio past a failed read: it stands
                         // where it got here, with the time its sender claimed.
                         if (!isOutgoing && message.claimedAt != null)
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             padding: EdgeInsets.only(
                               top: 4,
                               left: framed ? 8 : 0,
@@ -3241,12 +3250,12 @@ class _MessageBubble extends StatelessWidget {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ),
+                          )),
                         if (enableTracing &&
                             viaLabel != null &&
                             structured == null) ...[
                           const SizedBox(height: 4),
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             padding: framed
                                 ? const EdgeInsets.symmetric(horizontal: 8)
                                 : EdgeInsets.zero,
@@ -3258,10 +3267,10 @@ class _MessageBubble extends StatelessWidget {
                                 color: displayMetaColor,
                               ),
                             ),
-                          ),
+                          )),
                         ],
                         if (isOutgoing) ...[
-                          Builder(
+                          WrapsToBubble(child: Builder(
                             builder: (context) {
                               final line = _deliveryStatus(
                                 context,
@@ -3314,7 +3323,7 @@ class _MessageBubble extends StatelessWidget {
                                       ),
                               );
                             },
-                          ),
+                          )),
                         ],
                         if (structured != null &&
                             (enableTracing ||
@@ -3346,7 +3355,7 @@ class _MessageBubble extends StatelessWidget {
                           )
                         else if (enableTracing) ...[
                           const SizedBox(height: 4),
-                          Padding(
+                          WrapsToBubble(child: Padding(
                             padding: framed
                                 ? const EdgeInsets.only(
                                     left: 8,
@@ -3403,10 +3412,10 @@ class _MessageBubble extends StatelessWidget {
                                 ],
                               ],
                             ),
-                          ),
+                          )),
                         ],
                       ],
-                    ),
+                    )),
                   ),
                 ),
               ],

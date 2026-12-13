@@ -1995,6 +1995,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get appSettings_heardServerAnswered => '서버가 응답했습니다';
 
   @override
+  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+
+  @override
+  String appSettings_heardServerMoved(String server) {
+    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+  }
+
+  @override
   String chat_heardBy(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10625,4 +10633,227 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get weather_alertInForce => '발효 중인 특보';
+
+  @override
+  String get tray_voice => '음성 메시지';
+
+  @override
+  String get voice_settingsTitle => '음성 메시지';
+
+  @override
+  String voice_enableHint(String size) {
+    return '무전기로 음성 메시지를 녹음하고 보내고 재생할 수 있습니다. 이 휴대폰에 $size 크기의 음성용 모델이 필요합니다.';
+  }
+
+  @override
+  String get voice_modelTitle => '음성용 모델';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return '음성 메시지 녹음 및 재생에 필요: $size';
+  }
+
+  @override
+  String get voice_downloadModel => '음성용 모델 다운로드';
+
+  @override
+  String get voice_deleteModel => '음성용 모델 삭제';
+
+  @override
+  String get voice_deleteModelTitle => '음성용 모델을 삭제할까요?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return '다시 다운로드($size)할 때까지 음성 메시지를 녹음하거나 재생할 수 없습니다.';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return '음성용 모델 ($index/$count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return '음성용 모델 라이선스 ($index/$count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · 라이선스';
+  }
+
+  @override
+  String get voice_licencesTitle => '음성용 모델 라이선스';
+
+  @override
+  String get voice_licencesIntro =>
+      '음성 메시지는 Kyutai의 Mimi(CC BY 4.0)로 부호화하고 Xiph의 RNNoise(BSD-3-Clause)로 배경 소음을 제거합니다. 아래는 이들과 함께 제공되는 고지와 라이선스입니다.';
+
+  @override
+  String get voice_licencesMissing => '라이선스 문서는 음성용 모델과 함께 다운로드됩니다.';
+
+  @override
+  String get voice_noiseFilter => '노이즈 필터';
+
+  @override
+  String get voice_noiseFilterHint => '보내기 전에 배경 소음을 없앱니다';
+
+  @override
+  String get voice_quality => '음질';
+
+  @override
+  String get voice_qualityStandard => '표준';
+
+  @override
+  String get voice_qualityClearer => '고음질';
+
+  @override
+  String get voice_qualityClearest => '최고 음질';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return '패킷당 약 $seconds초의 음성';
+  }
+
+  @override
+  String get voice_title => '음성 메시지';
+
+  @override
+  String get voice_cantRead => '이 음성 메시지를 읽을 수 없습니다';
+
+  @override
+  String get voice_newer => '이 음성 메시지에는 최신 MeshTrax가 필요합니다';
+
+  @override
+  String get voice_playOnPhone => '휴대폰에서 재생하세요';
+
+  @override
+  String get voice_getVoice => '음성 메시지 켜기';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return '재생하려면 이 휴대폰에 음성용 모델이 필요합니다: $size.';
+  }
+
+  @override
+  String get voice_offHint => '이 휴대폰에서는 음성 메시지가 꺼져 있습니다.';
+
+  @override
+  String get voice_getVoiceTitle => '음성 메시지를 켤까요?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return '음성 메시지를 녹음하고 재생할 수 있도록 MeshTrax가 음성용 모델($size)을 다운로드합니다. 끝날 때까지 MeshTrax를 열어 두세요. 진행 상황은 \'앱 설정\'의 \'메시징\', \'음성 메시지\'에서도 볼 수 있습니다.';
+  }
+
+  @override
+  String get voice_play => '재생';
+
+  @override
+  String get voice_stop => '정지';
+
+  @override
+  String get voice_preparing => '준비 중…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '패킷 $count개 중 $have개';
+  }
+
+  @override
+  String get voice_noMemory => '여유 메모리가 부족합니다. 다른 앱을 닫은 다음 다시 시도하세요.';
+
+  @override
+  String get voice_playFailed => '재생하지 못했습니다';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return '$name 님의 음성 메시지: $have/$count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return '$name 님의 음성 메시지가 다 도착하지 않았습니다 ($have/$count)';
+  }
+
+  @override
+  String get voice_playWhatCame => '받은 부분 재생';
+
+  @override
+  String get voice_notConnected => '음성 메시지를 보내려면 무전기를 연결하세요';
+
+  @override
+  String get voice_radioTooOld =>
+      '이 무전기의 펌웨어가 너무 오래되어 음성 메시지를 보낼 수 없습니다. 1.15 이상이 필요합니다.';
+
+  @override
+  String get voice_waitTitle => '전송 대기';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes분 기다리세요',
+    );
+    return '$_temp0: MeshCore 주파수에서는 리피터를 거쳐 보내는 사진, TREX, 음성 메시지가 전파를 나눠 씁니다.';
+  }
+
+  @override
+  String get voice_starting => '준비 중…';
+
+  @override
+  String get voice_recording => '녹음 중';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · 약 $left 남음';
+  }
+
+  @override
+  String get voice_recordHint => '말이 없는 구간은 짧아집니다. 메시지가 가득 차면 자동으로 멈춥니다.';
+
+  @override
+  String get voice_finishing => '마무리 중…';
+
+  @override
+  String get voice_full => '메시지가 가득 찼습니다';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '패킷 $packets개',
+    );
+    return '$length ($_temp0 + 복구용)';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return '이후 리피터를 거치는 사진, TREX, 음성 메시지는 $minutes분 기다립니다';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channel은(는) 열린 채널입니다: 참여하는 사람은 누구나 들을 수 있습니다.';
+  }
+
+  @override
+  String get voice_send => '보내기';
+
+  @override
+  String get voice_listen => '듣기';
+
+  @override
+  String get voice_again => '다시 녹음';
+
+  @override
+  String get voice_nothingHeard => '말소리가 들리지 않았습니다';
+
+  @override
+  String get voice_noMicrophone => 'MeshTrax가 마이크를 사용할 수 없습니다. 휴대폰 설정에서 허용하세요.';
+
+  @override
+  String get voice_failed => '녹음이 중단되었습니다';
 }

@@ -11,6 +11,10 @@ abstract final class ChannelRequestKind {
   /// The parts of a Trex the asker is missing: answered with those parts
   /// again (traxdtp's `DtpRequest`, as a photo's).
   static const int trexParts = 2;
+
+  /// The packets of a voice note the asker is missing: answered with those
+  /// packets again (traxdtp's `DtpRequest`, as a photo's).
+  static const int voicePackets = 3;
 }
 
 /// A request one node makes of another, or of anyone, on a channel: kind 4

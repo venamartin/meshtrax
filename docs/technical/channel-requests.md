@@ -16,8 +16,9 @@ A request is one MeshCore `PAYLOAD_TYPE_GRP_DATA` with data type `0x0170`, the o
   off  size  field
   0    1     0x04: version 0 << 4 | kind 4, a request
   1    2     asker: the first 2 bytes of the asker's public key
-  3    1     what is asked << 4: 0 reserved, 1 the packets of a photo; the
-             low 4 bits are 0
+  3    1     what is asked << 4: 0 reserved, 1 the packets of a photo, 2
+             the parts of a Trex, 3 the packets of a voice note; the low 4
+             bits are 0
   4    2     build: the asker's MeshTrax build, the number after the + in
              its version (252 in 1.12.1+252), low byte first; 0 unknown
   6    1     id: the asker's own number for this request, so an answer can
@@ -66,13 +67,15 @@ A kind's body can grow up to 4 bytes before its request takes a second block; ki
 
 ## Room for later
 
-- **What is asked:** 2 to 15 are free.
+- **What is asked:** 4 to 15 are free.
 - **Version:** the high 4 bits of byte 0. An older node drops a version it doesn't read, so a new version is for a change it must not misread.
 - **Bodies:** a kind's body can grow, as older nodes ignore the bytes past the ones they know.
-- **Replies:** not built. A reply would take a MeshTrax kind of its own (5 to 15 are free).
+- **Replies:** not built. A reply would take a MeshTrax kind of its own (7 to 15 are free).
 
 ## Kinds
 
 | Kind | Asks | Body | Answered |
 |---|---|---|---|
 | 1 | The packets of a photo the asker is missing | image id (1), data packets (1), the packets missing (2, low byte first: packet i at bit i, the repair packet at bit "data packets") | By the photo's sender only, with the packets again: [Photos: asking for lost packets](photos.md#asking-for-lost-packets) |
+| 2 | The parts of a Trex the asker is missing | as kind 1 (traxdtp's `DtpRequest`) | By the Trex's sender only, with those parts again, as a photo's ([Trex plan](trex-plan.md)) |
+| 3 | The packets of a voice note the asker is missing | as kind 1 (traxdtp's `DtpRequest`) | By the note's sender only, with those packets again, as a photo's ([Voice notes](voice-plan.md)) |

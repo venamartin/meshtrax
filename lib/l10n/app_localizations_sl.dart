@@ -2088,6 +2088,14 @@ class AppLocalizationsSl extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Strežnik je odgovoril';
 
   @override
+  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+
+  @override
+  String appSettings_heardServerMoved(String server) {
+    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+  }
+
+  @override
   String chat_heardBy(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -11081,4 +11089,241 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get weather_alertInForce => 'Veljavno opozorilo';
+
+  @override
+  String get tray_voice => 'Glasovno sporočilo';
+
+  @override
+  String get voice_settingsTitle => 'Glasovna sporočila';
+
+  @override
+  String voice_enableHint(String size) {
+    return 'Snemajte, pošiljajte in predvajajte glasovna sporočila prek radia. Potreben je glasovni model ($size) v tem telefonu.';
+  }
+
+  @override
+  String get voice_modelTitle => 'Glasovni model';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return 'Potreben za snemanje in predvajanje glasovnih sporočil: $size';
+  }
+
+  @override
+  String get voice_downloadModel => 'Prenesi glasovni model';
+
+  @override
+  String get voice_deleteModel => 'Izbriši glasovni model';
+
+  @override
+  String get voice_deleteModelTitle => 'Želite izbrisati glasovni model?';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'Glasovnih sporočil ne bo mogoče snemati ali predvajati, dokler ga znova ne prenesete ($size).';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return 'Glasovni model ($index od $count)';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return 'Licenca glasovnega modela ($index od $count)';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · Licence';
+  }
+
+  @override
+  String get voice_licencesTitle => 'Licence glasovnega modela';
+
+  @override
+  String get voice_licencesIntro =>
+      'Glasovna sporočila so kodirana z Mimi organizacije Kyutai (CC BY 4.0), šum v ozadju pa iz njih odstrani RNNoise organizacije Xiph (BSD-3-Clause). To so obvestila in licence, ki jih spremljajo.';
+
+  @override
+  String get voice_licencesMissing =>
+      'Besedila licenc se prenesejo skupaj z glasovnim modelom.';
+
+  @override
+  String get voice_noiseFilter => 'Filter šuma';
+
+  @override
+  String get voice_noiseFilterHint =>
+      'Pred pošiljanjem sporočila odstrani šum v ozadju';
+
+  @override
+  String get voice_quality => 'Kakovost zvoka';
+
+  @override
+  String get voice_qualityStandard => 'Standardna';
+
+  @override
+  String get voice_qualityClearer => 'Višja';
+
+  @override
+  String get voice_qualityClearest => 'Najvišja';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return 'Približno $seconds s govora v vsakem paketu';
+  }
+
+  @override
+  String get voice_title => 'Glasovno sporočilo';
+
+  @override
+  String get voice_cantRead => 'Tega glasovnega sporočila ni mogoče prebrati';
+
+  @override
+  String get voice_newer =>
+      'To glasovno sporočilo zahteva novejšo različico MeshTrax';
+
+  @override
+  String get voice_playOnPhone => 'Predvajajte ga v telefonu';
+
+  @override
+  String get voice_getVoice => 'Vklopi glasovna sporočila';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return 'Za predvajanje potrebuje ta telefon glasovni model: $size.';
+  }
+
+  @override
+  String get voice_offHint =>
+      'Glasovna sporočila so v tem telefonu izklopljena.';
+
+  @override
+  String get voice_getVoiceTitle => 'Želite vklopiti glasovna sporočila?';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return 'MeshTrax prenese glasovni model, $size, da lahko snema in predvaja glasovna sporočila. Pustite MeshTrax odprt, dokler se prenos ne konča; viden je tudi v Nastavitvah aplikacije, v razdelku Komuniciranje, Glasovna sporočila.';
+  }
+
+  @override
+  String get voice_play => 'Predvajaj';
+
+  @override
+  String get voice_stop => 'Ustavi';
+
+  @override
+  String get voice_preparing => 'Pripravljanje…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have od $count paketov';
+  }
+
+  @override
+  String get voice_noMemory =>
+      'Ni dovolj prostega pomnilnika. Zaprite druge aplikacije in poskusite znova.';
+
+  @override
+  String get voice_playFailed => 'Ni ga bilo mogoče predvajati';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return 'Glasovno sporočilo od $name: $have od $count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return 'Glasovno sporočilo od $name ni prispelo v celoti ($have od $count)';
+  }
+
+  @override
+  String get voice_playWhatCame => 'Predvajaj, kar je prispelo';
+
+  @override
+  String get voice_notConnected =>
+      'Za pošiljanje glasovnega sporočila povežite radio';
+
+  @override
+  String get voice_radioTooOld =>
+      'Vdelana programska oprema tega radia je prestara za pošiljanje glasovnih sporočil. Potrebna je različica 1.15 ali novejša.';
+
+  @override
+  String get voice_waitTitle => 'Počakajte s pošiljanjem';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Počakajte $minutes minut',
+      few: 'Počakajte $minutes minute',
+      two: 'Počakajte $minutes minuti',
+      one: 'Počakajte $minutes minuto',
+    );
+    return '$_temp0: na frekvencah MeshCore si fotografije, TREX in glasovna sporočila, poslani prek ponoviteljev, delijo eter.';
+  }
+
+  @override
+  String get voice_starting => 'Pripravljanje…';
+
+  @override
+  String get voice_recording => 'Snemanje';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · še približno $left';
+  }
+
+  @override
+  String get voice_recordHint =>
+      'Premori se skrajšajo. Ko je sporočilo polno, se snemanje samo ustavi.';
+
+  @override
+  String get voice_finishing => 'Zaključevanje…';
+
+  @override
+  String get voice_full => 'Sporočilo je polno';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packets paketih',
+      few: '$packets paketih',
+      two: '$packets paketih',
+      one: '$packets paketu',
+    );
+    return '$length v $_temp0 + popravni paket';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'Nato fotografije, TREX in glasovna sporočila, poslani prek ponoviteljev, čakajo $minutes min';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return 'Kanal $channel je odprt: kdor se mu pridruži, lahko to sliši.';
+  }
+
+  @override
+  String get voice_send => 'Pošlji';
+
+  @override
+  String get voice_listen => 'Poslušaj';
+
+  @override
+  String get voice_again => 'Posnemi znova';
+
+  @override
+  String get voice_nothingHeard => 'Govor ni bil zaznan';
+
+  @override
+  String get voice_noMicrophone =>
+      'MeshTrax ne sme uporabljati mikrofona. Dovolite to v nastavitvah telefona.';
+
+  @override
+  String get voice_failed => 'Snemanje se je ustavilo';
 }

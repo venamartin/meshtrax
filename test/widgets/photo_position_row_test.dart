@@ -27,7 +27,7 @@ void main() {
       ),
     );
     expect(find.textContaining('57.64'), findsOneWidget);
-    expect(find.textContaining(', to about 40 m'), findsOneWidget);
+    expect(find.textContaining(', to about 40\u00A0m'), findsOneWidget);
     expect(find.text('Map'), findsOneWidget);
     expect(find.text('Navigate'), findsOneWidget);
   });

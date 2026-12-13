@@ -20,9 +20,11 @@ import '../services/photo_model_downloads.dart';
 import '../services/photo_save.dart';
 import '../services/photo_store.dart';
 import '../utils/format_bytes.dart';
+import 'model_download_section.dart' show enableWithModel;
 import 'photo_ai_mark.dart';
 import 'photo_footprint_mark.dart';
 import 'photo_report_dialog.dart';
+import 'wraps_to_bubble.dart';
 
 /// The sender's tag, drawn as text by this app, never by the AI.
 class PhotoTagLabel extends StatelessWidget {
@@ -89,17 +91,30 @@ class PhotoPositionRow extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 4,
       children: [
-        Icon(
-          Icons.place_outlined,
-          size: 16,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        Text(
-          l10n.photo_positionAt(
-            positionLines(position.lat, position.lon, format).first,
-            photoPositionDistance(l10n, position.bytes),
-          ),
-          style: theme.textTheme.bodySmall,
+        // The pin stays beside its position when the line wraps.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.place_outlined,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                l10n.photo_positionAt(
+                  positionLines(position.lat, position.lon, format).first,
+                  // "40 m" stays on one line.
+                  photoPositionDistance(
+                    l10n,
+                    position.bytes,
+                  ).replaceAll(' ', '\u00A0'),
+                ),
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+          ],
         ),
         TextButton.icon(
           onPressed: () => LinkHandler.openMapAt(context, at, label: label),
@@ -257,7 +272,11 @@ class PhotoMessageCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     _framed(
-                      Image.file(image, fit: BoxFit.cover, gaplessPlayback: true),
+                      Image.file(
+                        image,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
                       record.subjectBox,
                       size,
                     ),
@@ -370,46 +389,17 @@ class PhotoMessageCard extends StatelessWidget {
   }
 
   /// Turns photos on, and downloads the photo model once the user said yes
-  /// to its size, as App settings, Messaging, Photos does.
-  Future<void> _turnOnPhotos(
-    BuildContext context,
-    PhotoModelDownloads models,
-  ) async {
-    final store = PhotoStore.instance;
-    if (models.installed) {
-      store.photosEnabled = true;
-      return;
-    }
+  /// to its size ([enableWithModel]).
+  Future<void> _turnOnPhotos(BuildContext context, PhotoModelDownloads models) {
     final l10n = context.l10n;
-    final size = formatBytes(PhotoModelDownloads.totalBytes);
-    final wifiOnly = context
-        .read<AppSettingsService>()
-        .settings
-        .mapDownloadsWifiOnly;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.photo_getPhotosTitle),
-        content: Text(
-          wifiOnly
-              ? '${l10n.photo_getPhotosBody(size)} ${l10n.photo_getPhotosWifi}'
-              : l10n.photo_getPhotosBody(size),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.common_cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.photo_downloadModel),
-          ),
-        ],
-      ),
+    return enableWithModel(
+      context,
+      models,
+      title: l10n.photo_getPhotosTitle,
+      body: l10n.photo_getPhotosBody,
+      downloadLabel: l10n.photo_downloadModel,
+      enable: () => PhotoStore.instance.photosEnabled = true,
     );
-    if (yes != true || !context.mounted) return;
-    store.photosEnabled = true;
-    await models.download(l10n);
   }
 
   /// What a photo of mine is doing while its packets go.
@@ -423,15 +413,22 @@ class PhotoMessageCard extends StatelessWidget {
     final error = going.error;
     final text = switch (going.step) {
       PhotoSendStep.waiting => l10n.photo_waitingToSend,
-      PhotoSendStep.sending => going.repair
-          ? l10n.photo_sendingRepairPacket(going.packet, going.packets)
-          : l10n.photo_sendingPacket(going.packet, going.packets),
-      PhotoSendStep.again =>
-        l10n.photo_sendingPacketAgain(going.packet, going.packets),
-      PhotoSendStep.observers =>
-        l10n.photo_askingObservers(going.packet, going.packets),
-      PhotoSendStep.waitingForHearer =>
-        l10n.photo_waitingForHearer(going.packet, going.packets),
+      PhotoSendStep.sending =>
+        going.repair
+            ? l10n.photo_sendingRepairPacket(going.packet, going.packets)
+            : l10n.photo_sendingPacket(going.packet, going.packets),
+      PhotoSendStep.again => l10n.photo_sendingPacketAgain(
+        going.packet,
+        going.packets,
+      ),
+      PhotoSendStep.observers => l10n.photo_askingObservers(
+        going.packet,
+        going.packets,
+      ),
+      PhotoSendStep.waitingForHearer => l10n.photo_waitingForHearer(
+        going.packet,
+        going.packets,
+      ),
       PhotoSendStep.failed => l10n.photo_notSent(
         error is PhotoSendException ? error.text(l10n) : '$error',
       ),
@@ -491,7 +488,8 @@ class PhotoMessageCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             body,
-            Padding(
+            // Wraps to the photo: a position's Map and Navigate go under it.
+            WrapsToBubble(child: Padding(
               padding: EdgeInsets.symmetric(horizontal: textInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -511,7 +509,7 @@ class PhotoMessageCard extends StatelessWidget {
                   ],
                 ],
               ),
-            ),
+            )),
           ],
         );
       },
@@ -652,9 +650,9 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     if (png == null) return;
     final image = await decodePng(png);
     final side = image.width;
-    final rgba = (await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    ))!.buffer.asUint8List();
+    final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
+        .buffer
+        .asUint8List();
     image.dispose();
     final rgb = Uint8List(side * side * 3);
     for (var i = 0, j = 0; j < rgba.length; i += 3, j += 4) {
@@ -675,14 +673,21 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     final s = size.shortestSide;
     final ox = (size.width - s) / 2, oy = (size.height - s) / 2;
     final w = (box.right - box.left) * s, h = (box.bottom - box.top) * s;
-    final k = (0.92 * (size.width / w < size.height / h
-            ? size.width / w
-            : size.height / h))
-        .clamp(1.0, 6.0);
+    final k =
+        (0.92 *
+                (size.width / w < size.height / h
+                    ? size.width / w
+                    : size.height / h))
+            .clamp(1.0, 6.0);
     final cx = ox + (box.left + box.right) / 2 * s;
     final cy = oy + (box.top + box.bottom) / 2 * s;
     return Matrix4.identity()
-      ..translateByDouble(size.width / 2 - k * cx, size.height / 2 - k * cy, 0, 1)
+      ..translateByDouble(
+        size.width / 2 - k * cx,
+        size.height / 2 - k * cy,
+        0,
+        1,
+      )
       ..scaleByDouble(k, k, 1, 1);
   }
 
@@ -901,32 +906,39 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
                           });
                         }
                         return GestureDetector(
-                      onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
-                      onDoubleTap: _toggleZoom,
-                      child: InteractiveViewer(
-                        transformationController: _zoom,
-                        maxScale: 6,
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: 1,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                enlarged != null
-                                    ? RawImage(
-                                        image: enlarged,
-                                        fit: BoxFit.contain,
-                                      )
-                                    : preview != null
-                                    ? Image.memory(preview, fit: BoxFit.contain)
-                                    : Image.file(file!, fit: BoxFit.contain),
-                                const PhotoFootprintMark(),
-                              ],
+                          onDoubleTapDown: (d) =>
+                              _doubleTapAt = d.localPosition,
+                          onDoubleTap: _toggleZoom,
+                          child: InteractiveViewer(
+                            transformationController: _zoom,
+                            maxScale: 6,
+                            child: Center(
+                              child: AspectRatio(
+                                aspectRatio: 1,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    enlarged != null
+                                        ? RawImage(
+                                            image: enlarged,
+                                            fit: BoxFit.contain,
+                                          )
+                                        : preview != null
+                                        ? Image.memory(
+                                            preview,
+                                            fit: BoxFit.contain,
+                                          )
+                                        : Image.file(
+                                            file!,
+                                            fit: BoxFit.contain,
+                                          ),
+                                    const PhotoFootprintMark(),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    );
+                        );
                       },
                     ),
             ),
