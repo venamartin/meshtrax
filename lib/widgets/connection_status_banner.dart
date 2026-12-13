@@ -47,6 +47,11 @@ class ConnectionStatusBanner extends StatelessWidget {
       return ConnectionStatusBanner(
         text: l10n.common_disconnected,
         showSpinner: false,
+        icon: switch (connector.lastTransport) {
+          MeshCoreTransportType.usb => Icons.usb_off,
+          MeshCoreTransportType.tcp => Icons.wifi_off,
+          MeshCoreTransportType.bluetooth => Icons.bluetooth_disabled,
+        },
       );
     }
     return ConnectionStatusBanner(
