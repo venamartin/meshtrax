@@ -18,6 +18,7 @@ import '../services/voice_player.dart';
 import '../services/voice_recorder.dart';
 import '../services/voice_settings.dart';
 import 'dtp_chat_widgets.dart' show mustWaitForRepeaters;
+import 'experimental_title.dart';
 import 'thing_sheet.dart';
 import 'voice_message_card.dart' show getVoiceNotes;
 
@@ -240,6 +241,7 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
               color: recording ? scheme.error : scheme.primary,
               icon: recording ? Icons.mic : Icons.mic_none,
               name: l10n.voice_title,
+              trailing: const ExperimentalTitle(SizedBox.shrink()),
               facts: [
                 widget.channel.displayName,
                 switch (_step) {
