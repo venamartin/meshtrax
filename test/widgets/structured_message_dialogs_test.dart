@@ -185,6 +185,9 @@ void main() {
     await tester.tap(find.text('Event'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Meetup');
+    // A new event is today at 18:00 and over an hour later; a past one's
+    // card folds to one line. All day, it lasts until midnight at any hour.
+    await tester.tap(find.text('All day'));
     await tester.pump();
     await tester.tap(find.text('Insert'));
     await tester.pumpAndSettle();
