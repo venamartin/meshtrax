@@ -906,6 +906,10 @@
   "appSettings_heardServerNoAnswer": "No answer from this address",
   "appSettings_heardServerSaveAnyway": "Save anyway",
   "appSettings_heardServerAnswered": "The server answered",
+  "appSettings_heardServerMovedTitle": "Observer server changed",
+  "@appSettings_heardServerMovedTitle": {"description": "Title of a popup shown once after an update, when Check sends with observers is on and the app moved the user's observer server to its new address."},
+  "appSettings_heardServerMoved": "Northern California's observer server has moved to {server}. MeshTrax now checks your sends there. Nothing else changes.",
+  "@appSettings_heardServerMoved": {"description": "Text of the popup shown once after an update: the observer server the user had picked moved to a new address, and the app switched to it.", "placeholders": {"server": {"type": "String"}}},
   "chat_heardBy": "{count, plural, =1{Heard by 1 observer} other{Heard by {count} observers}}",
   "@chat_heardBy": {
     "placeholders": {

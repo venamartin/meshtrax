@@ -25,8 +25,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-GRAPH_API_URL = 'https://corescope.stonekitty.net/api/analytics/neighbor-graph'
-NODES_API_URL = 'https://corescope.stonekitty.net/api/nodes?limit=10000'
+GRAPH_API_URL = 'https://cs.baymc.org/api/analytics/neighbor-graph'
+NODES_API_URL = 'https://cs.baymc.org/api/nodes?limit=10000'
 
 ROLE_COLORS = {
     'repeater':  '#4e9af1',

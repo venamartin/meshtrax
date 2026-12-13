@@ -40,6 +40,13 @@ class HeardService extends ChangeNotifier {
   static const _keyLastEar = 'heard_check_last_ear';
   static const _keyRegions = 'heard_check_regions';
   static const _keyRegionsOff = 'heard_check_regions_off';
+  static const _keyServerMoved = 'heard_check_server_moved';
+
+  /// Northern California's observer server moved here from
+  /// corescope.stonekitty.net (owner, 2026-12-12). Its observers are the
+  /// same, so what they heard is kept.
+  static const _movedFrom = 'corescope.stonekitty.net';
+  static const serverMovedTo = 'https://cs.baymc.org';
 
   /// Messages whose observers are kept, newest last.
   static const _keptMessages = 300;
@@ -129,6 +136,14 @@ class HeardService extends ChangeNotifier {
   /// The server's address as the user gave it; empty when there is none.
   String get server => _server;
 
+  /// True from the start that moved the saved server to its new address
+  /// until [serverMoveShown]: the chats list says so, once.
+  bool get serverMoved =>
+      PrefsManager.instance.getBool(_keyServerMoved) ?? false;
+
+  Future<void> serverMoveShown() =>
+      PrefsManager.instance.remove(_keyServerMoved);
+
   /// The observers that heard channel message [messageId], or null.
   List<Sighting>? heardBy(String messageId) => _heard[messageId];
 
@@ -137,6 +152,13 @@ class HeardService extends ChangeNotifier {
     final prefs = PrefsManager.instance;
     _enabled = prefs.getBool(_keyEnabled) ?? false;
     _server = prefs.getString(_keyServer) ?? '';
+    if (observerServerUri(_server)?.host == _movedFrom) {
+      _server = serverMovedTo;
+      unawaited(prefs.setString(_keyServer, _server));
+      // Told only when checks are on; off, the address just changes.
+      if (_enabled) unawaited(prefs.setBool(_keyServerMoved, true));
+      appLogger.info('Observer server moved to $serverMovedTo', tag: 'Heard');
+    }
     _observerServer = observerServer(ObserverServerKind.coreScope, _server);
     try {
       final saved = jsonDecode(prefs.getString(_keyHeard) ?? '{}') as Map;

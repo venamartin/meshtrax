@@ -3599,6 +3599,18 @@ abstract class AppLocalizations {
   /// **'The server answered'**
   String get appSettings_heardServerAnswered;
 
+  /// Title of a popup shown once after an update, when Check sends with observers is on and the app moved the user's observer server to its new address.
+  ///
+  /// In en, this message translates to:
+  /// **'Observer server changed'**
+  String get appSettings_heardServerMovedTitle;
+
+  /// Text of the popup shown once after an update: the observer server the user had picked moved to a new address, and the app switched to it.
+  ///
+  /// In en, this message translates to:
+  /// **'Northern California\'s observer server has moved to {server}. MeshTrax now checks your sends there. Nothing else changes.'**
+  String appSettings_heardServerMoved(String server);
+
   /// No description provided for @chat_heardBy.
   ///
   /// In en, this message translates to:

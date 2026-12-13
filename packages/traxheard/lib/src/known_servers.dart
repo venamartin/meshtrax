@@ -15,11 +15,11 @@ class KnownServer {
   final String address;
   final ObserverServerKind kind;
 
-  /// "corescope.stonekitty.net".
+  /// "cs.baymc.org".
   String get host => observerServerUri(address)?.host ?? address;
 
   /// Its area and host on one line,
-  /// "Northern California · corescope.stonekitty.net".
+  /// "Northern California · cs.baymc.org".
   String get label => '$area · $host';
 }
 
@@ -27,12 +27,11 @@ class KnownServer {
 /// Each answered the app's own request on 2026-11-17; community servers
 /// behind a bot check, on a staging build or a personal domain are left
 /// out, and so is a second name for a server already listed. Northern
+/// California's moved to cs.baymc.org on 2026-12-12; the app moves a
+/// saved corescope.stonekitty.net there (HeardService). Northern
 /// California first, the rest A to Z.
 const knownServers = [
-  KnownServer(
-    area: 'Northern California',
-    address: 'https://corescope.stonekitty.net',
-  ),
+  KnownServer(area: 'Northern California', address: 'https://cs.baymc.org'),
   KnownServer(area: 'Chattanooga', address: 'https://live.chattamesh.com'),
   KnownServer(area: 'Chicago', address: 'https://scope.chicagooffline.com'),
   KnownServer(

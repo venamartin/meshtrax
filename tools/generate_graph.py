@@ -45,7 +45,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 # ── known Corescope instances ──────────────────────────────────────────────
 # Add new regions here as more Corescope deployments appear.
 SOURCES = [
-    {"region": "bayarea", "url": "https://corescope.stonekitty.net"},
+    {"region": "bayarea", "url": "https://cs.baymc.org"},
 ]
 
 GRAPH_ENDPOINT = "/api/analytics/neighbor-graph"
