@@ -525,7 +525,7 @@ work the same way with the same file):
   context's list or the cumulative order-0 table, 25-50 times a second.
   Nothing floating-point is in the coding path: the tables are integers made
   offline, so there's no cross-device bit-exactness to prove.
-- **Golden vectors**: [golden_vectors.json](golden_vectors.json) has
+- **Golden vectors**: [coder_vectors.json](../../packages/traxvoice/test/golden/coder_vectors.json) has
   self-contained range-coder cases (small tables, symbols in, bytes out) and
   model cases at 2 and 4 codebooks (frames in, packet bodies out, final
   format): three test clips (shortest, about 60 frames, longest) plus one

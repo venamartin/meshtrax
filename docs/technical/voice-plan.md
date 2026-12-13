@@ -62,7 +62,7 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 - `voice_chain.dart`: the pause trimming (VAD spans, ends removed, 0.4 s cap,
   10 ms crossfade) and 48 → 24 kHz halving, given RNNoise's output and
   probabilities.
-- Tests: `golden_vectors.json` (range coder and model cases, one packet
+- Tests: `test/golden/coder_vectors.json` (range coder and model cases, one packet
   alone), trimming cases, and a leak test (encode and decode a few hundred
   notes; `ProcessInfo.currentRss` must stop growing).
 
@@ -237,7 +237,16 @@ native code either way.)
 
 0. ~~Measure LiteRT Mimi in Python~~ and ~~export our own decoder~~: done,
    see "LiteRT test".
-1. `traxvoice`: range coder, tables, packets, chain; golden vectors pass in Dart.
+1. ~~`traxvoice`: range coder, tables, packets, chain; golden vectors pass in
+   Dart~~: done (2026-12-12). `packages/traxvoice`: `RangeEncoder` /
+   `RangeDecoder` (the same bytes as `rangecoder.py`, exact on the web too),
+   `VoiceTables`, `VoicePacker` / `voiceBodies` / `readVoiceBody` (metadata
+   byte, a packet limit that stops the note, table id 0 as plain 11-bit
+   indices), `VoiceQuantizer`, and `voicePauses` / `voiceShorten` /
+   `voiceHalve`. `MeshTraxKind.voice` is 6. 21 tests against Python's golden
+   vectors (`test/golden/`: the coder, the quantizer, the trimming) and a leak
+   test; the 5 that need the model files skip unless `TRAXVOICE_MODELS`
+   names a folder with them. CI runs the package with the others.
 2. RNNoise native build and FFI; leak test.
 3. Mimi on LiteRT (shared binding); round trip on a phone.
 4. `VoiceMesh`, store, recorder, the 5/15 limit.
