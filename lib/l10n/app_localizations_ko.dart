@@ -3450,6 +3450,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_guestPasswordHelper => '읽기 전용 접근 비밀번호';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => '라디오 설정';
 
   @override

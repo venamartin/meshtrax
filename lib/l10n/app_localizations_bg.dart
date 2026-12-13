@@ -3610,6 +3610,10 @@ class AppLocalizationsBg extends AppLocalizations {
   String get repeater_guestPasswordHelper => 'Достъп с ограничен достъп';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Настройки на радиостанцията';
 
   @override

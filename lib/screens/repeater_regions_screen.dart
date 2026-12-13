@@ -53,14 +53,8 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
       final connector = context.read<MeshCoreConnector>();
       final service = _service = RepeaterCommandService(connector);
       _frames = connector.receivedFrames.listen((frame) {
-        if (frame.isEmpty ||
-            (frame[0] != respCodeContactMsgRecv &&
-                frame[0] != respCodeContactMsgRecvV3)) {
-          return;
-        }
         final parsed = parseContactMessageText(frame);
-        if (parsed == null || !_isRepeater(parsed.senderPrefix)) return;
-        service.handleResponse(widget.repeater, parsed.text);
+        if (parsed != null) service.handleReply(widget.repeater, parsed);
       });
       _controller = RepeaterRegionsController(
         (command) => service.sendCommand(
@@ -88,15 +82,6 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
           .where((c) => c.publicKeyHex == widget.repeater.publicKeyHex)
           .firstOrNull ??
       widget.repeater;
-
-  bool _isRepeater(Uint8List prefix) {
-    final key = widget.repeater.publicKey;
-    if (key.length < 6 || prefix.length < 6) return false;
-    for (var i = 0; i < 6; i++) {
-      if (prefix[i] != key[i]) return false;
-    }
-    return true;
-  }
 
   RepeaterRegionsProblem? _shownProblem;
 

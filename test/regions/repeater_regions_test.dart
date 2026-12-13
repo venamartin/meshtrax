@@ -175,14 +175,10 @@ void main() {
           reason: 'the allowed list is as long as a cut reply');
     });
 
-    test('the default and the error replies', () {
+    test('the default replies', () {
       expect(RepeaterRegions.parseDefault(' default scope is <null>'), isNull);
       expect(RepeaterRegions.parseDefault(' default scope is #sf'), 'sf');
       expect(RepeaterRegions.parseNameList('-none-'), isEmpty);
-      for (final err in ['Err - ??', 'Unknown command', '??']) {
-        expect(RepeaterRegions.isError(err), isTrue, reason: err);
-      }
-      expect(RepeaterRegions.isError('OK - (flood allowed)'), isFalse);
     });
   });
 
@@ -214,6 +210,24 @@ void main() {
       repeater.tooOld = true;
       await c.load();
       expect(c.status, RepeaterRegionsStatus.tooOld);
+    });
+
+    test('a repeater with no region command at all', () async {
+      final old = RepeaterRegionsController((_) async => 'Unknown command');
+      await old.load();
+      expect(old.status, RepeaterRegionsStatus.tooOld);
+    });
+
+    test('a list starting with a name that starts like a refusal', () async {
+      repeater
+        ..noRegionRepeats = false
+        ..regions.insertAll(0, [
+          _Region('errigal', null),
+          _Region('unknownia', null),
+        ]);
+      await c.load();
+      expect(c.status, RepeaterRegionsStatus.ready);
+      expect(_names(c), containsAll(['errigal', 'unknownia']));
     });
 
     test('no answer', () async {

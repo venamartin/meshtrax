@@ -6118,6 +6118,12 @@ abstract class AppLocalizations {
   /// **'Read-only access password'**
   String get repeater_guestPasswordHelper;
 
+  /// Room server settings: helper under Guest Password. On a room it is the members' password; read-only guests come from Guest Access instead
+  ///
+  /// In en, this message translates to:
+  /// **'Members log in and post with this password'**
+  String get repeater_guestPasswordHelperRoom;
+
   /// No description provided for @repeater_radioSettings.
   ///
   /// In en, this message translates to:

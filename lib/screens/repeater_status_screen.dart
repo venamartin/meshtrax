@@ -110,15 +110,13 @@ class _RepeaterStatusScreenState extends State<RepeaterStatusScreen> {
     return connector.contacts[_resolveRepeaterIndex];
   }
 
+  /// This screen sends no CLI command, only the binary status request, so
+  /// no text answers it. A room's posts (signed plain text, pushed from 2 s
+  /// after login) are no status either, whatever they say.
   void _handleTextMessageResponse(Uint8List frame) {
     final parsed = parseContactMessageText(frame);
-    if (parsed == null) return;
+    if (parsed == null || parsed.txtType == txtTypeSigned) return;
     if (!_matchesRepeaterPrefix(parsed.senderPrefix)) return;
-
-    // Notify command service of response (for retry handling)
-    _commandService?.handleResponse(widget.repeater, parsed.text);
-
-    // Parse status responses
     _parseStatusResponse(parsed.text);
   }
 

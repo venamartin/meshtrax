@@ -10,6 +10,7 @@ import '../services/app_debug_log_service.dart';
 import '../services/repeater_command_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/routing_dialog.dart';
+import '../helpers/firmware_version.dart';
 import '../helpers/snack_bar_builder.dart';
 
 class RepeaterSettingsScreen extends StatefulWidget {
@@ -48,14 +49,25 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
   /// the fields that differ from this — editing TX power used to
   /// transmit name, radio, lat, lon, both toggles and both intervals as
   /// well, which is ten round trips at ~1.5 s each for a one-field edit.
-  /// Captured on load and after every refresh, so an untouched field
-  /// always matches and is never sent (which also stops a save from
-  /// writing screen defaults over good values).
+  /// Captured on load, then a refresh or save updates the settings it read
+  /// or wrote, so an untouched field always matches and is never sent
+  /// (which also stops a save from writing screen defaults over good
+  /// values), and an unsaved edit stays an edit.
   final Map<String, String> _baseline = {};
+
+  /// The command service holds one command per repeater at a time, and the
+  /// switches are read on open while a refresh or Save can already be
+  /// pressed: each batch of commands waits for the one before it.
+  Future<void> _lastBatch = Future.value();
 
   /// Shown while saving; the sends are sequential and slow, so silence
   /// reads as a hang.
   String? _saveProgress;
+
+  /// From the tap on Save until its last reply. The switches and sliders
+  /// are fixed meanwhile: an edit made then could hide under the Packet
+  /// Forwarding row, which goes when a room's "set repeat off" lands.
+  bool get _saving => _saveProgress != null;
   bool _refreshingBasic = false;
   bool _refreshingRadio = false;
   bool _refreshingLocation = false;
@@ -83,16 +95,30 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
   final TextEditingController _latController = TextEditingController();
   final TextEditingController _lonController = TextEditingController();
 
-  // Feature toggles
-  bool _repeatEnabled = true;
-  bool _allowReadOnly = true;
+  // Feature toggles: null, and the switch disabled, until read from the
+  // device. They used to start at made-up values (both on), so a room's
+  // Guest Access showed on until a refresh read its real "off".
+  bool? _repeatEnabled;
+  bool? _allowReadOnly;
   bool _autoClockSyncAfterLogin = false;
 
-  // Advertisement settings
-  bool _advertEnable = true;
-  int _advertInterval = 120; // minutes/2
-  bool _floodAdvertEnable = true;
-  int _floodAdvertInterval = 12; // hours
+  /// What the device last said about forwarding, read or saved. A room on
+  /// 1.18 or later keeps its Packet Forwarding row only while this is on.
+  bool? _forwardingReported;
+
+  /// The last read of forwarding left it in doubt: no value, or a room's
+  /// forwarding off with no version to say whether it may go on again. The
+  /// row then shows, disabled, so its refresh icon reads it again.
+  bool _forwardingNeedsRead = false;
+
+  /// A room's reply to "ver" as it came, e.g. "v1.19.0 (Build: 3 Dec 2026)";
+  /// null until a reply reads as a version.
+  String? _firmware;
+
+  // Advertisement settings: null, and disabled, until read from the device.
+  // 0 is off.
+  int? _advertInterval; // minutes
+  int? _floodAdvertInterval; // hours
 
   final List<int> _bandwidthOptions = [
     7800,
@@ -116,6 +142,17 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     _commandService = RepeaterCommandService(connector);
     _setupMessageListener();
     _loadSettings();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _readOnOpen();
+    });
+  }
+
+  bool get _isRoom => widget.repeater.type == advTypeRoom;
+
+  Future<void> _oneAtATime(Future<void> Function() batch) {
+    final run = _lastBatch.then((_) => batch());
+    _lastBatch = run.then<void>((_) {}, onError: (_) {});
+    return run;
   }
 
   @override
@@ -149,11 +186,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   void _handleTextMessageResponse(Uint8List frame) {
     final parsed = parseContactMessageText(frame);
-    if (parsed == null) return;
-    if (!_matchesRepeaterPrefix(parsed.senderPrefix)) return;
-
-    // Notify command service of response (for retry handling)
-    _commandService?.handleResponse(widget.repeater, parsed.text);
+    if (parsed != null) _commandService?.handleReply(widget.repeater, parsed);
   }
 
   int _resolveRepeaterIndex = -1;
@@ -172,15 +205,6 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       return widget.repeater;
     }
     return connector.contacts[_resolveRepeaterIndex];
-  }
-
-  bool _matchesRepeaterPrefix(Uint8List prefix) {
-    final target = widget.repeater.publicKey;
-    if (target.length < 6 || prefix.length < 6) return false;
-    for (int i = 0; i < 6; i++) {
-      if (prefix[i] != target[i]) return false;
-    }
-    return true;
   }
 
   void _updateUIFromFetchedSettings() {
@@ -273,6 +297,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
       if (_fetchedSettings.containsKey('repeat')) {
         _repeatEnabled = _normalizeOnOff(_fetchedSettings['repeat']!);
+        _forwardingReported = _repeatEnabled;
       }
       if (_fetchedSettings.containsKey('allow.read.only')) {
         _allowReadOnly = _normalizeOnOff(_fetchedSettings['allow.read.only']!);
@@ -282,19 +307,26 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           _fetchedSettings['advert.interval']!,
           _advertInterval,
         );
-        _advertEnable = _advertInterval > 0;
       }
       if (_fetchedSettings.containsKey('flood.advert.interval')) {
         _floodAdvertInterval = _parseIntWithFallback(
           _fetchedSettings['flood.advert.interval']!,
           _floodAdvertInterval,
         );
-        _floodAdvertEnable = _floodAdvertInterval > 0;
       }
     });
     // These values came FROM the repeater, so they are what a save must
-    // compare against.
-    _captureBaseline();
+    // compare against: but only the settings just read. An unsaved edit in
+    // another section stays an edit, and the save still sends it.
+    final current = _currentValues();
+    for (final key in _fetchedSettings.keys) {
+      final value = current[key];
+      if (value == null) {
+        _baseline.remove(key);
+      } else {
+        _baseline[key] = value;
+      }
+    }
   }
 
   bool _normalizeOnOff(String value) {
@@ -305,7 +337,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         normalized == 'enabled';
   }
 
-  int _parseIntWithFallback(String value, int fallback) {
+  int? _parseIntWithFallback(String value, int? fallback) {
     final parsed = int.tryParse(value.replaceAll(RegExp(r'[^0-9-]'), ''));
     return parsed ?? fallback;
   }
@@ -317,7 +349,9 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     return '$text kHz';
   }
 
-  void _applySettingResponse(String command, String response) {
+  /// Keeps a `get` reply's value in [_fetchedSettings]; true when it was
+  /// accepted.
+  bool _applySettingResponse(String command, String response) {
     final appLog = Provider.of<AppDebugLogService>(context, listen: false);
     appLog.info(
       'Command: "$command", Raw response: "$response"',
@@ -325,10 +359,10 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     );
     final value = _extractCliValue(response);
     appLog.info('Extracted value: "$value"', tag: 'RadioSettings');
-    if (value == null) return;
+    if (value == null) return false;
 
     final normalized = command.trim().toLowerCase();
-    if (!normalized.startsWith('get ')) return;
+    if (!normalized.startsWith('get ')) return false;
     final key = normalized.substring(4);
 
     // Validate response content matches expected format for the command
@@ -338,7 +372,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         'Response "$value" does not match expected format for "$key", ignoring',
         tag: 'RadioSettings',
       );
-      return;
+      return false;
     }
 
     switch (key) {
@@ -353,8 +387,9 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       case 'flood.advert.interval':
         appLog.info('Storing key="$key" value="$value"', tag: 'RadioSettings');
         _fetchedSettings[key] = value;
-        break;
+        return true;
     }
+    return false;
   }
 
   /// Validates that a response value matches the expected format for a given command.
@@ -448,125 +483,160 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     return null;
   }
 
+  /// Reads [commands] one at a time, after any batch still running. The
+  /// section's icon spins from the call, and a section already reading or
+  /// waiting its turn is left alone. [quiet]: no snackbar unless nothing was
+  /// read, for the reads on open.
   Future<void> _refreshSection({
     required String label,
     required List<String> commands,
+    required bool refreshing,
     required ValueSetter<bool> setRefreshing,
-  }) async {
-    if (_commandService == null) return;
-    final l10n = context.l10n;
-
-    setState(() {
-      setRefreshing(true);
-      _fetchedSettings.clear();
-    });
-
-    var successCount = 0;
-    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
-    final repeater = _resolveRepeater(connector);
-    // Once for the batch, not once per command.
-    final plan = _commandService!
-        .preparePath(repeater, attempts: _settingsRetries);
-    for (final command in commands) {
+    bool quiet = false,
+  }) {
+    if (refreshing || _commandService == null) return Future.value();
+    setState(() => setRefreshing(true));
+    return _oneAtATime(() async {
       try {
-        final response = await _commandService!.sendCommand(
-          repeater,
-          command,
-          retries: _settingsRetries,
-          plan: plan,
-        );
-        _applySettingResponse(command, response);
-        successCount += 1;
-        await Future.delayed(const Duration(milliseconds: 200));
-      } catch (e) {
-        debugPrint('Error fetching $command: $e');
+        if (!mounted) return;
+        final l10n = context.l10n;
+        _fetchedSettings.clear();
+
+        var readCount = 0;
+        final connector =
+            Provider.of<MeshCoreConnector>(context, listen: false);
+        final repeater = _resolveRepeater(connector);
+        // Once for the batch, not once per command.
+        final plan = _commandService!
+            .preparePath(repeater, attempts: _settingsRetries);
+        for (final command in commands) {
+          // Closed meanwhile: nothing more goes out.
+          if (!mounted) return;
+          try {
+            final response = await _commandService!.sendCommand(
+              repeater,
+              command,
+              retries: _settingsRetries,
+              plan: plan,
+            );
+            if (command == 'ver') {
+              if (firmwareAtLeast(response, 0, 0)) _firmware = response.trim();
+            } else if (_applySettingResponse(command, response)) {
+              readCount += 1;
+            }
+            await Future.delayed(const Duration(milliseconds: 200));
+          } catch (e) {
+            debugPrint('Error fetching $command: $e');
+          }
+        }
+
+        if (!mounted) return;
+        if (readCount == 0) {
+          showDismissibleSnackBar(
+            context,
+            content: Text(l10n.repeater_errorRefreshing(label)),
+            backgroundColor: Colors.red,
+          );
+        } else if (!quiet) {
+          showDismissibleSnackBar(
+            context,
+            content: Text(l10n.repeater_refreshed(label)),
+            backgroundColor: Colors.green,
+          );
+        }
+
+        if (_fetchedSettings.isNotEmpty) {
+          _updateUIFromFetchedSettings();
+        }
+      } finally {
+        if (mounted) setState(() => setRefreshing(false));
       }
+    });
+  }
+
+  Future<void> _refreshBasicSettings() => _refreshSection(
+        label: context.l10n.repeater_basicSettings,
+        commands: const ['get name'],
+        refreshing: _refreshingBasic,
+        setRefreshing: (value) => _refreshingBasic = value,
+      );
+
+  Future<void> _refreshRadioSettings() => _refreshSection(
+        label: context.l10n.repeater_radioSettings,
+        commands: const ['get radio', 'get tx'],
+        refreshing: _refreshingRadio,
+        setRefreshing: (value) => _refreshingRadio = value,
+      );
+
+  Future<void> _refreshLocationSettings() => _refreshSection(
+        label: context.l10n.repeater_locationSettings,
+        commands: const ['get lat', 'get lon'],
+        refreshing: _refreshingLocation,
+        setRefreshing: (value) => _refreshingLocation = value,
+      );
+
+  Future<void> _refreshRepeat({bool quiet = false}) => _refreshSection(
+        label: context.l10n.repeater_packetForwarding,
+        // A room's version decides whether its row shows at all.
+        commands: [if (_isRoom && _firmware == null) 'ver', 'get repeat'],
+        refreshing: _refreshingRepeat,
+        setRefreshing: (value) {
+          _refreshingRepeat = value;
+          if (value) return;
+          // The read is over.
+          _forwardingNeedsRead = _forwardingReported == null ||
+              (_isRoom && _firmware == null && _forwardingReported == false);
+        },
+        quiet: quiet,
+      );
+
+  Future<void> _refreshAllowReadOnly({bool quiet = false}) => _refreshSection(
+        label: context.l10n.repeater_guestAccess,
+        commands: const ['get allow.read.only'],
+        refreshing: _refreshingAllowReadOnly,
+        setRefreshing: (value) => _refreshingAllowReadOnly = value,
+        quiet: quiet,
+      );
+
+  Future<void> _refreshAdvertisementSettings({bool quiet = false}) =>
+      _refreshSection(
+        label: context.l10n.repeater_advertisementSettings,
+        commands: const [
+          'get advert.interval',
+          'get flood.advert.interval',
+        ],
+        refreshing: _refreshingAdvertisement,
+        setRefreshing: (value) => _refreshingAdvertisement = value,
+        quiet: quiet,
+      );
+
+  /// What would otherwise show a made-up value, read on open: a room's
+  /// version and both its switches, a repeater's forwarding, then the advert
+  /// intervals. All are queued at once, so each icon spins from the start.
+  void _readOnOpen() {
+    _refreshRepeat(quiet: true);
+    if (_isRoom) _refreshAllowReadOnly(quiet: true);
+    _refreshAdvertisementSettings(quiet: true);
+  }
+
+  /// Room server firmware 1.18 and later answers "set repeat on" with "ERR
+  /// - repeat now deprecated" (MeshCore PR #3589), so there the row is only
+  /// for turning forwarding off: it shows while the room reports it on. With
+  /// no version, a read that finds it off keeps the row, disabled, to ask
+  /// again ([_forwardingNeedsRead]); a save that turns it off lets it go.
+  bool get _showsForwarding {
+    if (!_isRoom || _forwardingReported == true || _forwardingNeedsRead) {
+      return true;
     }
-
-    if (mounted) {
-      if (successCount > 0) {
-        showDismissibleSnackBar(
-          context,
-          content: Text(l10n.repeater_refreshed(label)),
-          backgroundColor: Colors.green,
-        );
-      } else {
-        showDismissibleSnackBar(
-          context,
-          content: Text(l10n.repeater_errorRefreshing(label)),
-          backgroundColor: Colors.red,
-        );
-      }
-
-      if (_fetchedSettings.isNotEmpty) {
-        _updateUIFromFetchedSettings();
-      }
-      setState(() {
-        setRefreshing(false);
-      });
-    }
-  }
-
-  Future<void> _refreshBasicSettings() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_basicSettings,
-      commands: const ['get name'],
-      setRefreshing: (value) => _refreshingBasic = value,
-    );
-  }
-
-  Future<void> _refreshRadioSettings() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_radioSettings,
-      commands: const ['get radio', 'get tx'],
-      setRefreshing: (value) => _refreshingRadio = value,
-    );
-  }
-
-  Future<void> _refreshLocationSettings() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_locationSettings,
-      commands: const ['get lat', 'get lon'],
-      setRefreshing: (value) => _refreshingLocation = value,
-    );
-  }
-
-  Future<void> _refreshRepeat() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_packetForwarding,
-      commands: const ['get repeat'],
-      setRefreshing: (value) => _refreshingRepeat = value,
-    );
-  }
-
-  Future<void> _refreshAllowReadOnly() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_guestAccess,
-      commands: const ['get allow.read.only'],
-      setRefreshing: (value) => _refreshingAllowReadOnly = value,
-    );
-  }
-
-  Future<void> _refreshAdvertisementSettings() async {
-    final l10n = context.l10n;
-    await _refreshSection(
-      label: l10n.repeater_advertisementSettings,
-      commands: const [
-        'get advert.interval',
-        'get flood.advert.interval',
-      ],
-      setRefreshing: (value) => _refreshingAdvertisement = value,
-    );
+    // An unsaved edit stays in sight, to be saved or undone.
+    if (_edits.any((e) => e.key == 'repeat')) return true;
+    final versionKnown = firmwareAtLeast(_firmware, 0, 0);
+    return versionKnown && !firmwareAtLeast(_firmware, 1, 18);
   }
 
   Future<void> _loadSettings() async {
-    // Just populate with current repeater data on initial load
-    // User must click sync button to fetch from device
+    // The contact's name and location until their sections are refreshed;
+    // only the switches are read from the device on open.
     setState(() {
       _nameController.text = widget.repeater.name;
 
@@ -575,6 +645,10 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         _lonController.text = widget.repeater.longitude?.toString() ?? '';
       }
     });
+    // Baseline for an unsynced screen: whatever it is showing now. An
+    // untouched field therefore matches and is never transmitted, so a
+    // save cannot write screen defaults over the repeater's real values.
+    _baseline.addAll(_currentValues());
 
     final autoClockSync = await _storage
         .getRepeaterAutoClockSyncAfterLoginEnabled(
@@ -584,15 +658,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     setState(() {
       _autoClockSyncAfterLogin = autoClockSync;
     });
-    // Baseline for an unsynced screen: whatever it is showing now. An
-    // untouched field therefore matches and is never transmitted, so a
-    // save cannot write screen defaults over the repeater's real values.
-    _captureBaseline();
   }
 
-  /// Commands the firmware actually implements, in MeshCore/src/helpers/
-  /// CommonCLI.cpp. Anything not in that file is silently rejected with
-  /// `??: name` — which the old blind save could never notice.
   /// `set radio` takes full precision — `strtof` parses it, and one
   /// decimal turned 910.525 into "910.5", retuning the repeater off
   /// frequency.
@@ -609,10 +676,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         '$_spreadingFactor $_codingRate';
   }
 
-  /// advert.interval is stored as minutes/2, so odd values round down.
-  String _advertValue() => '${_advertInterval - (_advertInterval % 2)}';
-
-  /// Every field's current value, keyed by its firmware setting name.
+  /// Every field's current value, keyed by its firmware setting name. A
+  /// switch or an advert interval not yet read has none.
   Map<String, String> _currentValues() => {
         if (_nameController.text.isNotEmpty) 'name': _nameController.text,
         if (_radioValue() != null) 'radio': _radioValue()!,
@@ -620,69 +685,83 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           'tx': _txPowerController.text.trim(),
         if (_latController.text.isNotEmpty) 'lat': _latController.text,
         if (_lonController.text.isNotEmpty) 'lon': _lonController.text,
-        'repeat': _repeatEnabled ? 'on' : 'off',
-        'allow.read.only': _allowReadOnly ? 'on' : 'off',
-        'advert.interval': _advertValue(),
-        'flood.advert.interval': '$_floodAdvertInterval',
+        if (_repeatEnabled case final on?) 'repeat': on ? 'on' : 'off',
+        if (_allowReadOnly case final on?)
+          'allow.read.only': on ? 'on' : 'off',
+        // Stored as minutes/2, so odd values round down.
+        if (_advertInterval case final minutes?)
+          'advert.interval': '${minutes - minutes % 2}',
+        if (_floodAdvertInterval case final hours?)
+          'flood.advert.interval': '$hours',
       };
 
-  /// Records what the repeater currently holds, so the next save can tell
-  /// what the user actually changed.
-  void _captureBaseline() {
-    _baseline
-      ..clear()
-      ..addAll(_currentValues());
-  }
+  /// The settings that differ from [_baseline]: the user's unsaved edits.
+  Iterable<MapEntry<String, String>> get _edits =>
+      _currentValues().entries.where((e) => _baseline[e.key] != e.value);
 
   /// Commands the firmware actually implements, in MeshCore/src/helpers/
-  /// CommonCLI.cpp. Anything not in that file is silently rejected with
-  /// `??: name` — which the old blind save could never notice.
+  /// CommonCLI.cpp. A `set` of anything not in that file is refused with
+  /// `unknown config: name`, which the old blind save could never notice.
   ///
   /// Only fields that differ from [_baseline] are sent: a save is the
-  /// user's edits, not a broadcast of the whole form.
-  List<String> _buildSaveCommands() {
-    final commands = <String>[];
+  /// user's edits, not a broadcast of the whole form. Each command comes
+  /// with the setting it writes, none for the passwords.
+  Map<String, MapEntry<String, String>?> _buildSaveCommands() => {
+        // Passwords have no readable baseline — a non-empty box IS the
+        // intent.
+        if (_passwordController.text.isNotEmpty)
+          'password ${_passwordController.text}': null,
+        if (_guestPasswordController.text.isNotEmpty)
+          'set guest.password ${_guestPasswordController.text}': null,
+        for (final edit in _edits) 'set ${edit.key} ${edit.value}': edit,
+        // NOT SENT: "set privacy" and "set priv.advert.interval" do not
+        // exist in the firmware at all — they were always answered with
+        // "unknown config: …".
+      };
 
-    // Passwords have no readable baseline — a non-empty box IS the intent.
-    if (_passwordController.text.isNotEmpty) {
-      commands.add('password ${_passwordController.text}');
-    }
-    if (_guestPasswordController.text.isNotEmpty) {
-      commands.add('set guest.password ${_guestPasswordController.text}');
-    }
-
-    _currentValues().forEach((key, value) {
-      if (_baseline[key] == value) return; // untouched
-      commands.add('set $key $value');
-    });
-
-    // NOT SENT: "set privacy" and "set priv.advert.interval" do not exist
-    // in the firmware at all — they were always answered with "??".
-    return commands;
+  /// [command] as a save shows and logs it: a command that sets a password
+  /// ends at its name, so the password is never on screen or in the log.
+  static String _shown(String command) {
+    final words = command.split(' ');
+    final secret = words.indexWhere((w) => w.endsWith('password'));
+    return secret < 0 ? command : words.take(secret + 1).join(' ');
   }
 
   Future<void> _saveSettings() async {
+    if (_commandService == null) return;
+    // Spinning from the tap, though it may wait for a read still running.
+    setState(() {
+      _isLoading = true;
+      _saveProgress = '';
+    });
+    await _oneAtATime(_sendSettings);
+  }
+
+  Future<void> _sendSettings() async {
+    if (!mounted) return;
     final l10n = context.l10n;
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     final repeater = _resolveRepeater(connector);
-    final service = _commandService;
-    if (service == null) return;
+    final service = _commandService!;
 
-    final commands = _buildSaveCommands();
+    // Built at its turn, not at the tap: a read that ended meanwhile has
+    // moved the baseline.
+    final commands = _buildSaveCommands().entries.toList();
     if (commands.isEmpty) {
       showDismissibleSnackBar(
         context,
         content: Text(l10n.repeater_settingsSaved),
         backgroundColor: Colors.green,
       );
-      setState(() => _hasChanges = false);
+      setState(() {
+        _isLoading = false;
+        _saveProgress = null;
+        _hasChanges = false;
+      });
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-      _saveProgress = '0/${commands.length}';
-    });
+    setState(() => _saveProgress = '0/${commands.length}');
 
     final failures = <String>[];
     var sent = 0;
@@ -694,37 +773,53 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     // blind 200 ms apart and reported success unconditionally, so a lost
     // or rejected write was indistinguishable from a saved one.
     for (var i = 0; i < commands.length; i++) {
-      final command = commands[i];
+      final MapEntry(key: command, value: setting) = commands[i];
       if (mounted) {
         setState(() => _saveProgress = '${i + 1}/${commands.length} · '
-            '${command.split(' ').take(2).join(' ')}');
+            '${_shown(command).split(' ').take(2).join(' ')}');
       }
       try {
         final response = await service.sendCommand(repeater, command,
             retries: _settingsRetries, plan: plan);
-        final trimmed = response.trim();
-        if (trimmed.startsWith('Err') ||
-            trimmed.startsWith('Error') ||
-            trimmed.startsWith('??')) {
-          failures.add('$command → $trimmed');
+        if (RepeaterCommandService.isRefusal(response)) {
+          failures.add('${_shown(command)} → ${response.trim()}');
         } else {
           sent += 1;
+          // What landed is the new baseline; only the failures remain
+          // "changed".
+          if (setting != null) {
+            _baseline[setting.key] = setting.value;
+            if (setting.key == 'repeat') {
+              _forwardingReported = setting.value == 'on';
+            }
+          }
         }
       } catch (e) {
-        failures.add('$command → $e');
+        failures.add('${_shown(command)} → $e');
       }
       // No inter-command delay: the reply IS the pacing. Nothing is ever
       // in flight but the command we are waiting on.
+    }
+
+    // Any save turns a local advert interval under 60 minutes off
+    // (CommonCLI::savePrefs), so a fresh node's 2 minutes is now 0.
+    final advert = _advertInterval;
+    if (sent > 0 &&
+        advert != null &&
+        advert > 0 &&
+        advert < 60 &&
+        !commands.any((c) => c.value?.key == 'advert.interval')) {
+      _advertInterval = 0;
+      _baseline['advert.interval'] = '0';
     }
 
     if (!mounted) return;
     setState(() {
       _isLoading = false;
       _saveProgress = null;
-      _hasChanges = failures.isNotEmpty;
+      // An edit made while the save ran is still unsaved.
+      _hasChanges = failures.isNotEmpty || _edits.isNotEmpty;
     });
-    // What landed is the new baseline; only the failures remain "changed".
-    if (failures.isEmpty) _captureBaseline();
 
     for (final failure in failures) {
       Provider.of<AppDebugLogService>(context, listen: false)
@@ -904,7 +999,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               controller: _guestPasswordController,
               decoration: InputDecoration(
                 labelText: l10n.repeater_guestPassword,
-                helperText: l10n.repeater_guestPasswordHelper,
+                // A room's members log in with it and post
+                // (PERM_ACL_READ_WRITE); its read-only guests come from
+                // Guest Access.
+                helperText: _isRoom
+                    ? l10n.repeater_guestPasswordHelperRoom
+                    : l10n.repeater_guestPasswordHelper,
                 border: const OutlineInputBorder(),
               ),
               obscureText: true,
@@ -1102,34 +1202,39 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               ],
             ),
             const Divider(),
-            _buildFeatureToggleRow(
-              title: l10n.repeater_packetForwarding,
-              subtitle: l10n.repeater_packetForwardingSubtitle,
-              value: _repeatEnabled,
-              isRefreshing: _refreshingRepeat,
-              onChanged: (value) {
-                setState(() {
-                  _repeatEnabled = value;
-                });
-                _markChanged();
-              },
-              onRefresh: _refreshRepeat,
-              refreshTooltip: l10n.repeater_refreshPacketForwarding,
-            ),
-            _buildFeatureToggleRow(
-              title: l10n.repeater_guestAccess,
-              subtitle: l10n.repeater_guestAccessSubtitle,
-              value: _allowReadOnly,
-              isRefreshing: _refreshingAllowReadOnly,
-              onChanged: (value) {
-                setState(() {
-                  _allowReadOnly = value;
-                });
-                _markChanged();
-              },
-              onRefresh: _refreshAllowReadOnly,
-              refreshTooltip: l10n.repeater_refreshGuestAccess,
-            ),
+            if (_showsForwarding)
+              _buildFeatureToggleRow(
+                title: l10n.repeater_packetForwarding,
+                subtitle: l10n.repeater_packetForwardingSubtitle,
+                value: _forwardingNeedsRead ? null : _repeatEnabled,
+                isRefreshing: _refreshingRepeat,
+                onChanged: (value) {
+                  setState(() {
+                    _repeatEnabled = value;
+                  });
+                  _markChanged();
+                },
+                onRefresh: _refreshRepeat,
+                refreshTooltip: l10n.repeater_refreshPacketForwarding,
+              ),
+            // Only a room server reads allow.read.only: while it is on, a
+            // wrong or blank password logs in as a read-only guest. A
+            // repeater's read-only login is its ro.password instead.
+            if (_isRoom)
+              _buildFeatureToggleRow(
+                title: l10n.repeater_guestAccess,
+                subtitle: l10n.repeater_guestAccessSubtitle,
+                value: _allowReadOnly,
+                isRefreshing: _refreshingAllowReadOnly,
+                onChanged: (value) {
+                  setState(() {
+                    _allowReadOnly = value;
+                  });
+                  _markChanged();
+                },
+                onRefresh: _refreshAllowReadOnly,
+                refreshTooltip: l10n.repeater_refreshGuestAccess,
+              ),
             SwitchListTile(
               title: Text(l10n.repeater_clockSyncAfterLogin),
               subtitle: Text(l10n.repeater_clockSyncAfterLoginSubtitle),
@@ -1151,10 +1256,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     );
   }
 
+  /// [value] is null until read: the switch is then off and disabled. It is
+  /// disabled while a save runs too ([_saving]).
   Widget _buildFeatureToggleRow({
     required String title,
     required String subtitle,
-    required bool value,
+    required bool? value,
     required bool isRefreshing,
     required ValueChanged<bool> onChanged,
     required VoidCallback onRefresh,
@@ -1166,8 +1273,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           child: SwitchListTile(
             title: Text(title),
             subtitle: Text(subtitle),
-            value: value,
-            onChanged: onChanged,
+            value: value ?? false,
+            onChanged: value == null || _saving ? null : onChanged,
             contentPadding: EdgeInsets.zero,
           ),
         ),
@@ -1189,6 +1296,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   Widget _buildAdvertisementSettingsCard() {
     final l10n = context.l10n;
+    // Null until read. The switches and sliders are disabled until then,
+    // and while a save runs.
+    final advert = _advertInterval;
+    final flood = _floodAdvertInterval;
+    final advertOn = (advert ?? 0) > 0;
+    final floodOn = (flood ?? 0) > 0;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1205,29 +1318,33 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
             const Divider(),
             ListTile(
               title: Text(l10n.repeater_localAdvertInterval),
-              subtitle: Text(
-                l10n.repeater_localAdvertIntervalMinutes(_advertInterval),
-              ),
+              subtitle: advert == null
+                  ? null
+                  : Text(l10n.repeater_localAdvertIntervalMinutes(advert)),
               trailing: Switch(
-                value: _advertEnable,
-                onChanged: (value) {
-                  setState(() {
-                    _advertInterval = value ? 60 : 0;
-                    _advertEnable = value;
-                  });
-                  _markChanged();
-                },
+                value: advertOn,
+                onChanged: advert == null || _saving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _advertInterval = value ? 60 : 0;
+                        });
+                        _markChanged();
+                      },
               ),
             ),
             Slider(
-              value: _advertInterval == 0
-                  ? 60.toDouble()
-                  : _advertInterval.toDouble(),
+              // A fresh node says 2 minutes, under the slider's range: the
+              // thumb keeps to the track, and the line above says what the
+              // node holds.
+              value: (advert ?? 0).clamp(60, 240).toDouble(),
               min: 60,
               max: 240,
               divisions: 18,
-              label: l10n.repeater_localAdvertIntervalMinutes(_advertInterval),
-              onChanged: _advertEnable
+              label: advert == null
+                  ? null
+                  : l10n.repeater_localAdvertIntervalMinutes(advert),
+              onChanged: advertOn && !_saving
                   ? (value) {
                       setState(() {
                         _advertInterval = value.toInt();
@@ -1239,31 +1356,30 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
             const SizedBox(height: 16),
             ListTile(
               title: Text(l10n.repeater_floodAdvertInterval),
-              subtitle: Text(
-                l10n.repeater_floodAdvertIntervalHours(_floodAdvertInterval),
-              ),
+              subtitle: flood == null
+                  ? null
+                  : Text(l10n.repeater_floodAdvertIntervalHours(flood)),
               trailing: Switch(
-                value: _floodAdvertEnable,
-                onChanged: (value) {
-                  setState(() {
-                    _floodAdvertInterval = value ? 3 : 0;
-                    _floodAdvertEnable = value;
-                  });
-                  _markChanged();
-                },
+                value: floodOn,
+                onChanged: flood == null || _saving
+                    ? null
+                    : (value) {
+                        setState(() {
+                          _floodAdvertInterval = value ? 3 : 0;
+                        });
+                        _markChanged();
+                      },
               ),
             ),
             Slider(
-              value: _floodAdvertInterval == 0
-                  ? 3.toDouble()
-                  : _floodAdvertInterval.toDouble(),
+              value: (flood ?? 0).clamp(3, 168).toDouble(),
               min: 3,
               max: 168,
               divisions: 165,
-              label: l10n.repeater_floodAdvertIntervalHours(
-                _floodAdvertInterval,
-              ),
-              onChanged: _floodAdvertEnable
+              label: flood == null
+                  ? null
+                  : l10n.repeater_floodAdvertIntervalHours(flood),
+              onChanged: floodOn && !_saving
                   ? (value) {
                       setState(() {
                         _floodAdvertInterval = value.toInt();

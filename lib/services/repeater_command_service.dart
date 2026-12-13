@@ -26,6 +26,20 @@ class RepeaterCommandService {
 
   RepeaterCommandService(this._connector);
 
+  /// A CLI reply that refuses its command, in the firmware's words
+  /// (MeshCore CommonCLI and each node's handleCommand): a first word
+  /// starting with "err" ("Err - …", "ERR - repeat now deprecated",
+  /// "Error, …", "ERROR: …") or "unknown" ("unknown config: …" for a `set`,
+  /// "Unknown command", before 1.6.2 "Unknown: …"), in any case, or "??"
+  /// (a `get` of a setting it doesn't have: "??: …").
+  static bool isRefusal(String reply) {
+    final text = reply.trim();
+    final word = text.split(RegExp(r'\s')).first.toLowerCase();
+    return text.startsWith('??') ||
+        word.startsWith('err') ||
+        word.startsWith('unknown');
+  }
+
   /// Every attempt scales with the path, and the last attempt keeps the full
   /// conservative budget so a genuinely slow multi-hop path still completes.
   ///
@@ -371,6 +385,21 @@ class RepeaterCommandService {
     } finally {
       await sub.cancel();
     }
+  }
+
+  /// Hands [reply] to the command waiting on [node] when it answers one:
+  /// CLI data from [node] that carries the "XX|" token each command goes
+  /// out with, and the firmware reflects. [handleResponse] gives an
+  /// untokened text to whatever command is waiting, so a room's posts
+  /// (signed plain text, pushed from 2 s after login) and the reply to a
+  /// "clock sync" sent by the login dialog or the room chat's Fix clock
+  /// would otherwise answer it.
+  void handleReply(Contact node, ParsedContactText reply) {
+    final text = reply.text;
+    if (reply.txtType != txtTypeCliData) return;
+    if (text.length < 3 || text[2] != '|') return;
+    if (!_prefixMatches(reply.senderPrefix, node.publicKey)) return;
+    handleResponse(node, text);
   }
 
   /// Call this when a text message response is received from a repeater

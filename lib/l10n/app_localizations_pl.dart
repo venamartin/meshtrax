@@ -3615,6 +3615,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get repeater_guestPasswordHelper => 'Hasło tylko do odczytu';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Ustawienia radia';
 
   @override

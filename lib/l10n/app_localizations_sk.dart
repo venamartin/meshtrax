@@ -3586,6 +3586,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get repeater_guestPasswordHelper => 'Prístupový heslo iba na čítanie';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Nastavenia rádia';
 
   @override

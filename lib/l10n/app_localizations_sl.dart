@@ -3586,6 +3586,10 @@ class AppLocalizationsSl extends AppLocalizations {
   String get repeater_guestPasswordHelper => 'Odpovedni dostopni geslo';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Nastavitve Radija';
 
   @override

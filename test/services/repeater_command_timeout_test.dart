@@ -100,4 +100,34 @@ void main() {
       }
     });
   });
+
+  test('a refusal, in the firmware\'s words', () {
+    for (final reply in [
+      'Err - bad params',
+      'ERR - repeat now deprecated',
+      'ERR empty message',
+      'ERR: clock cannot go backwards',
+      'Error',
+      'Error, must differ from guest and ro passwords',
+      'ERROR: Power management not supported',
+      'unknown config: privacy',
+      'Unknown command',
+      'Unknown: room.post hello',
+      '??: allow.read.only',
+      ' Err - ??',
+    ]) {
+      expect(RepeaterCommandService.isRefusal(reply), isTrue, reason: reply);
+    }
+    for (final reply in [
+      'OK',
+      'OK - repeat is now OFF',
+      'OK - (flood allowed)',
+      'password now: errata',
+      '> unknown',
+      ' default scope is now errigal',
+      'v1.19.0 (Build: 07-Dec-2026)',
+    ]) {
+      expect(RepeaterCommandService.isRefusal(reply), isFalse, reason: reply);
+    }
+  });
 }

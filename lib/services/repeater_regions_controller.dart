@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../helpers/region_helper.dart';
 import '../models/repeater_regions.dart';
+import 'repeater_command_service.dart';
 
 enum RepeaterRegionsStatus { loading, ready, tooOld, noAnswer }
 
@@ -41,7 +42,11 @@ class RepeaterRegionsController extends ChangeNotifier {
     }
     try {
       final allowed = await _send('region list allowed');
-      if (RepeaterRegions.isError(allowed)) {
+      // The list is names joined by commas, and the first may start with
+      // "err" or "unknown" ("errigal"); a name never holds a space, and each
+      // refusal here does ("Err - ??", "Unknown command").
+      if (allowed.trim().contains(' ') &&
+          RepeaterCommandService.isRefusal(allowed)) {
         status = RepeaterRegionsStatus.tooOld;
         notifyListeners();
         return;
@@ -121,7 +126,7 @@ class RepeaterRegionsController extends ChangeNotifier {
       var done = 0;
       for (final command in commands) {
         final reply = await _send(command);
-        if (RepeaterRegions.isError(reply)) {
+        if (RepeaterCommandService.isRefusal(reply)) {
           problem = reply.contains('not empty')
               ? RepeaterRegionsProblem.hasChildren
               : RepeaterRegionsProblem.refused;
@@ -132,7 +137,7 @@ class RepeaterRegionsController extends ChangeNotifier {
       }
       if (save && done > 0) {
         final saved = await _send('region save');
-        if (problem == null && RepeaterRegions.isError(saved)) {
+        if (problem == null && RepeaterCommandService.isRefusal(saved)) {
           problem = RepeaterRegionsProblem.refused;
           refusal = saved.trim();
         }

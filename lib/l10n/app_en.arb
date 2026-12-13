@@ -1825,6 +1825,10 @@
   "repeater_adminPasswordHelper": "Full access password",
   "repeater_guestPassword": "Guest Password",
   "repeater_guestPasswordHelper": "Read-only access password",
+  "repeater_guestPasswordHelperRoom": "Members log in and post with this password",
+  "@repeater_guestPasswordHelperRoom": {
+    "description": "Room server settings: helper under Guest Password. On a room it is the members' password; read-only guests come from Guest Access instead"
+  },
   "repeater_radioSettings": "Radio Settings",
   "repeater_frequencyMhz": "Frequency (MHz)",
   "repeater_frequencyHelper": "300-2500 MHz",
