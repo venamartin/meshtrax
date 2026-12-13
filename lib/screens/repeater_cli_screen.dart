@@ -81,20 +81,7 @@ class _RepeaterCliScreenState extends State<RepeaterCliScreen> {
 
   void _handleTextMessageResponse(Uint8List frame) {
     final parsed = parseContactMessageText(frame);
-    if (parsed == null) return;
-    if (!_matchesRepeaterPrefix(parsed.senderPrefix)) return;
-
-    // Notify command service of response (for retry handling)
-    _commandService?.handleResponse(widget.repeater, parsed.text);
-  }
-
-  bool _matchesRepeaterPrefix(Uint8List prefix) {
-    final target = widget.repeater.publicKey;
-    if (target.length < 6 || prefix.length < 6) return false;
-    for (int i = 0; i < 6; i++) {
-      if (prefix[i] != target[i]) return false;
-    }
-    return true;
+    if (parsed != null) _commandService?.handleReply(widget.repeater, parsed);
   }
 
   Future<String> _send(String command) {

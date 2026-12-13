@@ -315,6 +315,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('EXPERIMENTAL'), findsOneWidget, reason: 'it is new');
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(find.text('No speech was heard'), findsOneWidget);

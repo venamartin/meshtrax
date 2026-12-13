@@ -32,7 +32,9 @@ runs in `traxpix_litert`.
   photo was taken, and keep only the subject. These travel ahead of the
   bitstream as the protobuf message `PhotoExtras` of `packages/traxproto`
   (`photoPayload`, `photoPayloadParts`). The tag is exact text, so the rebuilt
-  picture can never change it.
+  picture can never change it. The sender's radio name goes with them where
+  the picture leaves room for it in its last data packet (`extrasThatFit`), so
+  it never adds a packet.
 
 The packet format is described in traxdtp's `lib/src/layout.dart`, what a
 photo's bodies hold at the top of `lib/src/photo_chunks.dart`, and the whole

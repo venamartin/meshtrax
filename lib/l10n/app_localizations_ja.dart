@@ -3448,6 +3448,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_guestPasswordHelper => '読み取り専用アクセス用のパスワード';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'ラジオ設定';
 
   @override

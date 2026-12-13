@@ -9,12 +9,12 @@ import '../helpers/path_helper.dart';
 import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
-import '../models/contact.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import 'dtp_mesh.dart';
 import 'photo_mesh.dart' show PhotoMesh, PhotoSendException;
 import 'photo_repeats.dart';
+import 'sender_names.dart';
 import 'photo_rules.dart'
     show
         notePhotoSent,
@@ -100,6 +100,7 @@ class DtpChat {
     DtpRules Function()? rules,
     this.lostFor = const Duration(hours: 1),
     this.incomplete,
+    this.carriedName,
   }) : _rules = rules ?? (() => PhotoMesh.rules);
 
   final MeshCoreConnector connector;
@@ -125,6 +126,10 @@ class DtpChat {
   /// [bodies], says.
   final DtpChatFiled Function(List<Uint8List> bodies, int id, String sender)
   file;
+
+  /// The sender's name the [bodies] of one that came whole carry, if its
+  /// kind carries one ([SenderNames]).
+  final String? Function(List<Uint8List> bodies)? carriedName;
 
   /// Keeps the [bodies] of chat row [messageId], for its card.
   final Future<void> Function(String messageId, List<Uint8List> bodies) keep;
@@ -200,11 +205,14 @@ class DtpChat {
 
   /// Every few seconds: one past its time to come together is said so, mine
   /// past the rules' keeping are forgotten, and with them Send again; what a
-  /// restart must not lose is written ([DtpMesh.sweep]).
+  /// restart must not lose is written ([DtpMesh.sweep]); and rows filed under
+  /// a stand-in take their sender's name once one is known
+  /// ([SenderNames.renameUnknown]), on a phone without photos too.
   Future<void> sweep() {
     final dtp = _dtp;
     if (dtp == null) return Future<void>.value();
     final written = dtp.sweep();
+    unawaited(connector.senderNames.renameUnknown());
     if (incomplete != null) {
       for (final r in dtp.receiving) {
         if (r.incompleteSince != null && _filedIncomplete.add(r.key)) {
@@ -469,7 +477,7 @@ class DtpChat {
     final next = <DtpChatIncoming>[
       for (final r in all)
         if (!_dismissed.contains(r.key) &&
-            !connector.isSenderBlocked(senderName(r.key.senderPrefix)) &&
+            !_blocked(r.key.senderPrefix, senderName(r.key.senderPrefix)) &&
             (r.incompleteSince == null ||
                 now.difference(r.incompleteSince!) < lostFor))
           _incoming(r),
@@ -521,7 +529,7 @@ class DtpChat {
     final inc = incomplete!;
     final key = r.key;
     final sender = senderName(key.senderPrefix);
-    if (connector.isSenderBlocked(sender)) return;
+    if (_blocked(key.senderPrefix, sender)) return;
     final since = r.incompleteSince!;
     final messageId = _incompleteId(key, since);
     final prefs = PrefsManager.instance;
@@ -558,12 +566,15 @@ class DtpChat {
   /// hidden.
   Future<void> _file(DtpReceived received) async {
     final key = received.key;
-    final sender = senderName(key.senderPrefix);
-    if (connector.isSenderBlocked(sender)) {
+    final bodies = received.rebuilt.bodies;
+    final names = connector.senderNames;
+    final carried = SenderNames.received(carriedName?.call(bodies));
+    if (carried != null) names.learn(key.senderPrefix, carried);
+    final sender = names.label(key.senderPrefix, carried: carried);
+    if (_blocked(key.senderPrefix, sender)) {
       appLogger.info('dropped a $tag from blocked $sender', tag: tag);
       return;
     }
-    final bodies = received.rebuilt.bodies;
     // its row filed incomplete, if still there, is completed in place
     final since = received.incompleteSince;
     if (incomplete case final inc? when since != null) {
@@ -593,15 +604,9 @@ class DtpChat {
     if (row == null) await forget(messageId);
   }
 
-  /// The name of the contact whose public key starts with [prefix], or the
-  /// prefix in hex.
-  String senderName(int prefix) {
-    for (final c in <Contact>[
-      ...connector.contacts,
-      ...connector.discoveredContacts,
-    ]) {
-      if (senderPrefixFromKey(c.publicKey) == prefix) return c.name;
-    }
-    return prefix.toRadixString(16).padLeft(4, '0').toUpperCase();
-  }
+  /// Who sent one from [prefix], when it carried no name ([SenderNames]).
+  String senderName(int prefix) => connector.senderNames.label(prefix);
+
+  bool _blocked(int prefix, String name) =>
+      connector.senderNames.isBlocked(prefix, name);
 }

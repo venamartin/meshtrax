@@ -53,15 +53,8 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     _connector = context.read<MeshCoreConnector>();
     _service = RepeaterCommandService(_connector);
     _frameSubscription = _connector.receivedFrames.listen((frame) {
-      if (frame.isEmpty) return;
-      if (frame[0] != respCodeContactMsgRecv &&
-          frame[0] != respCodeContactMsgRecvV3) {
-        return;
-      }
       final parsed = parseContactMessageText(frame);
-      if (parsed == null) return;
-      if (!_matchesRoomPrefix(parsed.senderPrefix)) return;
-      _service.handleResponse(widget.room, parsed.text);
+      if (parsed != null) _service.handleReply(widget.room, parsed);
     });
     _loadAccessList();
   }
@@ -71,15 +64,6 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     _frameSubscription?.cancel();
     _service.dispose();
     super.dispose();
-  }
-
-  bool _matchesRoomPrefix(Uint8List prefix) {
-    final target = widget.room.publicKey;
-    if (target.length < 6 || prefix.length < 6) return false;
-    for (int i = 0; i < 6; i++) {
-      if (prefix[i] != target[i]) return false;
-    }
-    return true;
   }
 
   bool _prefixMatches(Uint8List key, Uint8List prefix) {
@@ -154,7 +138,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
       final response =
           await _service.sendCommand(widget.room, 'setperm $keyHex $role');
       if (!mounted) return;
-      final failed = response.trim().toLowerCase().startsWith('err');
+      final failed = RepeaterCommandService.isRefusal(response);
       showDismissibleSnackBar(
         context,
         content: Text(failed ? response : context.l10n.room_roleUpdated),

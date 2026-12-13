@@ -3592,6 +3592,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'Csak olvasási jogosítást biztosító jelszó';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Rádióbeállítások';
 
   @override

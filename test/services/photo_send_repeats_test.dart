@@ -1005,8 +1005,11 @@ void main() {
         await settled(r);
         final first = r.blobs.first;
         expect(first[6] & 0x80, isNot(0), reason: 'the photo byte has extras');
-        // 2 bytes of extras: field 3, Subject only, true.
-        expect(first.sublist(7, 10), [2, 0x18, 1]);
+        // 8 bytes of extras: field 3, Subject only, true; then field 4, the
+        // radio's name, which just fits the room the picture leaves.
+        expect(first.sublist(7, 10), [8, 0x18, 1]);
+        expect(first.sublist(10, 16), [0x22, 4, ...utf8.encode('Base')]);
+        expect(first[5] & 0x0F, 2, reason: 'two data packets, as without it');
         final record = PhotoStore.instance.recordFor(
           (await photoRow(r)).messageId,
         )!;
@@ -1763,16 +1766,246 @@ void main() {
       packetHash: 'photo:a1b2:3a:1:x',
       notify: false,
     );
-    final mesh = PhotoMesh.of(r);
-    await mesh.nameUnknownSenders();
+    var now = DateTime(2026, 12, 13, 9);
+    final names = r.senderNames..clock = () => now;
+    await names.renameUnknown();
     expect((await photoRow(r)).senderName, 'Node a1b2');
 
     r.handleFrameForTest(_contact('Offgrid', [0xa1, 0xb2]));
     await pumpEventQueue(times: 200);
-    await mesh.nameUnknownSenders();
+    // Only the contacts changed: the rows are looked at within a minute.
+    now = now.add(const Duration(minutes: 1));
+    await names.renameUnknown();
     final row = await photoRow(r);
     expect(row.messageId, id);
     expect(row.senderName, 'Offgrid');
+  });
+
+  // A photo carries its sender's radio name where the picture leaves room
+  // for it, so a receiver that never heard their advert names them.
+  group("the sender's name", () {
+    /// A photo of 2 packets from radio BEEF, carrying [name] if given.
+    List<Uint8List> theirs(int imgId, {String? name}) {
+      final extras = PhotoExtras(senderName: name);
+      return buildImageChunks(
+        payload: photoPayload(
+          Uint8List.fromList(List.generate(200, (i) => i * 3)),
+          extras,
+        ),
+        metadata: ImageStreamMetadata(
+          rate: ImageCodecRatePoint.ft8,
+          hasExtras: !extras.isEmpty,
+        ),
+        senderPrefix: 0xBEEF,
+        imgId: imgId,
+        parity: false,
+      ).blobs;
+    }
+
+    Future<void> hear(_Radio r, List<Uint8List> blobs) async {
+      for (final blob in blobs) {
+        r.handleFrameForTest(_received(blob, 0x41));
+      }
+      await pumpEventQueue(times: 200);
+    }
+
+    Future<List<ChannelMessage>> rows(_Radio r) =>
+        r.loadChannelMessagesFor(r.channels.firstWhere((c) => c.index == 1));
+
+    /// Bob, a saved contact whose key starts as radio BEEF's.
+    Future<void> saveBob(_Radio r) async {
+      r.handleFrameForTest(_contact('Bob', [0xbe, 0xef]));
+      await pumpEventQueue(times: 200);
+    }
+
+    /// A row of a Trex from radio BEEF, filed under [name].
+    Future<void> trexRow(_Radio r, String name) => r.ingestPhotoMessage(
+      channelIndex: 1,
+      senderName: name,
+      text: '🗺 TREX: Canyon loop 07',
+      isOutgoing: false,
+      packetHash: 'trex:${0xBEEF}:7:1',
+      notify: false,
+    );
+
+    test('a photo is filed under the name it carried, before a saved '
+        "contact's", () async {
+      final r = await radio((n, index) => false);
+      await saveBob(r);
+      PhotoMesh.of(r);
+      await hear(r, theirs(0x51, name: 'Ann'));
+      expect((await photoRow(r)).senderName, 'Ann');
+    });
+
+    test('a photo whose name is blocked is not kept, though the saved '
+        'contact of its key is not blocked', () async {
+      final r = await radio((n, index) => false);
+      await saveBob(r);
+      await settings.blockSender('Ann');
+      PhotoMesh.of(r);
+      final learned = r.senderNames.revision;
+      await hear(r, theirs(0x52, name: 'Ann'));
+      expect(await rows(r), isEmpty);
+      expect(
+        r.senderNames.revision,
+        learned + 1,
+        reason: 'it came whole: the name it carried was learned',
+      );
+    });
+
+    // A block made from their contact, or a text of theirs, holds whatever
+    // name their photos carry.
+    test('a photo whose saved contact is blocked is not kept, whatever name '
+        'it carried', () async {
+      final r = await radio((n, index) => false);
+      await saveBob(r);
+      await settings.blockSender('Bob');
+      PhotoMesh.of(r);
+      final learned = r.senderNames.revision;
+      await hear(r, theirs(0x5a, name: 'Robert'));
+      expect(await rows(r), isEmpty);
+      expect(
+        r.senderNames.revision,
+        learned + 1,
+        reason: 'it came whole: the name it carried was learned',
+      );
+    });
+
+    test('a later photo that carried none takes the name an earlier one '
+        'carried', () async {
+      final r = await radio((n, index) => false);
+      PhotoMesh.of(r);
+      await hear(r, theirs(0x53, name: 'Ann'));
+      final later = theirs(0x54);
+      await hear(r, later.sublist(0, 1));
+      expect(PhotoMesh.receiving.value.single.senderName, 'Ann');
+      await hear(r, later.sublist(1));
+      expect((await rows(r)).map((m) => m.senderName), ['Ann', 'Ann']);
+    });
+
+    test('a photo and a Trex filed under "Node beef" take the name a later '
+        'photo carried', () async {
+      final r = await radio((n, index) => false);
+      PhotoMesh.of(r);
+      await hear(r, theirs(0x55));
+      await trexRow(r, 'Node beef');
+      await r.senderNames.renameUnknown();
+      expect((await rows(r)).map((m) => m.senderName), [
+        'Node beef',
+        'Node beef',
+      ]);
+
+      await hear(r, theirs(0x56, name: 'Ann'));
+      await r.senderNames.renameUnknown();
+      expect((await rows(r)).map((m) => m.senderName), ['Ann', 'Ann', 'Ann']);
+    });
+
+    // Filed while the app spoke German.
+    test('a Trex filed under "Knoten beef" takes the name in English too',
+        () async {
+      final r = await radio((n, index) => false);
+      PhotoMesh.of(r);
+      await trexRow(r, 'Knoten beef');
+      await hear(r, theirs(0x5b, name: 'Ann'));
+      await r.senderNames.renameUnknown();
+      expect((await rows(r)).map((m) => m.senderName), ['Ann', 'Ann']);
+    });
+
+    // 1.14 filed a Trex from a node it had no name for under its prefix.
+    test('a Trex filed under "BEEF" by 1.14 takes the name too', () async {
+      final r = await radio((n, index) => false);
+      PhotoMesh.of(r);
+      await trexRow(r, 'BEEF');
+      await hear(r, theirs(0x57, name: 'Ann'));
+      await r.senderNames.renameUnknown();
+      expect((await rows(r)).map((m) => m.senderName), ['Ann', 'Ann']);
+    });
+
+    // Blocked before any name of theirs was known: as "Node beef", or as
+    // 1.14 filed their Trex, "BEEF".
+    for (final standIn in ['Node beef', 'BEEF']) {
+      test('a sender blocked as "$standIn" stays blocked once their photos '
+          'carry a name, and the rows it hides keep theirs', () async {
+        PhotoMesh.receiveWindow = const Duration(milliseconds: 200);
+        final r = await radio((n, index) => false);
+        await settings.blockSender(standIn);
+        PhotoMesh.of(r);
+        await trexRow(r, standIn);
+        await hear(r, theirs(0x58, name: 'Bob'));
+        expect(r.senderNames.known(0xBEEF), 'Bob', reason: 'it came whole');
+        await hear(r, theirs(0x59).sublist(0, 1));
+        expect(PhotoMesh.receiving.value, isEmpty, reason: 'no strip as Bob');
+        // Part of a photo, whose window runs out: no "Photo incomplete".
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        await PhotoMesh.of(r).sweepForTest();
+        await pumpEventQueue(times: 200);
+        await r.senderNames.renameUnknown();
+        expect((await rows(r)).map((m) => m.senderName), [standIn]);
+        await settings.unblockSender(standIn);
+        await PhotoMesh.of(r).sweepForTest();
+        expect(
+          PhotoMesh.receiving.value.single.incompleteSince,
+          isNotNull,
+          reason: 'its window ran out',
+        );
+      });
+    }
+
+    test('mine carries the radio\'s name where the picture leaves room for '
+        'it', () async {
+      // One packet takes 149 bytes: the extras' length, the name (6) and
+      // 142 of picture.
+      final r = await radio((n, index) => true);
+      await send(r, bytes: 142);
+      final first = r.blobs.single;
+      expect(first[6] & 0x80, isNot(0), reason: 'the photo byte has extras');
+      expect(first.sublist(7, 14), [6, 0x22, 4, ...utf8.encode('Base')]);
+    });
+
+    // A channel text names its sender as the radio keeps its name, so a
+    // block made from one, "Bob ", must catch their photos too.
+    test('mine carries the radio\'s name with a trailing space, and a block '
+        'on that name catches a photo carrying it', () async {
+      final r = await radio((n, index) => true);
+      await r.setNodeName('Bob ');
+      await send(r, bytes: 100);
+      expect(r.blobs.single.sublist(7, 14), [
+        6,
+        0x22,
+        4,
+        ...utf8.encode('Bob '),
+      ]);
+
+      await settings.blockSender('Bob ');
+      await hear(r, theirs(0x5c, name: 'Bob '));
+      expect((await rows(r)).map((m) => m.isOutgoing), [true]);
+    });
+
+    test('mine leaves the name out where it would take one packet '
+        'more', () async {
+      final r = await radio((n, index) => true);
+      await send(r, bytes: 143);
+      final first = r.blobs.single;
+      expect(first[6] & 0x80, 0, reason: 'no extras');
+      expect(first.length, DtpLayout.headerBytes + 1 + 143);
+    });
+
+    // The app holds the radio's name as it was typed until it reads the
+    // radio's info again: 31 characters, of any length in bytes.
+    test('mine carries a long radio name cut between characters to 31 '
+        'bytes', () async {
+      final r = await radio((n, index) => true);
+      await r.setNodeName('é' * 31);
+      await send(r, bytes: 100);
+      final first = r.blobs.single;
+      // The extras' length, then the name: 15 of its characters, 30 bytes.
+      expect(first.sublist(7, 7 + 33), [
+        32,
+        0x22,
+        30,
+        ...utf8.encode('é' * 15),
+      ]);
+    });
   });
 
   // Owner, 2026-12-07: "We need to be able to receive/send photos and Trex

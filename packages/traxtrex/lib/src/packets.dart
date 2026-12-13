@@ -3,7 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:traxdtp/traxdtp.dart' show DtpLayout;
-import 'package:traxproto/traxproto.dart' show MeshTraxKind;
+import 'package:traxproto/traxproto.dart'
+    show MeshTraxKind, TrexExtrasMessage, cutUtf8, senderNameMaxBytes;
 import 'package:traxshare/traxshare.dart'
     show
         TrailPoint,
@@ -61,6 +62,10 @@ enum TrexPartType { line, waypoints, straight }
 /// A straight part, for a line with straight edges: its type, their run
 /// count, then each run as its first edge and how many (2 bytes each), an
 /// edge numbered by its first point's place among all the points sent.
+///
+/// After a part's content may come the Trex's extras, a [TrexExtrasMessage]
+/// ([withSenderName]). A reader of 1.14 reads a part only as far as its
+/// content, so it skips them.
 class TrexBodies {
   const TrexBodies(this.bodies, {this.waypointsLeftOut = 0});
 
@@ -74,17 +79,23 @@ class TrexBodies {
   int get packets => bodies.length + 1;
 }
 
-/// A Trex as it arrives: its name, line and waypoints.
+/// A Trex as it arrives: its name, line and waypoints, and who sent it when
+/// it says so.
 class TrexShare {
   const TrexShare({
     required this.name,
     required this.line,
     required this.waypoints,
+    this.senderName,
   });
 
   final String name;
   final TrexLine line;
   final List<TrexEditWaypoint> waypoints;
+
+  /// The sender's radio name, from the extras after a part's content
+  /// ([withSenderName]); null when none carried one.
+  final String? senderName;
 }
 
 /// Most a part holds: a packet's body.
@@ -400,6 +411,29 @@ List<Uint8List> _straightContents(List<({int start, int count})> ranges) {
   ];
 }
 
+/// [bodies] with [name], the sender's radio name, as a [TrexExtrasMessage]
+/// after the content of the first of them that still fits a packet with
+/// it: never a body more, and nothing else changes. [bodies] as they are
+/// for no name, or when none has room. Throws [ArgumentError] for a name
+/// over [senderNameMaxBytes].
+List<Uint8List> withSenderName(List<Uint8List> bodies, String? name) {
+  if (name == null || name.isEmpty) return bodies;
+  if (utf8.encode(name).length > senderNameMaxBytes) {
+    throw ArgumentError.value(name, 'name', 'over $senderNameMaxBytes bytes');
+  }
+  final extras = TrexExtrasMessage(senderName: name).encode();
+  for (var i = 0; i < bodies.length; i++) {
+    if (bodies[i].length + extras.length <= _maxContent) {
+      return [
+        ...bodies.take(i),
+        Uint8List.fromList([...bodies[i], ...extras]),
+        ...bodies.skip(i + 1),
+      ];
+    }
+  }
+  return bodies;
+}
+
 /// [s] as it is sent: whole when it fits [maxBytes] of UTF-8, else
 /// shortened to end with "…": at the last whole word, or between
 /// characters where that would lose more than half of it.
@@ -408,12 +442,7 @@ Uint8List _cutTo(String s, int maxBytes) {
   final all = utf8.encode(whole);
   if (all.length <= maxBytes) return all;
   const more = '…';
-  final room = maxBytes - utf8.encode(more).length;
-  final runes = whole.runes.toList();
-  while (utf8.encode(String.fromCharCodes(runes)).length > room) {
-    runes.removeLast();
-  }
-  var cut = String.fromCharCodes(runes);
+  var cut = cutUtf8(whole, maxBytes - utf8.encode(more).length);
   final space = cut.lastIndexOf(' ');
   if (whole[cut.length] != ' ' && space > cut.length ~/ 2) {
     cut = cut.substring(0, space);
@@ -424,7 +453,16 @@ Uint8List _cutTo(String s, int maxBytes) {
 /// The Trex [bodies] hold ([TrexBodies]), every part of it in order; null
 /// when they make no sense, or hold no line: none at all, or segments of a
 /// first point and nothing after it.
-TrexShare? readTrexBodies(List<Uint8List> bodies) {
+TrexShare? readTrexBodies(List<Uint8List> bodies) => _readOrNull(bodies)?.share;
+
+/// Where the content of each of [bodies] ends, as [readTrexBodies] reads
+/// it: a part's extras follow it ([withSenderName]). A part of a type this
+/// version doesn't know is not read at all: null. Null when [bodies] can't
+/// be read. For the tests: traxtrex.dart doesn't export it.
+List<int?>? trexContentEnds(List<Uint8List> bodies) =>
+    _readOrNull(bodies)?.ends;
+
+({TrexShare share, List<int?> ends})? _readOrNull(List<Uint8List> bodies) {
   try {
     return _read(bodies);
   } on RangeError {
@@ -432,17 +470,19 @@ TrexShare? readTrexBodies(List<Uint8List> bodies) {
   }
 }
 
-TrexShare? _read(List<Uint8List> bodies) {
+({TrexShare share, List<int?> ends})? _read(List<Uint8List> bodies) {
   var name = '';
   final segments = <List<TrailPoint>>[];
-  final waypointParts = <Uint8List>[];
+  final waypointParts = <int>[];
   final straight = <({int start, int count})>[];
+  final ends = List<int?>.filled(bodies.length, null);
   TrailPoint? anchor;
   var grid = 0;
-  for (final c in bodies) {
+  for (var i = 0; i < bodies.length; i++) {
+    final c = bodies[i];
     if (c.isEmpty) return null;
     if (c[0] == TrexPartType.waypoints.index) {
-      waypointParts.add(c);
+      waypointParts.add(i);
       continue;
     }
     if (c[0] == TrexPartType.straight.index) {
@@ -452,6 +492,7 @@ TrexShare? _read(List<Uint8List> bodies) {
           count: c[o + 2] | c[o + 3] << 8,
         ));
       }
+      ends[i] = 2 + 4 * c[1];
       continue;
     }
     // A part this version doesn't know: a later one's.
@@ -474,20 +515,15 @@ TrexShare? _read(List<Uint8List> bodies) {
       return null;
     }
     final n = c[o++];
-    final points = decodeTrail(
-      anchor,
-      grid,
-      n,
-      c,
-      o,
-      from: segments.last.last,
-    )?.points;
-    if (points == null) return null;
-    segments.last.addAll(points);
+    final read = decodeTrail(anchor, grid, n, c, o, from: segments.last.last);
+    if (read == null) return null;
+    segments.last.addAll(read.points);
+    ends[i] = o + read.bytes;
   }
   final sent = [for (final s in segments) ...s];
   final waypoints = <TrexEditWaypoint>[];
-  for (final c in waypointParts) {
+  for (final i in waypointParts) {
+    final c = bodies[i];
     var o = 1;
     final count = c[o++];
     final grid = c[o++];
@@ -516,6 +552,7 @@ TrexShare? _read(List<Uint8List> bodies) {
         ),
       );
     }
+    ends[i] = o;
   }
   final line = TrexLine.withRanges(segments, [
     for (final r in straight)
@@ -523,5 +560,25 @@ TrexShare? _read(List<Uint8List> bodies) {
         (start: r.start, count: min(r.count, sent.length - r.start)),
   ]);
   if (line.isEmpty) return null;
-  return TrexShare(name: name, line: line, waypoints: waypoints);
+  // The first name the extras after a part's content carry.
+  String? senderName;
+  for (var i = 0; i < bodies.length && senderName == null; i++) {
+    final end = ends[i];
+    if (end == null || end == bodies[i].length) continue;
+    final extras = TrexExtrasMessage.decode(
+      Uint8List.sublistView(bodies[i], end),
+    );
+    if (extras != null && extras.senderName.isNotEmpty) {
+      senderName = extras.senderName;
+    }
+  }
+  return (
+    share: TrexShare(
+      name: name,
+      line: line,
+      waypoints: waypoints,
+      senderName: senderName,
+    ),
+    ends: ends,
+  );
 }

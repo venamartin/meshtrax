@@ -132,13 +132,4 @@ class RepeaterRegions {
     if (name.isEmpty || name == '<null>') return null;
     return RegionHelper.normalize(name);
   }
-
-  /// A refusal: `Err - …` (also an unknown `region` sub-command, `Err - ??`),
-  /// or older firmware's `Unknown command` and `??`.
-  static bool isError(String reply) {
-    final text = reply.trimLeft();
-    return text.startsWith('Err') ||
-        text.startsWith('??') ||
-        text.startsWith('Unknown command');
-  }
 }

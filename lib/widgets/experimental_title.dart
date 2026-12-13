@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 
-/// [title] with an EXPERIMENTAL tag after it, on photos and TRAX mode in
-/// the release that brings them. Owner, 2026-11-25: take it out in the
+/// [title] with an EXPERIMENTAL tag after it, on photos, TRAX mode, TREX
+/// and voice notes in the release that brings them. Owner, 2026-11-25: take it out in the
 /// release after that one.
 class ExperimentalTitle extends StatelessWidget {
   const ExperimentalTitle(this.title, {super.key});

@@ -3590,6 +3590,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schreibgeschütztes Zugriffspasswort';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Funk Einstellungen';
 
   @override

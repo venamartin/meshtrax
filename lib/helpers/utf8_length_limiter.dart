@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:traxproto/traxproto.dart' show cutUtf8;
 
 class Utf8LengthLimitingTextInputFormatter extends TextInputFormatter {
   final int maxBytes;
@@ -51,15 +52,6 @@ class Utf8LengthLimitingTextInputFormatter extends TextInputFormatter {
       }
       return String.fromCharCodes(runes);
     }
-    final buffer = StringBuffer();
-    var used = 0;
-    for (final rune in text.runes) {
-      final char = String.fromCharCode(rune);
-      final charBytes = utf8.encode(char).length;
-      if (used + charBytes > limit) break;
-      buffer.write(char);
-      used += charBytes;
-    }
-    return buffer.toString();
+    return cutUtf8(text, limit);
   }
 }

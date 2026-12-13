@@ -129,6 +129,11 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 
 - `VoiceReceivingStrip`: the progress ring with a microphone icon, sender in
   bold, "{id} · got of total packets", lost packets in red, `DtpAsk`.
+- **The sender's name**: a voice note carries none, so it is named as a
+  photo that carried none (`SenderNames`, docs/technical/photos.md): a chat
+  node with the sender's key prefix, else a name a photo or Trex from that
+  prefix carried, else "Node beef". Its row takes the name once one is
+  known, and a sender blocked under a stand-in stays blocked.
 - `VoiceMessageCard` in the chat bubble: play/pause, length, a simple level
   bar, the sender's "Packet 2 of 4" line and "Send again" as photos and Trex
   have; "Get voice notes" when the model isn't installed (like "Get photos").

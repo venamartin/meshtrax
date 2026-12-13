@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
+import 'package:traxproto/traxproto.dart' show cutUtf8;
 
 import '../helpers/path_helper.dart';
 
@@ -778,14 +779,12 @@ Uint8List buildSendSelfAdvertFrame({bool flood = false}) {
 
 // Build CMD_SET_ADVERT_NAME frame
 // Format: [cmd][name...]
+// The radio keeps 31 bytes of its name: a longer one is cut between
+// characters, or the radio would keep, and give back, half of one.
 Uint8List buildSetAdvertNameFrame(String name) {
-  final nameBytes = utf8.encode(name);
-  final nameLen = nameBytes.length < maxNameSize
-      ? nameBytes.length
-      : maxNameSize - 1;
   final writer = BufferWriter();
   writer.writeByte(cmdSetAdvertName);
-  writer.writeBytes(Uint8List.fromList(nameBytes.sublist(0, nameLen)));
+  writer.writeBytes(utf8.encode(cutUtf8(name, maxNameSize - 1)));
   return writer.toBytes();
 }
 

@@ -3570,6 +3570,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get repeater_guestPasswordHelper => 'Wachtwoord gasttoegen';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Radio Instellingen';
 
   @override

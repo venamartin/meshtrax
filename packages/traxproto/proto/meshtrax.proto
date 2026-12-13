@@ -22,7 +22,7 @@
 //   2  TRAX ask      TraxAskGrowth below
 //   3  photo packet  docs/technical/photos.md, PhotoExtras below
 //   4  request       docs/technical/channel-requests.md
-//   5  Trex packet   packages/traxtrex/lib/src/packets.dart
+//   5  Trex packet   packages/traxtrex/lib/src/packets.dart, TrexExtras below
 //   6 to 15  free; 0 is never sent
 // A direct message and its answer are not channel packets: they go sealed
 // with the two radios' shared secret (lib/helpers/meshtrax_packet.dart),
@@ -199,5 +199,21 @@ message PhotoExtras {
   // Only the subject was kept: the rest of the picture is black, and a viewer
   // opens zoomed in on the subject.
   bool subject_only = 3;
+
+  // The sender's radio name, so a receiver that never heard their advert
+  // can name them. At most 31 UTF-8 bytes. Sent only when it fits in the
+  // room the picture leaves in its last data packet, so it never adds a
+  // packet.
+  string sender_name = 4;
+}
+
+// What a Trex carries besides its parts: kind 5 of 0x0170. It follows the
+// known content of one of its parts (packages/traxtrex/lib/src/packets.dart),
+// where a reader of 1.14 skips the bytes. A reader skips fields it doesn't
+// know, so a later release can add fields.
+message TrexExtras {
+  // The sender's radio name, as in PhotoExtras. Sent only in a part that has
+  // room for it, so it never adds a packet.
+  string sender_name = 1;
 }
 

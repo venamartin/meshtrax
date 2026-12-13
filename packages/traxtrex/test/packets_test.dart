@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:traxdtp/traxdtp.dart';
+import 'package:traxproto/traxproto.dart'
+    show TrexExtrasMessage, senderNameMaxBytes;
+import 'package:traxtrex/src/packets.dart' show trexContentEnds;
 import 'package:traxtrex/traxtrex.dart';
 
 const _perM = 1 / 111195.0;
@@ -48,6 +51,266 @@ void main() {
     }
     return got == null ? null : readTrexBodies(got.rebuilt.bodies);
   }
+
+  /// Trex of the shapes a sender makes: one segment; two, with waypoints;
+  /// eight, joined from twelve; straight parts; and a long one with so many
+  /// waypoints that it takes all 15 parts.
+  List<TrexBodies> varied() {
+    final wind = winding(6);
+    final rest = [
+      for (var m = 0.0; m <= 4000; m += 50)
+        at(8000 + m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+    ];
+    final straight = TrexLine(
+      [
+        [...wind, at(8000, 0), ...rest.skip(1)],
+      ],
+      straight: [
+        [
+          ...List.filled(wind.length - 1, false),
+          true,
+          ...List.filled(rest.length - 1, false),
+        ],
+      ],
+    );
+    final twelve = TrexLine([
+      for (var i = 0; i < 12; i++)
+        [
+          for (var m = 0.0; m <= 800; m += 50)
+            at(i * 1000 + m, 100 * sin(m / 200)),
+        ],
+    ]);
+    final long = TrexLine([
+      [
+        for (var m = 0.0; m <= 80000; m += 25)
+          at(m, 600 * sin(m / 400) + 200 * sin(m / 90)),
+      ],
+    ]);
+    final full = trexBodies(
+      name: 'Long',
+      line: long,
+      waypoints: [
+        for (var i = 0; i < 80; i++)
+          TrexEditWaypoint(
+            at(i * 900.0, 0),
+            name: 'Waypoint number $i',
+            symbol: 'Flag',
+          ),
+      ],
+    );
+    expect(full.bodies, hasLength(DtpLayout.maxDataPackets));
+    return [
+      trexBodies(
+        name: 'One',
+        line: TrexLine([winding(3)]),
+        waypoints: const [],
+      ),
+      build(),
+      build(of: twelve),
+      build(of: straight),
+      full,
+    ];
+  }
+
+  /// [got] has every line point, straight edge, waypoint and the name of
+  /// [want], exactly.
+  void expectSameTrex(TrexShare got, TrexShare want) {
+    expect(got.name, want.name);
+    expect(got.line.segments, want.line.segments);
+    expect(got.line.straightRanges(), want.line.straightRanges());
+    expect(
+      [for (final w in got.waypoints) (w.position, w.name, w.symbol)],
+      [for (final w in want.waypoints) (w.position, w.name, w.symbol)],
+    );
+  }
+
+  // A phone on 1.14 reads each part only as far as its known content, so
+  // bytes after it change nothing it reads. Written against the reader as
+  // 1.14 has it, before it knew of them.
+  test("bytes after a part's content change nothing a 1.14 phone reads", () {
+    final name = TrexExtrasMessage(senderName: 'Glen 🌲').encode();
+    for (final trailer in [
+      name,
+      [...name, 0x10, 0x2A], // and a field of a later release
+    ]) {
+      for (final b in varied()) {
+        final plain = readTrexBodies(b.bodies)!;
+        Uint8List more(Uint8List body) =>
+            Uint8List.fromList([...body, ...trailer]);
+        for (var i = 0; i < b.bodies.length; i++) {
+          expectSameTrex(
+            readTrexBodies([
+              for (var k = 0; k < b.bodies.length; k++)
+                k == i ? more(b.bodies[k]) : b.bodies[k],
+            ])!,
+            plain,
+          );
+        }
+        expectSameTrex(readTrexBodies([...b.bodies.map(more)])!, plain);
+      }
+    }
+  });
+
+  // Today's senders end every part with its content, so a reader that looks
+  // for extras after it finds none in what they send.
+  test('a Trex sent without a name has nothing after any part\'s content', () {
+    for (final b in varied()) {
+      expect(trexContentEnds(b.bodies), [
+        for (final body in b.bodies) body.length,
+      ]);
+      expect(readTrexBodies(b.bodies)!.senderName, isNull);
+    }
+  });
+
+  test("with the sender's name: in the first part with room, no part more, "
+      'none too long, and nothing else changes', () {
+    const name = 'Glen 🌲';
+    final extras = TrexExtrasMessage(senderName: name).encode();
+    for (final b in varied()) {
+      final named = withSenderName(b.bodies, name);
+      expect(named, hasLength(b.bodies.length));
+      for (final body in named) {
+        expect(body.length, lessThanOrEqualTo(DtpLayout.bodyBytes));
+      }
+      final changed = [
+        for (var i = 0; i < named.length; i++)
+          if (!identical(named[i], b.bodies[i])) i,
+      ];
+      final i = changed.single;
+      expect(named[i], [...b.bodies[i], ...extras]);
+      for (final before in b.bodies.take(i)) {
+        expect(before.length + extras.length, greaterThan(DtpLayout.bodyBytes));
+      }
+      final share = readTrexBodies(named)!;
+      expect(share.senderName, name);
+      expectSameTrex(share, readTrexBodies(b.bodies)!);
+      expect(
+        trexLayout.build(bodies: named, senderPrefix: 1, id: 2).length,
+        b.packets,
+      );
+    }
+    final b = build();
+    expect(withSenderName(b.bodies, null), same(b.bodies));
+    expect(withSenderName(b.bodies, ''), same(b.bodies));
+  });
+
+  test('the name is read after the content of a part of any type', () {
+    final extras = TrexExtrasMessage(senderName: 'Glen 🌲').encode();
+    for (final b in varied()) {
+      for (var i = 0; i < b.bodies.length; i++) {
+        final share = readTrexBodies([
+          for (var k = 0; k < b.bodies.length; k++)
+            k == i
+                ? Uint8List.fromList([...b.bodies[k], ...extras])
+                : b.bodies[k],
+        ])!;
+        expect(share.senderName, 'Glen 🌲', reason: 'part $i');
+      }
+    }
+  });
+
+  test('no room in any part: the name is left out', () {
+    final long = trexBodies(
+      name: 'Long',
+      line: TrexLine([
+        [
+          for (var m = 0.0; m <= 80000; m += 25)
+            at(m, 600 * sin(m / 400) + 200 * sin(m / 90)),
+        ],
+      ]),
+      waypoints: const [],
+    );
+    // Even a name of one byte takes three.
+    for (final body in long.bodies) {
+      expect(body.length + 3, greaterThan(DtpLayout.bodyBytes));
+    }
+    expect(withSenderName(long.bodies, 'G'), same(long.bodies));
+    expect(readTrexBodies(long.bodies)!.senderName, isNull);
+  });
+
+  // At the edge of a packet's room, on bodies made by hand.
+  test('the name goes in a body it fills to the byte, and no fuller', () {
+    final extras = TrexExtrasMessage(senderName: 'Glen').encode();
+    final fits = Uint8List(DtpLayout.bodyBytes - extras.length);
+    expect(withSenderName([fits], 'Glen').single, [...fits, ...extras]);
+
+    final over = [Uint8List(DtpLayout.bodyBytes - extras.length + 1)];
+    expect(withSenderName(over, 'Glen'), same(over));
+
+    final full = Uint8List(DtpLayout.bodyBytes);
+    final roomy = Uint8List(10);
+    final named = withSenderName([full, roomy], 'Glen');
+    expect(named[0], same(full));
+    expect(named[1], [...roomy, ...extras]);
+  });
+
+  test('a name over 31 bytes is refused', () {
+    final b = build();
+    final most = 'a${'🌲' * 7}bc';
+    expect(utf8.encode(most), hasLength(senderNameMaxBytes));
+    expect(readTrexBodies(withSenderName(b.bodies, most))!.senderName, most);
+    expect(() => withSenderName(b.bodies, '${most}d'), throwsArgumentError);
+  });
+
+  test('of two parts with a name after their content, the first wins', () {
+    final b = build();
+    List<int> name(String s) => TrexExtrasMessage(senderName: s).encode();
+    String? read(List<int> first, List<int> second) => readTrexBodies([
+      Uint8List.fromList([...b.bodies[0], ...first]),
+      Uint8List.fromList([...b.bodies[1], ...second]),
+      ...b.bodies.skip(2),
+    ])!.senderName;
+    expect(read(name('A'), name('B')), 'A');
+    expect(read([0x0A, 0], name('B')), 'B', reason: 'the first name is empty');
+  });
+
+  // A part of a later release's type: where its content ends is not known,
+  // so nothing after its type is read as a name.
+  test('a part of a type not known has no name read in it', () {
+    final b = build();
+    final name = TrexExtrasMessage(senderName: 'Glen').encode();
+    final bodies = [
+      ...b.bodies,
+      Uint8List.fromList([9, ...name]),
+    ];
+    expect(readTrexBodies(bodies)!.senderName, isNull);
+    expect(trexContentEnds(bodies)!.last, isNull);
+  });
+
+  test('fields of a later release in the extras are skipped', () {
+    final b = build();
+    final extras = [
+      0x10, 0x2A, // field 2, a number
+      ...TrexExtrasMessage(senderName: 'Glen').encode(),
+      0x1A, 2, 0xFF, 0xFF, // field 3, bytes
+      0x25, 1, 2, 3, 4, // field 4, 32 bits
+    ];
+    final share = readTrexBodies([
+      b.bodies[0],
+      Uint8List.fromList([...b.bodies[1], ...extras]),
+      ...b.bodies.skip(2),
+    ])!;
+    expect(share.senderName, 'Glen');
+    expectSameTrex(share, readTrexBodies(b.bodies)!);
+  });
+
+  test('extras that are not protobuf name no one, and change nothing', () {
+    final b = build();
+    for (final extras in [
+      [0xFF],
+      [0x0A, 9, 0x41], // a name of 9 bytes, 1 there
+      [0x07, 1], // a wire type that does not exist
+      [0x0A, 0], // an empty name
+    ]) {
+      final share = readTrexBodies([
+        b.bodies[0],
+        Uint8List.fromList([...b.bodies[1], ...extras]),
+        ...b.bodies.skip(2),
+      ])!;
+      expect(share.senderName, isNull, reason: '$extras');
+      expectSameTrex(share, readTrexBodies(b.bodies)!);
+    }
+  });
 
   test("every part fits a packet of traxdtp's, of kind 5 at its version", () {
     final b = build();

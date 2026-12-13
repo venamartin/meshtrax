@@ -391,30 +391,45 @@ class ChannelMessageStore {
     });
   }
 
-  /// Renames received photos, every channel's: a photo carries only its
-  /// sender's key prefix, so one from a node not heard yet was filed under a
-  /// stand-in name. [rename] gets each photo row whose sender name is
-  /// [like] (an SQL LIKE pattern) with its sender's prefix, and returns the
-  /// new name, or null to leave it. Returns how many rows changed.
-  Future<int> renamePhotoSenders(
-    String like,
+  /// Renames received photos, Trex and voice notes, every channel's: one
+  /// that carried no name, from a node not known yet, was filed under a
+  /// stand-in. [rename] gets, with its sender's prefix, each photo or voice
+  /// note row whose sender name is any of [likes] (SQL LIKE patterns, one
+  /// per language), and each Trex row whose name is any of them or 4
+  /// characters long, as 1.14 filed a Trex under its sender's prefix
+  /// ("BEEF"). It returns the new name, or null to leave it. Returns how
+  /// many rows changed.
+  Future<int> renameUnknownSenders(
+    Iterable<String> likes,
     String? Function(int prefix, String filedAs) rename,
   ) async {
     if (publicKeyHex.isEmpty) return 0;
     final rows =
-        await (_db.select(_db.channelMessageRows)..where(
-              (r) =>
-                  r.nodeScope.equals(publicKeyHex) &
-                  r.msgKind.equals(2) &
-                  r.senderName.like(like),
-            ))
+        await (_db.select(_db.channelMessageRows)..where((r) {
+              final standIn = Expression.or([
+                for (final like in likes) r.senderName.like(like),
+              ]);
+              return r.nodeScope.equals(publicKeyHex) &
+                  ((r.msgKind.equals(2) & standIn) |
+                      (r.packetHash.like('voice:%') & standIn) |
+                      (r.packetHash.like('trex:%') &
+                          (standIn | r.senderName.length.equals(4))));
+            }))
             .get();
     var renamed = 0;
     for (final row in rows) {
-      final prefix = int.tryParse(
-        row.photoKey?.split(':').first ?? '',
-        radix: 16,
-      );
+      // A photo's prefix is in its photo key, in hex; a Trex's or a voice
+      // note's follows its kind in its packet hash, after "incomplete" on
+      // one filed incomplete, in decimal (dtp_chat.dart).
+      final hash = row.packetHash ?? '';
+      final prefix = hash.startsWith('trex:') || hash.startsWith('voice:')
+          ? int.tryParse(
+              hash.split(':').skip(1).firstWhere(
+                    (f) => f != 'incomplete',
+                    orElse: () => '',
+                  ),
+            )
+          : int.tryParse(row.photoKey?.split(':').first ?? '', radix: 16);
       final name = prefix == null || row.senderName == null
           ? null
           : rename(prefix, row.senderName!);

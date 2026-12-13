@@ -5,6 +5,7 @@ import 'package:test/test.dart';
 import 'package:traxpix/src/photo_chunks.dart';
 import 'package:traxpix/src/photo_extras.dart';
 import 'package:traxpix/src/rate_point.dart';
+import 'package:traxproto/traxproto.dart' show senderNameMaxBytes;
 
 Uint8List bits(int length) =>
     Uint8List.fromList([for (var i = 0; i < length; i++) (i * 31 + 7) & 0xFF]);
@@ -97,6 +98,66 @@ void main() {
         () => photoPayload(bits(10), PhotoExtras(tag: '🏕️' * 10)), // 70 bytes
         throwsArgumentError,
       );
+      final name = '${'🌲' * 7}abc'; // 31 bytes, the most a name may take
+      expect(
+        photoPayloadParts(
+          photoPayload(bits(10), PhotoExtras(senderName: name)),
+          hasExtras: true,
+        )!.extras.senderName,
+        name,
+      );
+      expect(
+        () => photoPayload(bits(10), PhotoExtras(senderName: '$name!')),
+        throwsArgumentError,
+      );
+    });
+
+    // The sender's radio name, so a receiver that never heard their advert
+    // can name them.
+    test('a sender name is field 4, after the rest', () {
+      final bitstream = bits(100);
+      final payload = photoPayload(
+        bitstream,
+        const PhotoExtras(tag: 'Camp', senderName: 'Base'),
+      );
+      expect(payload.sublist(0, 13), [
+        12, // the extras' length
+        0x0A, 4, ...utf8.encode('Camp'),
+        0x22, 4, ...utf8.encode('Base'),
+      ]);
+      expect(payload.length, bitstream.length + 13);
+      final parts = photoPayloadParts(payload, hasExtras: true)!;
+      expect(parts.extras.senderName, 'Base');
+      expect(parts.extras.tag, 'Camp');
+      expect(parts.bitstream, bitstream);
+      final none = photoPayload(bitstream, const PhotoExtras(tag: 'Camp'));
+      expect(
+        photoPayloadParts(none, hasExtras: true)!.extras.senderName,
+        isNull,
+      );
+    });
+
+    test('a sender name alone is extras: the photo byte says so, and it pays '
+        'for their length', () {
+      const extras = PhotoExtras(senderName: 'Base');
+      expect(extras.isEmpty, isFalse);
+      expect(const PhotoExtras(senderName: '').isEmpty, isTrue);
+      final bitstream = bits(100);
+      final payload = photoPayload(bitstream, extras);
+      expect(payload.sublist(0, 7), [6, 0x22, 4, ...utf8.encode('Base')]);
+      final first = buildImageChunks(
+        payload: payload,
+        metadata: ImageStreamMetadata(
+          rate: ImageCodecRatePoint.ft8,
+          hasExtras: !extras.isEmpty,
+        ),
+        senderPrefix: 0x1234,
+        imgId: 3,
+      ).blobs.first;
+      expect(first[kImageChunkHeaderBytes] & 0x80, isNot(0));
+      final parts = photoPayloadParts(payload, hasExtras: true)!;
+      expect(parts.extras.senderName, 'Base');
+      expect(parts.bitstream, bitstream);
     });
 
     // A photo from a later MeshTrax: extras fields this one has never heard
@@ -140,7 +201,8 @@ void main() {
     });
 
     // The plan Martin approved on 2026-11-27: one byte more than the items
-    // these extras replaced, for the length in front of them.
+    // these extras replaced, for the length in front of them. The sender's
+    // name came later, and costs only where the picture leaves room.
     test('what the extras cost in bytes', () {
       int cost(PhotoExtras extras) =>
           photoPayload(bits(0), extras).length;
@@ -154,13 +216,23 @@ void main() {
         ),
         26,
       );
+      final position = PhotoPosition.at(36.6776, -121.785, bytes: 6);
       final most = PhotoExtras(
         tag: '😀' * 16, // 64 bytes, the most a tag may take
-        position: PhotoPosition.at(36.6776, -121.785, bytes: 6),
+        position: position,
         subjectOnly: true,
+        senderName: '${'🌲' * 7}abc', // 31 bytes, the most a name may take
       );
       expect(utf8.encode(most.tag!), hasLength(kPhotoTagMaxBytes));
-      expect(cost(most), 77);
+      expect(utf8.encode(most.senderName!), hasLength(senderNameMaxBytes));
+      expect(
+        cost(PhotoExtras(tag: most.tag, position: position, subjectOnly: true)),
+        77,
+      );
+      // With the name, 77 + 33 = 110 bytes, and their length still takes
+      // one of them.
+      expect(cost(most), 77 + 33);
+      expect(photoPayload(bits(0), most)[0], 110 - 1);
     });
 
     test('a photo with extras arrives whole with them', () {
@@ -192,6 +264,77 @@ void main() {
       expect(parts.extras.position!.lat, closeTo(-33.8688, 1e-5));
       expect(parts.extras.position!.lon, closeTo(151.2093, 1e-5));
       expect(parts.bitstream, bitstream);
+    });
+  });
+
+  // A photo takes its sender's name only where its last data packet has
+  // room for it: never one packet more.
+  group("the sender's name", () {
+    // Two data packets hold 149 + 150 bytes of payload.
+    const two = 149 + 150;
+
+    int packets(Uint8List bitstream, PhotoExtras extras) =>
+        imageDataChunkCount(photoPayload(bitstream, extras).length);
+
+    test('goes when the picture leaves room for it, to the byte', () {
+      const extras = PhotoExtras(tag: 'Camp', senderName: 'Base');
+      // The extras' length (1) and the tag (6), then the name (6).
+      final fits = bits(two - 1 - 6 - 6);
+      expect(extrasThatFit(fits, extras), same(extras));
+      expect(packets(fits, extras), 2);
+
+      final over = bits(two - 1 - 6 - 6 + 1);
+      expect(packets(over, extras), 3);
+      final fitted = extrasThatFit(over, extras);
+      expect(fitted.senderName, isNull);
+      expect(fitted.tag, 'Camp');
+      expect(packets(over, fitted), 2);
+    });
+
+    test('alone, it pays for the extras\' length too', () {
+      const extras = PhotoExtras(senderName: 'Base');
+      // The extras' length (1) and the name (6).
+      final fits = bits(two - 7);
+      expect(extrasThatFit(fits, extras), same(extras));
+      expect(packets(fits, extras), 2);
+
+      final over = bits(two - 7 + 1);
+      final fitted = extrasThatFit(over, extras);
+      expect(fitted.isEmpty, isTrue);
+      expect(photoPayload(over, fitted), same(over));
+      expect(packets(over, fitted), 2);
+    });
+
+    test('in a photo of one packet, and one of the most packets', () {
+      const extras = PhotoExtras(senderName: 'Base');
+      expect(extrasThatFit(bits(149 - 7), extras), same(extras));
+      expect(extrasThatFit(bits(149 - 6), extras).senderName, isNull);
+
+      final most = bits(kImageMaxPayloadBytes - 7);
+      expect(extrasThatFit(most, extras), same(extras));
+      expect(photoPayload(most, extras), hasLength(kImageMaxPayloadBytes));
+      final over = bits(kImageMaxPayloadBytes - 6);
+      expect(extrasThatFit(over, extras).senderName, isNull);
+    });
+
+    test('everything else stays as it was', () {
+      final position = PhotoPosition.at(36.6776, -121.785, bytes: 4);
+      final extras = PhotoExtras(
+        tag: 'Camp',
+        position: position,
+        subjectOnly: true,
+        senderName: 'Base',
+      );
+      // The extras' length (1), the tag (6), the position (6) and Subject
+      // only (2) fill the second packet: no room for the name.
+      final fitted = extrasThatFit(bits(two - 15), extras);
+      expect(fitted.senderName, isNull);
+      expect(fitted.tag, 'Camp');
+      expect(fitted.position, same(position));
+      expect(fitted.subjectOnly, isTrue);
+      const none = PhotoExtras(tag: 'Camp');
+      expect(extrasThatFit(bits(two - 1), none).tag, 'Camp');
+      expect(extrasThatFit(bits(two - 1), none).senderName, isNull);
     });
   });
 

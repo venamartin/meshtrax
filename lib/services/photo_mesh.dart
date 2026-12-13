@@ -16,7 +16,6 @@ import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
 import '../models/channel_request.dart';
-import '../models/contact.dart';
 import '../utils/app_logger.dart';
 import 'dtp_kept.dart';
 import 'dtp_mesh.dart';
@@ -26,6 +25,7 @@ import 'photo_reassembler.dart';
 import 'photo_repeats.dart';
 import 'photo_rules.dart';
 import 'photo_store.dart';
+import 'sender_names.dart';
 
 /// Why a photo couldn't be sent.
 enum PhotoSendFailure { notConnected, noAnswer, refused, unheard }
@@ -314,11 +314,12 @@ class PhotoMesh {
 
   /// Every few seconds: photos past their window are said incomplete, mine
   /// past [photoKeepFor] are forgotten, and what changed is written
-  /// ([DtpMesh.sweep]).
+  /// ([DtpMesh.sweep]); and photos and Trex filed under a stand-in take
+  /// their sender's name once one is known ([SenderNames.renameUnknown]).
   Future<void> _tick() {
     final kept = _dtp.sweep();
     _showReceiving();
-    unawaited(nameUnknownSenders());
+    unawaited(connector.senderNames.renameUnknown());
     return kept;
   }
 
@@ -342,12 +343,16 @@ class PhotoMesh {
 
   /// The photos being received, for the chat ([receiving]).
   void _showReceiving() {
+    final names = connector.senderNames;
     receiving.value = [
       for (final r in _dtp.receiving)
-        if (!connector.isSenderBlocked(_senderName(r.key.senderPrefix)))
+        if (!names.isBlocked(
+          r.key.senderPrefix,
+          names.label(r.key.senderPrefix),
+        ))
           (
             key: ImageStreamKey.of(r.key),
-            senderName: _senderName(r.key.senderPrefix),
+            senderName: names.label(r.key.senderPrefix),
             received: r.received,
             total: r.total,
             lost: r.lost,
@@ -557,51 +562,6 @@ class PhotoMesh {
     },
   );
 
-  /// Contacts saved and heard at the last look for photos' senders
-  /// ([nameUnknownSenders]).
-  int _contactsSeen = -1;
-
-  /// Photos filed under "Node xxxx" take their sender's name once a node
-  /// with that key prefix is known, at launch and when one is added: the
-  /// sender's advert can come after their photo (field, 2026-12-04).
-  @visibleForTesting
-  Future<void> nameUnknownSenders() async {
-    final saved = connector.contacts;
-    final heard = connector.discoveredContacts;
-    if (saved.length + heard.length == _contactsSeen) return;
-    _contactsSeen = saved.length + heard.length;
-    await connector.renamePhotoSenders(
-      _l10n.photo_unknownSender('%'),
-      (prefix, filedAs) => filedAs == _l10n.photo_unknownSender(_hex4(prefix))
-          ? nodeNameFor(prefix, saved: saved, heard: heard)
-          : null,
-    );
-  }
-
-  /// The node whose public key starts with [prefix], else "Node xxxx".
-  String _senderName(int prefix) =>
-      nodeNameFor(
-        prefix,
-        saved: connector.contacts,
-        heard: connector.discoveredContacts,
-      ) ??
-      _l10n.photo_unknownSender(_hex4(prefix));
-
-  /// The name of the node whose key starts with [prefix]: a saved contact
-  /// first, else one heard advertising but never saved (a photo carries no
-  /// name, only the prefix). Null when neither has it.
-  @visibleForTesting
-  static String? nodeNameFor(
-    int prefix, {
-    required Iterable<Contact> saved,
-    required Iterable<Contact> heard,
-  }) {
-    for (final c in [...saved, ...heard]) {
-      if (senderPrefixFromKey(c.publicKey) == prefix) return c.name;
-    }
-    return null;
-  }
-
   /// Whether a chat message is a photo's entry: its packet hash says so, in
   /// any language (see [_fileReceived] and [sendPhoto]).
   static bool isPhotoMessage(ChannelMessage message) =>
@@ -616,16 +576,19 @@ class PhotoMesh {
   /// Files a received photo in its channel's chat.
   Future<void> _fileReceived(ImageReassemblyResult r) async {
     final prefix = r.key.senderPrefix;
-    final sender = _senderName(prefix);
-    // A blocked sender's photos are not kept at all, not just hidden.
-    if (connector.isSenderBlocked(sender)) {
-      _log('dropped a photo from blocked $sender');
-      return;
-    }
     final parts = photoPayloadParts(
       r.data,
       hasExtras: r.metadata?.hasExtras ?? false,
     );
+    final names = connector.senderNames;
+    final carried = SenderNames.received(parts?.extras.senderName);
+    if (carried != null) names.learn(prefix, carried);
+    final sender = names.label(prefix, carried: carried);
+    // A blocked sender's photos are not kept at all, not just hidden.
+    if (names.isBlocked(prefix, sender)) {
+      _log('dropped a photo from blocked $sender');
+      return;
+    }
     // A photo of a later version than this build reads never gets here: the
     // reassembler gives it up, and it says the photo needs a newer MeshTrax.
     if (parts == null) {
@@ -675,8 +638,9 @@ class PhotoMesh {
   /// Files a photo that didn't arrive whole in its channel's chat, quietly.
   Future<void> _fileIncomplete(ImageReassemblyFailure f) async {
     final prefix = f.key.senderPrefix;
-    final sender = _senderName(prefix);
-    if (connector.isSenderBlocked(sender)) return;
+    final names = connector.senderNames;
+    final sender = names.label(prefix);
+    if (names.isBlocked(prefix, sender)) return;
     await connector.ingestPhotoMessage(
       channelIndex: f.key.channelIndex,
       senderName: sender,
@@ -692,10 +656,11 @@ class PhotoMesh {
   /// its picture (what the receivers will see), and hands its packets to the
   /// chat to send ([MeshCoreConnector.sendChannelPackets]): as the channel
   /// sends its messages, or zero hop (always on a Nearby only channel), with
-  /// the sender's [tag] and [position] if any and a repair packet if
-  /// [repairPacket]. Returns once the photo is in the chat; [sending] says
-  /// how its packets go. Sent through repeaters, its row shows Delivered
-  /// once a repeater was heard passing on every packet the receivers need.
+  /// the sender's [tag] and [position] if any, the radio's name where it
+  /// costs no packet, and a repair packet if [repairPacket]. Returns once the
+  /// photo is in the chat; [sending] says how its packets go. Sent through
+  /// repeaters, its row shows Delivered once a repeater was heard passing on
+  /// every packet the receivers need.
   Future<void> sendPhoto(
     Uint8List bitstream,
     int channelIndex, {
@@ -714,10 +679,15 @@ class PhotoMesh {
     if (prefix == null || channel == null || !connector.isConnected) {
       throw const PhotoSendException(PhotoSendFailure.notConnected);
     }
-    final extras = PhotoExtras(
-      tag: tag,
-      position: position,
-      subjectOnly: subjectOnly,
+    // The sender's name goes only where it costs no packet.
+    final extras = extrasThatFit(
+      bitstream,
+      PhotoExtras(
+        tag: tag,
+        position: position,
+        subjectOnly: subjectOnly,
+        senderName: SenderNames.toSend(connector.selfName),
+      ),
     );
     final goesZeroHop = zeroHop || connector.isNearbyOnlyChannel(channelIndex);
     final payload = photoPayload(bitstream, extras);

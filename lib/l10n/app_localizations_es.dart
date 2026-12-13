@@ -3588,6 +3588,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Acceso de solo lectura con contraseña';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Configuración de Radio';
 
   @override

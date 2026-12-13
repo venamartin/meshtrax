@@ -3614,6 +3614,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Пароль для доступа только для чтения';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Настройки радио';
 
   @override

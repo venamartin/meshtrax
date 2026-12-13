@@ -3606,6 +3606,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Accès en lecture seule avec mot de passe';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Paramètres Radio';
 
   @override

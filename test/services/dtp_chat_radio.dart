@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
+import 'package:meshtrax/models/contact.dart';
 import 'package:traxdtp/traxdtp.dart';
 
 /// The channel a [ChatRadio] has.
@@ -13,6 +14,7 @@ final chatChannel = Channel(index: 2, name: 'Trip', psk: Uint8List(16));
 /// moment it was filed.
 typedef Filed = ({
   String id,
+  String sender,
   String text,
   bool outgoing,
   String hash,
@@ -45,6 +47,8 @@ class ChatRadio extends MeshCoreConnector {
   /// Rows filed without a notification.
   final quiet = <String>[];
   final blocked = <String>{};
+  var saved = <Contact>[];
+  var radioName = 'Me';
   var firmware = 11;
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
@@ -63,7 +67,9 @@ class ChatRadio extends MeshCoreConnector {
   @override
   bool isSenderBlocked(String senderName) => blocked.contains(senderName);
   @override
-  String? get selfName => 'Me';
+  List<Contact> get contacts => saved;
+  @override
+  String? get selfName => radioName;
   @override
   bool get isConnected => true;
   @override
@@ -88,6 +94,7 @@ class ChatRadio extends MeshCoreConnector {
     if (!notify) quiet.add(id);
     filed.add((
       id: id,
+      sender: senderName,
       text: text,
       outgoing: isOutgoing,
       hash: packetHash,
@@ -95,6 +102,39 @@ class ChatRadio extends MeshCoreConnector {
       readable: await cardReads(id),
     ));
     return id;
+  }
+
+  /// The rows filed so far stand for the chat's: a transfer's sender prefix
+  /// follows its kind in its packet hash, after "incomplete" on one filed
+  /// incomplete.
+  @override
+  Future<int> renameUnknownSenders(
+    Iterable<String> likes,
+    String? Function(int prefix, String filedAs) rename,
+  ) async {
+    var renamed = 0;
+    for (var i = 0; i < filed.length; i++) {
+      final row = filed[i];
+      final prefix = int.tryParse(
+        row.hash
+            .split(':')
+            .skip(1)
+            .firstWhere((f) => f != 'incomplete', orElse: () => ''),
+      );
+      final name = prefix == null ? null : rename(prefix, row.sender);
+      if (name == null) continue;
+      filed[i] = (
+        id: row.id,
+        sender: name,
+        text: row.text,
+        outgoing: row.outgoing,
+        hash: row.hash,
+        channel: row.channel,
+        readable: row.readable,
+      );
+      renamed++;
+    }
+    return renamed;
   }
 
   @override

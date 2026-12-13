@@ -44,6 +44,46 @@ void main() {
       _hex('1203A27701'),
     );
     expect(PhotoExtrasMessage(subjectOnly: true).encode(), _hex('1801'));
+    expect(
+      PhotoExtrasMessage(senderName: 'Base').encode(),
+      _hex('220442617365'),
+    );
+  });
+
+  // The sender's radio name is field 4, after the rest: the bytes before it
+  // are the same as without it.
+  test('the sender name, byte for byte', () {
+    final withName = Uint8List.fromList([
+      ...extrasBytes,
+      ..._hex('2209476C656E20F09F8CB2'), // the sender name, "Glen 🌲"
+    ]);
+    final extras = PhotoExtrasMessage(
+      tag: 'Spring flowing',
+      position: _hex('123456789A'),
+      subjectOnly: true,
+      senderName: 'Glen 🌲',
+    );
+    expect(extras.encode(), withName);
+
+    final back = PhotoExtrasMessage.decode(withName)!;
+    expect(back.senderName, 'Glen 🌲');
+    expect(PhotoExtrasMessage.decode(extrasBytes)!.senderName, isEmpty);
+  });
+
+  test('with a sender name, the tag, position and Subject only read as '
+      'before', () {
+    final name = PhotoExtrasMessage(senderName: 'Base').encode();
+    for (final bytes in [
+      [...extrasBytes, ...name],
+      [...name, ...extrasBytes],
+      [...extrasBytes.sublist(0, 16), ...name, ...extrasBytes.sublist(16)],
+    ]) {
+      final extras = PhotoExtrasMessage.decode(bytes)!;
+      expect(extras.tag, 'Spring flowing');
+      expect(extras.position, _hex('123456789A'));
+      expect(extras.subjectOnly, isTrue);
+      expect(extras.senderName, 'Base');
+    }
   });
 
   test('a tag is UTF-8, emoji and all', () {
@@ -60,6 +100,7 @@ void main() {
     expect(none.tag, isEmpty);
     expect(none.position, isEmpty);
     expect(none.subjectOnly, isFalse);
+    expect(none.senderName, isEmpty);
   });
 
   // A photo from a later MeshTrax: fields this one has never heard of, of
@@ -110,6 +151,7 @@ void main() {
       _hex('7AFAFFFFFF0F'), // a field not known, length -6
       _hex('0AFAFFFFFF0F'), // the tag, length -6
       _hex('12FEFFFFFF0F'), // the position, length -2
+      _hex('22FAFFFFFF0F'), // the sender name, length -6
     ]) {
       final none = await Isolate.run(
         () => PhotoExtrasMessage.decode(bad) == null,

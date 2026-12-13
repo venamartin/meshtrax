@@ -14,6 +14,7 @@ import '../utils/app_logger.dart';
 import 'body_files.dart';
 import 'dtp_chat.dart';
 import 'photo_mesh.dart' show PhotoMesh;
+import 'sender_names.dart';
 
 /// Trex over the radio (docs/technical/trex-plan.md, R5): a Trex goes as
 /// MeshTrax packets of kind 5 on a channel and comes in as a chat row whose
@@ -51,6 +52,7 @@ class TrexMesh {
         }
         return (text: _text(share?.name ?? '', id), read: share != null);
       },
+      carriedName: (bodies) => readTrexBodies(bodies)?.senderName,
       keep: this.shares.save,
       forget: this.shares.delete,
       rules: rules,
@@ -87,7 +89,8 @@ class TrexMesh {
   static bool isTrexMessage(ChannelMessage m) =>
       m.packetHash?.startsWith('trex:') ?? false;
 
-  /// [t] as a share would send it: the bodies of its packets.
+  /// [t]'s bodies before the sender's name goes in ([send]), as many as a
+  /// share of it sends.
   static TrexBodies bodiesFor(Trex t) => trexBodies(
     name: t.name,
     line: t.line,
@@ -101,7 +104,11 @@ class TrexMesh {
   /// packets one at a time, as a photo's go. Returns the chat row, or null
   /// when no radio is connected, or its firmware is too old to carry one.
   Future<String?> send(Channel channel, Trex t) {
-    final bodies = bodiesFor(t).bodies;
+    // The sender's name goes only where a part has room for it.
+    final bodies = withSenderName(
+      bodiesFor(t).bodies,
+      SenderNames.toSend(connector.selfName),
+    );
     return _chat.send(
       channel,
       bodies,

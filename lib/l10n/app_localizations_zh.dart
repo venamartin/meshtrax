@@ -3406,6 +3406,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_guestPasswordHelper => '只读访问密码';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => '无线电设置';
 
   @override

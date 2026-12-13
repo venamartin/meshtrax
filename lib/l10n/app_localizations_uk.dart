@@ -3615,6 +3615,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Доступ лише для читання з паролем';
 
   @override
+  String get repeater_guestPasswordHelperRoom =>
+      'Members log in and post with this password';
+
+  @override
   String get repeater_radioSettings => 'Налаштування радіо';
 
   @override

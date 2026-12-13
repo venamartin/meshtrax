@@ -234,6 +234,21 @@ int imageDataChunkCount(int payloadBytes) {
   return 1 + (remaining / kImageChunkCapacity).ceil();
 }
 
+/// [extras] when the sender's name in them costs [bitstream] no packet: its
+/// payload takes as many data packets with the name as without it, so it
+/// stays within [kImageMaxPayloadBytes] whenever it does without. Otherwise
+/// the same extras without the name.
+PhotoExtras extrasThatFit(Uint8List bitstream, PhotoExtras extras) {
+  final without = PhotoExtras(
+    tag: extras.tag,
+    position: extras.position,
+    subjectOnly: extras.subjectOnly,
+  );
+  int packets(PhotoExtras e) =>
+      imageDataChunkCount(photoPayload(bitstream, e).length);
+  return packets(extras) == packets(without) ? extras : without;
+}
+
 /// The packets of one photo, each first time it goes.
 class ImageChunkSet {
   /// Every blob in send order; the repair blob, if any, is last.
