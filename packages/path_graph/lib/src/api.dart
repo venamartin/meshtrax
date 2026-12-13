@@ -541,13 +541,15 @@ class PathGraph {
   }
 
   /// Whether a repeater that may start a route now has proved it hears
-  /// this radio and failed no send of mine since.
+  /// this radio and has not stayed silent since as often as moves it last
+  /// ([PathGraphConfig.silencesToMoveBack]).
   bool hasSoundStart() {
     final self = _selfPubkey;
     if (self == null) return false;
     final starts =
         _egressCandidates(self, _arrivalMillis).candidates ?? const [];
-    return starts.any((c) => c.proven && c.failedSinceProof == 0);
+    return starts.any(
+        (c) => c.proven && c.failedSinceProof < config.silencesToMoveBack);
   }
 
   /// Whether one Discover would settle a doubt about my side of the air,
@@ -2023,7 +2025,10 @@ class PathGraph {
         if (hold != FloodReason.notHeardNow) gate ??= hold;
       }
     }
-    bool sound(Candidate c) => c.failedSinceProof == 0;
+    // One silence moves no start: a repeater that hears this radio often
+    // passes a send on unheard (owner, 2026-12-12: "It happens a lot").
+    bool sound(Candidate c) =>
+        c.failedSinceProof < config.silencesToMoveBack;
     return (
       candidates: kept,
       tiers: [
@@ -2063,7 +2068,7 @@ class PathGraph {
     for (final c in _egressCandidates(self, now).candidates ?? const []) {
       final at = c.provenAt;
       if (at == null ||
-          c.failedSinceProof > 0 ||
+          c.failedSinceProof >= config.silencesToMoveBack ||
           c.repeaterHash.toUpperCase() == hash) {
         continue;
       }
@@ -2074,6 +2079,22 @@ class PathGraph {
 
   /// Whether a route may start at [repeaterHash] right now
   /// ([_egressCandidates]).
+  /// A send told failed with its first repeater silent arrived after all:
+  /// that silence is taken back. Nothing is proved: whether that repeater
+  /// carried it, or they heard this radio another way, is not known
+  /// (owner, 2026-12-12: a repeater that hears this radio often passes a
+  /// send on unheard).
+  void takeBackSilence(Uint8List pathBytes, int stride) {
+    final self = _selfPubkey;
+    if (self == null || stride < hashWidthBytes || pathBytes.length < stride) {
+      return;
+    }
+    final first = _hopHex(pathBytes, stride, 0).toUpperCase();
+    _silentAt.remove(first);
+    _evidence.takeBackFailedEgress(self, first);
+    _scheduleFlush();
+  }
+
   /// Whether [repeaterHash] has ever proved it hears this radio, however
   /// long ago.
   bool hasProvedItHearsMe(String repeaterHash) {

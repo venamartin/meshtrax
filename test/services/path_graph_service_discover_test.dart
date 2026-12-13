@@ -161,10 +161,13 @@ void main() {
     // Rule audit, 2026-12-12: a repeater in doubt for its silence hid
     // that no other had proved it hears this radio, and the first try went
     // with no Discover and nothing said.
-    test('a silent repeater, and none other proved: the next DM still asks '
-        'first', () async {
+    test('a repeater silent twice, and none other proved: the next DM still '
+        'asks first', () async {
       final (service, c) = await proven();
       c.foreignAt = DateTime.now().subtract(const Duration(seconds: 30));
+      // One silence moves no start (owner, 2026-12-12: "It happens a
+      // lot"); two in a row leave none that may start.
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
       c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
       await settle();
       expect(c.discovers, 0, reason: "another phone's Discover held it");

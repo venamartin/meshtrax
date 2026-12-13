@@ -177,10 +177,13 @@ void main() {
           reason: 'A277 only heard: it proved nothing');
     });
 
-    test('one that failed a send since its proof is not counted', () {
+    test('one silent twice since its proof is not counted; once, it is', () {
       echo(aa77);
-      graph.reportSendResult(path([...aa77, ...r1312]), false,
+      void silent() => graph.reportSendResult(path([...aa77, ...r1312]), false,
           contactPubkey: bobPk, stride: 2, hopsHeard: 0);
+      silent();
+      expect(graph.otherStartProvedAgo('A277'), isNotNull);
+      silent();
       expect(graph.otherStartProvedAgo('A277'), isNull);
     });
   });

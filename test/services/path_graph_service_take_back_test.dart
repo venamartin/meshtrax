@@ -9,6 +9,7 @@ import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:path_graph/path_graph.dart' show Candidate;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Second review, 2026-12-12: Pathfinder held one failure per route, so of
@@ -106,13 +107,31 @@ void main() {
       expect(service.graphDelivered, 0);
     });
 
-    test('acked after all: nothing is proved, and its silence stands',
+    // Owner, 2026-12-12: a repeater that hears this radio often passes a
+    // send on unheard ("It happens a lot"): a late ACK takes the silence
+    // back. It proves nothing: they may have heard this radio directly.
+    test('acked after all: its silence is taken back, and nothing is proved',
         () async {
-      final (service, c) = await started();
+      final c = _Connector();
+      final service = PathGraphService()..autoDiscoverJitterMax = Duration.zero;
+      var now = DateTime(2026, 12, 12, 9);
+      await service.start(c,
+          database: NativeDatabase.memory(), now: () => now);
+      addTearDown(service.stop);
+      final graph = service.graph!;
+      graph.observeOwnEcho(Uint8List.fromList(const [0xAA, 0x77]), 2);
+      Candidate aa77() =>
+          graph.egressCandidates().firstWhere((x) => x.repeaterHash == 'AA77');
+      final provenAt = aa77().provenAt;
+      now = now.add(const Duration(seconds: 30));
       c.onSendAttemptResult!(_ann, _route, false, null, 0);
+      expect(aa77().failedSinceProof, 1);
+      now = now.add(const Duration(seconds: 5));
       c.onSendArrivedAfterAll!(_ann, _route, 0);
-      expect(service.graph!.startsRoutesNow('AA77'), isFalse);
-      expect(service.graphFailed, 1);
+      expect(aa77().failedSinceProof, 0);
+      expect(aa77().provenAt, provenAt, reason: 'nothing proved');
+      expect(service.graphFailed, 0);
+      expect(service.graphDelivered, 1);
     });
 
     // Review, 2026-12-12: a late ACK took a failure back with the hops its

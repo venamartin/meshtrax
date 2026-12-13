@@ -68,9 +68,13 @@ void main() {
     expect(graph.selfAdvice(), isNull);
   });
 
-  test('my only proven repeater failed a send since its proof: the same '
+  test('my only proven repeater failed twice since its proof: the same '
       'doubt, until it proves itself', () {
     corridors();
+    graph.reportSendResult(path([...a277, ...beef]), false,
+        contactPubkey: bobPk);
+    expect(graph.selfAdvice(), isNull,
+        reason: 'one failure moves no start (owner, 2026-12-12)');
     graph.reportSendResult(path([...a277, ...beef]), false,
         contactPubkey: bobPk);
     expect(graph.selfAdvice(), DiscoverReason.noProvenStart);
@@ -96,8 +100,8 @@ void main() {
     advance(9 * minute);
     expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
     advance(2 * minute);
-    expect(graph.selfAdvice(), DiscoverReason.noProvenStart,
-        reason: 'the doubt is over; the failed send is still held against it');
+    expect(graph.selfAdvice(), isNull,
+        reason: 'the doubt is over, and one silence moves no start');
   });
 
   test('a whole ladder unanswered with no echo, for ten minutes', () {

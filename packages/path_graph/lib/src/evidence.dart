@@ -251,6 +251,15 @@ class EvidenceStore {
     _dirty.add((selfPubkey, repeaterHash));
   }
 
+  /// One failure held against [repeaterHash] since its last proof is
+  /// taken back.
+  void takeBackFailedEgress(String selfPubkey, String repeaterHash) {
+    final e = entries[(selfPubkey, repeaterHash)];
+    if (e == null || e.failedSinceProof == 0) return;
+    e.failedSinceProof--;
+    _dirty.add((selfPubkey, repeaterHash));
+  }
+
   /// Weights before this epoch's supersede, so a doorstep that echoes
   /// the same send a moment later gets its slash back.
   final Map<(String, String), double> _slashedThisEpoch = {};

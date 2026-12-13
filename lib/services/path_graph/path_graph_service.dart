@@ -1309,15 +1309,23 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   void _takeBack(Contact contact, PathSelection route, int? hopsHeard) {
     final graph = _graph!;
     if (hopsHeard == 0) {
-      // Its first repeater, listened for, passed neither copy on: it
-      // arrived another way, and that repeater's silence stands (rule
-      // audit, 2026-12-12).
+      // Its first repeater, listened for, passed neither copy on: its
+      // silence is taken back, as a repeater that hears this radio often
+      // passes a send on unheard; nothing is proved, as they may have heard
+      // this radio another way (owner, 2026-12-12).
       appLogger.info(
           'the try to ${contact.name} via '
-          '${_hops(route.pathBytes, route.hashSize)} arrived after all, but '
-          'its first repeater was never heard passing it on: they heard '
-          'this radio another way, and its silence stands',
+          '${_hops(route.pathBytes, route.hashSize)} arrived after all '
+          '(an ACK of theirs says so): its first repeater was never heard '
+          'passing it on, so its silence is taken back and nothing is proved',
           tag: 'PathGraph');
+      graph.takeBackSilence(
+          Uint8List.fromList(route.pathBytes), route.hashSize);
+      if (route.source == RouteSource.graph) {
+        _graphFailed--;
+        _graphDelivered++;
+      }
+      _notifySoon();
       return;
     }
     appLogger.info(

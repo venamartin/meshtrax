@@ -113,7 +113,11 @@ void main() {
       corridor(beef, r1312);
       expect(firstHop(), 'a277', reason: 'the heavier doorstep starts');
 
-      // One failure and A277 starts a route only where BEEF cannot.
+      // One failure moves nothing: a repeater that hears me often passes
+      // a send on unheard (owner, 2026-12-12: "It happens a lot").
+      failed([...a277, ...r1312]);
+      expect(firstHop(), 'a277');
+      // A second in a row, and A277 starts a route only where BEEF cannot.
       failed([...a277, ...r1312]);
       expect(firstHop(), 'beef');
 
