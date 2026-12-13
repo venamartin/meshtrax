@@ -44,6 +44,18 @@ Run anything big in a memory-capped scope, as this PC's rule is:
 `encode.py --rnnoise` replaces its workers every 100 clips because pyrnnoise
 leaks about 0.6 MB per clip at 24 kHz (see RESULTS.md, Dart port: memory).
 
+## LiteRT (what the app runs)
+
+| Command | What it does |
+|---|---|
+| `uv run litert_mimi.py encode <wav dir> <out.npz> --model <dir> --mode overlap` | Encodes with Kyutai's 2 s LiteRT graphs in overlapping windows and the quantizer in plain code, as the app will. |
+| `uv run litert_mimi.py decode <tokens.npz> <out dir> --model <dir> --graph mimi_decoder_20s_fp16.tflite` | Decodes with our own 20 s decoder graph. |
+| `uv run export_decoder.py <out dir> --seconds 20 --fp16` | Exports Mimi's decoder from PyTorch to LiteRT (litert-torch) and checks it against PyTorch. |
+
+Both are PEP 723 scripts with their own environments (LiteRT and litert-torch
+need Python 3.11-3.12). The app's file set and its SHA-256s are in
+`docs/technical/voice-plan.md`.
+
 ## Files
 
 - `models.py`: static tables (order-0, and bucketed "previous frame" /

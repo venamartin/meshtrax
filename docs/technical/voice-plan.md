@@ -1,0 +1,233 @@
+# Voice notes: plan
+
+Status: **plan, not built.** The research behind it is in
+`tool/mimi_entropy/RESULTS.md` (2026-12-12).
+
+A voice note is speech recorded on the phone, coded with Kyutai's Mimi at 2, 3
+or 4 codebooks, entropy coded with tables made offline, and sent over traxdtp
+like a photo or a Trex. At 2 codebooks one 150-byte packet holds about 7.2-7.6 s
+of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
+
+## Decided
+
+- **Its own package, `packages/traxvoice`**, like `traxpix` and `traxtrex`.
+- **Transfers through `packages/traxdtp`** as they are: `DtpLayout`, the
+  reassembler, retries, the XOR repair packet, asking for lost packets
+  (`DtpRequest`, `rules.dart`), and the app's `lib/services/dtp_mesh.dart` and
+  `dtp_kept.dart`. Nothing about transfers is copied.
+- **Receiving looks like photos and Trex**: the receiving strip above the
+  composer, the card in the chat bubble, the incomplete line, the same `DtpAsk`.
+- **Packet limit**: 5 data packets + the repair packet where
+  `photoRulesApply(freq)` (MeshCore's preset frequencies), 15 + repair on the
+  off-grid / TRAX frequencies.
+- **Platforms**: Android, iOS and macOS record and play (the app's LiteRT
+  platforms). Linux and Windows receive voice notes and show them (sender,
+  length, packets) with "Play on your phone"; LiteRT for the desktops later.
+- **One PR**, built in stages on one branch, opened when it works end to end on
+  phones.
+- **Codebooks**: 2, 3 or 4 (never 1).
+- **Sender chain**: microphone at 48 kHz → RNNoise (a setting, on by default) →
+  pauses found by RNNoise's VAD: removed at the start and end, capped at 0.4 s
+  inside → 24 kHz → Mimi → range coder → packets. The receiver only decodes.
+- **Packet body** (every packet; any packet plays on its own):
+  `[metadata: table id bits 0-3, codebooks-2 bits 4-5][frames][coded tokens]`.
+  Table id 0 = uncoded, 1 = the 400 h tables.
+- **Model files are hosted by TRAXMAPMAKER** on Cloudflare next to the photo
+  models, pinned by SHA-256, never overwritten.
+- **No memory leaks** (RESULTS.md, "Dart port: memory").
+- **Models are loaded only while in use, and unloaded straight after. Memory
+  is critical.** The encoder graphs (about 80 MB of files, about 270 MB in
+  memory) are loaded when recording starts and disposed when it stops; the
+  decoder (81.5 MB file, about 1.28 GB peak while decoding a 20 s window) is
+  loaded to decode a note and disposed as soon as its audio is made: nothing
+  stays resident between notes, and the encoder and decoder are never loaded
+  at the same time. Before loading, check free memory as the photo code does
+  (`image_codec_memory.dart`); every `LiteRtModel` and the RNNoise state is
+  disposed in a `finally`, also on cancel and errors. The phone test showed the
+  memory coming back (1.28 GB → 427 MB in a debug build) once the models were
+  disposed.
+
+## Pieces
+
+### 1. `packages/traxvoice` (pure Dart, all platforms)
+
+(Linux and Windows use it to read packets and show notes, even without Mimi.)
+
+- `range_coder.dart`: the integer range coder from `tool/mimi_entropy/rangecoder.py`
+  (values below 2^40, so the web works too).
+- `voice_tables.dart`: reads `mimi_sparse_v1.bin` (format in `golden.py`).
+- `voice_packets.dart`: `voiceLayout = DtpLayout(MeshTraxKind.voice)`; frames
+  ↔ packet bodies with the metadata byte; greedy packing to 150 bytes; decode
+  one packet alone.
+- `voice_chain.dart`: the pause trimming (VAD spans, ends removed, 0.4 s cap,
+  10 ms crossfade) and 48 → 24 kHz halving, given RNNoise's output and
+  probabilities.
+- Tests: `golden_vectors.json` (range coder and model cases, one packet
+  alone), trimming cases, and a leak test (encode and decode a few hundred
+  notes; `ProcessInfo.currentRss` must stop growing).
+
+### 2. `packages/traxvoice_native` (or inside traxvoice): RNNoise
+
+- RNNoise's C sources (BSD-3) built by a Dart native-assets hook with
+  `native_toolchain_c`, the way `tools/flserial_patched/hook/build.dart` does,
+  for Android, iOS, macOS, Linux and Windows.
+- `dart:ffi`: one state per recording, `rnnoise_destroy` in a `finally` and a
+  `NativeFinalizer`, buffers allocated once per recording, 48 kHz in.
+
+### 3. Mimi on LiteRT
+
+- **Encoder**: Kyutai's LiteRT export (`litert-community/Mimi`, CC-BY-4.0),
+  its two encoder graphs (fixed at 2 s), run in overlapping windows.
+- **Quantizer**: done in Dart from `mimi_rvq_4cb.bin` (Kyutai's `mimi_rvq.bin`
+  cut to the 4 codebooks we use): nearest codebook entry, residual loop; and
+  the reverse (sum the entries, project) before decoding.
+- **Decoder: our own export** (`tool/mimi_entropy/export_decoder.py`,
+  litert-torch 0.11.1 from PyTorch Mimi): one graph for 20 s, fp16 weights.
+  A note up to 20 s decodes in one run; a longer one in 20 s windows, each
+  starting 4 s before the previous one ends. Kyutai's 2 s decoder graphs clicked
+  and sounded strange at the joins (listening test), because Mimi's decoder needs
+  12-20 s of history; ours matches a whole-clip PyTorch decode.
+- **The LiteRT binding is shared, not copied**: move `litert_api.dart` out of
+  `traxpix_litert` into a small shared package both use, or have
+  `traxvoice_litert` depend on `traxpix_litert` for it.
+- Today's binding is CPU-only and Android/iOS/macOS only. The card puts Mimi's
+  convolution graphs on the GPU (CPU decode on a Pixel 8a: about 0.94 s per 2 s
+  graph run). Adding the GPU accelerator to the binding is likely needed.
+- Encoding uses **overlapping 2 s windows** (step 0.96 s; see "LiteRT test"),
+  a window every 0.96 s while recording, so sending can start as soon as
+  recording stops. Decoding uses our 20 s graph.
+
+### 4. App: recording, playback, sending (`lib/services/voice_*.dart`)
+
+- **Packages**: `record` (microphone, 48 kHz PCM stream) and `just_audio`
+  (playback). Permissions: `RECORD_AUDIO` (Android),
+  `NSMicrophoneUsageDescription` (iOS, macOS).
+- **Recorder**: hold-to-talk or tap-to-start in the composer. It codes as it
+  goes and **stops when the packets are full** (5 or 15), showing the time left,
+  so each note holds all the speech its packets can carry.
+- **`VoiceMesh`**, built like `TrexMesh` (the cleaner template): `DtpMesh` with
+  `voiceLayout`, `ChannelRequestKind.voicePackets` (3), the photo rules and
+  waits, `DtpKept` file `voice_packets.json`, sweep every 5 s, send via
+  `ingestPhotoMessage` (`'voice:…'` packet hash) then `dtp.send`.
+- **The 5/15 limit**: 5 where `photoRulesApply(freq)` (MeshCore's preset
+  frequencies), 15 on the off-grid / TRAX frequencies. New code, in one place
+  next to `photo_rules.dart`.
+- **Store**: `VoiceStore` keeps each note's packet bodies by messageId (like
+  `TrexShareStore`), so a note is re-decoded on play, not stored as audio.
+
+### 5. App: receiving (looks like photos and Trex)
+
+- `VoiceReceivingStrip`: the progress ring with a microphone icon, sender in
+  bold, "{id} · got of total packets", lost packets in red, `DtpAsk`.
+- `VoiceMessageCard` in the chat bubble: play/pause, length, a simple level
+  bar, the sender's "Packet 2 of 4" line and "Send again" as photos and Trex
+  have; "Get voice notes" when the model isn't installed (like "Get photos").
+- **Incomplete notes still play**: every packet decodes on its own, so a note
+  missing packets plays what came, with silence where the lost packets were,
+  and says "x of y packets" with Ask for the rest.
+- Settings: voice notes on/off, the noise filter (on by default), codebooks
+  (2 by default), the model download with progress, as in
+  `photo_settings_section.dart`.
+
+### 6. Model hosting (TRAXMAPMAKER)
+
+`https://maps.meshtrax.io/models/voice/v1-litert/<sha256>/<name>`, next to
+`models/ft8/v1-litert`, downloaded through the map downloader with SHA-256
+checks, like `PhotoModelDownloads`. 185 MB in all:
+
+| File | Bytes | SHA-256 | From |
+|---|---:|---|---|
+| `mimi_enc_conv_fp16.tflite` | 25,348,960 | `ed26b976c200f65e8d14c4daf7f0549e671ca5ceb48ad3cb791abd1e871944b2` | Kyutai (litert-community/Mimi) |
+| `mimi_enc_tx_fp16.tflite` | 52,627,312 | `56eaaa6eb24017e714efcbd8935065209c7e3ff0a0e780aa297cc9f941a0d178` | Kyutai |
+| `mimi_rvq_4cb.bin` | 10,485,760 | `45c5b7ce5a9b12b7c00e6e15cee431220b04a1495f61601c89a5fb964eca2d6a` | Kyutai's `mimi_rvq.bin`, first 4 codebooks |
+| `mimi_decoder_20s_fp16.tflite` | 81,516,256 | `aba8cd03026dc962be0c429635c21fce53bf38292dcb62c5c64e07a542baa309` | ours, `export_decoder.py --seconds 20 --fp16` |
+| `mimi_sparse_v1.bin` | 23,587,537 | `02cdcd5caccef920b0fdf39b28163dfad48c5ca7c66d8050b9030ac15d84624a` | ours, table id 1, `build_tables.py` + `golden.py` |
+
+All CC-BY-4.0 (Mimi's licence; credit Kyutai). Built files live in
+`~/code/claude-repos/mimi-entropy-data/voice-v1/` on UMBUNTU 1.
+
+## Open questions
+
+1. **GPU**: whether to add the GPU accelerator to the LiteRT binding, or accept
+   CPU speed on older phones (a Galaxy S20 decodes a 20 s window in 2.6 s).
+2. **Memory**: a 10 s decoder graph beside the 20 s one, chosen by free memory.
+
+## LiteRT test (2026-12-12, `tool/mimi_entropy/litert_mimi.py`)
+
+- **The export is faithful**: on the same 2 s of audio, LiteRT's tokens match
+  PyTorch's 99.8% of the time (fp16 rounding), and `mimi_rvq.bin` holds exactly
+  PyTorch Mimi's quantizer.
+- **Plain 2 s pieces cost 9% more bits**: each piece starts with no context, so
+  about 20% of tokens differ from whole-clip encoding.
+- **Overlapping windows cost nothing in bits**: windows step 0.96 s (12
+  frames), each keeps its last 12 frames and uses the 13 before as context.
+  2 codebooks, final tables: clean 12.44 bits/frame (whole-clip 12.45), café
+  14.28 (14.14). The walk recording: 13 packets, 1,438 bytes (whole-clip 1,439).
+  **The tables need no rebuild**; the price is twice the encoder runs.
+- **Decoding in 2 s windows doesn't work**: clicks and strange sounds at the
+  joins (listening test), whatever the overlap or crossfade. Distance from a
+  whole-clip PyTorch decode (log-spectral, 2 codebooks): 2 s windows 1.75-1.87
+  dB, PyTorch itself through 2 s windows 1.67-1.77 dB, so it's the window, not
+  LiteRT. Mimi's decoder needs history: 4 s windows 1.36 dB, 8 s 0.48, 12 s
+  0.17, 20 s with 4 s context 0.10 (the noise floor: the same decode on CPU vs
+  GPU).
+- **Our own 20 s decoder graph** (`export_decoder.py`) matches: 0.23 dB, fp32
+  and fp16 alike; it decodes a 20 s window in 0.48 s on this PC's CPU
+  (8 threads). fp16 weights: 81.5 MB.
+- **The encoder's 2 s windows are fine**: decoded and compared with the
+  recording, whole-clip tokens 7.05 dB, overlapping 2 s windows 7.13 dB, plain
+  2 s pieces 7.19 dB.
+- So: Kyutai's encoder in overlapping 2 s windows, our 20 s decoder.
+
+## Android emulator test (2026-12-12)
+
+A throwaway Flutter app ran the three graphs on the Pixel 9 emulator (Android
+16, x86_64, 4 cores) through `traxpix_litert`'s LiteRT 2.3.0 binding, as the
+app will, with the x86_64 library from the same pinned LiteRT AAR:
+
+| Graph | Load | Run | vs desktop LiteRT |
+|---|---:|---:|---:|
+| `mimi_enc_conv_fp16` (2 s) | 198 ms | 129 ms | 129 dB SNR |
+| `mimi_enc_tx_fp16` (2 s) | 103 ms | 9 ms | 122 dB SNR |
+| `mimi_decoder_20s_fp16`, 7 notes | 191 ms | 535-550 ms a 20 s window (first 1.1 s) | 113-117 dB SNR |
+
+- The outputs match the desktop's to float rounding; the decoded walk sounds the
+  same.
+- **Memory**: the app's RSS peaks at about 1.26 GB while the decoder runs a 20 s
+  window (its audio-rate layers), and falls back to 205 MB when the models are
+  closed (no leak). The photo code checks for 1.05-1.4 GB free before its
+  models; voice needs the same check, and a 10 s decoder graph (about half the
+  peak) for phones with less memory.
+
+## Phone test: Galaxy S20 (2026-12-12)
+
+The same test app, built for arm64 with the app's own arm64 LiteRT library, on
+the owner's Galaxy S20 (SM-G981U1, Snapdragon 865, Android 13), 4 threads.
+(A debug build, so the files could be copied in with `run-as`; LiteRT runs
+native code either way.)
+
+| Graph | Load | Run | vs desktop LiteRT |
+|---|---:|---:|---:|
+| `mimi_enc_conv_fp16` (2 s) | 94 ms | 137 ms | bit-identical |
+| `mimi_enc_tx_fp16` (2 s) | 83 ms | 26 ms | 122 dB SNR |
+| `mimi_decoder_20s_fp16`, 7 notes | 205 ms | 2.5-2.8 s a 20 s window | 113-117 dB SNR |
+
+- **Recording keeps up easily**: an encoder window every 0.96 s costs about
+  0.16 s.
+- **Playing a note waits about 2.6 s** on this 2020 phone before the sound
+  starts (the 20 s window decodes before playback); longer notes play the
+  first window while the next decodes. The GPU option or a 10 s graph would
+  shorten the wait.
+- **Memory peaks at about 1.28 GB** while decoding, as on the emulator.
+- The decoded walk matches the desktop's (largest sample difference 3.5e-6).
+
+## Order of work
+
+0. ~~Measure LiteRT Mimi in Python~~ and ~~export our own decoder~~: done,
+   see "LiteRT test".
+1. `traxvoice`: range coder, tables, packets, chain; golden vectors pass in Dart.
+2. RNNoise native build and FFI; leak test.
+3. Mimi on LiteRT (shared binding); round trip on a phone.
+4. `VoiceMesh`, store, recorder, the 5/15 limit.
+5. Receiving strip, card, incomplete notes, settings, download.
+6. TRAXMAPMAKER uploads; test APK; a two-phone test on the mesh.
