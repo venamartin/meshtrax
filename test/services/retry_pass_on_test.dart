@@ -410,6 +410,39 @@ void main() {
         });
       });
 
+      // Simulator, 2026-12-12: the repeater heard the radio again during
+      // the send that went again, whose silence then started 30 s anew.
+      test("the send that went again, silent too, waits out only the first "
+          "silence's pause", () {
+        fakeAsync((async) {
+          // The pause left is reckoned by the clock, so the clock keeps the
+          // test's time.
+          final r = _Rig(
+              clock: () => DateTime(2026, 12, 12).add(async.elapsed));
+          r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+          async.flushMicrotasks();
+          r.sentLast();
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          final firstSilence = async.elapsed;
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          r.sentLast();
+          silent(r, async);
+          // A repeater is heard hearing this radio as it waits.
+          r.svc.noteHeardByRepeater();
+          async.flushMicrotasks();
+          final sent = r.sends.length;
+          final floorEnds = firstSilence +
+              const Duration(milliseconds: MessageRetryService.repeaterCooldownMs);
+          async.elapse(floorEnds - async.elapsed + const Duration(seconds: 1));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent + 1),
+              reason: '30 s after the first silence, not after the second');
+        });
+      });
+
       test('proved longer ago than two minutes: it waits as before', () {
         fakeAsync((async) {
           final r = start(async);

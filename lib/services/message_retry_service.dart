@@ -284,6 +284,8 @@ class MessageRetryService extends ChangeNotifier {
   // Messages that went again once after a silence, their repeater having
   // proved itself moments before ([_goAgainAfterSilence]).
   final Set<String> _wentAgainAfterSilence = {};
+  // ...and when the pause after that first silence would have ended.
+  final Map<String, ({int rung, DateTime ends})> _silenceFloor = {};
   static const int maxQuickReroutes = 2;
   static const Duration rerouteProofWindow = Duration(minutes: 2);
 
@@ -1509,9 +1511,23 @@ class MessageRetryService extends ChangeNotifier {
       if (_rerouteNow(messageId, message, contact, selection)) return;
       final goAgain =
           _goAgainAfterSilence(messageId, message, contact, selection);
-      _wait(messageId, message,
-          cooldownMs: goAgain ? retryBackoffMs : repeaterCooldownMs,
-          goAgain: goAgain);
+      // The silence of the send that went again waits out only what is
+      // left of the first silence's pause: going again must not put the
+      // wait off (simulator, 2026-12-12: the repeater heard the radio again
+      // during that send, whose silence then started 30 s anew).
+      final floor = _silenceFloor.remove(messageId);
+      final cooldownMs = goAgain
+          ? retryBackoffMs
+          : floor != null && floor.rung == rung
+              ? math.max(0, floor.ends.difference(_now()).inMilliseconds)
+              : repeaterCooldownMs;
+      if (goAgain) {
+        _silenceFloor[messageId] = (
+          rung: rung,
+          ends: _now().add(const Duration(milliseconds: repeaterCooldownMs)),
+        );
+      }
+      _wait(messageId, message, cooldownMs: cooldownMs, goAgain: goAgain);
       return;
     }
     config?.debugLogService?.warn(
@@ -2237,6 +2253,7 @@ class MessageRetryService extends ChangeNotifier {
     _quickReroutes.remove(messageId);
     _silentStarts.remove(messageId);
     _wentAgainAfterSilence.remove(messageId);
+    _silenceFloor.remove(messageId);
     _heardInCooldown.remove(messageId);
     _resendAttempts.remove(messageId);
     _wireAttempts.remove(messageId);
@@ -2684,6 +2701,7 @@ class MessageRetryService extends ChangeNotifier {
     _quickReroutes.clear();
     _silentStarts.clear();
     _wentAgainAfterSilence.clear();
+    _silenceFloor.clear();
     _heardInCooldown.clear();
     _resendAttempts.clear();
     _wireAttempts.clear();
