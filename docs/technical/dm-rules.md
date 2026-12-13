@@ -20,28 +20,25 @@ A rule belongs to one part. A change to a rule is made in that part and in this 
 
 ## 1. The chooser: which way
 
-For each try the first rule that applies decides. A DM's tries and the ACK of a DM that came in ([section 3](#3-the-answer-the-ack-of-a-dm-that-came-in)) are chosen here alike. Every route starts where a route may start (below): a rule whose way would start elsewhere does not apply.
+For each try the first rule that applies decides. A DM's tries and the ACK of a DM that came in ([section 3](#3-the-answer-the-ack-of-a-dm-that-came-in)) are chosen here alike.
 
 | # | Rule | When | Then |
 |---|---|---|---|
 | 1 | Direct | The contact was heard with no repeater between us in the last 30 minutes (a zero-hop advert counts), and no direct send has failed since | No repeater |
 | 2 | Way back left behind | The contact's own radio answers (standard firmware, or a room), and the repeater its way back ends at has not been heard for 10 minutes while other repeaters are heard | Flood, so their radio learns the new way back. A room gets a flooded login first |
-| 3 | Their own word | A packet of theirs came in that names every repeater it passed (a long route carried as its ends only does not), or a flood of mine reached them, in the last 10 minutes | The way that packet came, turned round. Of a flood's copies, the one heard best. It leads until a send on it fails |
-| 4 | Graph route | Otherwise, when Pathfinder knows repeaters on both sides | The best route from a repeater that may start it to a repeater of theirs, in the orders below |
-| 5 | Flood | Nothing above gives a route | Flood |
+| 3 | Graph route | Otherwise, when Pathfinder knows repeaters on both sides | The best route from a repeater that may start it to a repeater of theirs, in the orders below |
+| 4 | Flood | Nothing above gives a route | Flood |
 
 Rule 2 never applies to a contact on MeshTrax: their phone picks the way back itself. It also does not apply while nothing is known of their way back. The app asks for no position; a move is read from the radio alone.
 
 ### Where a route may start
 
-A repeater is one this radio is **heard from now** when it was heard, or proved it hears this radio, in the last 2 minutes. One that has proved it hears this radio stays so for 10 minutes after it was last heard.
+A route starts only at a repeater that has **proved it hears this radio**. Each side keeps track of the repeaters that hear it (owner, 2026-12-01: "We keep track of the repeaters that hear us, we don't want anyone telling us that"). A repeater this radio only hears never starts a route: hearing it says nothing of being heard by it (owner, 2026-12-12: "Why on earth would I try and send a message starting at a repeater I can hear but it can not hear me. That makes zero sense." Field, the same day: A277, which RedTail's radio hears at -6 dB and which never hears it, started DM after DM and passed none on, while AA77, heard at +12 dB, had proved itself many times). Their packets tell Pathfinder which repeater heard them and which links carry; they never say where my route starts.
 
-- While there is any such repeater, a route starts at one of them and nowhere else.
-- With none, a route starts at any repeater that has proved it hears this radio.
-- A proof never runs out for this: a repeater proved a day ago and heard now is one of the first group. How long ago it last proved itself ranks it, it does not drop it (field, 2026-12-12: AA77, heard at +12 dB 47 times an hour, last proved 26 hours before, had dropped out of the list, and every DM went first by A277, which never heard the radio).
-- A repeater that has never proved it hears this radio, and has stayed silent on two sends of mine since the app started (listened for, and heard passing on neither copy), starts no more routes until it proves itself. A failure nobody could listen for says nothing of it. With no other start left, the DM floods, which any repeater that hears it can pass on (field, 2026-12-12: A277, heard at -6 dB, started four tries and passed none on).
-
-- Rule 3's way comes from their packet, not from this order: it applies only when it starts at a repeater of the first group below that has any. A repeater this radio only hears, or one that failed since its proof, gives way to one that has proved it hears this radio and has not failed since (owner, 2026-12-12: "If you have a repeater next to you with 12db why on Earth would you go to one that you can't reach or have hardly ever reached?" Their DM had come by A277, which the radio hears at -6 dB and which never hears it, while AA77, heard at +12 dB, had proved itself many times).
+- With no repeater proved, the DM asks first which repeaters hear this radio (a Discover before the first try, [section 2](#2-the-tries-how-many-and-when-one-is-over)) and starts at one that answers. With no answer it floods: any repeater that hears it passes it on, and the echo proves which.
+- When the repeaters that proved it stay silent, the DM waits and asks who hears this radio, as [section 2](#2-the-tries-how-many-and-when-one-is-over) says.
+- Of those that proved it, a repeater **heard from now** goes first: heard, or proving it hears this radio, in the last 2 minutes. One stays so for 10 minutes after it was last heard. While any is heard from now, one that is not starts nothing.
+- A proof never runs out for this: a repeater proved a day ago and heard now is one of the first group. How long ago it last proved itself ranks it, it does not drop it (field, 2026-12-12: AA77, heard at +12 dB 47 times an hour, last proved 26 hours before, had dropped out of the list).
 
 "Proved" means a delivered send, a packet of mine heard being passed on (a DM, an ACK, a photo packet), an echo of a flood of mine, a path reply naming it, a trace, or an answer to a Discover call.
 
@@ -49,12 +46,11 @@ They are tried in this order, a later group only when the earlier ones give no r
 
 1. proved, and heard in the last 2 minutes;
 2. proved, and heard in the last 10 minutes;
-3. only heard;
-4. any that has failed a send of mine since it last proved itself.
+3. proved, and failed a send of mine since it last proved itself.
 
 ### Where a route may end
 
-A repeater of theirs is one their phone said it hears best, one a send of mine was delivered through, or one heard carrying their packets. They are tried in this order:
+A repeater of theirs is one their phone said it hears best, one a send of mine was delivered through, or one heard carrying their packets. One heard carrying their packets may end a route though nothing says they hear it: their weak signal reached it, so its strong one reaches them (owner, 2026-12-12: "A repeater that can hear them has about a 99.9% chance of going the other way."). It does not hold the other way round: a repeater this radio hears may not hear this radio, so only one that proved it does starts a route. They are tried in this order:
 
 1. the repeaters their phone said it hears best, on its latest MeshTrax DM or ACK in the last 30 minutes: the best first, one at a time;
 2. delivered through, or named by their phone before;
@@ -66,14 +62,13 @@ Each try of a message ends at another repeater of theirs, or goes another way to
 
 **Two chances.** Among the routes to one end, one whose repeater before it is also on their list goes first, when it is rated at least 90% as likely to arrive as the best, both chances counted. Their phone opens a MeshTrax packet from any repeater on its route it hears, not only the last, so it may hear it at that repeater, or else at the end.
 
-**Their own word and their list.** While their list is fresh (rule 1 above), rule 3 of the chooser leads only with a way that ends at a repeater on it.
 
 ### The log line
 
 Every choice writes one line, tag `PathGraph`:
 
 ```
-way to NAME: choice[direct | their-word | graph | flood] the route: why; then the next routes
+way to NAME: choice[direct | graph | flood] the route: why; then the next routes
 ```
 
 The same answer is written once, not on every ask.
@@ -105,11 +100,11 @@ These rules are for a MeshTrax DM. A standard DM is answered by the radio itself
 
 | DM came | The ACK goes |
 |---|---|
-| Routed, version 0 | At once, by the chooser's way ([section 1](#1-the-chooser-which-way)), as a DM goes: the way this DM came, turned round, is their own word there (rule 3), told to Pathfinder with their list before the route is chosen. Heard straight from the sender before its repeater passed it on: after that pass-on is heard, 2 seconds at most, so the ACK does not land on the repeat |
-| Routed, version 1 | The same, but it carries no way, so their own word is what came before |
+| Routed, version 0 | At once, by the chooser's way ([section 1](#1-the-chooser-which-way)), as a DM goes. The way this DM came tells Pathfinder who heard them and which links carry, with their list, before the route is chosen; it never says where the ACK's route starts. Heard straight from the sender before its repeater passed it on: after that pass-on is heard, 2 seconds at most, so the ACK does not land on the repeat |
+| Routed, version 1 | The same; it carries no way |
 | As a flood | By flood, after 2 seconds, so the DM's own copies have passed. It says the way of the copy heard best. A routed ACK back along the flood's way needs every link of it: 2 of 16 arrived in the field (2026-11-30), and in the route study (2026-12-04) a DM's first flood answered so delivered 3 times in 48, answered by flood 32 in 53. MeshCore answers its own flooded DMs by flood too |
 | With a route the user pinned, or Pathfinder off | By the radio's stored route |
-| They send it again | The ACK of the try before did not reach them: the next ACK takes the first way again, once, unless its first repeater, heard here lately, passed neither copy of that ACK on; then the chooser's next ways, as a DM's ladder repeats its best route (review, 2026-12-12: of one phone's ACKs, the best way's arrived 10 times in 15, the next ways' 1 time in 6). A new way their DM came by, now their own word, goes first all the same: it worked just now. A route only ranked up does not |
+| They send it again | The ACK of the try before did not reach them: the next ACK takes the first way again, once, unless its first repeater, heard here lately, passed neither copy of that ACK on; then the chooser's next ways, as a DM's ladder repeats its best route (review, 2026-12-12: of one phone's ACKs, the best way's arrived 10 times in 15, the next ways' 1 time in 6). |
 | The second ACK of a standard DM that came by flood | Pathfinder is told of every copy of the flood that comes within 3 seconds of the first, and keeps the way of the one heard best; a copy later still came the long way round. The route is chosen after 2 seconds, once the other copies have come, so it takes the way of the copy heard best, not of the first, and ends at the repeater that heard the sender on that copy (field, 2026-12-12: it went on A277 alone, the way of a copy heard at -4 dB, 75 ms before the copy through AA77 came in at +12 dB) |
 | Not heard passed on | An ACK is listened for, as a DM is: a routed one for its first repeater's copy, when this phone has heard that repeater lately; a flooded one for any repeater's copy, while this phone has heard a repeater lately (about 10 seconds). Not heard: the same packet goes once more, and no more. A routed ACK's first repeater this phone has not heard lately is listened for too, only to learn from: its silence says nothing. One lost ACK costs the sender a whole try, and for a flooded DM another flood of it. The MeshTrax ACK for a standard DM ([section 4](#4-who-runs-meshtrax)) is listened for the same way. Heard passed on, an ACK proves its first repeater hears this radio, as a DM's pass-on does, routed or flooded, whatever DM it answered: a waiting DM goes again, and Pathfinder is told (field, 2026-12-12: a DM waited 4 minutes while its first repeater passed on five of this phone's ACKs) |
 | No ACK reached them, and this phone sends them a DM | The DM says it: every version-1 MeshTrax DM names the last DM of theirs this phone got, and the tries of it that arrived, for 15 minutes after it arrived. Their phone takes that DM as delivered, as a late ACK would say, a DM it had given up as failed included. The newest try named stands for the delivery; Pathfinder is told each earlier one arrived, as an ACK's list of tries tells it. A DM already answered, or one sent before their app started, is left as it is (owner, 2026-12-06: "a free way to get an extra ACK out") |
@@ -173,7 +168,6 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 | Direct counts for | 30 minutes | `PathGraphConfig.directFreshMinutes` |
 | Heard from now | 2 minutes | `PathGraphConfig.heardNowMinutes` |
 | A proved repeater stays a start for | 10 minutes | `PathGraphConfig.provenStartMinutes` |
-| Their own word leads for | 10 minutes | `PathGraphConfig.liveRouteMinutes` |
 | Copies of one packet come within | 3 seconds | `PathGraph._copiesWithinMs` |
 | Wait before the ACK of a flooded DM | 2 seconds | `TimeoutHelper.floodAnswerWaitMs` |
 | A late ACK still counts, and a DM names the DM of theirs that arrived, for | 15 minutes | `TimeoutHelper.lateAckWindow` |
@@ -181,7 +175,6 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 | Listening for the first repeater's pass-on, of a DM or an ACK | the packet's airtime x 3.5, and 1 second | `TimeoutHelper.passOnWaitMs` |
 | Between a silent try and its next send | 30 seconds, from the end of its ACK wait | `MessageRetryService.repeaterCooldownMs` |
 | Another repeater's proof that sends a silent try's message again at once | in the last 2 minutes, twice a message at most | `MessageRetryService.rerouteProofWindow`, `maxQuickReroutes` |
-| Silent sends before a never-proved start starts no more routes | 2 | `PathGraph.silentStartLimit` |
 | The radio's area keeps a reading past its edge by | about 150 m (0.3 of an area) | `PlaceCell.covers` |
 | Standard DMs while their MeshTrax does not answer, at most | 1 hour | `MeshCoreConnector.meshTraxNotAnsweringFor` |
 | Asking who hears this radio, while a message or a photo waits | once a minute | `MessageRetryService.askPace` |
@@ -202,16 +195,16 @@ A routed version-1 packet carries no route. Its receiver learns nothing of the r
 
 | Rule | Test file |
 |---|---|
-| Where a route starts, their own word | `packages/path_graph/test/start_tiers_test.dart`, `test/services/path_graph_service_their_word_test.dart` |
+| Where a route starts: only where a repeater proved it hears this radio, never set by their packet | `packages/path_graph/test/start_tiers_test.dart`, `doorstep_gate_test.dart`, `test/services/path_graph_service_their_packet_test.dart` |
 | Way back left behind | `packages/path_graph/test/way_back_left_behind_test.dart` |
 | Where a route ends | `packages/path_graph/test/doorstep_ladder_test.dart`, `contact_gate_test.dart` |
-| Their best repeaters first, their own word, two chances | `packages/path_graph/test/their_best_test.dart` |
+| Their best repeaters first, two chances | `packages/path_graph/test/their_best_test.dart` |
 | Who runs MeshTrax, the two versions, the MeshTrax ACK for a standard DM, standard while their MeshTrax is not running, what each packet carries | `test/connector/meshtrax_dm_send_test.dart`, `meshtrax_dm_receive_test.dart`, `packages/traxproto/test/direct_message_test.dart` |
 | The list each phone sends | `test/services/path_graph_service_place_test.dart` |
 | One try, one packet; a silent try, heard late, waiting, the wait limit | `test/services/retry_pass_on_test.dart`, `retry_liveness_test.dart`, `retry_wait_limit_test.dart`, `test/connector/meshtrax_dm_send_test.dart` |
 | The ACK of a DM, its second copy, and its pass-on as proof | `test/connector/meshtrax_dm_receive_test.dart`, `test/path_lab/adapter/frame_adapter_test.dart` |
 | A queued message planned when its turn comes | `test/services/retry_queued_plan_test.dart` |
-| A proof never runs out for a start, a silent never-proved start, another start proved lately | `packages/path_graph/test/start_tiers_test.dart`, `test/services/retry_pass_on_test.dart` |
+| A proof never runs out for a start, another start proved lately | `packages/path_graph/test/start_tiers_test.dart`, `test/services/retry_pass_on_test.dart` |
 | A timed-out try told at once, and taken back by its late ACK | `test/services/retry_per_attempt_report_test.dart`, `retry_pass_on_test.dart`, `shared_ack_code_test.dart`, `retry_and_protocol_test.dart`, `path_graph_service_take_back_test.dart` |
 | The next ACK's way, the second ACK of a flooded DM | `test/connector/meshtrax_dm_receive_test.dart`, `second_ack_test.dart` |
 | One route write at a time, a timer's too | `test/connector/path_lock_test.dart` |

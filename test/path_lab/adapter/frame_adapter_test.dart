@@ -1028,7 +1028,8 @@ void main() {
 
   // Second review, 2026-12-12: every copy of a flooded DM now reaches the
   // graph, and one that came the long way round, more than 3 s after the
-  // one heard best, took its place as their own word for 10 minutes.
+  // one heard best, took its place as how far away they are for 10
+  // minutes.
   test('a copy of one send long after the others takes no one\'s place',
       () async {
     var now = DateTime(2026, 12, 12, 9);

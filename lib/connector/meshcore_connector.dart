@@ -12081,14 +12081,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// further try, then by flood. [byFlood]: a flooded DM's, with Pathfinder
   /// running.
   ///
-  /// The way their packet came, turned round, is their own word in
-  /// Pathfinder (rule 3), told before this is called ([_meshTraxHeardFrom]):
-  /// it leads when it starts where a route may start and ends where they
-  /// hear best (owner, 2026-11-29, his DM answered on the repeater he had
-  /// left: "my DM was the new MeshTrax one and it says where I came from";
-  /// and 2026-12-12: "If you have a repeater next to you with 12db why on
-  /// Earth would you go to one that you can't reach or have hardly ever
-  /// reached?"). This keeps no way of its own.
+  /// The way their packet came tells Pathfinder who heard them and which
+  /// links carry, before this is called ([_meshTraxHeardFrom]): where they
+  /// are now (owner, 2026-11-29: "my DM was the new MeshTrax one and it
+  /// says where I came from"). It never says where this route starts: only
+  /// a repeater that proved it hears this radio does (owner, 2026-12-12:
+  /// "Why on earth would I try and send a message starting at a repeater I
+  /// can hear but it can not hear me."). This keeps no way of its own.
   ///
   /// A route the user pinned, or Pathfinder not running: the route the
   /// radio holds is all there is, else a flood.
@@ -12146,13 +12145,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
               _meshTraxAckSilentWay[message] != _ackRouteKey(tried.first)
           ? tried.first
           : null;
-      // A new way their DM came by, their own word (rule 3), goes first all
-      // the same: it worked just now.
-      final best = pathfinder.firstOrNull;
-      final newWord = best != null &&
-          best.liveAgeMillis != null &&
-          !triedKeys.contains(_ackRouteKey(best));
-      route = newWord ? best : again ?? untried.firstOrNull;
+      route = again ?? untried.firstOrNull;
       tried.add(route);
       if (message != null) {
         _meshTraxAckRoute.remove(message);

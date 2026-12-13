@@ -259,15 +259,9 @@ class PathGraphConfig {
   /// copy this soon after a direct one is the same packet, not a move.
   final double relayedCopyGraceSeconds;
 
-  /// A route a flood of mine just took to them, named in their PATH
-  /// reply (or a path discovery), leads for this long, until a send on
-  /// it fails or a newer one replaces it. It is the one corridor proven
-  /// end to end this minute; history ranks it only after (field
-  /// 2026-10-16: an older favourite that had stopped working replaced it
-  /// within milliseconds, and the ACKs that followed were lost).
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: a live route is kept in memory
-  /// only. Log: choice[their-word].
+  /// How long the way a flood of mine took to them (their PATH reply, or
+  /// a path discovery), or the way their newest packet came, gives how far
+  /// away they are ([PathGraph.liveRouteHops]). Kept in memory only.
   final double liveRouteMinutes;
 
   /// A link heard on the air that touches a repeater code the graph never

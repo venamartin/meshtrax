@@ -186,12 +186,14 @@ void main() {
   // What the app asks before it corrects a contact's way back to me: is
   // this the repeater my own routes start at, here and now?
   group('a repeater a route may start at now', () {
-    test('one proven to hear me is; one I only hear is while I hear it', () {
+    // Owner, 2026-12-12: "Why on earth would I try and send a message
+    // starting at a repeater I can hear but it can not hear me."
+    test('one proven to hear me is; one I only hear never is', () {
       echo(a277);
       heardLast(beef);
       expect(graph.startsRoutesNow('A277'), isTrue);
       expect(graph.startsRoutesNow('a277'), isTrue);
-      expect(graph.startsRoutesNow('BEEF'), isTrue);
+      expect(graph.startsRoutesNow('BEEF'), isFalse, reason: 'heard, not proved');
       expect(graph.startsRoutesNow('1312'), isFalse);
 
       // Nothing heard for a while: only the proven one.

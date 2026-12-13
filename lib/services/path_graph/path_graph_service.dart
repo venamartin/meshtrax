@@ -1413,7 +1413,6 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           useFlood: false,
           source: RouteSource.graph,
           estDelivery: r.estDelivery,
-          liveAgeMillis: r.liveAgeMillis,
         );
     // Their MeshTrax picks the way their ACK comes back; their radio's own
     // ACK takes the way it stored. So this follows what the DM goes as
@@ -1456,13 +1455,9 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final said = switch (best) {
       DirectResult() => 'choice[direct] no repeater: they were heard with '
           'none between us',
-      RouteResult(:final liveAgeMillis?, :final pathBytes) =>
-        'choice[their-word] ${_hops(pathBytes, width)}: the way their newest '
-            'packet came, or a flood of mine took to them, '
-            '${liveAgeMillis ~/ 1000} s ago',
       RouteResult(:final pathBytes, :final egressProven, :final ingressProven) =>
         'choice[graph] ${_hops(pathBytes, width)}: starts at a repeater '
-            '${egressProven ? "that has heard this radio" : "this radio hears"}'
+            '${egressProven ? "that has proved it hears this radio" : "that has not proved it hears this radio"}'
             ', ends at one ${ingressProven ? "that has delivered to them" : "heard carrying their packets"}',
       FloodResult(:final reason) =>
         'choice[flood] ${floodReasonWords(reason)}',
@@ -1471,23 +1466,18 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         ? ''
         : '; then ${alternatives.map((r) => _hops(r.pathBytes, width)).join(' / ')}';
     final key = contact.publicKeyHex;
-    // The age in the line changes every second: the same way is said once.
-    final same = switch (best) {
-      RouteResult(:final liveAgeMillis?, :final pathBytes) =>
-        'their-word ${pathBytes.join(',')} ${liveAgeMillis ~/ 600000}$then',
-      _ => '$said$then',
-    };
-    if (_choiceSaid[key] == same) return;
-    _choiceSaid[key] = same;
-    appLogger.info('way to ${contact.name}: $said$then', tag: 'PathGraph');
+    final line = '$said$then';
+    if (_choiceSaid[key] == line) return;
+    _choiceSaid[key] = line;
+    appLogger.info('way to ${contact.name}: $line', tag: 'PathGraph');
   }
 
   /// Why the chooser floods, for the log.
   static String floodReasonWords(FloodReason reason) => switch (reason) {
         FloodReason.noEvidence => 'nothing is known of one end',
         FloodReason.noProvenEndpoint =>
-          'no repeater is heard now and none has proved it hears this radio, '
-              'or none is known to reach them',
+          'no repeater has proved it hears this radio, or none is known to '
+              'reach them',
         FloodReason.noCorridor =>
           'no chain of repeaters joins my end to theirs',
         FloodReason.overBudget => 'the route would be too long',
@@ -1497,8 +1487,6 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         FloodReason.wayBackLeftBehind =>
           'their radio answers by a way back that ends at a repeater this '
               'radio no longer hears: it has moved',
-        FloodReason.startsSilent =>
-          'the repeaters this radio hears never passed a message of mine on',
       };
 
   /// The freshest distance to [contact] in hops: the route their last PATH

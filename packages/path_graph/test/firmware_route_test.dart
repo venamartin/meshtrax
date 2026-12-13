@@ -89,16 +89,9 @@ void main() {
         _ => null,
       };
 
-  test('leads while live: the corridor a flood of mine just took to them',
-      () {
-    deliverOnLonger();
-    learnFirmwareRoute();
-    expect(best(), firmwareRoute);
-    expect(graph.findAlternatives(bobPk).first.pathBytes, longer,
-        reason: 'history still ranks everything after it');
-  });
-
-  test('loses to a corridor we have delivered on once it is no longer live',
+  // The way a flood of mine took no longer leads ahead of the graph (owner,
+  // 2026-12-12: DM rules, section 1): it proves its start and its links.
+  test('a corridor we have delivered on ranks before one a flood took once',
       () {
     learnFirmwareRoute();
     deliverOnLonger();
@@ -106,7 +99,8 @@ void main() {
     expect(best(), longer);
   });
 
-  test('a failed send on the live route ends its lead at once', () {
+  test('a failed send on the corridor a flood took leaves the delivered one '
+      'first', () {
     deliverOnLonger();
     learnFirmwareRoute();
     graph.reportSendResult(firmwareRoute, false,
@@ -114,7 +108,7 @@ void main() {
     expect(best(), longer);
   });
 
-  test('a newer PATH reply replaces the live route', () {
+  test('a newer PATH reply proves its corridor too', () {
     deliverOnLonger();
     learnFirmwareRoute();
     nowMillis += 1000;
@@ -123,10 +117,10 @@ void main() {
     expect(best(), longer);
     graph.reportSendResult(firmwareRoute, false,
         contactPubkey: bobPk, stride: 2);
-    expect(best(), longer, reason: 'the old live route failing changes nothing');
+    expect(best(), longer, reason: 'the older one failing changes nothing');
   });
 
-  test('the live route is priced like any other route', () {
+  test('the corridor a flood took is priced like any other route', () {
     learnFirmwareRoute();
     final route = graph.findPath(bobPk) as RouteResult;
     expect(route.estDelivery, greaterThan(0));
@@ -136,16 +130,4 @@ void main() {
   });
 
   // The screen says why it leads (owner, 2026-10-26: a lower % on top).
-  test('the live route says how long ago the flood took it', () {
-    deliverOnLonger();
-    learnFirmwareRoute();
-    nowMillis += const Duration(minutes: 4).inMilliseconds;
-    final route = graph.findPath(bobPk) as RouteResult;
-    expect(route.liveAgeMillis, const Duration(minutes: 4).inMilliseconds);
-    expect(graph.findAlternatives(bobPk).map((r) => r.liveAgeMillis),
-        everyElement(isNull));
-    nowMillis += const Duration(minutes: 7).inMilliseconds;
-    expect((graph.findPath(bobPk) as RouteResult).liveAgeMillis, isNull,
-        reason: 'no longer live: it ranks like any other route');
-  });
 }

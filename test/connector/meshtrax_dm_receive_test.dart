@@ -566,10 +566,11 @@ void main() {
     // Field, 2026-11-29: he drove across town and his DM came on a route
     // through A377, A477 and A277. Pathfinder's best was still A277 alone,
     // proven all afternoon, and the ACK went there. Owner: "my DM was the
-    // new MeshTrax one and it says where I came from." The way it came is
-    // their own word in Pathfinder (DM rules, rule 3), which also decides
-    // whether it may lead (owner, 2026-12-12): the ACK keeps no way of its
-    // own, and takes Pathfinder's, told the DM's way first.
+    // new MeshTrax one and it says where I came from." The way it came
+    // tells Pathfinder which repeater heard them and which links carry; it
+    // never says where the ACK's route starts (owner, 2026-12-12). The ACK
+    // keeps no way of its own, and takes Pathfinder's, told the DM's way
+    // first.
     test('a routed DM tells Pathfinder the way it came before its ACK takes '
         "Pathfinder's first route", () async {
       await connect();
@@ -633,21 +634,6 @@ void main() {
       c.handleFrameForTest(routedNoWayBack(tryNumber: 1));
       return wayOf((await rawPackets(2))[1]);
     }
-
-    test('they send it again by a new way, their own word in Pathfinder: the '
-        'ACK takes it first', () async {
-      expect(
-          await secondAck(PathSelection(
-            pathBytes: _hex('C0DE1000'),
-            hopCount: 2,
-            hashSize: 2,
-            useFlood: false,
-            source: RouteSource.graph,
-            estDelivery: 0.6,
-            liveAgeMillis: 0,
-          )),
-          'C0DE1000');
-    });
 
     test('they send it again, and a route only ranked up: the first way gets '
         'its second go', () async {
@@ -951,8 +937,8 @@ void main() {
       final path = List.generate(32, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // A DM routed over 32 repeaters is answered the way it came, turned
-      // round, written out in full: Pathfinder's their own word.
+      // A DM routed over 32 repeaters, and Pathfinder's route for its ACK
+      // as long, written out in full.
       final back = PathHelper.reverseHops(Uint8List.fromList(path), stride: 2);
       c.graphRouteCandidates = (_) => [
             PathSelection(

@@ -10,11 +10,11 @@ import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// The way a routed DM of theirs came, turned round, is their own word in
-// Pathfinder (DM rules, rule 3): the routes a DM and its ACK take come from
-// there, and it leads only where a route may start (owner, 2026-12-12: "If
-// you have a repeater next to you with 12db why on Earth would you go to
-// one that you can't reach or have hardly ever reached?").
+// Their packet never decides where my route starts: only a repeater that
+// proved it hears this radio does (owner, 2026-12-12: "Why on earth would I
+// try and send a message starting at a repeater I can hear but it can not
+// hear me. That makes zero sense."). The routes a DM and its ACK take come
+// from Pathfinder's chooser alike.
 
 class _Connector extends MeshCoreConnector {
   @override
@@ -86,14 +86,6 @@ void main() {
   String firstRoute(_Connector c) =>
       _hex(c.graphRouteCandidates!(_bob)!.first.pathBytes);
 
-  test('their DM came by a repeater that proved it hears this radio: the '
-      'way it came, turned round, leads', () async {
-    final (service, c) = await started();
-    proved(service, const [0xA2, 0x77]);
-    theirDm(c);
-    expect(firstRoute(c), 'A2771312');
-  });
-
   test('their DM came by a repeater this radio only hears, while another '
       'proved it hears this radio: the route starts at that one', () async {
     final (service, c) = await started();
@@ -103,10 +95,24 @@ void main() {
     expect(firstRoute(c), startsWith('AA77'));
   });
 
-  test('a long route carried as its ends only is no way back', () async {
+  test('their DM came by a repeater this radio only hears, and none has '
+      'proved it hears this radio: no route starts anywhere', () async {
     final (service, c) = await started();
-    proved(service, const [0xA2, 0x77]);
-    theirDm(c, wholeWay: false);
-    expect(firstRoute(c), isNot('A2771312'));
+    service.graph!.observeRepeaterHeard('A277');
+    theirDm(c);
+    expect(c.graphRouteCandidates!(_bob), isEmpty, reason: 'it floods');
   });
+
+  // A long route is carried as its ends only: the packet names its first
+  // two repeaters, not the ones near this radio.
+  test(
+    'a long route carried as its ends only says nothing of their way',
+    () async {
+      final (service, c) = await started();
+      theirDm(c, wholeWay: false);
+      expect(service.graph!.liveRouteHops(_bob.publicKeyHex), isNull);
+      theirDm(c);
+      expect(service.graph!.liveRouteHops(_bob.publicKeyHex), 2);
+    },
+  );
 }

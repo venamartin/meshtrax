@@ -14,7 +14,7 @@ import 'package:meshtrax/services/message_retry_service.dart';
 
 const _timeoutMs = 2000;
 
-PathSelection _route(List<int> bytes, double est, {int? liveAgeMillis}) =>
+PathSelection _route(List<int> bytes, double est) =>
     PathSelection(
       pathBytes: bytes,
       hopCount: bytes.length ~/ 2,
@@ -22,7 +22,6 @@ PathSelection _route(List<int> bytes, double est, {int? liveAgeMillis}) =>
       useFlood: false,
       source: RouteSource.graph,
       estDelivery: est,
-      liveAgeMillis: liveAgeMillis,
     );
 
 final _best = _route(const [0xA2, 0x77, 0xAA, 0x77], 0.66);
@@ -102,22 +101,6 @@ void main() {
             r'Tries: A277,AA77; A277,AA77; A277,F5EE,AA77$')),
       ]);
       async.elapse(MessageRetryService.lateAckGrace);
-    });
-  });
-
-  test("a route their path reply named says so, and how old it is", () {
-    fakeAsync((async) {
-      routes = [
-        _route(const [0xA2, 0x77, 0x10, 0x00, 0x63, 0x0B, 0xC8, 0xE6], 0.12,
-            liveAgeMillis: 4 * 60 * 1000),
-      ];
-      svc.sendMessageWithRetry(contact: bob(), text: 'hi');
-      async.flushMicrotasks();
-      expect(
-          lines().single,
-          'Try 1 of 5 to Bob: A277,1000,630B,C8E6, the route their last path '
-          'reply named, 4 min ago (12%)');
-      async.elapse(const Duration(minutes: 5));
     });
   });
 

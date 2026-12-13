@@ -33,10 +33,6 @@ class PathSelection {
   final RouteSource? source;
   // The graph's delivery estimate; only a graph route has one.
   final double? estDelivery;
-  // How long ago a flood of mine took this route to them, when it is the
-  // route their path reply named; null for a route the graph ranked. For
-  // the log: who chose a try's route.
-  final int? liveAgeMillis;
 
   const PathSelection({
     required this.pathBytes,
@@ -45,7 +41,6 @@ class PathSelection {
     required this.useFlood,
     this.source,
     this.estDelivery,
-    this.liveAgeMillis,
   });
 
   /// A flood. With [RouteSource.firmware] as [source] it is the radio's
@@ -57,8 +52,7 @@ class PathSelection {
         hopCount = -1,
         hashSize = radioWidth,
         useFlood = true,
-        estDelivery = null,
-        liveAgeMillis = null;
+        estDelivery = null;
 
   /// Whether [contact], as the radio holds it, stores this route: what the
   /// radio's own sends and ACKs to that contact go out on.

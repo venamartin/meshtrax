@@ -595,7 +595,6 @@ class MessageRetryService extends ChangeNotifier {
     if (s.source == RouteSource.custom) return 'you';
     if (s.source != RouteSource.graph) return 'radio';
     if (same(routes[attempt - 1])) return 'again';
-    if (s.liveAgeMillis != null) return 'live';
     if (routes.entries
         .any((e) => e.key < attempt && e.value.source == RouteSource.graph)) {
       return 'next';
@@ -614,8 +613,6 @@ class MessageRetryService extends ChangeNotifier {
       'you' => 'the route you set',
       'radio' => "the radio's stored route",
       'again' => 'the same route again',
-      'live' => 'the route their last path reply named, '
-          '${((s.liveAgeMillis ?? 0) / 60000).round()} min ago',
       'next' => "Pathfinder's next",
       _ => "Pathfinder's best",
     };
@@ -986,7 +983,6 @@ class MessageRetryService extends ChangeNotifier {
           tag: 'AckHash',
         );
         final s = _attemptRoutes[messageId]?[attempt];
-        final live = s?.liveAgeMillis;
         config.measureLog?.line('try', {
           'c': MeasureLog.contact(contact.publicKeyHex),
           'ts': timestampSeconds,
@@ -997,7 +993,6 @@ class MessageRetryService extends ChangeNotifier {
           'w': s?.hashSize,
           'by': _who(messageId, attempt),
           'est': s?.estDelivery,
-          'live': live == null ? null : (live / 60000).round(),
           'h': ackHex,
           'a': config.measureLog?.area(),
         });

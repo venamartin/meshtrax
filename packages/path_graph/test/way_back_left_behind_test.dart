@@ -142,8 +142,6 @@ void main() {
     // Bob's packet reached me BEEF → A277; no send of mine was delivered.
     graph.observeRepeaterHeard('A277');
     graph.observeTheirWay(bobPk, path([...beef, ...a277]), 2, snr: 5);
-    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [...a277, ...beef]);
 
     advance(11 * minute);
     f5eeHearsMe();
@@ -151,8 +149,6 @@ void main() {
 
     // His next packet comes through F5EE: his radio knows that way now.
     graph.observeTheirWay(bobPk, path([...beef, ...f5ee]), 2, snr: 5);
-    final route = graph.findPath(bobPk) as RouteResult;
-    expect(route.pathBytes, [...f5ee, ...beef]);
-    expect(route.liveAgeMillis, 0);
+    expect(floodReason(bobPk), isNot(FloodReason.wayBackLeftBehind));
   });
 }

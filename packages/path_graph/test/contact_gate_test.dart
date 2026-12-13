@@ -226,22 +226,17 @@ void main() {
     expect(bytesOf(graph.findPath(roomPk)), f5ee);
   });
 
-  test('a live PATH route leads until a send on it fails; its end is then '
-      'tried last', () {
+  test('the end a PATH reply proved leads until sends to it fail; it is '
+      'then tried last', () {
     setupMesh();
-    // The room's PATH reply names F5EE as the route my flood took: a live
-    // route that leads for ten minutes, and one delivery proved through F5EE.
+    // The room's PATH reply names F5EE as the route my flood took: one
+    // delivery proved through F5EE.
     graph.reportSendResult(path(f5ee), true, contactPubkey: roomPk, tally: false);
-    final live = graph.findPath(roomPk) as RouteResult;
-    expect(live.pathBytes, f5ee);
-    expect(live.liveAgeMillis, 0);
-    // A miss on another route ending at F5EE leaves it leading.
-    missed([...a277, ...f5ee]);
-    expect((graph.findPath(roomPk) as RouteResult).liveAgeMillis, 0);
+    expect((graph.findPath(roomPk) as RouteResult).pathBytes, f5ee);
 
+    missed([...a277, ...f5ee]);
     missed();
     final next = graph.findPath(roomPk) as RouteResult;
     expect(next.pathBytes, [...a277, ...beef]);
-    expect(next.liveAgeMillis, isNull);
   });
 }
