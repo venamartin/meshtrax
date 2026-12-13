@@ -133,7 +133,7 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 
 `https://maps.meshtrax.io/models/voice/v1-litert/<sha256>/<name>`, next to
 `models/ft8/v1-litert`, downloaded through the map downloader with SHA-256
-checks, like `PhotoModelDownloads`. 185 MB in all:
+checks, like `PhotoModelDownloads`. 200 MB in all:
 
 | File | Bytes | SHA-256 | From |
 |---|---:|---|---|
@@ -142,6 +142,12 @@ checks, like `PhotoModelDownloads`. 185 MB in all:
 | `mimi_rvq_4cb.bin` | 10,485,760 | `45c5b7ce5a9b12b7c00e6e15cee431220b04a1495f61601c89a5fb964eca2d6a` | Kyutai's `mimi_rvq.bin`, first 4 codebooks |
 | `mimi_decoder_20s_fp16.tflite` | 81,516,256 | `aba8cd03026dc962be0c429635c21fce53bf38292dcb62c5c64e07a542baa309` | ours, `export_decoder.py --seconds 20 --fp16` |
 | `mimi_sparse_v1.bin` | 23,587,537 | `02cdcd5caccef920b0fdf39b28163dfad48c5ca7c66d8050b9030ac15d84624a` | ours, table id 1, `build_tables.py` + `golden.py` |
+| `rnnoise_weights_blob.bin` | 14,751,424 | `1b99898350e75656c77d068162fea402afe51eff15dc751989b1e9f53b98bf91` | Xiph's RNNoise model (BSD-3-Clause), as a weights blob for `packages/traxvoice_rnnoise` |
+
+For RNNoise: `NOTICE-RNNoise.txt` (809 bytes,
+`f18cd399ea620522e5a83b94e363b0d74287beb54785701d7c4460dced5bf19d`) and
+`LICENSE-RNNoise-BSD-3-Clause.txt` (1,612 bytes,
+`45d37ca1cdb278c088e1aa85e0e65ca3a534ed86a28dcc96ca16810248a61d35`).
 
 Beside them, as the photo models have: `NOTICE.txt` (2,233 bytes,
 `256b59dca52cd89eda18ab797ae0a11127e1d2f2acf6572fb518c559e02dfc30`), crediting
@@ -150,7 +156,8 @@ Kyutai, LibriSpeech and DEMAND and saying what was changed, and
 `9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94`). All
 CC-BY-4.0 (Mimi's licence; credit Kyutai).
 
-**Live since 2026-12-12** (uploaded by TRAXMAPMAKER on the owner's go; checked
+**Live since 2026-12-12**, the RNNoise files a few hours after the rest
+(uploaded by TRAXMAPMAKER on the owner's go; checked
 from the public URLs: size, a 206 Range answer and the SHA-256 of a full
 download). Headers: `Cache-Control: public, max-age=31536000, immutable,
 no-transform`; models `application/octet-stream`, the two texts `text/plain`.
