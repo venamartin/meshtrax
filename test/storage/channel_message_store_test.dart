@@ -610,9 +610,9 @@ void main() {
     });
   });
 
-  // A photo carries only its sender's key prefix: one from a node not heard
-  // yet is filed as "Node xxxx" and renamed once the node is known.
-  group('renamePhotoSenders', () {
+  // A photo or a Trex that carried no name, from a node not known yet, was
+  // filed under a stand-in, "Node xxxx", and is renamed once a name is.
+  group('renameUnknownSenders', () {
     String? toAnn(int prefix, String filedAs) =>
         prefix == 0xa1b2 && filedAs == 'Node a1b2' ? 'Ann' : null;
 
@@ -636,12 +636,100 @@ void main() {
       await store.upsertMessage(
           idKeyA, msg('Node a1b2', id: 'text', name: 'Node a1b2'));
 
-      expect(await store.renamePhotoSenders('Node %', toAnn), 2);
+      expect(await store.renameUnknownSenders(['Node %'], toAnn), 2);
       expect(await nameOf(idKeyA, 'p1'), 'Ann');
       expect(await nameOf(idKeyB, 'p2'), 'Ann');
       expect(await nameOf(idKeyA, 'other'), 'Node c3d4');
       expect(await nameOf(idKeyA, 'text'), 'Node a1b2');
-      expect(await store.renamePhotoSenders('Node %', toAnn), 0);
+      expect(await store.renameUnknownSenders(['Node %'], toAnn), 0);
+    });
+
+    // A Trex's packet hash has its sender's prefix in decimal
+    // (trex_mesh.dart); one of mine says "own" there.
+    test("renames that sender's Trex too", () async {
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Canyon loop 4d',
+              id: 't1', hash: 'trex:${0xa1b2}:77:1', name: 'Node a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Ridge 4e',
+              id: 't2', hash: 'trex:${0xc3d4}:78:2', name: 'Node c3d4'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Mine 05',
+              id: 'mine', hash: 'trex:own:5:3', name: 'Node a1b2'));
+
+      final asked = <(int, String)>[];
+      expect(
+          await store.renameUnknownSenders(['Node %'], (prefix, filedAs) {
+            asked.add((prefix, filedAs));
+            return toAnn(prefix, filedAs);
+          }),
+          1);
+      expect(await nameOf(idKeyA, 't1'), 'Ann');
+      expect(await nameOf(idKeyA, 't2'), 'Node c3d4');
+      expect(await nameOf(idKeyA, 'mine'), 'Node a1b2');
+      expect(asked,
+          unorderedEquals([(0xa1b2, 'Node a1b2'), (0xc3d4, 'Node c3d4')]));
+    });
+
+    // 1.14 filed a Trex from a node it had no name for under the sender's
+    // prefix, "A1B2"; it never filed a photo so.
+    test('asks of a Trex filed under 4 characters, not of a photo', () async {
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Canyon loop 4d',
+              id: 't1', hash: 'trex:${0xa1b2}:77:1', name: 'A1B2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Ridge 4e',
+              id: 't2', hash: 'trex:${0xa1b2}:78:2', name: 'Annie'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('📷 Photo #3a',
+              id: 'p1', hash: 'photo:a1b2:58:1:x', name: 'A1B2'));
+
+      final asked = <(int, String)>[];
+      expect(
+          await store.renameUnknownSenders(['Node %'], (prefix, filedAs) {
+            asked.add((prefix, filedAs));
+            return filedAs == 'A1B2' ? 'Ann' : null;
+          }),
+          1);
+      expect(await nameOf(idKeyA, 't1'), 'Ann');
+      expect(await nameOf(idKeyA, 't2'), 'Annie');
+      expect(await nameOf(idKeyA, 'p1'), 'A1B2');
+      expect(asked, [(0xa1b2, 'A1B2')]);
+    });
+
+    // A row was filed in the app's language as it was then.
+    test('asks of a row filed under any of the patterns', () async {
+      await store.upsertMessage(
+          idKeyA,
+          msg('📷 Photo #3a',
+              id: 'p1', hash: 'photo:a1b2:58:1:x', name: 'Knoten a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('🗺 TREX: Ridge 4e',
+              id: 't1', hash: 'trex:${0xa1b2}:78:2', name: 'Nœud a1b2'));
+      await store.upsertMessage(
+          idKeyA,
+          msg('📷 Photo #3b',
+              id: 'p2', hash: 'photo:a1b2:59:1:x', name: 'Nodo a1b2'));
+
+      final asked = <String>[];
+      expect(
+          await store.renameUnknownSenders(['Node %', 'Knoten %', 'Nœud %'],
+              (prefix, filedAs) {
+            asked.add(filedAs);
+            return 'Ann';
+          }),
+          2);
+      expect(asked, unorderedEquals(['Knoten a1b2', 'Nœud a1b2']));
+      expect(await nameOf(idKeyA, 'p1'), 'Ann');
+      expect(await nameOf(idKeyA, 't1'), 'Ann');
+      expect(await nameOf(idKeyA, 'p2'), 'Nodo a1b2');
     });
   });
 

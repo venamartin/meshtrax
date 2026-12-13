@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:protobuf/protobuf.dart';
 
+import 'fields.dart';
+
 /// The versions of the fixed byte and the messages behind it that this code
 /// writes and reads (docs/technical/dm-rules.md, "Two versions"). 0 is the
 /// only one 1.12.1 reads: it skips any other unread. 1 (1.12.2) carries the
@@ -21,30 +23,6 @@ const int directReadsVersion1 = 0x01;
 /// How [DirectMessage.text] is packed (meshtrax.proto, TextPacking).
 const int textPlain = 0;
 const int textSmaz = 1;
-
-int _tag(int number, int wireType) => (number << 3) | wireType;
-
-/// Steps over a field this code does not know. False when its wire type is
-/// none of the four a message is made of: the bytes are not a message.
-///
-/// Not CodedBufferReader.skipField: it takes a negative length (a 5-byte
-/// varint such as FA FF FF FF 0F) as a step back, reads the same tag again
-/// and never ends. readBytesAsView throws a RangeError on one instead.
-bool _skip(CodedBufferReader r, int tag) {
-  switch (tag & 7) {
-    case WIRETYPE_VARINT:
-      r.readUint64();
-    case WIRETYPE_FIXED64:
-      r.readFixed64();
-    case WIRETYPE_LENGTH_DELIMITED:
-      r.readBytesAsView();
-    case WIRETYPE_FIXED32:
-      r.readFixed32();
-    default:
-      return false;
-  }
-  return true;
-}
 
 /// The fixed byte in front of a DM or its ACK, then the message: the
 /// version in the top 3 bits, the side bit ([senderSortsAbove]: the sender's
@@ -164,33 +142,33 @@ class DirectMessage {
       while (true) {
         final tag = r.readTag();
         if (tag == 0) return m;
-        if (tag == _tag(1, WIRETYPE_VARINT)) {
+        if (tag == fieldTag(1, WIRETYPE_VARINT)) {
           m.number = r.readUint32();
-        } else if (tag == _tag(2, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(2, WIRETYPE_VARINT)) {
           m.tryNumber = r.readUint32();
-        } else if (tag == _tag(3, WIRETYPE_FIXED32)) {
+        } else if (tag == fieldTag(3, WIRETYPE_FIXED32)) {
           m.time = r.readFixed32();
-        } else if (tag == _tag(4, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(4, WIRETYPE_LENGTH_DELIMITED)) {
           m.route = r.readBytes();
-        } else if (tag == _tag(5, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(5, WIRETYPE_LENGTH_DELIMITED)) {
           m.hears = r.readBytes();
-        } else if (tag == _tag(6, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(6, WIRETYPE_LENGTH_DELIMITED)) {
           m.heardBy = r.readBytes();
-        } else if (tag == _tag(7, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(7, WIRETYPE_VARINT)) {
           m.codeBytes = r.readUint32();
-        } else if (tag == _tag(8, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(8, WIRETYPE_VARINT)) {
           m.packing = r.readUint32();
-        } else if (tag == _tag(9, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(9, WIRETYPE_LENGTH_DELIMITED)) {
           m.text = r.readBytes();
-        } else if (tag == _tag(10, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(10, WIRETYPE_VARINT)) {
           m.ackHeard = r.readUint32();
-        } else if (tag == _tag(11, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(11, WIRETYPE_VARINT)) {
           m.routeHops = r.readUint32();
-        } else if (tag == _tag(12, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(12, WIRETYPE_VARINT)) {
           m.got = r.readUint32();
-        } else if (tag == _tag(13, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(13, WIRETYPE_VARINT)) {
           m.gotTries = r.readUint32();
-        } else if (!_skip(r, tag)) {
+        } else if (!skipField(r, tag)) {
           return null;
         }
       }
@@ -259,29 +237,29 @@ class DirectAck {
       while (true) {
         final tag = r.readTag();
         if (tag == 0) return m;
-        if (tag == _tag(1, WIRETYPE_VARINT)) {
+        if (tag == fieldTag(1, WIRETYPE_VARINT)) {
           m.number = r.readUint32();
-        } else if (tag == _tag(2, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(2, WIRETYPE_VARINT)) {
           m.tryNumber = r.readUint32();
-        } else if (tag == _tag(3, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(3, WIRETYPE_VARINT)) {
           m.triesArrived = r.readUint32();
-        } else if (tag == _tag(4, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(4, WIRETYPE_LENGTH_DELIMITED)) {
           m.cameBy = r.readBytes();
-        } else if (tag == _tag(5, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(5, WIRETYPE_VARINT)) {
           m.level = r.readSint32();
-        } else if (tag == _tag(6, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(6, WIRETYPE_LENGTH_DELIMITED)) {
           m.route = r.readBytes();
-        } else if (tag == _tag(7, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(7, WIRETYPE_LENGTH_DELIMITED)) {
           m.hears = r.readBytes();
-        } else if (tag == _tag(8, WIRETYPE_LENGTH_DELIMITED)) {
+        } else if (tag == fieldTag(8, WIRETYPE_LENGTH_DELIMITED)) {
           m.heardBy = r.readBytes();
-        } else if (tag == _tag(9, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(9, WIRETYPE_VARINT)) {
           m.codeBytes = r.readUint32();
-        } else if (tag == _tag(11, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(11, WIRETYPE_VARINT)) {
           m.cameByHops = r.readUint32();
-        } else if (tag == _tag(12, WIRETYPE_VARINT)) {
+        } else if (tag == fieldTag(12, WIRETYPE_VARINT)) {
           m.routeHops = r.readUint32();
-        } else if (!_skip(r, tag)) {
+        } else if (!skipField(r, tag)) {
           return null;
         }
       }

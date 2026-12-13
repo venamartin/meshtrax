@@ -14,7 +14,6 @@ import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
 import '../models/channel_request.dart';
-import '../models/contact.dart';
 import '../models/trex.dart';
 import '../utils/app_logger.dart';
 import 'dtp_mesh.dart';
@@ -27,6 +26,7 @@ import 'photo_rules.dart'
         photoPacketGap,
         photoPacketGapFlood,
         photoRulesApply;
+import 'sender_names.dart';
 
 /// Where a Trex being sent is: waiting its turn (packet 0), "Packet 2 of
 /// 5", or failed and why.
@@ -149,7 +149,9 @@ class TrexMesh {
 
   /// Every few seconds: a Trex past its time to come together is said so,
   /// mine past the rules' keeping are forgotten, and with them Send again;
-  /// what a restart must not lose is written ([DtpMesh.sweep]).
+  /// what a restart must not lose is written ([DtpMesh.sweep]); and Trex and
+  /// photos filed under a stand-in take their sender's name once one is
+  /// known ([SenderNames.renameUnknown]), on a phone without photos too.
   @visibleForTesting
   Future<void> sweep() {
     final dtp = _dtp;
@@ -167,6 +169,7 @@ class TrexMesh {
       };
     }
     _publish();
+    unawaited(connector.senderNames.renameUnknown());
     return written;
   }
 
@@ -190,7 +193,8 @@ class TrexMesh {
   static bool isTrexMessage(ChannelMessage m) =>
       m.packetHash?.startsWith('trex:') ?? false;
 
-  /// [t] as a share would send it: the bodies of its packets.
+  /// [t]'s bodies before the sender's name goes in ([send]), as many as a
+  /// share of it sends.
   static TrexBodies bodiesFor(Trex t) => trexBodies(
     name: t.name,
     line: t.line,
@@ -213,7 +217,12 @@ class TrexMesh {
       return null;
     }
     final shareId = dtp.takeId();
-    final bodies = bodiesFor(t).bodies;
+    // The sender's name goes only where a part has room for it. Sent again,
+    // or as asked for, the packets go as they were made here.
+    final bodies = withSenderName(
+      bodiesFor(t).bodies,
+      SenderNames.toSend(connector.selfName),
+    );
     final packets = trexLayout.build(
       bodies: bodies,
       senderPrefix: prefix,
@@ -411,16 +420,20 @@ class TrexMesh {
   void _publish() {
     final now = DateTime.now();
     final all = _dtp?.receiving ?? const <DtpIncoming>[];
+    final names = connector.senderNames;
     _dismissed.removeWhere((key) => !all.any((r) => r.key == key));
     final next = <TrexIncoming>[
       for (final r in all)
         if (!_dismissed.contains(r.key) &&
-            !connector.isSenderBlocked(_senderName(r.key.senderPrefix)) &&
+            !names.isBlocked(
+              r.key.senderPrefix,
+              names.label(r.key.senderPrefix),
+            ) &&
             (r.incompleteSince == null ||
                 now.difference(r.incompleteSince!) < lostFor))
           (
             key: r.key,
-            senderName: _senderName(r.key.senderPrefix),
+            senderName: names.label(r.key.senderPrefix),
             received: r.received,
             total: r.total,
             lost: r.lost,
@@ -442,13 +455,16 @@ class TrexMesh {
   /// not just hidden.
   Future<void> _file(DtpReceived received) async {
     final key = received.key;
-    final sender = _senderName(key.senderPrefix);
-    if (connector.isSenderBlocked(sender)) {
+    final bodies = received.rebuilt.bodies;
+    final share = readTrexBodies(bodies);
+    final names = connector.senderNames;
+    final carried = SenderNames.received(share?.senderName);
+    if (carried != null) names.learn(key.senderPrefix, carried);
+    final sender = names.label(key.senderPrefix, carried: carried);
+    if (names.isBlocked(key.senderPrefix, sender)) {
       appLogger.info('dropped a Trex from blocked $sender', tag: 'Trex');
       return;
     }
-    final bodies = received.rebuilt.bodies;
-    final share = readTrexBodies(bodies);
     if (share == null) {
       appLogger.warn('a Trex from $sender could not be read', tag: 'Trex');
     }
@@ -469,16 +485,6 @@ class TrexMesh {
       notify: share != null,
     );
     if (id == null) await shares.delete(messageId);
-  }
-
-  String _senderName(int prefix) {
-    for (final c in <Contact>[
-      ...connector.contacts,
-      ...connector.discoveredContacts,
-    ]) {
-      if (senderPrefixFromKey(c.publicKey) == prefix) return c.name;
-    }
-    return prefix.toRadixString(16).padLeft(4, '0').toUpperCase();
   }
 
   /// The row's text, for the chat list and notifications; the share's id

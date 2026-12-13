@@ -108,7 +108,17 @@ class PhotoExtras {
   /// Only the subject was kept, on black.
   final bool subjectOnly;
 
-  const PhotoExtras({this.tag, this.position, this.subjectOnly = false});
+  /// The sender's radio name, so a receiver that never heard their advert
+  /// can name them: at most [senderNameMaxBytes] of UTF-8, and only where it
+  /// costs no packet ([extrasThatFit]).
+  final String? senderName;
+
+  const PhotoExtras({
+    this.tag,
+    this.position,
+    this.subjectOnly = false,
+    this.senderName,
+  });
 
   /// The tag as it's sent: trimmed, and null when blank.
   String? get sentTag {
@@ -117,21 +127,35 @@ class PhotoExtras {
   }
 
   /// Whether nothing would be sent, so the photo byte's extras bit stays off.
-  bool get isEmpty => sentTag == null && position == null && !subjectOnly;
+  bool get isEmpty =>
+      sentTag == null &&
+      position == null &&
+      !subjectOnly &&
+      (senderName ?? '').isEmpty;
 }
 
 /// [bitstream] with [extras] ahead of it, or [bitstream] itself when there
-/// are none. Throws [ArgumentError] for a tag over [kPhotoTagMaxBytes].
+/// are none. Throws [ArgumentError] for a tag over [kPhotoTagMaxBytes], or a
+/// sender name over [senderNameMaxBytes].
 Uint8List photoPayload(Uint8List bitstream, PhotoExtras extras) {
   if (extras.isEmpty) return bitstream;
   final tag = extras.sentTag ?? '';
   if (utf8.encode(tag).length > kPhotoTagMaxBytes) {
     throw ArgumentError.value(tag, 'tag', 'over $kPhotoTagMaxBytes bytes');
   }
+  final senderName = extras.senderName ?? '';
+  if (utf8.encode(senderName).length > senderNameMaxBytes) {
+    throw ArgumentError.value(
+      senderName,
+      'senderName',
+      'over $senderNameMaxBytes bytes',
+    );
+  }
   final message = PhotoExtrasMessage(
     tag: tag,
     position: extras.position?.encode(),
     subjectOnly: extras.subjectOnly,
+    senderName: senderName,
   ).encode();
   final out = BytesBuilder(copy: false);
   for (var n = message.length; ; n >>= 7) {
@@ -185,6 +209,7 @@ PhotoPayloadParts? photoPayloadParts(
       tag: tag.isEmpty ? null : tag,
       position: PhotoPosition.decode(message.position),
       subjectOnly: message.subjectOnly,
+      senderName: message.senderName.isEmpty ? null : message.senderName,
     ),
     bitstream: Uint8List.sublistView(payload, end),
   );

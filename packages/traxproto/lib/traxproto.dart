@@ -6,4 +6,7 @@ library;
 export 'src/data_type.dart';
 export 'src/direct_message.dart';
 export 'src/photo_extras.dart';
+export 'src/sender_name.dart';
 export 'src/trax.dart';
+export 'src/trex_extras.dart';
+export 'src/utf8_cut.dart';

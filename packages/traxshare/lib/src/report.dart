@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -203,23 +202,10 @@ class TraxReport {
 
   static TraxReportGrowth _growth(String? name, int? build, Uint8List? track) =>
       TraxReportGrowth(
-        name: name == null ? '' : _cut(name),
+        name: name == null ? '' : cutUtf8(name, maxNameBytes),
         build: build ?? 0,
         track: track,
       );
-
-  /// [s] cut at a character boundary to [maxNameBytes] of UTF-8.
-  static String _cut(String s) {
-    final out = StringBuffer();
-    var bytes = 0;
-    for (final rune in s.runes) {
-      final char = String.fromCharCode(rune);
-      bytes += utf8.encode(char).length;
-      if (bytes > maxNameBytes) break;
-      out.write(char);
-    }
-    return out.toString();
-  }
 
   static void _put24(ByteData d, int at, int v) {
     d.setUint16(at, v & 0xFFFF, Endian.little);

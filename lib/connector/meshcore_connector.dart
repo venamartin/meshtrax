@@ -54,6 +54,7 @@ import '../services/app_settings_service.dart';
 import '../services/background_service.dart';
 import '../services/notification_service.dart';
 import '../services/region_service.dart';
+import '../services/sender_names.dart';
 import 'meshcore_connector_usb.dart';
 import 'meshcore_connector_tcp.dart';
 import '../storage/arrival_clock.dart';
@@ -5545,12 +5546,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Renames received photos filed under a stand-in name
-  /// ([ChannelMessageStore.renamePhotoSenders]).
-  Future<int> renamePhotoSenders(
-    String like,
+  /// Who sent a photo or a Trex: the one place their names come from.
+  late final senderNames = SenderNames(this);
+
+  /// Renames received photos and Trex filed under a stand-in name
+  /// ([ChannelMessageStore.renameUnknownSenders]).
+  Future<int> renameUnknownSenders(
+    Iterable<String> likes,
     String? Function(int prefix, String filedAs) rename,
-  ) => _channelMessageStore.renamePhotoSenders(like, rename);
+  ) => _channelMessageStore.renameUnknownSenders(likes, rename);
 
   /// Whether the user blocked [senderName].
   bool isSenderBlocked(String senderName) =>
@@ -17889,6 +17893,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     ];
     _discoveredContacts.removeWhere((c) => removed.contains(c.publicKeyHex));
     unawaited(_discoveryContactStore.removeContacts(removed));
+    // The names photos and Trex carried are facts about other nodes too.
+    senderNames.clear();
     notifyListeners();
   }
 

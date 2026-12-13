@@ -6,9 +6,11 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/connector/meshcore_protocol.dart' show advTypeChat;
 import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
+import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/photo_rules.dart' show isOpenChannel;
@@ -24,8 +26,20 @@ TrailPoint east(double m, [double n = 0]) =>
 
 final _channel = Channel(index: 2, name: 'Trip', psk: Uint8List(16));
 
+/// Bob, a saved contact whose key starts as the sender's of their Trex.
+final _bob = Contact(
+  publicKey: Uint8List.fromList([0x12, 0x34, ...List.filled(30, 0)]),
+  name: 'Bob',
+  type: advTypeChat,
+  pathLength: 0,
+  path: Uint8List(0),
+  pathHashSize: 1,
+  lastSeen: DateTime(2026, 12, 1),
+);
+
 typedef Filed = ({
   String id,
+  String sender,
   String text,
   bool outgoing,
   String hash,
@@ -55,6 +69,8 @@ class _Radio extends MeshCoreConnector {
   /// Rows filed without a notification.
   final quiet = <String>[];
   final blocked = <String>{};
+  var saved = <Contact>[];
+  var radioName = 'Me';
   var firmware = 11;
   Uint8List? Function(Uint8List, int)? again;
   bool Function(Uint8List, Uint8List)? same;
@@ -73,7 +89,9 @@ class _Radio extends MeshCoreConnector {
   @override
   bool isSenderBlocked(String senderName) => blocked.contains(senderName);
   @override
-  String? get selfName => 'Me';
+  List<Contact> get contacts => saved;
+  @override
+  String? get selfName => radioName;
   @override
   bool get isConnected => true;
   @override
@@ -98,6 +116,7 @@ class _Radio extends MeshCoreConnector {
     if (!notify) quiet.add(id);
     filed.add((
       id: id,
+      sender: senderName,
       text: text,
       outgoing: isOutgoing,
       hash: packetHash,
@@ -105,6 +124,33 @@ class _Radio extends MeshCoreConnector {
       readable: await cardReads(id),
     ));
     return id;
+  }
+
+  /// The rows filed so far stand for the chat's: a Trex's sender prefix is
+  /// the second field of its packet hash.
+  @override
+  Future<int> renameUnknownSenders(
+    Iterable<String> likes,
+    String? Function(int prefix, String filedAs) rename,
+  ) async {
+    var renamed = 0;
+    for (var i = 0; i < filed.length; i++) {
+      final row = filed[i];
+      final prefix = int.tryParse(row.hash.split(':')[1]);
+      final name = prefix == null ? null : rename(prefix, row.sender);
+      if (name == null) continue;
+      filed[i] = (
+        id: row.id,
+        sender: name,
+        text: row.text,
+        outgoing: row.outgoing,
+        hash: row.hash,
+        channel: row.channel,
+        readable: row.readable,
+      );
+      renamed++;
+    }
+    return renamed;
   }
 
   @override
@@ -319,16 +365,21 @@ void main() {
     }
   }
 
-  /// Their packets: a part each, the repair packet last.
-  List<Uint8List> theirs({TrexLine? of}) => trexLayout.build(
-    bodies: trexBodies(
-      name: 'Canyon loop',
-      line: of ?? line,
-      waypoints: [TrexEditWaypoint(east(1000), name: 'Spring')],
-    ).bodies,
-    senderPrefix: 0x1234,
-    id: 77,
-  );
+  /// Their packets: a part each, the repair packet last; with the sender's
+  /// [name] when given.
+  List<Uint8List> theirs({TrexLine? of, String? name, int id = 77}) =>
+      trexLayout.build(
+        bodies: withSenderName(
+          trexBodies(
+            name: 'Canyon loop',
+            line: of ?? line,
+            waypoints: [TrexEditWaypoint(east(1000), name: 'Spring')],
+          ).bodies,
+          name,
+        ),
+        senderPrefix: 0x1234,
+        id: id,
+      );
 
   test('a deleted row takes its packets, and stops answering', () async {
     final id = (await mesh.send(_channel, trex))!;
@@ -358,6 +409,7 @@ void main() {
     expect(row.channel, 2);
     expect(row.hash, startsWith('trex:${0x1234}:77:'));
     expect(row.text, '🗺 TREX: Canyon loop 4d');
+    expect(row.sender, 'Node 1234', reason: 'no node known by its key');
 
     expect(row.readable, isNotNull, reason: 'packets saved before the row');
     final share = await mesh.shares.load(row.id);
@@ -400,6 +452,56 @@ void main() {
     expect(radio.filed, hasLength(1));
   });
 
+  test('a share is filed under the name it carried, before a saved '
+      "contact's", () async {
+    radio.saved = [_bob];
+    for (final b in theirs(name: 'Ann')) {
+      hear(b);
+    }
+    await settled();
+    expect(radio.filed.single.sender, 'Ann');
+  });
+
+  // Field, 2026-12-04, for photos: the sender's advert came after their
+  // photo, which kept "Node xxxx". A Trex's row takes the name too, by the
+  // Trex's own sweep, so on a phone without photos as well.
+  test('a share filed under "Node 1234" takes the name once a later one '
+      'carries it', () async {
+    for (final b in theirs()) {
+      hear(b);
+    }
+    await settled();
+    await mesh.sweep();
+    await settled();
+    expect(radio.filed.single.sender, 'Node 1234');
+
+    for (final b in theirs(name: 'Canyon crew', id: 78)) {
+      hear(b);
+    }
+    await settled();
+    await mesh.sweep();
+    await settled();
+    expect(radio.filed.map((r) => r.sender), ['Canyon crew', 'Canyon crew']);
+  });
+
+  test('a share whose name is blocked is not filed, though the saved '
+      'contact of its key is not blocked', () async {
+    radio
+      ..saved = [_bob]
+      ..blocked.add('Ann');
+    final learned = radio.senderNames.revision;
+    for (final b in theirs(name: 'Ann')) {
+      hear(b);
+    }
+    await settled();
+    expect(radio.filed, isEmpty);
+    expect(
+      radio.senderNames.revision,
+      learned + 1,
+      reason: 'it came whole: the name it carried was learned',
+    );
+  });
+
   test('sending files my row, then every packet as a photo goes', () async {
     final id = await mesh.send(_channel, trex);
     await settled();
@@ -421,6 +523,27 @@ void main() {
     expect(share!.name, 'Ridge road');
     expect(share.waypoints.single.symbol, 'Flag');
     expect(await mesh.shares.sentFrom(id), trex.id);
+    // The radio's name went after a part's content, in no packet more.
+    final sent = readTrexBodies([
+      for (final p in packets.take(packets.length - 1))
+        Uint8List.sublistView(p, DtpLayout.headerBytes),
+    ])!;
+    expect(sent.senderName, 'Me');
+    expect(sent.line.segments, share.line.segments);
+  });
+
+  // The app holds the radio's name as it was typed until it reads the
+  // radio's info again: 31 characters, of any length in bytes.
+  test('a long radio name goes cut between characters to 31 bytes', () async {
+    radio.radioName = 'é' * 31;
+    await mesh.send(_channel, trex);
+    await settled();
+    final packets = radio.sent.single;
+    final sent = readTrexBodies([
+      for (final p in packets.take(packets.length - 1))
+        Uint8List.sublistView(p, DtpLayout.headerBytes),
+    ])!;
+    expect(sent.senderName, 'é' * 15);
   });
 
   test('my row still knows its Trex after the app was closed', () async {
@@ -658,19 +781,38 @@ void main() {
     expect(File('${dir.path}/photo_packets.json').existsSync(), isFalse);
   });
 
-  test("a blocked sender's Trex has no strip and is not filed", () async {
-    radio.blocked.add('1234');
-    final p = theirs();
-    hear(p[0]);
-    await settled();
-    expect(TrexMesh.receiving.value, isEmpty);
-    for (final b in p.skip(1)) {
-      hear(b);
-    }
-    await settled();
-    expect(radio.filed, isEmpty);
-    expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
-  });
+  // Blocked before any name of theirs was known: as "Node 1234", or as 1.14
+  // filed their Trex, "1234". The block holds once their Trex carry a name,
+  // and the rows it hides keep theirs.
+  for (final standIn in ['Node 1234', '1234']) {
+    test('a sender blocked as "$standIn": their Trex has no strip and is not '
+        'filed, though it carries a name', () async {
+      radio.blocked.add(standIn);
+      radio.filed.add((
+        id: 'hidden',
+        sender: standIn,
+        text: '🗺 TREX: Old road 01',
+        outgoing: false,
+        hash: 'trex:${0x1234}:1:1',
+        channel: 2,
+        readable: null,
+      ));
+      final p = theirs(name: 'Bob');
+      hear(p[0]);
+      await settled();
+      expect(TrexMesh.receiving.value, isEmpty);
+      for (final b in p.skip(1)) {
+        hear(b);
+      }
+      await settled();
+      expect(radio.filed.map((r) => r.id), ['hidden']);
+      expect(dir.listSync(recursive: true).whereType<File>(), isEmpty);
+      expect(radio.senderNames.known(0x1234), 'Bob', reason: 'it came whole');
+      await mesh.sweep();
+      await settled();
+      expect(radio.filed.single.sender, standIn, reason: 'still hidden');
+    });
+  }
 
   test('a Trex that came whole but cannot be read is filed quietly', () async {
     // A part of a type this version does not know, and no line.

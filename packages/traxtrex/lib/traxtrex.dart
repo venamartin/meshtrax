@@ -15,5 +15,5 @@ export 'src/gpx_reader.dart';
 export 'src/gpx_writer.dart';
 export 'src/import.dart';
 export 'src/line.dart';
-export 'src/packets.dart';
+export 'src/packets.dart' hide trexContentEnds;
 export 'src/zip.dart';
