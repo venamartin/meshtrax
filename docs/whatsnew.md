@@ -10,6 +10,7 @@ Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 - Chats: a path ends with its hop count, as in "via A277,BEEF (2)". A long-press on a message that came through repeaters has Copy path: one short line to send back.
 - Chats: an expired notice or weather alert, a past event and a cancelled SOS fold to one grey line; a tap opens it. `expires=` takes a time alone, as in `expires=18:30`.
 - Chats: a picture's bubble is as wide as the picture, and a long path wraps under it.
+- Chats: a new event starts at the next 6 PM, tomorrow once today's has passed.
 - TREX: a TREX in a chat says the states it passes through, its length and how far it is from you.
 - Rooms: posts are no longer lost when the radio's clock runs ahead of the phone's, and Room users no longer lists two empty users.
 - Room servers: Packet Forwarding shows only where the room's firmware still allows it (before 1.18). The switches show what the room has, read when the screen opens. A room's Guest Password is the one members log in and post with.
