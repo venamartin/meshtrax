@@ -2112,11 +2112,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Сервер ответил';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle => 'Сервер наблюдателей изменён';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Сервер наблюдателей Северной Калифорнии переехал на $server. Теперь MeshTrax проверяет ваши отправки там. Больше ничего не меняется.';
   }
 
   @override
@@ -2763,17 +2763,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chat_messageCopied => 'Сообщение скопировано';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Копировать маршрут';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count хопа',
+      many: '$count хопов',
+      few: '$count хопа',
+      one: '$count хоп',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → мне, $_temp0: $path';
   }
 
   @override
@@ -2781,8 +2783,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Маршрут скопирован ($count хопа)',
+      many: 'Маршрут скопирован ($count хопов)',
+      few: 'Маршрут скопирован ($count хопа)',
+      one: 'Маршрут скопирован ($count хоп)',
     );
     return '$_temp0';
   }
@@ -3615,7 +3619,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Участники входят и пишут с этим паролем';
 
   @override
   String get repeater_radioSettings => 'Настройки радио';
@@ -9231,7 +9235,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Радио не изменило сон GPS';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax =>
+      'TRAX держит его включённым, пока вы не выйдете';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9891,10 +9896,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get myLocation_switchedOff => 'Выключен на радио';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Определить сейчас';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS не проснулся';
 
   @override
   String get iconHelp_title => 'Что означают значки';

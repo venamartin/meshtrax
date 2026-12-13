@@ -3362,5 +3362,14 @@
   "voice_again": "Перезаписать",
   "voice_nothingHeard": "Речь не обнаружена",
   "voice_noMicrophone": "У MeshTrax нет доступа к микрофону. Разрешите его в настройках телефона.",
-  "voice_failed": "Запись прервалась"
+  "voice_failed": "Запись прервалась",
+  "appSettings_heardServerMovedTitle": "Сервер наблюдателей изменён",
+  "appSettings_heardServerMoved": "Сервер наблюдателей Северной Калифорнии переехал на {server}. Теперь MeshTrax проверяет ваши отправки там. Больше ничего не меняется.",
+  "chat_copyPath": "Копировать маршрут",
+  "chat_pathCopyLine": "{sender} → мне, {count, plural, one{{count} хоп} few{{count} хопа} many{{count} хопов} other{{count} хопа}}: {path}",
+  "chat_pathCopied": "{count, plural, one{Маршрут скопирован ({count} хоп)} few{Маршрут скопирован ({count} хопа)} many{Маршрут скопирован ({count} хопов)} other{Маршрут скопирован ({count} хопа)}}",
+  "repeater_guestPasswordHelperRoom": "Участники входят и пишут с этим паролем",
+  "settings_gpsSleepTrax": "TRAX держит его включённым, пока вы не выйдете",
+  "myLocation_locateNow": "Определить сейчас",
+  "myLocation_locateFailed": "GPS не проснулся"
 }

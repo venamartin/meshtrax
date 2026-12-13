@@ -1990,11 +1990,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'サーバーが応答しました';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle => 'オブザーバーサーバーが変わりました';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return '北カリフォルニアのオブザーバーサーバーは $server に移転しました。MeshTrax は今後そこで送信を確認します。ほかに変更はありません。';
   }
 
   @override
@@ -2616,17 +2616,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_messageCopied => 'メッセージがコピーされました';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => '経路をコピー';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count ホップ',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → 自分、$_temp0: $path';
   }
 
   @override
@@ -2634,8 +2633,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: '経路をコピーしました（$count ホップ）',
     );
     return '$_temp0';
   }
@@ -3448,8 +3446,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_guestPasswordHelper => '読み取り専用アクセス用のパスワード';
 
   @override
-  String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+  String get repeater_guestPasswordHelperRoom => 'メンバーはこのパスワードでログインして投稿します';
 
   @override
   String get repeater_radioSettings => 'ラジオ設定';
@@ -8776,7 +8773,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_gpsSleepFailed => '無線機のGPSスリープを変更できませんでした';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'TRAX を終了するまで TRAX がオンのままにします';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9399,10 +9396,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get myLocation_switchedOff => '無線機側でオフ';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => '今すぐ測位';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS が起動しませんでした';
 
   @override
   String get iconHelp_title => 'アイコンの意味';

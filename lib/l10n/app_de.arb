@@ -3998,5 +3998,14 @@
   "voice_again": "Neu aufnehmen",
   "voice_nothingHeard": "Es war keine Sprache zu hören",
   "voice_noMicrophone": "MeshTrax darf das Mikrofon nicht verwenden. Erlauben Sie es in den Einstellungen des Handys.",
-  "voice_failed": "Die Aufnahme wurde abgebrochen"
+  "voice_failed": "Die Aufnahme wurde abgebrochen",
+  "appSettings_heardServerMovedTitle": "Beobachter-Server geändert",
+  "appSettings_heardServerMoved": "Der Beobachter-Server für Nordkalifornien ist nach {server} umgezogen. MeshTrax prüft Ihre Sendungen jetzt dort. Sonst ändert sich nichts.",
+  "chat_copyPath": "Pfad kopieren",
+  "chat_pathCopyLine": "{sender} → mir, {count, plural, =1{1 Sprung} other{{count} Sprünge}}: {path}",
+  "chat_pathCopied": "{count, plural, =1{Pfad kopiert (1 Sprung)} other{Pfad kopiert ({count} Sprünge)}}",
+  "repeater_guestPasswordHelperRoom": "Mitglieder melden sich mit diesem Passwort an und schreiben damit",
+  "settings_gpsSleepTrax": "TRAX lässt es an, bis Sie TRAX verlassen",
+  "myLocation_locateNow": "Jetzt orten",
+  "myLocation_locateFailed": "Das GPS ist nicht aufgewacht"
 }

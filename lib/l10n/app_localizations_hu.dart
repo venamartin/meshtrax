@@ -2084,11 +2084,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'A szerver válaszolt';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Megváltozott a megfigyelő szerver';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Az észak-kaliforniai megfigyelő szerver új címe: $server. A MeshTrax mostantól ott ellenőrzi a küldéseidet. Más nem változik.';
   }
 
   @override
@@ -2737,17 +2738,17 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chat_messageCopied => 'Üzenet másolva';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Útvonal másolása';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count ugrás',
+      one: '1 ugrás',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → nekem, $_temp0: $path';
   }
 
   @override
@@ -2755,8 +2756,8 @@ class AppLocalizationsHu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Útvonal másolva ($count ugrás)',
+      one: 'Útvonal másolva (1 ugrás)',
     );
     return '$_temp0';
   }
@@ -3593,7 +3594,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'A tagok ezzel a jelszóval lépnek be és írnak';
 
   @override
   String get repeater_radioSettings => 'Rádióbeállítások';
@@ -9185,7 +9186,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_gpsSleepFailed => 'A rádió nem módosította a GPS-alvást';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax =>
+      'A TRAX bekapcsolva tartja, amíg ki nem lépsz';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9837,10 +9839,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get myLocation_switchedOff => 'Kikapcsolva a rádión';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Helymeghatározás most';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'A GPS nem ébredt fel';
 
   @override
   String get iconHelp_title => 'Mit jelentenek az ikonok';

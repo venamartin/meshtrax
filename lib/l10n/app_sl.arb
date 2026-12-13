@@ -3970,5 +3970,14 @@
   "voice_again": "Posnemi znova",
   "voice_nothingHeard": "Govor ni bil zaznan",
   "voice_noMicrophone": "MeshTrax ne sme uporabljati mikrofona. Dovolite to v nastavitvah telefona.",
-  "voice_failed": "Snemanje se je ustavilo"
+  "voice_failed": "Snemanje se je ustavilo",
+  "appSettings_heardServerMovedTitle": "Strežnik opazovalcev je spremenjen",
+  "appSettings_heardServerMoved": "Strežnik opazovalcev za severno Kalifornijo se je preselil na {server}. MeshTrax zdaj tam preverja vaša pošiljanja. Nič drugega se ne spremeni.",
+  "chat_copyPath": "Kopiraj pot",
+  "chat_pathCopyLine": "{sender} → meni, {count, plural, one{{count} skok} two{{count} skoka} few{{count} skoki} other{{count} skokov}}: {path}",
+  "chat_pathCopied": "{count, plural, one{Pot kopirana ({count} skok)} two{Pot kopirana ({count} skoka)} few{Pot kopirana ({count} skoki)} other{Pot kopirana ({count} skokov)}}",
+  "repeater_guestPasswordHelperRoom": "Člani se s tem geslom prijavijo in objavljajo",
+  "settings_gpsSleepTrax": "TRAX ga pusti vklopljenega, dokler ne izstopite",
+  "myLocation_locateNow": "Določi zdaj",
+  "myLocation_locateFailed": "GPS se ni zbudil"
 }

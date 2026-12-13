@@ -2086,11 +2086,12 @@ class AppLocalizationsSk extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Server odpovedal';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Server pozorovateľov sa zmenil';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Server pozorovateľov pre severnú Kaliforniu sa presunul na $server. MeshTrax teraz kontroluje vaše odoslané správy tam. Nič iné sa nemení.';
   }
 
   @override
@@ -2737,17 +2738,18 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_messageCopied => 'Správa skopírovaná';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Kopírovať cestu';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count skokov',
+      few: '$count skoky',
+      one: '1 skok',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → mne, $_temp0: $path';
   }
 
   @override
@@ -2755,8 +2757,9 @@ class AppLocalizationsSk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Cesta skopírovaná ($count skokov)',
+      few: 'Cesta skopírovaná ($count skoky)',
+      one: 'Cesta skopírovaná (1 skok)',
     );
     return '$_temp0';
   }
@@ -3587,7 +3590,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Členovia sa týmto heslom prihlasujú a prispievajú';
 
   @override
   String get repeater_radioSettings => 'Nastavenia rádia';
@@ -9175,7 +9178,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Rádio nezmenilo spánok GPS';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'TRAX ho nechá zapnutý, kým neodídete';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9833,10 +9836,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get myLocation_switchedOff => 'Vypnutý v rádiu';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Určiť polohu teraz';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS sa nezobudil';
 
   @override
   String get iconHelp_title => 'Čo znamenajú ikony';

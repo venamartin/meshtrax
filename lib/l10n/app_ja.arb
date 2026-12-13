@@ -4008,5 +4008,14 @@
   "voice_again": "録り直す",
   "voice_nothingHeard": "声が聞き取れませんでした",
   "voice_noMicrophone": "MeshTraxはマイクを使えません。端末の設定で許可してください。",
-  "voice_failed": "録音が止まりました"
+  "voice_failed": "録音が止まりました",
+  "appSettings_heardServerMovedTitle": "オブザーバーサーバーが変わりました",
+  "appSettings_heardServerMoved": "北カリフォルニアのオブザーバーサーバーは {server} に移転しました。MeshTrax は今後そこで送信を確認します。ほかに変更はありません。",
+  "chat_copyPath": "経路をコピー",
+  "chat_pathCopyLine": "{sender} → 自分、{count, plural, other{{count} ホップ}}: {path}",
+  "chat_pathCopied": "{count, plural, other{経路をコピーしました（{count} ホップ）}}",
+  "repeater_guestPasswordHelperRoom": "メンバーはこのパスワードでログインして投稿します",
+  "settings_gpsSleepTrax": "TRAX を終了するまで TRAX がオンのままにします",
+  "myLocation_locateNow": "今すぐ測位",
+  "myLocation_locateFailed": "GPS が起動しませんでした"
 }

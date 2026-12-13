@@ -2088,11 +2088,12 @@ class AppLocalizationsSl extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Strežnik je odgovoril';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Strežnik opazovalcev je spremenjen';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Strežnik opazovalcev za severno Kalifornijo se je preselil na $server. MeshTrax zdaj tam preverja vaša pošiljanja. Nič drugega se ne spremeni.';
   }
 
   @override
@@ -2736,17 +2737,19 @@ class AppLocalizationsSl extends AppLocalizations {
   String get chat_messageCopied => 'Sporočilo poslano';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Kopiraj pot';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count skokov',
+      few: '$count skoki',
+      two: '$count skoka',
+      one: '$count skok',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → meni, $_temp0: $path';
   }
 
   @override
@@ -2754,8 +2757,10 @@ class AppLocalizationsSl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Pot kopirana ($count skokov)',
+      few: 'Pot kopirana ($count skoki)',
+      two: 'Pot kopirana ($count skoka)',
+      one: 'Pot kopirana ($count skok)',
     );
     return '$_temp0';
   }
@@ -3587,7 +3592,7 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Člani se s tem geslom prijavijo in objavljajo';
 
   @override
   String get repeater_radioSettings => 'Nastavitve Radija';
@@ -9184,7 +9189,8 @@ class AppLocalizationsSl extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Radio ni spremenil spanja GPS';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax =>
+      'TRAX ga pusti vklopljenega, dokler ne izstopite';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9842,10 +9848,10 @@ class AppLocalizationsSl extends AppLocalizations {
   String get myLocation_switchedOff => 'Izklopljen na radiu';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Določi zdaj';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS se ni zbudil';
 
   @override
   String get iconHelp_title => 'Kaj pomenijo ikone';

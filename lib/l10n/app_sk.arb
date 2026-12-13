@@ -3970,5 +3970,14 @@
   "voice_again": "Nahrať znova",
   "voice_nothingHeard": "Nezachytila sa žiadna reč",
   "voice_noMicrophone": "MeshTrax nemôže používať mikrofón. Povoľte to v nastaveniach telefónu.",
-  "voice_failed": "Nahrávanie sa zastavilo"
+  "voice_failed": "Nahrávanie sa zastavilo",
+  "appSettings_heardServerMovedTitle": "Server pozorovateľov sa zmenil",
+  "appSettings_heardServerMoved": "Server pozorovateľov pre severnú Kaliforniu sa presunul na {server}. MeshTrax teraz kontroluje vaše odoslané správy tam. Nič iné sa nemení.",
+  "chat_copyPath": "Kopírovať cestu",
+  "chat_pathCopyLine": "{sender} → mne, {count, plural, =1{1 skok} few{{count} skoky} other{{count} skokov}}: {path}",
+  "chat_pathCopied": "{count, plural, =1{Cesta skopírovaná (1 skok)} few{Cesta skopírovaná ({count} skoky)} other{Cesta skopírovaná ({count} skokov)}}",
+  "repeater_guestPasswordHelperRoom": "Členovia sa týmto heslom prihlasujú a prispievajú",
+  "settings_gpsSleepTrax": "TRAX ho nechá zapnutý, kým neodídete",
+  "myLocation_locateNow": "Určiť polohu teraz",
+  "myLocation_locateFailed": "GPS sa nezobudil"
 }

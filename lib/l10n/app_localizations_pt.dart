@@ -2086,11 +2086,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'O servidor respondeu';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Servidor de observadores alterado';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'O servidor de observadores do norte da Califórnia mudou para $server. O MeshTrax agora verifica seus envios lá. Nada mais muda.';
   }
 
   @override
@@ -2736,17 +2737,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chat_messageCopied => 'Mensagem copiada';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Copiar caminho';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count saltos',
+      one: '1 salto',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → mim, $_temp0: $path';
   }
 
   @override
@@ -2754,8 +2755,8 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Caminho copiado ($count saltos)',
+      one: 'Caminho copiado (1 salto)',
     );
     return '$_temp0';
   }
@@ -3589,7 +3590,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Os membros entram e publicam com esta senha';
 
   @override
   String get repeater_radioSettings => 'Configurações de Rádio';
@@ -9170,7 +9171,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settings_gpsSleepFailed => 'O rádio não mudou o repouso do GPS';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'O TRAX o mantém ligado até você sair';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9821,10 +9822,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get myLocation_switchedOff => 'Desligado no rádio';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Localizar agora';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'O GPS não despertou';
 
   @override
   String get iconHelp_title => 'O que os ícones significam';

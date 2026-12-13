@@ -3970,5 +3970,14 @@
   "voice_again": "Перезаписати",
   "voice_nothingHeard": "Мовлення не виявлено",
   "voice_noMicrophone": "MeshTrax не має доступу до мікрофона. Дозвольте його в налаштуваннях телефону.",
-  "voice_failed": "Запис перервався"
+  "voice_failed": "Запис перервався",
+  "appSettings_heardServerMovedTitle": "Сервер спостерігачів змінено",
+  "appSettings_heardServerMoved": "Сервер спостерігачів Північної Каліфорнії переїхав на {server}. Тепер MeshTrax перевіряє ваші надсилання там. Більше нічого не змінюється.",
+  "chat_copyPath": "Копіювати шлях",
+  "chat_pathCopyLine": "{sender} → мені, {count, plural, one{{count} стрибок} few{{count} стрибки} many{{count} стрибків} other{{count} стрибка}}: {path}",
+  "chat_pathCopied": "{count, plural, one{Шлях скопійовано ({count} стрибок)} few{Шлях скопійовано ({count} стрибки)} many{Шлях скопійовано ({count} стрибків)} other{Шлях скопійовано ({count} стрибка)}}",
+  "repeater_guestPasswordHelperRoom": "Учасники входять і пишуть із цим паролем",
+  "settings_gpsSleepTrax": "TRAX тримає його ввімкненим, доки ви не вийдете",
+  "myLocation_locateNow": "Визначити зараз",
+  "myLocation_locateFailed": "GPS не прокинувся"
 }

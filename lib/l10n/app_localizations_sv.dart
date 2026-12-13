@@ -2066,11 +2066,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Servern svarade';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Observatörsservern har bytts';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Observatörsservern för norra Kalifornien har flyttat till $server. MeshTrax kontrollerar nu dina sändningar där. Inget annat ändras.';
   }
 
   @override
@@ -2711,17 +2712,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chat_messageCopied => 'Meddelandet kopierades';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Kopiera rutt';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count hopp',
+      one: '1 hopp',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → mig, $_temp0: $path';
   }
 
   @override
@@ -2729,8 +2730,8 @@ class AppLocalizationsSv extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Rutt kopierad ($count hopp)',
+      one: 'Rutt kopierad (1 hopp)',
     );
     return '$_temp0';
   }
@@ -3560,7 +3561,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Medlemmar loggar in och skriver med det här lösenordet';
 
   @override
   String get repeater_radioSettings => 'Radioinställningar';
@@ -9109,7 +9110,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Radion ändrade inte GPS-viloläget';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax => 'TRAX håller den på tills du lämnar';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9759,10 +9760,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get myLocation_switchedOff => 'Av på radion';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Hitta position nu';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS:en vaknade inte';
 
   @override
   String get iconHelp_title => 'Vad ikonerna betyder';

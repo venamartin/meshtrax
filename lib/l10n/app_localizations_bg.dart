@@ -2105,11 +2105,12 @@ class AppLocalizationsBg extends AppLocalizations {
   String get appSettings_heardServerAnswered => 'Сървърът отговори';
 
   @override
-  String get appSettings_heardServerMovedTitle => 'Observer server changed';
+  String get appSettings_heardServerMovedTitle =>
+      'Сървърът на наблюдатели е сменен';
 
   @override
   String appSettings_heardServerMoved(String server) {
-    return 'Northern California\'s observer server has moved to $server. MeshTrax now checks your sends there. Nothing else changes.';
+    return 'Сървърът на наблюдатели за Северна Калифорния се премести на $server. MeshTrax вече проверява изпратеното от вас там. Нищо друго не се променя.';
   }
 
   @override
@@ -2754,17 +2755,17 @@ class AppLocalizationsBg extends AppLocalizations {
   String get chat_messageCopied => 'Съобщението е копирано';
 
   @override
-  String get chat_copyPath => 'Copy path';
+  String get chat_copyPath => 'Копирай пътя';
 
   @override
   String chat_pathCopyLine(String sender, int count, String path) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hops',
-      one: '1 hop',
+      other: '$count скока',
+      one: '1 скок',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender → мен, $_temp0: $path';
   }
 
   @override
@@ -2772,8 +2773,8 @@ class AppLocalizationsBg extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Path copied ($count hops)',
-      one: 'Path copied (1 hop)',
+      other: 'Пътят е копиран ($count скока)',
+      one: 'Пътят е копиран (1 скок)',
     );
     return '$_temp0';
   }
@@ -3611,7 +3612,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get repeater_guestPasswordHelperRoom =>
-      'Members log in and post with this password';
+      'Членовете влизат и публикуват с тази парола';
 
   @override
   String get repeater_radioSettings => 'Настройки на радиостанцията';
@@ -9183,7 +9184,8 @@ class AppLocalizationsBg extends AppLocalizations {
   String get settings_gpsSleepFailed => 'Радиото не промени заспиването на GPS';
 
   @override
-  String get settings_gpsSleepTrax => 'TRAX keeps it on until you leave';
+  String get settings_gpsSleepTrax =>
+      'TRAX го държи включен, докато не излезете';
 
   @override
   String contacts_hopsAway(int count) {
@@ -9835,10 +9837,10 @@ class AppLocalizationsBg extends AppLocalizations {
   String get myLocation_switchedOff => 'Изключен на радиото';
 
   @override
-  String get myLocation_locateNow => 'Locate now';
+  String get myLocation_locateNow => 'Определи сега';
 
   @override
-  String get myLocation_locateFailed => 'The GPS did not wake';
+  String get myLocation_locateFailed => 'GPS не се събуди';
 
   @override
   String get iconHelp_title => 'Какво означават иконите';

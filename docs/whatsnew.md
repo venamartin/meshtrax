@@ -2,9 +2,24 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
-## 1.14.2
+## 1.15.0
 
-- The same as 1.14.1, under a new number for the App Store.
+- Voice notes (experimental; Android, iPhone and Mac): record a short message and send it on a channel in a few radio packets, as a photo goes: about 7 seconds of speech in each, up to 5 packets. Turn them on in Settings, which downloads the voice models. Linux and Windows show a voice note and say to play it on your phone. A note that lost packets still plays what came.
+- Photos and TREX carry their sender's name, so they no longer arrive from "Node beef" when the sender hasn't advertised. One filed under "Node beef" takes the name once it is known, and a sender blocked as "Node beef" stays blocked.
+- Direct messages on a busy mesh arrive sooner: a message starts only at a repeater that has proved it hears your radio, goes again as soon as one is heard passing it on, and a receipt that comes late still counts.
+- Chats: a path ends with its hop count, as in "via A277,BEEF (2)". A long-press on a message that came through repeaters has Copy path: one short line to send back.
+- Chats: an expired notice or weather alert, a past event and a cancelled SOS fold to one grey line; a tap opens it. `expires=` takes a time alone, as in `expires=18:30`.
+- Chats: a picture's bubble is as wide as the picture, and a long path wraps under it.
+- Chats: a new event starts at the next 6 PM, tomorrow once today's has passed.
+- TREX: a TREX in a chat says the states it passes through, its length and how far it is from you.
+- Rooms: posts are no longer lost when the radio's clock runs ahead of the phone's, and Room users no longer lists two empty users.
+- Room servers: Packet Forwarding shows only where the room's firmware still allows it (before 1.18). The switches show what the room has, read when the screen opens. A room's Guest Password is the one members log in and post with.
+- GPS on firmware 1.19: TRAX keeps the radio's GPS awake until you leave. GPS sleep is in My location too, and Locate now wakes the GPS for a fix.
+- USB on Android: plugging the radio back in reconnects; Android asks once more for access.
+- Observers: Northern California's server is now cs.baymc.org, and MeshTrax moves you there by itself.
+- Nearby only channels: a message too long for the radio fails at once, not after 30 seconds.
+- YouTube: a link with a broken code no longer breaks the chat, and more Shorts show their tall picture.
+- Every new text is in all 18 languages.
 
 ## 1.14.1
 
