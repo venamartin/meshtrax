@@ -1193,10 +1193,21 @@ class _EventDialogState extends State<_EventDialog> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _date = DateTime(now.year, now.month, now.day);
     final initial = widget.initial;
-    if (initial == null) return;
+    if (initial == null) {
+      // the next 18:00: today, or tomorrow once it has passed
+      final now = DateTime.now();
+      final today = DateUtils.dateOnly(now);
+      final start = DateTime(
+        today.year,
+        today.month,
+        today.day,
+        _start.hour,
+        _start.minute,
+      );
+      _date = start.isAfter(now) ? today : DateUtils.addDaysToDate(today, 1);
+      return;
+    }
     final when = initial.when;
     _title.text = initial.title;
     _place.text = initial.place ?? '';
