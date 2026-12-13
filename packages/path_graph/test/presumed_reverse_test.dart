@@ -63,8 +63,9 @@ void main() {
   }
 
   /// Half an hour on, A277 has just proved again that it hears me. Without
-  /// it AD77, heard this minute, would start the route: a proof older than
-  /// provenStartMinutes starts none while another repeater is heard.
+  /// it no start is left: a proof older than provenStartMinutes starts none
+  /// while another repeater is heard, and AD77, heard this minute, never
+  /// proved it hears me.
   void stillHeardByA277() => graph.reportSendResult(path(a277), true);
 
   final wayToBob = [...a277, ...ad77, ...r1000, ...beef];
@@ -165,6 +166,7 @@ void main() {
       () {
     myEnd();
     bobsFlood(times: 30);
+    stillHeardByA277();
     graph.setMovingOverride('1000', MovingOverride.moves);
     expect(graph.findPath(bobPk), isA<RouteResult>());
     nowMillis += 40 * minute;

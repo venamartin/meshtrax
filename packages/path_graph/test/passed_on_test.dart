@@ -133,8 +133,8 @@ void main() {
       expect(mine('A277').failedSinceProof, 0);
     });
 
-    test('another repeater that hears me starts the routes after one miss, '
-        'until the doorstep proves itself again', () {
+    test('another repeater that hears me starts the routes after two misses '
+        'in a row, until the doorstep proves itself again', () {
       // Bob is reachable from BEEF too.
       for (var i = 0; i < 5; i++) {
         graph.reportSendResult(path([...beef, ...aa77]), true,
@@ -145,9 +145,13 @@ void main() {
       }
       expect(firstHop(), 'A277');
 
+      // Owner, 2026-12-12: a repeater that hears me often passes a send on
+      // unheard. "It happens a lot."
+      missed(0);
+      expect(firstHop(), 'A277', reason: 'one miss moves nothing');
       missed(0);
       expect(firstHop(), 'BEEF',
-          reason: 'one that has not failed since its proof goes first');
+          reason: 'one not silent twice since its proof goes first');
 
       nowMillis += 2000;
       graph.observeDiscoverResults(

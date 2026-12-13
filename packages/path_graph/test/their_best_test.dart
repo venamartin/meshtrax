@@ -84,25 +84,6 @@ void main() {
     expect(endOf(graph.findPath(bobPk)), unordered);
   });
 
-  test('their own word leads only when it ends at a repeater on their '
-      'list', () {
-    corridor([...a277, ...r1312], 30);
-    corridor([...a277, ...c0de], 30);
-    graph.observeContactHears(bobPk, '1312', snr: 9);
-    // Their packet came by C0DE, then A277: turned round, it ends at C0DE.
-    graph.observeTheirWay(bobPk, path([...c0de, ...a277]), 2, snr: 4);
-    final word = graph.findPath(bobPk) as RouteResult;
-    expect(word.pathBytes, [...a277, ...c0de], reason: 'no list yet');
-
-    graph.observeContactBest(bobPk, ['1312']);
-    expect(endOf(graph.findPath(bobPk)), r1312,
-        reason: 'they hear 1312, not C0DE');
-
-    graph.observeContactBest(bobPk, ['C0DE', '1312']);
-    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [...a277, ...c0de]);
-  });
-
   group('two chances', () {
     setUp(() {
       corridor([...a277, ...r1312], 30);

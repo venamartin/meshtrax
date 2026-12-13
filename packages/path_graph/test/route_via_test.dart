@@ -67,7 +67,8 @@ void main() {
         FloodReason.noCorridor);
   });
 
-  test('no proven doorstep floods before any leg is tried', () async {
+  test('no proven doorstep floods before any leg is tried, heard or not',
+      () async {
     var nowMillis = 1000000000;
     final g = PathGraph(NativeDatabase.memory(),
         now: () => DateTime.fromMillisecondsSinceEpoch(nowMillis),
@@ -75,11 +76,10 @@ void main() {
     await g.init();
     g.setRadioIdentity(selfPk, 2);
     g.observePath(path([0xA2, 0x77]), 2, const ObservationOrigin.anonymous());
-    // Heard this minute, A277 may start a route unproven: the legs are
-    // tried, and there are none.
+    // Heard this minute, A277 has still not proved it hears this radio: it
+    // starts nothing (owner, 2026-12-12).
     expect((g.findRouteVia('A277', '1312') as FloodResult).reason,
-        FloodReason.noCorridor);
-    // Not heard for longer than heardNowMinutes, a start must be proven.
+        FloodReason.noProvenEndpoint);
     nowMillis += 3 * 60 * 1000;
     expect((g.findRouteVia('A277', '1312') as FloodResult).reason,
         FloodReason.noProvenEndpoint);

@@ -238,6 +238,40 @@ void main() {
         reason: 'pf2 ends at A277; the best route does not');
   });
 
+  // Field, 2026-12-12: the second ACK went on A277 alone, the way the first
+  // copy came, 75 ms before the copy through AA77 came in far stronger.
+  // Second review, 2026-12-12: only the first copy reached Pathfinder, so
+  // waiting for the others changed nothing.
+  test('a DM that came by flood: every copy reaches Pathfinder, and its '
+      'second ACK follows the copy heard best', () async {
+    final viaBeef = PathSelection(
+        pathBytes: _hex('BEEF'), hopCount: 1, hashSize: 2, useFlood: false);
+    final viaAd77 = PathSelection(
+        pathBytes: _hex('AD77A277'), hopCount: 2, hashSize: 2, useFlood: false);
+    await connect(routes: [viaBeef, viaAd77]);
+    // Pathfinder as it is: the way of the copy heard best leads.
+    var routes = [viaBeef, viaAd77];
+    var best = -128;
+    var told = 0;
+    c.graphRouteCandidates = (_) => routes;
+    c.onFloodCopyOpened = (contact, path, width, snr, heard) {
+      told++;
+      if (snr <= best) return;
+      best = snr;
+      routes = path[0] == 0xBE ? [viaBeef, viaAd77] : [viaAd77, viaBeef];
+    };
+    // BEEF heard the sender, and this radio heard BEEF at -4 dB...
+    c.handleFrameForTest(Uint8List.fromList(
+        [pushCodeLogRxData, 0xF0, 0xEC, 0x09, 0x41, 0xBE, 0xEF, ...payload]));
+    // ...then A277 heard them too, and AD77 passed it on at +12 dB.
+    c.handleFrameForTest(_rxLog(dmFlood));
+    final sent = await acks(1);
+    expect(told, 2, reason: 'Pathfinder heard of both copies');
+    final want = secondAck(viaAd77.pathBytes);
+    expect(sent.single.sublist(0, want.length), want,
+        reason: 'it ends at A277, which heard them on the copy heard best');
+  });
+
   test('a DM that came by flood, with no route to the repeater that heard '
       'it: the second ACK on Pathfinder\'s best route', () async {
     final elsewhere = PathSelection(
@@ -297,12 +331,13 @@ void main() {
     c.handleFrameForTest(_rxLog(dmFlood));
     c.handleFrameForTest(_rxLog(dmFlood)); // another copy of the same send
     final sent = await acks(1);
-    expect(opened, hasLength(1));
-    expect(_hex(opened.single.contact), aPub);
-    expect(opened.single.path, [0xA2, 0x77, 0xAD, 0x77],
+    expect(opened, hasLength(2),
+        reason: 'every copy: Pathfinder keeps the one heard best');
+    expect(_hex(opened.first.contact), aPub);
+    expect(opened.first.path, [0xA2, 0x77, 0xAD, 0x77],
         reason: 'the way the copy came: A277 heard the sender');
-    expect(opened.single.width, 2);
-    expect(opened.single.snr, 0x30);
+    expect(opened.first.width, 2);
+    expect(opened.first.snr, 0x30);
     expect(sent.single.sublist(0, 14), secondAck(pf2.pathBytes));
   });
 

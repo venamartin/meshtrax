@@ -214,7 +214,7 @@ void main() {
         isNotEmpty,
         reason: '1000 was the last repeater of a flood that reached them');
     expect(graph.findPath(key), isA<RouteResult>(),
-        reason: 'the way the flood took is the live route (10 min)');
+        reason: 'BEEF heard me and 1000 reached them: a route between');
   });
 
   test('the echo of a flooded MeshTrax DM of mine proves the repeater that '

@@ -77,8 +77,8 @@ enum DiscoverReason {
   /// twice, though I hear it: it may not hear me now.
   doorstepSilent,
 
-  /// No repeater this radio is heard from now has proved it hears it: a
-  /// route would start at one it only hears, or nowhere.
+  /// No repeater that may start a route has proved it hears this radio
+  /// and failed no send since: no route can start.
   noProvenStart,
 
   /// A whole ladder, flood included, went unanswered and no repeater
@@ -119,6 +119,7 @@ enum FloodReason {
   /// [PathGraphConfig.mobileFreshMinutes].
   doorstepsMoving,
 
+
 }
 
 /// The three-tier return contract: direct | bidirectional path | flood.
@@ -153,15 +154,9 @@ class RouteResult extends PathResult {
     this.hopProbabilities = const [],
     this.egressProven = true,
     this.ingressProven = true,
-    this.liveAgeMillis,
   });
   final Uint8List pathBytes;
   final double estDelivery;
-
-  /// How long ago a flood of mine took this route to them, when it leads
-  /// for that reason ([PathGraphConfig.liveRouteMinutes]); null otherwise.
-  /// Such a route leads whatever its [estDelivery].
-  final int? liveAgeMillis;
 
   /// Calibrated p of each between-hop link, in path order.
   final List<double> hopProbabilities;
@@ -269,8 +264,10 @@ class PathGraph {
   static const _heldLinksCap = 20000;
   // (messageId|first hop) of own echoes already proved; insertion-ordered.
   final Set<String> _ownEchoSeen = <String>{};
-  // Per contact: the way to them by their own word ([_liveRoute]), and
-  // when it was learned. Memory only.
+  // Per contact: the way their newest packet came, turned round, or a
+  // flood of mine took to them, and when: the freshest distance to them
+  // ([liveRouteHops]). Never a route: their packet does not say where mine
+  // starts. Memory only.
   final Map<String, ({List<String> hops, int at, double? snr})> _liveRoutes =
       {};
   // Per contact, their last few packets and which repeaters heard the
@@ -507,6 +504,7 @@ class PathGraph {
   final Map<String, int> _silentAt = {};
   static const _doubtMinutes = 10;
 
+
   // Per contact: the repeaters my routed sends to them ended at and got
   // no ACK through, since the last delivery to them, and when. The next
   // delivery settles each: by the same repeater, the misses were chance;
@@ -542,6 +540,18 @@ class PathGraph {
     if (!delivered && echoHeard == false) _unansweredLadderAt = _arrivalMillis;
   }
 
+  /// Whether a repeater that may start a route now has proved it hears
+  /// this radio and has not stayed silent since as often as moves it last
+  /// ([PathGraphConfig.silencesToMoveBack]).
+  bool hasSoundStart() {
+    final self = _selfPubkey;
+    if (self == null) return false;
+    final starts =
+        _egressCandidates(self, _arrivalMillis).candidates ?? const [];
+    return starts.any(
+        (c) => c.proven && c.failedSinceProof < config.silencesToMoveBack);
+  }
+
   /// Whether one Discover would settle a doubt about my side of the air,
   /// and which. Null when there is none.
   DiscoverReason? selfAdvice() {
@@ -551,10 +561,7 @@ class PathGraph {
     if (_silentAt.keys.any((hash) => _inDoubt(hash, now))) {
       return DiscoverReason.doorstepSilent;
     }
-    final starts = _egressCandidates(self, now).candidates ?? const [];
-    if (!starts.any((c) => c.proven && c.failedSinceProof == 0)) {
-      return DiscoverReason.noProvenStart;
-    }
+    if (!hasSoundStart()) return DiscoverReason.noProvenStart;
     final unanswered = _unansweredLadderAt;
     if (unanswered != null &&
         now - unanswered <= _unansweredAdviceMinutes * 60 * 1000) {
@@ -851,10 +858,9 @@ class PathGraph {
   /// [contactPubkey]'s phone said these are the repeaters it hears best,
   /// the best first ([hashes]; each also told to [observeContactHears]).
   /// While the list is fresh a route to them ends at one of them, the best
-  /// first ([_endTiers]), and their own word leads only when it ends at one
-  /// ([_findPath], rule 2): only their phone knows where a packet must
-  /// leave from to reach them (owner, 2026-12-01: "knowing what repeaters
-  /// the other hears best is very important").
+  /// first ([_endTiers]): only their phone knows where a packet must leave
+  /// from to reach them (owner, 2026-12-01: "knowing what repeaters the
+  /// other hears best is very important").
   void observeContactBest(String contactPubkey, List<String> hashes) {
     contactPubkey = contactPubkey.toLowerCase();
     final codes = [
@@ -900,11 +906,12 @@ class PathGraph {
   }
 
   /// A packet surely [contactPubkey]'s came to me by [pathBytes] (in the
-  /// order it travelled), heard at [snr] dB: that way turned round leads to
-  /// them while it is fresh ([findPath], rule 2). Of the copies of one
-  /// packet, which come within seconds, the one heard best is kept: the
-  /// first to arrive came the shortest way, often over the weakest link
-  /// (field, 2026-11-30).
+  /// order it travelled), heard at [snr] dB: how far away they are while it
+  /// is fresh ([liveRouteHops]), and the repeater of mine their way back
+  /// ends at. It never says where a route of mine starts (owner,
+  /// 2026-12-12). Of the copies of one packet, which come within seconds,
+  /// the one heard best is kept: the first to arrive came the shortest
+  /// way, often over the weakest link (field, 2026-11-30).
   void observeTheirWay(String contactPubkey, Uint8List pathBytes, int stride,
       {required double snr}) {
     contactPubkey = contactPubkey.toLowerCase();
@@ -1089,6 +1096,13 @@ class PathGraph {
   /// both of their DMs); last the ones that have failed a send since their
   /// last delivery, or missed one the next delivery has yet to settle
   /// ([_settleMissedEnds]).
+  ///
+  /// A repeater that heard them may end a route though nothing says they
+  /// hear it: their weak signal reached it, so its strong one reaches them
+  /// (owner, 2026-12-12: "A repeater that can hear them has about a 99.9%
+  /// chance of going the other way."). The other way round it does not
+  /// hold: a repeater this radio hears may not hear this radio, and only
+  /// one that proved it does starts a route ([_egressCandidates]).
   List<List<Candidate>> _endTiers(String contactPubkey, List<Candidate> rows) {
     final missed = _missedEnds[contactPubkey];
     final cutoff = _arrivalMillis - _missedEndMinutes * 60 * 1000;
@@ -1141,15 +1155,6 @@ class PathGraph {
           if (failed(c)) c
       ],
     ];
-  }
-
-  /// Whether a way to [contactPubkey] on [pathBytes] ends where they hear:
-  /// at a repeater on their fresh list ([observeContactBest]), or with no
-  /// repeater at all. With no fresh list, any way does.
-  bool _endsWhereTheyHear(String contactPubkey, Uint8List pathBytes, int now) {
-    final best = _freshBest(contactPubkey, now);
-    if (best == null || pathBytes.isEmpty) return true;
-    return best.contains(_bytesToHops(pathBytes).last);
   }
 
   /// [route] ends at one of the repeaters [contactPubkey]'s phone said it
@@ -1268,9 +1273,8 @@ class PathGraph {
   /// race won on hop count, not reliability. It still proves both
   /// doorsteps, but the corridor links are only marked as seen in the
   /// forward direction — no success tally, and the return direction is
-  /// not inferred. It is also the live route to them: it leads
-  /// [findPath] for [PathGraphConfig.liveRouteMinutes], until a send on
-  /// it fails.
+  /// not inferred. Its hop count is their freshest distance
+  /// ([liveRouteHops]) for [PathGraphConfig.liveRouteMinutes].
   ///
   /// [stride] is the hash width the path was written at — a contact's
   /// stored route keeps the width of the packet that built it, which
@@ -1439,11 +1443,16 @@ class PathGraph {
   /// is taken back from every link and from both doorsteps it was held
   /// against, and the send counts as the delivery it was. [hopsHeard] as
   /// the failure was reported.
+  ///
+  /// [proveEgress] false: its first repeater was credited when it was
+  /// heard passing the send on, and is not proved anew now: a silence of
+  /// it since stands (final review, 2026-12-12).
   void reportArrivedAfterAll(
     Uint8List pathBytes, {
     required String contactPubkey,
     int? stride,
     int? hopsHeard,
+    bool proveEgress = true,
   }) {
     contactPubkey = contactPubkey.toLowerCase();
     stride ??= _selfStride;
@@ -1477,10 +1486,10 @@ class PathGraph {
     }
     final first = _hopHex(pathBytes, stride, 0);
     final end = _hopHex(pathBytes, stride, hopCount - 1);
-    _silentAt.remove(first.toUpperCase());
     _missedEnds[contactPubkey]?.remove(end);
     final self = _selfPubkey;
-    if (self != null) {
+    if (self != null && proveEgress) {
+      _silentAt.remove(first.toUpperCase());
       _evidence.recordProvenEgress(self, first, arrival);
       _notePlace(first);
     }
@@ -1941,14 +1950,19 @@ class PathGraph {
 
   bool get _provenOnly => !config.allowInferredEndpoints;
 
-  /// Where a route may start (owner, 2026-11-30 and 2026-12-01). A
-  /// repeater is one this radio is heard from now when it was heard, or
-  /// proved it hears this radio, in the last
-  /// [PathGraphConfig.heardNowMinutes]; one that has proved it hears this
-  /// radio stays so for [PathGraphConfig.provenStartMinutes] after it was
-  /// last heard. While there is any such repeater ([heardNow]), a route
-  /// starts at one of them and nowhere else: with none, at any repeater
-  /// proven to hear this radio.
+
+  /// Where a route may start: only at a repeater that has proved it hears
+  /// this radio. One this radio only hears never starts a route: hearing
+  /// it says nothing of being heard by it (owner, 2026-12-12: "Why on earth
+  /// would I try and send a message starting at a repeater I can hear but
+  /// it can not hear me. That makes zero sense."). With none, the message
+  /// floods, and the flood's echo proves who hears it.
+  ///
+  /// Of those, a repeater heard from now ([heardNow]: heard, or proved it
+  /// hears this radio, in the last [PathGraphConfig.heardNowMinutes]; a
+  /// proved one stays so for [PathGraphConfig.provenStartMinutes] after it
+  /// was last heard) goes first: while any repeater is heard from now, one
+  /// that is not starts nothing (owner, 2026-11-30 and 2026-12-01).
   ///
   /// Field, 2026-11-30: of routed sends by a first repeater heard in the
   /// two minutes before, 38 of 81 were passed on; by one that was not, 3 of
@@ -1960,22 +1974,17 @@ class PathGraph {
   /// repeaters are known but none may start a route. [tiers] is
   /// [candidates] in the lists a start is searched in, a later list only
   /// where the ones before give no route: proven and heard in the short
-  /// window; proven and heard in the long one; only heard (hearing a
-  /// repeater says little of being heard by it: in a replay of that drive
-  /// a loud one never proven took the start from the one that had just
-  /// passed a packet on); last the ones that have failed a send of mine
-  /// since their last proof. [held] names the repeaters kept out, each with
-  /// its reason; [gate] is the reason of the heaviest, for the flood when
-  /// none is left.
-  ({
-    List<Candidate>? candidates,
-    List<List<Candidate>> tiers,
-    Map<String, FloodReason> held,
-    FloodReason? gate,
-    bool heardNow,
-  }) _egressCandidates(String self, int now) {
+  /// window; proven and heard in the long one; last the ones that have
+  /// failed a send of mine since their last proof. [held] names the
+  /// repeaters kept out, each with its reason; [gate] is the reason of the
+  /// heaviest, for the flood when none is left.
+  _Starts _egressCandidates(String self, int now) {
+    int ago(double minutes) => now - (minutes * 60 * 1000).round();
     final all = [
-      for (final c in _evidence.candidatesFor(self, now, isSelf: true))
+      for (final c in _evidence.candidatesFor(self, now,
+          isSelf: true,
+          heardSince: ago(config.heardNowMinutes),
+          provenHeardSince: ago(config.provenStartMinutes)))
         if (c.repeaterHash != directHash) c
     ];
     if (all.isEmpty) {
@@ -1984,7 +1993,7 @@ class PathGraph {
         tiers: const [],
         held: const {},
         gate: null,
-        heardNow: false
+        anyHeardNow: false
       );
     }
     bool within(Candidate c, double minutes) => _selfHeardAt(self, c) >=
@@ -1992,17 +2001,26 @@ class PathGraph {
     bool lately(Candidate c) => within(c, config.heardNowMinutes);
     bool mayStart(Candidate c) =>
         lately(c) || (c.proven && within(c, config.provenStartMinutes));
-    final heardNow = all.any(mayStart);
+    // Only one that proved it hears this radio counts as a start heard now:
+    // one this radio only hears holds nothing back (rule audit, 2026-12-12).
+    final heardNow = all.any((c) => c.proven && mayStart(c));
+    // Rule 2 asks whether other repeaters are heard: any says where this
+    // radio is, proved or not (final review, 2026-12-12).
+    final anyHeardNow = all.any(mayStart);
     final held = <String, FloodReason>{};
     FloodReason? gate;
     final kept = <Candidate>[];
     // candidatesFor sorts by weight, so the first held one is the heaviest.
     for (final c in all) {
+      // Never proved it hears this radio: no start, however well it is
+      // heard here.
+      if (!c.proven) {
+        held[c.repeaterHash] = FloodReason.noProvenEndpoint;
+        continue;
+      }
       final FloodReason? hold;
       if (heardNow) {
         hold = mayStart(c) ? null : FloodReason.notHeardNow;
-      } else if (_provenOnly && !c.proven) {
-        continue;
       } else {
         hold = doorstepHold(c, now: now);
       }
@@ -2010,24 +2028,28 @@ class PathGraph {
         kept.add(c);
       } else {
         held[c.repeaterHash] = hold;
-        gate ??= hold;
+        // Never the reason for a flood ([FloodReason.notHeardNow]): with
+        // none kept, the ones heard now were held for their own reason.
+        if (hold != FloodReason.notHeardNow) gate ??= hold;
       }
     }
-    bool sound(Candidate c) => c.failedSinceProof == 0;
+    // One silence moves no start: a repeater that hears this radio often
+    // passes a send on unheard (owner, 2026-12-12: "It happens a lot").
+    bool sound(Candidate c) =>
+        c.failedSinceProof < config.silencesToMoveBack;
     return (
       candidates: kept,
       tiers: [
         for (final tier in [
-          kept.where((c) => sound(c) && c.proven && lately(c)),
-          kept.where((c) => sound(c) && c.proven && !lately(c)),
-          kept.where((c) => sound(c) && !c.proven),
+          kept.where((c) => sound(c) && lately(c)),
+          kept.where((c) => sound(c) && !lately(c)),
           kept.where((c) => !sound(c)),
         ])
           if (tier.isNotEmpty) tier.toList(),
       ],
       held: held,
       gate: gate,
-      heardNow: heardNow,
+      anyHeardNow: anyHeardNow,
     );
   }
 
@@ -2037,6 +2059,64 @@ class PathGraph {
     final heard = _evidence.entries[(self, c.repeaterHash)]?.lastHeardAt ?? 0;
     final proven = c.provenAt ?? 0;
     return heard > proven ? heard : proven;
+  }
+
+  /// How long ago a repeater other than [repeaterHash] that may start a
+  /// route now, and has failed no send since, last proved it hears this
+  /// radio; null when none has. A silent try's silence is then that
+  /// repeater's, not the radio's (field, 2026-12-12: three DMs waited 47 s
+  /// to 4 minutes after A277, which never heard the radio, though AA77 had
+  /// proved it does 10 to 22 s before).
+  Duration? otherStartProvedAgo(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return null;
+    final now = _arrivalMillis;
+    final hash = repeaterHash.toUpperCase();
+    int? newest;
+    for (final c in _egressCandidates(self, now).candidates ?? const []) {
+      final at = c.provenAt;
+      if (at == null ||
+          c.failedSinceProof >= config.silencesToMoveBack ||
+          c.repeaterHash.toUpperCase() == hash) {
+        continue;
+      }
+      if (newest == null || at > newest) newest = at;
+    }
+    return newest == null ? null : Duration(milliseconds: now - newest);
+  }
+
+  /// A send told failed with its first repeater silent arrived after all:
+  /// that silence is taken back. Nothing is proved: whether that repeater
+  /// carried it, or they heard this radio another way, is not known
+  /// (owner, 2026-12-12: a repeater that hears this radio often passes a
+  /// send on unheard).
+  void takeBackSilence(Uint8List pathBytes, int stride) {
+    final self = _selfPubkey;
+    if (self == null || stride < hashWidthBytes || pathBytes.length < stride) {
+      return;
+    }
+    final first = _hopHex(pathBytes, stride, 0).toUpperCase();
+    _silentAt.remove(first);
+    _evidence.takeBackFailedEgress(self, first);
+    _scheduleFlush();
+  }
+
+  /// How long ago [repeaterHash] last proved it hears this radio; null
+  /// when it never has.
+  Duration? provedAgo(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return null;
+    final at = _evidence.entries[(self, repeaterHash.toUpperCase())]?.provenAt;
+    return at == null ? null : Duration(milliseconds: _arrivalMillis - at);
+  }
+
+  /// Whether [repeaterHash] has ever proved it hears this radio, however
+  /// long ago.
+  bool hasProvedItHearsMe(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return false;
+    return _evidence.entries[(self, repeaterHash.toUpperCase())]?.proven ??
+        false;
   }
 
   /// Whether a route may start at [repeaterHash] right now
@@ -2104,13 +2184,12 @@ class PathGraph {
   List<Candidate> _freshRows(List<Candidate> rows, int now) =>
       rows.where((c) => !_staleMoving(c, now)).toList();
 
-  RouteResult _toResult(RouteFound route, {int? liveAgeMillis}) => RouteResult(
+  RouteResult _toResult(RouteFound route) => RouteResult(
         _hopsToBytes(route.hops),
         route.estDelivery,
         hopProbabilities: route.hopProbabilities,
         egressProven: route.egressProven,
         ingressProven: route.ingressProven,
-        liveAgeMillis: liveAgeMillis,
       );
 
   static Candidate _selfTarget(String repeaterHash) =>
@@ -2207,11 +2286,13 @@ class PathGraph {
   double doorstepConfidence(Candidate c) => PathFinder(estimator.config, estimator)
       .candidateConfidence(c, _arrivalMillis);
 
-  /// Ranked egress candidates for the connected radio (UI/debug).
-  List<Candidate> egressCandidates() {
+  /// Ranked egress candidates for the connected radio (UI/debug). With
+  /// [heardSince], one heard since then stays, however faded its proof.
+  List<Candidate> egressCandidates({int? heardSince}) {
     final self = _selfPubkey;
     if (self == null) return const [];
-    return _evidence.candidatesFor(self, _arrivalMillis, isSelf: true);
+    return _evidence.candidatesFor(self, _arrivalMillis,
+        isSelf: true, heardSince: heardSince);
   }
 
   /// Contacts that have at least one ingress entry — i.e. targets
@@ -2603,13 +2684,10 @@ class PathGraph {
   ///    failed since;
   /// -  flood, for a contact whose own radio answers, when the way back it
   ///    stored ends where this radio no longer is ([_wayBackLeftBehind]);
-  /// 2. their own word: the way their newest packet came to me, turned
-  ///    round, or the way a flood of mine took to them, while it is fresh
-  ///    ([PathGraphConfig.liveRouteMinutes]) and no send on it has failed;
-  /// 3. the graph's best route that starts where this radio is heard from
-  ///    now ([_egressCandidates]) and ends at a repeater of theirs
-  ///    ([_endTiers]);
-  /// 4. flood.
+  /// 2. the graph's best route that starts at a repeater that proved it
+  ///    hears this radio ([_egressCandidates]) and ends at a repeater of
+  ///    theirs ([_endTiers]);
+  /// 3. flood.
   PathResult findPath(String contactPubkey) {
     final key = contactPubkey.toLowerCase();
     final now = _arrivalMillis;
@@ -2711,8 +2789,10 @@ class PathGraph {
   /// ([setPicksOwnWayBack]), and not while nothing is known of their way
   /// back (unknown is not moved).
   bool _wayBackLeftBehind(
-      String self, String contactPubkey, bool heardNow, int now) {
-    if (!heardNow || _picksOwnWayBack.contains(contactPubkey)) return false;
+      String self, String contactPubkey, bool anyHeardNow, int now) {
+    if (!anyHeardNow || _picksOwnWayBack.contains(contactPubkey)) {
+      return false;
+    }
     final end = _reachedBy[contactPubkey];
     if (end == null) return false;
     final row = _evidence.entries[(self, end)];
@@ -2733,18 +2813,13 @@ class PathGraph {
     final self = _selfPubkey;
     if (self == null) return const PathResult.flood(FloodReason.noEvidence);
     final mine = _egressCandidates(self, now);
-    if (_wayBackLeftBehind(self, contactPubkey, mine.heardNow, now)) {
+    if (_wayBackLeftBehind(self, contactPubkey, mine.anyHeardNow, now)) {
       return const PathResult.flood(FloodReason.wayBackLeftBehind);
     }
 
-    // Rule 2. While their phone's list of the repeaters it hears best is
-    // fresh, only a way that ends at one of them.
-    final live = _liveRoute(contactPubkey, now);
-    if (live != null && _endsWhereTheyHear(contactPubkey, live.pathBytes, now)) {
-      return live;
-    }
-
-    // Rule 3.
+    // Rule 3: the graph's route, from a repeater that proved it hears me
+    // to one of theirs. Their packets say who heard them and which links
+    // carry; they never say where my route starts (owner, 2026-12-12).
     final ingress = _ingressCandidates(contactPubkey, now);
     if (mine.candidates == null || ingress == null) {
       return const PathResult.flood(FloodReason.noEvidence);
@@ -2789,43 +2864,6 @@ class PathGraph {
     return live.hops.length;
   }
 
-  /// Rule 2's route while it leads, priced like any other: their newest
-  /// packet's way turned round ([observeTheirWay]) or the way a flood of
-  /// mine took to them ([reportSendResult]). It must start where this radio
-  /// is heard from now, like any route.
-  RouteResult? _liveRoute(String contactPubkey, int now) {
-    final live = _liveRoutes[contactPubkey];
-    if (live == null) return null;
-    if (now - live.at > config.liveRouteMinutes * 60 * 1000) {
-      _liveRoutes.remove(contactPubkey);
-      return null;
-    }
-    final self = _selfPubkey;
-    if (self != null) {
-      final mine = _egressCandidates(self, now);
-      if (mine.held.containsKey(live.hops.first)) return null;
-      // While any repeater is heard, the first one must be among them:
-      // one this radio has no row for is not.
-      if (mine.heardNow &&
-          !(mine.candidates?.any((c) => c.repeaterHash == live.hops.first) ??
-              false)) {
-        return null;
-      }
-    }
-    return _toResult(
-      PathFinder(estimator.config, estimator).score(
-        live.hops,
-        egress: self == null
-            ? const []
-            : _evidence.candidatesFor(self, now, isSelf: true),
-        ingress: _evidence.candidatesFor(contactPubkey, now, isSelf: false),
-        edges: _store.edges,
-        nowMillis: now,
-      ),
-      liveAgeMillis: now - live.at,
-    );
-  }
-
   PathGraphCounters get counters => PathGraphCounters(
         observationsApplied: _observationsApplied,
         droppedNarrow: _droppedNarrow,
@@ -2852,3 +2890,12 @@ class _OwnPackets {
   final Set<String> relayed = {};
 
 }
+
+/// Where routes may start, as [PathGraph._egressCandidates] finds it.
+typedef _Starts = ({
+  List<Candidate>? candidates,
+  List<List<Candidate>> tiers,
+  Map<String, FloodReason> held,
+  FloodReason? gate,
+  bool anyHeardNow,
+});

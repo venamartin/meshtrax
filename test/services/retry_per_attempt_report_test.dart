@@ -48,6 +48,7 @@ class _Rig {
         route: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
         delivered: delivered,
       )),
+      onArrivedAfterAll: (_, sel, _) => arrived.add(_hex(sel.pathBytes)),
     ));
     svc.setMaxRetries(budget);
   }
@@ -58,6 +59,8 @@ class _Rig {
   final sends = <({String text, int attempt, int ts})>[];
   final written = <String>[];
   final reported = <({String route, bool delivered})>[];
+  // The attempts told failed whose ACK came after all.
+  final arrived = <String>[];
   final svc = MessageRetryService();
 
   int ackFor(int i) => MessageRetryService.computeExpectedAckHash(
@@ -113,8 +116,10 @@ void main() {
     });
   });
 
-  test('a late ACK for a reported attempt adds a delivery, not a second failure',
-      () {
+  // Review, 2026-12-12: ACKs 0.3 to 1 s late each left a failure and a
+  // delivery side by side, which flipped the ranking, and a DM typed then
+  // went on the worse route.
+  test('a late ACK for a reported attempt takes its failure back', () {
     fakeAsync((async) {
       final r = _Rig(budget: 4);
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
@@ -125,10 +130,29 @@ void main() {
 
       r.svc.handleAckReceived(r.ackFor(0), 9000);
       async.flushMicrotasks();
-      expect(r.reported, [
-        (route: _hex(_g1.pathBytes), delivered: false),
-        (route: _hex(_g1.pathBytes), delivered: true),
-      ]);
+      expect(r.reported, [(route: _hex(_g1.pathBytes), delivered: false)],
+          reason: 'no delivery beside the failure');
+      expect(r.arrived, [_hex(_g1.pathBytes)]);
+      async.elapse(const Duration(milliseconds: MessageRetryService.retryBackoffMs));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(1), reason: 'delivered in the backoff: no retry');
+    });
+  });
+
+  test('the ACK of the next attempt is a delivery of its own', () {
+    fakeAsync((async) {
+      final r = _Rig(budget: 4);
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(const Duration(
+          milliseconds: _timeoutMs + 1 + MessageRetryService.retryBackoffMs));
+      async.flushMicrotasks();
+      r.sentLast();
+      r.svc.handleAckReceived(r.ackFor(1), 3000);
+      async.flushMicrotasks();
+      expect(r.arrived, isEmpty);
+      expect(r.reported.last, (route: r.written.last, delivered: true));
     });
   });
 

@@ -66,6 +66,8 @@ class _Rig {
       pathHashByteWidth: () => 2,
       estimateAirtime: airtime ?? (_) => _airtimeMs,
       graphRoutes: (_) => routes,
+      otherStartProvedAgo: (_) => otherProvedAgo,
+      startProvedAgo: (_) => provedAgo,
       hearsPassOnBy: (hop, width) {
         asked.add(_hex(hop));
         return hears;
@@ -77,6 +79,11 @@ class _Rig {
         delivered: delivered,
         hopsHeard: hopsHeard,
       )),
+      onArrivedAfterAll: (_, sel, hops) {
+        arrived.add(_hex(sel.pathBytes));
+        arrivedHops.add(hops);
+      },
+      onWentAgainAtOnce: (_) => wentAgainAtOnce++,
     ));
     svc.setMaxRetries(budget);
   }
@@ -84,6 +91,10 @@ class _Rig {
   final selfKey = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
   bool hears = true;
   int discovers = 0;
+  // How long ago another repeater proved it hears this radio.
+  Duration? otherProvedAgo;
+  // How long ago the repeater named proved it hears this radio.
+  Duration? provedAgo;
   // The packet size each ACK wait was worked out for.
   final timedFor = <int>[];
   final updates = <bool>[];
@@ -97,6 +108,12 @@ class _Rig {
   final kinds = <String>[];
   final proofs = <String>[];
   final reported = <({String route, bool delivered, int? hopsHeard})>[];
+  // The tries told failed whose ACK came after all, and the hops each was
+  // told with.
+  final arrived = <String>[];
+  final arrivedHops = <int?>[];
+  // Silent tries that went again at once from another start.
+  int wentAgainAtOnce = 0;
   final MessageRetryService svc;
 
   int ackFor(int i) => MessageRetryService.computeExpectedAckHash(
@@ -194,6 +211,25 @@ void main() {
     });
   });
 
+  // Rule audit, 2026-12-12: a delivery whose first repeater, listened for,
+  // passed neither copy on was told to Pathfinder as carried by it, and so
+  // proved that repeater hears this radio.
+  test('not heard twice, then delivered: Pathfinder is told it was not heard',
+      () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(const Duration(milliseconds: 500));
+      r.svc.handleAckReceived(r.ackFor(0), 1500);
+      async.flushMicrotasks();
+      expect(r.reported, [
+        (route: _hex(_home.pathBytes), delivered: true, hopsHeard: 0),
+      ]);
+    });
+  });
+
   // Owner, 2026-11-29: "On the first guess if we are wrong about where we
   // are ... we hear nothing repeated. ... It shouldn't count as a retry
   // over the mesh. Since the mesh never heard it." Field, 2026-11-30: in a
@@ -225,6 +261,238 @@ void main() {
           reason: 'the same try as a new packet, numbered above the '
               "ladder's five: none of its tries is used");
       expect(r.updates.last, isFalse);
+    });
+  });
+
+  // Field, 2026-12-12: three DMs waited 47 s to 4 minutes after A277, which
+  // never heard the radio, though AA77 had proved it does 10 to 22 s before.
+  group('another repeater proved it hears this radio moments ago', () {
+    final viaAa77 = _route([0xAA, 0x77, 0xA2, 0x77]);
+
+    /// The first try goes, its two copies are not heard passed on, and its
+    /// ACK wait runs out.
+    void silent(_Rig r, FakeAsync async) {
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_unanswered);
+      async.flushMicrotasks();
+    }
+
+    test('the silent try does not count, and the message goes again at once '
+        'on a route planned afresh, never shown waiting', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa77, _home];
+        silent(r, async);
+        expect(r.reported.single.hopsHeard, 0);
+        expect(r.sends, hasLength(3));
+        expect(r.written.last, _hex(viaAa77.pathBytes));
+        expect(r.sends[2].attempt, isNot(r.sends[0].attempt),
+            reason: 'a new packet');
+        expect(r.updates, isNot(contains(true)));
+        expect(r.wentAgainAtOnce, 1, reason: 'Pathfinder holds its Discover');
+      });
+    });
+
+    test('proved longer ago than two minutes: it waits as before', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(minutes: 3);
+        silent(r, async);
+        expect(r.sends, hasLength(2));
+        expect(r.updates.last, isTrue);
+      });
+    });
+
+    test('twice at most: then it waits as before', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(seconds: 10);
+        // Each route planned afresh starts at a repeater not yet silent.
+        final afresh = [
+          [viaAa77, _home],
+          [_route([0xC0, 0xDE, 0xA2, 0x77]), viaAa77, _home],
+        ];
+        for (var i = 0; i < MessageRetryService.maxQuickReroutes; i++) {
+          r.routes = afresh[i];
+          silent(r, async);
+          expect(r.updates.last, isFalse);
+          r.sentLast();
+        }
+        r.routes = [_route([0xBE, 0xEF, 0xA2, 0x77])];
+        silent(r, async);
+        expect(r.updates.last, isTrue);
+      });
+    });
+
+    // Final review, 2026-12-12: the second reroute went straight back to
+    // the repeater whose silence caused the first, and cancelled its
+    // Discover again. Owner, 2026-12-12: "If it tried the repeaters that
+    // can hear it then non answered it was supposed to do a disover."
+    test('never back to a repeater silent for this message: it waits and '
+        'asks', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa77, _home];
+        silent(r, async);
+        expect(r.updates.last, isFalse, reason: 'A277 silent: AA77 at once');
+        r.sentLast();
+        r.routes = [_home, viaAa77];
+        silent(r, async);
+        expect(r.updates.last, isTrue, reason: 'A277 was silent for it');
+      });
+    });
+
+    // Third review, 2026-12-12: the original packet, passed on late by
+    // A277, was credited to the route it was sent again on, and stopped
+    // that send's watch.
+    test('a late copy of the silent packet proves its own route, and the new '
+        'one is still watched', () {
+      fakeAsync((async) {
+        final viaA277 = _route([0xA2, 0x77, 0x13, 0x12]);
+        final viaAa771312 = _route([0xAA, 0x77, 0x13, 0x12]);
+        final r = _Rig()..routes = [viaA277];
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa771312, viaA277];
+        silent(r, async);
+        expect(r.sends, hasLength(3));
+        r.sentLast();
+        r.copyOf(0, const [0x13, 0x12]);
+        expect(r.proofs, [_hex(viaA277.pathBytes)]);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(4),
+            reason: 'the new packet was heard of by nobody: a second copy');
+      });
+    });
+
+    // Owner, 2026-12-12, of a repeater that hears the radio well but passes
+    // a send on unheard: "It happens a lot." Simulator, the same day: a DM
+    // whose repeater had passed this phone's ACKs on 15 s before waited 4
+    // minutes for a Discover answer that never came.
+    group('its repeater proved it hears this radio moments before', () {
+      test('the message goes again after the retry pause, with no new proof',
+          () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          expect(r.updates.last, isTrue, reason: 'the pause shows waiting');
+          final sent = r.sends.length;
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent + 1), reason: 'not 30 s: 5 s');
+        });
+      });
+
+      test('once: a second silence waits for a proof', () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          r.sentLast();
+          silent(r, async);
+          final sent = r.sends.length;
+          async.elapse(const Duration(minutes: 2));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent));
+          expect(r.updates.last, isTrue);
+        });
+      });
+
+      // Simulator, 2026-12-12: the repeater heard the radio again during
+      // the send that went again, whose silence then started 30 s anew.
+      test("the send that went again, silent too, waits out only the first "
+          "silence's pause", () {
+        fakeAsync((async) {
+          // The pause left is reckoned by the clock, so the clock keeps the
+          // test's time.
+          final r = _Rig(
+              clock: () => DateTime(2026, 12, 12).add(async.elapsed));
+          r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+          async.flushMicrotasks();
+          r.sentLast();
+          r.provedAgo = const Duration(seconds: 15);
+          silent(r, async);
+          final firstSilence = async.elapsed;
+          async.elapse(const Duration(
+              milliseconds: MessageRetryService.retryBackoffMs + 1));
+          async.flushMicrotasks();
+          r.sentLast();
+          silent(r, async);
+          // A repeater is heard hearing this radio as it waits.
+          r.svc.noteHeardByRepeater();
+          async.flushMicrotasks();
+          final sent = r.sends.length;
+          final floorEnds = firstSilence +
+              const Duration(milliseconds: MessageRetryService.repeaterCooldownMs);
+          async.elapse(floorEnds - async.elapsed + const Duration(seconds: 1));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent + 1),
+              reason: '30 s after the first silence, not after the second');
+        });
+      });
+
+      test('proved longer ago than two minutes: it waits as before', () {
+        fakeAsync((async) {
+          final r = start(async);
+          r.provedAgo = const Duration(minutes: 3);
+          silent(r, async);
+          final sent = r.sends.length;
+          async.elapse(const Duration(minutes: 2));
+          async.flushMicrotasks();
+          expect(r.sends, hasLength(sent));
+        });
+      });
+    });
+
+    // Final review, 2026-12-12: the earlier send's late copy proved its
+    // first repeater, but its record stayed "never passed on", so its late
+    // ACK was taken for a silent send's.
+    test("a late copy of the silent packet: its late ACK is not a silent "
+        "send's", () {
+      fakeAsync((async) {
+        final viaA277 = _route([0xA2, 0x77, 0x13, 0x12]);
+        final viaAa771312 = _route([0xAA, 0x77, 0x13, 0x12]);
+        final r = _Rig()..routes = [viaA277];
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa771312, viaA277];
+        silent(r, async);
+        r.sentLast();
+        r.copyOf(0, const [0x13, 0x12]);
+        r.svc.handleAckReceived(r.ackFor(0), 9000, wireAttempt: 0);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(viaA277.pathBytes)]);
+        expect(r.arrivedHops, [1]);
+        async.elapse(const Duration(minutes: 30));
+      });
+    });
+
+    // Second review, 2026-12-12: the route planned afresh started at the
+    // silent repeater again, and went twice more on it at once.
+    test('planned afresh, the route starts at the silent one again: it waits '
+        'as before', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(seconds: 10);
+        silent(r, async);
+        expect(r.sends, hasLength(2), reason: 'no new packet on A277');
+        expect(r.updates.last, isTrue);
+        expect(r.wentAgainAtOnce, 0, reason: 'its Discover goes');
+      });
     });
   });
 
@@ -586,9 +854,120 @@ void main() {
       async.elapse(_unanswered);
       r.svc.handleAckReceived(r.ackFor(0), 6000);
       async.flushMicrotasks();
-      expect(r.reported.last.delivered, isTrue);
+      expect(r.arrived, [_hex(_home.pathBytes)],
+          reason: 'told it failed: the failure is taken back');
+      expect(r.reported.map((e) => e.delivered), [false]);
       async.elapse(const Duration(seconds: 30));
       expect(r.sends, hasLength(2), reason: 'delivered: no further try');
+    });
+  });
+
+  group('a try told failed, then sent again after the wait', () {
+    _Rig resent(FakeAsync async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(_unanswered);
+      async.flushMicrotasks();
+      _wake(r, async);
+      async.elapse(const Duration(milliseconds: 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(3), reason: 'a new packet');
+      r.sentLast();
+      return r;
+    }
+
+    // The new packet's ACK code is the old one's: only the try a MeshTrax
+    // ACK names tells them apart.
+    test('an ACK that names no try is taken for the new packet: a delivery '
+        'of its own', () {
+      fakeAsync((async) {
+        final r = resent(async);
+        expect(r.ackFor(2), r.ackFor(0));
+        r.svc.handleAckReceived(r.ackFor(2), 3000);
+        async.flushMicrotasks();
+        expect(r.arrived, isEmpty);
+        expect(r.reported.map((e) => e.delivered), [false, true]);
+      });
+    });
+
+    test('after a wait of more than 15 minutes, too', () {
+      fakeAsync((async) {
+        final r = _Rig(clock: async.getClock(DateTime(2026, 12, 12, 9)).now)
+          ..hears = true;
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(_unanswered);
+        async.flushMicrotasks();
+        async.elapse(const Duration(minutes: 16));
+        // Any ACK sweeps ACK codes over 15 minutes old: not those of a
+        // message still on its way (second review, 2026-12-12).
+        r.svc.handleAckReceived(0x01020304, 500);
+        _wake(r, async);
+        async.elapse(const Duration(milliseconds: 1));
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(3));
+        r.sentLast();
+        r.svc.handleAckReceived(r.ackFor(0), 30000,
+            exactWire: r.sends[0].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(_home.pathBytes)]);
+      });
+    });
+
+    // Third review, 2026-12-12: a firmware ACK heard on the air carries
+    // its attempt byte, 3 or below for a first send.
+    test('an ACK heard on the air with the byte of the first send takes its '
+        'failure back', () {
+      fakeAsync((async) {
+        final r = resent(async);
+        r.svc.handleAckReceived(r.ackFor(0), 30000,
+            wireAttempt: r.sends[0].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(_home.pathBytes)]);
+      });
+      fakeAsync((async) {
+        final r = resent(async);
+        r.svc.handleAckReceived(r.ackFor(2), 3000,
+            wireAttempt: r.sends[2].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, isEmpty, reason: "the new packet's own byte");
+      });
+    });
+
+    // Third review, 2026-12-12: a silent send told when it fell silent was
+    // told again when the message failed, a second silence for one send.
+    test('a silent send is told once, whatever ends the message', () {
+      fakeAsync((async) {
+        final r = start(async);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(_unanswered);
+        async.flushMicrotasks();
+        expect(r.reported, hasLength(1));
+        async.elapse(MessageRetryService.parkLimit +
+            MessageRetryService.lateAckGrace +
+            const Duration(minutes: 1));
+        async.flushMicrotasks();
+        expect(r.reported, hasLength(1));
+      });
+    });
+
+    test('an ACK that names the try told failed takes its failure back', () {
+      fakeAsync((async) {
+        final r = resent(async);
+        r.svc.handleAckReceived(r.ackFor(0), 30000,
+            exactWire: r.sends[0].attempt);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(_home.pathBytes)]);
+        expect(r.reported.map((e) => e.delivered), [false]);
+      });
     });
   });
 

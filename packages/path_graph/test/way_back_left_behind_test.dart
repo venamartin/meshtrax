@@ -70,6 +70,19 @@ void main() {
     expect(floodReason(bobPk), FloodReason.wayBackLeftBehind);
   });
 
+  // Final review, 2026-12-12: "others are heard" counted only repeaters
+  // proved to hear this radio, so after a move to where none had proved
+  // itself yet, the room's way back was never relearned.
+  test('another heard, not yet proved to hear this radio, still shows the '
+      'radio has moved', () {
+    deliveredViaA277();
+    advance(11 * minute);
+    graph.observeRepeaterHeard('F5EE', rxSnr: 6);
+    graph.observePath(path([...f5ee, ...beef]), 2,
+        const ObservationOrigin.anonymous(), lastHopHeard: false);
+    expect(floodReason(bobPk), FloodReason.wayBackLeftBehind);
+  });
+
   test('heard within ten minutes, it is not left behind', () {
     deliveredViaA277();
     advance(9 * minute);
@@ -142,8 +155,6 @@ void main() {
     // Bob's packet reached me BEEF → A277; no send of mine was delivered.
     graph.observeRepeaterHeard('A277');
     graph.observeTheirWay(bobPk, path([...beef, ...a277]), 2, snr: 5);
-    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [...a277, ...beef]);
 
     advance(11 * minute);
     f5eeHearsMe();
@@ -151,8 +162,6 @@ void main() {
 
     // His next packet comes through F5EE: his radio knows that way now.
     graph.observeTheirWay(bobPk, path([...beef, ...f5ee]), 2, snr: 5);
-    final route = graph.findPath(bobPk) as RouteResult;
-    expect(route.pathBytes, [...f5ee, ...beef]);
-    expect(route.liveAgeMillis, 0);
+    expect(floodReason(bobPk), isNot(FloodReason.wayBackLeftBehind));
   });
 }

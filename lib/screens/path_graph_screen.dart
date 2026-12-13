@@ -40,7 +40,7 @@ String floodReasonText(FloodReason reason,
     return switch (reason) {
       FloodReason.noEvidence => 'no repeater this radio hears is known yet',
       FloodReason.noProvenEndpoint =>
-        'no repeater this radio hears is confirmed yet',
+        'no repeater has proved it hears this radio yet',
       FloodReason.noCorridor =>
         'no chain of repeaters joins it to one this radio hears',
       FloodReason.overBudget => 'the way back is too long',
@@ -103,29 +103,17 @@ String movingReasonText(MovingStatus status) => switch (status.reason) {
     };
 
 /// Why [first] leads although a later route in [shown] reads a higher %,
-/// or null when the order agrees with the %. A route a flood of mine just
-/// took leads for [liveRouteMinutes]; otherwise the search weighs the
+/// or null when the order agrees with the %. The search weighs the
 /// repeaters at each end three times their share of the % and charges a
 /// little per hop (field rule 2026-09-25), so the first has the stronger
 /// ends or the fewer hops.
-String? routeLeadReason(
-  RouteResult first,
-  List<PathResult> shown, {
-  required num liveRouteMinutes,
-}) {
+String? routeLeadReason(RouteResult first, List<PathResult> shown) {
   final higher = shown
       .skip(1)
       .whereType<RouteResult>()
       .where((r) => r.estDelivery > first.estDelivery)
       .firstOrNull;
   if (higher == null) return null;
-  final live = first.liveAgeMillis;
-  if (live != null) {
-    final minutes = live ~/ 60000;
-    return 'First because a flood of yours reached them this way '
-        '${minutes < 1 ? 'just now' : '$minutes min ago'}: that route leads '
-        'for ${liveRouteMinutes.round()} minutes';
-  }
   // The % without its links: what the two end repeaters contribute.
   double ends(RouteResult r) =>
       r.estDelivery / r.hopProbabilities.fold(1.0, (a, p) => a * p);
@@ -409,7 +397,13 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
     final target = _resolveTarget(contacts, graph, snap);
     final contact = target.contact;
     final throughDoorsteps = contact != null && !target.isNode;
-    final mine = _ranked(graph, graph.egressCandidates());
+    // Every repeater heard lately, however faded its proof.
+    final mine = _ranked(
+        graph,
+        graph.egressCandidates(
+            heardSince: DateTime.now()
+                .subtract(const Duration(minutes: 30))
+                .millisecondsSinceEpoch));
 
     return [
       if (service.graphEntry case final entry?) ...[
@@ -1266,10 +1260,7 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold));
       switch (r) {
         case RouteResult(:final pathBytes, :final estDelivery):
-          final why = i == 0
-              ? routeLeadReason(r, shown,
-                  liveRouteMinutes: graph.config.liveRouteMinutes)
-              : null;
+          final why = i == 0 ? routeLeadReason(r, shown) : null;
           rows.add(ListTile(
             dense: true,
             leading: number,

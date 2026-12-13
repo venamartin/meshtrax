@@ -249,6 +249,27 @@ class PassingCopyOpener {
     return null;
   }
 
+  /// Whether [payload], a DM or room post read off the air, was sent by
+  /// this radio to one of [contactKeys]: its MAC passes only with their
+  /// key and this radio's. A stranger sharing this radio's first key byte
+  /// fails it.
+  bool isOwn({
+    required List<int> payload,
+    required Iterable<Uint8List> contactKeys,
+  }) {
+    if (payload.length < 2 + _macSize + _blockSize) return false;
+    if (payload[1] != _selfKey[0] || payload[0] == _selfKey[0]) return false;
+    final macAndData = Uint8List.fromList(payload.sublist(2));
+    for (final key in contactKeys) {
+      if (key.length != pubKeySize || key[0] != payload[0]) continue;
+      final secret = sharedSecret(key);
+      if (secret != null && macThenDecrypt(secret, macAndData) != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// The ACK code inside a path reply to this radio from one of
   /// [contactKeys]: a DM it sent reached them by flood, and the reply
   /// carries the ACK (BaseChatMesh::onPeerDataRecv, createPathReturn: path

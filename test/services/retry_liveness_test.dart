@@ -230,13 +230,14 @@ void main() {
       async.flushMicrotasks();
       expect(r.sends, hasLength(1), reason: 'inside the cooldown: nothing');
 
+      var quick = 0;
       for (var resend = 1; resend <= MessageRetryService.maxAutoResends; resend++) {
         async.elapse(const Duration(
             milliseconds: MessageRetryService.repeaterCooldownMs + 1));
         r.svc.noteRepeaterHeard();
         r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
-        expect(r.sends, hasLength(1 + resend));
+        expect(r.sends, hasLength(1 + resend + quick));
         expect(r.sends.last.attempt, 4 * resend,
             reason: 'a new packet: a radio drops one it has heard');
         expect(r.ackFor(r.sends.length - 1), r.ackFor(0),
@@ -244,6 +245,16 @@ void main() {
         expect(r.last.waitingForRepeater, isFalse,
             reason: 'sent again: the line goes');
         r.sentLast();
+        if (resend == 1) {
+          // Woken by a repeater proving it hears this radio, its flood
+          // nobody echoed goes once more at once, as the same packet;
+          // after that it keeps the pace of a waiting message.
+          async.elapse(Duration(milliseconds: _echoWait + 1));
+          async.flushMicrotasks();
+          expect(r.sends.last, r.sends[r.sends.length - 2]);
+          quick = 1;
+          r.sentLast();
+        }
         async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue);
       }
@@ -481,7 +492,11 @@ void main() {
       });
     });
 
-    test('a message parked before keeps the pace of a parked message', () {
+    // Field, 2026-12-12: woken by a repeater that had just proved it hears
+    // the radio, two floods nobody echoed waited 2 minutes each, where a
+    // quick resend would have gone at once.
+    test('a message that waited before goes again at once too: its wake '
+        'was a repeater proving it hears this radio', () {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.heardAWhileAgo(async);
@@ -497,11 +512,46 @@ void main() {
         r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
         r.sentLast();
-        async.elapse(_parked);
+        async.elapse(Duration(milliseconds: _echoWait + 1));
         async.flushMicrotasks();
-        expect(r.sends, hasLength(2), reason: 'no third copy at once');
-        expect(r.last.waitingForRepeater, isTrue);
+        expect(r.sends, hasLength(3), reason: 'the same packet once more');
+        expect(r.sends.last, r.sends[1]);
+        expect(r.last.waitingForRepeater, isFalse);
       });
+    });
+  });
+
+  // Review, 2026-12-12: the count of quick resends ran on from before the
+  // wait, so a flood that had used both got none after its wake.
+  test('a flood that used its quick resends before it waited still gets one '
+      'after', () {
+    fakeAsync((async) {
+      final r = _Rig(async, budget: 3, graph: const []);
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      for (var i = 0; i < 2; i++) {
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        r.sentLast();
+      }
+      expect(r.sends, hasLength(3), reason: 'the flood and two quick resends');
+      async.elapse(_parked);
+      expect(r.last.waitingForRepeater, isTrue);
+
+      async.elapse(const Duration(
+          milliseconds: MessageRetryService.repeaterCooldownMs + 1));
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      r.sentLast();
+      expect(r.sends, hasLength(4), reason: 'woken: a new packet');
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(5), reason: 'the same packet once more');
+      expect(r.sends.last, r.sends[3]);
     });
   });
 
@@ -614,6 +664,11 @@ void main() {
             reason: 'sent again: the line goes');
 
         r.sentLast();
+        // Nobody echoed it: it goes once more at once (woken by a proof).
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        expect(r.sends.map((s) => s.attempt), [0, 4, 4]);
+        r.sentLast();
         async.elapse(const Duration(minutes: 2));
         expect(r.last.status, MessageStatus.sent,
             reason: 'the first park\'s limit ended with it');
@@ -623,7 +678,7 @@ void main() {
             MessageRetryService.parkLimit - const Duration(minutes: 1));
         expect(r.last.status, MessageStatus.failed);
         expect(r.last.waitingForRepeater, isFalse);
-        expect(r.sends, hasLength(2));
+        expect(r.sends, hasLength(3));
       });
     });
 

@@ -45,20 +45,20 @@ void main() {
     expect(graph.egressCandidates().single.proven, isTrue);
   });
 
-  test('a heard-only doorstep of mine starts a route while it is heard, '
-      'and floods after', () {
+  test('a heard-only doorstep of mine never starts a route: it floods until '
+      'one proves itself', () {
     // Heard Bob through A277 and heard 1312 last: Bob's end is good
     // (A277 heard him), mine is a guess (I hear 1312; does it hear me?).
     graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous());
-    // Heard this minute, the guess is where this radio is: it may start.
-    final guess = graph.findPath(bobPk) as RouteResult;
-    expect(guess.pathBytes, [0xA2, 0x77]);
-    expect(guess.egressProven, isFalse);
+    // Heard this minute, it is still a guess, and a guess starts nothing
+    // (owner, 2026-12-12: "Why on earth would I try and send a message
+    // starting at a repeater I can hear but it can not hear me.").
+    expect((graph.findPath(bobPk) as FloodResult).reason,
+        FloodReason.noProvenEndpoint);
 
-    // Not heard for longer than heardNowMinutes, a start must be proven.
     nowMillis += 3 * 60 * 1000;
     expect((graph.findPath(bobPk) as FloodResult).reason,
         FloodReason.noProvenEndpoint);

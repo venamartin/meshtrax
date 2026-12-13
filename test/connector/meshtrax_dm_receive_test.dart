@@ -279,11 +279,97 @@ void main() {
     expect(c.rawPackets, hasLength(1));
   });
 
+  // Field, 2026-12-12: a DM waited 4 minutes for a repeater that hears
+  // this radio while its first repeater passed on five of this phone's
+  // ACKs; an ACK's pass-on proved nothing.
+  test('an ACK heard passed on proves its first repeater hears this radio, '
+      'as a DM pass-on does', () async {
+    await connect();
+    final proved = <String>[];
+    c.onOwnCopyPassedOn = (contact, route) => proved.add(
+        PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    expect(proved, isEmpty);
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    expect(proved, ['BEEF,AD77,A277']);
+  });
+
+  test('the copy sent once more is listened for too, and goes no third time',
+      () async {
+    await connect();
+    final proved = <String>[];
+    c.onOwnCopyPassedOn = (contact, route) => proved.add(
+        PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    expect(proved, ['BEEF,AD77,A277'], reason: 'its pass-on came late');
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+  });
+
+  // Final review, 2026-12-12: an ACK's watch was the last word, so a
+  // pass-on heard after it (a busy mesh holds a copy for quiet air) proved
+  // nothing, and its way was taken for silent.
+  test('an ACK passed on after its watch ended still proves its first '
+      'repeater', () async {
+    await connect();
+    final proved = <String>[];
+    c.onOwnCopyPassedOn = (contact, route) => proved.add(
+        PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+    await Future<void>.delayed(const Duration(seconds: 4));
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    expect(proved, ['BEEF,AD77,A277']);
+  });
+
   test('an ACK whose first repeater is not heard here goes once: its '
       'silence says nothing', () async {
     await connect();
     c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
     await rawPackets(1);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(1));
+  });
+
+  // Second review, 2026-12-12: an ACK whose first repeater was not heard
+  // lately was not listened for at all, so its pass-on proved nothing.
+  test('an ACK whose first repeater is not heard here: heard passing it on '
+      'all the same, that repeater is proved', () async {
+    await connect();
+    final proved = <String>[];
+    c.onOwnCopyPassedOn = (contact, route) => proved.add(
+        PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'A277')));
+    final first = (await rawPackets(1)).single;
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    expect(proved, ['BEEF,AD77,A277']);
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(c.rawPackets, hasLength(1));
   });
@@ -503,12 +589,47 @@ void main() {
     // Field, 2026-11-29: he drove across town and his DM came on a route
     // through A377, A477 and A277. Pathfinder's best was still A277 alone,
     // proven all afternoon, and the ACK went there. Owner: "my DM was the
-    // new MeshTrax one and it says where I came from."
-    test('a routed DM is answered the way it came, turned round, before '
-        "Pathfinder's best", () async {
+    // new MeshTrax one and it says where I came from." The way it came
+    // tells Pathfinder which repeater heard them and which links carry; it
+    // never says where the ACK's route starts (owner, 2026-12-12). The ACK
+    // keeps no way of its own, and takes Pathfinder's, told the DM's way
+    // first.
+    test('a routed DM tells Pathfinder the way it came before its ACK takes '
+        "Pathfinder's first route", () async {
+      await connect();
+      Uint8List? theirWay;
+      c.onRoutedCopyOpened = (key, path, width, snr, payload,
+          {required wholeWay}) => theirWay = path;
+      // A Pathfinder that ranks their way, turned round, first (as it may
+      // when its first repeater proved it hears this radio): the ACK's
+      // route is chosen only after their way is told.
+      c.graphRouteCandidates = (_) => [
+            if (theirWay case final w?)
+              way(PathHelper.formatPathHex(
+                      PathHelper.reverseHops(w, stride: 2),
+                      stride: 2)
+                  .replaceAll(',', ''), 0.6),
+            way('A277', 0.95),
+          ];
+      c.handleFrameForTest(_rxLog(Uint8List.fromList([
+        (payloadTypeGRPDATA << 2) | 0x02,
+        0x40,
+        ..._dm(route: _hex('A377A477A277')),
+      ])));
+      expect(wayOf((await rawPackets(1)).single), 'A277A477A377');
+    });
+
+    // Third review, 2026-12-12: the ACK of a DM sent again went the first
+    // way once more though its first repeater, heard here, had passed
+    // neither copy of the first ACK on: that ACK never left this radio.
+    test('the first way is not tried again when its first repeater, heard '
+        'here, stayed silent', () async {
       await connect();
       c.graphRouteCandidates =
-          (_) => [way('A277', 0.95), way('A277A377', 0.5)];
+          (_) => [way('A277A477A377', 0.6), way('AA77A277', 0.9)];
+      // A277 is heard here.
+      c.handleFrameForTest(_rxLog(
+          _flooded(Uint8List.fromList(List.filled(24, 0x07)), 'A277')));
       Uint8List arrived(int tryNumber) => _rxLog(Uint8List.fromList([
             (payloadTypeGRPDATA << 2) | 0x02,
             0x40,
@@ -516,23 +637,61 @@ void main() {
           ]));
       c.handleFrameForTest(arrived(0));
       expect(wayOf((await rawPackets(1)).single), 'A277A477A377');
-      // That ACK did not reach them: Pathfinder's ways, best first.
+      // Neither copy of that ACK is heard passed on.
+      await Future<void>.delayed(const Duration(seconds: 7));
+      expect(c.rawPackets, hasLength(2), reason: 'sent once more, no more');
       c.handleFrameForTest(arrived(1));
-      c.handleFrameForTest(arrived(2));
-      expect([for (final f in await rawPackets(3)) wayOf(f)],
-          ['A277A477A377', 'A277', 'A277A377']);
+      await rawPackets(3);
+      expect(wayOf(c.rawPackets.last), 'AA77A277');
     });
 
-    test('a routed DM picked up on its way is answered by the repeaters it '
-        'had passed, turned round', () async {
+    // Review, 2026-12-12: of the ACKs one phone sent, the best way's
+    // arrived 10 times in 15, the next ways' 1 time in 6; each retry took
+    // a new way.
+    // They send it again, and Pathfinder ranks another route first.
+    Future<String> secondAck(PathSelection nowFirst) async {
       await connect();
+      var routes = [way('10007777', 0.9)];
+      c.graphRouteCandidates = (_) => routes;
+      c.handleFrameForTest(routedNoWayBack(tryNumber: 0));
+      expect(wayOf((await rawPackets(1)).single), '10007777');
+      routes = [nowFirst, way('10007777', 0.9)];
+      c.handleFrameForTest(routedNoWayBack(tryNumber: 1));
+      return wayOf((await rawPackets(2))[1]);
+    }
+
+    test('they send it again, and a route only ranked up: the first way gets '
+        'its second go', () async {
+      expect(await secondAck(way('C0DE1000', 0.6)), '10007777');
+    });
+
+    test('the best way gets a second go before the next', () async {
+      await connect();
+      c.graphRouteCandidates =
+          (_) => [way('10007777', 0.9), way('1000C4197777', 0.5)];
+      for (final t in [0, 1, 2]) {
+        c.handleFrameForTest(routedNoWayBack(tryNumber: t));
+        await rawPackets(c.rawPackets.length + 1);
+      }
+      expect([for (final f in c.rawPackets) wayOf(f)],
+          ['10007777', '10007777', '1000C4197777']);
+    });
+
+    test('a routed DM picked up on its way tells Pathfinder the repeaters it '
+        'had passed, and its ACK takes Pathfinder\'s route', () async {
+      await connect();
+      final told = <(Uint8List, bool)>[];
+      c.onRoutedCopyOpened = (key, path, width, snr, payload,
+          {required wholeWay}) => told.add((path, wholeWay));
       c.graphRouteCandidates = (_) => [way('10007777', 0.6)];
       // As AD77 passes it on: BEEF still to go.
       c.handleFrameForTest(_rxLog(Uint8List.fromList([
         (payloadTypeGRPDATA << 2) | 0x02, 0x41, 0xBE, 0xEF,
         ..._dm(route: _hex('A277AD77BEEF')),
       ])));
-      expect(wayOf((await rawPackets(1)).single), 'AD77A277');
+      expect(wayOf((await rawPackets(1)).single), '10007777');
+      expect(told.single.$1, _hex('A277AD77'));
+      expect(told.single.$2, isTrue, reason: 'the whole way it had come');
     });
 
     test('a route carried as its ends only does not say the way back', () async {
@@ -596,6 +755,18 @@ void main() {
         expect(c.rawPackets, hasLength(1));
       });
 
+      // Second review, 2026-12-12: the echo of a flooded ACK proved nothing
+      // unless a flooded DM of mine to them was in flight.
+      test('a repeater heard passing it on: Pathfinder learns it hears this '
+          'radio', () async {
+        final ack = await floodedAck();
+        final echoes = <String>[];
+        c.onOwnMeshTraxAckEcho = (_, path, stride) =>
+            echoes.add(PathHelper.formatPathHex(path, stride: stride));
+        c.handleFrameForTest(_rxLog(_flooded(ack.sublist(4), '1000')));
+        expect(echoes, ['1000']);
+      });
+
       test('no repeater heard here at all: it goes once, its silence says '
           'nothing', () async {
         // Their flood, heard straight from them.
@@ -629,7 +800,7 @@ void main() {
 
     test('a routed DM is answered at once, with no wait', () async {
       await connect();
-      c.graphRouteCandidates = (_) => const [];
+      c.graphRouteCandidates = (_) => [way('A277AA77', 0.6)];
       c.meshTraxFloodAnswerWaitMs = 60000;
       c.handleFrameForTest(_rxLog(Uint8List.fromList([
         (payloadTypeGRPDATA << 2) | 0x02, 0x40,
@@ -701,8 +872,11 @@ void main() {
       c.graphRouteCandidates =
           (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
       final lost = <String>[];
-      c.onMeshTraxAckLost = (contact, route) => lost.add(
-          '${contact.name}:${PathHelper.formatPathHex(route.pathBytes, stride: 2)}');
+      c.onMeshTraxAckLost = (contact, route,
+              {required number, required tryNumber}) =>
+          lost.add('${contact.name}:'
+              '${PathHelper.formatPathHex(route.pathBytes, stride: 2)}:'
+              'try $tryNumber');
       c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
       // Another copy of the same try says nothing.
@@ -710,12 +884,12 @@ void main() {
       expect(lost, isEmpty);
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
-      expect(lost, ['A:1000,7777']);
+      expect(lost, ['A:1000,7777:try 0']);
       // The second try came as a flood and its ACK went by flood, which has
       // no route to hold anything against.
       c.handleFrameForTest(routedNoWayBack(tryNumber: 2));
       await rawPackets(3);
-      expect(lost, ['A:1000,7777']);
+      expect(lost, ['A:1000,7777:try 0']);
     });
 
     test('their next DM says my ACK reached them: Pathfinder is told the '
@@ -726,8 +900,11 @@ void main() {
       final arrived = <String>[], lost = <String>[];
       String hops(PathSelection r) =>
           PathHelper.formatPathHex(r.pathBytes, stride: 2);
-      c.onMeshTraxAckArrived = (_, route) => arrived.add(hops(route));
-      c.onMeshTraxAckLost = (_, route) => lost.add(hops(route));
+      c.onMeshTraxAckArrived =
+          (_, route, {required number, required tryNumber, passedOn}) =>
+              arrived.add(hops(route));
+      c.onMeshTraxAckLost = (_, route, {required number, required tryNumber}) =>
+          lost.add(hops(route));
       // Message 7: try 0 answered by 1000,7777, try 1 by flood.
       c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
@@ -765,8 +942,8 @@ void main() {
       final path = List.generate(30, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // The first ACK goes the way the flood came, turned round; the next
-      // try's, with no route from Pathfinder, is the flood.
+      // A flooded DM is answered by flood; the second try's ACK is the one
+      // looked at.
       for (final t in [0, 1]) {
         c.handleFrameForTest(_rxLog(Uint8List.fromList([
           (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 30, ...path,
@@ -788,13 +965,22 @@ void main() {
     test('when the whole would not be heard, the path is cut to its ends',
         () async {
       await connect();
-      c.graphRouteCandidates = (_) => const [];
       final path = List.generate(32, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // A DM routed over 32 repeaters is answered the way it came, turned
-      // round, written out in full.
+      // A DM routed over 32 repeaters, and Pathfinder's route for its ACK
+      // as long, written out in full.
       final back = PathHelper.reverseHops(Uint8List.fromList(path), stride: 2);
+      c.graphRouteCandidates = (_) => [
+            PathSelection(
+              pathBytes: back,
+              hopCount: 32,
+              hashSize: 2,
+              useFlood: false,
+              source: RouteSource.graph,
+              estDelivery: 0.6,
+            ),
+          ];
       c.handleFrameForTest(routed(_dm(route: Uint8List.fromList(path))));
       final frame = (await rawPackets(1)).single;
       expect(frame.length - 2, lessThanOrEqualTo(heardPacketMaxBytes),
@@ -892,40 +1078,51 @@ void main() {
     });
 
     // Owner, 2026-12-01: "the most important thing to know from whomever
-    // sends something ... is what repeaters the sender hears best".
-    test('their list fresh: the way their DM came, turned round, goes first '
-        'only when it ends at a repeater on it', () async {
+    // sends something ... is what repeaters the sender hears best". Their
+    // list decides in Pathfinder whether the way their DM came leads
+    // (their_best_test); it reaches Pathfinder before the ACK's route is
+    // chosen.
+    test('their list and the way their DM came reach Pathfinder before its '
+        'ACK takes a route', () async {
       await connect();
-      c.graphRouteCandidates = (_) => [way('C0DE1000', 0.6)];
+      final order = <String>[];
+      c.onRoutedCopyOpened = (key, path, width, snr, payload,
+          {required wholeWay}) => order.add('way');
+      c.onMeshTraxEnds = (contact, hears, heardBy, width) => order.add('list');
+      c.graphRouteCandidates = (_) {
+        order.add('route');
+        return [way('C0DE1000', 0.6)];
+      };
       c.handleFrameForTest(routed(_dm(
           number: 1, route: _hex('77771000'), hears: _hex('100090'))));
-      expect(wayOf((await rawPackets(1)).single), 'C0DE1000',
-          reason: 'turned round it ends at 7777, which heard them; they '
-              'hear 1000');
-      c.handleFrameForTest(routed(_dm(
-          number: 2, route: _hex('77771000'), hears: _hex('777790'))));
-      expect(wayOf((await rawPackets(2))[1]), '10007777',
-          reason: 'they hear 7777: the way their DM came leads');
+      expect(wayOf((await rawPackets(1)).single), 'C0DE1000');
+      expect(order.take(3), ['way', 'list', 'route']);
     });
 
     test('a routed version-1 DM with no hops left is not taken as heard '
         'straight from them', () async {
       await connect();
+      final told = <Uint8List>[];
+      c.onRoutedCopyOpened = (key, path, width, snr, payload,
+          {required wholeWay}) => told.add(path);
       c.graphRouteCandidates = (_) => [way('A277', 0.9)];
       c.handleFrameForTest(_rxLog(Uint8List.fromList([
         (payloadTypeGRPDATA << 2) | 0x02,
         0x40,
         ..._dm(number: 1),
       ])));
-      expect(wayOf((await rawPackets(1)).single), '',
-          reason: 'version 0 carries its route: none, so no repeater');
+      await rawPackets(1);
+      expect(told.single, isEmpty,
+          reason: 'version 0 carries its route: none, so no repeater, as '
+              "Pathfinder is told (its rule 1, Direct)");
       c.handleFrameForTest(_rxLog(Uint8List.fromList([
         (payloadTypeGRPDATA << 2) | 0x02,
         0x40,
         ..._dm(number: 2, version: directVersion1),
       ])));
-      expect(wayOf((await rawPackets(2))[1]), 'A277',
-          reason: "version 1 says nothing of the way: Pathfinder's");
+      await rawPackets(2);
+      expect(told, hasLength(1),
+          reason: 'version 1 says nothing of the way: nothing is told');
     });
   });
 
@@ -934,16 +1131,20 @@ void main() {
   group('Pathfinder hears of it', () {
     late List<(String, List<int>, int, int)> told;
     var routedTold = 0;
+    final wholeWays = <bool>[];
     Future<void> listen() async {
       await connect();
       told = [];
       routedTold = 0;
+      wholeWays.clear();
       c.onFloodCopyOpened = (key, path, width, snr, payload) =>
           told.add((key, path, width, snr));
       // A routed packet has its own hook: only its first repeater was
       // asked, so Pathfinder holds nothing against the others.
-      c.onRoutedCopyOpened = (key, path, width, snr, payload) {
+      c.onRoutedCopyOpened = (key, path, width, snr, payload,
+          {required wholeWay}) {
         routedTold++;
+        wholeWays.add(wholeWay);
         told.add((key, path, width, snr));
       };
     }

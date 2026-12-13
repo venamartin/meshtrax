@@ -77,6 +77,17 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
+  // Second review, 2026-12-12: a flood's echo woke waiting messages before
+  // Pathfinder had filed it, as a Discover answer had.
+  test('a flood echo wakes waiting messages only once Pathfinder has read '
+      'the frame', () async {
+    final r = _Retry();
+    r.noteOwnFloodEcho(0x42);
+    expect(r.heardBy, 0, reason: 'not in the same turn');
+    await Future<void>.delayed(Duration.zero);
+    expect(r.heardBy, 1);
+  });
+
   test("a repeater's zero-hop advert counts as a repeater heard", () {
     final retry = _Retry();
     final c = _Connector()..initialize(retryService: retry);
@@ -105,6 +116,9 @@ void main() {
     expect(retry.heardBy, 0, reason: 'it answered another radio');
     c.handleFrameForTest(_answer(c.pendingDiscoverTag!));
     expect(retry.heard, 2);
+    expect(retry.heardBy, 0,
+        reason: 'the wake waits until Pathfinder has read the answer');
+    await Future<void>.delayed(Duration.zero);
     expect(retry.heardBy, 1);
   });
 

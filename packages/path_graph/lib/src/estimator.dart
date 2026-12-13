@@ -50,6 +50,7 @@ class PathGraphConfig {
     this.allowInferredEndpoints = false,
     this.heardNowMinutes = 2,
     this.provenStartMinutes = 10,
+    this.silencesToMoveBack = 2,
     this.theirBestMinutes = 30,
     this.twoChancesShare = 0.9,
   });
@@ -68,14 +69,22 @@ class PathGraphConfig {
   final double twoChancesShare;
 
   /// A repeater this radio heard within this many minutes is one it is
-  /// heard from now. While there is any, a route starts at one of them and
-  /// nowhere else ([PathGraph.findPath], rule 3).
+  /// heard from now. While any that proved it hears this radio is, a route
+  /// starts at one of them ([PathGraph.findPath], rule 3).
   final double heardNowMinutes;
 
   /// A repeater that has proved it hears this radio stays one it is heard
   /// from for this many minutes after it was last heard: a quiet mesh must
   /// not take the start from it.
   final double provenStartMinutes;
+
+  /// Silent sends in a row, with no proof between, that move a repeater
+  /// which proved it hears this radio to the last of the starts. One does
+  /// not: on a busy mesh such a repeater often passes a send on unheard, or
+  /// misses one (owner, 2026-12-12: "It happens a lot"; field, the same
+  /// day: RedTail heard AA77, at +12 dB, pass on neither copy of two DMs,
+  /// and both were delivered on that very try).
+  final int silencesToMoveBack;
 
   /// Let a route START at a doorstep I only ever heard (a reciprocity
   /// guess about MY end). Off by default: a repeater that hears me is
@@ -259,15 +268,9 @@ class PathGraphConfig {
   /// copy this soon after a direct one is the same packet, not a move.
   final double relayedCopyGraceSeconds;
 
-  /// A route a flood of mine just took to them, named in their PATH
-  /// reply (or a path discovery), leads for this long, until a send on
-  /// it fails or a newer one replaces it. It is the one corridor proven
-  /// end to end this minute; history ranks it only after (field
-  /// 2026-10-16: an older favourite that had stopped working replaced it
-  /// within milliseconds, and the ACKs that followed were lost).
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: a live route is kept in memory
-  /// only. Log: choice[their-word].
+  /// How long the way a flood of mine took to them (their PATH reply, or
+  /// a path discovery), or the way their newest packet came, gives how far
+  /// away they are ([PathGraph.liveRouteHops]). Kept in memory only.
   final double liveRouteMinutes;
 
   /// A link heard on the air that touches a repeater code the graph never
@@ -378,6 +381,7 @@ class PathGraphConfig {
             allowInferredEndpoints ?? this.allowInferredEndpoints,
         heardNowMinutes: heardNowMinutes,
         provenStartMinutes: provenStartMinutes,
+        silencesToMoveBack: silencesToMoveBack,
         theirBestMinutes: theirBestMinutes,
         twoChancesShare: twoChancesShare,
       );

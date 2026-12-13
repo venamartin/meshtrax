@@ -113,14 +113,13 @@ void main() {
     });
   });
 
-  test('a once-heard doorstep never shows near-certain delivery', () async {
-    // Live find (AA77, 2026-08-14): hearing a repeater's transmission
-    // once makes it an inferred egress candidate — fine — but the
-    // 1-hop route to it displayed est 100% because the estimate only
-    // multiplied between-hop edges and a direct route has none. The
-    // doorstep-confidence term must be in the estimate. (Inferred
-    // endpoints are off by default; the harness comparison turns them
-    // on, and that is what this test exercises.)
+  test('a once-heard doorstep starts no route; proved, the estimate follows '
+      'the evidence', () async {
+    // Live find (AA77, 2026-08-14): the 1-hop route to a repeater heard
+    // once displayed est 100%. A repeater only heard now starts no route at
+    // all, whatever the config (owner, 2026-12-12: "Why on earth would I
+    // try and send a message starting at a repeater I can hear but it can
+    // not hear me."); proved, its estimate tracks the evidence.
     final g = PathGraph(NativeDatabase.memory(),
         config: const PathGraphConfig(
             newCodeConfirmMinutes: 0, allowInferredEndpoints: true));
@@ -128,12 +127,8 @@ void main() {
     g.setRadioIdentity('ab' * 32, 2);
     g.observePath(Uint8List.fromList([0xAA, 0x77]), 2,
         const ObservationOrigin.anonymous());
-    final result = g.findPathToRepeater('AA77');
-    expect(result, isA<RouteResult>());
-    final route = result as RouteResult;
-    expect(route.egressProven, isFalse);
-    expect(route.estDelivery, lessThan(0.5),
-        reason: 'one overheard transmission is not near-certainty');
+    expect(g.findPathToRepeater('AA77'), isA<FloodResult>(),
+        reason: 'heard, never proved: it starts nothing');
 
     // Proven, SNR-measured evidence raises it — the estimate tracks
     // the evidence, not the hop count.
@@ -142,7 +137,6 @@ void main() {
         failureEpisode: false);
     final proven = g.findPathToRepeater('AA77') as RouteResult;
     expect(proven.egressProven, isTrue);
-    expect(proven.estDelivery, greaterThan(route.estDelivery));
     expect(proven.estDelivery, greaterThan(0.6),
         reason: 'measured 8 dB uplink is near-full quality');
 

@@ -355,6 +355,21 @@ void main() {
       expect(adapter.packetLog.first.verdict, startsWith('direct — carries'));
     });
 
+    // Rule audit, 2026-12-12: two bytes were all that was read, and a
+    // stranger sharing my first byte reads the same.
+    test("a flooded DM that does not open with this radio's key proves "
+        'nothing', () {
+      adapter.isOwnDm = (_) => false;
+      adapter.noteAttempt(0x5B, 0);
+      adapter.handleFrame(rxFrame(
+          payloadType: 0x02, path: [0xA2, 0x77], payload: [0x5B, 0xAB, 7, 7]));
+      expect(mine()['A277']?.proven ?? false, isFalse);
+      adapter.isOwnDm = (_) => true;
+      adapter.handleFrame(rxFrame(
+          payloadType: 0x02, path: [0xA2, 0x77], payload: [0x5B, 0xAB, 7, 7]));
+      expect(mine()['A277']!.proven, isTrue);
+    });
+
     test('my own flooded DM echo proves its first hop, once per attempt', () {
       adapter.noteAttempt(0x5B, 0);
       // dest Bob (5B), src me (AB): two copies of one attempt via A277.
@@ -371,6 +386,22 @@ void main() {
       expect(adapter.echoAlreadyProved(bobPk, 'a277'), isTrue,
           reason: 'the service spells hashes in lowercase');
       expect(adapter.echoAlreadyProved(bobPk, '1000'), isFalse);
+    });
+
+    // Second review, 2026-12-12: the echo of a flooded MeshTrax ACK was
+    // credited only to a flooded DM of mine in flight to the same contact,
+    // so a phone that only answered proved nothing.
+    test('my own flooded MeshTrax ACK echo proves its first hop, with no DM '
+        'of mine in flight, once per ACK', () {
+      final viaA277 = Uint8List.fromList([0xA2, 0x77]);
+      adapter.observeOwnMeshTraxAckEcho('ack 1', viaA277, 2);
+      adapter.observeOwnMeshTraxAckEcho(
+          'ack 1', Uint8List.fromList([0xA2, 0x77, 0x10, 0x00]), 2);
+      expect(mine()['A277']!.proven, isTrue);
+      expect(mine()['A277']!.provenCount, 1,
+          reason: 'copies of one ACK are one proof');
+      adapter.observeOwnMeshTraxAckEcho('ack 2', viaA277, 2);
+      expect(mine()['A277']!.provenCount, 2, reason: 'another ACK');
     });
 
     test('a flooded DM under my byte with no attempt in flight is not mine',
@@ -1008,5 +1039,30 @@ void main() {
       expect(heard(), isEmpty);
       expect(graph.counters.droppedNarrow, 1);
     });
+  });
+
+  // Second review, 2026-12-12: every copy of a flooded DM now reaches the
+  // graph, and one that came the long way round, more than 3 s after the
+  // one heard best, took its place as how far away they are for 10
+  // minutes.
+  test('a copy of one send long after the others takes no one\'s place',
+      () async {
+    var now = DateTime(2026, 12, 12, 9);
+    final g = PathGraph(NativeDatabase.memory(),
+        now: () => now,
+        config: const PathGraphConfig(newCodeConfirmMinutes: 0));
+    await g.init();
+    addTearDown(g.dispose);
+    g.setRadioIdentity('ab' * 32, 2);
+    final a = PathLabAdapter(g, now: () => now);
+    final sender = '5b' * 32;
+    final payload = Uint8List.fromList([0xAB, 0x5B, 0x11, 0x22, 1, 2, 3]);
+    a.attributeOpenedCopy(
+        sender, Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2, 40, payload);
+    expect(g.liveRouteHops(sender), 2);
+    now = now.add(const Duration(seconds: 4));
+    a.attributeOpenedCopy(sender,
+        Uint8List.fromList([0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12]), 2, 8, payload);
+    expect(g.liveRouteHops(sender), 2, reason: 'the copy heard best leads');
   });
 }

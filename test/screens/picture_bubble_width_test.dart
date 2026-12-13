@@ -68,7 +68,8 @@ final _eightHops = Uint8List.fromList([
   0xF2, 0x1F, 0x8B, 0x18, 0x98, 0xED, 0xA9, 0x8B, //
   0x61, 0xB5, 0x41, 0xB1, 0xBE, 0xEF, 0xA2, 0x77,
 ]);
-final _at = DateTime(2026, 12, 12, 18, 27);
+// Under a day old: the chat shows its time alone, with no date to widen it.
+final _at = DateTime.now().subtract(const Duration(minutes: 1));
 const _photo = '1796351621886_302737454_photof8';
 const _short = 'https://youtube.com/shorts/AbCdEfGhIjK';
 const _smallShort = 'https://youtube.com/shorts/ZyXwVuTsRqP';

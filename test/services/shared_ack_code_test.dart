@@ -48,6 +48,7 @@ class _Rig {
         route: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
         delivered: delivered,
       )),
+      onArrivedAfterAll: (_, sel, _) => takenBack.add(_hex(sel.pathBytes)),
       onFloodAttemptEnded: (_, {required delivered}) {
         if (delivered) floodsDelivered++;
       },
@@ -60,6 +61,8 @@ class _Rig {
   final sends = <({String text, int attempt, int ts})>[];
   final routes = <PathSelection>[];
   final reported = <({String route, bool delivered})>[];
+  // Routes told failed at their timeout whose ACK came after all.
+  final takenBack = <String>[];
   int floodsDelivered = 0;
   final svc = MessageRetryService();
 
@@ -79,8 +82,10 @@ class _Rig {
     }
   }
 
+  /// The routes an ACK proved: a delivery told, or a failure told at the
+  /// timeout taken back.
   List<String> get delivered =>
-      [for (final r in reported) if (r.delivered) r.route];
+      [for (final r in reported) if (r.delivered) r.route, ...takenBack];
 }
 
 final _bob = Contact(

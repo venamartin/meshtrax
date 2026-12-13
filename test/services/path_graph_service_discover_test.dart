@@ -158,6 +158,36 @@ void main() {
       await service.stop();
     });
 
+    // Rule audit, 2026-12-12: a repeater in doubt for its silence hid
+    // that no other had proved it hears this radio, and the first try went
+    // with no Discover and nothing said.
+    test('a repeater silent twice, and none other proved: the next DM still '
+        'asks first', () async {
+      final (service, c) = await proven();
+      c.foreignAt = DateTime.now().subtract(const Duration(seconds: 30));
+      // One silence moves no start (owner, 2026-12-12: "It happens a
+      // lot"); two in a row leave none that may start.
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+      await settle();
+      expect(c.discovers, 0, reason: "another phone's Discover held it");
+      c.foreignAt = DateTime.now().subtract(const Duration(minutes: 3));
+      expect(c.beforeFirstDmAttempt!(_bob), isNotNull);
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
+
+    test('one waiting to go for another reason goes now, and the try waits '
+        'for its answers', () async {
+      final (service, c) = await doubtful();
+      c.onFloodAttemptEnded!(_bob, delivered: false);
+      expect(c.beforeFirstDmAttempt!(_bob), isNotNull);
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
+
     test('a contact whose route the user picked: the DM goes at once',
         () async {
       final (service, c) = await doubtful();
@@ -186,6 +216,47 @@ void main() {
     await settle();
     expect(c.discovers, 1);
     await service.stop();
+  });
+
+  // Third review, 2026-12-12: a silent try goes again at once when another
+  // start proved itself moments ago, and a Discover's answers would cross
+  // its pass-on and ACK. A DM that waits still asks (the simulator, the
+  // same day: one held so waited 30 s asking nothing).
+  group('a silent repeater while another proved itself moments ago', () {
+    Future<(PathGraphService, _Connector)> silentBeside() async {
+      final (service, c) = await doubtful();
+      service.graph!.reportSendResult(
+          Uint8List.fromList(const [0xAA, 0x77, 0xBE, 0xEF]), true,
+          contactPubkey: _bob.publicKeyHex);
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+      return (service, c);
+    }
+
+    test('the DM goes again at once from the other: no Discover', () async {
+      final (service, c) = await silentBeside();
+      c.onDmWentAgainAtOnce!(_bob);
+      await settle();
+      expect(c.discovers, 0);
+      await service.stop();
+    });
+
+    // Review, 2026-12-12: going again at once cancelled whatever Discover
+    // waited, though only the silence's is answered by the other's proof.
+    test("another reason's Discover still goes", () async {
+      final (service, c) = await doubtful();
+      c.onFloodAttemptEnded!(_bob, delivered: false);
+      c.onDmWentAgainAtOnce!(_bob);
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
+
+    test('the DM waits: one Discover', () async {
+      final (service, c) = await silentBeside();
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
   });
 
   test('every gate holds it', () async {
