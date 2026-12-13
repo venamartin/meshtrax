@@ -53,11 +53,12 @@ jobs:
       # Offline routing, points of interest, coordinates, line of sight, the
       # observer check, TRAX locations, routes on the water, the protobuf
       # messages phones send each other, data transfer in packets, Trex and
-      # voice notes: pure Dart, each with its own pubspec. Tests that need
-      # local routing data or the voice model files skip here.
-      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater, traxproto, traxdtp, traxtrex and traxvoice
+      # voice notes: Dart, each with its own pubspec (traxvoice_rnnoise builds
+      # RNNoise's C with its hook). Tests that need local routing data or the
+      # voice model files skip here.
+      - name: Analyze and test traxroute, traxpoi, traxcoords, traxlos, traxheard, traxshare, traxwater, traxproto, traxdtp, traxtrex, traxvoice and traxvoice_rnnoise
         run: |
-          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto traxdtp traxtrex traxvoice; do
+          for p in traxroute traxpoi traxcoords traxlos traxheard traxshare traxwater traxproto traxdtp traxtrex traxvoice traxvoice_rnnoise; do
             (cd packages/$p && dart pub get && dart analyze --fatal-infos --fatal-warnings && dart test -r github) || exit 1
           done
 

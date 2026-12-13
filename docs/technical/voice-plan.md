@@ -247,7 +247,21 @@ native code either way.)
    vectors (`test/golden/`: the coder, the quantizer, the trimming) and a leak
    test; the 5 that need the model files skip unless `TRAXVOICE_MODELS`
    names a folder with them. CI runs the package with the others.
-2. RNNoise native build and FFI; leak test.
+2. ~~RNNoise native build and FFI; leak test~~: done (2026-12-12).
+   `packages/traxvoice_rnnoise`: Xiph's RNNoise at 70f1d256 (the commit
+   pyrnnoise 0.4.6 builds, so it matches the tables' training) compiled by a
+   native-assets hook (66 KB for arm64), without its weights; they load at run
+   time from `weights_blob.bin` (14.75 MB, SHA-256
+   `1b99898350e75656c77d068162fea402afe51eff15dc751989b1e9f53b98bf91`, written by
+   RNNoise's own `dump_weights_blob`), downloaded with the voice models.
+   `RnnoiseWeights` and `RnnoiseDenoiser`: loaded while recording, buffers
+   reused per 10 ms frame, `dispose` plus a `NativeFinalizer`. One upstream bug
+   fixed in our copy: `rnnoise_model_from_buffer` left `model->file` unset, so
+   freeing the model crashed (`third_party/rnnoise/README.meshtrax.md`).
+   On this PC it matches pyrnnoise (speech probability within 0.02, audio
+   above 40 dB SNR); on the Android emulator the weights load in 44 ms, 1 s of
+   audio denoises in 22 ms, the speech probability is within 0.0003 of
+   pyrnnoise's, and 100 load-and-free cycles leave memory where it was.
 3. Mimi on LiteRT (shared binding); round trip on a phone.
 4. `VoiceMesh`, store, recorder, the 5/15 limit.
 5. Receiving strip, card, incomplete notes, settings, download.
