@@ -164,10 +164,14 @@ Kyutai, LibriSpeech and DEMAND and saying how each file was made, and
 `9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94`). All
 CC-BY-4.0 (Mimi's licence; credit Kyutai).
 
-**Live since 2026-12-12**, the RNNoise files a few hours after the rest
-(uploaded by TRAXMAPMAKER on the owner's go; checked
-from the public URLs: size, a 206 Range answer and the SHA-256 of a full
-download). Headers: `Cache-Control: public, max-age=31536000, immutable,
+**Live since 2026-12-12**, the RNNoise files a few hours after the first
+Mimi files, and our encoder and its NOTICE.txt after that. The folder holds
+exactly these 9 files: Kyutai's two 2 s encoder graphs
+(`mimi_enc_conv_fp16.tflite` `ed26b976…`, `mimi_enc_tx_fp16.tflite`
+`56eaaa6e…`) and the first NOTICE.txt (`256b59dc…`), hosted at first, were
+deleted the same day on the owner's go (they answer 404). Everything above was uploaded by TRAXMAPMAKER on the owner's
+go and checked from the public URLs: size, a 206 Range answer and the SHA-256
+of a full download. Headers: `Cache-Control: public, max-age=31536000, immutable,
 no-transform`; models `application/octet-stream`, the two texts `text/plain`.
 Keys are never overwritten: a new version goes to `models/voice/v2-litert/`
 and needs the owner's go again. The built files are also kept in
