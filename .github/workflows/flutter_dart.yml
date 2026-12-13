@@ -99,3 +99,13 @@ jobs:
           flutter pub get
           flutter analyze --fatal-infos --fatal-warnings
           flutter test -r github
+
+      # Mimi for voice notes on LiteRT: a Flutter package on traxpix_litert's
+      # binding. LiteRT doesn't run here, so only its file list is tested; the
+      # models were tested on Android (docs/technical/voice-plan.md).
+      - name: Analyze and test traxvoice_litert package
+        working-directory: packages/traxvoice_litert
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test -r github

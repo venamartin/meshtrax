@@ -269,7 +269,25 @@ native code either way.)
    above 40 dB SNR); on the Android emulator the weights load in 44 ms, 1 s of
    audio denoises in 22 ms, the speech probability is within 0.0003 of
    pyrnnoise's, and 100 load-and-free cycles leave memory where it was.
-3. Mimi on LiteRT (shared binding); round trip on a phone.
+3. ~~Mimi on LiteRT (shared binding); round trip on a phone~~: done
+   (2026-12-12). `packages/traxvoice_litert`, a Flutter package on
+   `traxpix_litert`'s binding (shared, not copied; its `ImageCodecFile` also
+   lists the voice files): `MimiEncoder` (Kyutai's 2 s graphs in overlapping
+   windows, fed audio as it comes, codes out as soon as they are final),
+   `MimiDecoder` (our 20 s graph, 20 s windows with 4 s context), and
+   `kVoiceModelFiles` / `kVoiceModelLicences` (the 10 hosted files). A
+   throwaway app ran the whole chain on the Android emulator and the Galaxy
+   S20:
+   - the Dart encoder, fed 0.2 s at a time, gives **the same codes as
+     Python** (100% on all 4 codebooks); the Dart decoder matches Python to
+     113-117 dB SNR;
+   - from 48 kHz audio (RNNoise, VAD trimming, halving, encoder, packets,
+     back, decoder) the walk recording's 7 notes, 97 s, go as 67 s in 13
+     packets (1,368-1,373 bytes); every round trip exact;
+   - Galaxy S20 (debug build): RNNoise about 0.13 s and the encoder about
+     0.2 s per second of audio, the decoder about 3 s per 20 s window; memory
+     peaks at about 1.4 GB while decoding and comes back when the models are
+     disposed.
 4. `VoiceMesh`, store, recorder, the 5/15 limit.
 5. Receiving strip, card, incomplete notes, settings, download.
 6. TRAXMAPMAKER uploads; test APK; a two-phone test on the mesh.
