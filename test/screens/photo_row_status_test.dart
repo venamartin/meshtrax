@@ -97,7 +97,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({
       'heard_check_enabled': true,
-      'heard_check_server': 'https://corescope.stonekitty.net',
+      'heard_check_server': 'https://cs.baymc.org',
     });
     PrefsManager.reset();
     await PrefsManager.initialize();

@@ -47,7 +47,7 @@ void main() {
   Future<void> attach({Duration? earAgo}) async {
     SharedPreferences.setMockInitialValues({
       'heard_check_enabled': true,
-      'heard_check_server': 'https://corescope.stonekitty.net',
+      'heard_check_server': 'https://cs.baymc.org',
       if (earAgo != null)
         'heard_check_last_ear': jsonEncode({
           '${pubKeyToHex(_self)}@m${_home}_62500_7_5':

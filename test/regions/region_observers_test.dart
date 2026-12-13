@@ -44,7 +44,7 @@ void main() {
   Future<void> attach({Map<String, Object> prefs = const {}}) async {
     SharedPreferences.setMockInitialValues({
       'heard_check_enabled': true,
-      'heard_check_server': 'https://corescope.stonekitty.net',
+      'heard_check_server': 'https://cs.baymc.org',
       ...prefs,
     });
     PrefsManager.reset();

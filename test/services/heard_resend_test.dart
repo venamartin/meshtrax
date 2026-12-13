@@ -49,7 +49,7 @@ void main() {
     final now = DateTime.now();
     SharedPreferences.setMockInitialValues({
       'heard_check_enabled': enabled,
-      'heard_check_server': 'https://corescope.stonekitty.net',
+      'heard_check_server': 'https://cs.baymc.org',
       // Kept per mesh: the radio's 910.525 MHz, 62.5 kHz, SF7, CR5.
       'heard_check_last_ear': jsonEncode({
         for (final MapEntry(:key, :value) in lastEar.entries)

@@ -1050,7 +1050,7 @@ void main() {
       await PrefsManager.instance.setBool('heard_check_enabled', true);
       await PrefsManager.instance.setString(
         'heard_check_server',
-        'https://corescope.stonekitty.net',
+        'https://cs.baymc.org',
       );
       HeardService.resetForTesting();
       HeardService.instance.attach(r);
