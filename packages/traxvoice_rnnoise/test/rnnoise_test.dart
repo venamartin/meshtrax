@@ -6,19 +6,19 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 import 'package:traxvoice_rnnoise/traxvoice_rnnoise.dart';
 
-/// RNNoise's weights file (weights_blob.bin, see
+/// RNNoise's weights file (rnnoise_weights_blob.bin, see
 /// third_party/rnnoise/README.meshtrax.md) in the folder TRAXVOICE_MODELS
 /// names; the tests that need it skip without.
 File? weightsFile() {
   final dir = Platform.environment['TRAXVOICE_MODELS'];
-  final f = dir == null ? null : File('$dir/weights_blob.bin');
+  final f = dir == null ? null : File('$dir/rnnoise_weights_blob.bin');
   return f != null && f.existsSync() ? f : null;
 }
 
 void main() {
   final file = weightsFile();
   final skip = file == null
-      ? 'set TRAXVOICE_MODELS to a folder with weights_blob.bin'
+      ? 'set TRAXVOICE_MODELS to a folder with rnnoise_weights_blob.bin'
       : null;
   final g =
       jsonDecode(File('test/golden/rnnoise_vectors.json').readAsStringSync())

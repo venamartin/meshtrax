@@ -11,6 +11,11 @@ const int rnnoiseSampleRate = 48000;
 /// Samples RNNoise takes and gives at a time: 10 ms.
 const int rnnoiseFrame = 480;
 
+/// Samples its denoised audio lags the audio given (20 ms, measured against
+/// pyrnnoise 0.4.6 at 48 kHz): its speech probabilities fit the denoised
+/// audio, so the original audio fits them this much later.
+const int rnnoiseDelay = 960;
+
 /// RNNoise works on 16-bit sample values; this package takes and gives -1..1.
 const double _scale = 32768;
 
@@ -26,8 +31,8 @@ final _freeState = NativeFinalizer(
 );
 final _free = NativeFinalizer(malloc.nativeFree);
 
-/// RNNoise's weights (`weights_blob.bin`, downloaded with the voice models),
-/// loaded into native memory. Load them when a recording starts and
+/// RNNoise's weights (`rnnoise_weights_blob.bin`, downloaded with the voice
+/// models), loaded into native memory. Load them when a recording starts and
 /// [dispose] them when it ends: memory is critical on phones. A finalizer
 /// frees them if [dispose] is missed.
 final class RnnoiseWeights implements Finalizable {

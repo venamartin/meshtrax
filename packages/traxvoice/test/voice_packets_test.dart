@@ -52,6 +52,11 @@ void main() {
             (DtpLayout.bodyBytes - voiceHeadBytes) * 8 ~/ (11 * cbs);
         expect(bodies.first[1], perPacket);
         expect(bodies.expand((b) => readVoiceBody(b)).toList(), frames);
+        expect(voiceLength(bodies), voiceFrame * 300);
+        expect(
+          voiceLength([null, ...bodies.skip(1)]),
+          voiceFrame * (300 - perPacket),
+        );
       });
     }
   });

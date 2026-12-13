@@ -37,6 +37,8 @@
 	<string>This app uses Bluetooth to communicate with MeshCore devices.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>This app uses the camera to scan QR codes for joining communities and to take photos you choose to send.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>This app records the voice notes you choose to send.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>MeshTrax saves the photos you choose to save to your library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

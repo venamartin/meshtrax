@@ -1,8 +1,8 @@
 name: traxvoice_litert
 description: >
-  Mimi for MeshTrax voice notes on LiteRT: Kyutai's encoder in overlapping
-  2 s windows and MeshTrax's own 20 s decoder, through traxpix_litert's
-  LiteRT binding; and the voice model files the app downloads.
+  Mimi for MeshTrax voice notes on LiteRT: MeshTrax's own 20 s encoder and
+  decoder through traxpix_litert's LiteRT binding, the sender's whole chain
+  in a worker isolate, and the voice model files the app downloads.
 version: 0.1.0
 publish_to: none
 
@@ -17,6 +17,8 @@ dependencies:
     path: ../traxpix_litert
   traxvoice:
     path: ../traxvoice
+  traxvoice_rnnoise:
+    path: ../traxvoice_rnnoise
 
 dev_dependencies:
   flutter_test:

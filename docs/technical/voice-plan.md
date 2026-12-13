@@ -1,7 +1,8 @@
 # Voice notes: plan
 
-Status: **plan, not built.** The research behind it is in
-`tool/mimi_entropy/RESULTS.md` (2026-12-12).
+Status: **being built** on `feat/voice-notes`, stages 0-4 done (see "Order of
+work"). The research behind it is in `tool/mimi_entropy/RESULTS.md`
+(2026-12-12).
 
 A voice note is speech recorded on the phone, coded with Kyutai's Mimi at 2, 3
 or 4 codebooks, entropy coded with tables made offline, and sent over traxdtp
@@ -114,13 +115,13 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 - **Recorder**: hold-to-talk or tap-to-start in the composer. It codes as it
   goes and **stops when the packets are full** (5 or 15), showing the time left,
   so each note holds all the speech its packets can carry.
-- **`VoiceMesh`**, built like `TrexMesh` (the cleaner template): `DtpMesh` with
-  `voiceLayout`, `ChannelRequestKind.voicePackets` (3), the photo rules and
-  waits, `DtpKept` file `voice_packets.json`, sweep every 5 s, send via
-  `ingestPhotoMessage` (`'voice:…'` packet hash) then `dtp.send`.
+- **`VoiceMesh`** on `DtpChat`, the chat side `TrexMesh` had, moved out so
+  both use one copy: `DtpMesh` with `voiceLayout`,
+  `ChannelRequestKind.voicePackets` (3), the photo rules and waits, `DtpKept`
+  file `voice_packets.json`, sweep every 5 s, send via `ingestPhotoMessage`
+  (`'voice:…'` packet hash) then `dtp.send`.
 - **The 5/15 limit**: 5 where `photoRulesApply(freq)` (MeshCore's preset
-  frequencies), 15 on the off-grid / TRAX frequencies. New code, in one place
-  next to `photo_rules.dart`.
+  frequencies), 15 on the off-grid / TRAX frequencies: `VoiceMesh.maxPackets`.
 - **Store**: `VoiceStore` keeps each note's packet bodies by messageId (like
   `TrexShareStore`), so a note is re-decoded on play, not stored as audio.
 
@@ -327,6 +328,49 @@ native code either way.)
      0.2 s per second of audio, the decoder about 3 s per 20 s window; memory
      peaks at about 1.4 GB while decoding and comes back when the models are
      disposed.
-4. `VoiceMesh`, store, recorder, the 5/15 limit.
-5. Receiving strip, card, incomplete notes, settings, download.
+4. ~~`VoiceMesh`, store, recorder, the 5/15 limit~~: done (2026-12-12).
+   - **`DtpChat`** (`lib/services/dtp_chat.dart`): the chat side of a
+     transfer, moved out of `TrexMesh` so Trex and voice notes share one copy:
+     filing rows, sending at a photo's pace against the photo waits, repeats
+     and Delivered, the strip, Send again, Ask for the rest, put away.
+     `TrexMesh` keeps its API and its tests pass unchanged; their fake radio
+     is shared (`test/services/dtp_chat_radio.dart`).
+   - **`VoiceMesh`**: kind 6, `ChannelRequestKind.voicePackets` (3, added to
+     channel-requests.md with Trex's 2), `voice_packets.json`, rows
+     "🎙 0:37 a3" (length from the packets' heads, no tables needed),
+     `VoiceMesh.maxPackets(freq)` (5 / 15), `heard()` for the packets of a
+     note that didn't all arrive. **`VoiceStore`**: each note's bodies by
+     row, a lost packet kept as nothing. Started at launch on every platform.
+   - **`VoiceChain`** (traxvoice_litert): RNNoise, the streaming trimmer
+     (`VoiceTrimmer`) and halver (`VoiceHalver`), Mimi, packets, as the audio
+     comes; exactly the offline chain's audio (host tests, filter on and off).
+     With the filter off the original audio goes 960 samples late: RNNoise's
+     output lags its input by 20 ms at 48 kHz too (measured against
+     pyrnnoise), and its speech probabilities fit the denoised audio. Before
+     the first packet fills, "time left" assumes 7.4 / 4.3 / 3.1 s per packet
+     (2 / 3 / 4 codebooks), then the note's own.
+   - **`VoiceRecording`**: the chain in a worker isolate per recording,
+     everything freed before it exits. **`decodeVoiceNote`**: a note to audio
+     in a worker (`Isolate.run`), runs of packets decoded together, silence
+     as long as an average packet for a lost one. **`voiceHasRoom`**: 1.4 GiB
+     free, by the photos' own check (`imageCodecHasRoom`).
+   - App: **`VoiceRecorder`** (`record` 7.2.0: 48 kHz 16-bit mono; asks for
+     the microphone on the first recording; stops when the packets are full,
+     or after 5 minutes) and **`VoicePlayer`** (`just_audio` 0.10.6: a WAV in
+     the temporary folder, the last note's kept). Permissions: `RECORD_AUDIO`,
+     `NSMicrophoneUsageDescription` (iOS, macOS), macOS `audio-input`.
+   - **Android emulator** (Pixel 9 image, x86_64, debug; a throwaway
+     integration test with LiteRT's x86_64 library, not committed): the walk
+     recording, 96 s at 48 kHz in 0.1 s chunks, became 64.7 s of speech in 9
+     packets (1,341 bytes) in 5.7 s; its codes equal Python's encoder on the
+     same 24 kHz audio for all 809 frames (4 windows), and the host chain gives
+     that audio sample for sample. With 5 packets it stopped full. Decoding
+     the 64.7 s took 2.7 s, also with packet 2 lost (65.4 s, the gap silent).
+     The app's memory was 511 MB at the start and 579 MB at the end.
+   - Found on the way: 16-bit samples (the microphone's) and float samples of
+     the same audio flip 2 of 2,186 of RNNoise's speech decisions on one note,
+     which moves its trimming by 0.64 s. The trimming is that sensitive near
+     the 0.5 threshold; nothing to fix.
+5. Receiving strip, card, incomplete notes, settings, download, the recording
+   button in the composer.
 6. TRAXMAPMAKER uploads; test APK; a two-phone test on the mesh.

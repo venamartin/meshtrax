@@ -1,0 +1,181 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/channel_request.dart';
+import 'package:meshtrax/models/radio_settings.dart';
+import 'package:meshtrax/services/channel_requests.dart';
+import 'package:meshtrax/services/photo_rules.dart' show photoRulesApply;
+import 'package:meshtrax/services/voice_mesh.dart';
+import 'package:traxproto/traxproto.dart' show MeshTraxKind, meshTraxDataType;
+import 'package:traxvoice/traxvoice.dart';
+
+import 'dtp_chat_radio.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const folders = MethodChannel('plugins.flutter.io/path_provider');
+  late Directory dir;
+  late ChatRadio radio;
+  late VoiceMesh mesh;
+
+  /// A note of [seconds] of made-up codes, 2 codebooks, uncoded (no tables
+  /// needed): 53 frames, 4.2 s, to a packet.
+  List<Uint8List> note(double seconds) => voiceBodies(
+    [
+      for (var i = 0; i < (seconds * 12.5).round(); i++)
+        [i * 37 % 2048, i % 2048],
+    ],
+    codebooks: 2,
+    tableId: voiceUncoded,
+  );
+
+  setUp(() {
+    ChannelRequests.resetForTest();
+    dir = Directory.systemTemp.createTempSync('voicemesh');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, (call) async => dir.path);
+    radio = ChatRadio();
+    mesh = VoiceMesh(
+      radio,
+      notes: VoiceStore(folder: () async => dir),
+      lostFor: const Duration(hours: 1),
+    )..start();
+    radio.cardReads = mesh.notes.load;
+  });
+
+  tearDown(() {
+    mesh.dispose();
+    VoiceMesh.receiving.value = const [];
+    VoiceMesh.sending.value = {};
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, null);
+    dir.deleteSync(recursive: true);
+  });
+
+  /// Waits until [done], however long the disk takes.
+  Future<void> until(bool Function() done) async {
+    final clock = Stopwatch()..start();
+    while (!done()) {
+      await pumpEventQueue();
+      if (clock.elapsed > const Duration(seconds: 10)) fail('still waiting');
+    }
+  }
+
+  /// Someone else's packets, as heard in the radio's log.
+  void hear(Iterable<Uint8List> blobs) {
+    for (final blob in blobs) {
+      for (final l in radio.rawChannelDataListeners) {
+        l(chatChannel.index, meshTraxDataType, blob, Uint8List(0), 1);
+      }
+    }
+  }
+
+  test('a note goes as kind 6, its lost packets asked for as kind 3', () {
+    expect(voiceLayout.kind, MeshTraxKind.voice);
+    expect(MeshTraxKind.voice, 6);
+    expect(ChannelRequestKind.voicePackets, 3);
+  });
+
+  test('5 packets on a MeshCore frequency, 15 off-grid and in TRAX mode', () {
+    for (final (name, settings) in RadioSettings.presets) {
+      final freq = settings.frequencyHz;
+      expect(
+        VoiceMesh.maxPackets(freq),
+        name.startsWith('Off-Grid') ? 15 : 5,
+        reason: name,
+      );
+      expect(VoiceMesh.maxPackets(freq), photoRulesApply(freq) ? 5 : 15);
+    }
+    expect(VoiceMesh.maxPackets(null), 15);
+  });
+
+  test('sending files my row with its length, then every packet', () async {
+    final bodies = note(12);
+    expect(bodies.length, greaterThan(1));
+    final id = await mesh.send(chatChannel, bodies);
+    expect(id, isNotNull);
+    await until(() => !VoiceMesh.sending.value.containsKey(id));
+    final row = radio.filed.single;
+    expect(row.outgoing, isTrue);
+    expect(row.hash, startsWith('voice:own:'));
+    expect(row.text, startsWith('🎙 0:12 '));
+    expect(row.readable, isNotNull, reason: 'packets kept before the row');
+    expect(radio.sent.single, hasLength(bodies.length + 1), reason: 'repair');
+    expect(radio.groups.single, id);
+    expect(await mesh.notes.load(id!), bodies);
+  });
+
+  test('a note from someone else is filed whole, its packets kept', () async {
+    final bodies = note(20);
+    hear(voiceLayout.build(bodies: bodies, senderPrefix: 0x1234, id: 77));
+    await until(() => radio.filed.isNotEmpty);
+    final row = radio.filed.single;
+    expect(row.outgoing, isFalse);
+    expect(row.hash, startsWith('voice:${0x1234}:77:'));
+    expect(row.text, '🎙 0:20 4d');
+    expect(row.readable, isNotNull);
+    expect(radio.quiet, isEmpty, reason: 'it notifies');
+    expect(await mesh.notes.load(row.id), bodies);
+  });
+
+  test('one lost packet is rebuilt from the repair packet', () async {
+    final bodies = note(20);
+    final packets = voiceLayout.build(
+      bodies: bodies,
+      senderPrefix: 0x1234,
+      id: 78,
+    );
+    hear([...packets.take(1), ...packets.skip(2)]);
+    await until(() => radio.filed.isNotEmpty);
+    expect(await mesh.notes.load(radio.filed.single.id), bodies);
+  });
+
+  test('a note that did not all arrive plays what came', () async {
+    final bodies = note(16);
+    expect(bodies, hasLength(4));
+    final packets = voiceLayout.build(
+      bodies: bodies,
+      senderPrefix: 0x1234,
+      id: 79,
+    );
+    // packets 1 and 3 and the repair packet lost
+    hear([packets[0], packets[2]]);
+    await until(() => VoiceMesh.receiving.value.isNotEmpty);
+    final incoming = VoiceMesh.receiving.value.single;
+    expect(incoming.received, 2);
+    expect(incoming.total, 4);
+    final heard = mesh.heard(incoming);
+    expect(heard, [bodies[0], null, bodies[2], null]);
+    expect(
+      voiceLength(heard),
+      voiceFrame * (voiceBodyFrames(bodies[0]) + voiceBodyFrames(bodies[2])),
+    );
+    expect(radio.filed, isEmpty, reason: 'filed when whole');
+  });
+
+  test('the store keeps a lost packet as nothing', () async {
+    final bodies = note(20);
+    final store = VoiceStore(folder: () async => dir);
+    await store.save('row', [bodies[0], null, bodies[2]]);
+    expect(await store.load('row'), [bodies[0], null, bodies[2]]);
+    await store.delete('row');
+    expect(await store.load('row'), isNull);
+  });
+
+  test('a deleted row takes its note, and stops answering', () async {
+    final id = (await mesh.send(chatChannel, note(8)))!;
+    await until(() => !VoiceMesh.sending.value.containsKey(id));
+    expect(mesh.canSendAgain(id), isTrue);
+    for (final l in radio.channelMessageDeletedListeners) {
+      l(id);
+    }
+    expect(mesh.canSendAgain(id), isFalse);
+    final clock = Stopwatch()..start();
+    while (await mesh.notes.load(id) != null) {
+      await pumpEventQueue();
+      if (clock.elapsed > const Duration(seconds: 10)) fail('note still kept');
+    }
+  });
+}

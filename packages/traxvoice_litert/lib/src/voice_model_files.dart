@@ -1,4 +1,5 @@
-import 'package:traxpix_litert/traxpix_litert.dart' show ImageCodecFile;
+import 'package:traxpix_litert/traxpix_litert.dart'
+    show ImageCodecFile, imageCodecHasRoom;
 
 /// Where the voice model's files live: beside the photo models in MeshTrax's
 /// maps bucket, each in a folder named by its SHA-256. Nothing there is ever
@@ -84,3 +85,12 @@ const List<ImageCodecFile> kVoiceModelLicences = [
     base: kVoiceModelBaseUrl,
   ),
 ];
+
+/// Memory Mimi's encoder or decoder needs while a 20 s window runs: about
+/// 1.3 GB at its peak on a Galaxy S20 (docs/technical/voice-plan.md), plus
+/// 0.1 GiB for the app's own growth.
+const int kVoiceModelBytes = 1434 * 1024 * 1024;
+
+/// Whether recording or playing a note fits in memory now
+/// ([imageCodecHasRoom]). True where the platform can't tell.
+bool voiceHasRoom() => imageCodecHasRoom(kVoiceModelBytes);

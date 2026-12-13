@@ -25,6 +25,20 @@ const int voiceTablesV1 = 1;
 /// Most frames one packet holds (the frame count is a byte).
 const int voiceMaxFramesPerPacket = 255;
 
+/// One Mimi frame: 80 ms of speech.
+const Duration voiceFrame = Duration(milliseconds: 80);
+
+/// Frames in [body], from its head alone (no tables needed); 0 for one too
+/// short to be a voice body.
+int voiceBodyFrames(Uint8List body) =>
+    body.length < voiceHeadBytes ? 0 : body[1];
+
+/// How long the speech in [bodies] lasts; a lost packet (null) counts
+/// nothing.
+Duration voiceLength(Iterable<Uint8List?> bodies) =>
+    voiceFrame *
+    bodies.fold<int>(0, (n, b) => n + (b == null ? 0 : voiceBodyFrames(b)));
+
 /// Bits of one Mimi index.
 const int _indexBits = 11;
 
@@ -103,6 +117,16 @@ class VoicePacker {
 
   /// Packets finished or begun.
   int get packets => _bodies.length + (_n > 0 ? 1 : 0);
+
+  /// The packets already full and the frames in them: how much speech a
+  /// packet holds, as this note goes.
+  ({int packets, int frames}) get filled => (
+    packets: _bodies.length,
+    frames: _bodies.fold(0, (n, b) => n + b[1]),
+  );
+
+  /// Whether the last of [maxPackets] packets is full: [add] takes no more.
+  bool get full => _full;
 
   /// Adds one frame ([codebooks] indices). False when it doesn't fit: the
   /// last of [maxPackets] packets is full, and the note ends before it.

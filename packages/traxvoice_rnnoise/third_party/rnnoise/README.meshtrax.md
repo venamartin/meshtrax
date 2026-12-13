@@ -25,4 +25,5 @@ that define). The library is built with
 (14,751,424 bytes, SHA-256
 `1b99898350e75656c77d068162fea402afe51eff15dc751989b1e9f53b98bf91`), which
 RNNoise's own `dump_weights_blob` (`src/write_weights.c`) wrote from that
-`rnnoise_data.c`. The app downloads it with the voice models.
+`rnnoise_data.c`. The app downloads it with the voice models, hosted as
+`rnnoise_weights_blob.bin`.

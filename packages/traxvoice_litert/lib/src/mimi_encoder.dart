@@ -6,6 +6,20 @@ import 'package:traxvoice/traxvoice.dart' show VoiceQuantizer, mimiLatentDim;
 
 import 'voice_model_files.dart';
 
+/// What turns 24 kHz audio into Mimi's codes as it comes: [MimiEncoder], or
+/// a stand-in where LiteRT isn't (tests).
+abstract interface class VoiceEncoder {
+  /// Adds 24 kHz samples; returns the codes of the frames now final, one
+  /// list of indices per frame.
+  List<List<int>> add(Float32List samples);
+
+  /// The codes of the rest, up to the end of the audio.
+  List<List<int>> finish();
+
+  /// Frees what it holds; call it also on cancel and errors.
+  void dispose();
+}
+
 /// Mimi's sample rate.
 const int mimiSampleRate = 24000;
 
@@ -37,7 +51,7 @@ const int _windowSamples = _windowFrames * mimiFrameSamples;
 /// is loaded for each window run and freed straight after (loading takes
 /// about 0.15 s on a Galaxy S20). Between runs a recording holds only its
 /// audio. Never run it while the decoder is loaded.
-class MimiEncoder {
+class MimiEncoder implements VoiceEncoder {
   final LiteRtEnvironment _env;
   final String _path;
   final int _threads;
@@ -88,6 +102,7 @@ class MimiEncoder {
 
   /// Adds 24 kHz samples; returns the codes of the frames now final, one
   /// list of [codebooks] indices per frame.
+  @override
   List<List<int>> add(Float32List samples) {
     if (_done) throw StateError('encoder already finished');
     if (_len + samples.length > _buf.length) {
@@ -117,6 +132,7 @@ class MimiEncoder {
 
   /// The rest of the codes: the windows still to run, the last padded with
   /// silence, up to the end of the audio (its length rounded up to a frame).
+  @override
   List<List<int>> finish() {
     if (_done) throw StateError('encoder already finished');
     _done = true;
@@ -159,6 +175,7 @@ class MimiEncoder {
   }
 
   /// Drops the audio. Call it when the recording ends or is cancelled.
+  @override
   void dispose() {
     _buf = Float32List(0);
     _len = 0;

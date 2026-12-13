@@ -11,6 +11,7 @@ import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/screens/trex_preview_screen.dart';
 import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/dtp_chat.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
 import 'package:meshtrax/services/trex_store.dart';
 import 'package:meshtrax/services/world_places_service.dart';
@@ -118,7 +119,7 @@ void main() {
   testWidgets('my Trex going out says where its packets are, and no more', (
     tester,
   ) async {
-    TrexMesh.sending.value = {'out': TrexSendState(1, packets)};
+    TrexMesh.sending.value = {'out': DtpSendState(1, packets)};
     await show(tester, 'out', trip: true);
     await tester.pumpAndSettle();
     expect(find.text('Packet 1 of $packets'), findsOneWidget);
@@ -129,7 +130,7 @@ void main() {
   testWidgets('once it has gone, my card is the one the others get', (
     tester,
   ) async {
-    TrexMesh.sending.value = {'out': TrexSendState(1, packets)};
+    TrexMesh.sending.value = {'out': DtpSendState(1, packets)};
     await show(tester, 'out', trip: true);
     await tester.pumpAndSettle();
     TrexMesh.sending.value = {};
