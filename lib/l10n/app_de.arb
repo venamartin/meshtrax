@@ -3990,7 +3990,7 @@
   "voice_recordHint": "Pausen werden gekürzt. Die Aufnahme stoppt von selbst, wenn die Nachricht voll ist.",
   "voice_finishing": "Wird abgeschlossen…",
   "voice_full": "Die Nachricht ist voll",
-  "voice_ready": "{length} in {packets, plural, =1{1 Paket} other{{packets} Paketen}}",
+  "voice_ready": "{length} in {packets, plural, =1{1 Paket} other{{packets} Paketen}} + Reparaturpaket",
   "voice_waitAfter": "Danach warten Fotos, TREX und Sprachnachrichten über Repeater {minutes} Min.",
   "voice_openChannel": "{channel} ist offen: Jeder, der beitritt, kann das hören.",
   "voice_send": "Senden",

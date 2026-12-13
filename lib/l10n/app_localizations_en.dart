@@ -11123,7 +11123,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$packets packets',
       one: '1 packet',
     );
-    return '$length in $_temp0';
+    return '$length in $_temp0 + repair';
   }
 
   @override

@@ -4000,7 +4000,7 @@
   "voice_recordHint": "말이 없는 구간은 짧아집니다. 메시지가 가득 차면 자동으로 멈춥니다.",
   "voice_finishing": "마무리 중…",
   "voice_full": "메시지가 가득 찼습니다",
-  "voice_ready": "{length} ({packets, plural, other{패킷 {packets}개}})",
+  "voice_ready": "{length} ({packets, plural, other{패킷 {packets}개}} + 복구용)",
   "voice_waitAfter": "이후 리피터를 거치는 사진, TREX, 음성 메시지는 {minutes}분 기다립니다",
   "voice_openChannel": "{channel}은(는) 열린 채널입니다: 참여하는 사람은 누구나 들을 수 있습니다.",
   "voice_send": "보내기",

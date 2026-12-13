@@ -11288,7 +11288,7 @@ class AppLocalizationsDe extends AppLocalizations {
       other: '$packets Paketen',
       one: '1 Paket',
     );
-    return '$length in $_temp0';
+    return '$length in $_temp0 + Reparaturpaket';
   }
 
   @override

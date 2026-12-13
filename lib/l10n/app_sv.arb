@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Pauser kortas. Inspelningen stoppar av sig själv när meddelandet är fullt.",
   "voice_finishing": "Avslutar…",
   "voice_full": "Meddelandet är fullt",
-  "voice_ready": "{length} i {packets, plural, =1{1 paket} other{{packets} paket}}",
+  "voice_ready": "{length} i {packets, plural, =1{1 paket} other{{packets} paket}} + reparationspaket",
   "voice_waitAfter": "Sedan väntar foton, TREX och röstmeddelanden via repeatrar {minutes} min",
   "voice_openChannel": "{channel} är öppen: alla som går med i den kan höra det här.",
   "voice_send": "Skicka",

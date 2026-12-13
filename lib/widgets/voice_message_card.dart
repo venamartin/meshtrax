@@ -93,6 +93,15 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
     _mesh.notes.saved.addListener(_onSaved);
   }
 
+  /// The chat's list hands a card to another row as rows come in.
+  @override
+  void didUpdateWidget(VoiceMessageCard old) {
+    super.didUpdateWidget(old);
+    if (old.messageId != widget.messageId) {
+      _note = _mesh.notes.load(widget.messageId);
+    }
+  }
+
   @override
   void dispose() {
     _mesh.notes.saved.removeListener(_onSaved);

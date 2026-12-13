@@ -142,6 +142,18 @@ void main() {
     expect(find.text('Save'), findsNothing);
   });
 
+  testWidgets('a card the chat hands to another row shows that row\'s Trex', (
+    tester,
+  ) async {
+    await show(tester, 'out');
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+    await show(tester, 'in');
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsOneWidget, reason: 'theirs, not kept');
+    expect(find.text('Saved'), findsNothing);
+  });
+
   // Martin, 2026-12-11, of "For the trip: follow it together": "It makes
   // no sense to me. That space would be better used for some trex specs,
   // like where it is, distance from you, length... But keep minimal."

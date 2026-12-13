@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Паузите се съкращават. Записът спира сам, когато съобщението се запълни.",
   "voice_finishing": "Завършване…",
   "voice_full": "Съобщението е запълнено",
-  "voice_ready": "{length} в {packets, plural, =1{1 пакет} other{{packets} пакета}}",
+  "voice_ready": "{length} в {packets, plural, =1{1 пакет} other{{packets} пакета}} + възстановяващ пакет",
   "voice_waitAfter": "След това снимките, TREX и гласовите съобщения през повторители чакат {minutes} мин",
   "voice_openChannel": "{channel} е отворен канал: всеки, който се присъедини към него, може да чуе това.",
   "voice_send": "Изпрати",

@@ -10818,7 +10818,7 @@ class AppLocalizationsKo extends AppLocalizations {
       locale: localeName,
       other: '패킷 $packets개',
     );
-    return '$length ($_temp0)';
+    return '$length ($_temp0 + 복구용)';
   }
 
   @override

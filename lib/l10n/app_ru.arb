@@ -3354,7 +3354,7 @@
   "voice_recordHint": "Паузы сокращаются. Запись остановится сама, когда сообщение заполнится.",
   "voice_finishing": "Завершение…",
   "voice_full": "Сообщение заполнено",
-  "voice_ready": "{length} в {packets, plural, one{{packets} пакете} few{{packets} пакетах} many{{packets} пакетах} other{{packets} пакета}}",
+  "voice_ready": "{length} в {packets, plural, one{{packets} пакете} few{{packets} пакетах} many{{packets} пакетах} other{{packets} пакета}} + пакет для восстановления",
   "voice_waitAfter": "Затем фото, TREX и голосовые сообщения через репитеры ждут {minutes} мин",
   "voice_openChannel": "{channel} — открытый канал: любой, кто к нему присоединится, может это услышать.",
   "voice_send": "Отправить",

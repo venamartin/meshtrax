@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Паузи скорочуються. Запис зупиниться сам, коли повідомлення заповниться.",
   "voice_finishing": "Завершення…",
   "voice_full": "Повідомлення заповнене",
-  "voice_ready": "{length} у {packets, plural, one{{packets} пакеті} few{{packets} пакетах} many{{packets} пакетах} other{{packets} пакета}}",
+  "voice_ready": "{length} у {packets, plural, one{{packets} пакеті} few{{packets} пакетах} many{{packets} пакетах} other{{packets} пакета}} + пакет для відновлення",
   "voice_waitAfter": "Потім фото, TREX і голосові повідомлення через ретранслятори чекають {minutes} хв",
   "voice_openChannel": "{channel} — відкритий канал: будь-хто, хто до нього приєднається, може це почути.",
   "voice_send": "Надіслати",

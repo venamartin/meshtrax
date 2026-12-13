@@ -3962,7 +3962,7 @@
   "voice_recordHint": "As pausas são encurtadas. A gravação para sozinha quando a mensagem fica cheia.",
   "voice_finishing": "Finalizando…",
   "voice_full": "A mensagem está cheia",
-  "voice_ready": "{length} em {packets, plural, =1{1 pacote} other{{packets} pacotes}}",
+  "voice_ready": "{length} em {packets, plural, =1{1 pacote} other{{packets} pacotes}} + pacote de reparo",
   "voice_waitAfter": "Depois, fotos, TREX e mensagens de voz por repetidores esperam {minutes} min",
   "voice_openChannel": "{channel} é aberto: qualquer pessoa que entrar nele pode ouvir isto.",
   "voice_send": "Enviar",

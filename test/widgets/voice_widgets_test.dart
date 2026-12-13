@@ -180,7 +180,8 @@ void main() {
     expect(find.text('This voice note needs a newer MeshTrax'), findsOneWidget);
   });
 
-  testWidgets('mine going out says where its packets are', (tester) async {
+  testWidgets('mine going out says where its packets are, the last the '
+      'repair', (tester) async {
     await tester.runAsync(() => mesh.notes.save('out', _note(8)));
     VoiceMesh.sending.value = {'out': const DtpSendState(2, 3)};
     await show(
@@ -189,6 +190,31 @@ void main() {
     );
     await settle(tester);
     expect(find.text('Packet 2 of 3'), findsOneWidget);
+    VoiceMesh.sending.value = {'out': const DtpSendState(3, 3)};
+    await tester.pumpAndSettle();
+    expect(find.text('Packet 3 of 3 (repair)'), findsOneWidget);
+  });
+
+  testWidgets('a card the chat hands to another row shows that row\'s note', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await mesh.notes.save('first', _note(12));
+      await mesh.notes.save('second', _note(4));
+    });
+    await show(
+      tester,
+      const VoiceMessageCard(messageId: 'first', senderName: 'Me'),
+    );
+    await settle(tester);
+    expect(find.text('0:12'), findsOneWidget);
+    await show(
+      tester,
+      const VoiceMessageCard(messageId: 'second', senderName: 'Me'),
+    );
+    await settle(tester);
+    expect(find.text('0:04'), findsOneWidget);
+    expect(find.text('0:12'), findsNothing);
   });
 
   testWidgets('a note coming in has a strip, and Ask once packets are lost', (
@@ -263,7 +289,7 @@ void main() {
     expect(find.text('0:05 · about 0:30 left'), findsOneWidget);
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
-    expect(find.text('0:12 in 3 packets'), findsOneWidget);
+    expect(find.text('0:12 in 3 packets + repair'), findsOneWidget);
     expect(
       find.text(
         'Then photos, TREX and voice notes through repeaters wait 20 min',

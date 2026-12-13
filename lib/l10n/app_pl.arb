@@ -4000,7 +4000,7 @@
   "voice_recordHint": "Pauzy są skracane. Nagrywanie zatrzyma się samo, gdy wiadomość będzie pełna.",
   "voice_finishing": "Kończenie…",
   "voice_full": "Wiadomość jest pełna",
-  "voice_ready": "{length} w {packets, plural, =1{1 pakiecie} few{{packets} pakietach} many{{packets} pakietach} other{{packets} pakietu}}",
+  "voice_ready": "{length} w {packets, plural, =1{1 pakiecie} few{{packets} pakietach} many{{packets} pakietach} other{{packets} pakietu}} + pakiet naprawczy",
   "voice_waitAfter": "Potem zdjęcia, TREX i wiadomości głosowe wysyłane przez przekaźniki czekają {minutes} min",
   "voice_openChannel": "Kanał {channel} jest otwarty: każdy, kto do niego dołączy, może to usłyszeć.",
   "voice_send": "Wyślij",

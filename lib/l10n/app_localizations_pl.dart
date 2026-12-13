@@ -11332,7 +11332,7 @@ class AppLocalizationsPl extends AppLocalizations {
       few: '$packets pakietach',
       one: '1 pakiecie',
     );
-    return '$length w $_temp0';
+    return '$length w $_temp0 + pakiet naprawczy';
   }
 
   @override

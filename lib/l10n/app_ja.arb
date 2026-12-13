@@ -4000,7 +4000,7 @@
   "voice_recordHint": "無音の間は短く詰められます。メッセージがいっぱいになると自動で止まります。",
   "voice_finishing": "仕上げ中…",
   "voice_full": "メッセージがいっぱいです",
-  "voice_ready": "{length}（{packets, plural, other{{packets}パケット}}）",
+  "voice_ready": "{length}（{packets, plural, other{{packets}パケット}}＋修復用）",
   "voice_waitAfter": "その後、リピーター経由の写真、TREX、音声メッセージは{minutes}分待ちます",
   "voice_openChannel": "{channel}はオープンなチャンネルです：参加すれば誰でもこれを聞けます。",
   "voice_send": "送信",

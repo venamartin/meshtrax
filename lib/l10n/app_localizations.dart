@@ -18608,7 +18608,7 @@ abstract class AppLocalizations {
   /// No description provided for @voice_ready.
   ///
   /// In en, this message translates to:
-  /// **'{length} in {packets, plural, =1{1 packet} other{{packets} packets}}'**
+  /// **'{length} in {packets, plural, =1{1 packet} other{{packets} packets}} + repair'**
   String voice_ready(String length, int packets);
 
   /// No description provided for @voice_waitAfter.

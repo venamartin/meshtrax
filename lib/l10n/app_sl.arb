@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Premori se skrajšajo. Ko je sporočilo polno, se snemanje samo ustavi.",
   "voice_finishing": "Zaključevanje…",
   "voice_full": "Sporočilo je polno",
-  "voice_ready": "{length} v {packets, plural, one{{packets} paketu} two{{packets} paketih} few{{packets} paketih} other{{packets} paketih}}",
+  "voice_ready": "{length} v {packets, plural, one{{packets} paketu} two{{packets} paketih} few{{packets} paketih} other{{packets} paketih}} + popravni paket",
   "voice_waitAfter": "Nato fotografije, TREX in glasovna sporočila, poslani prek ponoviteljev, čakajo {minutes} min",
   "voice_openChannel": "Kanal {channel} je odprt: kdor se mu pridruži, lahko to sliši.",
   "voice_send": "Pošlji",

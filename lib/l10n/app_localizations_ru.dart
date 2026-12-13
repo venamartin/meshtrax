@@ -11326,7 +11326,7 @@ class AppLocalizationsRu extends AppLocalizations {
       few: '$packets пакетах',
       one: '$packets пакете',
     );
-    return '$length в $_temp0';
+    return '$length в $_temp0 + пакет для восстановления';
   }
 
   @override

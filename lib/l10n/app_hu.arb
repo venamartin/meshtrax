@@ -4000,7 +4000,7 @@
   "voice_recordHint": "A szünetek lerövidülnek. Ha az üzenet megtelik, a felvétel magától leáll.",
   "voice_finishing": "Befejezés…",
   "voice_full": "Az üzenet megtelt",
-  "voice_ready": "{length}, {packets, plural, =1{1 csomagban} other{{packets} csomagban}}",
+  "voice_ready": "{length}, {packets, plural, =1{1 csomagban} other{{packets} csomagban}} + javító csomag",
   "voice_waitAfter": "Utána a repeatereken át küldött fotók, TREX-ek és hangüzenetek {minutes} percet várnak",
   "voice_openChannel": "A(z) {channel} csatorna nyitott: bárki, aki csatlakozik hozzá, hallhatja ezt.",
   "voice_send": "Küldés",

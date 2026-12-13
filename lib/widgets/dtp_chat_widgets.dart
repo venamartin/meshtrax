@@ -150,7 +150,7 @@ class DtpReceivingStrip extends StatelessWidget {
 }
 
 /// Under one of mine being sent (a TREX, a voice note; [DtpChat]): waiting
-/// its turn, "Packet 2 of 5", or not sent and why, with Send again while its
+/// its turn, "Packet 2 of 5" ("(repair)" on the last), or not sent and why, with Send again while its
 /// packets are still kept. Nothing once it has gone.
 class DtpSendLine extends StatelessWidget {
   const DtpSendLine({
@@ -182,6 +182,9 @@ class DtpSendLine extends StatelessWidget {
         final text = Text(
           s.waiting
               ? l10n.photo_waitingToSend
+              // the last is always the repair packet ([DtpChat.send])
+              : !s.failed && s.packet == s.packets
+              ? l10n.photo_sendingRepairPacket(s.packet, s.packets)
               : !s.failed
               ? l10n.trex_sendingPacket(s.packet, s.packets)
               : s.error == null

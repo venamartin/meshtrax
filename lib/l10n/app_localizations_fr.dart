@@ -11304,7 +11304,7 @@ class AppLocalizationsFr extends AppLocalizations {
       other: '$packets paquets',
       one: '1 paquet',
     );
-    return '$length en $_temp0';
+    return '$length en $_temp0 + paquet de réparation';
   }
 
   @override

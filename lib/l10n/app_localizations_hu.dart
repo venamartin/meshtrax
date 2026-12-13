@@ -11258,7 +11258,7 @@ class AppLocalizationsHu extends AppLocalizations {
       other: '$packets csomagban',
       one: '1 csomagban',
     );
-    return '$length, $_temp0';
+    return '$length, $_temp0 + javító csomag';
   }
 
   @override

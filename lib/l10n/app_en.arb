@@ -5064,7 +5064,7 @@
   "voice_recordHint": "Pauses are shortened. It stops by itself when the note is full.",
   "voice_finishing": "Finishing…",
   "voice_full": "The note is full",
-  "voice_ready": "{length} in {packets, plural, =1{1 packet} other{{packets} packets}}",
+  "voice_ready": "{length} in {packets, plural, =1{1 packet} other{{packets} packets}} + repair",
   "@voice_ready": {"placeholders": {"length": {"type": "String"}, "packets": {"type": "int"}}},
   "voice_waitAfter": "Then photos, TREX and voice notes through repeaters wait {minutes} min",
   "@voice_waitAfter": {"placeholders": {"minutes": {"type": "int"}}},

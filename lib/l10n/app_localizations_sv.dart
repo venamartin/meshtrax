@@ -11175,7 +11175,7 @@ class AppLocalizationsSv extends AppLocalizations {
       other: '$packets paket',
       one: '1 paket',
     );
-    return '$length i $_temp0';
+    return '$length i $_temp0 + reparationspaket';
   }
 
   @override

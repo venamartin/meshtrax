@@ -10624,7 +10624,7 @@ class AppLocalizationsZh extends AppLocalizations {
       locale: localeName,
       other: '$packets 个数据包',
     );
-    return '$length，共 $_temp0';
+    return '$length，共 $_temp0 + 修复包';
   }
 
   @override

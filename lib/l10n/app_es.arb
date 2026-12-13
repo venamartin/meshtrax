@@ -3990,7 +3990,7 @@
   "voice_recordHint": "Las pausas se acortan. La grabación se detiene sola cuando la nota está llena.",
   "voice_finishing": "Terminando…",
   "voice_full": "La nota está llena",
-  "voice_ready": "{length} en {packets, plural, =1{1 paquete} other{{packets} paquetes}}",
+  "voice_ready": "{length} en {packets, plural, =1{1 paquete} other{{packets} paquetes}} + paquete de reparación",
   "voice_waitAfter": "Después, las fotos, los TREX y las notas de voz a través de repetidores esperan {minutes} min",
   "voice_openChannel": "{channel} es un canal abierto: cualquiera que se una puede oír esto.",
   "voice_send": "Enviar",

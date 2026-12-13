@@ -11261,7 +11261,7 @@ class AppLocalizationsBg extends AppLocalizations {
       other: '$packets пакета',
       one: '1 пакет',
     );
-    return '$length в $_temp0';
+    return '$length в $_temp0 + възстановяващ пакет';
   }
 
   @override

@@ -11222,7 +11222,7 @@ class AppLocalizationsNl extends AppLocalizations {
       other: '$packets pakketten',
       one: '1 pakket',
     );
-    return '$length in $_temp0';
+    return '$length in $_temp0 + herstelpakket';
   }
 
   @override

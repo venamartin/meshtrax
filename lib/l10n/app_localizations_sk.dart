@@ -11273,7 +11273,7 @@ class AppLocalizationsSk extends AppLocalizations {
       few: '$packets paketoch',
       one: '1 pakete',
     );
-    return '$length v $_temp0';
+    return '$length v $_temp0 + opravný paket';
   }
 
   @override

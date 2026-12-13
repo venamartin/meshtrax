@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Le pause vengono accorciate. La registrazione si ferma da sola quando il messaggio è pieno.",
   "voice_finishing": "Completamento…",
   "voice_full": "Il messaggio è pieno",
-  "voice_ready": "{length} in {packets, plural, =1{1 pacchetto} other{{packets} pacchetti}}",
+  "voice_ready": "{length} in {packets, plural, =1{1 pacchetto} other{{packets} pacchetti}} + pacchetto di riparazione",
   "voice_waitAfter": "Poi foto, TREX e messaggi vocali tramite ripetitori attendono {minutes} min",
   "voice_openChannel": "{channel} è aperto: chiunque ci entri può ascoltarlo.",
   "voice_send": "Invia",

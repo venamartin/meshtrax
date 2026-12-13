@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Pauzy sa skracujú. Keď je správa plná, nahrávanie sa zastaví samo.",
   "voice_finishing": "Dokončuje sa…",
   "voice_full": "Správa je plná",
-  "voice_ready": "{length} v {packets, plural, =1{1 pakete} few{{packets} paketoch} many{{packets} paketu} other{{packets} paketoch}}",
+  "voice_ready": "{length} v {packets, plural, =1{1 pakete} few{{packets} paketoch} many{{packets} paketu} other{{packets} paketoch}} + opravný paket",
   "voice_waitAfter": "Potom fotky, TREX a hlasové správy posielané cez opakovače čakajú {minutes} min",
   "voice_openChannel": "Kanál {channel} je otvorený: ktokoľvek, kto sa k nemu pripojí, to môže počuť.",
   "voice_send": "Odoslať",

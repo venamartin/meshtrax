@@ -3967,7 +3967,7 @@
   "voice_recordHint": "停顿会被缩短。消息录满后会自动停止。",
   "voice_finishing": "正在完成…",
   "voice_full": "消息已录满",
-  "voice_ready": "{length}，共 {packets, plural, other{{packets} 个数据包}}",
+  "voice_ready": "{length}，共 {packets, plural, other{{packets} 个数据包}} + 修复包",
   "voice_waitAfter": "之后，经转发节点发送的照片、TREX 和语音消息需等待 {minutes} 分钟",
   "voice_openChannel": "{channel} 是开放频道：任何加入的人都能听到这条消息。",
   "voice_send": "发送",

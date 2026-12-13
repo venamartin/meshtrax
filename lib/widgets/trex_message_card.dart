@@ -48,13 +48,24 @@ class TrexMessageCard extends StatefulWidget {
 }
 
 class _TrexMessageCardState extends State<TrexMessageCard> {
-  late final Future<TrexShare?> _share = _load(context.read<TrexMesh>().shares);
+  late Future<TrexShare?> _share = _load(context.read<TrexMesh>().shares);
 
   /// The Trex of mine this row sent, when it is one I sent.
   String? _sentFrom;
 
   /// The states its line passes through, worked out once.
   String? _places;
+
+  /// The chat's list hands a card to another row as rows come in.
+  @override
+  void didUpdateWidget(TrexMessageCard old) {
+    super.didUpdateWidget(old);
+    if (old.messageId != widget.messageId) {
+      _sentFrom = null;
+      _places = null;
+      _share = _load(context.read<TrexMesh>().shares);
+    }
+  }
 
   Future<TrexShare?> _load(TrexShareStore shares) async {
     _sentFrom = await shares.sentFrom(widget.messageId);

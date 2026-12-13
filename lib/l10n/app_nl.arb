@@ -3962,7 +3962,7 @@
   "voice_recordHint": "Pauzes worden ingekort. Het stopt vanzelf als het bericht vol is.",
   "voice_finishing": "Afronden…",
   "voice_full": "Het bericht is vol",
-  "voice_ready": "{length} in {packets, plural, =1{1 pakket} other{{packets} pakketten}}",
+  "voice_ready": "{length} in {packets, plural, =1{1 pakket} other{{packets} pakketten}} + herstelpakket",
   "voice_waitAfter": "Daarna wachten foto's, TREX en spraakberichten via repeaters {minutes} min",
   "voice_openChannel": "{channel} is open: iedereen die lid wordt, kan dit horen.",
   "voice_send": "Versturen",

@@ -10783,7 +10783,7 @@ class AppLocalizationsJa extends AppLocalizations {
       locale: localeName,
       other: '$packetsパケット',
     );
-    return '$length（$_temp0）';
+    return '$length（$_temp0＋修復用）';
   }
 
   @override
