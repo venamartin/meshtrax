@@ -38,7 +38,15 @@ class RadioRouteKeeper {
     required this.withRouteLock,
     required this.writeRoute,
     this.placePending,
+    this.storedStartUnproven,
   });
+
+  /// Whether the route the radio holds for a contact starts at a repeater
+  /// that never proved it hears this radio: an older build wrote such
+  /// routes, and the radio's own ACKs ride them (rule audit, 2026-12-12).
+  /// Such a contact is checked though it is neither a favourite nor one
+  /// chatted with lately.
+  final bool Function(Contact)? storedStartUnproven;
 
   /// Whether the area the radio is in is still to come: its GPS is on and
   /// Pathfinder has not learned the place yet, which takes a minute or two
@@ -237,7 +245,8 @@ class RadioRouteKeeper {
         final key = _key(contact.publicKeyHex);
         if (!contact.isFavorite &&
             !recent.contains(key) &&
-            !_episodes.containsKey(key)) {
+            !_episodes.containsKey(key) &&
+            !(storedStartUnproven?.call(contact) ?? false)) {
           continue;
         }
         final last = _lastWrite[key];

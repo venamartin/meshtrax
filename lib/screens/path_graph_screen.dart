@@ -397,7 +397,13 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
     final target = _resolveTarget(contacts, graph, snap);
     final contact = target.contact;
     final throughDoorsteps = contact != null && !target.isNode;
-    final mine = _ranked(graph, graph.egressCandidates());
+    // Every repeater heard lately, however faded its proof.
+    final mine = _ranked(
+        graph,
+        graph.egressCandidates(
+            heardSince: DateTime.now()
+                .subtract(const Duration(minutes: 30))
+                .millisecondsSinceEpoch));
 
     return [
       if (service.graphEntry case final entry?) ...[

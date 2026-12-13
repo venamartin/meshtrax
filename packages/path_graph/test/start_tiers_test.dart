@@ -142,14 +142,26 @@ void main() {
       expect(firstHop(), 'AA77');
     });
 
-    test('the flood says why: no repeater heard now has proved it hears this '
+    // Rule audit, 2026-12-12: A277 heard a moment ago counted as "a start
+    // heard now", so AA77, proven and not heard for 15 minutes, was held
+    // back and the DM flooded.
+    test('heard now, it holds back no repeater that proved it hears this '
         'radio', () {
+      echo(aa77);
+      bobBehind([aa77, a277]);
+      nowMillis += 15 * minute;
+      heard('A277');
+      expect(firstHop(), 'AA77');
+    });
+
+    test('the flood says why: the one that proved it hears this radio has no '
+        'way to them', () {
       echo(aa77);
       nowMillis += 11 * minute;
       heard('A277');
       bobBehind([a277]);
       final result = graph.findPath(bobPk);
-      expect((result as FloodResult).reason, FloodReason.noProvenEndpoint);
+      expect((result as FloodResult).reason, FloodReason.noCorridor);
     });
   });
 
@@ -178,11 +190,11 @@ void main() {
         'heard', () {
       echo(a277);
       nowMillis += 10 * minute;
-      heard('BEEF');
+      echo(beef);
       expect(graph.startsRoutesNow('A277'), isTrue);
 
       nowMillis += minute;
-      heard('BEEF');
+      echo(beef);
       expect(graph.startsRoutesNow('A277'), isFalse);
     });
 
@@ -198,7 +210,7 @@ void main() {
     test('heard passing on a routed packet of mine, it was heard', () {
       echo(a277);
       nowMillis += 11 * minute;
-      heard('BEEF');
+      echo(beef);
       expect(graph.startsRoutesNow('A277'), isFalse);
       graph.observePassedOn(path([...a277, ...r1312]), 2);
       expect(graph.startsRoutesNow('A277'), isTrue);

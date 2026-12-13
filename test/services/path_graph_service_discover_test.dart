@@ -158,6 +158,33 @@ void main() {
       await service.stop();
     });
 
+    // Rule audit, 2026-12-12: a repeater in doubt for its silence hid
+    // that no other had proved it hears this radio, and the first try went
+    // with no Discover and nothing said.
+    test('a silent repeater, and none other proved: the next DM still asks '
+        'first', () async {
+      final (service, c) = await proven();
+      c.foreignAt = DateTime.now().subtract(const Duration(seconds: 30));
+      c.onSendAttemptResult!(_bob, _viaA277, false, null, 0);
+      await settle();
+      expect(c.discovers, 0, reason: "another phone's Discover held it");
+      c.foreignAt = DateTime.now().subtract(const Duration(minutes: 3));
+      expect(c.beforeFirstDmAttempt!(_bob), isNotNull);
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
+
+    test('one waiting to go for another reason goes now, and the try waits '
+        'for its answers', () async {
+      final (service, c) = await doubtful();
+      c.onFloodAttemptEnded!(_bob, delivered: false);
+      expect(c.beforeFirstDmAttempt!(_bob), isNotNull);
+      await settle();
+      expect(c.discovers, 1);
+      await service.stop();
+    });
+
     test('a contact whose route the user picked: the DM goes at once',
         () async {
       final (service, c) = await doubtful();
@@ -207,6 +234,17 @@ void main() {
       c.onDmWentAgainAtOnce!(_bob);
       await settle();
       expect(c.discovers, 0);
+      await service.stop();
+    });
+
+    // Review, 2026-12-12: going again at once cancelled whatever Discover
+    // waited, though only the silence's is answered by the other's proof.
+    test("another reason's Discover still goes", () async {
+      final (service, c) = await doubtful();
+      c.onFloodAttemptEnded!(_bob, delivered: false);
+      c.onDmWentAgainAtOnce!(_bob);
+      await settle();
+      expect(c.discovers, 1);
       await service.stop();
     });
 

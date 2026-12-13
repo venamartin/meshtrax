@@ -355,6 +355,21 @@ void main() {
       expect(adapter.packetLog.first.verdict, startsWith('direct — carries'));
     });
 
+    // Rule audit, 2026-12-12: two bytes were all that was read, and a
+    // stranger sharing my first byte reads the same.
+    test("a flooded DM that does not open with this radio's key proves "
+        'nothing', () {
+      adapter.isOwnDm = (_) => false;
+      adapter.noteAttempt(0x5B, 0);
+      adapter.handleFrame(rxFrame(
+          payloadType: 0x02, path: [0xA2, 0x77], payload: [0x5B, 0xAB, 7, 7]));
+      expect(mine()['A277']?.proven ?? false, isFalse);
+      adapter.isOwnDm = (_) => true;
+      adapter.handleFrame(rxFrame(
+          payloadType: 0x02, path: [0xA2, 0x77], payload: [0x5B, 0xAB, 7, 7]));
+      expect(mine()['A277']!.proven, isTrue);
+    });
+
     test('my own flooded DM echo proves its first hop, once per attempt', () {
       adapter.noteAttempt(0x5B, 0);
       // dest Bob (5B), src me (AB): two copies of one attempt via A277.

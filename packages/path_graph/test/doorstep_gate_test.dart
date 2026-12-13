@@ -202,12 +202,12 @@ void main() {
       expect(graph.startsRoutesNow('BEEF'), isFalse);
     });
 
-    test('not while I hear others and not it, and again once it is heard',
-        () {
+    test('not while another that proved it hears me is heard and not it, '
+        'and again once it is heard', () {
       echo(a277);
       expect(graph.startsRoutesNow('A277'), isTrue);
       nowMillis += 11 * minute;
-      heardLast(beef);
+      echo(beef);
       expect(graph.startsRoutesNow('A277'), isFalse);
       heardLast(a277);
       expect(graph.startsRoutesNow('A277'), isTrue);

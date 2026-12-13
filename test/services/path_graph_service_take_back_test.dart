@@ -94,4 +94,82 @@ void main() {
       expect(service.graphDelivered, 2);
     },
   );
+
+  // Rule audit, 2026-12-12: their phone opens a packet of mine from any hop
+  // it hears, my radio's own too, and a delivery so proved that the first
+  // repeater, never heard passing it on, hears this radio.
+  group('a first repeater listened for and never heard passing it on', () {
+    test('a delivery proves nothing of it', () async {
+      final (service, c) = await started();
+      c.onSendAttemptResult!(_ann, _route, true, 900, 0);
+      expect(service.graph!.startsRoutesNow('AA77'), isFalse);
+      expect(service.graphDelivered, 0);
+    });
+
+    test('acked after all: nothing is proved, and its silence stands',
+        () async {
+      final (service, c) = await started();
+      c.onSendAttemptResult!(_ann, _route, false, null, 0);
+      c.onSendArrivedAfterAll!(_ann, _route, 0);
+      expect(service.graph!.startsRoutesNow('AA77'), isFalse);
+      expect(service.graphFailed, 1);
+    });
+
+    // Review, 2026-12-12: a late ACK took a failure back with the hops its
+    // caller gave, not those the failure was told with.
+    test('a late ACK takes a failure back as it was told', () async {
+      final (service, c) = await started();
+      c.onSendAttemptResult!(_ann, _route, false, null, 0);
+      c.onSendArrivedAfterAll!(_ann, _route, 1);
+      expect(service.graph!.startsRoutesNow('AA77'), isFalse,
+          reason: 'told with no hop heard: its silence stands');
+    });
+
+    test('an ACK of mine that reached them proves nothing of it', () async {
+      final (service, c) = await started();
+      c.onMeshTraxAckArrived!(_ann, _route,
+          number: 7, tryNumber: 0, passedOn: false);
+      expect(service.graph!.startsRoutesNow('AA77'), isFalse);
+    });
+
+    test('heard passing an ACK on, it was proved then', () async {
+      final (service, c) = await started();
+      c.onMeshTraxAckArrived!(_ann, _route,
+          number: 7, tryNumber: 0, passedOn: null);
+      expect(service.graph!.startsRoutesNow('AA77'), isTrue);
+    });
+  });
+
+  // Review, 2026-12-12: the ACK of their second try went the first way
+  // again, and its arrival took back the loss of the first.
+  test("an ACK's arrival takes back only its own loss", () async {
+    final (service, c) = await started();
+    c.onMeshTraxAckLost!(_ann, _route, number: 7, tryNumber: 0);
+    c.onMeshTraxAckArrived!(_ann, _route,
+        number: 7, tryNumber: 1, passedOn: null);
+    expect(service.failuresHeld(_ann, _route), 1,
+        reason: 'the first ACK stays lost');
+    c.onMeshTraxAckArrived!(_ann, _route,
+        number: 7, tryNumber: 0, passedOn: null);
+    expect(service.failuresHeld(_ann, _route), 0);
+  });
+
+  // Review, 2026-12-12: sends and ACKs shared one list, and either's
+  // arrival took the oldest of both.
+  test("a send's late ACK and an ACK's arrival each take back their own",
+      () async {
+    final (service, c) = await started();
+    c.onSendAttemptResult!(_ann, _route, false, null, 1);
+    c.onMeshTraxAckLost!(_ann, _route, number: 7, tryNumber: 0);
+    c.onMeshTraxAckArrived!(_ann, _route,
+        number: 9, tryNumber: 0, passedOn: null);
+    expect(service.failuresHeld(_ann, _route), 2,
+        reason: 'another ACK: a plain delivery');
+    c.onSendArrivedAfterAll!(_ann, _route, 1);
+    expect(service.failuresHeld(_ann, _route), 1);
+    expect(service.graphFailed, 0);
+    c.onMeshTraxAckArrived!(_ann, _route,
+        number: 7, tryNumber: 0, passedOn: null);
+    expect(service.failuresHeld(_ann, _route), 0);
+  });
 }

@@ -577,7 +577,9 @@ void main() {
       Uint8List? theirWay;
       c.onRoutedCopyOpened = (key, path, width, snr, payload,
           {required wholeWay}) => theirWay = path;
-      // As Pathfinder's rule 3 does: their way, turned round, first.
+      // A Pathfinder that ranks their way, turned round, first (as it may
+      // when its first repeater proved it hears this radio): the ACK's
+      // route is chosen only after their way is told.
       c.graphRouteCandidates = (_) => [
             if (theirWay case final w?)
               way(PathHelper.formatPathHex(
@@ -847,8 +849,11 @@ void main() {
       c.graphRouteCandidates =
           (_) => [way('10007777', 0.6), way('1000C4197777', 0.5)];
       final lost = <String>[];
-      c.onMeshTraxAckLost = (contact, route) => lost.add(
-          '${contact.name}:${PathHelper.formatPathHex(route.pathBytes, stride: 2)}');
+      c.onMeshTraxAckLost = (contact, route,
+              {required number, required tryNumber}) =>
+          lost.add('${contact.name}:'
+              '${PathHelper.formatPathHex(route.pathBytes, stride: 2)}:'
+              'try $tryNumber');
       c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
       // Another copy of the same try says nothing.
@@ -856,12 +861,12 @@ void main() {
       expect(lost, isEmpty);
       c.handleFrameForTest(_rxLog(_flooded(_dm(tryNumber: 1), '77771000')));
       await rawPackets(2);
-      expect(lost, ['A:1000,7777']);
+      expect(lost, ['A:1000,7777:try 0']);
       // The second try came as a flood and its ACK went by flood, which has
       // no route to hold anything against.
       c.handleFrameForTest(routedNoWayBack(tryNumber: 2));
       await rawPackets(3);
-      expect(lost, ['A:1000,7777']);
+      expect(lost, ['A:1000,7777:try 0']);
     });
 
     test('their next DM says my ACK reached them: Pathfinder is told the '
@@ -872,8 +877,11 @@ void main() {
       final arrived = <String>[], lost = <String>[];
       String hops(PathSelection r) =>
           PathHelper.formatPathHex(r.pathBytes, stride: 2);
-      c.onMeshTraxAckArrived = (_, route) => arrived.add(hops(route));
-      c.onMeshTraxAckLost = (_, route) => lost.add(hops(route));
+      c.onMeshTraxAckArrived =
+          (_, route, {required number, required tryNumber, passedOn}) =>
+              arrived.add(hops(route));
+      c.onMeshTraxAckLost = (_, route, {required number, required tryNumber}) =>
+          lost.add(hops(route));
       // Message 7: try 0 answered by 1000,7777, try 1 by flood.
       c.handleFrameForTest(routedNoWayBack());
       await rawPackets(1);
@@ -911,8 +919,8 @@ void main() {
       final path = List.generate(30, (i) => [0x10 + i, 0x00])
           .expand((b) => b)
           .toList();
-      // The first ACK goes the way the flood came, turned round; the next
-      // try's, with no route from Pathfinder, is the flood.
+      // A flooded DM is answered by flood; the second try's ACK is the one
+      // looked at.
       for (final t in [0, 1]) {
         c.handleFrameForTest(_rxLog(Uint8List.fromList([
           (payloadTypeGRPDATA << 2) | 0x01, 0x40 | 30, ...path,

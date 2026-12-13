@@ -321,6 +321,10 @@ class PathLabAdapter {
   final PathGraph graph;
   final DateTime Function() _now;
 
+  /// Whether a DM read off the air is one this radio sent, opened with its
+  /// key; null when it cannot tell ([MeshCoreConnector.isOwnDm]).
+  bool? Function(List<int> payload)? isOwnDm;
+
   /// Answers to my current (or last) Discover request, each already filed
   /// with the graph as it arrived; the bench and the screen read this.
   final List<DiscoverResponse> pendingDiscover = [];
@@ -504,6 +508,9 @@ class PathLabAdapter {
     // [X][X]: a contact sharing my first byte sends me the same two bytes
     // as I send them. It cannot be told apart, so it proves nothing.
     if (packet.payload[0] == myByte) return;
+    // Opened, where this radio can: a stranger sharing my first byte, to a
+    // contact or room of mine, reads the same (rule audit, 2026-12-12).
+    if (isOwnDm?.call(packet.payload) == false) return;
     _creditDmEcho(packet.payload[0], packet.pathBytes, packet.stride, firstHop);
   }
 

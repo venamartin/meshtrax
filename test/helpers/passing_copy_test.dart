@@ -183,6 +183,20 @@ void main() {
         isNull,
       );
     });
+
+    // Rule audit, 2026-12-12: an echo was taken for this radio's on two
+    // bytes, which a stranger sharing its first key byte matches.
+    test('isOwn: only a packet whose MAC opens with their key and mine', () {
+      expect(_opener().isOwn(payload: ownPayload, contactKeys: [bPub, aPub]),
+          isTrue);
+      final bad = Uint8List.fromList(ownPayload)..[ownPayload.length - 1] ^= 1;
+      expect(_opener().isOwn(payload: bad, contactKeys: [aPub]), isFalse,
+          reason: 'same two bytes, another sender');
+      expect(_opener().isOwn(payload: ownPayload, contactKeys: [bPub]), isFalse);
+      expect(
+          _opener().isOwn(payload: dmFromAd77.sublist(4), contactKeys: [aPub]),
+          isFalse);
+    });
   });
 
   group('ACK packets, built as BaseChatMesh::sendAckTo builds them', () {

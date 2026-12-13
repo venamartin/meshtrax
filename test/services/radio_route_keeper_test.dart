@@ -59,6 +59,7 @@ class _Radio {
   final searches = <String>[];
   void Function()? onSearch;
   bool placePending = false;
+  final unprovenStarts = <String>{};
 
   late final keeper = RadioRouteKeeper(
     contacts: () => contacts,
@@ -83,6 +84,13 @@ class _Radio {
       writes.add('${contact.name}:${_name(route)}');
     },
     placePending: () => placePending,
+    storedStartUnproven: (contact) =>
+        contact.pathLength > 0 &&
+        unprovenStarts.contains(contact.path
+            .sublist(0, 2)
+            .map((b) => b.toRadixString(16).padLeft(2, '0'))
+            .join()
+            .toUpperCase()),
   );
 
   String _name(PathSelection r) => r.useFlood
@@ -269,6 +277,23 @@ void main() {
       radio.keeper.onConnected();
       async.elapse(RadioRouteKeeper.syncDelay);
       expect(radio.writes.skip(2), ['RECENT:PF2', 'FAV:PF2']);
+    });
+  });
+
+  // Rule audit, 2026-12-12: an older build stored routes that start at a
+  // repeater which never proved it hears this radio, and the radio's own
+  // ACKs to a contact nobody chatted with lately rode them.
+  test('a quiet contact whose stored route starts where none proved it hears '
+      'this radio is checked too', () {
+    fakeAsync((async) {
+      final radio = _Radio([
+        _contact(name: 'QUIET', seed: 0x70, stored: _route([0xA2, 0x77])),
+        _contact(name: 'FINE', seed: 0x10, stored: _route([0xAA, 0x77])),
+      ])
+        ..unprovenStarts.add('A277');
+      radio.keeper.scheduleSync();
+      async.elapse(RadioRouteKeeper.syncDelay);
+      expect(radio.writes, ['QUIET:PF1']);
     });
   });
 

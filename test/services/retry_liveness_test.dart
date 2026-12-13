@@ -521,6 +521,40 @@ void main() {
     });
   });
 
+  // Review, 2026-12-12: the count of quick resends ran on from before the
+  // wait, so a flood that had used both got none after its wake.
+  test('a flood that used its quick resends before it waited still gets one '
+      'after', () {
+    fakeAsync((async) {
+      final r = _Rig(async, budget: 3, graph: const []);
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      for (var i = 0; i < 2; i++) {
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        r.sentLast();
+      }
+      expect(r.sends, hasLength(3), reason: 'the flood and two quick resends');
+      async.elapse(_parked);
+      expect(r.last.waitingForRepeater, isTrue);
+
+      async.elapse(const Duration(
+          milliseconds: MessageRetryService.repeaterCooldownMs + 1));
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      r.sentLast();
+      expect(r.sends, hasLength(4), reason: 'woken: a new packet');
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(5), reason: 'the same packet once more');
+      expect(r.sends.last, r.sends[3]);
+    });
+  });
+
   group('fail fast', () {
     for (final heardAgo in [null, const Duration(minutes: 11)]) {
       test('with no repeater heard in the last 10 minutes '

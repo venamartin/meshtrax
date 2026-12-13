@@ -203,6 +203,25 @@ void main() {
     });
   });
 
+  // Rule audit, 2026-12-12: a delivery whose first repeater, listened for,
+  // passed neither copy on was told to Pathfinder as carried by it, and so
+  // proved that repeater hears this radio.
+  test('not heard twice, then delivered: Pathfinder is told it was not heard',
+      () {
+    fakeAsync((async) {
+      final r = start(async);
+      async.elapse(_wait);
+      async.flushMicrotasks();
+      r.sentLast();
+      async.elapse(const Duration(milliseconds: 500));
+      r.svc.handleAckReceived(r.ackFor(0), 1500);
+      async.flushMicrotasks();
+      expect(r.reported, [
+        (route: _hex(_home.pathBytes), delivered: true, hopsHeard: 0),
+      ]);
+    });
+  });
+
   // Owner, 2026-11-29: "On the first guess if we are wrong about where we
   // are ... we hear nothing repeated. ... It shouldn't count as a retry
   // over the mesh. Since the mesh never heard it." Field, 2026-11-30: in a

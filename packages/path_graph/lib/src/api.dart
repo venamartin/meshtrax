@@ -77,8 +77,8 @@ enum DiscoverReason {
   /// twice, though I hear it: it may not hear me now.
   doorstepSilent,
 
-  /// No repeater this radio is heard from now has proved it hears it: a
-  /// route would start at one it only hears, or nowhere.
+  /// No repeater that may start a route has proved it hears this radio
+  /// and failed no send since: no route can start.
   noProvenStart,
 
   /// A whole ladder, flood included, went unanswered and no repeater
@@ -540,6 +540,16 @@ class PathGraph {
     if (!delivered && echoHeard == false) _unansweredLadderAt = _arrivalMillis;
   }
 
+  /// Whether a repeater that may start a route now has proved it hears
+  /// this radio and failed no send of mine since.
+  bool hasSoundStart() {
+    final self = _selfPubkey;
+    if (self == null) return false;
+    final starts =
+        _egressCandidates(self, _arrivalMillis).candidates ?? const [];
+    return starts.any((c) => c.proven && c.failedSinceProof == 0);
+  }
+
   /// Whether one Discover would settle a doubt about my side of the air,
   /// and which. Null when there is none.
   DiscoverReason? selfAdvice() {
@@ -549,10 +559,7 @@ class PathGraph {
     if (_silentAt.keys.any((hash) => _inDoubt(hash, now))) {
       return DiscoverReason.doorstepSilent;
     }
-    final starts = _egressCandidates(self, now).candidates ?? const [];
-    if (!starts.any((c) => c.proven && c.failedSinceProof == 0)) {
-      return DiscoverReason.noProvenStart;
-    }
+    if (!hasSoundStart()) return DiscoverReason.noProvenStart;
     final unanswered = _unansweredLadderAt;
     if (unanswered != null &&
         now - unanswered <= _unansweredAdviceMinutes * 60 * 1000) {
@@ -897,11 +904,12 @@ class PathGraph {
   }
 
   /// A packet surely [contactPubkey]'s came to me by [pathBytes] (in the
-  /// order it travelled), heard at [snr] dB: that way turned round leads to
-  /// them while it is fresh ([findPath], rule 2). Of the copies of one
-  /// packet, which come within seconds, the one heard best is kept: the
-  /// first to arrive came the shortest way, often over the weakest link
-  /// (field, 2026-11-30).
+  /// order it travelled), heard at [snr] dB: how far away they are while it
+  /// is fresh ([liveRouteHops]), and the repeater of mine their way back
+  /// ends at. It never says where a route of mine starts (owner,
+  /// 2026-12-12). Of the copies of one packet, which come within seconds,
+  /// the one heard best is kept: the first to arrive came the shortest
+  /// way, often over the weakest link (field, 2026-11-30).
   void observeTheirWay(String contactPubkey, Uint8List pathBytes, int stride,
       {required double snr}) {
     contactPubkey = contactPubkey.toLowerCase();
@@ -1986,7 +1994,9 @@ class PathGraph {
     bool lately(Candidate c) => within(c, config.heardNowMinutes);
     bool mayStart(Candidate c) =>
         lately(c) || (c.proven && within(c, config.provenStartMinutes));
-    final heardNow = all.any(mayStart);
+    // Only one that proved it hears this radio counts as a start heard now:
+    // one this radio only hears holds nothing back (rule audit, 2026-12-12).
+    final heardNow = all.any((c) => c.proven && mayStart(c));
     final held = <String, FloodReason>{};
     FloodReason? gate;
     final kept = <Candidate>[];
@@ -2064,6 +2074,15 @@ class PathGraph {
 
   /// Whether a route may start at [repeaterHash] right now
   /// ([_egressCandidates]).
+  /// Whether [repeaterHash] has ever proved it hears this radio, however
+  /// long ago.
+  bool hasProvedItHearsMe(String repeaterHash) {
+    final self = _selfPubkey;
+    if (self == null) return false;
+    return _evidence.entries[(self, repeaterHash.toUpperCase())]?.proven ??
+        false;
+  }
+
   bool startsRoutesNow(String repeaterHash) {
     final self = _selfPubkey;
     if (self == null) return false;
@@ -2229,11 +2248,13 @@ class PathGraph {
   double doorstepConfidence(Candidate c) => PathFinder(estimator.config, estimator)
       .candidateConfidence(c, _arrivalMillis);
 
-  /// Ranked egress candidates for the connected radio (UI/debug).
-  List<Candidate> egressCandidates() {
+  /// Ranked egress candidates for the connected radio (UI/debug). With
+  /// [heardSince], one heard since then stays, however faded its proof.
+  List<Candidate> egressCandidates({int? heardSince}) {
     final self = _selfPubkey;
     if (self == null) return const [];
-    return _evidence.candidatesFor(self, _arrivalMillis, isSelf: true);
+    return _evidence.candidatesFor(self, _arrivalMillis,
+        isSelf: true, heardSince: heardSince);
   }
 
   /// Contacts that have at least one ingress entry — i.e. targets
