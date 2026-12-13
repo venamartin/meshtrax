@@ -70,6 +70,19 @@ void main() {
     expect(floodReason(bobPk), FloodReason.wayBackLeftBehind);
   });
 
+  // Final review, 2026-12-12: "others are heard" counted only repeaters
+  // proved to hear this radio, so after a move to where none had proved
+  // itself yet, the room's way back was never relearned.
+  test('another heard, not yet proved to hear this radio, still shows the '
+      'radio has moved', () {
+    deliveredViaA277();
+    advance(11 * minute);
+    graph.observeRepeaterHeard('F5EE', rxSnr: 6);
+    graph.observePath(path([...f5ee, ...beef]), 2,
+        const ObservationOrigin.anonymous(), lastHopHeard: false);
+    expect(floodReason(bobPk), FloodReason.wayBackLeftBehind);
+  });
+
   test('heard within ten minutes, it is not left behind', () {
     deliveredViaA277();
     advance(9 * minute);

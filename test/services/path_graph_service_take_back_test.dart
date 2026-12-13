@@ -151,11 +151,57 @@ void main() {
       expect(service.graph!.startsRoutesNow('AA77'), isFalse);
     });
 
-    test('heard passing an ACK on, it was proved then', () async {
-      final (service, c) = await started();
+  });
+
+  test('an ACK of mine that could not be listened for proves its first '
+      'repeater when it reaches them', () async {
+    final (service, c) = await started();
+    c.onMeshTraxAckArrived!(_ann, _route,
+        number: 7, tryNumber: 0, passedOn: null);
+    expect(service.graph!.startsRoutesNow('AA77'), isTrue);
+  });
+
+  // Final review, 2026-12-12: a take-back proved the first repeater anew at
+  // the moment the news came, which wiped a later silence on it.
+  group('a take-back proves nothing anew of a repeater heard passing it on',
+      () {
+    late DateTime now;
+    late PathGraphService service;
+    late _Connector c;
+    Candidate aa77() => service.graph!
+        .egressCandidates()
+        .firstWhere((x) => x.repeaterHash == 'AA77');
+    late int? provenAt;
+
+    setUp(() async {
+      c = _Connector();
+      service = PathGraphService()..autoDiscoverJitterMax = Duration.zero;
+      now = DateTime(2026, 12, 12, 9);
+      await service.start(c,
+          database: NativeDatabase.memory(), now: () => now);
+      addTearDown(service.stop);
+      service.graph!.observeOwnEcho(Uint8List.fromList(const [0xAA, 0x77]), 2);
+      provenAt = aa77().provenAt;
+      now = now.add(const Duration(seconds: 20));
+    });
+
+    test("a send's late ACK", () {
+      c.onSendAttemptResult!(_ann, _route, false, null, 1);
+      now = now.add(const Duration(seconds: 20));
+      c.onSendAttemptResult!(_ann, _route, false, null, 0);
+      expect(aa77().failedSinceProof, 1);
+      now = now.add(const Duration(seconds: 5));
+      c.onSendArrivedAfterAll!(_ann, _route, 1);
+      expect(aa77().failedSinceProof, 1, reason: 'the later silence stands');
+      expect(aa77().provenAt, provenAt);
+    });
+
+    test('an ACK of mine held lost', () {
+      c.onMeshTraxAckLost!(_ann, _route, number: 7, tryNumber: 0);
+      now = now.add(const Duration(seconds: 5));
       c.onMeshTraxAckArrived!(_ann, _route,
-          number: 7, tryNumber: 0, passedOn: null);
-      expect(service.graph!.startsRoutesNow('AA77'), isTrue);
+          number: 7, tryNumber: 0, passedOn: true);
+      expect(aa77().provenAt, provenAt);
     });
   });
 

@@ -10985,7 +10985,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return path;
   }
 
-  /// After the first full sync: the radio's private key, so the app can open
   /// Whether [payload], a DM or room post read off the air, is one this
   /// radio sent: its MAC opens with a contact's key and this radio's. Null
   /// when this radio cannot tell (built without key export): one byte of
@@ -11001,6 +11000,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         payload: payload, contactKeys: _contacts.map((c) => c.publicKey));
   }
 
+  /// After the first full sync: the radio's private key, so the app can open
   /// the routed DMs and room posts the firmware drops while they still have
   /// hops to go (see PassingCopy), and the default flood scope for the ACKs
   /// it then sends. A radio built without key export leaves this off.
@@ -11050,6 +11050,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       w.timer.cancel();
     }
     _meshTraxAckWatches.clear();
+    _meshTraxAckSent.clear();
     _standInAcks.clear();
     _appSendsSecondAck = false;
     _secondAckSent.clear();
@@ -12296,6 +12297,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   final Map<String, ({Timer timer, PathSelection? route, String? tryKey})>
       _meshTraxAckWatches = {};
 
+  /// The MeshTrax ACKs listened for lately, by payload, after their watch
+  /// too: a copy heard later than the watch allowed still counts, as a
+  /// DM's does (final review, 2026-12-12: a copy held for quiet air was
+  /// passed on after the watch, and proved nothing).
+  final Map<String,
+          ({PathSelection? route, String? tryKey, String? message, DateTime at})>
+      _meshTraxAckSent = {};
+
+  /// How long after it went an ACK's copy heard passed on still counts.
+  static const meshTraxAckLateGrace = Duration(seconds: 30);
+
   /// Every MeshTrax ACK is listened for as it is passed on, as a DM is
   /// (MessageRetryService): on a route, by its first repeater, when this
   /// radio hears that one; as a flood, by any repeater, while this radio
@@ -12354,6 +12366,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     final key = String.fromCharCodes(payload);
     _meshTraxAckWatches.remove(key)?.timer.cancel();
+    final now = DateTime.now();
+    _meshTraxAckSent
+      ..removeWhere((_, s) => now.difference(s.at) > meshTraxAckLateGrace)
+      ..[key] = (route: route, tryKey: tryKey, message: message, at: now);
+    _cap(_meshTraxAckSent);
     if (listenOnly) {
       _meshTraxAckWatches[key] = (
         route: route,
@@ -12421,14 +12438,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final key = String.fromCharCodes(payload);
     final watch = _meshTraxAckWatches.remove(key);
     watch?.timer.cancel();
+    // After its watch ended, it is still that ACK's copy.
+    final sent = _meshTraxAckSent[key];
+    final late = watch == null &&
+        sent != null &&
+        DateTime.now().difference(sent.at) <= meshTraxAckLateGrace;
+    final route = watch?.route ?? (late ? sent.route : null);
+    final tryKey = watch?.tryKey ?? (late ? sent.tryKey : null);
     if (packet.isFlood) {
       if (packet.hopCount > 0) {
         onOwnMeshTraxAckEcho?.call(key, packet.pathBytes, packet.hashSize);
       }
-    } else if (watch?.route case final route?) {
-      if (watch?.tryKey case final tryKey?) {
+    } else if (route != null) {
+      if (tryKey != null) {
         _meshTraxAckPassedOn[tryKey] = true;
         _cap(_meshTraxAckPassedOn);
+      }
+      // Heard late, its way was not silent after all.
+      final message = late ? sent.message : null;
+      if (message != null &&
+          _meshTraxAckSilentWay[message] == _ackRouteKey(route)) {
+        _meshTraxAckSilentWay.remove(message);
       }
       onOwnCopyPassedOn?.call(contact, route);
     }

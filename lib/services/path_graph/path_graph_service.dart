@@ -1127,7 +1127,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           'a repeater that hears this radio did not pass on a message '
               'sent to it twice',
         DiscoverReason.noProvenStart =>
-          'no repeater heard now has proved it hears this radio',
+          'no repeater that may start a route has proved it hears this '
+              'radio, or each that did has failed twice since',
         DiscoverReason.ladderUnanswered =>
           'a whole send went unanswered and no repeater echoed it',
       };
@@ -1246,11 +1247,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   // the same way, arriving, took back the first one's loss).
   final Map<String, List<({int? hops, String? ack})>> _failedTries = {};
 
+  static const _failuresHeldPerRoute = 16;
+
   static String _tryKey(Contact contact, PathSelection route) =>
       '${contact.publicKeyHex}|${RadioRouteKeeper.routeKey(route)}';
 
   void _holdFailure(String key, int? hopsHeard, {String? ack}) {
-    (_failedTries[key] ??= []).add((hops: hopsHeard, ack: ack));
+    final held = (_failedTries[key] ??= [])..add((hops: hopsHeard, ack: ack));
+    // The oldest go first: one never taken back is let go (final review,
+    // 2026-12-12).
+    if (held.length > _failuresHeldPerRoute) held.removeAt(0);
     while (_failedTries.length > 64) {
       _failedTries.remove(_failedTries.keys.first);
     }
@@ -1337,7 +1343,9 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     graph.reportArrivedAfterAll(Uint8List.fromList(route.pathBytes),
         contactPubkey: contact.publicKeyHex,
         stride: route.hashSize,
-        hopsHeard: hopsHeard);
+        hopsHeard: hopsHeard,
+        // Heard passing it on, its first repeater was credited then.
+        proveEgress: hopsHeard == null);
     if (route.source == RouteSource.graph) {
       _graphFailed--;
       _graphDelivered++;
@@ -1448,7 +1456,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       graph.reportArrivedAfterAll(path,
           contactPubkey: contact.publicKeyHex,
           stride: route.hashSize,
-          hopsHeard: lost.hopsHeard);
+          hopsHeard: lost.hopsHeard,
+          proveEgress: passedOn != true);
     } else {
       // Heard passing it on, its first repeater was credited then.
       graph.reportSendResult(path, true,

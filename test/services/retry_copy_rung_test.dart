@@ -217,4 +217,203 @@ void main() {
       async.elapse(const Duration(minutes: 30));
     });
   });
+
+  // Final review, 2026-12-12: a routed failure's record held every send of
+  // the attempt not told before, the flood's too, so the flood's late ACK
+  // took back the routed failure and proved the route's start.
+  test("a flood's late ACK takes back no routed failure of the same attempt",
+      () {
+    fakeAsync((async) {
+      var routes = const <PathSelection>[];
+      final sends = <({int attempt, int ts})>[];
+      final takenBack = <String>[];
+      var floodsDelivered = 0;
+      final me = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
+      late final MessageRetryService svc;
+      svc = MessageRetryService(
+          clock: () => DateTime(2026, 11, 26).add(async.elapsed))
+        ..initialize(RetryServiceConfig(
+          sendMessage: (contact, text, attempt, ts) async {
+            sends.add((attempt: attempt, ts: ts));
+          },
+          addMessage: (_, _) {},
+          updateMessage: (_) {},
+          clearContactPath: (_) {},
+          setContactPath: (_, _, _, _) {},
+          calculateTimeout: (_, _, {contact}) => _timeoutMs,
+          getSelfPublicKey: () => me,
+          pathHashByteWidth: () => 2,
+          estimateAirtime: (_) => _airtimeMs,
+          graphRoutes: (_) => routes,
+          // Not heard lately: not listened for.
+          hearsPassOnBy: (_, _) => false,
+          onArrivedAfterAll: (_, sel, _) => takenBack.add(_hex(sel.pathBytes)),
+          onFloodAttemptEnded: (_, {required delivered}) {
+            if (delivered) floodsDelivered++;
+          },
+        ))
+        ..setMaxRetries(3);
+      svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
+      async.elapse(const Duration(minutes: 2));
+      svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      final ack = MessageRetryService.computeExpectedAckHash(
+          sends[0].ts, sends[0].attempt, 'hi', me);
+      svc.updateMessageFromSent(ack, 0, isFlood: true);
+      async.elapse(const Duration(milliseconds: _timeoutMs + 1));
+      routes = [_home];
+      async.elapse(
+          const Duration(milliseconds: MessageRetryService.repeaterCooldownMs));
+      svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      expect(sends, hasLength(2), reason: 'woken: it goes again routed');
+      svc.updateMessageFromSent(ack, 0, isFlood: false);
+      // The routed send is not passed on, nor answered: told failed.
+      async.elapse(const Duration(milliseconds: _timeoutMs * 2));
+      async.flushMicrotasks();
+
+      // Their ACK names the first send, the flood.
+      svc.handleAckReceived(ack, 4000, exactWire: 0);
+      async.flushMicrotasks();
+      expect(takenBack, isEmpty, reason: 'the route carried nothing');
+      expect(floodsDelivered, 1);
+      async.elapse(const Duration(minutes: 30));
+    });
+  });
+
+  // Final review, 2026-12-12: an ACK that names no send, of an attempt
+  // that went by flood and by a route, may be either's: no route is
+  // credited with it.
+  test('an ACK naming no send, of an attempt that went two ways, credits '
+      'no route',
+      () {
+    fakeAsync((async) {
+      var routes = const <PathSelection>[];
+      final sends = <({int attempt, int ts})>[];
+      final takenBack = <String>[];
+      final delivered = <String>[];
+      final me = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
+      late final MessageRetryService svc;
+      svc = MessageRetryService(
+          clock: () => DateTime(2026, 11, 26).add(async.elapsed))
+        ..initialize(RetryServiceConfig(
+          sendMessage: (contact, text, attempt, ts) async {
+            sends.add((attempt: attempt, ts: ts));
+          },
+          addMessage: (_, _) {},
+          updateMessage: (_) {},
+          clearContactPath: (_) {},
+          setContactPath: (_, _, _, _) {},
+          calculateTimeout: (_, _, {contact}) => _timeoutMs,
+          getSelfPublicKey: () => me,
+          pathHashByteWidth: () => 2,
+          estimateAirtime: (_) => _airtimeMs,
+          graphRoutes: (_) => routes,
+          // Not heard lately: not listened for.
+          hearsPassOnBy: (_, _) => false,
+          onArrivedAfterAll: (_, sel, _) => takenBack.add(_hex(sel.pathBytes)),
+          onAttemptResult: (_, sel, ok, _, _) {
+            if (ok) delivered.add(_hex(sel.pathBytes));
+          },
+        ))
+        ..setMaxRetries(3);
+      svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
+      async.elapse(const Duration(minutes: 2));
+      svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      final ack = MessageRetryService.computeExpectedAckHash(
+          sends[0].ts, sends[0].attempt, 'hi', me);
+      svc.updateMessageFromSent(ack, 0, isFlood: true);
+      async.elapse(const Duration(milliseconds: _timeoutMs + 1));
+      routes = [_home];
+      async.elapse(
+          const Duration(milliseconds: MessageRetryService.repeaterCooldownMs));
+      svc.noteRepeaterHeard();
+      svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      expect(sends, hasLength(2), reason: 'woken: it goes again routed');
+      svc.updateMessageFromSent(ack, 0, isFlood: false);
+      // The routed send is not passed on, nor answered: told failed.
+      async.elapse(const Duration(milliseconds: _timeoutMs * 2));
+      async.flushMicrotasks();
+
+      // A standard ACK that says nothing of which send it answers.
+      svc.handleAckReceived(ack, 4000);
+      async.flushMicrotasks();
+      expect(takenBack, isEmpty);
+      expect(delivered, isEmpty, reason: 'which way carried it is not known');
+      async.elapse(const Duration(minutes: 30));
+    });
+  });
+
+  // Final review, 2026-12-12: the second copy of a try, the same packet,
+  // went on a route chosen again while it waited for quiet air; the first
+  // copy's late pass-on was then read on the new route and proved its
+  // first repeater, which never carried it. Both routes end the same way,
+  // so the pass-on cannot tell them apart: it proves neither.
+  test("a try's copies on two routes: a pass-on that fits both proves "
+      'neither', () {
+    fakeAsync((async) {
+      PathSelection via(int a, int b) => PathSelection(
+            pathBytes: [a, b, 0x13, 0x12],
+            hopCount: 2,
+            hashSize: 2,
+            useFlood: false,
+            source: RouteSource.graph,
+            estDelivery: 0.6,
+          );
+      final viaX = via(0xC1, 0x11), viaY = via(0xD2, 0x22);
+      var routes = [viaX];
+      final sends = <({int attempt, int ts})>[];
+      final proofs = <String>[];
+      late final MessageRetryService svc;
+      svc = MessageRetryService(
+          clock: () => DateTime(2026, 11, 26).add(async.elapsed))
+        ..initialize(RetryServiceConfig(
+          sendMessage: (contact, text, attempt, ts) async {
+            if (sends.isNotEmpty) {
+              // The radio learned a route while the copy waited.
+              routes = [viaY];
+              svc.rechooseRoute(contact, ts, text);
+            }
+            sends.add((attempt: attempt, ts: ts));
+          },
+          addMessage: (_, _) {},
+          updateMessage: (_) {},
+          clearContactPath: (_) {},
+          setContactPath: (_, _, _, _) {},
+          calculateTimeout: (_, _, {contact}) => _timeoutMs,
+          getSelfPublicKey: () =>
+              Uint8List.fromList(List.generate(32, (i) => 0x42 + i)),
+          pathHashByteWidth: () => 2,
+          estimateAirtime: (_) => _airtimeMs,
+          graphRoutes: (_) => routes,
+          hearsPassOnBy: (_, _) => true,
+          onPassedOn: (_, sel) => proofs.add(_hex(sel.pathBytes)),
+        ))
+        ..setMaxRetries(3);
+      svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      expect(sends, hasLength(1));
+      svc.updateMessageFromSent(
+          MessageRetryService.computeExpectedAckHash(sends[0].ts,
+              sends[0].attempt, 'hi',
+              Uint8List.fromList(List.generate(32, (i) => 0x42 + i))),
+          0,
+          isFlood: false);
+      // Not heard passing it on: the same packet goes once more.
+      async.elapse(const Duration(seconds: 5));
+      async.flushMicrotasks();
+      expect(sends, hasLength(2));
+      expect(sends[1].attempt, sends[0].attempt, reason: 'the same packet');
+      // C111's late pass-on of the first copy, with 1312 still to go.
+      svc.noteOwnCopy(_bob.publicKeyHex, sends[0].ts, sends[0].attempt,
+          utf8.encode('hi'), const [0x13, 0x12], 2);
+      expect(proofs, isEmpty);
+      async.elapse(const Duration(minutes: 30));
+    });
+  });
 }

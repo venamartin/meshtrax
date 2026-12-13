@@ -78,7 +78,10 @@ class _Rig {
         delivered: delivered,
         hopsHeard: hopsHeard,
       )),
-      onArrivedAfterAll: (_, sel, _) => arrived.add(_hex(sel.pathBytes)),
+      onArrivedAfterAll: (_, sel, hops) {
+        arrived.add(_hex(sel.pathBytes));
+        arrivedHops.add(hops);
+      },
       onWentAgainAtOnce: (_) => wentAgainAtOnce++,
     ));
     svc.setMaxRetries(budget);
@@ -102,8 +105,10 @@ class _Rig {
   final kinds = <String>[];
   final proofs = <String>[];
   final reported = <({String route, bool delivered, int? hopsHeard})>[];
-  // The tries told failed whose ACK came after all.
+  // The tries told failed whose ACK came after all, and the hops each was
+  // told with.
   final arrived = <String>[];
+  final arrivedHops = <int?>[];
   // Silent tries that went again at once from another start.
   int wentAgainAtOnce = 0;
   final MessageRetryService svc;
@@ -302,16 +307,39 @@ void main() {
       fakeAsync((async) {
         final r = start(async);
         r.otherProvedAgo = const Duration(seconds: 10);
+        // Each route planned afresh starts at a repeater not yet silent.
+        final afresh = [
+          [viaAa77, _home],
+          [_route([0xC0, 0xDE, 0xA2, 0x77]), viaAa77, _home],
+        ];
         for (var i = 0; i < MessageRetryService.maxQuickReroutes; i++) {
-          // Each route planned afresh starts at the other repeater.
-          r.routes = i.isEven ? [viaAa77, _home] : [_home, viaAa77];
+          r.routes = afresh[i];
           silent(r, async);
           expect(r.updates.last, isFalse);
           r.sentLast();
         }
-        r.routes = [_home, viaAa77];
+        r.routes = [_route([0xBE, 0xEF, 0xA2, 0x77])];
         silent(r, async);
         expect(r.updates.last, isTrue);
+      });
+    });
+
+    // Final review, 2026-12-12: the second reroute went straight back to
+    // the repeater whose silence caused the first, and cancelled its
+    // Discover again. Owner, 2026-12-12: "If it tried the repeaters that
+    // can hear it then non answered it was supposed to do a disover."
+    test('never back to a repeater silent for this message: it waits and '
+        'asks', () {
+      fakeAsync((async) {
+        final r = start(async);
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa77, _home];
+        silent(r, async);
+        expect(r.updates.last, isFalse, reason: 'A277 silent: AA77 at once');
+        r.sentLast();
+        r.routes = [_home, viaAa77];
+        silent(r, async);
+        expect(r.updates.last, isTrue, reason: 'A277 was silent for it');
       });
     });
 
@@ -338,6 +366,31 @@ void main() {
         async.flushMicrotasks();
         expect(r.sends, hasLength(4),
             reason: 'the new packet was heard of by nobody: a second copy');
+      });
+    });
+
+    // Final review, 2026-12-12: the earlier send's late copy proved its
+    // first repeater, but its record stayed "never passed on", so its late
+    // ACK was taken for a silent send's.
+    test("a late copy of the silent packet: its late ACK is not a silent "
+        "send's", () {
+      fakeAsync((async) {
+        final viaA277 = _route([0xA2, 0x77, 0x13, 0x12]);
+        final viaAa771312 = _route([0xAA, 0x77, 0x13, 0x12]);
+        final r = _Rig()..routes = [viaA277];
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        r.otherProvedAgo = const Duration(seconds: 10);
+        r.routes = [viaAa771312, viaA277];
+        silent(r, async);
+        r.sentLast();
+        r.copyOf(0, const [0x13, 0x12]);
+        r.svc.handleAckReceived(r.ackFor(0), 9000, wireAttempt: 0);
+        async.flushMicrotasks();
+        expect(r.arrived, [_hex(viaA277.pathBytes)]);
+        expect(r.arrivedHops, [1]);
+        async.elapse(const Duration(minutes: 30));
       });
     });
 

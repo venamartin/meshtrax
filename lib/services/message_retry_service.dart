@@ -274,6 +274,9 @@ class MessageRetryService extends ChangeNotifier {
   // at once by another repeater that had just proved it hears this radio
   // (see [_neverCarried]).
   final Map<String, int> _quickReroutes = {};
+  // By message, the first repeaters its tries found silent: a quick reroute
+  // never goes back to one (final review, 2026-12-12).
+  final Map<String, Set<String>> _silentStarts = {};
   static const int maxQuickReroutes = 2;
   static const Duration rerouteProofWindow = Duration(minutes: 2);
 
@@ -311,9 +314,11 @@ class MessageRetryService extends ChangeNotifier {
   // belongs to: a resend's number is above the ladder's, and a copy heard
   // later is filed under its try by it, not under the number itself.
   final Map<String, Map<int, int>> _rungOfWire = {};
-  // ...and the route each of those sends went on: a try that goes again
-  // can go on another route under the same rung.
-  final Map<String, Map<int, PathSelection>> _routeOfWire = {};
+  // ...and the routes each of those sends went on, as the radio took
+  // them: a try that goes again can go on another route under the same
+  // rung, and a try's second copy on a route chosen again while it waited
+  // for quiet air (final review, 2026-12-12).
+  final Map<String, Map<int, List<PathSelection>>> _routeOfWire = {};
   // Earlier sends of a message a copy of was heard of, after their try
   // went again: each proves its first repeater once.
   final Set<String> _earlierSendsHeard = {};
@@ -881,13 +886,6 @@ class MessageRetryService extends ChangeNotifier {
     }
     final selection = _selectionFor(messageId, attempt, contact);
     (_attemptRoutes[messageId] ??= {})[attempt] = selection;
-    // The send waiting for the radio goes on this route now: its copies
-    // are this route's (review, 2026-12-12: the new first repeater's
-    // pass-on proved the old one).
-    final wire = _wireAttempts[messageId];
-    if (wire != null && _rungOfWire[messageId]?[wire] == attempt) {
-      (_routeOfWire[messageId] ??= {})[wire] = selection;
-    }
     _pendingMessages[messageId] = message.copyWith(
       pathLength: selection.useFlood ? -1 : selection.hopCount,
       pathBytes: Uint8List.fromList(selection.pathBytes),
@@ -978,9 +976,6 @@ class MessageRetryService extends ChangeNotifier {
       _wireAttempts[messageId] = wireAttempt;
       _wireRungs[messageId] = attempt;
       (_rungOfWire[messageId] ??= {})[wireAttempt] = attempt;
-      if (_attemptRoutes[messageId]?[attempt] case final sentOn?) {
-        (_routeOfWire[messageId] ??= {})[wireAttempt] = sentOn;
-      }
       final ackHex = _registerExpectedAck(
           messageId, message, contact, wireAttempt, timestampSeconds);
       if (!same) {
@@ -1011,6 +1006,17 @@ class MessageRetryService extends ChangeNotifier {
       }
       await config.sendMessage(
           contact, message.text, wireAttempt, timestampSeconds);
+      // The route it went on, as chosen when the radio took it: chosen
+      // again while it waited, it is not the one planned (review,
+      // 2026-12-12: the new first repeater's pass-on proved the old one).
+      if (_pendingMessages.containsKey(messageId)) {
+        if (_attemptRoutes[messageId]?[attempt] case final sentOn?) {
+          final ways = (_routeOfWire[messageId] ??= {})[wireAttempt] ??= [];
+          if (!ways.any((w) => _routeCode(w) == _routeCode(sentOn))) {
+            ways.add(sentOn);
+          }
+        }
+      }
     }
 
     final onRoute = config.sendOnRoute;
@@ -1400,22 +1406,24 @@ class MessageRetryService extends ChangeNotifier {
     final hop = PathHelper.firstHopHex(selection.pathBytes,
         stride: selection.hashSize);
     final done = _quickReroutes[messageId] ?? 0;
-    if (config == null || hop == null || done >= maxQuickReroutes) {
-      return false;
-    }
+    if (config == null || hop == null) return false;
+    final silentStarts = (_silentStarts[messageId] ??= <String>{})..add(hop);
+    if (done >= maxQuickReroutes) return false;
     final ago = config.otherStartProvedAgo?.call(hop);
     if (ago == null || ago.isNegative || ago >= rerouteProofWindow) {
       return false;
     }
-    // Only when the route planned afresh no longer starts at the silent
-    // one: Pathfinder may still put it first, where the repeater that
-    // proved itself leads nowhere near them (second review, 2026-12-12).
+    // Only when the route planned afresh starts at none of the repeaters
+    // this message's tries found silent: Pathfinder may still put one
+    // first, where the repeater that proved itself leads nowhere near them
+    // (second review, 2026-12-12); and with all of them tried, the rules
+    // ask who hears this radio (final review, 2026-12-12).
     _plan(messageId, contact, keep: message.retryCount);
     final next = _plans[messageId]?.elementAtOrNull(message.retryCount);
     if (next == null ||
         (!next.useFlood &&
-            PathHelper.firstHopHex(next.pathBytes, stride: next.hashSize) ==
-                hop)) {
+            silentStarts.contains(PathHelper.firstHopHex(next.pathBytes,
+                stride: next.hashSize)))) {
       return false;
     }
     _quickReroutes[messageId] = done + 1;
@@ -1545,20 +1553,43 @@ class MessageRetryService extends ChangeNotifier {
       // The try that went out under this number: a resend's number is not
       // its try's. The route that very send went on.
       final rung = _rungOfWire[id]?[wireAttempt];
-      final selection = rung == null
-          ? null
-          : _routeOfWire[id]?[wireAttempt] ?? _attemptRoutes[id]?[rung];
       if (rung == null ||
           contact == null ||
           contact.publicKeyHex != contactKey ||
           message.timestamp.millisecondsSinceEpoch ~/ 1000 !=
               timestampSeconds ||
-          selection == null ||
-          selection.useFlood ||
-          selection.hashSize != hopWidth ||
           !listEquals<int>(_sentBytes(contact, message), textBytes)) {
         continue;
       }
+      // The routes that send went on that this copy fits. Two whose ends
+      // match cannot be told apart by the hops still to go: neither first
+      // repeater is proved (final review, 2026-12-12).
+      final fits = [
+        for (final way in _routeOfWire[id]?[wireAttempt] ??
+            [?_attemptRoutes[id]?[rung]])
+          if (!way.useFlood &&
+              way.hashSize == hopWidth &&
+              (PathHelper.hopsBefore(way.pathBytes, hopsLeft, stride: hopWidth)
+                      ?.isNotEmpty ??
+                  false))
+            way,
+      ];
+      final firsts = {
+        for (final way in fits)
+          PathHelper.firstHopHex(way.pathBytes, stride: way.hashSize),
+      };
+      if (firsts.length > 1) {
+        config.debugLogService?.info(
+          'A copy of "${_short(message.text)}" to ${contact.name} was passed '
+          'on, but its try went two ways that end alike: neither first '
+          'repeater is credited',
+          tag: 'AckHash',
+        );
+        noteHeardByRepeater();
+        return;
+      }
+      final selection = fits.firstOrNull;
+      if (selection == null) continue;
       final route = selection.pathBytes;
       // The hops in front of the ones still to go carried it.
       final carried =
@@ -1583,6 +1614,17 @@ class MessageRetryService extends ChangeNotifier {
             tag: 'AckHash',
           );
           config.onPassedOn?.call(contact, selection);
+          // Told failed as never passed on, it was passed on: its ACK, if
+          // it comes, takes back no silence (final review, 2026-12-12).
+          final told = _toldFailed[id]?[rung];
+          if (told != null) {
+            for (var i = 0; i < told.length; i++) {
+              final t = told[i];
+              if (t.hops == 0 && t.wires.contains(wireAttempt)) {
+                told[i] = (route: t.route, wires: t.wires, hops: hops);
+              }
+            }
+          }
         }
         noteHeardByRepeater();
         return;
@@ -2023,7 +2065,10 @@ class MessageRetryService extends ChangeNotifier {
         final sentOn = _routeOfNamedSend(messageId, i,
             exactWire: exactWire, heardWire: heardWire);
         if (selection.useFlood ||
-            (sentOn != null && _routeCode(sentOn) != _routeCode(selection))) {
+            (sentOn != null && _routeCode(sentOn) != _routeCode(selection)) ||
+            // Naming none, of an attempt that went more than one way: which
+            // carried it is not known.
+            (sentOn == null && _waysOf(messageId, i) > 1)) {
           continue;
         }
         _routedResult(messageId, i, contact, selection,
@@ -2044,7 +2089,12 @@ class MessageRetryService extends ChangeNotifier {
       {int? exactWire, int? heardWire}) {
     final routes = _routeOfWire[messageId];
     if (routes == null) return null;
-    if (exactWire != null) return routes[exactWire];
+    // A send that went two ways names no one route.
+    PathSelection? oneWay(List<PathSelection>? ways) =>
+        ways != null && {for (final w in ways) _routeCode(w)}.length == 1
+            ? ways.first
+            : null;
+    if (exactWire != null) return oneWay(routes[exactWire]);
     if (heardWire == null) return null;
     final sends = _sendsOf(messageId, rung);
     if (sends.any((s) => s.blind)) return null;
@@ -2052,7 +2102,7 @@ class MessageRetryService extends ChangeNotifier {
       for (final s in sends)
         if (heardWire > 3 ? s.wire == heardWire : s.wire <= 3) s.wire,
     };
-    return fits.length == 1 ? routes[fits.single] : null;
+    return fits.length == 1 ? oneWay(routes[fits.single]) : null;
   }
 
   /// The sends attempt [rung] of [messageId] has made, as the radio took
@@ -2066,9 +2116,21 @@ class MessageRetryService extends ChangeNotifier {
               if (s.rung == rung) s,
       ];
 
-  /// The tries on the wire attempt [rung] of [messageId] has made.
+  /// The routed tries on the wire attempt [rung] of [messageId] has made:
+  /// a flood is never told failed, so no routed failure holds one (final
+  /// review, 2026-12-12: a flood's late ACK took a routed failure back and
+  /// proved that route's start).
   Set<int> _wiresOf(String messageId, int rung) =>
-      {for (final s in _sendsOf(messageId, rung)) s.wire};
+      {for (final s in _sendsOf(messageId, rung)) if (!s.flood) s.wire};
+
+  /// How many ways the sends of attempt [rung] of [messageId] went.
+  int _waysOf(String messageId, int rung) => {
+        for (final MapEntry(key: wire, value: ways)
+            in (_routeOfWire[messageId] ?? const <int, List<PathSelection>>{})
+                .entries)
+          if (_rungOfWire[messageId]?[wire] == rung)
+            for (final way in ways) _routeCode(way),
+      }.length;
 
   /// The failure told of attempt [rung] that an ACK of it answers: the one
   /// that stood for the try the ACK names ([exactWire], a MeshTrax ACK), or
@@ -2125,6 +2187,8 @@ class MessageRetryService extends ChangeNotifier {
     _autoResends.remove(messageId);
     _quickResends.remove(messageId);
     _quickReroutes.remove(messageId);
+    _silentStarts.remove(messageId);
+    _heardInCooldown.remove(messageId);
     _resendAttempts.remove(messageId);
     _wireAttempts.remove(messageId);
     _wireRungs.remove(messageId);
@@ -2569,6 +2633,8 @@ class MessageRetryService extends ChangeNotifier {
     _autoResends.clear();
     _quickResends.clear();
     _quickReroutes.clear();
+    _silentStarts.clear();
+    _heardInCooldown.clear();
     _resendAttempts.clear();
     _wireAttempts.clear();
     _wireRungs.clear();

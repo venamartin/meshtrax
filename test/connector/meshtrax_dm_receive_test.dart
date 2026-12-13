@@ -321,6 +321,29 @@ void main() {
     expect(c.rawPackets, hasLength(2));
   });
 
+  // Final review, 2026-12-12: an ACK's watch was the last word, so a
+  // pass-on heard after it (a busy mesh holds a copy for quiet air) proved
+  // nothing, and its way was taken for silent.
+  test('an ACK passed on after its watch ended still proves its first '
+      'repeater', () async {
+    await connect();
+    final proved = <String>[];
+    c.onOwnCopyPassedOn = (contact, route) => proved.add(
+        PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize));
+    c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
+    final first = (await rawPackets(1)).single;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+    await Future<void>.delayed(const Duration(seconds: 4));
+    c.handleFrameForTest(_rxLog(Uint8List.fromList([
+      first[2],
+      0x42,
+      ...routeBack.sublist(2),
+      ...first.sublist(4 + routeBack.length),
+    ])));
+    expect(proved, ['BEEF,AD77,A277']);
+  });
+
   test('an ACK whose first repeater is not heard here goes once: its '
       'silence says nothing', () async {
     await connect();
