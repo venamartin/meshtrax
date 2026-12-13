@@ -259,8 +259,10 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
             top: _link.otherText.isEmpty ? 0 : 6,
             bottom: 4,
           ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: width),
+          // Its own width, not the picture's: in a bubble as wide as its
+          // picture a small still would make it narrower.
+          child: SizedBox(
+            width: width,
             child: AspectRatio(
               aspectRatio: tall ? 3 / 4 : 16 / 9,
               child: ClipRRect(

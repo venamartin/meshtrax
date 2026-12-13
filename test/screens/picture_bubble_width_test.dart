@@ -71,6 +71,7 @@ final _eightHops = Uint8List.fromList([
 final _at = DateTime(2026, 12, 12, 18, 27);
 const _photo = '1796351621886_302737454_photof8';
 const _short = 'https://youtube.com/shorts/AbCdEfGhIjK';
+const _smallShort = 'https://youtube.com/shorts/ZyXwVuTsRqP';
 const _video = 'https://youtu.be/QwErTyUiOp1';
 
 /// A picture at [url], [width] × [height], as if downloaded: tests have no
@@ -114,7 +115,7 @@ Future<void> _gif(WidgetTester tester, String id, int width, int height) =>
 Future<void> _youTube(WidgetTester tester) async {
   await _cache(
     tester,
-    YouTubeLink.find(_short)!.tallThumbnailUrl,
+    YouTubeLink.find(_short)!.pictureUrls.first,
     720,
     1280,
     decodeWidth: (YouTubeThumbnail.maxWidth * 2.625).round(),
@@ -315,6 +316,32 @@ void main() {
     expectPathWraps(tester, _youTubePicture(_video));
     expect(_youTubePicture('https://youtu.be/NoPicture01'), findsNothing);
     expectPathWraps(tester, find.text('youtu.be/NoPicture01'));
+  });
+
+  testWidgets('a Short with a picture smaller than its box keeps the width '
+      'YouTubeThumbnail gives it', (tester) async {
+    await _youTube(tester);
+    await _cache(
+      tester,
+      YouTubeLink.find(_smallShort)!.pictureUrls.first,
+      150,
+      267,
+      decodeWidth: (YouTubeThumbnail.maxWidth * 2.625).round(),
+    );
+    await open(
+      tester,
+      _Radio(rows: [_post('s', _short), _post('t', _smallShort)]),
+      ChannelChatScreen(channel: _channel),
+      textScale: 0.5,
+    );
+
+    final small = _youTubePicture(_smallShort);
+    expect(
+      tester.getSize(small).width,
+      tester.getSize(_youTubePicture(_short)).width,
+      reason: 'the same link, so the same width',
+    );
+    expectFits(tester, small);
   });
 
   testWidgets('a channel photo with a long path: the bubble is the photo\'s '
