@@ -10590,4 +10590,227 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get weather_alertInForce => '発表中の警報・注意報';
+
+  @override
+  String get tray_voice => '音声メッセージ';
+
+  @override
+  String get voice_settingsTitle => '音声メッセージ';
+
+  @override
+  String voice_enableHint(String size) {
+    return '無線で音声メッセージを録音、送信、再生できます。この端末に$sizeの音声用モデルが必要です。';
+  }
+
+  @override
+  String get voice_modelTitle => '音声用モデル';
+
+  @override
+  String voice_modelNeeded(String size) {
+    return '音声メッセージの録音と再生に必要です：$size';
+  }
+
+  @override
+  String get voice_downloadModel => '音声用モデルをダウンロード';
+
+  @override
+  String get voice_deleteModel => '音声用モデルを削除';
+
+  @override
+  String get voice_deleteModelTitle => '音声用モデルを削除しますか？';
+
+  @override
+  String voice_deleteModelBody(String size) {
+    return 'もう一度ダウンロードする（$size）まで、音声メッセージの録音も再生もできません。';
+  }
+
+  @override
+  String voice_downloadName(int index, int count) {
+    return '音声用モデル（$index/$count）';
+  }
+
+  @override
+  String voice_downloadLicenceName(int index, int count) {
+    return '音声用モデルのライセンス（$index/$count）';
+  }
+
+  @override
+  String voice_licencesLink(String credit) {
+    return '$credit · ライセンス';
+  }
+
+  @override
+  String get voice_licencesTitle => '音声用モデルのライセンス';
+
+  @override
+  String get voice_licencesIntro =>
+      '音声メッセージは、KyutaiのMimi（CC BY 4.0）で符号化し、XiphのRNNoise（BSD-3-Clause）で背景ノイズを取り除いています。以下は、これらに付属する通知とライセンスです。';
+
+  @override
+  String get voice_licencesMissing => 'ライセンス文は音声用モデルと一緒にダウンロードされます。';
+
+  @override
+  String get voice_noiseFilter => 'ノイズフィルター';
+
+  @override
+  String get voice_noiseFilterHint => '送信前に背景ノイズを取り除きます';
+
+  @override
+  String get voice_quality => '音質';
+
+  @override
+  String get voice_qualityStandard => '標準';
+
+  @override
+  String get voice_qualityClearer => '高音質';
+
+  @override
+  String get voice_qualityClearest => '最高音質';
+
+  @override
+  String voice_qualityPerPacket(String seconds) {
+    return '1パケットあたり約$seconds秒の音声';
+  }
+
+  @override
+  String get voice_title => '音声メッセージ';
+
+  @override
+  String get voice_cantRead => 'この音声メッセージは読み込めません';
+
+  @override
+  String get voice_newer => 'この音声メッセージには新しいMeshTraxが必要です';
+
+  @override
+  String get voice_playOnPhone => 'スマートフォンで再生してください';
+
+  @override
+  String get voice_getVoice => '音声メッセージをオンにする';
+
+  @override
+  String voice_getVoiceHint(String size) {
+    return '再生するには、この端末に音声用モデルが必要です：$size。';
+  }
+
+  @override
+  String get voice_offHint => 'この端末では音声メッセージがオフです。';
+
+  @override
+  String get voice_getVoiceTitle => '音声メッセージをオンにしますか？';
+
+  @override
+  String voice_getVoiceBody(String size) {
+    return '音声メッセージを録音、再生できるように、MeshTraxが音声用モデル（$size）をダウンロードします。終わるまでMeshTraxを開いたままにしてください。進み具合は「アプリ設定」の「メッセージング」の「音声メッセージ」にも表示されます。';
+  }
+
+  @override
+  String get voice_play => '再生';
+
+  @override
+  String get voice_stop => '停止';
+
+  @override
+  String get voice_preparing => '準備中…';
+
+  @override
+  String voice_partial(int have, int count) {
+    return '$have/$countパケット';
+  }
+
+  @override
+  String get voice_noMemory => '空きメモリが足りません。ほかのアプリを閉じてから、もう一度お試しください。';
+
+  @override
+  String get voice_playFailed => '再生できませんでした';
+
+  @override
+  String voice_incoming(String name, int have, int count) {
+    return '$nameさんからの音声メッセージ：$have/$count';
+  }
+
+  @override
+  String voice_incomingLost(String name, int have, int count) {
+    return '$nameさんからの音声メッセージは一部が届きませんでした（$have/$count）';
+  }
+
+  @override
+  String get voice_playWhatCame => '届いた分を再生';
+
+  @override
+  String get voice_notConnected => '音声メッセージを送るには無線機を接続してください';
+
+  @override
+  String get voice_radioTooOld =>
+      'この無線機のファームウェアは古すぎて音声メッセージを送れません。1.15以降が必要です。';
+
+  @override
+  String get voice_waitTitle => '送信の待ち時間';
+
+  @override
+  String voice_waitText(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes分お待ちください',
+    );
+    return '$_temp0：MeshCoreの周波数では、リピーター経由で送る写真、TREX、音声メッセージは電波を分け合います。';
+  }
+
+  @override
+  String get voice_starting => '準備中…';
+
+  @override
+  String get voice_recording => '録音中';
+
+  @override
+  String voice_recorded(String speech, String left) {
+    return '$speech · 残り約$left';
+  }
+
+  @override
+  String get voice_recordHint => '無音の間は短く詰められます。メッセージがいっぱいになると自動で止まります。';
+
+  @override
+  String get voice_finishing => '仕上げ中…';
+
+  @override
+  String get voice_full => 'メッセージがいっぱいです';
+
+  @override
+  String voice_ready(String length, int packets) {
+    String _temp0 = intl.Intl.pluralLogic(
+      packets,
+      locale: localeName,
+      other: '$packetsパケット',
+    );
+    return '$length（$_temp0）';
+  }
+
+  @override
+  String voice_waitAfter(int minutes) {
+    return 'その後、リピーター経由の写真、TREX、音声メッセージは$minutes分待ちます';
+  }
+
+  @override
+  String voice_openChannel(String channel) {
+    return '$channelはオープンなチャンネルです：参加すれば誰でもこれを聞けます。';
+  }
+
+  @override
+  String get voice_send => '送信';
+
+  @override
+  String get voice_listen => '試聴';
+
+  @override
+  String get voice_again => '録り直す';
+
+  @override
+  String get voice_nothingHeard => '声が聞き取れませんでした';
+
+  @override
+  String get voice_noMicrophone => 'MeshTraxはマイクを使えません。端末の設定で許可してください。';
+
+  @override
+  String get voice_failed => '録音が止まりました';
 }

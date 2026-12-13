@@ -26,23 +26,40 @@ enum VoicePlayRefused {
 /// after), into a WAV file in the temporary folder that just_audio plays.
 /// The last note's file is kept, so playing it again needs no decoding.
 class VoicePlayer {
-  VoicePlayer({AudioPlayer? player, Future<Directory> Function()? folder})
-    : _player = player ?? AudioPlayer(),
-      _folder = folder ?? getTemporaryDirectory {
-    _state = _player.playerStateStream.listen((s) {
+  VoicePlayer({
+    AudioPlayer Function()? player,
+    Future<Directory> Function()? folder,
+  }) : _make = player ?? AudioPlayer.new,
+       _folder = folder ?? getTemporaryDirectory;
+
+  /// The one that plays notes, made when the first plays.
+  static VoicePlayer get shared => _shared ??= VoicePlayer();
+  static VoicePlayer? _shared;
+
+  final AudioPlayer Function() _make;
+  final Future<Directory> Function() _folder;
+  String? _decoded; // the note in the WAV file
+
+  // made when the first note plays
+  AudioPlayer? _audio;
+  StreamSubscription<PlayerState>? _state;
+
+  AudioPlayer get _player {
+    if (_audio case final made?) return made;
+    final made = _audio = _make();
+    _state = made.playerStateStream.listen((s) {
       if (s.processingState == ProcessingState.completed) {
         playing.value = null;
       }
     });
+    return made;
   }
-
-  final AudioPlayer _player;
-  final Future<Directory> Function() _folder;
-  late final StreamSubscription<PlayerState> _state;
-  String? _decoded; // the note in the WAV file
 
   /// The chat row whose note is being decoded or played; null when none.
   final playing = ValueNotifier<String?>(null);
+
+  /// A note is being decoded: Mimi's decoder is loaded.
+  final decoding = ValueNotifier<bool>(false);
 
   /// Plays the note of chat row [id], with packet [bodies] (a lost one
   /// null), using the voice files in [dir]. Returns why it didn't play, or
@@ -63,7 +80,13 @@ class VoicePlayer {
           return VoicePlayRefused.memory;
         }
         _decoded = null;
-        final audio = await decodeVoiceNote(dir, bodies);
+        decoding.value = true;
+        final Float32List audio;
+        try {
+          audio = await decodeVoiceNote(dir, bodies);
+        } finally {
+          decoding.value = false;
+        }
         await file.writeAsBytes(voiceWav(audio), flush: true);
         _decoded = id;
       }
@@ -79,15 +102,21 @@ class VoicePlayer {
     }
   }
 
+  /// How far the note playing is, and how long it is.
+  Stream<Duration> get position =>
+      _audio?.positionStream ?? const Stream.empty();
+  Duration? get duration => _audio?.duration;
+
   Future<void> stop() async {
     playing.value = null;
-    await _player.stop();
+    await _audio?.stop();
   }
 
   Future<void> dispose() async {
-    await _state.cancel();
+    await _state?.cancel();
     playing.dispose();
-    await _player.dispose();
+    decoding.dispose();
+    await _audio?.dispose();
   }
 }
 

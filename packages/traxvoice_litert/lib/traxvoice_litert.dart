@@ -13,7 +13,8 @@ library;
 export 'src/mimi_decoder.dart' show MimiDecoder;
 export 'src/mimi_encoder.dart'
     show MimiEncoder, VoiceEncoder, mimiFrameSamples, mimiSampleRate;
-export 'src/voice_chain.dart' show VoiceChain, VoiceProgress;
+export 'src/voice_chain.dart'
+    show VoiceChain, VoiceProgress, voiceTypicalFramesPerPacket;
 export 'src/voice_decoding.dart'
     show decodeVoiceNote, voiceNotePlayable, voiceTablesKnown;
 export 'src/voice_model_files.dart';

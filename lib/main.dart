@@ -68,6 +68,7 @@ import 'services/trex_heights_queue.dart';
 import 'services/trex_mesh.dart';
 import 'services/trex_store.dart';
 import 'services/voice_mesh.dart';
+import 'services/voice_model_downloads.dart';
 import 'services/world_places_service.dart';
 
 void main() async {
@@ -208,6 +209,12 @@ void main() async {
     await PhotoModelDownloads.start(
       mapPacksService,
       dir: MapStorage.instance?.modelDir,
+    );
+    // Voice notes run where photos do (LiteRT); their model sits in the
+    // photo model's folder.
+    VoiceModelDownloads.start(
+      mapPacksService,
+      modelDir: PhotoModelDownloads.instance!.dir,
     );
   }
   // An old copy from a finished move goes, or the move asked for starts.

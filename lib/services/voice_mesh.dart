@@ -114,10 +114,13 @@ class VoiceMesh {
   /// and its id, which keeps two of the same length apart (same-text rows
   /// within five minutes are merged). As a photo's, it has no "#" before it,
   /// which the chat would draw as a hashtag channel.
-  static String _text(Duration length, int id) {
+  static String _text(Duration length, int id) =>
+      '🎙 ${clock(length)} ${PhotoMesh.idText(id)}';
+
+  /// [length] as a note's length is shown: 0:37, 1:52.
+  static String clock(Duration length) {
     final s = (length.inMilliseconds / 1000).round();
-    return '🎙 ${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')} '
-        '${PhotoMesh.idText(id)}';
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
   }
 }
 

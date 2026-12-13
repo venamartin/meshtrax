@@ -8,10 +8,11 @@ import 'mimi_encoder.dart';
 /// Samples of 48 kHz audio in one Mimi frame.
 const int _frame48 = mimiFrameSamples * 2;
 
-/// Speech one packet holds before a note has filled one, in frames, by
-/// codebooks: the means of the 400 h tables on speech through the chain
-/// (`tool/mimi_entropy/RESULTS.md`): 7.4, 4.3 and 3.1 s.
-const Map<int, int> _framesPerPacket = {2: 92, 3: 54, 4: 39};
+/// Speech one packet typically holds, in frames, by codebooks: the means of
+/// the 400 h tables on speech through the chain
+/// (`tool/mimi_entropy/RESULTS.md`): 7.4, 4.3 and 3.1 s. A recording counts
+/// on it until its first packet is full.
+const Map<int, int> voiceTypicalFramesPerPacket = {2: 92, 3: 54, 4: 39};
 
 /// Where a recording is: the [speech] kept so far (pauses shortened), about
 /// how much more its packets hold ([left]), the [packets] begun, and
@@ -125,7 +126,7 @@ class VoiceChain {
     final filled = _packer.filled;
     final perPacket = filled.packets > 0
         ? filled.frames / filled.packets
-        : _framesPerPacket[codebooks]!;
+        : voiceTypicalFramesPerPacket[codebooks]!;
     final frames = _speech / _frame48;
     final leftFrames = _packer.full ? 0 : perPacket * maxPackets - frames;
     return (

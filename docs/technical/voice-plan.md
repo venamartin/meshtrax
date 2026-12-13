@@ -1,6 +1,6 @@
 # Voice notes: plan
 
-Status: **being built** on `feat/voice-notes`, stages 0-4 done (see "Order of
+Status: **being built** on `feat/voice-notes`, stages 0-5 done (see "Order of
 work"). The research behind it is in `tool/mimi_entropy/RESULTS.md`
 (2026-12-12).
 
@@ -371,6 +371,36 @@ native code either way.)
      the same audio flip 2 of 2,186 of RNNoise's speech decisions on one note,
      which moves its trimming by 0.64 s. The trimming is that sensitive near
      the 0.5 threshold; nothing to fix.
-5. Receiving strip, card, incomplete notes, settings, download, the recording
-   button in the composer.
-6. TRAXMAPMAKER uploads; test APK; a two-phone test on the mesh.
+5. ~~Receiving strip, card, incomplete notes, settings, download, the
+   recording button~~: done (2026-12-12).
+   - **Shared, not copied**: `ModelDownloads` (photo and voice models through
+     the map downloader), `ModelDownloadSection` (the model in settings),
+     `ModelLicencesScreen`, and `DtpReceivingStrip` / `DtpSendLine` (the
+     strip above the composer, "Packet 2 of 5" and Send again under a card of
+     mine). Photos and TREX use them unchanged.
+   - **Voice model** (`VoiceModelDownloads`): a `voice` folder in the photo
+     model's, so it moves to and from an SD card with it; started where
+     photos run.
+   - **Settings** (App settings, Messaging, under Photos; `VoiceSettings`):
+     Voice notes on/off (off until turned on, as photos), the voice model,
+     the noise filter (on) and sound quality: Standard / Clearer / Clearest
+     = 2 / 3 / 4 codebooks, "about 7.4 / 4.3 / 3.1 s of speech in each
+     packet".
+   - **Recording**: a Voice note tile in the composer's tray (where voice
+     notes are on) checks the radio, the voice model ("Get voice notes"
+     otherwise) and the wait after a photo, TREX or note through repeaters,
+     then opens a sheet that records at once: the speech kept and about how
+     much is left, Stop, or it stops by itself when full. Then Listen (the
+     draft decoded and played), Record again, or Send; it says when the
+     next photo, TREX or note will wait, and that an open channel's members
+     can hear it. Closing the sheet drops the recording.
+   - **Card** in the bubble: Play/Stop, the length, "Getting it ready…"
+     while decoding, a bar while it plays, "3 of 4 packets" for a note that
+     didn't all arrive, "needs a newer MeshTrax" for unknown tables, "Play it
+     on your phone" on Linux and Windows, "Get voice notes" without the
+     model.
+   - **Strip** above the composer: "Voice note from Ada: 2 of 5", lost
+     packets, Ask for the rest, and once its time ran out Play what came.
+   - 59 strings, in all 18 languages.
+6. ~~TRAXMAPMAKER uploads~~ (done with stage 3); a test APK; a two-phone test on
+   the mesh; then the PR.

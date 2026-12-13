@@ -22,7 +22,11 @@ import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
 import '../services/photo_mesh.dart';
 import '../services/trex_mesh.dart';
+import '../services/voice_mesh.dart';
+import '../services/voice_settings.dart';
 import '../widgets/trex_message_card.dart';
+import '../widgets/voice_message_card.dart';
+import '../widgets/voice_record_sheet.dart';
 import '../services/photo_store.dart';
 import '../widgets/photo_message_card.dart';
 import '../widgets/photo_receiving_strip.dart';
@@ -1343,6 +1347,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             ),
             PhotoReceivingStrip(channel: widget.channel),
             TrexReceivingStrip(channelIndex: widget.channel.index),
+            VoiceReceivingStrip(channelIndex: widget.channel.index),
             if (_showMentions)
               Consumer<MeshCoreConnector>(
                 builder: (context, connector, _) => MentionsOverlay(
@@ -1708,6 +1713,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                     maxWidth:
                         structured != null ||
                             TrexMesh.isTrexMessage(message) ||
+                            VoiceMesh.isVoiceMessage(message) ||
                             PhotoMesh.isIncompleteLine(message) ||
                             (facts.hasTable &&
                                 settingsService.settings.showTextFormatting)
@@ -1870,6 +1876,16 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                           tripChannel:
                               context.read<TraxService?>()?.tripChannel?.index ==
                               widget.channel.index,
+                        ),
+                        if (!enableTracing && isOutgoing)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: _statusIcon(context, message),
+                          ),
+                      ] else if (VoiceMesh.isVoiceMessage(message)) ...[
+                        VoiceMessageCard(
+                          messageId: message.messageId,
+                          senderName: message.senderName,
                         ),
                         if (!enableTracing && isOutgoing)
                           Align(
@@ -2743,6 +2759,19 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             onTap: () {
               setState(() => _trayOpen = false);
               unawaited(shareTrexOn(context, widget.channel));
+            },
+          ),
+        // Voice notes record where photos run (LiteRT); the tile also
+        // offers the voice model while it isn't on the phone.
+        if (photosSupported &&
+            VoiceSettings.instance.enabled &&
+            context.read<VoiceMesh?>() != null)
+          AttachTile(
+            icon: Icons.mic,
+            label: l10n.tray_voice,
+            onTap: () {
+              setState(() => _trayOpen = false);
+              unawaited(recordVoiceNote(context, widget.channel));
             },
           ),
         if (photosSupported &&
