@@ -143,7 +143,19 @@ checks, like `PhotoModelDownloads`. 185 MB in all:
 | `mimi_decoder_20s_fp16.tflite` | 81,516,256 | `aba8cd03026dc962be0c429635c21fce53bf38292dcb62c5c64e07a542baa309` | ours, `export_decoder.py --seconds 20 --fp16` |
 | `mimi_sparse_v1.bin` | 23,587,537 | `02cdcd5caccef920b0fdf39b28163dfad48c5ca7c66d8050b9030ac15d84624a` | ours, table id 1, `build_tables.py` + `golden.py` |
 
-All CC-BY-4.0 (Mimi's licence; credit Kyutai). Built files live in
+Beside them, as the photo models have: `NOTICE.txt` (2,233 bytes,
+`256b59dca52cd89eda18ab797ae0a11127e1d2f2acf6572fb518c559e02dfc30`), crediting
+Kyutai, LibriSpeech and DEMAND and saying what was changed, and
+`LICENSE-CC-BY-4.0.txt` (18,656 bytes,
+`9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94`). All
+CC-BY-4.0 (Mimi's licence; credit Kyutai).
+
+**Live since 2026-12-12** (uploaded by TRAXMAPMAKER on the owner's go; checked
+from the public URLs: size, a 206 Range answer and the SHA-256 of a full
+download). Headers: `Cache-Control: public, max-age=31536000, immutable,
+no-transform`; models `application/octet-stream`, the two texts `text/plain`.
+Keys are never overwritten: a new version goes to `models/voice/v2-litert/`
+and needs the owner's go again. The built files are also kept in
 `~/code/claude-repos/mimi-entropy-data/voice-v1/` on UMBUNTU 1.
 
 ## Open questions
