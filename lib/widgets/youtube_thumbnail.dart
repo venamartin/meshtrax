@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/link_handler.dart';
 import '../helpers/youtube_link.dart';
+import '../utils/app_logger.dart';
 
 /// A YouTube link's picture with a play mark, and the video's short link
 /// below it in smaller type ([YouTubeLink.label]): a tap on either opens the
@@ -116,7 +117,11 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
         _stopShape();
         if (mounted) setState(() {});
       },
-      onError: (_, _) {
+      onError: (error, _) {
+        appLogger.warn(
+          '$id frame0.jpg: ${error.runtimeType} $error',
+          tag: 'YouTube',
+        );
         _stopShape();
         if (mounted) setState(() => _shapeMissing = true);
       },
@@ -187,6 +192,11 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   /// view.
   void _failed(Object error, StackTrace? _) {
     final next = _step + 1;
+    appLogger.warn(
+      '${_link.videoId} ${_link.pictureUrls[_step].split('/').last}: '
+      '${error.runtimeType} $error',
+      tag: 'YouTube',
+    );
     _stop();
     if (!mounted) return;
     if (error is NetworkImageLoadException) {
