@@ -188,6 +188,9 @@ class MapPacksService extends ChangeNotifier {
       freeBytes: freeBytes ?? _unknown,
     )..keepAwake = keepScreenOn;
     await service.start();
+    // What's downloaded depends on the styles, and a page may ask before
+    // any map has drawn.
+    service._loadingStyleIds ??= service._loadStyleIds();
     await service.openWorld();
     await service._followWifiSetting(settings);
     return service;
@@ -632,11 +635,21 @@ class MapPacksService extends ChangeNotifier {
 
   final _requiredKinds = <MapType, Set<PackKind>>{};
 
+  /// The pack kinds [type]'s style draws from; none until the style list
+  /// has loaded (listeners are notified then).
+  Set<PackKind> _kindsFor(MapType type) {
+    final kinds = _requiredKinds[type];
+    if (kinds == null) _loadingStyleIds ??= _loadStyleIds();
+    return kinds ?? const {};
+  }
+
   /// Whether [type] has anything to draw: an installed pack of a kind its
   /// style needs. OSM always does, from the bundled base map.
-  bool hasMap(MapType type) =>
-      type == MapType.osm ||
-      _installed.any((p) => _requiredKinds[type]?.contains(p.kind) ?? false);
+  bool hasMap(MapType type) {
+    if (type == MapType.osm) return true;
+    final kinds = _kindsFor(type);
+    return _installed.any((p) => kinds.contains(p.kind));
+  }
 
   /// Whether a pack of [kind] is installed anywhere.
   bool hasKind(PackKind kind) => _installed.any((p) => p.kind == kind);
@@ -696,7 +709,7 @@ class MapPacksService extends ChangeNotifier {
   /// path: the region's shape for street and topo maps, the NOAA chart area
   /// for charts. Each polygon is its outer ring followed by any holes.
   Map<String, List<List<List<LatLng>>>> downloadedAreas(MapType type) {
-    final kinds = _requiredKinds[type] ?? const <PackKind>{};
+    final kinds = _kindsFor(type);
     final charts = {
       for (final area in _allChartAreas?.areas ?? const <ChartArea>[])
         area.packRegion: area.polygons,

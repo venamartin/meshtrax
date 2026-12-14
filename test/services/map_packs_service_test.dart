@@ -345,6 +345,31 @@ void main() {
     },
   );
 
+  test('downloaded at: known before any map has drawn', () async {
+    final maps = service(
+      styles: StyleRegistry(
+        DirectoryStyleSource(Directory('packages/traxmap/assets/styles')),
+      ),
+    );
+    await maps.start();
+    await maps.refresh();
+    await maps.manager.root.create(recursive: true);
+    File(
+      '${maps.manager.root.path}/us-rhode-island-osm.pmtiles',
+    ).writeAsBytesSync(fakePmTiles(metadata: {'kind': 'osm', 'region': _ri}));
+    await maps.reloadInstalled();
+
+    const providence = LatLng(41.824, -71.412);
+    final known = Completer<void>();
+    maps.addListener(() {
+      if (!known.isCompleted && maps.downloadedAt(MapType.osm, providence)) {
+        known.complete();
+      }
+    });
+    maps.downloadedAt(MapType.osm, providence);
+    await known.future.timeout(const Duration(seconds: 5));
+  });
+
   group('map hints', () {
     const hints =
         '{"schema_version": 1, "parks": {"desert": ["Joshua Tree National Park"]}}';
