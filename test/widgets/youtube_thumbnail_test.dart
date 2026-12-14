@@ -58,8 +58,8 @@ void main() {
     );
   }
 
-  // A Short's thumbnail (1280x720 unless given) and its first frame, in
-  // the Short's shape.
+  // A Short with no uploaded cover (tests have none to give): its thumbnail
+  // (1280x720 unless given) and its first frame, in the Short's shape.
   Future<void> cacheShort(
     WidgetTester tester,
     YouTubeLink short, {
@@ -68,8 +68,31 @@ void main() {
     int w = 1280,
     int h = 720,
   }) async {
-    await cache(tester, short.pictureUrls.first, w, h);
+    await cache(tester, short.pictureUrls[1], w, h);
     await cache(tester, short.shapeUrl, frameW, frameH);
+  }
+
+  // A Short's uploaded cover, as the widget asks for it: decoded no wider
+  // than the widest box.
+  Future<void> cacheCover(
+    WidgetTester tester,
+    YouTubeLink short,
+    int w,
+    int h,
+  ) async {
+    final picture = await tester.runAsync(() => _image(w, h));
+    final cover = ResizeImage(
+      NetworkImage(short.pictureUrls.first),
+      width: (YouTubeThumbnail.maxWidth * tester.view.devicePixelRatio)
+          .round(),
+    );
+    final key = await cover.obtainKey(ImageConfiguration.empty);
+    imageCache.putIfAbsent(
+      key,
+      () => OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: picture!)),
+      ),
+    );
   }
 
   // Tests have no internet: each request YouTube would answer fails with
@@ -183,7 +206,7 @@ void main() {
     await cacheShort(tester, short);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await tester.pump();
+    await failures(tester, 1);
     final picture = box(tester);
     final line = find.text('youtube.com/shorts/R-SBjl6Q-gI');
     expect(tester.getTopLeft(line).dy, greaterThan(picture.bottom));
@@ -205,10 +228,32 @@ void main() {
     );
     expect(picture.height, closeTo(picture.width * 16 / 9, 0.01));
     expect(picture.height, lessThanOrEqualTo(YouTubeThumbnail.tallHeight));
-    // The middle 405x720 of the 1280x720 thumbnail fills the box: its
-    // blurred sides fall outside it.
+    // The middle 405x720 of the 1280x720 thumbnail, less 1% each edge,
+    // fills the box: its blurred sides fall outside it.
     expect(shown(tester).fit, BoxFit.none);
-    expect(shown(tester).scale, closeTo(405 / picture.width, 0.001));
+    expect(shown(tester).scale, closeTo(405 / 1.02 / picture.width, 0.001));
+  });
+
+  testWidgets('a Short\'s uploaded cover shows whole, in its own shape', (
+    tester,
+  ) async {
+    // A 9:20 screen recording whose maker uploaded a 9:16 cover.
+    final short = YouTubeLink.find('https://youtube.com/shorts/8rmNZhZVWzI')!;
+    await cacheCover(tester, short, 540, 960);
+    addTearDown(imageCache.clear);
+    await tester.pumpWidget(app(short));
+    await tester.pump();
+    final picture = box(tester);
+    expect(picture.height, closeTo(picture.width * 16 / 9, 0.01),
+        reason: 'not waiting for the first frame');
+    expect(shown(tester).fit, BoxFit.cover);
+    expect(shown(tester).image!.width, 540);
+
+    await cache(tester, short.shapeUrl, 216, 480);
+    await remount(tester, short);
+    await failures(tester, 1);
+    expect(box(tester).height, closeTo(box(tester).width * 16 / 9, 0.01),
+        reason: 'the cover\'s shape, not the video\'s');
   });
 
   testWidgets('a screen recording keeps its narrower shape', (tester) async {
@@ -216,10 +261,13 @@ void main() {
     await cacheShort(tester, short, frameW: 212, frameH: 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await tester.pump();
+    await failures(tester, 1);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width * 480 / 212, 0.01));
-    expect(shown(tester).scale, closeTo(720 * 212 / 480 / picture.width, 1e-3));
+    expect(
+      shown(tester).scale,
+      closeTo(720 * 212 / 480 / 1.02 / picture.width, 1e-3),
+    );
   });
 
   testWidgets('no taller than 9:21', (tester) async {
@@ -227,7 +275,7 @@ void main() {
     await cacheShort(tester, short, frameW: 100, frameH: 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await tester.pump();
+    await failures(tester, 1);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width * 21 / 9, 0.01));
   });
@@ -237,7 +285,7 @@ void main() {
     await cacheShort(tester, short, frameW: 480, frameH: 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await tester.pump();
+    await failures(tester, 1);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width, 0.01));
   });
@@ -251,7 +299,7 @@ void main() {
     await cacheShort(tester, wide, frameW: 480, frameH: 268);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(wide));
-    await tester.pump();
+    await failures(tester, 1);
     final picture = box(tester);
     expect(picture.width, YouTubeThumbnail.maxWidth);
     expect(picture.height, closeTo(YouTubeThumbnail.maxWidth * 9 / 16, 0.01));
@@ -260,11 +308,11 @@ void main() {
 
   testWidgets('a Short with no first frame gets a 9:16 box', (tester) async {
     final short = YouTubeLink.find('https://youtube.com/shorts/aaaaaaaaaa5')!;
-    await cache(tester, short.pictureUrls.first, 1280, 720);
+    await cache(tester, short.pictureUrls[1], 1280, 720);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
     expect(find.byType(AspectRatio), findsNothing, reason: 'shape not here');
-    await failures(tester, 1);
+    await failures(tester, 2);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width * 16 / 9, 0.01));
   });
@@ -277,11 +325,11 @@ void main() {
     await cache(tester, short.shapeUrl, 202, 360);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await failures(tester, 1);
+    await failures(tester, 2);
     final picture = box(tester);
     expect(shown(tester).image!.width, 480);
     expect(picture.height, closeTo(picture.width * 360 / 202, 0.01));
-    expect(shown(tester).scale, closeTo(202 / picture.width, 1e-3));
+    expect(shown(tester).scale, closeTo(202 / 1.02 / picture.width, 1e-3));
   });
 
   testWidgets('a Short\'s shape is remembered: back in view, at once', (
@@ -292,16 +340,17 @@ void main() {
     await cacheShort(tester, short, frameW: 212, frameH: 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await tester.pump();
+    await failures(tester, 1);
+    expect(youTube.asked, 1, reason: 'the cover');
 
     // The first frame is gone from the cache: it isn't needed again.
     imageCache.clear();
-    await cache(tester, short.pictureUrls.first, 1280, 720);
+    await cache(tester, short.pictureUrls[1], 1280, 720);
     await remount(tester, short);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width * 480 / 212, 0.01));
     await failures(tester, 1);
-    expect(youTube.asked, 0);
+    expect(youTube.asked, 1);
   });
 
   testWidgets('with no internet the link shows alone after one try', (
@@ -318,7 +367,7 @@ void main() {
     expect(
       offline.asked,
       2,
-      reason: 'the thumbnail and the first frame, each once: no internet '
+      reason: 'the cover and the first frame, each once: no internet '
           'is not "YouTube hasn\'t it"',
     );
 
@@ -337,14 +386,14 @@ void main() {
     await cache(tester, short.shapeUrl, 270, 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await failures(tester, 2);
+    await failures(tester, 3);
     expect(shown(tester).image!.width, 480);
-    expect(youTube.asked, 1, reason: 'maxresdefault');
+    expect(youTube.asked, 2, reason: 'sardefault, maxresdefault');
 
     await remount(tester, short);
     expect(find.byType(AspectRatio), findsOneWidget, reason: 'at once');
     await failures(tester, 2);
-    expect(youTube.asked, 1);
+    expect(youTube.asked, 2);
   });
 
   testWidgets('a rate limit isn\'t remembered', (tester) async {
@@ -352,14 +401,15 @@ void main() {
     final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb2')!;
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await failures(tester, 3);
+    await failures(tester, 4);
     expect(find.byType(AspectRatio), findsNothing);
-    expect(youTube.asked, 3, reason: 'each picture and the first frame once');
+    expect(youTube.asked, 4, reason: 'each picture and the first frame once');
 
-    // Later YouTube answers again: back in view, the large one is asked for.
+    // Later YouTube answers again: back in view, the cover and then the
+    // large one are asked for.
     await cacheShort(tester, short);
     await remount(tester, short);
-    await tester.pump();
+    await failures(tester, 1);
     expect(shown(tester).image!.width, 1280);
   });
 
@@ -371,15 +421,15 @@ void main() {
     final short = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb3')!;
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await failures(tester, 3);
+    await failures(tester, 4);
     expect(find.byType(AspectRatio), findsNothing);
-    expect(youTube.asked, 3);
+    expect(youTube.asked, 4);
 
-    // Back in view: the large one YouTube said it hasn't isn't asked
-    // again; the small one and the first frame are.
+    // Back in view: the cover and the large one YouTube said it hasn't
+    // aren't asked again; the small one and the first frame are.
     await remount(tester, short);
     await failures(tester, 2);
-    expect(youTube.asked, 5);
+    expect(youTube.asked, 6);
 
     await cache(tester, short.thumbnailUrl, 480, 360);
     await remount(tester, short);
@@ -396,14 +446,14 @@ void main() {
     await cache(tester, short.shapeUrl, 270, 480);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(short));
-    await failures(tester, 1);
+    await failures(tester, 2);
     expect(shown(tester).image!.width, 480);
-    expect(youTube.asked, 1);
+    expect(youTube.asked, 2);
 
     await remount(tester, short);
     expect(find.byType(AspectRatio), findsOneWidget, reason: 'at once');
     await failures(tester, 1);
-    expect(youTube.asked, 1, reason: 'the large one isn\'t asked again');
+    expect(youTube.asked, 2, reason: 'the larger ones aren\'t asked again');
   });
 
   testWidgets('a row reused for another message shows that one\'s picture', (
@@ -415,11 +465,11 @@ void main() {
     await cacheShort(tester, second, w: 640, h: 360);
     addTearDown(imageCache.clear);
     await tester.pumpWidget(app(first));
-    await tester.pump();
+    await failures(tester, 1);
     expect(shown(tester).image!.width, 1280);
 
     await tester.pumpWidget(app(second));
-    await tester.pump();
+    await failures(tester, 1);
     expect(shown(tester).image!.width, 640);
     expect(find.text(second.label), findsOneWidget);
   });
@@ -429,7 +479,7 @@ void main() {
     answer(429);
     final first = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb7')!;
     final second = YouTubeLink.find('https://youtube.com/shorts/bbbbbbbbbb8')!;
-    await cache(tester, first.pictureUrls.first, 1280, 720);
+    await cache(tester, first.pictureUrls[1], 1280, 720);
     // The first one's frame, held back until the test lets it come.
     final arrive = Completer<ImageInfo>();
     imageCache.putIfAbsent(
@@ -446,7 +496,7 @@ void main() {
     await tester.pump();
     final frame = await tester.runAsync(() => _image(212, 480));
     arrive.complete(ImageInfo(image: frame!));
-    await failures(tester, 1);
+    await failures(tester, 2);
     final picture = box(tester);
     expect(picture.height, closeTo(picture.width, 0.01), reason: 'square');
   });

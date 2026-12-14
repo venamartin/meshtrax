@@ -28,18 +28,21 @@ class YouTubeLink {
   /// Every video has it.
   String get thumbnailUrl => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
 
-  /// The video's thumbnail, the one its maker chose (or YouTube's, where
-  /// they chose none): 1280x720 first, which videos uploaded below HD
-  /// haven't, then [thumbnailUrl]. A Short's tall thumbnail is in the
-  /// middle of each, on a blurred copy of itself.
+  /// Where the picture may be, best first. A Short's maker can upload a
+  /// cover: `sardefault` is that cover in its own shape, and only Shorts
+  /// with one have it. Then the video's thumbnail, the one its maker chose
+  /// (or YouTube's, where they chose none): 1280x720, which videos uploaded
+  /// below HD haven't, then [thumbnailUrl]. A Short's tall thumbnail is in
+  /// the middle of each, on a blurred copy of itself.
   List<String> get pictureUrls => [
+    if (isShort) 'https://i.ytimg.com/vi/$videoId/sardefault.jpg',
     'https://i.ytimg.com/vi/$videoId/maxresdefault.jpg',
     thumbnailUrl,
   ];
 
   /// The video's first frame, small (about 10 KB) and in the video's own
-  /// shape: a Short's tall thumbnail is cut from the middle of
-  /// [pictureUrls] in this shape.
+  /// shape: a Short's tall thumbnail, a frame of the video, is cut from
+  /// the middle of the wide pictures in this shape.
   String get shapeUrl => 'https://i.ytimg.com/vi/$videoId/frame0.jpg';
 
   /// What shows under the picture: the video alone, however it was shared

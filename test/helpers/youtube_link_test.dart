@@ -95,14 +95,15 @@ void main() {
     expect(short.label, 'youtube.com/shorts/R-SBjl6Q-gI');
     const at = 'https://i.ytimg.com/vi/R-SBjl6Q-gI';
     expect(short.pictureUrls, [
+      '$at/sardefault.jpg',
       '$at/maxresdefault.jpg',
       '$at/hqdefault.jpg',
-    ], reason: 'the thumbnail, large first');
+    ], reason: 'an uploaded cover, then the thumbnail, large first');
     expect(short.shapeUrl, '$at/frame0.jpg');
     expect(
       YouTubeLink.find('https://youtu.be/$id')!.pictureUrls,
-      YouTubeLink.find('https://youtube.com/shorts/$id')!.pictureUrls,
-      reason: 'a Short and any other video: the same thumbnail',
+      YouTubeLink.find('https://youtube.com/shorts/$id')!.pictureUrls.skip(1),
+      reason: 'any other video: the same thumbnail, no cover',
     );
   });
 

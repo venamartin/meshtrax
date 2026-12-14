@@ -233,9 +233,13 @@ short link shows at full size.
   `www.`, `m.`, a playlist and a share tag (`si=`, `is=`) are left out of
   what shows, not out of what opens. A start time (`t=42`, `t=1m30s` or
   `start=90`) shows after it: `youtu.be/{id} · 1:30`.
-- **A Short** (`/shorts/`) is tall. YouTube keeps its thumbnail in the
+- **A Short** (`/shorts/`) is tall. A cover its maker uploaded is
+  `sardefault.jpg`, which only Shorts with one have: MeshTrax asks for it
+  first and shows it whole, in its own shape (often 9:16, though the video
+  may be narrower). Otherwise YouTube keeps the Short's thumbnail in the
   middle of the wide one, on a blurred copy of itself; MeshTrax shows that
-  middle, cut to the Short's own shape. The shape comes from `frame0.jpg`,
+  middle, cut to the Short's own shape with 1% more off each edge so no
+  blur shows at the sides. The shape comes from `frame0.jpg`,
   the Short's first frame, small (about 10 KB) and in the video's shape:
   a screen recording is narrower than 9:16, some Shorts are square. Where
   YouTube has no `frame0.jpg` the cut is 9:16. The box takes the same

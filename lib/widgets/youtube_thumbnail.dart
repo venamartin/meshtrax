@@ -9,9 +9,10 @@ import '../helpers/youtube_link.dart';
 /// below it in smaller type ([YouTubeLink.label]): a tap on either opens the
 /// link as written, as a tap on any link does. The pictures in
 /// [YouTubeLink.pictureUrls] are tried in turn and the first YouTube has
-/// shows: a Short's middle (its tall thumbnail) in a box of the Short's
-/// own shape, any other video's whole in a 16:9 box. Until the picture is here, and with no
-/// internet, the short link shows alone at the message's own size.
+/// shows: a Short's uploaded cover whole, or else the middle of its
+/// thumbnail, in a box of the Short's own shape; any other video's whole
+/// in a 16:9 box. Until the picture is here, and with no internet, the
+/// short link shows alone at the message's own size.
 class YouTubeThumbnail extends StatefulWidget {
   const YouTubeThumbnail({
     super.key,
@@ -147,7 +148,18 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     _step = step;
     final urls = _link.pictureUrls;
     if (step >= urls.length) return;
-    final provider = NetworkImage(urls[step]);
+    final url = urls[step];
+    // An uploaded cover can be 1080x1920: decoded no wider than the widest
+    // box.
+    final ImageProvider provider = url.endsWith('/sardefault.jpg')
+        ? ResizeImage(
+            NetworkImage(url),
+            width:
+                (YouTubeThumbnail.maxWidth *
+                        MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+          )
+        : NetworkImage(url);
     final listener = ImageStreamListener(_loaded, onError: _failed);
     _listener = listener;
     _stream = provider.resolve(createLocalImageConfiguration(context))
@@ -240,19 +252,25 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
 
   @override
   Widget build(BuildContext context) {
+    // The link alone at the message's size, while the picture loads or when
+    // there is none.
+    final alone = Padding(
+      padding: EdgeInsets.symmetric(vertical: widget.textInset / 2),
+      child: _linkLine(context, widget.style),
+    );
     final picture = _picture;
-    final shape = _link.isShort
+    if (picture == null) return alone;
+    final w = picture.image.width, h = picture.image.height;
+    // An uploaded cover comes in its own shape. The other pictures are
+    // wide, a Short's cover (a frame of it) in their middle.
+    final shape = h > w
+        ? w / h
+        : _link.isShort
         ? _shapes[_link.videoId] ?? (_shapeMissing ? 9 / 16 : null)
         : 16 / 9;
-    if (picture == null || shape == null) {
-      // The link alone at the message's size, while the picture loads or
-      // when there is none.
-      return Padding(
-        padding: EdgeInsets.symmetric(vertical: widget.textInset / 2),
-        child: _linkLine(context, widget.style),
-      );
-    }
+    if (shape == null) return alone;
     final tall = shape <= 1;
+    final cut = tall && h <= w;
     // No taller than 9:21, past the narrowest phone screen recordings.
     final aspect = tall ? shape.clamp(9 / 21, 1.0) : 16 / 9;
     final width = tall
@@ -284,16 +302,16 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // A Short's tall thumbnail is the picture's middle, in
-                    // the Short's shape, shown as wide as the box: the
-                    // blurred sides fall outside it. A wide video's covers
-                    // its box, which cuts hqdefault's bars above and below.
+                    // A Short's cover cut from a wide picture is its middle,
+                    // in the Short's shape, shown as wide as the box: the
+                    // blurred sides fall outside it, with 1% more off each
+                    // edge, as the small first frame's shape can be a pixel
+                    // out. Any other picture covers its box, which cuts
+                    // hqdefault's bars above and below a wide video.
                     RawImage(
                       image: picture.image,
-                      scale: tall
-                          ? picture.image.height * aspect / width
-                          : picture.scale,
-                      fit: tall ? BoxFit.none : BoxFit.cover,
+                      scale: cut ? h * aspect / width / 1.02 : picture.scale,
+                      fit: cut ? BoxFit.none : BoxFit.cover,
                     ),
                     // A Short's title sits in its middle: its play mark is
                     // smaller, low down.

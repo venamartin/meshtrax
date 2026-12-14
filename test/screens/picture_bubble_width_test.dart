@@ -102,10 +102,11 @@ Future<void> _gif(WidgetTester tester, String id, int width, int height) =>
       height,
     );
 
-/// A Short's picture and first frame (9:16), and a video's picture.
+/// A Short's thumbnail and first frame (9:16), and a video's picture. The
+/// Short has no uploaded cover: tests have none to give.
 Future<void> _youTube(WidgetTester tester) async {
   final short = YouTubeLink.find(_short)!;
-  await _cache(tester, short.pictureUrls.first, 1280, 720);
+  await _cache(tester, short.pictureUrls[1], 1280, 720);
   await _cache(tester, short.shapeUrl, 270, 480);
   await _cache(tester, YouTubeLink.find(_video)!.pictureUrls.first, 1280, 720);
 }
@@ -223,6 +224,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A Short's cover, asked for first, fails with no internet.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
   }
 
   Finder gifOf(String id) =>
@@ -309,7 +315,7 @@ void main() {
       'YouTubeThumbnail gives it', (tester) async {
     await _youTube(tester);
     final smallLink = YouTubeLink.find(_smallShort)!;
-    await _cache(tester, smallLink.pictureUrls.first, 320, 180);
+    await _cache(tester, smallLink.pictureUrls[1], 320, 180);
     await _cache(tester, smallLink.shapeUrl, 270, 480);
     await open(
       tester,
