@@ -219,9 +219,11 @@ in the message is shown under the GIF.
 ## YouTube links
 
 A YouTube link is sent as typed: plain text, so every app shows the link.
-MeshTrax also shows the video's picture, fetched from YouTube by the
-video's ID (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`): the rest of the
-message above it, and the video's short link below it in smaller type. A
+MeshTrax also shows the video's thumbnail, the one its maker chose (or
+YouTube's, where they chose none), fetched from YouTube by the video's ID:
+`https://i.ytimg.com/vi/{id}/maxresdefault.jpg` (1280x720), or
+`hqdefault.jpg` (480x360) for a video uploaded below HD. The rest of the
+message is above it, and the video's short link below it in smaller type. A
 tap on the picture or the link opens the link as written, after the same
 question as any link. Until the picture arrives, or with no internet, the
 short link shows at full size.
@@ -231,24 +233,28 @@ short link shows at full size.
   `www.`, `m.`, a playlist and a share tag (`si=`, `is=`) are left out of
   what shows, not out of what opens. A start time (`t=42`, `t=1m30s` or
   `start=90`) shows after it: `youtu.be/{id} · 1:30`.
-- **A Short** (`/shorts/`) is tall. Each of YouTube's tall stills is
-  missing for some Shorts, so they are asked for in turn, the first found
-  showing: `oardefault.jpg` (the Short's own, its cover where the maker
-  chose one), `oar2.jpg` (a frame YouTube took from it), then `frame0.jpg`
-  (smaller, about 270x480; many Shorts from before 2023 have only this
-  one), all at `https://i.ytimg.com/vi/{id}/`. Where it has none, the wide
-  one shows. So does it where `frame0.jpg` is all but blank, black or one
-  colour with at most a speck or a small word (`isBlankPicture` in
-  `lib/helpers/blank_picture.dart`): in a tall box it looks like no
-  picture at all. About 1 in 25 of the Shorts that fall back to
-  `frame0.jpg` have such a frame. A tall still shows 3:4 and 192 points
-  wide, a little wider than its short link, with a smaller play mark low
-  down, clear of the title most Shorts have in their middle; a square one
-  is cut to 3:4. A still wider than tall (a `/shorts/` link to an ordinary
-  video) shows in the wide box.
+- **A Short** (`/shorts/`) is tall. A cover its maker uploaded is
+  `sardefault.jpg`, which only Shorts with one have: MeshTrax asks for it
+  first and shows it whole, in its own shape (often 9:16, though the video
+  may be narrower). Otherwise YouTube keeps the Short's thumbnail in the
+  middle of the wide one, on a blurred copy of itself; MeshTrax shows that
+  middle, cut to the Short's own shape with 1% more off each edge so no
+  blur shows at the sides. The shape comes from `frame0.jpg`,
+  the Short's first frame, small (about 10 KB) and in the video's shape:
+  a screen recording is narrower than 9:16, some Shorts are square. Where
+  YouTube has no `frame0.jpg` the cut is 9:16. The box takes the same
+  shape, 192 points wide or a little wider than its short link, never
+  narrower than 9:21 nor taller than 448 points, with a smaller play mark
+  low down, clear of the title most Shorts have in their middle. A
+  `/shorts/` link to an ordinary video, whose first frame is wide, shows
+  in the wide box. Measured on 711 Shorts from 695 channels against the
+  picture YouTube's own page uses: the same picture for 659 (93%); most
+  others show the thumbnail their maker chose where YouTube's page shows a
+  frame. YouTube's other stills (`oardefault.jpg`, `oar2.jpg`) are often
+  a frame YouTube took, not the maker's cover.
 - **What YouTube says it hasn't** (404) isn't asked for again while the
-  app runs, unless it had none of them (a video just uploaded may have
-  none yet). Other answers (a rate limit, a server error) move on to the
+  app runs, unless it had neither (a video just uploaded may have none
+  yet). Other answers (a rate limit, a server error) move on to the
   next picture and are asked again next time. With no internet the short
   link shows alone, and the picture is asked for again when the message
   next comes into view.

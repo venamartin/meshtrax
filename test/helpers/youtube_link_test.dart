@@ -95,14 +95,16 @@ void main() {
     expect(short.label, 'youtube.com/shorts/R-SBjl6Q-gI');
     const at = 'https://i.ytimg.com/vi/R-SBjl6Q-gI';
     expect(short.pictureUrls, [
-      '$at/oardefault.jpg',
-      '$at/oar2.jpg',
-      '$at/frame0.jpg',
+      '$at/sardefault.jpg',
+      '$at/maxresdefault.jpg',
       '$at/hqdefault.jpg',
-    ], reason: 'tall stills first, best first; the wide one last');
-    expect(YouTubeLink.find('https://youtu.be/$id')!.pictureUrls, [
-      'https://i.ytimg.com/vi/$id/hqdefault.jpg',
-    ], reason: 'a video that isn\'t a Short is only asked for the wide one');
+    ], reason: 'an uploaded cover, then the thumbnail, large first');
+    expect(short.shapeUrl, '$at/frame0.jpg');
+    expect(
+      YouTubeLink.find('https://youtu.be/$id')!.pictureUrls,
+      YouTubeLink.find('https://youtube.com/shorts/$id')!.pictureUrls.skip(1),
+      reason: 'any other video: the same thumbnail, no cover',
+    );
   });
 
   test('a start time shows after the video', () {

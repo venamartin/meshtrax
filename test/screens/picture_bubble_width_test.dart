@@ -76,28 +76,18 @@ const _smallShort = 'https://youtube.com/shorts/ZyXwVuTsRqP';
 const _video = 'https://youtu.be/QwErTyUiOp1';
 
 /// A picture at [url], [width] × [height], as if downloaded: tests have no
-/// internet. A Short's picture is decoded at the width it shows: its key
-/// says so.
+/// internet.
 Future<void> _cache(
   WidgetTester tester,
   String url,
   int width,
-  int height, {
-  int? decodeWidth,
-}) async {
+  int height,
+) async {
   final image = await tester.runAsync(
     () => createTestImage(width: width, height: height),
   );
-  final key = decodeWidth == null
-      ? NetworkImage(url)
-      : await tester.runAsync(
-          () => ResizeImage(
-            NetworkImage(url),
-            width: decodeWidth,
-          ).obtainKey(ImageConfiguration.empty),
-        );
   PaintingBinding.instance.imageCache.putIfAbsent(
-    key!,
+    NetworkImage(url),
     () => OneFrameImageStreamCompleter(
       SynchronousFuture(ImageInfo(image: image!)),
     ),
@@ -112,16 +102,13 @@ Future<void> _gif(WidgetTester tester, String id, int width, int height) =>
       height,
     );
 
-/// A Short's tall picture and a video's wide one.
+/// A Short's thumbnail and first frame (9:16), and a video's picture. The
+/// Short has no uploaded cover: tests have none to give.
 Future<void> _youTube(WidgetTester tester) async {
-  await _cache(
-    tester,
-    YouTubeLink.find(_short)!.pictureUrls.first,
-    720,
-    1280,
-    decodeWidth: (YouTubeThumbnail.maxWidth * 2.625).round(),
-  );
-  await _cache(tester, YouTubeLink.find(_video)!.thumbnailUrl, 480, 360);
+  final short = YouTubeLink.find(_short)!;
+  await _cache(tester, short.pictureUrls[1], 1280, 720);
+  await _cache(tester, short.shapeUrl, 270, 480);
+  await _cache(tester, YouTubeLink.find(_video)!.pictureUrls.first, 1280, 720);
 }
 
 ChannelMessage _post(String id, String text) => ChannelMessage(
@@ -237,6 +224,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A Short's cover, asked for first, fails with no internet.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
   }
 
   Finder gifOf(String id) =>
@@ -322,13 +314,9 @@ void main() {
   testWidgets('a Short with a picture smaller than its box keeps the width '
       'YouTubeThumbnail gives it', (tester) async {
     await _youTube(tester);
-    await _cache(
-      tester,
-      YouTubeLink.find(_smallShort)!.pictureUrls.first,
-      150,
-      267,
-      decodeWidth: (YouTubeThumbnail.maxWidth * 2.625).round(),
-    );
+    final smallLink = YouTubeLink.find(_smallShort)!;
+    await _cache(tester, smallLink.pictureUrls[1], 320, 180);
+    await _cache(tester, smallLink.shapeUrl, 270, 480);
     await open(
       tester,
       _Radio(rows: [_post('s', _short), _post('t', _smallShort)]),

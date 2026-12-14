@@ -24,21 +24,26 @@ class YouTubeLink {
   /// Where the link starts the video (`t=` or `start=`); null from the top.
   final Duration? start;
 
-  /// YouTube's own still for the video, 4:3: only the ID goes to YouTube.
+  /// The video's thumbnail, 4:3 and 480 wide: only the ID goes to YouTube.
   /// Every video has it.
   String get thumbnailUrl => 'https://i.ytimg.com/vi/$videoId/hqdefault.jpg';
 
-  /// Where the preview picture may be, best first. A Short's tall stills
-  /// are each missing for some Shorts: `oardefault` (its own tall picture,
-  /// its cover where the maker chose one), `oar2` (a frame YouTube took from
-  /// it) and `frame0` (a smaller still that older Shorts have too). The wide
-  /// [thumbnailUrl] comes last.
+  /// Where the picture may be, best first. A Short's maker can upload a
+  /// cover: `sardefault` is that cover in its own shape, and only Shorts
+  /// with one have it. Then the video's thumbnail, the one its maker chose
+  /// (or YouTube's, where they chose none): 1280x720, which videos uploaded
+  /// below HD haven't, then [thumbnailUrl]. A Short's tall thumbnail is in
+  /// the middle of each, on a blurred copy of itself.
   List<String> get pictureUrls => [
-    if (isShort)
-      for (final name in const ['oardefault', 'oar2', 'frame0'])
-        'https://i.ytimg.com/vi/$videoId/$name.jpg',
+    if (isShort) 'https://i.ytimg.com/vi/$videoId/sardefault.jpg',
+    'https://i.ytimg.com/vi/$videoId/maxresdefault.jpg',
     thumbnailUrl,
   ];
+
+  /// The video's first frame, small (about 10 KB) and in the video's own
+  /// shape: a Short's tall thumbnail, a frame of the video, is cut from
+  /// the middle of the wide pictures in this shape.
+  String get shapeUrl => 'https://i.ytimg.com/vi/$videoId/frame0.jpg';
 
   /// What shows under the picture: the video alone, however it was shared
   /// (`www.`, `m.`, a playlist, a share tag), with its start time. A tap
