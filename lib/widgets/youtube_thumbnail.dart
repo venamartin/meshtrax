@@ -1,6 +1,7 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
-import '../helpers/blank_picture.dart';
 import '../helpers/link_handler.dart';
 import '../helpers/youtube_link.dart';
 
@@ -8,8 +9,8 @@ import '../helpers/youtube_link.dart';
 /// below it in smaller type ([YouTubeLink.label]): a tap on either opens the
 /// link as written, as a tap on any link does. The pictures in
 /// [YouTubeLink.pictureUrls] are tried in turn and the first YouTube has
-/// shows: one at least as tall as it is wide (a Short's) in a 3:4 box, a
-/// wider one in a 16:9 box. Until the picture is here, and with no
+/// shows: a Short's middle (its tall thumbnail) in a box of the Short's
+/// own shape, any other video's whole in a 16:9 box. Until the picture is here, and with no
 /// internet, the short link shows alone at the message's own size.
 class YouTubeThumbnail extends StatefulWidget {
   const YouTubeThumbnail({
@@ -35,8 +36,13 @@ class YouTubeThumbnail extends StatefulWidget {
   static const maxWidth = 320.0;
 
   /// A tall picture's box at its narrowest; it is as wide as its link when
-  /// that is wider (a larger chat text size), so the link ends inside it.
+  /// that is wider (a larger chat text size), so the link ends inside it,
+  /// unless that would make it taller than [tallHeight].
   static const shortWidth = 192.0;
+
+  /// The tallest a tall picture's box gets: the narrowest Short's at
+  /// [shortWidth].
+  static const tallHeight = shortWidth * 21 / 9;
   static const linkScale = 0.8;
 
   @override
@@ -46,13 +52,14 @@ class YouTubeThumbnail extends StatefulWidget {
 class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   /// For each video, the first of its pictures YouTube may have this run:
   /// an index into [YouTubeLink.pictureUrls]. A row that comes back into
-  /// view starts there, and doesn't ask again for pictures YouTube said
-  /// (404) it hasn't, or past a first frame that was blank.
+  /// view starts there, and doesn't ask again for a picture YouTube said
+  /// (404) it hasn't.
   static final _found = <String, int>{};
 
-  /// The videos whose first frame was found not blank: it shows at once
-  /// when its row comes back into view.
-  static final _framesSeen = <String>{};
+  /// Each Short's own shape, width over height, from its first frame: a
+  /// screen recording is narrower than 9:16, and a /shorts/ link to an
+  /// ordinary video is wide.
+  static final _shapes = <String, double>{};
 
   YouTubeLink get _link => widget.link;
   String get _key => '${_link.videoId} ${_link.isShort}';
@@ -61,11 +68,17 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   ImageStream? _stream;
   ImageStreamListener? _listener;
   ImageInfo? _picture;
+  ImageStream? _shapeStream;
+  ImageStreamListener? _shapeListener;
+
+  /// YouTube had no first frame, or there was no answer: 9:16.
+  bool _shapeMissing = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_stream == null && _picture == null) _load(_found[_key] ?? 0);
+    _loadShape();
   }
 
   @override
@@ -74,14 +87,50 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     if (old.link.videoId != _link.videoId ||
         old.link.isShort != _link.isShort) {
       _stop();
+      _stopShape();
       _load(_found[_key] ?? 0);
+      _loadShape();
     }
   }
 
   @override
   void dispose() {
     _stop();
+    _stopShape();
     super.dispose();
+  }
+
+  /// Asks for a Short's first frame, for its shape, unless it is known or
+  /// already asked for.
+  void _loadShape() {
+    final id = _link.videoId;
+    if (!_link.isShort || _shapes.containsKey(id) || _shapeStream != null) {
+      return;
+    }
+    _shapeMissing = false;
+    final listener = ImageStreamListener(
+      (frame, _) {
+        _shapes[id] = frame.image.width / frame.image.height;
+        frame.dispose();
+        _stopShape();
+        if (mounted) setState(() {});
+      },
+      onError: (_, _) {
+        _stopShape();
+        if (mounted) setState(() => _shapeMissing = true);
+      },
+    );
+    _shapeListener = listener;
+    _shapeStream = NetworkImage(
+      _link.shapeUrl,
+    ).resolve(createLocalImageConfiguration(context))..addListener(listener);
+  }
+
+  void _stopShape() {
+    final listener = _shapeListener;
+    if (listener != null) _shapeStream?.removeListener(listener);
+    _shapeStream = null;
+    _shapeListener = null;
   }
 
   void _stop() {
@@ -98,15 +147,7 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     _step = step;
     final urls = _link.pictureUrls;
     if (step >= urls.length) return;
-    // A tall still can be 1080 wide: decoded no wider than the widest box.
-    final ImageProvider provider = ResizeImage.resizeIfNeeded(
-      step < urls.length - 1
-          ? (YouTubeThumbnail.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                .round()
-          : null,
-      null,
-      NetworkImage(urls[step]),
-    );
+    final provider = NetworkImage(urls[step]);
     final listener = ImageStreamListener(_loaded, onError: _failed);
     _listener = listener;
     _stream = provider.resolve(createLocalImageConfiguration(context))
@@ -118,46 +159,11 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
       picture.dispose();
       return;
     }
-    if (_link.pictureUrls[_step].endsWith('/frame0.jpg') &&
-        !_framesSeen.contains(_key)) {
-      _checkFrame(picture);
-    } else {
-      _show(picture);
-    }
-  }
-
-  void _show(ImageInfo picture) {
     _found[_key] = _step;
     setState(() {
       _picture?.dispose();
       _picture = picture;
     });
-  }
-
-  /// Some older Shorts start on a black or one-colour frame, which in a
-  /// tall box looks like no picture at all: the next picture (the wide
-  /// one) is asked for instead.
-  Future<void> _checkFrame(ImageInfo picture) async {
-    final listener = _listener;
-    final pixels = await picture.image.toByteData().catchError((_) => null);
-    // Not ==: a listener of this row's next picture equals this one.
-    if (!mounted || !identical(_listener, listener)) {
-      picture.dispose();
-      return;
-    }
-    if (pixels == null) {
-      _show(picture);
-      return;
-    }
-    if (!isBlankPicture(pixels, picture.image.width)) {
-      _framesSeen.add(_key);
-      _show(picture);
-      return;
-    }
-    picture.dispose();
-    final next = _step + 1;
-    _stop();
-    _load(next);
   }
 
   /// When YouTube answers with an error, the next picture is asked for. A
@@ -235,7 +241,10 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   @override
   Widget build(BuildContext context) {
     final picture = _picture;
-    if (picture == null) {
+    final shape = _link.isShort
+        ? _shapes[_link.videoId] ?? (_shapeMissing ? 9 / 16 : null)
+        : 16 / 9;
+    if (picture == null || shape == null) {
       // The link alone at the message's size, while the picture loads or
       // when there is none.
       return Padding(
@@ -243,11 +252,16 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
         child: _linkLine(context, widget.style),
       );
     }
-    final tall = picture.image.height >= picture.image.width;
+    final tall = shape <= 1;
+    // No taller than 9:21, past the narrowest phone screen recordings.
+    final aspect = tall ? shape.clamp(9 / 21, 1.0) : 16 / 9;
     final width = tall
-        ? (_linkWidth(context) + 2 * widget.textInset + 4).clamp(
-            YouTubeThumbnail.shortWidth,
-            YouTubeThumbnail.maxWidth,
+        ? min(
+            (_linkWidth(context) + 2 * widget.textInset + 4).clamp(
+              YouTubeThumbnail.shortWidth,
+              YouTubeThumbnail.maxWidth,
+            ),
+            YouTubeThumbnail.tallHeight * aspect,
           )
         : YouTubeThumbnail.maxWidth;
     return Column(
@@ -264,19 +278,22 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
           child: SizedBox(
             width: width,
             child: AspectRatio(
-              aspectRatio: tall ? 3 / 4 : 16 / 9,
+              aspectRatio: aspect,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // hqdefault is 4:3 with bars above and below a wide
-                    // video, and a tall still is 9:16 or squarer: covering
-                    // cuts each to its box.
+                    // A Short's tall thumbnail is the picture's middle, in
+                    // the Short's shape, shown as wide as the box: the
+                    // blurred sides fall outside it. A wide video's covers
+                    // its box, which cuts hqdefault's bars above and below.
                     RawImage(
                       image: picture.image,
-                      scale: picture.scale,
-                      fit: BoxFit.cover,
+                      scale: tall
+                          ? picture.image.height * aspect / width
+                          : picture.scale,
+                      fit: tall ? BoxFit.none : BoxFit.cover,
                     ),
                     // A Short's title sits in its middle: its play mark is
                     // smaller, low down.
