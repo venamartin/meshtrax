@@ -1423,25 +1423,25 @@ void main() {
     });
 
     // REMOTE MAC's review of #417: each copy's retry byte must count up
-    // below its ceiling (15), or copies would be alike on the air again.
-    // With no repeater heard and the highest Max Channel Message Retries
-    // (3), a packet goes 4 times, and so does each of the first 3 answers
-    // asked for: 16 copies, every count the byte has. An ask after that gets
-    // nothing, though the photo may go again more often ([askRounds]).
-    test('each copy of a packet counts one more, up to the retry byte\'s '
-        'ceiling', () async {
+    // below its ceiling, or copies would be alike on the air again. Local
+    // repair (2026-12-15): the sender's own copies count 0 to 7, as 8 to 15
+    // are answers' numbers. With no repeater heard and the highest Max
+    // Channel Message Retries (3), a packet goes 4 times, and so does the
+    // first answer asked for: 8 copies, every count of its own. An ask
+    // after that gets nothing, though the photo may go again more often
+    // ([askRounds]).
+    test('each copy of a packet counts one more, up to the last count of '
+        'its own', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
       final imgId = photoPackets(r)[0][4];
-      for (var round = 1; round <= 3; round++) {
-        ask(r, imgId, 0x01, total: 1);
-        await taken(r, 4 + 4 * round);
-        await settled(r);
-      }
+      ask(r, imgId, 0x01, total: 1);
+      await taken(r, 8);
+      await settled(r);
       ask(r, imgId, 0x01, total: 1);
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(_retries(photoPackets(r)), [for (var i = 0; i < 16; i++) i]);
+      expect(_retries(photoPackets(r)), [for (var i = 0; i < 8; i++) i]);
     });
 
     // UMBUNTU 1's simulator, 2026-12-03: an answer no repeater passed on was

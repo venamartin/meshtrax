@@ -29,16 +29,43 @@ void main() {
     startedAt: start,
   );
 
-  DtpRequest asks(int missing, {int total = 4}) =>
-      DtpRequest(id: 0x3a, total: total, missing: missing);
+  DtpRequest asks(int missing, {int total = 4, int? number}) => DtpRequest(
+    id: 0x3a,
+    total: total,
+    missing: missing,
+    answerNumber: number,
+    fingerprintIndex: number == null ? null : 0,
+    fingerprint: number == null ? null : 0x123456,
+  );
 
-  test('each copy of a packet counts one more in its retry byte, up to '
-      'the byte\'s ceiling', () {
+  /// A receiver asks [s] at [at] for packets [missing], request 9 of 0xBEEF
+  /// unless said.
+  int ask(
+    DtpSent s,
+    int missing,
+    DateTime at, {
+    int total = 4,
+    int? number,
+    int requestId = 9,
+    int asker = 0xBEEF,
+  }) => s.ask(
+    asks(missing, total: total, number: number),
+    at,
+    rules,
+    requestId: requestId,
+    asker: asker,
+  );
+
+  // Local repair (2026-12-15): the sender's own copies count 0 to 7; 8 to 15
+  // are answers' numbers. Up to 1.15.0 its copies used all 16 counts.
+  test('each own copy of a packet counts one more in its retry byte, up to '
+      '7; the counts after are answers\'', () {
     final s = sent();
     final packet = s.blobs[1];
-    for (var n = 0; n < 16; n++) {
+    for (var n = 0; n <= DtpLayout.lastOwnCopy; n++) {
       final copy = s.copy(packet)!;
       expect(layout.read(copy)!.retry, n);
+      expect(layout.read(copy)!.isAnswer, isFalse);
       expect(layout.same(copy, packet), isTrue);
       s.sends[1]++;
     }
@@ -50,27 +77,27 @@ void main() {
       'others', () {
     final s = sent();
     expect(s.dataPackets, 4);
-    expect(s.ask(asks(0x06), soon, rules), 0x06);
-    expect(s.ask(asks(0x10), soon, rules), 0x10);
+    expect(ask(s, 0x06, soon), 0x06);
+    expect(ask(s, 0x10, soon), 0x10);
     expect(s.asked, 0x16);
-    expect(sent(parity: false).ask(asks(0x16), soon, rules), 0x06);
+    expect(ask(sent(parity: false), 0x16, soon), 0x06);
   });
 
   test('leaves alone an ask for another count of packets, or one after '
       'its receivers no longer keep the rest', () {
     final s = sent();
-    expect(s.ask(asks(0x06, total: 5), soon, rules), 0);
-    expect(s.ask(asks(0x06), start.add(rules.keepFor), rules), 0);
+    expect(ask(s, 0x06, soon, total: 5), 0);
+    expect(ask(s, 0x06, start.add(rules.keepFor)), 0);
     expect(s.asked, 0);
     final hoursOn = start.add(const Duration(hours: 5));
     expect(s.keptAt(hoursOn, rules), isTrue);
-    expect(s.ask(asks(0x06), hoursOn, rules), 0x06);
+    expect(ask(s, 0x06, hoursOn), 0x06);
   });
 
   test('answers with the packets asked for, each once per rest', () {
     final s = sent();
-    s.ask(asks(0x06), soon, rules);
-    s.ask(asks(0x04), soon, rules);
+    ask(s, 0x06, soon);
+    ask(s, 0x04, soon);
     final first = s.takeAsked(soon, rules);
     expect(first, [1, 2]);
     expect(s.asked, 0);
@@ -79,17 +106,17 @@ void main() {
 
     // Asked again within the rest: packet 2 went just now, packet 4 not.
     final within = soon.add(const Duration(minutes: 1));
-    s.ask(asks(0x0A), within, rules);
+    ask(s, 0x0A, within);
     expect(s.takeAsked(within, rules), [3]);
     // After the rest, again.
     final after = soon.add(rules.askRest);
-    s.ask(asks(0x02), after, rules);
+    ask(s, 0x02, after);
     expect(s.takeAsked(after, rules), [1]);
   });
 
   test('answers nothing once its receivers no longer keep the rest', () {
     final s = sent();
-    s.ask(asks(0x06), soon, rules);
+    ask(s, 0x06, soon);
     expect(s.takeAsked(start.add(rules.keepFor), rules), isEmpty);
     expect(s.asked, 0);
   });
@@ -111,5 +138,73 @@ void main() {
     expect(s.againUntil(soon, rules), soon.add(rules.againWithin));
     final late = start.add(rules.keepFor - const Duration(minutes: 5));
     expect(s.againUntil(late, rules), start.add(rules.keepFor));
+  });
+
+  group('answering', () {
+    test('an answer goes with the answer number the ask named, byte for '
+        'byte the packet but for it', () {
+      final s = sent();
+      ask(s, 0x06, soon, number: 11);
+      expect(s.takeAsked(soon, rules), [1, 2]);
+      for (final i in [1, 2]) {
+        final answer = s.answerCopy(i);
+        expect(layout.read(answer)!.retry, 11);
+        expect(layout.read(answer)!.isAnswer, isTrue);
+        expect(layout.same(answer, s.blobs[i]), isTrue);
+      }
+      expect(s.sends, [0, 0, 0, 0, 0], reason: 'answers are not own copies');
+    });
+
+    test('an ask from 1.15.0 names no number: the answer goes with 12 to '
+        '15, by its request id and asker, as every phone works it out', () {
+      final s = sent();
+      ask(s, 0x02, soon, requestId: 9, asker: 0xBEEF);
+      // 12 + ((9 + 0xBE + 0xEF) & 3) = 12 + (434 & 3) = 14
+      expect(layout.read(s.answerCopy(1))!.retry, 14);
+      ask(s, 0x02, soon, requestId: 10, asker: 0xBEEF);
+      expect(layout.read(s.answerCopy(1))!.retry, 15);
+      ask(s, 0x02, soon, requestId: 11, asker: 0xBEEF);
+      expect(layout.read(s.answerCopy(1))!.retry, 12);
+    });
+
+    test('two asks gathered: each packet goes once, with the latest ask\'s '
+        'number', () {
+      final s = sent();
+      ask(s, 0x06, soon, number: 8, asker: 0xCAFE);
+      ask(s, 0x04, soon.add(const Duration(seconds: 3)), number: 9);
+      expect(s.takeAsked(soon.add(const Duration(seconds: 10)), rules), [1, 2]);
+      expect(layout.read(s.answerCopy(1))!.retry, 8);
+      expect(layout.read(s.answerCopy(2))!.retry, 9);
+    });
+
+    test('a packet heard going in another phone\'s answer since it was '
+        'asked for doesn\'t go, and counts as answered for the rest', () {
+      final s = sent();
+      ask(s, 0x0E, soon, number: 8);
+      s.heard(1, soon.subtract(const Duration(seconds: 1))); // before: no
+      s.heard(2, soon.add(const Duration(seconds: 4)));
+      s.heard(3, soon); // as it was asked for
+      final gathered = soon.add(rules.askGather);
+      expect(s.takeAsked(gathered, rules), [1]);
+      expect(s.answered[2], soon.add(const Duration(seconds: 4)));
+      expect(s.answered[3], soon);
+
+      // Asked again within the rest: still answered. After it, again.
+      final within = soon.add(const Duration(minutes: 1));
+      ask(s, 0x04, within, number: 9);
+      expect(s.takeAsked(within, rules), isEmpty);
+      final after = soon.add(const Duration(seconds: 4)).add(rules.askRest);
+      ask(s, 0x04, after, number: 9);
+      expect(s.takeAsked(after, rules), [2]);
+    });
+
+    test('a packet heard since the first ask of a gathering is answered, '
+        'though asked again after', () {
+      final s = sent();
+      ask(s, 0x02, soon, number: 8);
+      s.heard(1, soon.add(const Duration(seconds: 2)));
+      ask(s, 0x02, soon.add(const Duration(seconds: 5)), number: 9);
+      expect(s.takeAsked(soon.add(rules.askGather), rules), isEmpty);
+    });
   });
 }

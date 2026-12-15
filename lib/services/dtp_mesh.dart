@@ -589,7 +589,13 @@ class DtpMesh {
     if (asked == null || transfer == null || transfer.idKey != channel.idKey) {
       return;
     }
-    final wanted = transfer.ask(asked, DateTime.now(), rules);
+    final wanted = transfer.ask(
+      asked,
+      DateTime.now(),
+      rules,
+      requestId: request.id,
+      asker: request.asker,
+    );
     if (wanted == 0) return;
     log(
       '${_hex4(request.asker)} asked for packets ${_packetList(wanted)} of '
