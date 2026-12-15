@@ -437,22 +437,9 @@ class DtpRepairer {
     final replaced = _repairs[key]?.._stop(DtpNoRepair.replaced);
 
     final held = lookup(key);
-    final why = _check(ask, held, facts);
+    final (:why, :indexes) = _decide(ask, held, facts);
     if (why != null) return (repair: null, why: why, replaced: replaced);
     final number = ask.answerNumber;
-    final indexes = [
-      for (final i in packetIndexes(ask.request.missing))
-        if (!_isHeldDown(key, i, now)) i,
-    ];
-    if (indexes.isEmpty) {
-      return (repair: null, why: DtpNoRepair.heldDown, replaced: replaced);
-    }
-    if (budget.repairedFor(ask.asker, now)) {
-      return (repair: null, why: DtpNoRepair.askerRepaired, replaced: replaced);
-    }
-    if (!budget.fits(indexes.map((i) => _answer(key, i, number)), now)) {
-      return (repair: null, why: DtpNoRepair.budget, replaced: replaced);
-    }
     final repair = DtpRepair._(
       this,
       key: key,
@@ -468,6 +455,44 @@ class DtpRepairer {
     );
     _repairs[key] = repair;
     return (repair: repair, why: null, replaced: replaced);
+  }
+
+  /// Why this phone wouldn't repair [ask] were the setting on, or null when
+  /// it would: the checks of [overheard] but [DtpRepairFacts.on], changing
+  /// nothing, so the app can offer the setting to its owner when an ask
+  /// comes that this phone could have answered.
+  DtpNoRepair? wouldRepair(
+    DtpAsk ask, {
+    required DtpRepairFacts facts,
+    required DtpHeld? Function(DtpKey key) lookup,
+  }) {
+    if (!facts.live) return DtpNoRepair.notLive;
+    return _decide(ask, lookup(ask.key(layout.kind)), facts).why;
+  }
+
+  /// Why [ask] isn't repaired, or the packets that would go.
+  ({DtpNoRepair? why, List<int> indexes}) _decide(
+    DtpAsk ask,
+    DtpHeld? held,
+    DtpRepairFacts facts,
+  ) {
+    final why = _check(ask, held, facts);
+    if (why != null) return (why: why, indexes: const <int>[]);
+    final now = ask.at;
+    final key = ask.key(layout.kind);
+    final indexes = [
+      for (final i in packetIndexes(ask.request.missing))
+        if (!_isHeldDown(key, i, now)) i,
+    ];
+    if (indexes.isEmpty) return (why: DtpNoRepair.heldDown, indexes: indexes);
+    if (budget.repairedFor(ask.asker, now)) {
+      return (why: DtpNoRepair.askerRepaired, indexes: indexes);
+    }
+    final number = ask.answerNumber;
+    if (!budget.fits(indexes.map((i) => _answer(key, i, number)), now)) {
+      return (why: DtpNoRepair.budget, indexes: indexes);
+    }
+    return (why: null, indexes: indexes);
   }
 
   DtpNoRepair? _check(DtpAsk ask, DtpHeld? held, DtpRepairFacts facts) {

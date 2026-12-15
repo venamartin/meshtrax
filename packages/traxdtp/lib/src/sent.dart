@@ -101,6 +101,23 @@ class DtpSent {
     if (last == null || at.isAfter(last)) heardAt[index] = at;
   }
 
+  /// The answer numbers its own answers went with, by packet ([answerCopy]).
+  final Map<int, Set<int>> answeredWith = {};
+
+  /// A copy of its packet [index] with retry count [retry] was heard at
+  /// [at]: another phone's answer ([heard]) when [retry] is an answer
+  /// number its own answers didn't go with. Its own copies (0 to
+  /// [DtpLayout.lastOwnCopy]) and its own answers, passed on by repeaters,
+  /// are not. True when it was another phone's.
+  bool copyHeard(int index, int retry, DateTime at) {
+    if (!DtpLayout.isAnswerNumber(retry) ||
+        (answeredWith[index]?.contains(retry) ?? false)) {
+      return false;
+    }
+    heard(index, at);
+    return true;
+  }
+
   /// The packets [asked] that may go again at [now], by index: not one
   /// heard since it was asked for, which counts as answered then; each at
   /// most once per [DtpRules.askRest]; none once its receivers no longer
@@ -126,11 +143,12 @@ class DtpSent {
 
   /// Packet [index] as it goes in answer to an ask: once, with the answer
   /// number the latest ask for it named, so it is one packet on the air
-  /// with every other phone's answer to that ask.
-  Uint8List answerCopy(int index) => layout.again(
-    blobs[index],
-    answerNumbers[index] ?? DtpLayout.firstAnswerNumber,
-  );
+  /// with every other phone's answer to that ask ([answeredWith]).
+  Uint8List answerCopy(int index) {
+    final number = answerNumbers[index] ?? DtpLayout.firstAnswerNumber;
+    (answeredWith[index] ??= {}).add(number);
+    return layout.again(blobs[index], number);
+  }
 
   /// Notes that packets [indexes] go again at [now] because they were asked
   /// for. False, and nothing noted, once packets went again so

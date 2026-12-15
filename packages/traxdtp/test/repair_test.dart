@@ -244,6 +244,34 @@ void main() {
       expect(hear(repairer(), ask(0x06, to: me)).why, DtpNoRepair.ownTransfer);
     });
 
+    test('would it, with the setting off: the same checks, nothing '
+        'changed', () {
+      final r = repairer();
+      final off = facts(on: false);
+      DtpNoRepair? would(DtpRepairFacts given, {DtpReassembler? held}) =>
+          r.wouldRepair(
+            ask(0x06),
+            facts: given,
+            lookup: (held ?? holding()).lookup,
+          );
+      expect(would(off), isNull);
+      expect(r.repairs, isEmpty);
+      expect(would(facts(on: false, live: false)), DtpNoRepair.notLive);
+      expect(
+        would(facts(on: false, sendModeMatches: false)),
+        DtpNoRepair.sendModeDiffers,
+      );
+      expect(
+        would(off, held: holding(these: blobs.take(2))),
+        DtpNoRepair.notHeld,
+      );
+      // It took no note of the ask: with the setting on, it repairs it.
+      expect(hear(r, ask(0x06)).why, isNull);
+      copy(r, 1, 12, heard.subtract(a));
+      copy(r, 2, 12, heard.subtract(a));
+      expect(would(off), DtpNoRepair.heldDown);
+    });
+
     test('an ask through up to 8 repeaters, not more', () {
       expect(hear(repairer(), ask(0x06, hops: 8)).why, isNull);
       expect(hear(repairer(), ask(0x06, hops: 9)).why, DtpNoRepair.tooFar);

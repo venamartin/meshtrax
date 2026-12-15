@@ -198,6 +198,24 @@ void main() {
       expect(s.takeAsked(after, rules), [2]);
     });
 
+    test('a copy of its packet is another phone\'s answer only with an '
+        'answer number its own answers didn\'t go with', () {
+      final s = sent();
+      ask(s, 0x02, soon, number: 9);
+      expect(s.takeAsked(soon, rules), [1]);
+      s.answerCopy(1);
+      expect(s.answeredWith[1], {9});
+      final later = soon.add(const Duration(seconds: 5));
+      // Its own copy, and its own answer, passed on by a repeater.
+      expect(s.copyHeard(1, 3, later), isFalse);
+      expect(s.copyHeard(1, 9, later), isFalse);
+      expect(s.heardAt, isEmpty);
+      // Another phone's answer to another ask.
+      expect(s.copyHeard(1, 10, later), isTrue);
+      expect(s.copyHeard(2, 9, later), isTrue);
+      expect(s.heardAt, {1: later, 2: later});
+    });
+
     test('a packet heard since the first ask of a gathering is answered, '
         'though asked again after', () {
       final s = sent();
