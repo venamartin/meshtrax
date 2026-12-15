@@ -4017,5 +4017,11 @@
   "repeater_guestPasswordHelperRoom": "Członkowie logują się i piszą przy użyciu tego hasła",
   "settings_gpsSleepTrax": "TRAX utrzymuje go włączonym, dopóki nie wyjdziesz",
   "myLocation_locateNow": "Zlokalizuj teraz",
-  "myLocation_locateFailed": "GPS się nie wybudził"
+  "myLocation_locateFailed": "GPS się nie wybudził",
+  "repair_settingsTitle": "Pomagaj innym otrzymać resztę",
+  "repair_settingsHint": "Gdy komuś brakuje części zdjęcia, wiadomości głosowej lub TREX, które masz, Twój telefon może mu ją wysłać. Najpierw wysyła telefon najbliżej tej osoby.",
+  "repair_offerTitle": "Pomagać innym otrzymać resztę?",
+  "repair_offerBody": "Zdjęcia, wiadomości głosowe i TREX wędrują przez sieć mesh w małych kawałkach. Czasem kawałek się gubi, a osoba, której go brakuje, stuka Poproś o resztę.\n\nKtoś na {channel} właśnie o to poprosił, a Twój telefon ma brakujące kawałki.\n\nWłącz to, a Twój telefon będzie mógł wysłać jej te kawałki. Najpierw wysyła telefon najbliżej tej osoby, więc zwykle wysyła tylko jeden.\n\nOd czasu do czasu zajmuje to trochę czasu nadawania Twojego radia. Możesz to zmienić w każdej chwili w Ustawieniach.",
+  "repair_notNow": "Nie teraz",
+  "repair_turnOn": "Włącz"
 }

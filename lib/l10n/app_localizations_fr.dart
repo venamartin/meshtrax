@@ -11349,4 +11349,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get voice_failed => 'L\'enregistrement s\'est arrêté';
+
+  @override
+  String get repair_settingsTitle => 'Aider les autres à recevoir le reste';
+
+  @override
+  String get repair_settingsHint =>
+      'Quand il manque à quelqu\'un une partie d\'une photo, d\'un message vocal ou d\'un TREX que vous avez reçu, votre téléphone peut la lui envoyer. Le téléphone le plus proche de cette personne envoie en premier.';
+
+  @override
+  String get repair_offerTitle => 'Aider les autres à recevoir le reste ?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Les photos, les messages vocaux et les TREX voyagent sur le réseau maillé en petits morceaux. Parfois un morceau se perd, et la personne à qui il manque touche Demander le reste.\n\nQuelqu\'un sur $channel vient de le demander, et votre téléphone a les morceaux qui lui manquent.\n\nActivez cette option et votre téléphone pourra lui envoyer ces morceaux. Le téléphone le plus proche de cette personne envoie en premier, donc en général un seul envoie.\n\nCela utilise de temps en temps un peu du temps d\'antenne de votre radio. Vous pouvez changer cela à tout moment dans les Paramètres.';
+  }
+
+  @override
+  String get repair_notNow => 'Plus tard';
+
+  @override
+  String get repair_turnOn => 'Activer';
 }

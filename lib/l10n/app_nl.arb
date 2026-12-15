@@ -3979,5 +3979,11 @@
   "repeater_guestPasswordHelperRoom": "Leden loggen in en posten met dit wachtwoord",
   "settings_gpsSleepTrax": "TRAX houdt het aan tot je TRAX verlaat",
   "myLocation_locateNow": "Nu lokaliseren",
-  "myLocation_locateFailed": "De GPS werd niet wakker"
+  "myLocation_locateFailed": "De GPS werd niet wakker",
+  "repair_settingsTitle": "Anderen helpen de rest te krijgen",
+  "repair_settingsHint": "Mist iemand een deel van een foto, spraakbericht of TREX die je hebt ontvangen, dan kan je telefoon het sturen. De telefoon die het dichtst bij die persoon is, stuurt eerst.",
+  "repair_offerTitle": "Anderen helpen de rest te krijgen?",
+  "repair_offerBody": "Foto's, spraakberichten en TREX gaan in kleine stukjes over de mesh. Soms raakt een stukje kwijt, en wie het mist tikt op Rest opvragen.\n\nIemand in {channel} vroeg er net om, en je telefoon heeft de stukjes die ontbreken.\n\nZet dit aan en je telefoon kan die stukjes voor diegene sturen. De telefoon die het dichtst bij die persoon is, stuurt eerst, dus meestal stuurt er maar één.\n\nHet kost af en toe een beetje zendtijd van je radio. Je kunt dit altijd wijzigen in Instellingen.",
+  "repair_notNow": "Niet nu",
+  "repair_turnOn": "Aanzetten"
 }

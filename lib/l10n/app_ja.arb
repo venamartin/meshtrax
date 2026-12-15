@@ -4017,5 +4017,11 @@
   "repeater_guestPasswordHelperRoom": "メンバーはこのパスワードでログインして投稿します",
   "settings_gpsSleepTrax": "TRAX を終了するまで TRAX がオンのままにします",
   "myLocation_locateNow": "今すぐ測位",
-  "myLocation_locateFailed": "GPS が起動しませんでした"
+  "myLocation_locateFailed": "GPS が起動しませんでした",
+  "repair_settingsTitle": "ほかの人の受信を手伝う",
+  "repair_settingsHint": "受け取った写真、音声メッセージ、TREXの一部がほかの人に届いていないとき、この端末から送れます。その人にいちばん近い端末が先に送ります。",
+  "repair_offerTitle": "ほかの人の受信を手伝いますか？",
+  "repair_offerBody": "写真、音声メッセージ、TREXは小さな断片に分かれてメッシュを伝わります。断片がなくなることがあり、足りない人は「残りを要求」をタップします。\n\n{channel}で今、だれかが要求しました。この端末には、その人に足りない断片があります。\n\nこれをオンにすると、この端末がその断片を代わりに送れます。その人にいちばん近い端末が先に送るので、ふつうは1台だけが送ります。\n\nときどき無線機の送信時間を少し使います。設定でいつでも変更できます。",
+  "repair_notNow": "今はしない",
+  "repair_turnOn": "オンにする"
 }

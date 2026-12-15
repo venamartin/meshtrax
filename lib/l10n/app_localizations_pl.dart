@@ -11381,4 +11381,25 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get voice_failed => 'Nagrywanie zostało przerwane';
+
+  @override
+  String get repair_settingsTitle => 'Pomagaj innym otrzymać resztę';
+
+  @override
+  String get repair_settingsHint =>
+      'Gdy komuś brakuje części zdjęcia, wiadomości głosowej lub TREX, które masz, Twój telefon może mu ją wysłać. Najpierw wysyła telefon najbliżej tej osoby.';
+
+  @override
+  String get repair_offerTitle => 'Pomagać innym otrzymać resztę?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Zdjęcia, wiadomości głosowe i TREX wędrują przez sieć mesh w małych kawałkach. Czasem kawałek się gubi, a osoba, której go brakuje, stuka Poproś o resztę.\n\nKtoś na $channel właśnie o to poprosił, a Twój telefon ma brakujące kawałki.\n\nWłącz to, a Twój telefon będzie mógł wysłać jej te kawałki. Najpierw wysyła telefon najbliżej tej osoby, więc zwykle wysyła tylko jeden.\n\nOd czasu do czasu zajmuje to trochę czasu nadawania Twojego radia. Możesz to zmienić w każdej chwili w Ustawieniach.';
+  }
+
+  @override
+  String get repair_notNow => 'Nie teraz';
+
+  @override
+  String get repair_turnOn => 'Włącz';
 }
