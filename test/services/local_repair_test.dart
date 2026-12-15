@@ -292,6 +292,26 @@ void main() {
     expect(RepairSettings.instance.offer, isNull, reason: 'asked once');
   });
 
+  // Review of 2026-12-15 (A1): the budget counted only what was heard or
+  // sent, not the answer an ask was about to bring.
+  test('an ask heard live counts its answer in the budget at once, on every '
+      'phone: setting off, and the sender\'s too; one only from the queue '
+      'doesn\'t', () async {
+    final budget = RepairSettings.instance.budget;
+    theirs.forEach(hear);
+    ask(0x06, live: false);
+    await pumpEventQueue();
+    expect(budget.used(DateTime.now()), 0);
+    ask(0x06, requestId: 2);
+    expect(budget.used(DateTime.now()), 2, reason: 'setting off');
+    ask(0x06, requestId: 3, number: 10, asker: 0x9999, sender: 0xAABB);
+    expect(budget.used(DateTime.now()), 4, reason: 'asked of this phone');
+    // The answer's copies, heard later, are that count.
+    hear(trexLayout.again(theirs[1], 9), hops: 2);
+    hear(trexLayout.again(theirs[2], 9), hops: 2);
+    expect(budget.used(DateTime.now()), 4);
+  });
+
   test('the sender answers once, with the ask\'s number, and leaves out a '
       'packet another phone answered since the ask', () async {
     final t = Trex(
@@ -373,7 +393,11 @@ void main() {
     open();
     await trex.loaded;
     await trex.sweep();
-    expect(RepairSettings.instance.budget.used(DateTime.now()), 15);
+    expect(
+      RepairSettings.instance.budget.used(DateTime.now()),
+      16,
+      reason: 'and the answer to the ask, counted as it was heard',
+    );
     ask(0x02, requestId: 2, asker: 0x9999);
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(repairs(), isEmpty);

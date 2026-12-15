@@ -88,10 +88,8 @@ class DtpRules {
     int packets, {
     required Duration airtime,
     required Duration gap,
-  }) {
-    final far = DtpRepairTiming.latest(airtime) + gap * packets;
-    return far > askRest ? far : askRest;
-  }
+  }) =>
+      DtpRepairTiming.rest(packets, airtime: airtime, gap: gap, least: askRest);
 
   /// Whether an ask made at [askedAt] still rests at [now]: the rest can be
   /// asked for again [rest] after it ([restAfterAsk]; [askRest] when not

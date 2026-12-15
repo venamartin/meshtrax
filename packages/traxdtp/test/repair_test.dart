@@ -20,6 +20,9 @@ const Duration keepFor = Duration(hours: 24, minutes: 20);
 const Duration a = Duration(seconds: 1);
 const Duration gap = Duration(seconds: 2);
 
+/// The kind's least rest after an ask: all an asker of 1.15.0 rests.
+const Duration askRest = Duration(minutes: 2);
+
 /// What another phone's answer puts the rest back by, for each packet left:
 /// the gap, 8 s and 3A.
 const Duration unit = Duration(seconds: 2 + 8 + 3);
@@ -120,6 +123,7 @@ DtpRepairFacts facts({
   airtime: airtime,
   gap: gap,
   keepFor: keepFor,
+  askRest: askRest,
 );
 
 DtpRepairer repairer({DtpRepairBudget? budget, double random = 0}) =>
@@ -608,7 +612,10 @@ void main() {
       expect(newer.repair!.packets.keys, [2]);
     });
 
-    test('even one this phone doesn\'t take', () {
+    // Review of 2026-12-15 (B4): a newer ask stopped the older one's
+    // repair even when this phone didn't take the newer one.
+    test('but not by one this phone doesn\'t take: that leaves the older '
+        'repair be', () {
       final r = repairer();
       final older = hear(r, ask(0x06)).repair!;
       final newer = hear(
@@ -616,8 +623,10 @@ void main() {
         ask(0x06, from: 0xCAFE, body: request(0x06, fingerprint: 1)),
       );
       expect(newer.why, DtpNoRepair.fingerprintDiffers);
-      expect(newer.replaced, same(older));
-      expect(r.repairOf(key), isNull);
+      expect(newer.replaced, isNull);
+      expect(older.end, isNull);
+      expect(r.repairOf(key), same(older));
+      expect(sendAt(older, older.startAt), 1);
     });
 
     test('another copy of the same ask changes nothing', () {
@@ -651,7 +660,7 @@ void main() {
       expect(older.mayGo(1, start), isTrue);
       final newer = hear(r, ask(0x06, from: 0xCAFE, at: start));
       older.went(1, start);
-      expect(budget.used(start), 1);
+      expect(budget.used(start), 2, reason: 'both packets, from the ask');
       expect(budget.repairedFor(asker, start), isTrue);
       expect(newer.repair!.packets.keys, [1, 2], reason: 'heard before');
       final third = hear(r, ask(0x06, from: 0xD00D, at: start.add(a)));
@@ -694,15 +703,36 @@ void main() {
       expect(budget.used(heard), 6);
     });
 
-    test('counts the last 10 minutes, from each packet\'s last copy', () {
+    // Review of 2026-12-15 (A2): a packet counted once stayed one count,
+    // however often it went again; the repeaters forget a packet after
+    // about 2 minutes, so a copy later is another flood.
+    test('counts each flood of a packet: its copies within 2 minutes of its '
+        'count are that flood, a copy after is another; each counts for 10 '
+        'minutes', () {
       final budget = DtpRepairBudget();
-      budget.heard(answer(1, 9), heard);
-      budget.heard(answer(2, 9), heard);
-      budget.heard(answer(2, 9), heard.add(const Duration(minutes: 5)));
+      final repeat = DtpRepairBudget.repeat;
+      expect(budget.heard(answer(1, 9), heard), isTrue);
+      expect(budget.heard(answer(1, 9), heard.add(repeat - a)), isFalse);
+      expect(budget.used(heard.add(repeat - a)), 1);
+      final again = heard.add(repeat);
+      expect(budget.heard(answer(1, 9), again), isTrue);
+      expect(budget.heard(answer(1, 9), again.add(a)), isFalse);
       final ten = heard.add(DtpRepairBudget.window);
       expect(budget.used(ten.subtract(a)), 2);
       expect(budget.used(ten), 1);
-      expect(budget.used(ten.add(const Duration(minutes: 5))), 0);
+      expect(budget.used(again.add(DtpRepairBudget.window)), 0);
+    });
+
+    test('a packet whose last count is 2 minutes old would count again: '
+        'fresh to a whole answer', () {
+      final budget = DtpRepairBudget();
+      for (var i = 0; i < 14; i++) {
+        budget.heard(answer(i % 4, 8 + i ~/ 4), heard);
+      }
+      final two = [answer(0, 8), answer(1, 8)];
+      final repeat = heard.add(DtpRepairBudget.repeat);
+      expect(budget.fits(two, repeat.subtract(a)), isTrue);
+      expect(budget.fits(two, repeat), isFalse);
     });
 
     test('a whole answer must fit: 15 packets, the ones counted already '
@@ -717,13 +747,21 @@ void main() {
       expect(budget.fits([...three, answer(0, 8)], heard), isTrue);
     });
 
-    test('an ask that doesn\'t fit isn\'t repaired, heard or at its turn', () {
+    test('an ask that doesn\'t fit isn\'t repaired, heard or at its turn; '
+        'its own count of its answer is no second count', () {
       final budget = DtpRepairBudget();
-      for (var i = 0; i < 14; i++) {
+      for (var i = 0; i < 13; i++) {
         budget.heard(answer(i % 4, 8 + i ~/ 4, kind: 6), heard);
       }
-      expect(hear(repairer(budget: budget), ask(0x06)).why, DtpNoRepair.budget);
-      expect(hear(repairer(budget: budget), ask(0x02)).why, isNull);
+      expect(hear(repairer(budget: budget), ask(0x06)).why, isNull);
+      expect(budget.used(heard), 15);
+      expect(
+        hear(
+          repairer(budget: budget),
+          ask(0x02, from: 0xCAFE, body: request(0x02, number: 10)),
+        ).why,
+        DtpNoRepair.budget,
+      );
 
       final fresh = DtpRepairBudget();
       final repair = hear(repairer(budget: fresh), ask(0x06)).repair!;
@@ -756,8 +794,9 @@ void main() {
       }
       expect(budget.used(heard), 4);
       final repair = hear(photos, ask(0x06)).repair!;
+      expect(budget.used(heard), 6, reason: 'its answer, from the ask');
       sendAt(repair, repair.startAt);
-      expect(budget.used(repair.startAt), 5, reason: 'its own count');
+      expect(budget.used(repair.startAt), 6, reason: 'that count');
     });
 
     test('at most one ask of each asker repaired here in 10 minutes', () {
@@ -804,21 +843,52 @@ void main() {
       expect((step as DtpRepairStopped).why, DtpNoRepair.askerRepaired);
     });
 
-    test('is kept across a restart as JSON, the old left out', () {
+    test('is kept across a restart as JSON, the old left out: each '
+        'packet\'s floods, and an answer counted before it came', () {
       final budget = DtpRepairBudget();
+      final before = heard.subtract(const Duration(minutes: 3));
       budget.heard(answer(1, 9), heard.subtract(const Duration(minutes: 11)));
+      budget.heard(answer(2, 9), before);
       budget.heard(answer(2, 9), heard);
-      budget.heard(answer(3, 12, kind: 6), heard.add(a));
+      budget.reserve(
+        answer(3, 12, kind: 6),
+        heard,
+        heard.add(const Duration(minutes: 4)),
+      );
       budget.repaired(asker, heard);
       budget.repaired(0xCAFE, heard.subtract(const Duration(minutes: 20)));
       final json = jsonDecode(jsonEncode(budget.toJson(heard.add(a))));
-      final back = DtpRepairBudget.fromJson(json);
-      expect(back.used(heard.add(a)), 2);
-      expect(back.fits([answer(2, 9), answer(3, 12, kind: 6)], heard), isTrue);
+      final back = DtpRepairBudget.fromJson(json, now: heard.add(a));
+      expect(back.used(heard.add(a)), 3);
       expect(back.repairedFor(asker, heard.add(a)), isTrue);
       expect(back.repairedFor(0xCAFE, heard.add(a)), isFalse);
-      final ten = heard.add(DtpRepairBudget.window);
-      expect(back.used(ten), 1, reason: 'counted from its last copy');
+      // The reserved answer's copy, minutes on, is still that count.
+      final later = heard.add(const Duration(minutes: 3));
+      expect(back.heard(answer(3, 12, kind: 6), later), isFalse);
+      expect(back.used(later), 3);
+      final ten = before.add(DtpRepairBudget.window);
+      expect(back.used(ten), 2, reason: 'each flood for 10 minutes');
+    });
+
+    // Review of 2026-12-15 (A7): a clock stepped back left what was
+    // counted dated in the future, and the budget full for as long.
+    test('what is dated after now, the clock having stepped back, is '
+        'dropped: as it is read, and as it is used', () {
+      final budget = DtpRepairBudget();
+      final ahead = heard.add(const Duration(hours: 1));
+      for (var i = 0; i < 15; i++) {
+        budget.heard(answer(i % 4, 8 + i ~/ 4), ahead);
+      }
+      budget.repaired(asker, ahead);
+      final json = jsonDecode(jsonEncode(budget.toJson(ahead)));
+      final back = DtpRepairBudget.fromJson(json, now: heard);
+      expect(back.toJson(ahead)['p'], isEmpty, reason: 'dropped as read');
+      expect(back.repairedFor(asker, ahead), isFalse);
+      expect(budget.used(heard), 0, reason: 'dropped as used');
+
+      // A moment ahead is a clock's own wobble: kept.
+      final near = DtpRepairBudget()..heard(answer(1, 9), heard.add(a));
+      expect(near.used(heard), 1);
     });
 
     test('anything it can\'t read starts it empty', () {
@@ -831,6 +901,9 @@ void main() {
           'p': [
             [1, 2],
             'x',
+            [5, 1, 2, 3, 9, 0, 0],
+            [5, 1, 2, 3, 9, 0, 0, 'x'],
+            [5, 1, 2, 3, 7, 0, 0, 1],
           ],
           'a': [
             ['a', 1],
@@ -839,6 +912,180 @@ void main() {
       ]) {
         expect(DtpRepairBudget.fromJson(json).used(heard), 0);
       }
+    });
+  });
+
+  // Review of 2026-12-15: the budget counted only what was heard or sent,
+  // so a phone took on asks while the answer it had started still had
+  // packets to go (A1), and a packet sent again with the same number
+  // stayed one count (A2).
+  group('storms', () {
+    /// Sends every packet [repair] gives from [from] on, each when due;
+    /// returns when it ended, and how many went.
+    (DateTime, int) sendAll(DtpRepair repair, DateTime from) {
+      var now = from;
+      var sent = 0;
+      while (repair.end == null) {
+        final step = next(repair, now);
+        if (step is DtpRepairWait) {
+          now = step.until;
+        } else if (step is DtpRepairSend) {
+          expect(repair.mayGo(step.index, now), isTrue);
+          repair.went(step.index, now);
+          sent++;
+        }
+      }
+      return (now, sent);
+    }
+
+    test('every phone that hears an ask live counts its whole answer at '
+        'once, the same packets, setting on or off; the answer\'s copies '
+        'later are that count', () {
+      final mine = DtpRepairBudget();
+      final theirs = DtpRepairBudget();
+      final none = DtpRepairBudget();
+      final repair = hear(repairer(budget: mine), ask(0x16)).repair!;
+      expect(
+        hear(repairer(budget: theirs), ask(0x16), given: facts(on: false)).why,
+        DtpNoRepair.off,
+      );
+      expect(
+        hear(repairer(budget: none), ask(0x16), given: facts(live: false)).why,
+        DtpNoRepair.notLive,
+      );
+      expect((mine.used(heard), theirs.used(heard)), (3, 3));
+      expect(none.used(heard), 0);
+
+      final (done, sent) = sendAll(repair, heard);
+      expect(sent, 3);
+      expect(mine.used(done), 3);
+      final other = repairer(budget: theirs);
+      for (final i in [1, 2, 4]) {
+        copy(other, i, 9, repair.endAt.subtract(a));
+      }
+      expect(theirs.used(repair.endAt), 3);
+    });
+
+    test('an ask heard while an answer is under way counts that answer '
+        'whole: it doesn\'t fit, and nothing more goes than the budget', () {
+      final budget = DtpRepairBudget();
+      for (var i = 0; i < 9; i++) {
+        budget.heard(answer(i % 4, 8 + i ~/ 4, kind: 6), heard);
+      }
+      final r = repairer(budget: budget);
+      final first = hear(r, ask(0x1F)).repair!;
+      expect(sendAt(first, first.startAt), 0);
+
+      final otherKey = DtpKey(
+        kind: 5,
+        senderPrefix: 0x5678,
+        id: id,
+        channelIndex: 0,
+      );
+      final otherHeld = DtpHeld(
+        key: otherKey,
+        total: 4,
+        bodies: {for (var i = 0; i < 4; i++) i: bodies[i]},
+        parityBody: null,
+        firstSeen: came,
+        lastSeen: came,
+        highest: 4,
+        firstRetry: 0,
+      );
+      final second = r.overheard(
+        ask(0x1F, to: 0x5678, from: 0xCAFE, at: first.startAt.add(a)),
+        facts: facts(),
+        lookup: (k) => k == otherKey ? otherHeld : null,
+      );
+      expect(second.why, DtpNoRepair.budget);
+      final (done, sent) = sendAll(first, first.startAt.add(gap));
+      expect(sent + 1, 5);
+      expect(budget.used(done), 9 + 5 + 5);
+    });
+
+    test('the same answer number again minutes later is another flood: it '
+        'counts again, so asks one after another stop at the budget', () {
+      final budget = DtpRepairBudget();
+      final r = repairer(budget: budget);
+      var now = heard;
+      var total = 0;
+      final whys = <DtpNoRepair?>[];
+      for (var round = 0; round < 4; round++) {
+        final decision = hear(
+          r,
+          ask(0x1F, from: 0xA000 + round, requestId: round, at: now),
+        );
+        whys.add(decision.why);
+        final repair = decision.repair;
+        if (repair != null) {
+          final (done, sent) = sendAll(repair, now);
+          total += sent;
+          now = done;
+        }
+        now = now.add(const Duration(minutes: 2, seconds: 5));
+      }
+      expect(whys, [null, null, null, DtpNoRepair.budget]);
+      expect(total, 15);
+    });
+  });
+
+  // Review of 2026-12-15 (A4): an asker of 1.15.0 asks again after a fixed
+  // 2 minutes, while phones farther out might still be answering.
+  test('an ask from 1.15.0 isn\'t repaired when this phone\'s tier closes, '
+      'and its packets go, after the asker asks again', () {
+    DtpAsk old(int missing, int hops) =>
+        ask(missing, body: request(missing, legacy: true), hops: hops);
+    // Tier 7 closes 114 s after the ask (A 1 s), and 2 packets take 4 s.
+    expect(hear(repairer(), old(0x06, 7)).why, isNull);
+    // 4 packets take 8 s: 122 s.
+    expect(hear(repairer(), old(0x1E, 7)).why, DtpNoRepair.legacyTooFar);
+    expect(hear(repairer(), old(0x02, 8)).why, DtpNoRepair.legacyTooFar);
+    // An ask that names its number rests as long as the farthest need.
+    expect(hear(repairer(), ask(0x1E, hops: 8)).why, isNull);
+  });
+
+  // Review of 2026-12-15 (B8): a repair under way had no end, so its later
+  // packets could go minutes on, behind the phone's own or after a sleep.
+  group('the asker\'s rest after the ask ends a repair', () {
+    test('it ends as long after the ask as the asker rests', () {
+      final repair = hear(repairer(), ask(0x06)).repair!;
+      final rest = DtpRepairTiming.latest(a) + gap * 2;
+      expect(rest, greaterThan(askRest));
+      expect(repair.endAt, heard.add(rest));
+      final old = hear(
+        repairer(),
+        ask(0x06, body: request(0x06, legacy: true)),
+      ).repair!;
+      expect(old.endAt, heard.add(askRest));
+    });
+
+    test('no packet goes from then on: not one due then, nor one the radio '
+        'would take then', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x0E)).repair!; // 1, 2, 3
+      expect(sendAt(repair, repair.startAt), 1);
+      final step = next(repair, repair.endAt);
+      expect((step as DtpRepairStopped).why, DtpNoRepair.overdue);
+
+      final held = hear(repairer(), ask(0x0E)).repair!;
+      expect(sendAt(held, held.startAt), 1);
+      expect(next(held, held.startAt.add(gap)), isA<DtpRepairSend>());
+      // The radio's queue held it past the end.
+      expect(held.mayGo(2, held.endAt), isFalse);
+      expect((held.end as DtpRepairStopped).why, DtpNoRepair.overdue);
+    });
+
+    test('put back past it by another phone\'s answer, it ends at once', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x1E)).repair!; // 1, 2, 3, 4
+      expect(sendAt(repair, repair.startAt), 1);
+      // Each packet left puts it back 13 s: 3 x 13 s is past the end only
+      // with the end near.
+      final late = repair.endAt.subtract(const Duration(seconds: 20));
+      copy(r, 2, 10, late);
+      expect(repair.dueAt.isAfter(repair.endAt), isTrue);
+      final step = next(repair, late);
+      expect((step as DtpRepairStopped).why, DtpNoRepair.overdue);
     });
   });
 

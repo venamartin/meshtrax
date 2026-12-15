@@ -63,6 +63,7 @@ class RepairSettings extends ChangeNotifier {
   /// ([DtpRepairBudget]); read from where a restart left it.
   DtpRepairBudget get budget => _budget ??= DtpRepairBudget.fromJson(
     _decode(PrefsManager.instance.getString(_budgetKey)),
+    now: DateTime.now(),
   );
   DtpRepairBudget? _budget;
   Timer? _save;

@@ -763,6 +763,7 @@ class DtpMesh {
     airtime: airtime,
     gap: gap(ask.request.total + 1, zeroHop: _zeroHop(ask.channelIndex)),
     keepFor: rules.keepFor,
+    askRest: rules.askRest,
   );
 
   /// The channel is busy: the Nearby channel load over the last 5 minutes
@@ -772,9 +773,10 @@ class DtpMesh {
 
   /// Another phone's [request], [asked], for packets of a transfer was
   /// heard as [heard] says: this phone answers it in the sender's place if
-  /// traxdtp's repairer says so ([DtpRepairer.overheard]). With the setting
-  /// off, the first ask it could have answered offers the setting to its
-  /// owner ([RepairSettings.offerFor]).
+  /// traxdtp's repairer says so ([DtpRepairer.overheard]). Heard live, its
+  /// answer counts in the area's budget, setting on or off. With the
+  /// setting off, the first ask it could have answered offers the setting
+  /// to its owner ([RepairSettings.offerFor]).
   void _overheardForRepair(
     Channel channel,
     ChannelRequest request,
@@ -805,14 +807,17 @@ class DtpMesh {
       _repair(ask, live: heard.live, sendModeMatches: heard.sendModeMatches);
       return;
     }
+    final facts = _facts(
+      ask,
+      on: false,
+      live: heard.live,
+      sendModeMatches: heard.sendModeMatches,
+    );
+    repairer.overheard(ask, facts: facts, lookup: reassembler.lookup);
+    if (heard.live) RepairSettings.instance.budgetChanged();
     final why = repairer.wouldRepair(
       ask,
-      facts: _facts(
-        ask,
-        on: false,
-        live: heard.live,
-        sendModeMatches: heard.sendModeMatches,
-      ),
+      facts: facts,
       lookup: reassembler.lookup,
     );
     _repairLog(
@@ -850,7 +855,11 @@ class DtpMesh {
         sendModeMatches: sendModeMatches,
       ),
       lookup: reassembler.lookup,
+      // Now, not when it was heard: Turn on in the question answers an ask
+      // heard a while ago.
+      now: DateTime.now(),
     );
+    if (live) RepairSettings.instance.budgetChanged();
     if (decision.replaced case final old?) {
       _repairTimers.remove(old)?.cancel();
       _repairLog('replaced kind=$name key=${_keyText(key)}');
@@ -1014,6 +1023,29 @@ class DtpMesh {
     ChannelRequestHeard heard,
   ) {
     final asked = DtpRequest.decode(request.body);
+    if (asked != null && heard.live) {
+      // Its answer counts in the area's budget, as on every phone that
+      // heard it live ([DtpRepairer.reserve]).
+      final ask = DtpAsk(
+        request: asked,
+        requestId: request.id,
+        asker: request.asker,
+        sender: request.asked,
+        channelIndex: channel.index,
+        hops: heard.hops,
+        at: heard.at,
+      );
+      repairer.reserve(
+        ask,
+        facts: _facts(
+          ask,
+          on: RepairSettings.instance.enabled,
+          live: true,
+          sendModeMatches: heard.sendModeMatches,
+        ),
+      );
+      RepairSettings.instance.budgetChanged();
+    }
     final transfer = asked == null ? null : sent[asked.id];
     if (asked == null || transfer == null || transfer.idKey != channel.idKey) {
       return;

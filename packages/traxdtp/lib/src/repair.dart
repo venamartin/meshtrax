@@ -49,6 +49,20 @@ abstract final class DtpRepairTiming {
   /// (8 + 14 x 8) airtimes.
   static Duration latest(Duration airtime) =>
       opens(maxHops, airtime) + airtime * spread;
+
+  /// How long an asker rests after asking for [packets] packets: [least]
+  /// (its kind's [DtpRules.askRest]), or until the farthest phones that may
+  /// answer have had their turn and sent the packets, [gap] apart:
+  /// [latest] and the packets.
+  static Duration rest(
+    int packets, {
+    required Duration airtime,
+    required Duration gap,
+    required Duration least,
+  }) {
+    final far = latest(airtime) + gap * packets;
+    return far > least ? far : least;
+  }
 }
 
 /// An answer packet as the area budget counts it: what kind it is, whose
@@ -67,36 +81,103 @@ typedef DtpAnswerPacket = ({
 /// carries no more. And at most one ask of each asker repaired here per
 /// [window]. One for every kind; the app keeps it across restarts
 /// ([toJson]).
+///
+/// A packet counts once per flood: the copies of it heard within [repeat]
+/// of its count are that flood, as the repeaters still know it; a copy
+/// after that is a new flood, and counts again. An answer that hasn't come
+/// yet counts from the ask ([reserve]): every phone that hears an ask
+/// counts its packets at once, the same packets, and the answer's copies
+/// heard later are that count.
 class DtpRepairBudget {
   DtpRepairBudget();
 
   static const int packets = 15;
   static const Duration window = Duration(minutes: 10);
 
-  final Map<DtpAnswerPacket, DateTime> _heard = {};
+  /// How long the repeaters know a packet that passed (a ring of 160
+  /// packets, about 2 minutes on a busy mesh): within this of its count, a
+  /// copy is the same flood ([DtpRepairer.holdDown]).
+  static const Duration repeat = DtpRepairer.holdDown;
+
+  /// A time more than this after the time asked about is of a clock that
+  /// stepped back since: it is dropped, so it never keeps the budget full.
+  static const Duration ahead = Duration(minutes: 1);
+
+  final Map<DtpAnswerPacket, _Counted> _counted = {};
   final Map<int, DateTime> _askers = {};
 
-  /// Counts [packet], an answer copy heard or sent at [at]. Its copies are
-  /// one packet; it counts from the last heard. False when it isn't an
-  /// answer ([DtpLayout.isAnswerNumber]), or was counted already.
+  /// Counts [packet], an answer copy heard or sent at [at]: a new flood
+  /// unless a count of it covers [at] ([repeat] after its last copy's
+  /// count, or an answer [reserve]d and not heard yet). The first copy of
+  /// a reserved answer is that count, from then. True when it counted
+  /// again; false for another copy of a flood counted, or when it isn't an
+  /// answer ([DtpLayout.isAnswerNumber]).
   bool heard(DtpAnswerPacket packet, DateTime at) {
     if (!DtpLayout.isAnswerNumber(packet.number)) return false;
-    final last = _heard[packet];
-    if (last == null || at.isAfter(last)) _heard[packet] = at;
-    return last == null;
+    final counted = _counted[packet];
+    if (counted != null && at.isBefore(counted.until)) {
+      if (counted.reserved && !at.isBefore(counted.times.last)) {
+        counted
+          ..reserved = false
+          ..times.last = at
+          ..until = at.add(repeat);
+      }
+      return false;
+    }
+    _count(packet, at, at.add(repeat), reserved: false);
+    return true;
   }
 
-  /// The answer packets heard in the [window] up to [now].
+  /// Counts [packet] at [at] for an answer that may go until [until],
+  /// before any copy of it is heard: its copies until then, or [repeat]
+  /// after the first, are that count. Nothing new when a count of it
+  /// covers [at] already. True when it counted.
+  bool reserve(DtpAnswerPacket packet, DateTime at, DateTime until) {
+    if (!DtpLayout.isAnswerNumber(packet.number)) return false;
+    final counted = _counted[packet];
+    if (counted != null && at.isBefore(counted.until)) {
+      if (counted.reserved && until.isAfter(counted.until)) {
+        counted.until = until;
+      }
+      return false;
+    }
+    final least = at.add(repeat);
+    _count(packet, at, until.isAfter(least) ? until : least, reserved: true);
+    return true;
+  }
+
+  void _count(
+    DtpAnswerPacket packet,
+    DateTime at,
+    DateTime until, {
+    required bool reserved,
+  }) {
+    final counted = _counted[packet];
+    if (counted == null) {
+      _counted[packet] = _Counted(at, until, reserved: reserved);
+      return;
+    }
+    counted
+      ..times.add(at)
+      ..until = until
+      ..reserved = reserved;
+  }
+
+  /// The answer packets counted in the [window] up to [now].
   int used(DateTime now) {
     _forget(now);
-    return _heard.length;
+    return _counted.values.fold(0, (sum, c) => sum + c.times.length);
   }
 
   /// Whether the answer [answer] still fits the budget at [now], whole:
-  /// the packets of it not counted yet, with the ones that are.
+  /// the packets of it a count doesn't cover at [now] (fresh: they would
+  /// count), with the ones counted.
   bool fits(Iterable<DtpAnswerPacket> answer, DateTime now) {
     final counted = used(now);
-    final fresh = answer.toSet().where((p) => !_heard.containsKey(p));
+    final fresh = answer.toSet().where((p) {
+      final until = _counted[p]?.until;
+      return until == null || !now.isBefore(until);
+    });
     return counted + fresh.length <= packets;
   }
 
@@ -110,24 +191,34 @@ class DtpRepairBudget {
   /// An ask of [asker] was repaired here, its first packet sent at [at].
   void repaired(int asker, DateTime at) => _askers[asker] = at;
 
+  /// Forgets what is past the [window] at [now], and what is dated more
+  /// than [ahead] after it.
   void _forget(DateTime now) {
-    _heard.removeWhere((_, at) => now.difference(at) >= window);
-    _askers.removeWhere((_, at) => now.difference(at) >= window);
+    final latest = now.add(ahead);
+    bool old(DateTime at) => now.difference(at) >= window || at.isAfter(latest);
+    for (final counted in _counted.values) {
+      counted.times.removeWhere(old);
+    }
+    _counted.removeWhere((_, counted) => counted.times.isEmpty);
+    _askers.removeWhere((_, at) => old(at));
   }
 
-  /// What it counts at [now], to keep across a restart ([fromJson]).
+  /// What it counts at [now], to keep across a restart ([fromJson]): for
+  /// each packet, its counts and until when they cover its copies.
   Map<String, Object?> toJson(DateTime now) {
     _forget(now);
     return {
       'p': [
-        for (final MapEntry(key: p, value: at) in _heard.entries)
+        for (final MapEntry(key: p, value: c) in _counted.entries)
           [
             p.kind,
             p.sender,
             p.id,
             p.index,
             p.number,
-            at.millisecondsSinceEpoch,
+            c.until.millisecondsSinceEpoch,
+            if (c.reserved) 1 else 0,
+            for (final at in c.times) at.millisecondsSinceEpoch,
           ],
       ],
       'a': [
@@ -137,28 +228,38 @@ class DtpRepairBudget {
     };
   }
 
-  /// What [toJson] wrote; anything it can't read is left out.
-  factory DtpRepairBudget.fromJson(Object? json) {
+  /// What [toJson] wrote; anything it can't read is left out, and with
+  /// [now], what is past the [window] or dated after it (the clock stepped
+  /// back).
+  factory DtpRepairBudget.fromJson(Object? json, {DateTime? now}) {
     final budget = DtpRepairBudget();
     if (json is! Map) return budget;
     DateTime at(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
-    if (json['p'] case final List<Object?> heard) {
-      for (final entry in heard) {
+    if (json['p'] case final List<Object?> counted) {
+      for (final entry in counted) {
         if (entry case [
           final int kind,
           final int sender,
           final int id,
           final int index,
           final int number,
-          final int ms,
-        ]) {
-          budget.heard((
+          final int until,
+          final int reserved,
+          ...final List<Object?> times,
+        ] when times.isNotEmpty && times.every((t) => t is int)) {
+          final packet = (
             kind: kind,
             sender: sender,
             id: id,
             index: index,
             number: number,
-          ), at(ms));
+          );
+          if (!DtpLayout.isAnswerNumber(number)) continue;
+          budget._counted[packet] = _Counted(
+            at(times.first! as int),
+            at(until),
+            reserved: reserved == 1,
+          )..times.addAll([for (final t in times.skip(1)) at(t! as int)]);
         }
       }
     }
@@ -169,8 +270,20 @@ class DtpRepairBudget {
         }
       }
     }
+    if (now != null) budget._forget(now);
     return budget;
   }
+}
+
+/// An answer packet's counts in a [DtpRepairBudget]: when each of its
+/// floods was counted, oldest first; until when a copy is its last; and
+/// whether that last count is an answer reserved and not heard yet.
+class _Counted {
+  _Counted(DateTime at, this.until, {required this.reserved}) : times = [at];
+
+  final List<DateTime> times;
+  DateTime until;
+  bool reserved;
 }
 
 /// An ask for packets of a transfer, of another phone, as heard here: the
@@ -230,6 +343,7 @@ class DtpRepairFacts {
     required this.airtime,
     required this.gap,
     required this.keepFor,
+    required this.askRest,
   });
 
   /// The setting "Help others get the rest" (off unless the owner turns it
@@ -260,6 +374,10 @@ class DtpRepairFacts {
   /// How long a transfer can be asked for from its first packet
   /// ([DtpRules.keepFor]).
   final Duration keepFor;
+
+  /// The kind's least rest after an ask ([DtpRules.askRest]): all an
+  /// asker of 1.15.0 rests, whatever it asked for.
+  final Duration askRest;
 }
 
 /// Why a phone doesn't repair an ask, or stopped.
@@ -310,6 +428,11 @@ enum DtpNoRepair {
   /// transfer too ([DtpHeld.conflicted]).
   legacyConflicted,
 
+  /// An ask from 1.15.0, which asks again [DtpRepairFacts.askRest] after:
+  /// this phone's tier closes, and its packets, the gap apart, take
+  /// longer than that ([DtpRepairer.overheard]).
+  legacyTooFar,
+
   /// This phone sends on the channel otherwise than the ask came.
   sendModeDiffers,
 
@@ -332,6 +455,10 @@ enum DtpNoRepair {
   /// Its first packet couldn't go before its tier's window closed
   /// ([DtpRepairTiming.close]).
   late,
+
+  /// Its next packet couldn't go before the asker's rest after the ask
+  /// ran out ([DtpRepair.endAt]): the asker may ask again by then.
+  overdue,
 
   /// A newer ask for the transfer came.
   replaced,
@@ -408,37 +535,41 @@ class DtpRepairer {
   Iterable<DtpRepair> get repairs => _repairs.values;
 
   /// Another phone's [ask] was heard: whether this phone repairs it, given
-  /// [facts], and the transfer as it holds it ([lookup], by key).
+  /// [facts], and the transfer as it holds it ([lookup], by key). [now] is
+  /// the time it is, when not the time the ask was heard ([DtpAsk.at]).
   ///
-  /// With [DtpRepairDecision.repair], the app wakes at its
+  /// An ask heard live counts in the [budget] at once, setting on or off
+  /// ([reserve]). With [DtpRepairDecision.repair], the app wakes at its
   /// [DtpRepair.startAt] and asks it what to do ([DtpRepair.next]). A newer
-  /// ask for a transfer stops the repair of an older one
-  /// ([DtpRepairDecision.replaced]); another copy of the same ask changes
-  /// nothing.
+  /// ask for a transfer that this phone repairs stops the repair of an
+  /// older one ([DtpRepairDecision.replaced]); one it doesn't repair leaves
+  /// it be, as does another copy of the same ask.
   DtpRepairDecision overheard(
     DtpAsk ask, {
     required DtpRepairFacts facts,
     required DtpHeld? Function(DtpKey key) lookup,
+    DateTime? now,
   }) {
-    final now = ask.at;
-    _forget(now);
-    if (!facts.on) {
-      return const (repair: null, why: DtpNoRepair.off, replaced: null);
-    }
     if (!facts.live) {
       return const (repair: null, why: DtpNoRepair.notLive, replaced: null);
+    }
+    final at = now ?? ask.at;
+    _forget(at);
+    reserve(ask, facts: facts);
+    if (!facts.on) {
+      return const (repair: null, why: DtpNoRepair.off, replaced: null);
     }
     final key = ask.key(layout.kind);
     final id = (key, ask.asker, ask.requestId);
     if (_asks.containsKey(id)) {
       return (repair: _repairs[key], why: DtpNoRepair.again, replaced: null);
     }
-    _asks[id] = now;
-    final replaced = _repairs[key]?.._stop(DtpNoRepair.replaced);
+    _asks[id] = at;
 
     final held = lookup(key);
-    final (:why, :indexes) = _decide(ask, held, facts);
-    if (why != null) return (repair: null, why: why, replaced: replaced);
+    final (:why, :indexes) = _decide(ask, held, facts, at);
+    if (why != null) return (repair: null, why: why, replaced: null);
+    final replaced = _repairs[key]?.._stop(DtpNoRepair.replaced);
     final number = ask.answerNumber;
     final repair = DtpRepair._(
       this,
@@ -448,8 +579,11 @@ class DtpRepairer {
       packets: {
         for (final i in indexes) i: held!.packet(layout, i, retry: number)!,
       },
-      startAt: now.add(DtpRepairTiming.start(ask.hops, facts.airtime, _random)),
-      closeAt: now.add(DtpRepairTiming.close(ask.hops, facts.airtime)),
+      startAt: ask.at.add(
+        DtpRepairTiming.start(ask.hops, facts.airtime, _random),
+      ),
+      closeAt: ask.at.add(DtpRepairTiming.close(ask.hops, facts.airtime)),
+      endAt: ask.at.add(restAfter(ask, facts)),
       airtime: facts.airtime,
       gap: facts.gap,
     );
@@ -467,24 +601,61 @@ class DtpRepairer {
     required DtpHeld? Function(DtpKey key) lookup,
   }) {
     if (!facts.live) return DtpNoRepair.notLive;
-    return _decide(ask, lookup(ask.key(layout.kind)), facts).why;
+    return _decide(ask, lookup(ask.key(layout.kind)), facts, ask.at).why;
   }
 
-  /// Why [ask] isn't repaired, or the packets that would go.
+  /// How long the asker of [ask] rests after it: its answer, from any
+  /// phone, is over by then ([DtpRules.restAfterAsk]). An asker of 1.15.0
+  /// rests [DtpRepairFacts.askRest], whatever it asked for.
+  static Duration restAfter(DtpAsk ask, DtpRepairFacts facts) =>
+      ask.request.legacy
+      ? facts.askRest
+      : DtpRepairTiming.rest(
+          packetCount(ask.request.missing),
+          airtime: facts.airtime,
+          gap: facts.gap,
+          least: facts.askRest,
+        );
+
+  /// Counts the answer to [ask], an ask heard live, in the [budget] now:
+  /// each packet asked for with the ask's number, as its answer's copies
+  /// count, until the asker's rest after it is over ([restAfter]). Every
+  /// phone that hears the ask counts the same packets, and the copies of
+  /// them heard later are that count ([DtpRepairBudget.reserve]). The
+  /// transfer's sender calls it for an ask of its own transfer heard live;
+  /// [overheard] does for others.
+  void reserve(DtpAsk ask, {required DtpRepairFacts facts}) {
+    final key = ask.key(layout.kind);
+    final number = ask.answerNumber;
+    final until = ask.at.add(restAfter(ask, facts));
+    for (final i in packetIndexes(ask.request.missing)) {
+      budget.reserve(_answer(key, i, number), ask.at, until);
+    }
+  }
+
+  /// Why [ask] isn't repaired at [now], or the packets that would go.
   ({DtpNoRepair? why, List<int> indexes}) _decide(
     DtpAsk ask,
     DtpHeld? held,
     DtpRepairFacts facts,
+    DateTime now,
   ) {
     final why = _check(ask, held, facts);
     if (why != null) return (why: why, indexes: const <int>[]);
-    final now = ask.at;
     final key = ask.key(layout.kind);
     final indexes = [
       for (final i in packetIndexes(ask.request.missing))
         if (!_isHeldDown(key, i, now)) i,
     ];
     if (indexes.isEmpty) return (why: DtpNoRepair.heldDown, indexes: indexes);
+    // An asker of 1.15.0 asks again after its fixed rest: the whole answer
+    // must have gone by then.
+    if (ask.request.legacy &&
+        DtpRepairTiming.close(ask.hops, facts.airtime) +
+                facts.gap * indexes.length >
+            facts.askRest) {
+      return (why: DtpNoRepair.legacyTooFar, indexes: indexes);
+    }
     if (budget.repairedFor(ask.asker, now)) {
       return (why: DtpNoRepair.askerRepaired, indexes: indexes);
     }
@@ -602,6 +773,19 @@ class DtpRepairer {
     return null;
   }
 
+  /// [repair] starts at [now]: every packet it has left counts in the
+  /// [budget] at once, until its end ([DtpRepair.endAt]), each as its copy
+  /// will.
+  void _starts(DtpRepair repair, DateTime now) {
+    for (final i in repair.left) {
+      budget.reserve(
+        _answer(repair.key, i, repair.answerNumber),
+        now,
+        repair.endAt,
+      );
+    }
+  }
+
   void _went(DtpRepair repair, int index, DateTime at) {
     budget.heard(_answer(repair.key, index, repair.answerNumber), at);
     _holdDown(repair.key, index, at);
@@ -622,7 +806,7 @@ typedef DtpRepairDecision = ({
 
 /// This phone's answer to one ask, in the sender's place: [packets] in
 /// ascending order, each once, [gap] apart, not before [startAt]; given up
-/// if the first can't go before [closeAt].
+/// if the first can't go before [closeAt], or the next before [endAt].
 ///
 /// A packet any copy of which is heard since the ask, from another phone,
 /// is not sent, and the rest wait (packets left) x (gap + 8 s + 3A) from
@@ -637,6 +821,7 @@ class DtpRepair {
     required this.packets,
     required this.startAt,
     required this.closeAt,
+    required this.endAt,
     required this.airtime,
     required this.gap,
   });
@@ -654,6 +839,12 @@ class DtpRepair {
 
   final DateTime startAt;
   final DateTime closeAt;
+
+  /// When the asker's rest after the ask is over ([DtpRepairer.restAfter]):
+  /// it may ask again then, so nothing goes from then on, however long its
+  /// packets waited (behind this phone's own, or an app put to sleep).
+  final DateTime endAt;
+
   final Duration airtime;
   final Duration gap;
 
@@ -695,7 +886,7 @@ class DtpRepair {
   /// packet goes only before [closeAt], with this phone's own sending done
   /// ([queueEmpty]), the channel not busy ([loadHigh]), no ask of the
   /// asker's repaired here lately, and the whole answer within the area's
-  /// budget.
+  /// budget, where it then counts at once. No packet goes from [endAt] on.
   DtpRepairStep next(
     DateTime now, {
     required bool queueEmpty,
@@ -709,6 +900,9 @@ class DtpRepair {
     if (!started && !due.isBefore(closeAt)) {
       return _finish(const DtpRepairStopped(DtpNoRepair.late));
     }
+    if (!now.isBefore(endAt) || !due.isBefore(endAt)) {
+      return _finish(const DtpRepairStopped(DtpNoRepair.overdue));
+    }
     if (now.isBefore(due)) return DtpRepairWait(due);
     if (!started) {
       final why = _repairer._cannotStart(
@@ -718,14 +912,15 @@ class DtpRepair {
         loadHigh: loadHigh,
       );
       if (why != null) return _finish(DtpRepairStopped(why));
+      _repairer._starts(this, now);
     }
     return DtpRepairSend(left.first, packets[left.first]!);
   }
 
   /// Whether packet [index] still goes at [now], just before the radio
   /// takes it (after the app's wait for a quiet channel): no copy of it
-  /// heard meanwhile, not put back, and, for the first, its tier's window
-  /// still open. When not, the app asks [next] again.
+  /// heard meanwhile, not put back, before [endAt], and, for the first,
+  /// its tier's window still open. When not, the app asks [next] again.
   bool mayGo(int index, DateTime now) {
     if (_end != null || !left.contains(index)) return false;
     final resume = _resumeAt;
@@ -734,12 +929,17 @@ class DtpRepair {
       _finish(const DtpRepairStopped(DtpNoRepair.late));
       return false;
     }
+    if (!now.isBefore(endAt)) {
+      _finish(const DtpRepairStopped(DtpNoRepair.overdue));
+      return false;
+    }
     return true;
   }
 
-  /// Packet [index] went to the radio at [at]: it counts in the budget and
-  /// is held down, and the first counts as an ask of the asker's repaired;
-  /// so even when the repair was stopped as the radio took it.
+  /// Packet [index] went: the radio took it at [at]. It counts in the
+  /// budget and is held down, and the first counts as an ask of the
+  /// asker's repaired; so even when the repair was stopped as the radio
+  /// took it. The app calls it only once the radio said it has the packet.
   void went(int index, DateTime at) {
     if (!packets.containsKey(index) || _sent.contains(index)) return;
     if (!started) _repairer.budget.repaired(ask.asker, at);
