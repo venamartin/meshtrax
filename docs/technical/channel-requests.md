@@ -44,7 +44,7 @@ A node takes a request only when:
 
 Anything else it ignores, quietly. A kind reads the bytes it knows and ignores any after them.
 
-A request asked of another node can still be overheard: a part of the app that overhears its kind (`ChannelRequests.overhear`) gets it, so it needn't ask for what someone else already did. Photos use this so that receivers missing the same packets don't all ask ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)). A node's own requests heard back go to no one.
+A request asked of another node can still be overheard: a part of the app that overhears its kind (`ChannelRequests.overhear`) gets it, so it needn't ask for what someone else already did. Photos use this so that receivers missing the same packets don't all ask ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)). Local repair overhears kinds 1 to 3 too, to answer in the sender's place (see [Kinds](#kinds)). A node's own requests heard back go to no one.
 
 ## Sending one
 
@@ -61,9 +61,10 @@ The firmware seals `[data type (2)][length (1)][data]` in whole 16-byte AES bloc
 
 | Request | Data | Sealed | On air, before path |
 |---|---|---|---|
-| Photo packets (kind 1) | 9 + 4 = 13 | 16, one block | 21 |
+| Packets (kinds 1 to 3), as 1.15.0 asks | 9 + 4 = 13 | 16, one block | 21 |
+| Packets (kinds 1 to 3), today | 9 + 9 = 18 | 32, two blocks | 37 |
 
-A kind's body can grow up to 4 bytes before its request takes a second block; kind 1 has none to spare, so its next byte costs 16 more on air.
+Today's ask names its answer number and a fingerprint, which takes it to a second block; that block still has 11 bytes to spare.
 
 ## Room for later
 
@@ -76,6 +77,6 @@ A kind's body can grow up to 4 bytes before its request takes a second block; ki
 
 | Kind | Asks | Body | Answered |
 |---|---|---|---|
-| 1 | The packets of a photo the asker is missing | image id (1), data packets (1), the packets missing (2, low byte first: packet i at bit i, the repair packet at bit "data packets") | By the photo's sender only, with the packets again: [Photos: asking for lost packets](photos.md#asking-for-lost-packets) |
-| 2 | The parts of a Trex the asker is missing | as kind 1 (traxdtp's `DtpRequest`) | By the Trex's sender only, with those parts again, as a photo's ([Trex plan](trex-plan.md)) |
-| 3 | The packets of a voice note the asker is missing | as kind 1 (traxdtp's `DtpRequest`) | By the note's sender only, with those packets again, as a photo's ([Voice notes](voice-plan.md)) |
+| 1 | The packets of a photo the asker is missing | traxdtp's `DtpRequest`: image id (1), data packets (1), the packets missing (2, low byte first: packet i at bit i, the repair packet at bit "data packets"); then the answer number (1, 8 to 15), the fingerprint index (1: a packet the asker holds) and the fingerprint (3, low byte first: 24-bit FNV-1a of that packet's body). 1.15.0 sends the first 4 bytes and reads only those | By the photo's sender, and by any phone that holds the packets with "Help others get the rest" on (local repair, traxdtp's `DtpRepairer`): each packet once, its retry count the answer number, so every answer is one packet to the repeaters. An ask from 1.15.0 names no number: its answers take 12 + ((request id + the asker's two prefix bytes) & 3). [Photos: asking for lost packets](photos.md#asking-for-lost-packets) |
+| 2 | The parts of a Trex the asker is missing | as kind 1 | as kind 1 ([Trex plan](trex-plan.md)) |
+| 3 | The packets of a voice note the asker is missing | as kind 1 | as kind 1 ([Voice notes](voice-plan.md)) |
