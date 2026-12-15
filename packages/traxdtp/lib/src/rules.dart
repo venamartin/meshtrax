@@ -158,11 +158,11 @@ class DtpRules {
   }
 
   /// The answer number an ask names ([DtpRequest.answerNumber]): the
-  /// lowest of 8 to 15 not [seen] on a copy of the packets asked for (count
-  /// n at bit n, [DtpHeld.retriesOn]) and not named in this phone's
-  /// [earlier] asks for the transfer, oldest first; with none left, the one
-  /// of those it named longest ago. A packet with a number the repeaters
-  /// had would go no further than the first.
+  /// lowest of 8 to 15 not [seen] on a copy of any packet of the transfer
+  /// (count n at bit n, [DtpHeld.retriesOn]) and not named in this phone's
+  /// [earlier] asks for it, or the asks of others it overheard, oldest
+  /// first; with none left, the one of those named longest ago. A packet
+  /// with a number the repeaters had would go no further than the first.
   int answerNumber({int seen = 0, List<int> earlier = const []}) {
     for (
       var n = DtpLayout.firstAnswerNumber;
@@ -198,8 +198,10 @@ class DtpRules {
   }
 
   /// The ask for packets [packets] (one bit each) of transfer [held], being
-  /// received: with its [answerNumber], given this phone's [earlier] asks'
-  /// numbers for it, oldest first, and its fingerprint.
+  /// received: with its [answerNumber], given the numbers [earlier] asks
+  /// for it named, oldest first, and its fingerprint. The asker holds none
+  /// of the packets it asks for, so the numbers it avoids are those heard
+  /// on any of the transfer's packets: an earlier answer went with them.
   DtpRequest askFor(DtpHeld held, int packets, {List<int> earlier = const []}) {
     final index = fingerprintIndex(held);
     final body = index == null ? null : held.body(index);
@@ -209,7 +211,10 @@ class DtpRules {
       missing: packets,
       answerNumber: body == null
           ? null
-          : answerNumber(seen: held.retriesOn(packets), earlier: earlier),
+          : answerNumber(
+              seen: held.retriesOn((1 << (held.total + 1)) - 1),
+              earlier: earlier,
+            ),
       fingerprintIndex: body == null ? null : index,
       fingerprint: body == null ? null : dtpChecksum(body),
     );

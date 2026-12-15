@@ -311,7 +311,10 @@ void main() {
       );
     });
 
-    test('avoids the numbers heard on copies of the packets asked for', () {
+    // Review of 2026-12-15 (A5): it looked only at the packets asked for,
+    // which an asker never holds, so it never avoided anything.
+    test('avoids the numbers heard on copies of any of the transfer\'s '
+        'packets', () {
       final asker = DtpHeld(
         key: key,
         total: 4,
@@ -323,7 +326,18 @@ void main() {
         retries: {0: 1 << 8, 1: 1 << 0 | 1 << 8 | 1 << 9},
       );
       expect(rules.askFor(asker, 0x02).answerNumber, 10);
-      expect(rules.askFor(asker, 0x04).answerNumber, 8);
+      expect(rules.askFor(asker, 0x04).answerNumber, 10);
+      final held = DtpHeld(
+        key: key,
+        total: 4,
+        bodies: {0: bodies[0], 3: bodies[3]},
+        parityBody: null,
+        firstSeen: start,
+        lastSeen: start,
+        highest: 3,
+        retries: {0: 1 << 0 | 1 << 8, 3: 1 << 0},
+      );
+      expect(rules.askFor(held, 0x06).answerNumber, 9);
     });
   });
 }

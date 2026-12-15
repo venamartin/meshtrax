@@ -545,6 +545,32 @@ void main() {
     expect(mesh.canSendAgain(id), isFalse);
   });
 
+  // Review of 2026-12-15 (B7): a packet's own copies count 0 to 7; with
+  // those used, Send again sent nothing of it and the row said sent.
+  test('once a packet has no copy of its own left, going again isn\'t '
+      'offered, and does nothing', () async {
+    radio.failNext = true;
+    final id = (await mesh.send(chatChannel, trex))!;
+    await settled();
+    for (var go = 1; go <= DtpLayout.lastOwnCopy; go++) {
+      expect(mesh.canSendAgain(id), isTrue, reason: 'go $go');
+      radio.failNext = true;
+      await mesh.sendAgain(id);
+      await settled();
+      expect(TrexMesh.sending.value[id]!.failed, isTrue);
+    }
+    expect(mesh.canSendAgain(id), isFalse);
+    final groups = radio.groups.length;
+    await mesh.sendAgain(id);
+    await settled();
+    expect(radio.groups, hasLength(groups));
+    expect(
+      TrexMesh.sending.value[id]!.failed,
+      isTrue,
+      reason: 'never shown sent',
+    );
+  });
+
   test('a failed one that can no longer go again stops saying so', () async {
     times = rules(keepFor: const Duration(milliseconds: 200));
     radio.failNext = true;

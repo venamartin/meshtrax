@@ -60,8 +60,9 @@ class ChannelRequests {
   }
 
   /// Copies of one request heard within this of the first are that request
-  /// again.
-  static const Duration sameFor = Duration(minutes: 2);
+  /// again: its datagram can come from the radio's queue minutes after its
+  /// live copy.
+  static const Duration sameFor = Duration(minutes: 10);
 
   final MeshCoreConnector connector;
   late final StreamSubscription<ChannelDatagram> _datagrams;

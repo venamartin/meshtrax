@@ -38,21 +38,24 @@ void main() {
     fingerprint: number == null ? null : 0x123456,
   );
 
-  /// A receiver asks [s] at [at] for packets [missing], request 9 of 0xBEEF
-  /// unless said.
+  /// Request ids for [ask], each ask its own unless said.
+  var requestIds = 100;
+
+  /// A receiver asks [s] at [at] for packets [missing]: a request of
+  /// 0xBEEF's unless said.
   int ask(
     DtpSent s,
     int missing,
     DateTime at, {
     int total = 4,
     int? number,
-    int requestId = 9,
+    int? requestId,
     int asker = 0xBEEF,
   }) => s.ask(
     asks(missing, total: total, number: number),
     at,
     rules,
-    requestId: requestId,
+    requestId: requestId ?? requestIds++,
     asker: asker,
   );
 
@@ -71,6 +74,33 @@ void main() {
     }
     expect(s.copy(packet), isNull);
     expect(layout.read(s.copy(s.blobs[2])!)!.retry, 0);
+  });
+
+  // Review of 2026-12-15 (B7): with its own counts used up, a copy is
+  // nothing, and sending it again would send nothing.
+  test('has copies of its own left while every packet does', () {
+    final s = sent();
+    expect(s.hasCopiesLeft, isTrue);
+    s.sends[2] = DtpLayout.lastOwnCopy;
+    expect(s.hasCopiesLeft, isTrue);
+    s.sends[2]++;
+    expect(s.hasCopiesLeft, isFalse);
+    expect(s.copy(s.blobs[2]), isNull);
+  });
+
+  // Review of 2026-12-15 (A3): the same ask came live and again from the
+  // radio's queue minutes later, and was answered twice.
+  test('takes an ask once: the same request of the same asker again is '
+      'not a new ask', () {
+    final s = sent();
+    expect(ask(s, 0x06, soon, requestId: 7), 0x06);
+    expect(s.takeAsked(soon, rules), [1, 2]);
+    final later = soon.add(const Duration(minutes: 5));
+    expect(ask(s, 0x06, later, requestId: 7), 0);
+    expect(s.asked, 0);
+    expect(s.took, {(0xBEEF, 7)});
+    expect(ask(s, 0x06, later, requestId: 7, asker: 0xCAFE), 0x06);
+    expect(ask(s, 0x06, later, requestId: 8), 0x06);
   });
 
   test('takes an ask for its packets, the repair packet too, and no '

@@ -240,7 +240,8 @@ class DtpMesh {
 
   /// The answer numbers my asks for each transfer being received named,
   /// and the asks of others I overheard for it, oldest first: my next ask
-  /// names another ([DtpRules.askFor]).
+  /// names another ([DtpRules.askFor]). Kept with the transfer across a
+  /// restart.
   final Map<DtpKey, List<int>> _numbers = {};
 
   /// Answers others' asks in their senders' place, with the budget every
@@ -352,6 +353,9 @@ class DtpMesh {
           now.difference(transfer.completedAt ?? transfer.firstSeen) <
               rules.keepFor) {
         held.add(transfer);
+        if (json['an'] case final List<Object?> numbers) {
+          _numbers[transfer.key] = [...numbers.whereType<int>()];
+        }
       }
     }
     _toRestore = waiting;
@@ -373,7 +377,7 @@ class DtpMesh {
         ..._toRestore,
         for (final transfer in _reassembler?.held ?? const <DtpHeld>[])
           if (channelOf(transfer.key) case final channel?)
-            _heldToJson(transfer, channel.idKey),
+            _heldToJson(transfer, channel.idKey, _numbers[transfer.key]),
       ],
       sent: [for (final transfer in sent.values) _sentToJson(transfer)],
       nextId: nextId,
@@ -393,6 +397,9 @@ class DtpMesh {
     't': transfer.startedAt.millisecondsSinceEpoch,
     'n': transfer.rounds,
     's': transfer.sends,
+    'q': [
+      for (final (asker, requestId) in transfer.took) [asker, requestId],
+    ],
   };
 
   DtpMeshSent? _sentFromJson(Map<String, Object?> json) {
@@ -424,12 +431,23 @@ class DtpMesh {
       for (var i = 0; i < sends.length; i++) {
         transfer.sends[i] = sends[i] is int ? sends[i]! as int : 0;
       }
+      if (json['q'] case final List<Object?> took) {
+        for (final ask in took) {
+          if (ask case [final int asker, final int requestId]) {
+            transfer.took.add((asker, requestId));
+          }
+        }
+      }
       return transfer;
     }
     return null;
   }
 
-  static Map<String, Object?> _heldToJson(DtpHeld transfer, String idKey) => {
+  static Map<String, Object?> _heldToJson(
+    DtpHeld transfer,
+    String idKey,
+    List<int>? numbers,
+  ) => {
     'p': transfer.key.senderPrefix,
     'i': transfer.key.id,
     'c': idKey,
@@ -453,6 +471,8 @@ class DtpMesh {
       for (final MapEntry(:key, :value) in transfer.retries.entries)
         '$key': value,
     },
+    // The answer numbers asks for it named: the next names another.
+    'an': ?numbers,
   };
 
   DtpHeld? _heldFromJson(Map<String, Object?> json, int channelIndex) {
@@ -744,9 +764,12 @@ class DtpMesh {
 
   /// Answer number [number] was named in an ask for transfer [key]: the
   /// latest of those my next ask avoids.
-  void _noteNumber(DtpKey key, int number) => (_numbers[key] ??= [])
-    ..remove(number)
-    ..add(number);
+  void _noteNumber(DtpKey key, int number) {
+    (_numbers[key] ??= [])
+      ..remove(number)
+      ..add(number);
+    _changed = true;
+  }
 
   /// The facts of [ask] traxdtp's repairer can't know ([DtpRepairFacts]).
   DtpRepairFacts _facts(
@@ -1058,6 +1081,7 @@ class DtpMesh {
       asker: request.asker,
     );
     if (wanted == 0) return;
+    _changed = true;
     log(
       '${_hex4(request.asker)} asked for packets ${_packetList(wanted)} of '
       '${_idText(transfer.id)}',
@@ -1183,10 +1207,11 @@ class DtpMesh {
   final Set<String> _going = {};
 
   /// Whether my transfer filed as [messageId], which failed, can go again:
-  /// its packets are still kept, and it is not going now.
+  /// its packets are still kept, every one with a copy of its own left
+  /// ([DtpSent.hasCopiesLeft]), and it is not going now.
   bool canSendAgain(String messageId) =>
       !_going.contains(messageId) &&
-      sent.values.any((s) => s.messageId == messageId);
+      sent.values.any((s) => s.messageId == messageId && s.hasCopiesLeft);
 
   /// Sends my transfer filed as [messageId] again after it failed, whole:
   /// every packet goes as a new copy, so a repeater that had it the first

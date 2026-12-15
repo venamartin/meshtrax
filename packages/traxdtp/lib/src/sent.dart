@@ -43,6 +43,11 @@ class DtpSent {
     return layout.again(packet, sends[index]);
   }
 
+  /// Whether every one of its packets can still go as a copy of its own
+  /// ([copy]): sending it whole again sends something of each. A transfer
+  /// kept from 1.15.0, whose copies counted on to 15, may have none left.
+  bool get hasCopiesLeft => sends.every((n) => n <= DtpLayout.lastOwnCopy);
+
   /// When each packet last went again because it was asked for, or was
   /// heard going in answer to an ask ([heard]).
   final Map<int, DateTime> answered = {};
@@ -70,11 +75,15 @@ class DtpSent {
   bool keptAt(DateTime now, DtpRules rules) =>
       now.difference(startedAt) < rules.keepFor;
 
+  /// The asks it took, by asker and request id ([ask]).
+  final Set<(int asker, int requestId)> took = {};
+
   /// A receiver asks for packets of it at [now] ([request], request
   /// [requestId] of the phone whose public key starts with [asker]): the
   /// ones it has, one bit each, now [asked]. 0, and nothing asked, when the
-  /// request names another count of data packets or its receivers no
-  /// longer keep the rest.
+  /// request names another count of data packets, its receivers no longer
+  /// keep the rest, or it took that request already ([took]): a copy of it
+  /// read late from the radio's queue is not a new ask.
   int ask(
     DtpRequest request,
     DateTime now,
@@ -82,6 +91,7 @@ class DtpSent {
     required int requestId,
     required int asker,
   }) {
+    if (!took.add((asker, requestId))) return 0;
     if (dataPackets != request.total || !keptAt(now, rules)) return 0;
     final wanted = request.missing & ((1 << blobs.length) - 1);
     final number = request.answerNumberFor(requestId: requestId, asker: asker);

@@ -425,6 +425,29 @@ void main() {
     expect(repairs().single, trexLayout.again(theirs[1], 9));
   });
 
+  // Review of 2026-12-15 (A5): after a restart the asker named 8 again,
+  // which the repeaters may still know.
+  test('the answer numbers its asks named are kept with the Trex across a '
+      'restart: the next ask names another', () async {
+    hear(theirs[0]);
+    hear(theirs[3]);
+    int? asked() =>
+        DtpRequest.decode(ChannelRequest.decode(radio.sent.last.single)!.body)!
+            .answerNumber;
+    expect(await trex.askForRest(TrexMesh.receiving.value.single), isTrue);
+    expect(asked(), 8);
+    await trex.loaded;
+    await trex.sweep();
+    trex.dispose();
+    voice.dispose();
+    ChannelRequests.resetForTest();
+    open();
+    await trex.loaded;
+    await trex.sweep();
+    expect(await trex.askForRest(TrexMesh.receiving.value.single), isTrue);
+    expect(asked(), 9);
+  });
+
   test('an ask names an answer number no one used for the Trex yet, and a '
       'fingerprint; it rests until the farthest repairers have had their '
       'turn', () async {
