@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
+import 'layout.dart';
 import 'packets.dart';
 import 'reassembler.dart';
+import 'repair.dart';
+import 'request.dart';
 
 /// An ask for packets of a transfer: when, and the packets, one bit each.
 typedef DtpAsked = ({DateTime at, int packets});
@@ -40,8 +43,9 @@ class DtpRules {
   /// rules.
   final Duration askSilence;
 
-  /// After asking, how long before the rest can be asked for again; and the
-  /// least time between two answers of the same packet.
+  /// After asking, how long before the rest can be asked for again, at
+  /// least ([restAfterAsk]); and the least time between two answers of the
+  /// same packet.
   final Duration askRest;
 
   /// An ask waits between these two, at random, so that of the receivers
@@ -75,39 +79,57 @@ class DtpRules {
     return repairMayCome && packetCount(lost) <= 1 ? 0 : lost;
   }
 
+  /// How long an asker rests after asking for [packets] packets: [askRest],
+  /// or until the farthest phones that may answer in the sender's place
+  /// ([DtpRepairTiming.maxHops] repeaters away) have had their turn and
+  /// sent the packets, [gap] apart: (8 + 14 x 8) airtimes of a full packet
+  /// ([airtime], [DtpRepairTiming.latest]) and the packets.
+  Duration restAfterAsk(
+    int packets, {
+    required Duration airtime,
+    required Duration gap,
+  }) {
+    final far = DtpRepairTiming.latest(airtime) + gap * packets;
+    return far > askRest ? far : askRest;
+  }
+
   /// Whether an ask made at [askedAt] still rests at [now]: the rest can be
-  /// asked for again [askRest] after it.
-  bool resting(DateTime? askedAt, DateTime now) =>
-      askedAt != null && now.difference(askedAt) < askRest;
+  /// asked for again [rest] after it ([restAfterAsk]; [askRest] when not
+  /// given).
+  bool resting(DateTime? askedAt, DateTime now, {Duration? rest}) =>
+      askedAt != null && now.difference(askedAt) < (rest ?? askRest);
 
   /// Whether the rest of transfer [r] can be asked for at [now]: packets
   /// are known lost, within [askWithin] of its first, and no ask of this
   /// receiver's waits its turn ([asking]) or still rests ([askedAt], its
-  /// last).
+  /// last, and its [rest], as in [resting]).
   bool canAsk(
     DtpReceiving r,
     DateTime now, {
     required bool asking,
     DateTime? askedAt,
+    Duration? rest,
   }) {
-    final at = askableAt(r, now, asking: asking, askedAt: askedAt);
+    final at = askableAt(r, now, asking: asking, askedAt: askedAt, rest: rest);
     return at != null && !at.isAfter(now);
   }
 
   /// When the rest of transfer [r] can be asked for if no more of it comes:
   /// [now] once packets are known lost, else when it has been silent for
   /// [askSilence]; and not before an ask of this receiver's has rested
-  /// ([askedAt], its last). Null when nothing is missing, while an ask
-  /// waits its turn ([asking]), or when that time is past [askWithin].
+  /// ([askedAt], its last, and its [rest], as in [resting]). Null when
+  /// nothing is missing, while an ask waits its turn ([asking]), or when
+  /// that time is past [askWithin].
   DateTime? askableAt(
     DtpReceiving r,
     DateTime now, {
     required bool asking,
     DateTime? askedAt,
+    Duration? rest,
   }) {
     if (r.missing == 0 || asking) return null;
     var at = lost(r, now) != 0 ? now : r.lastSeen.add(askSilence);
-    final rested = askedAt?.add(askRest);
+    final rested = askedAt?.add(rest ?? askRest);
     if (rested != null && rested.isAfter(at)) at = rested;
     return at.difference(r.firstSeen) < askWithin ? at : null;
   }
@@ -122,13 +144,76 @@ class DtpRules {
   }
 
   /// Of the packets [lost], the ones to ask for at [now], one bit each: not
-  /// those [others] asked the sender for within [askRest], which their
-  /// answer brings.
-  int toAsk(int lost, Iterable<DtpAsked> others, DateTime now) {
+  /// those [others] asked the sender for within [rest] ([askRest] when not
+  /// given), which their answer brings.
+  int toAsk(
+    int lost,
+    Iterable<DtpAsked> others,
+    DateTime now, {
+    Duration? rest,
+  }) {
     var asked = 0;
     for (final a in others) {
-      if (now.difference(a.at) < askRest) asked |= a.packets;
+      if (now.difference(a.at) < (rest ?? askRest)) asked |= a.packets;
     }
     return lost & ~asked;
+  }
+
+  /// The answer number an ask names ([DtpRequest.answerNumber]): the
+  /// lowest of 8 to 15 not [seen] on a copy of the packets asked for (count
+  /// n at bit n, [DtpHeld.retriesOn]) and not named in this phone's
+  /// [earlier] asks for the transfer, oldest first; with none left, the one
+  /// of those it named longest ago. A packet with a number the repeaters
+  /// had would go no further than the first.
+  int answerNumber({int seen = 0, List<int> earlier = const []}) {
+    for (
+      var n = DtpLayout.firstAnswerNumber;
+      n <= DtpLayout.lastAnswerNumber;
+      n++
+    ) {
+      if (seen & (1 << n) == 0 && !earlier.contains(n)) return n;
+    }
+    int? oldest;
+    var oldestAt = earlier.length;
+    for (
+      var n = DtpLayout.firstAnswerNumber;
+      n <= DtpLayout.lastAnswerNumber;
+      n++
+    ) {
+      final at = earlier.lastIndexOf(n);
+      if (at >= 0 && at < oldestAt) {
+        oldest = n;
+        oldestAt = at;
+      }
+    }
+    return oldest ?? DtpLayout.firstAnswerNumber;
+  }
+
+  /// The packet of [held] an ask names for its fingerprint
+  /// ([DtpRequest.fingerprintIndex]): the lowest it holds, the repair packet
+  /// last; null when it holds none.
+  int? fingerprintIndex(DtpHeld held) {
+    for (var i = 0; i <= held.total; i++) {
+      if (held.body(i) != null) return i;
+    }
+    return null;
+  }
+
+  /// The ask for packets [packets] (one bit each) of transfer [held], being
+  /// received: with its [answerNumber], given this phone's [earlier] asks'
+  /// numbers for it, oldest first, and its fingerprint.
+  DtpRequest askFor(DtpHeld held, int packets, {List<int> earlier = const []}) {
+    final index = fingerprintIndex(held);
+    final body = index == null ? null : held.body(index);
+    return DtpRequest(
+      id: held.key.id,
+      total: held.total,
+      missing: packets,
+      answerNumber: body == null
+          ? null
+          : answerNumber(seen: held.retriesOn(packets), earlier: earlier),
+      fingerprintIndex: body == null ? null : index,
+      fingerprint: body == null ? null : dtpChecksum(body),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:test/test.dart';
 import 'package:traxdtp/traxdtp.dart';
@@ -183,6 +184,146 @@ void main() {
       );
       // An ask older than the rest is answered already: it doesn't count.
       expect(rules.toAsk(0x06, [ask(0x06, rules.askRest)], soon), 0x06);
+    });
+  });
+
+  group('the rest after an ask', () {
+    // Local repair: phones as far as 8 repeaters from the asker may still
+    // answer (2 + 14 x 8 + 6) airtimes after the ask, and then send.
+    test('lasts until the farthest repairers have answered, and never less '
+        'than the rest', () {
+      const gap = Duration(seconds: 10);
+      // SF11/250: a full packet about 1.5 s on the air.
+      expect(
+        rules.restAfterAsk(
+          3,
+          airtime: const Duration(milliseconds: 1500),
+          gap: gap,
+        ),
+        const Duration(seconds: 180 + 30),
+      );
+      // SF8/62.5: about 1.06 s.
+      expect(
+        rules.restAfterAsk(
+          2,
+          airtime: const Duration(milliseconds: 1060),
+          gap: gap,
+        ),
+        const Duration(milliseconds: 127200 + 20000),
+      );
+      // US preset: well inside the 2 minutes.
+      expect(
+        rules.restAfterAsk(
+          15,
+          airtime: const Duration(milliseconds: 300),
+          gap: const Duration(seconds: 2),
+        ),
+        rules.askRest,
+      );
+    });
+
+    test('an ask rests, and the rest waits, for the rest given', () {
+      final r = coming(4, 0x09);
+      const rest = Duration(minutes: 3);
+      final after2 = soon.add(const Duration(minutes: 2, seconds: 30));
+      expect(rules.resting(soon, after2), isFalse);
+      expect(rules.resting(soon, after2, rest: rest), isTrue);
+      expect(rules.canAsk(r, after2, asking: false, askedAt: soon), isTrue);
+      expect(
+        rules.canAsk(r, after2, asking: false, askedAt: soon, rest: rest),
+        isFalse,
+      );
+      expect(
+        rules.askableAt(r, after2, asking: false, askedAt: soon, rest: rest),
+        soon.add(rest),
+      );
+      final others = [(at: soon, packets: 0x06)];
+      expect(rules.toAsk(0x06, others, after2), 0x06);
+      expect(rules.toAsk(0x06, others, after2, rest: rest), 0);
+    });
+  });
+
+  group('the answer number an ask names', () {
+    test('is the lowest of 8 to 15 not heard on a copy of the packets '
+        'asked for, nor named by this phone before', () {
+      expect(rules.answerNumber(), 8);
+      expect(rules.answerNumber(seen: 1 << 0 | 1 << 3), 8);
+      expect(rules.answerNumber(seen: 1 << 8 | 1 << 9), 10);
+      expect(rules.answerNumber(earlier: [8]), 9);
+      expect(rules.answerNumber(seen: 1 << 9, earlier: [8, 10]), 11);
+    });
+
+    test('with none left, is the one this phone named longest ago', () {
+      final all = [8, 9, 10, 11, 12, 13, 14, 15];
+      expect(rules.answerNumber(earlier: all), 8);
+      expect(rules.answerNumber(earlier: [...all, 8, 9]), 10);
+      expect(rules.answerNumber(seen: 0xFF00, earlier: [12, 9]), 12);
+      expect(rules.answerNumber(seen: 0xFF00), 8);
+    });
+  });
+
+  group('an ask', () {
+    const key = DtpKey(
+      kind: 5,
+      senderPrefix: 0xBEEF,
+      id: 0x3a,
+      channelIndex: 0,
+    );
+    final bodies = [
+      for (var i = 0; i < 4; i++) Uint8List.fromList([i, i, i, i]),
+    ];
+
+    DtpHeld holding(Map<int, Uint8List> data, {Uint8List? parity}) => DtpHeld(
+      key: key,
+      total: 4,
+      bodies: data,
+      parityBody: parity,
+      firstSeen: start,
+      lastSeen: start,
+      highest: 3,
+      firstRetry: 0,
+    );
+
+    test('names the lowest packet it holds for its fingerprint, the repair '
+        'packet when it holds no other', () {
+      expect(rules.fingerprintIndex(holding({2: bodies[2], 3: bodies[3]})), 2);
+      expect(
+        rules.fingerprintIndex(
+          holding({}, parity: DtpLayout.parityBody(bodies)),
+        ),
+        4,
+      );
+      expect(rules.fingerprintIndex(holding({})), isNull);
+    });
+
+    test('names the packets, its answer number and its fingerprint; a phone '
+        'holding the same transfer matches it', () {
+      final asker = holding({0: bodies[0], 3: bodies[3]});
+      final ask = rules.askFor(asker, 0x06, earlier: [8]);
+      final read = DtpRequest.decode(ask.encode())!;
+      expect((read.id, read.total, read.missing), (0x3a, 4, 0x06));
+      expect((read.answerNumber, read.fingerprintIndex), (9, 0));
+      expect(read.fingerprint, dtpChecksum(bodies[0]));
+      final repairer = holding({for (var i = 0; i < 4; i++) i: bodies[i]});
+      expect(
+        repairer.fingerprintMatches(read.fingerprintIndex!, read.fingerprint!),
+        isTrue,
+      );
+    });
+
+    test('avoids the numbers heard on copies of the packets asked for', () {
+      final asker = DtpHeld(
+        key: key,
+        total: 4,
+        bodies: {0: bodies[0]},
+        parityBody: null,
+        firstSeen: start,
+        lastSeen: start,
+        highest: 0,
+        retries: {0: 1 << 8, 1: 1 << 0 | 1 << 8 | 1 << 9},
+      );
+      expect(rules.askFor(asker, 0x02).answerNumber, 10);
+      expect(rules.askFor(asker, 0x04).answerNumber, 8);
     });
   });
 }
