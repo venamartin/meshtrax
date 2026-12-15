@@ -1747,7 +1747,8 @@ void main() {
       expect(photoPackets(r), hasLength(6), reason: 'just sent to the others');
 
       await Future<void>.delayed(const Duration(seconds: 3));
-      ask(r, imgId, 0x02, asker: 0xD00D);
+      // Asked again: a new request (the same one again is that ask).
+      ask(r, imgId, 0x02, asker: 0xD00D, requestId: 10);
       await taken(r, 7);
       expect(_indexes(photoPackets(r).sublist(6)), [1]);
     });
