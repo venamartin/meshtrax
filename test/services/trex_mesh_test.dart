@@ -12,7 +12,10 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/photo_rules.dart' show isOpenChannel;
+import 'package:meshtrax/services/repair_settings.dart';
 import 'package:meshtrax/services/trex_mesh.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxdtp/traxdtp.dart';
 import 'package:traxproto/traxproto.dart' show meshTraxDataType;
 import 'package:traxtrex/traxtrex.dart';
@@ -143,7 +146,11 @@ void main() {
     radio.cardReads = mesh.shares.load;
   }
 
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    RepairSettings.instance.restartForTest();
     ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('trexmesh');
     // Where the packets kept across a restart go.
@@ -190,8 +197,14 @@ void main() {
 
   /// Someone else's share, as heard in the radio's log.
   void hear(Uint8List blob) {
-    for (final l in radio.rawChannelDataListeners) {
-      l(chatChannel.index, meshTraxDataType, blob, Uint8List(0), 1);
+    for (final l in [...radio.rawChannelDataListeners]) {
+      l(
+        RawChannelDatagram(
+          channelIndex: chatChannel.index,
+          dataType: meshTraxDataType,
+          blob: blob,
+        ),
+      );
     }
   }
 
@@ -424,7 +437,11 @@ void main() {
     },
   );
 
-  test('asked for parts of mine, those parts go again', () async {
+  // Local repair (2026-12-15): an answer goes once, with the ask's answer
+  // number; an ask from 1.15.0 names none, so 12 + ((request id + the
+  // asker's prefix bytes) & 3): 12 + ((1 + 0x12 + 0x34) & 3) = 15.
+  test('asked for parts of mine, those parts go again once, with the ask\'s '
+      'number', () async {
     await mesh.send(chatChannel, trex);
     await settled();
     final mine = radio.sent.single;
@@ -451,7 +468,8 @@ void main() {
       times.askGather + const Duration(milliseconds: 300),
     );
     expect(radio.groups.last, endsWith('-asked1'));
-    expect(radio.sent.last, [mine[1]]);
+    expect(radio.sent.last, [trexLayout.again(mine[1], 15)]);
+    expect(radio.once.last, isTrue, reason: 'no retries, no repeat wait');
   });
 
   test('every part carried by a repeater: Delivered', () async {
@@ -594,8 +612,9 @@ void main() {
       times.askGather + const Duration(milliseconds: 300),
     );
     expect(radio.groups.last, endsWith('-asked1'));
-    expect(radio.sent.last, [mine[1]]);
-    expect(radio.retries.last, 1, reason: 'its copies count on');
+    expect(radio.sent.last, [
+      trexLayout.again(mine[1], 15),
+    ], reason: 'the ask\'s number, not a count of its copies');
 
     await mesh.send(chatChannel, trex);
     await settled();

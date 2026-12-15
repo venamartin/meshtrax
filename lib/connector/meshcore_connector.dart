@@ -9610,6 +9610,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       return;
     }
     packet.sends++;
+    packet.sent.add(blob);
     packet.lastHandedOver = DateTime.now();
     group.startedAt ??= packet.lastHandedOver;
     group.onPacket?.call(
@@ -13812,23 +13813,49 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
-  /// Each channel datagram the radio logged, decrypted with its live
-  /// channel's key: the slot, the data type and the blob, as a CHANNEL_DATA
-  /// push would give them, and for a flood the repeaters it came through
-  /// ([path], in [pathHashSize]-byte codes; empty for a copy sent direct or
-  /// zero hop). The radio logs its own flood only as a repeater's copy.
-  /// Each part of the app that reads its own kind of packet from the log
-  /// adds itself, and takes only its kind.
-  final rawChannelDataListeners =
-      <
-        void Function(
-          int channelIndex,
-          int dataType,
-          Uint8List blob,
-          Uint8List path,
-          int pathHashSize,
-        )
-      >[];
+  /// Each channel datagram the radio logged, as it was heard
+  /// ([RawChannelDatagram]): the blob, and how it came. Each part of the app
+  /// that reads its own kind of packet from the log adds itself, and takes
+  /// only its kind.
+  final rawChannelDataListeners = <void Function(RawChannelDatagram d)>[];
+
+  /// No [sendChannelPackets] group is going or waiting its turn.
+  bool get channelPacketsIdle => _packetGroupsById.isEmpty;
+
+  /// Whether this radio sends on [channel] as [packet] came: zero hop on a
+  /// Nearby only channel, a packet sent zero hop; else a flood carrying the
+  /// region this radio's floods there carry ([_floodRegionOf]), or none.
+  bool _sendsAsCame(Channel channel, _RawPacket packet) {
+    final zeroHop = !packet.isFlood && packet.pathBytes.isEmpty;
+    if (_isNearbyOnly(channel.idKey)) return zeroHop;
+    if (!packet.isFlood) return false;
+    final code = packet.routeType == _routeTransportFlood
+        ? packet.regionCode ?? 0
+        : 0;
+    final region = _floodRegionOf(channel.idKey);
+    if (region == null) return code == 0;
+    final key = _regionKeys.putIfAbsent(
+      region,
+      () => RegionHelper.keyFor(region),
+    );
+    return code != 0 &&
+        RegionHelper.transportCode(key, packet.payloadType, packet.payload) ==
+            code;
+  }
+
+  /// The region this radio's floods on channel [idKey] carry: the
+  /// channel's own; with none, or none this firmware can send, the radio's
+  /// default; none for Everywhere ([sendFrame]).
+  String? _floodRegionOf(String idKey) {
+    final region = regionService?.regionOf(idKey);
+    if (supportsRegions && RegionHelper.isRegionName(region)) return region;
+    if (supportsRegions &&
+        region == RegionHelper.everywhere &&
+        supportsRegionEverywhere) {
+      return null;
+    }
+    return _radioDefaultRegion;
+  }
 
   void _handleRawGroupData(_RawPacket packet) {
     if (packet.payload.length < 4) return;
@@ -13850,8 +13877,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _ownChannelPacketCopy(channel, dataType, blob, path, packet.hashSize)) {
         return;
       }
+      final heard = RawChannelDatagram(
+        channelIndex: channel.index,
+        dataType: dataType,
+        blob: blob,
+        path: path,
+        pathHashSize: packet.hashSize,
+        flood: packet.isFlood,
+        transportCode: packet.routeType == _routeTransportFlood
+            ? packet.regionCode
+            : null,
+        sendModeMatches: _sendsAsCame(channel, packet),
+      );
       for (final listener in List.of(rawChannelDataListeners)) {
-        listener(channel.index, dataType, blob, path, packet.hashSize);
+        listener(heard);
       }
       return;
     }
@@ -13859,8 +13898,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   /// Whether [blob] of [dataType] on [channel], heard back through [path],
   /// is a copy of a packet of a [sendChannelPackets] group of mine: a
-  /// repeater passed it on. The group hears of every copy; the packet's
-  /// wait for a repeat takes it as a text's wait takes its echo.
+  /// repeater passed on a copy this radio sent. The group hears of every
+  /// copy; the packet's wait for a repeat takes it as a text's wait takes
+  /// its echo. A copy of the same packet that this radio never sent (another
+  /// phone's answer to an ask for it, with the ask's number) is that
+  /// phone's: it goes to [rawChannelDataListeners].
   bool _ownChannelPacketCopy(
     Channel channel,
     int dataType,
@@ -13872,7 +13914,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final group = packet.group;
       if (group.idKey != channel.idKey ||
           group.dataType != dataType ||
-          !group.same(blob, packet.blob)) {
+          !group.same(blob, packet.blob) ||
+          !packet.sent.any((copy) => listEquals(copy, blob))) {
         continue;
       }
       group.onCopy?.call(packet.index, path, width);
@@ -18497,6 +18540,9 @@ class _ChannelPacket {
 
   /// How many times it went to the radio.
   int sends = 0;
+
+  /// The copies of it that went to the radio, as they went.
+  final List<Uint8List> sent = [];
 
   /// When it last went to the radio.
   DateTime? lastHandedOver;

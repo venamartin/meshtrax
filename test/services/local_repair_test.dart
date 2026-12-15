@@ -1,0 +1,437 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/channel_datagram.dart';
+import 'package:meshtrax/models/channel_request.dart';
+import 'package:meshtrax/models/trex.dart';
+import 'package:meshtrax/services/channel_requests.dart';
+import 'package:meshtrax/services/repair_settings.dart';
+import 'package:meshtrax/services/trex_mesh.dart';
+import 'package:meshtrax/services/voice_mesh.dart';
+import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/utils/app_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxdtp/traxdtp.dart';
+import 'package:traxproto/traxproto.dart' show meshTraxDataType;
+import 'package:traxtrex/traxtrex.dart';
+import 'package:traxvoice/traxvoice.dart' show voiceLayout;
+
+import 'dtp_chat_radio.dart';
+
+// Local repair ("Help others get the rest", docs/technical/local-repair.md):
+// a phone that holds a transfer answers another phone's ask for packets of
+// it in the sender's place, by traxdtp's rules; the sender answers once,
+// with the ask's number. TREX and voice notes here, through DtpChat; photos
+// share DtpMesh (photo_send_repeats_test.dart).
+
+const _perM = 1 / 111195.0;
+
+TrailPoint _east(double m, [double n = 0]) =>
+    (lat: 36.4 + n * _perM, lon: -116.8 + m * _perM / cos(36.4 * pi / 180));
+
+/// A Trex long enough for several parts.
+final _line = TrexLine([
+  [
+    for (var m = 0.0; m <= 40000; m += 50)
+      _east(m, 300 * sin(m / 700) + 80 * sin(m / 130)),
+  ],
+]);
+
+/// The body of [packet], a packet of a transfer.
+Uint8List _body(Uint8List packet) =>
+    Uint8List.sublistView(packet, DtpLayout.headerBytes);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const folders = MethodChannel('plugins.flutter.io/path_provider');
+  late Directory dir;
+  late ChatRadio radio;
+  late TrexMesh trex;
+  late VoiceMesh voice;
+
+  /// What was said under the Repair tag.
+  late List<String> said;
+
+  final times = DtpRules(
+    window: const Duration(minutes: 20),
+    askWithin: const Duration(hours: 24),
+    keepFor: const Duration(hours: 24, minutes: 20),
+    askSilence: const Duration(minutes: 3),
+    askRest: const Duration(minutes: 2),
+    askWaitLeast: const Duration(milliseconds: 10),
+    askWaitMost: const Duration(milliseconds: 20),
+    askGather: const Duration(milliseconds: 50),
+    askRounds: 6,
+  );
+
+  /// 1234's Trex 77: its parts and the repair packet.
+  final theirs = trexLayout.build(
+    bodies: trexBodies(
+      name: 'Canyon loop',
+      line: _line,
+      waypoints: [TrexEditWaypoint(_east(1000), name: 'Spring')],
+    ).bodies,
+    senderPrefix: 0x1234,
+    id: 77,
+  );
+  final parts = theirs.length - 1;
+
+  void open() {
+    trex = TrexMesh(
+      radio,
+      shares: TrexShareStore(folder: () async => dir),
+      rules: () => times,
+    )..start();
+    voice = VoiceMesh(
+      radio,
+      notes: VoiceStore(folder: () async => dir),
+      rules: () => times,
+    )..start();
+    radio.cardReads = (_) async => null;
+  }
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    PrefsManager.reset();
+    await PrefsManager.initialize();
+    RepairSettings.instance.restartForTest();
+    ChannelRequests.resetForTest();
+    dir = Directory.systemTemp.createTempSync('localrepair');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, (call) async => dir.path);
+    // A full packet takes 10 ms on the air: tier 0 answers 20 to 80 ms
+    // after the ask, and gives up 160 ms after it.
+    radio = ChatRadio()..airtimeMs = 10;
+    said = [];
+    AppLogger.tap = (level, tag, message) {
+      if (tag == 'Repair') said.add(message);
+    };
+    open();
+  });
+
+  tearDown(() async {
+    AppLogger.tap = null;
+    trex.dispose();
+    voice.dispose();
+    TrexMesh.receiving.value = const [];
+    VoiceMesh.receiving.value = const [];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(folders, null);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    dir.deleteSync(recursive: true);
+  });
+
+  /// Waits until [done], or fails after 5 s.
+  Future<void> until(bool Function() done) async {
+    final clock = Stopwatch()..start();
+    while (!done()) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      if (clock.elapsed > const Duration(seconds: 5)) fail('still waiting');
+    }
+  }
+
+  /// [blob] in the radio's raw log, through [hops] repeaters.
+  void hear(Uint8List blob, {int hops = 1}) {
+    for (final listener in [...radio.rawChannelDataListeners]) {
+      listener(
+        RawChannelDatagram(
+          channelIndex: chatChannel.index,
+          dataType: meshTraxDataType,
+          blob: blob,
+          path: Uint8List(hops * 2),
+          pathHashSize: 2,
+        ),
+      );
+    }
+  }
+
+  /// [asker] asks [sender] for packets [missing] of Trex [id] (of [total]
+  /// parts, its first packet [first]) with answer [number]: heard live
+  /// through [hops] repeaters, this phone sending on the channel as it came
+  /// unless not [matches]; or only from the radio's queue unless [live].
+  void ask(
+    int missing, {
+    int asker = 0x5678,
+    int sender = 0x1234,
+    int id = 77,
+    int? total,
+    Uint8List? first,
+    int requestId = 1,
+    int number = 9,
+    int hops = 0,
+    bool matches = true,
+    bool live = true,
+  }) {
+    final bytes = ChannelRequest(
+      kind: ChannelRequestKind.trexParts,
+      id: requestId,
+      asker: asker,
+      asked: sender,
+      body: DtpRequest(
+        id: id,
+        total: total ?? parts,
+        missing: missing,
+        answerNumber: number,
+        fingerprintIndex: 0,
+        fingerprint: dtpChecksum(_body(first ?? theirs[0])),
+      ).encode(),
+    ).encode();
+    if (!live) {
+      radio.datagrams.add(
+        ChannelDatagram(
+          channel: chatChannel,
+          dataType: meshTraxDataType,
+          payload: bytes,
+          receivedAt: DateTime.now(),
+          fromBacklog: false,
+        ),
+      );
+      return;
+    }
+    for (final listener in [...radio.rawChannelDataListeners]) {
+      listener(
+        RawChannelDatagram(
+          channelIndex: chatChannel.index,
+          dataType: meshTraxDataType,
+          blob: bytes,
+          path: Uint8List(hops * 2),
+          pathHashSize: 2,
+          flood: hops > 0,
+          sendModeMatches: matches,
+        ),
+      );
+    }
+  }
+
+  /// The repairs that went: each packet, as the radio took it.
+  List<Uint8List> repairs() => [
+    for (var i = 0; i < radio.groups.length; i++)
+      if (radio.groups[i].startsWith('repair-')) ...radio.went[i],
+  ];
+
+  test('a phone that holds a Trex answers another phone\'s ask at its turn: '
+      'each packet asked for once, with the ask\'s number', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x06);
+    expect(repairs(), isEmpty, reason: 'not before its turn');
+    await until(() => repairs().length == 2);
+    expect(repairs(), [
+      trexLayout.again(theirs[1], 9),
+      trexLayout.again(theirs[2], 9),
+    ]);
+    final groups = [
+      for (var i = 0; i < radio.groups.length; i++)
+        if (radio.groups[i].startsWith('repair-')) i,
+    ];
+    expect(groups.map((i) => radio.once[i]), everyElement(isTrue));
+    expect(said, contains(startsWith('repair kind=trex key=1234/4d')));
+    expect(
+      said.where((l) => l.startsWith('send kind=trex key=1234/4d')),
+      hasLength(2),
+    );
+    await until(() => said.any((l) => l.startsWith('done kind=trex')));
+  });
+
+  test('a phone that heard every packet asked for go from another phone '
+      'since the ask sends none', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x06);
+    hear(trexLayout.again(theirs[1], 9), hops: 2);
+    hear(trexLayout.again(theirs[2], 9), hops: 2);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(repairs(), isEmpty);
+    expect(said, contains(startsWith('skip kind=trex key=1234/4d index=1')));
+    expect(said, contains('done kind=trex key=1234/4d sent= skipped=1,2'));
+  });
+
+  test('none for an ask heard only from the radio\'s queue, nor one that came '
+      'otherwise than this phone sends, nor too late for its tier', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x06, live: false);
+    ask(0x06, requestId: 2, matches: false);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(repairs(), isEmpty);
+    expect(
+      said,
+      containsAll([
+        'no repair kind=trex key=1234/4d asker=5678 why=notLive',
+        'no repair kind=trex key=1234/4d asker=5678 why=sendModeDiffers',
+      ]),
+    );
+  });
+
+  test('with the setting off nothing goes; the first ask it could have '
+      'answered offers the setting once, and Turn on answers it', () async {
+    theirs.forEach(hear);
+    ask(0x02, hops: 2, live: false);
+    expect(RepairSettings.instance.offer, isNull, reason: 'not live');
+    ask(0x02, requestId: 2, matches: false);
+    expect(RepairSettings.instance.offer, isNull, reason: 'sent otherwise');
+    ask(0x06, requestId: 3);
+    final offer = RepairSettings.instance.offer!;
+    expect(offer.channel, 'Trip');
+    expect(said, contains('offer kind=trex key=1234/4d'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(repairs(), isEmpty);
+
+    // Turned on from the question, within the ask's turn.
+    await RepairSettings.instance.setEnabled(true);
+    expect(RepairSettings.instance.asked, isTrue);
+    expect(RepairSettings.instance.offer, isNull);
+    offer.answer();
+    await until(() => repairs().length == 2);
+
+    await RepairSettings.instance.setEnabled(false);
+    ask(0x08, requestId: 4, asker: 0x9999);
+    expect(RepairSettings.instance.offer, isNull, reason: 'asked once');
+  });
+
+  test('the sender answers once, with the ask\'s number, and leaves out a '
+      'packet another phone answered since the ask', () async {
+    final t = Trex(
+      id: 't',
+      name: 'Ridge road',
+      colour: trexColours[0],
+      source: TrexSource.gpx,
+      line: _line,
+      createdAt: DateTime(2026, 12, 4),
+    );
+    await trex.send(chatChannel, t);
+    await until(() => radio.sent.isNotEmpty);
+    final mine = radio.sent.single;
+    final id = trexLayout.read(mine[0])!.id;
+    ask(
+      0x06,
+      sender: 0xAABB,
+      id: id,
+      total: mine.length - 1,
+      first: mine[0],
+      number: 11,
+    );
+    hear(trexLayout.again(mine[2], 11));
+    await until(() => radio.groups.last.endsWith('-asked1'));
+    expect(radio.sent.last, [trexLayout.again(mine[1], 11)]);
+    expect(radio.once.last, isTrue, reason: 'no retries, no repeat wait');
+    expect(
+      said,
+      containsAll([
+        'sender heard kind=trex key=aabb/${id.toRadixString(16)} index=2 '
+            'number=11',
+        'sender answer kind=trex key=aabb/${id.toRadixString(16)} packets=1 '
+            'numbers=11 skipped=2',
+      ]),
+    );
+    expect(
+      RepairSettings.instance.budget.used(DateTime.now()),
+      2,
+      reason: 'its answer and the other phone\'s count',
+    );
+  });
+
+  test('one budget for every kind: 15 answer packets heard lately, TREX and '
+      'voice notes, leave no room; a restart keeps it', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    for (var i = 0; i < 8; i++) {
+      final other = trexLayout.build(
+        bodies: [Uint8List.fromList(List.filled(20, i))],
+        senderPrefix: 0x2222,
+        id: i,
+      );
+      hear(trexLayout.again(other[0], 8));
+    }
+    for (var i = 0; i < 7; i++) {
+      final note = voiceLayout.build(
+        bodies: [Uint8List.fromList(List.filled(20, i))],
+        senderPrefix: 0x3333,
+        id: i,
+      );
+      hear(voiceLayout.again(note[0], 8));
+    }
+    expect(RepairSettings.instance.budget.used(DateTime.now()), 15);
+    ask(0x02);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(repairs(), isEmpty);
+    expect(said, contains(endsWith('why=budget')));
+
+    // Closed and opened again: the budget and the Trex as they were.
+    await trex.loaded;
+    await trex.sweep();
+    await voice.sweep();
+    await RepairSettings.instance.saveForTest();
+    trex.dispose();
+    voice.dispose();
+    RepairSettings.instance.restartForTest();
+    ChannelRequests.resetForTest();
+    said.clear();
+    open();
+    await trex.loaded;
+    await trex.sweep();
+    expect(RepairSettings.instance.budget.used(DateTime.now()), 15);
+    ask(0x02, requestId: 2, asker: 0x9999);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(repairs(), isEmpty);
+    expect(
+      said,
+      contains('no repair kind=trex key=1234/4d asker=9999 why=budget'),
+      reason: 'held as it was: first heard as its sender\'s own',
+    );
+  });
+
+  test('a Trex kept across a restart is still answered for', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    await trex.loaded;
+    await trex.sweep();
+    trex.dispose();
+    voice.dispose();
+    RepairSettings.instance.restartForTest();
+    ChannelRequests.resetForTest();
+    open();
+    await trex.loaded;
+    await trex.sweep();
+    ask(0x02);
+    await until(() => repairs().length == 1);
+    expect(repairs().single, trexLayout.again(theirs[1], 9));
+  });
+
+  test('an ask names an answer number no one used for the Trex yet, and a '
+      'fingerprint; it rests until the farthest repairers have had their '
+      'turn', () async {
+    hear(theirs[0]);
+    hear(theirs[3]);
+    // Another phone asked for part 2 with number 8.
+    ask(0x02, number: 8);
+    final incoming = TrexMesh.receiving.value.single;
+    expect(incoming.lost, 2);
+    final before = DateTime.now();
+    expect(await trex.askForRest(incoming), isTrue);
+    final request = ChannelRequest.decode(radio.sent.last.single)!;
+    expect(request.asked, 0x1234);
+    final asked = DtpRequest.decode(request.body)!;
+    expect(packetIndexes(asked.missing), [2], reason: 'part 2 was asked for');
+    expect(asked.answerNumber, 9);
+    expect(asked.fingerprintIndex, 0);
+    expect(asked.fingerprint, dtpChecksum(_body(theirs[0])));
+    expect(
+      said,
+      contains(
+        'asker ask kind=trex key=1234/4d packets=2 number=9 '
+        'fingerprint=0',
+      ),
+    );
+
+    final after = TrexMesh.receiving.value.single;
+    expect(after.canAsk, isFalse);
+    expect(
+      after.askableAt!.difference(before),
+      greaterThanOrEqualTo(times.askRest),
+    );
+  });
+}

@@ -5,7 +5,10 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/region_helper.dart';
+import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_message.dart';
+import 'package:meshtrax/services/region_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:pointycastle/export.dart';
@@ -51,10 +54,18 @@ Uint8List _channelInfo() => Uint8List.fromList([
   ...buildSetChannelFrame(1, 'Trip', _psk).sublist(1),
 ]);
 
+Uint8List _deviceInfo(int verCode) {
+  final f = Uint8List(82);
+  f[0] = respCodeDeviceInfo;
+  f[1] = verCode;
+  f.setRange(60, 67, utf8.encode('v1.18.0'));
+  return f;
+}
+
 /// [blob] as data type [type] on the channel keyed [key], sealed as the
 /// firmware seals a GRP_DATA packet, and logged after the repeaters in
 /// [path] ([width]-byte codes; repeater AB by default), sent direct unless
-/// [flood].
+/// [flood]; a flood in region [region] carries its transport code.
 Uint8List _logged(
   int type,
   List<int> blob,
@@ -62,6 +73,7 @@ Uint8List _logged(
   bool flood = false,
   List<int> path = const [0xAB],
   int width = 1,
+  String? region,
 }) {
   final plain = [type & 0xFF, type >> 8, blob.length, ...blob];
   final padded = Uint8List((plain.length + 15) ~/ 16 * 16)
@@ -75,13 +87,22 @@ Uint8List _logged(
     crypto.sha256,
     Uint8List(32)..setRange(0, 16, key),
   ).convert(sealed).bytes;
-  return Uint8List.fromList([
-    pushCodeLogRxData, 0x14, 0xA0, // SNR, RSSI
-    (0x06 << 2) | (flood ? 0x01 : 0x02), // group datagram, flood or direct
-    ((width - 1) << 6) | (path.length ~/ width), ...path, // its path
-    crypto.sha256.convert(key).bytes[0],
+  final payload = Uint8List.fromList([
+    crypto.sha256.convert(key).bytes[0], // channel hash
     mac[0], mac[1],
     ...sealed,
+  ]);
+  final code = region == null
+      ? null
+      : RegionHelper.transportCode(RegionHelper.keyFor(region), 0x06, payload);
+  // A flood in a region, a flood, or direct.
+  final route = code != null ? 0x00 : (flood ? 0x01 : 0x02);
+  return Uint8List.fromList([
+    pushCodeLogRxData, 0x14, 0xA0, // SNR, RSSI
+    (0x06 << 2) | route, // group datagram
+    if (code != null) ...[code & 0xFF, code >> 8, 0, 0],
+    ((width - 1) << 6) | (path.length ~/ width), ...path, // its path
+    ...payload,
   ]);
 }
 
@@ -89,19 +110,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _Connector c;
-  late List<(int, int, List<int>, List<int>, int)> heard;
+  late RegionService regions;
+  late List<RawChannelDatagram> heard;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     AppDatabase.useInMemoryForTesting();
-    c = _Connector();
+    regions = RegionService();
+    await regions.load();
+    c = _Connector()..regionService = regions;
     heard = [];
-    c.rawChannelDataListeners.add(
-      (slot, type, blob, path, width) =>
-          heard.add((slot, type, List.of(blob), List.of(path), width)),
-    );
+    c.rawChannelDataListeners.add(heard.add);
     c.handleFrameForTest(_selfInfo());
     await pumpEventQueue(times: 200);
     c.handleFrameForTest(_channelInfo());
@@ -111,13 +132,17 @@ void main() {
 
   test('a photo chunk routed through a repeater is handed over', () {
     final blob = List.generate(157, (i) => i);
+    final before = DateTime.now();
     c.handleFrameForTest(_logged(0x0170, blob, _psk));
     expect(heard, hasLength(1));
-    expect(heard.single.$1, 1);
-    expect(heard.single.$2, 0x0170);
-    expect(heard.single.$3, blob);
+    expect(heard.single.channelIndex, 1);
+    expect(heard.single.dataType, 0x0170);
+    expect(heard.single.blob, blob);
     // A direct copy's path is the hops still to go, not who carried it.
-    expect(heard.single.$4, isEmpty);
+    expect(heard.single.path, isEmpty);
+    expect(heard.single.hops, 0);
+    expect(heard.single.flood, isFalse);
+    expect(heard.single.heardAt.isBefore(before), isFalse);
   });
 
   test('a flooded copy says which repeaters carried it', () {
@@ -133,9 +158,61 @@ void main() {
       ),
     );
     expect(heard, hasLength(1));
-    expect(heard.single.$3, blob);
-    expect(heard.single.$4, [0xA2, 0x77, 0xBE, 0xEF]);
-    expect(heard.single.$5, 2);
+    expect(heard.single.blob, blob);
+    expect(heard.single.path, [0xA2, 0x77, 0xBE, 0xEF]);
+    expect(heard.single.pathHashSize, 2);
+    expect(heard.single.hops, 2);
+    expect(heard.single.flood, isTrue);
+    expect(heard.single.transportCode, isNull);
+  });
+
+  // Local repair: a phone answers an ask in its sender's place only when it
+  // sends on the channel as the ask came (docs/technical/local-repair.md).
+  group('sends as it came', () {
+    void hear({bool flood = true, String? region, List<int>? path}) =>
+        c.handleFrameForTest(
+          _logged(
+            0x0170,
+            [1, 2, 3],
+            _psk,
+            flood: flood,
+            path: path ?? (flood ? [0xA2, 0x77] : const []),
+            width: 2,
+            region: region,
+          ),
+        );
+
+    test('a flood with no region, where this radio floods with none', () {
+      hear();
+      hear(region: 'west');
+      hear(flood: false);
+      expect([for (final d in heard) d.sendModeMatches], [true, false, false]);
+      expect(heard[1].transportCode, isNotNull);
+      expect(heard[1].flood, isTrue);
+    });
+
+    test('a flood in the channel\'s own region', () async {
+      c.handleFrameForTest(_deviceInfo(14));
+      await pumpEventQueue(times: 200);
+      final channel = c.channels.single;
+      await regions.setChannelRegion(channel.idKey, 'west');
+      hear(region: 'west');
+      hear(region: 'east');
+      hear();
+      expect([for (final d in heard) d.sendModeMatches], [true, false, false]);
+    });
+
+    test('zero hop on a Nearby only channel', () async {
+      c.handleFrameForTest(_deviceInfo(14));
+      await pumpEventQueue(times: 200);
+      final channel = c.channels.single;
+      await regions.setChannelRegion(channel.idKey, RegionHelper.nearbyOnly);
+      hear(flood: false);
+      hear();
+      hear(flood: false, path: [0xA2, 0x77]);
+      expect([for (final d in heard) d.sendModeMatches], [true, false, false]);
+      expect(heard.first.hops, 0);
+    });
   });
 
   test('a datagram for a channel this radio lacks is not', () {

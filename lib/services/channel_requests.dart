@@ -12,11 +12,38 @@ import '../models/channel_request.dart';
 import '../utils/app_build.dart';
 import '../utils/app_logger.dart';
 
+/// How a request was heard. [live]: the radio's raw log carried it the
+/// moment it was heard, which says how far it came ([hops]: the repeaters
+/// it came through, 0 direct or zero hop) and whether this radio sends on
+/// its channel as it came ([sendModeMatches]: zero hop, or a flood with the
+/// same region or none). Else it came only as a channel datagram from the
+/// radio's queue, and says neither. [at]: when this app had it.
+typedef ChannelRequestHeard = ({
+  bool live,
+  int hops,
+  bool sendModeMatches,
+  DateTime at,
+});
+
+/// What takes the requests of a kind: the channel each came on, the
+/// request, and how it was heard.
+typedef ChannelRequestHandler = void Function(
+  Channel channel,
+  ChannelRequest request,
+  ChannelRequestHeard heard,
+);
+
 /// Requests MeshTrax nodes make of each other on a channel
 /// ([ChannelRequest]): sends them through the chat, and hands each
 /// one asked of this radio to whoever registered for its kind, and each one
 /// asked of another node to whoever overhears it. It knows no kind itself.
 /// One per app run.
+///
+/// A request comes twice: in the radio's raw log as it is heard (live), and
+/// as a channel datagram once the app reads the radio's queue. Its live
+/// copy goes on, and its datagram only when no live copy came before it;
+/// a live copy that comes after its datagram goes on too, as live. Copies
+/// within [sameFor] of a live one are that request again.
 class ChannelRequests {
   static ChannelRequests? _instance;
 
@@ -26,17 +53,24 @@ class ChannelRequests {
   /// A fresh one for the next [of], for tests with a connector of their own.
   @visibleForTesting
   static void resetForTest() {
-    _instance?._datagrams.cancel();
+    final instance = _instance;
+    instance?._datagrams.cancel();
+    instance?.connector.rawChannelDataListeners.remove(instance._onRaw);
     _instance = null;
   }
 
+  /// Copies of one request heard within this of the first are that request
+  /// again.
+  static const Duration sameFor = Duration(minutes: 2);
+
   final MeshCoreConnector connector;
   late final StreamSubscription<ChannelDatagram> _datagrams;
-  final Map<int, void Function(Channel channel, ChannelRequest request)>
-  _handlers = {};
-  final Map<int, void Function(Channel channel, ChannelRequest request)>
-  _overhearers = {};
+  final Map<int, ChannelRequestHandler> _handlers = {};
+  final Map<int, ChannelRequestHandler> _overhearers = {};
   int _nextId = math.Random().nextInt(256);
+
+  /// The requests heard live lately, by channel and bytes: when.
+  final Map<String, DateTime> _live = {};
 
   /// This app's build, which every request carries
   /// ([ChannelRequest.build]).
@@ -44,22 +78,20 @@ class ChannelRequests {
 
   ChannelRequests._(this.connector) {
     _datagrams = connector.channelDatagrams.listen(_onDatagram);
+    connector.rawChannelDataListeners.add(_onRaw);
   }
 
   /// [handler] takes the requests of [kind] asked of this radio, with the
   /// channel they came on.
-  void register(
-    int kind,
-    void Function(Channel channel, ChannelRequest request) handler,
-  ) => _handlers[kind] = handler;
+  void register(int kind, ChannelRequestHandler handler) =>
+      _handlers[kind] = handler;
 
   /// [handler] takes the requests of [kind] that others asked of another
   /// node, with the channel they came on: what someone else already asked
-  /// for needn't be asked for again.
-  void overhear(
-    int kind,
-    void Function(Channel channel, ChannelRequest request) handler,
-  ) => _overhearers[kind] = handler;
+  /// for needn't be asked for again, and a node that holds what was asked
+  /// for may answer in its place.
+  void overhear(int kind, ChannelRequestHandler handler) =>
+      _overhearers[kind] = handler;
 
   /// The first 2 bytes of this radio's public key, which requests name it
   /// by; null while it isn't known.
@@ -104,18 +136,54 @@ class ChannelRequests {
     return request;
   }
 
+  void _onRaw(RawChannelDatagram d) {
+    if (d.dataType != meshTraxDataType) return;
+    final channel = connector.channels
+        .where((c) => c.index == d.channelIndex)
+        .firstOrNull;
+    if (channel == null) return;
+    _take(channel, d.blob, (
+      live: true,
+      hops: d.hops,
+      sendModeMatches: d.sendModeMatches,
+      at: d.heardAt,
+    ));
+  }
+
   void _onDatagram(ChannelDatagram d) {
     if (d.dataType != meshTraxDataType) return;
-    final request = ChannelRequest.decode(d.payload);
+    _take(d.channel, d.payload, (
+      live: false,
+      hops: 0,
+      sendModeMatches: false,
+      at: d.receivedAt,
+    ));
+  }
+
+  void _take(Channel channel, Uint8List bytes, ChannelRequestHeard heard) {
+    final request = ChannelRequest.decode(bytes);
     final self = selfPrefix;
     if (request == null || self == null || request.asker == self) return;
     final mine = request.isFor(self);
     final handler = (mine ? _handlers : _overhearers)[request.kind];
-    if (handler == null) return;
+    if (handler == null || !_first(channel, bytes, heard)) return;
+    final how = heard.live ? ' live, ${heard.hops} hops' : '';
     appLogger.info(
-      '${mine ? 'Asked' : 'Overheard'}: $request',
+      '${mine ? 'Asked' : 'Overheard'}$how: $request',
       tag: 'Requests',
     );
-    handler(d.channel, request);
+    handler(channel, request, heard);
+  }
+
+  /// Whether the request [bytes] on [channel], heard as [heard] says, goes
+  /// on: its live copy didn't, within [sameFor] (another repeater's copy,
+  /// or its datagram from the radio's queue).
+  bool _first(Channel channel, Uint8List bytes, ChannelRequestHeard heard) {
+    final now = heard.at;
+    _live.removeWhere((_, at) => now.difference(at).abs() >= sameFor);
+    final id = '${channel.index}:${bytes.join(',')}';
+    if (_live.containsKey(id)) return false;
+    if (heard.live) _live[id] = now;
+    return true;
   }
 }

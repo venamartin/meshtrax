@@ -22,13 +22,14 @@ import 'package:meshtrax/services/photo_reassembler.dart';
 import 'package:meshtrax/services/photo_rules.dart';
 import 'package:meshtrax/services/photo_store.dart';
 import 'package:meshtrax/services/region_service.dart';
+import 'package:meshtrax/services/repair_settings.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:pointycastle/export.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxdtp/traxdtp.dart'
-    show DtpLayout, DtpReassembler, DtpReceived, DtpRules;
+    show DtpLayout, DtpReassembler, DtpReceived, DtpRequest, DtpRules;
 import 'package:traxheard/traxheard.dart' show Sighting, channelDataPacketHash;
 import 'package:traxpix/traxpix.dart'
     show
@@ -277,6 +278,7 @@ void main() {
     MessageRetryService.askPace = const Duration(milliseconds: 200);
     PhotoMesh.resetForTest();
     ChannelRequests.resetForTest();
+    RepairSettings.instance.restartForTest();
   });
 
   tearDown(() {
@@ -1304,7 +1306,8 @@ void main() {
     }
 
     /// [asker] asks [asked] on Trip for packets [missing] of photo [imgId]
-    /// of [total] data packets.
+    /// of [total] data packets, with request [requestId]; as 1.15.0 asks,
+    /// unless it names answer [number].
     void ask(
       _Radio r,
       int imgId,
@@ -1312,17 +1315,33 @@ void main() {
       int total = 4,
       int asker = 0xBEEF,
       int asked = 0x7777,
+      int requestId = 9,
+      int? number,
     }) {
       final request = ChannelRequest(
         kind: ChannelRequestKind.photoPackets,
-        id: 9,
+        id: requestId,
         asker: asker,
         asked: asked,
         build: 252,
-        body: photoPacketsRequest(imgId: imgId, total: total, missing: missing),
+        body: number == null
+            ? photoPacketsRequest(imgId: imgId, total: total, missing: missing)
+            : DtpRequest(
+                id: imgId,
+                total: total,
+                missing: missing,
+                answerNumber: number,
+                fingerprintIndex: 0,
+                fingerprint: 0,
+              ).encode(),
       );
       r.handleFrameForTest(_received(request.encode(), 1));
     }
+
+    /// The number the answers to request [requestId] of [asker], an ask from
+    /// 1.15.0, go with.
+    int legacy({int requestId = 9, int asker = 0xBEEF}) =>
+        DtpRequest.legacyAnswerNumber(requestId: requestId, asker: asker);
 
     /// The requests [r] took.
     List<ChannelRequest> requests(_Radio r) => [
@@ -1368,6 +1387,7 @@ void main() {
         'says so, and after the rest the button is back', () async {
       PhotoMesh.askRest = const Duration(milliseconds: 400);
       final r = await lostTwo();
+      r.airtimeMs = 1;
       ask(r, 0x3a, 0x06, asker: 0xCAFE, asked: 0xBEEF);
       await pumpEventQueue();
 
@@ -1376,7 +1396,10 @@ void main() {
       var line = PhotoMesh.receiving.value.single;
       expect((line.canAsk, line.othersAsked, line.asked), (false, true, 0));
 
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      // Local repair: the rest lasts until the farthest phone that may
+      // answer in the sender's place has, 120 airtimes and a gap for each
+      // packet asked for (DtpRules.restAfterAsk): 1.2 s here.
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
       // Any packet that comes shows the photos again: another photo's.
       r.handleFrameForTest(_received(theirs(0x3b).blobs[0], 1));
       await pumpEventQueue();
@@ -1412,8 +1435,11 @@ void main() {
         'packets, or older than the rest don\'t count', () async {
       PhotoMesh.askRest = const Duration(milliseconds: 300);
       final r = await lostTwo();
+      r.airtimeMs = 1;
       ask(r, 0x3a, 0x06, asker: 0xCAFE, asked: 0xBEEF);
-      await Future<void>.delayed(const Duration(milliseconds: 400));
+      // The rest after an ask covers the farthest phone that may answer it
+      // in the sender's place: 1.2 s here.
+      await Future<void>.delayed(const Duration(milliseconds: 1300));
       ask(r, 0x3b, 0x06, asker: 0xCAFE, asked: 0xBEEF);
       ask(r, 0x3a, 0x06, asker: 0xCAFE, asked: 0x1234);
       ask(r, 0x3a, 0x06, total: 5, asker: 0xCAFE, asked: 0xBEEF);
@@ -1426,34 +1452,39 @@ void main() {
     // below its ceiling, or copies would be alike on the air again. Local
     // repair (2026-12-15): the sender's own copies count 0 to 7, as 8 to 15
     // are answers' numbers. With no repeater heard and the highest Max
-    // Channel Message Retries (3), a packet goes 4 times, and so does the
-    // first answer asked for: 8 copies, every count of its own. An ask
-    // after that gets nothing, though the photo may go again more often
-    // ([askRounds]).
+    // Channel Message Retries (3), a packet goes 8 times, every count of
+    // its own. An answer goes with the number its ask named, or for an ask
+    // from 1.15.0, 12 + ((request id + the asker's prefix bytes) & 3).
     test('each copy of a packet counts one more, up to the last count of '
-        'its own', () async {
+        'its own; an answer goes with its ask\'s number', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => false, retries: 3);
       await send(r, bytes: 100);
+      expect(_retries(photoPackets(r)), [for (var i = 0; i < 8; i++) i]);
       final imgId = photoPackets(r)[0][4];
       ask(r, imgId, 0x01, total: 1);
-      await taken(r, 8);
+      await taken(r, 9);
       await settled(r);
-      ask(r, imgId, 0x01, total: 1);
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      expect(_retries(photoPackets(r)), [for (var i = 0; i < 8; i++) i]);
+      ask(r, imgId, 0x01, total: 1, requestId: 10, number: 10);
+      await taken(r, 10);
+      expect(_retries(photoPackets(r)).skip(8), [legacy(), 10]);
     });
 
-    // UMBUNTU 1's simulator, 2026-12-03: an answer no repeater passed on was
-    // never sent again, though the sender could tell.
-    test('an answer no repeater passed on goes again, its retry byte bumped',
-        () async {
+    // Local repair (2026-12-15): the sender can't tell an answer lost from
+    // one the repeaters dropped as one they had passed on already (another
+    // phone's answer to the same ask), and an answer sent again with its
+    // count bumped would be a second flood through the whole mesh. Up to
+    // 1.15.0 an answer no repeater passed on went again (UMBUNTU 1's
+    // simulator, 2026-12-03).
+    test('an answer goes once, though no repeater passed it on', () async {
       final r = await radio((n, index) => n == 0);
       await send(r, bytes: 100);
       expect(photoPackets(r), hasLength(1));
       ask(r, photoPackets(r)[0][4], 0x01, total: 1);
-      await taken(r, 3);
-      expect(_retries(photoPackets(r)), [0, 1, 2]);
+      await taken(r, 2);
+      await settled(r);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      expect(_retries(photoPackets(r)), [0, legacy()]);
     });
 
     // Owner, 2026-12-05: a photo seen later could no longer be asked for.
@@ -1467,7 +1498,7 @@ void main() {
       PhotoMesh.of(r).ageSentPhotoForTest(imgId, const Duration(hours: 5));
       ask(r, imgId, 0x01, total: 1);
       await taken(r, 2);
-      expect(_retries(photoPackets(r)), [0, 1]);
+      expect(_retries(photoPackets(r)), [0, legacy()]);
       await settled(r);
 
       // 25 hours in: past the day and 20 minutes its receivers keep it.
@@ -1477,8 +1508,8 @@ void main() {
       expect(photoPackets(r), hasLength(2));
     });
 
-    test('a photo of mine still answers after the app was closed, its copies '
-        'counting on; my next photo takes the next number', () async {
+    test('a photo of mine still answers after the app was closed, by each '
+        'ask\'s number; my next photo takes the next number', () async {
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
       final imgId = photoPackets(r)[0][4];
@@ -1488,11 +1519,11 @@ void main() {
 
       await PhotoMesh.restartForTest();
       await PhotoMesh.of(r).sweepForTest();
-      ask(r, imgId, 0x02);
+      ask(r, imgId, 0x02, requestId: 10);
       await taken(r, 6);
       final again = photoPackets(r).sublist(4);
       expect(_indexes(again), [1, 1]);
-      expect(_retries(again), [1, 2]);
+      expect(_retries(again), [legacy(), legacy(requestId: 10)]);
       await settled(r);
 
       await PhotoMesh.of(r).sendPhoto(
@@ -1657,9 +1688,8 @@ void main() {
       expect((line.lost, line.canAsk), (2, true));
     });
 
-    test('the sender sends just the packets asked for, each once, its retry '
-        'byte counting the copies before; asked again within the rest, not '
-        'again', () async {
+    test('the sender sends just the packets asked for, each once, with the '
+        'ask\'s number; asked again within the rest, not again', () async {
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
       final sent = photoPackets(r);
@@ -1670,7 +1700,7 @@ void main() {
       await taken(r, 6);
       final again = photoPackets(r).sublist(4);
       expect(_indexes(again), [1, 2]);
-      expect(_retries(again), [1, 1]);
+      expect(_retries(again), [legacy(), legacy()]);
       expect(samePhotoPacket(again[0], sent[1]), isTrue);
       expect(r.paths.last, 0xFF);
 
@@ -1722,22 +1752,57 @@ void main() {
       expect(_indexes(photoPackets(r).sublist(6)), [1]);
     });
 
-    test('a photo goes again as asked at most 6 times, each copy one more '
-        'in its retry byte', () async {
+    test('a photo goes again as asked at most 6 times, each with its ask\'s '
+        'number', () async {
       PhotoMesh.askRest = Duration.zero;
       final r = await radio((n, index) => true);
       await send(r, bytes: 590);
       final imgId = photoPackets(r)[0][4];
       expect(PhotoMesh.askRounds, 6);
       for (var round = 1; round <= 6; round++) {
-        ask(r, imgId, 0x02);
+        ask(r, imgId, 0x02, requestId: 9 + round);
         await taken(r, 4 + round);
       }
-      ask(r, imgId, 0x02);
+      ask(r, imgId, 0x02, requestId: 16);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       final again = photoPackets(r).sublist(4);
       expect(_indexes(again), [1, 1, 1, 1, 1, 1]);
-      expect(_retries(again), [1, 2, 3, 4, 5, 6]);
+      expect(_retries(again), [
+        for (var round = 1; round <= 6; round++) legacy(requestId: 9 + round),
+      ]);
+    });
+
+    // Local repair (2026-12-15): another phone that holds the photo may
+    // answer an ask for it in the sender's place, with the ask's number.
+    test('a packet of mine heard in another phone\'s answer since the ask '
+        'doesn\'t go again', () async {
+      final r = await radio((n, index) => true);
+      await send(r, bytes: 590);
+      final sent = photoPackets(r);
+      final imgId = sent[0][4];
+      ask(r, imgId, 0x06, number: 11);
+      r.handleFrameForTest(_repeated(photoPacketAgain(sent[2], 11)));
+      await taken(r, 5);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final again = photoPackets(r).sublist(4);
+      expect(_indexes(again), [1]);
+      expect(_retries(again), [11]);
+    });
+
+    test('another phone\'s answer for a packet of mine is no repeat of mine: '
+        'a packet no repeater passed on still goes again', () async {
+      // The first copy isn't passed on; the second is.
+      final r = await radio((n, index) => n == 1);
+      r.onPacket = (n, _) {
+        if (n != 0) return;
+        final theirs = photoPacketAgain(r.blobs[0], 11);
+        Timer(
+          const Duration(milliseconds: 50),
+          () => r.handleFrameForTest(_repeated(theirs)),
+        );
+      };
+      await send(r, bytes: 100);
+      expect(_retries(photoPackets(r)), [0, 1]);
     });
 
     test('a request the sender can\'t answer is left alone', () async {
@@ -2033,6 +2098,7 @@ void main() {
         r,
         layout: layout,
         requestKind: 2,
+        name: 'other',
         rules: () => rules,
         newReassembler: (prefix) => DtpReassembler(
           layout: layout,

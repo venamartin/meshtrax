@@ -3,10 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/models/radio_settings.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/services/photo_rules.dart' show photoRulesApply;
+import 'package:meshtrax/services/repair_settings.dart';
 import 'package:meshtrax/services/voice_mesh.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +40,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
+    RepairSettings.instance.restartForTest();
     ChannelRequests.resetForTest();
     dir = Directory.systemTemp.createTempSync('voicemesh');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -69,8 +72,14 @@ void main() {
   /// Someone else's packets, as heard in the radio's log.
   void hear(Iterable<Uint8List> blobs) {
     for (final blob in blobs) {
-      for (final l in radio.rawChannelDataListeners) {
-        l(chatChannel.index, meshTraxDataType, blob, Uint8List(0), 1);
+      for (final l in [...radio.rawChannelDataListeners]) {
+        l(
+          RawChannelDatagram(
+            channelIndex: chatChannel.index,
+            dataType: meshTraxDataType,
+            blob: blob,
+          ),
+        );
       }
     }
   }
