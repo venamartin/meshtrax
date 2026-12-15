@@ -290,7 +290,8 @@ class DtpMesh {
       if (index == null) {
         waiting.add(json);
       } else if (transfer != null &&
-          now.difference(transfer.firstSeen) < rules.keepFor) {
+          now.difference(transfer.completedAt ?? transfer.firstSeen) <
+              rules.keepFor) {
         held.add(transfer);
       }
     }
