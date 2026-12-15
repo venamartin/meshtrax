@@ -46,6 +46,8 @@ Anything else it ignores, quietly. A kind reads the bytes it knows and ignores a
 
 A request asked of another node can still be overheard: a part of the app that overhears its kind (`ChannelRequests.overhear`) gets it, so it needn't ask for what someone else already did. Photos use this so that receivers missing the same packets don't all ask ([Photos: asking for lost packets](photos.md#asking-for-lost-packets)). Local repair overhears kinds 1 to 3 too, to answer in the sender's place (see [Kinds](#kinds)). A node's own requests heard back go to no one.
 
+A request reaches the app twice: in the radio's raw log the moment the radio hears it (`PUSH_CODE_LOG_RX_DATA`, through `rawChannelDataListeners`), and as a channel datagram once the app reads the radio's queue (frame 27). Each handler gets it with how it was heard (`ChannelRequestHeard`): **live** from the raw log, with the repeaters it came through and whether this phone sends on the channel as it came (zero hop, or a flood with the same region or none); or not live, from the queue, which says neither. A request's live copy goes on, and its datagram only when no live copy of the same bytes came within 2 minutes before it; a live copy that comes after its datagram goes on too, as live. Only a live ask can be answered in the sender's place ([Local repair](local-repair.md)).
+
 ## Sending one
 
 `ChannelRequests.send` hands the request to the chat's queue (`MeshCoreConnector.sendChannelPackets`) with `once` and `ahead`:

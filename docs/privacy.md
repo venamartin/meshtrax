@@ -184,6 +184,8 @@ A **photo** goes over the mesh to the channel's members like a message: its pack
 
 A **TREX** carries your radio's name too, as every channel message has it.
 
+With **Help others get the rest** on (App settings → Messaging; off until you turn it on), when someone in a channel asks the sender of a photo, voice note or TREX for pieces their phone lost, and your phone received those pieces in that channel, your phone may send them itself, without asking you each time. It sends the sender's pieces exactly as they first came, encrypted with the channel key, to that channel only: they carry the sender's identity, not yours, nothing of your own, and nothing the people in that channel couldn't have received from the sender. MeshTrax asks you once whether to turn it on, the first time your phone could have helped.
+
 When you send a **Location** or **SOS** message, the position in it is either your companion device's position (from its GPS or the position set on it) or a point you pick on the map, never your phone's GPS, and it goes over the mesh to the people in that conversation, like any other message. It is never sent to a server.
 
 An SOS sent in a channel other than Public is sent again every 2 minutes (every 5 once someone answers) with your companion device's latest position, until you cancel it. With **Also send to Public** ticked, which it is unless you untick it, its first message also goes to the Public channel, where anyone in range can read it, position included; the cancel goes there too. An SOS sent in the Public channel itself goes once, as does its cancel.
