@@ -115,6 +115,7 @@ class DtpMesh {
         channelIndex: d.channel.index,
         hops: hops < 0 ? 0 : hops,
         at: d.receivedAt,
+        fromBacklog: d.fromBacklog,
       );
     });
     // The radio's raw log too: there a transfer sent through repeaters
@@ -126,6 +127,7 @@ class DtpMesh {
     ChannelRequests.of(connector)
       ..register(requestKind, _onAsked)
       ..overhear(requestKind, _onOverheard);
+    RepairSettings.instance.addListener(_onRepairSetting);
     loaded = keptFile == null
         ? Future<void>.value()
         : DtpKept.load(keptFile).then((kept) {
@@ -136,6 +138,8 @@ class DtpMesh {
 
   void _onRaw(RawChannelDatagram d) {
     if (!_isMine(d.dataType, d.blob)) return;
+    final header = layout.read(d.blob);
+    if (header != null && d.path.isNotEmpty) _ownAnswerCopy(header, d);
     _heard(
       d.blob,
       channelIndex: d.channelIndex,
@@ -144,19 +148,44 @@ class DtpMesh {
     );
   }
 
+  /// A repeater passed on [header], [d]: when it is a packet of mine with
+  /// the number one of my answers went with ([DtpSent.answeredWith]), the
+  /// transfer hears of it as of any copy of its own ([DtpMeshSent.onCopy]),
+  /// and a repeater heard this radio. An answer goes once, so the chat no
+  /// longer listens for it once the radio has it.
+  void _ownAnswerCopy(DtpHeader header, RawChannelDatagram d) {
+    if (header.senderPrefix != senderPrefixFromKey(connector.selfPublicKey)) {
+      return;
+    }
+    final transfer = sent[header.id];
+    final channel = connector.channels
+        .where((c) => c.index == d.channelIndex)
+        .firstOrNull;
+    if (transfer == null ||
+        transfer.idKey != channel?.idKey ||
+        !(transfer.answeredWith[header.index]?.contains(header.retry) ??
+            false)) {
+      return;
+    }
+    transfer.onCopy?.call(header.index, d.path, d.pathHashSize);
+    connector.noteRepeaterHeardThisRadio();
+  }
+
   /// A copy of a packet of its kind heard on channel [channelIndex], at
   /// [at], through [hops] repeaters: one of mine is noted as another
   /// phone's answer if it is one ([DtpSent.copyHeard]), any other goes into
   /// the reassembler, and the repairer hears of every one
-  /// ([DtpRepairer.copyHeard]).
+  /// ([DtpRepairer.copyHeard]); but one read from the radio's backlog,
+  /// heard some time before [at], which says nothing of now.
   void _heard(
     Uint8List blob, {
     required int channelIndex,
     required int hops,
     required DateTime at,
+    bool fromBacklog = false,
   }) {
     final header = layout.read(blob);
-    if (header != null) _copyHeard(header, channelIndex, at);
+    if (header != null && !fromBacklog) _copyHeard(header, channelIndex, at);
     reassembler?.add(blob, channelIndex: channelIndex, hops: hops);
     _changed = true;
     onReceiving();
@@ -254,6 +283,10 @@ class DtpMesh {
 
   /// Wakes each repair under way when it may send next.
   final Map<DtpRepair, Timer> _repairTimers = {};
+
+  /// The channel each repair under way answers on, by its identity: a slot
+  /// can be edited or moved meanwhile.
+  final Map<DtpRepair, String> _repairChannels = {};
 
   /// Repairs sent so far, for their groups' ids.
   int _repairGroups = 0;
@@ -827,7 +860,12 @@ class DtpMesh {
     );
     final settings = RepairSettings.instance;
     if (settings.enabled) {
-      _repair(ask, live: heard.live, sendModeMatches: heard.sendModeMatches);
+      _repair(
+        ask,
+        channel: channel.idKey,
+        live: heard.live,
+        sendModeMatches: heard.sendModeMatches,
+      );
       return;
     }
     final facts = _facts(
@@ -853,16 +891,19 @@ class DtpMesh {
       channel: channel.displayName,
       answer: () => _repair(
         ask,
+        channel: channel.idKey,
         live: heard.live,
         sendModeMatches: heard.sendModeMatches,
       ),
     ));
   }
 
-  /// Answers [ask] in its sender's place if the repairer says so, at its
-  /// turn ([_step]); a repair of an older ask for the transfer stops.
+  /// Answers [ask], heard on the channel whose identity is [channel], in
+  /// its sender's place if the repairer says so, at its turn ([_step]); a
+  /// repair of an older ask for the transfer stops.
   void _repair(
     DtpAsk ask, {
+    required String channel,
     required bool live,
     required bool sendModeMatches,
   }) {
@@ -885,6 +926,7 @@ class DtpMesh {
     if (live) RepairSettings.instance.budgetChanged();
     if (decision.replaced case final old?) {
       _repairTimers.remove(old)?.cancel();
+      _repairChannels.remove(old);
       _repairLog('replaced kind=$name key=${_keyText(key)}');
     }
     final repair = decision.repair;
@@ -900,8 +942,10 @@ class DtpMesh {
       'packets=${_indexList(repair.packets.keys.toList()..sort())} '
       'number=${repair.answerNumber} '
       'start_ms=${repair.startAt.difference(ask.at).inMilliseconds} '
-      'close_ms=${repair.closeAt.difference(ask.at).inMilliseconds}',
+      'close_ms=${repair.closeAt.difference(ask.at).inMilliseconds} '
+      'end_ms=${repair.endAt.difference(ask.at).inMilliseconds}',
     );
+    _repairChannels[repair] = channel;
     _step(repair);
   }
 
@@ -910,6 +954,7 @@ class DtpMesh {
   void _step(DtpRepair repair) {
     _repairTimers.remove(repair)?.cancel();
     if (_disposed) return;
+    if (!RepairSettings.instance.enabled) repair.stop();
     final key = _keyText(repair.key);
     final now = DateTime.now();
     final step = repair.next(
@@ -930,11 +975,13 @@ class DtpMesh {
           _sendRepair(repair, index, packet).whenComplete(() => _step(repair)),
         );
       case DtpRepairDone():
+        _repairChannels.remove(repair);
         _repairLog(
           'done kind=$name key=$key sent=${_indexList(repair.sent)} '
           'skipped=${_indexList(repair.skipped)}',
         );
       case DtpRepairStopped(:final why):
+        _repairChannels.remove(repair);
         _repairLog(
           'stop kind=$name key=$key why=${why.name} '
           'sent=${_indexList(repair.sent)}',
@@ -942,18 +989,26 @@ class DtpMesh {
     }
   }
 
-  /// Hands packet [index] of [repair], [packet], to the radio: once, with
-  /// no retries, no wait for a repeater and no observer, behind any group
+  /// Hands packet [index] of [repair], [packet], to the radio, on the
+  /// channel the ask came on (gone, the repair stops): once, with no
+  /// retries, no wait for a repeater and no observer, behind any group
   /// going, as the transfer went (zero hop on a Nearby only channel). Just
   /// before the radio takes it, after the wait for a quiet channel, the
-  /// repair says whether it still goes ([DtpRepair.mayGo]).
+  /// repair says whether it still goes ([DtpRepair.mayGo]). It went once
+  /// the radio said it has it ([DtpRepair.went]); the budget is written
+  /// then.
   Future<void> _sendRepair(DtpRepair repair, int index, Uint8List packet) {
-    final channel = channelOf(repair.key);
+    final idKey = _repairChannels[repair];
+    final channel = connector.channels
+        .where((c) => c.idKey == idKey)
+        .firstOrNull;
+    final key = _keyText(repair.key);
     if (channel == null) {
       repair.stop();
+      _repairLog('failed kind=$name key=$key index=$index: channel gone');
       return Future<void>.value();
     }
-    final key = _keyText(repair.key);
+    var handed = false;
     return connector
         .sendChannelPackets(
           channel: channel,
@@ -963,15 +1018,22 @@ class DtpMesh {
           same: layout.same,
           zeroHop: _zeroHop(channel.index),
           once: true,
-          again: (blob, _) => repair.mayGo(index, DateTime.now()) ? blob : null,
+          again: (blob, _) {
+            final goes =
+                RepairSettings.instance.enabled &&
+                repair.mayGo(index, DateTime.now());
+            return goes ? blob : null;
+          },
           onPacket: (_, step) {
-            if (step != ChannelPacketStep.sending) return;
-            repair.went(index, DateTime.now());
-            RepairSettings.instance.budgetChanged();
+            if (step == ChannelPacketStep.sending) handed = true;
+            if (step != ChannelPacketStep.done || !handed) return;
+            final now = DateTime.now();
+            repair.went(index, now);
+            RepairSettings.instance.budgetChanged(now: true);
             _repairLog(
               'send kind=$name key=$key index=$index '
               'number=${repair.answerNumber} '
-              'budget=${repairer.budget.used(DateTime.now())}',
+              'budget=${repairer.budget.used(now)}',
             );
           },
         )
@@ -1025,12 +1087,31 @@ class DtpMesh {
     }
   }
 
-  /// Stops every repair under way: the radio changed, or went.
-  void _stopRepairs() {
+  /// "Help others get the rest" changed: off, the repairs under way stop
+  /// (what the budget counted stays).
+  void _onRepairSetting() {
+    if (!RepairSettings.instance.enabled) _stopRepairsUnderWay();
+  }
+
+  /// Stops every repair under way: none of their packets goes from now.
+  void _stopRepairsUnderWay() {
     for (final timer in _repairTimers.values) {
       timer.cancel();
     }
     _repairTimers.clear();
+    _repairChannels.clear();
+    for (final repair in [...?_repairer?.repairs]) {
+      repair.stop();
+      _repairLog(
+        'stop kind=$name key=${_keyText(repair.key)} '
+        'why=${DtpNoRepair.stopped.name} sent=${_indexList(repair.sent)}',
+      );
+    }
+  }
+
+  /// Stops every repair under way: the radio changed, or went.
+  void _stopRepairs() {
+    _stopRepairsUnderWay();
     _repairer?.clear();
     _numbers.clear();
   }
@@ -1130,6 +1211,7 @@ class DtpMesh {
       '${_idText(transfer.id)} again, as asked',
     );
     final packets = [for (final i in indexes) transfer.answerCopy(i)];
+    final handed = <int>{};
     _repairLog(
       'sender answer kind=$name key=${_keyText(key)} '
       'packets=${_indexList(indexes)} '
@@ -1149,10 +1231,16 @@ class DtpMesh {
             zeroHop: transfer.zeroHop,
             once: true,
             onPacket: (n, step) {
-              if (step != ChannelPacketStep.sending || _disposed) return;
-              // It counts in the area's budget as any answer does.
+              if (_disposed) return;
+              if (step == ChannelPacketStep.sending) handed.add(n);
+              if (step != ChannelPacketStep.done || !handed.contains(n)) {
+                return;
+              }
+              // Once the radio has it, it counts in the area's budget as
+              // any answer does.
               final header = layout.read(packets[n])!;
               _copyHeard(header, channel.index, DateTime.now());
+              RepairSettings.instance.budgetChanged(now: true);
               _repairLog(
                 'sender send kind=$name key=${_keyText(key)} '
                 'index=${header.index} number=${header.retry}',
@@ -1294,6 +1382,7 @@ class DtpMesh {
     _disposed = true;
     _datagrams.cancel();
     connector.rawChannelDataListeners.remove(_onRaw);
+    RepairSettings.instance.removeListener(_onRepairSetting);
     for (final transfer in sent.values) {
       transfer.gather?.cancel();
     }

@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/models/trex.dart';
@@ -310,6 +313,149 @@ void main() {
     hear(trexLayout.again(theirs[1], 9), hops: 2);
     hear(trexLayout.again(theirs[2], 9), hops: 2);
     expect(budget.used(DateTime.now()), 4);
+  });
+
+  // Review of 2026-12-15 (B5): a packet counted as gone as it was handed
+  // over, before the radio had it.
+  test('a packet the radio refused didn\'t go: no mark on its asker, '
+      'nothing held down', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    radio.failNext = true;
+    ask(0x02);
+    await until(() => said.any((l) => l.startsWith('failed kind=trex')));
+    expect(said.where((l) => l.startsWith('send kind=trex')), isEmpty);
+    expect(
+      RepairSettings.instance.budget.repairedFor(0x5678, DateTime.now()),
+      isFalse,
+    );
+    ask(0x02, requestId: 2);
+    await until(() => repairs().length == 1);
+    expect(repairs().single, trexLayout.again(theirs[1], 9));
+  });
+
+  // Review of 2026-12-15 (B2): turned off, a repair under way went on.
+  test('turned off, a repair under way stops; what the budget counted '
+      'stays', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x06);
+    expect(said, contains(startsWith('repair kind=trex key=1234/4d')));
+    await RepairSettings.instance.setEnabled(false);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(repairs(), isEmpty);
+    expect(
+      said,
+      contains(startsWith('stop kind=trex key=1234/4d why=stopped')),
+    );
+    expect(RepairSettings.instance.budget.used(DateTime.now()), 2);
+  });
+
+  // Review of 2026-12-15 (A6): a repair found its channel by slot as it
+  // sent, so a slot edited meanwhile would carry its bytes on another.
+  test('a repair answers on the channel the ask came on: its slot changed '
+      'meanwhile, it stops', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x06);
+    radio.radioChannels = [
+      Channel(
+        index: chatChannel.index,
+        name: 'Other',
+        psk: Uint8List(16)..[0] = 7,
+      ),
+    ];
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(repairs(), isEmpty);
+    expect(
+      said,
+      contains('failed kind=trex key=1234/4d index=1: channel gone'),
+    );
+  });
+
+  // Review of 2026-12-15 (B6): copies read from the radio's backlog counted
+  // as heard now.
+  test('a copy read from the radio\'s backlog says nothing of now: it isn\'t '
+      'counted, nor stood down for', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    radio.datagrams.add(
+      ChannelDatagram(
+        channel: chatChannel,
+        dataType: meshTraxDataType,
+        payload: trexLayout.again(theirs[1], 10),
+        receivedAt: DateTime.now(),
+        fromBacklog: true,
+      ),
+    );
+    await pumpEventQueue();
+    expect(RepairSettings.instance.budget.used(DateTime.now()), 0);
+    ask(0x02, number: 10);
+    await until(() => repairs().length == 1);
+  });
+
+  // Review of 2026-12-15 (A7): written only 2 s after a change, so a
+  // restart, or the app stopped in the background, could lose it.
+  test('the budget is written as this phone answers, and as the app goes to '
+      'the background', () async {
+    await RepairSettings.instance.setEnabled(true);
+
+    /// The answer packets the kept budget holds.
+    int kept() {
+      final json = PrefsManager.instance.getString('local_repair_budget');
+      if (json == null) return 0;
+      return ((jsonDecode(json) as Map)['p'] as List).length;
+    }
+
+    theirs.forEach(hear);
+    ask(0x02);
+    await until(() => repairs().length == 1);
+    expect(kept(), 1, reason: 'at once');
+    hear(trexLayout.again(theirs[2], 12), hops: 2);
+    expect(kept(), 1, reason: 'a moment later');
+    final binding = TestWidgetsFlutterBinding.instance;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await pumpEventQueue();
+    expect(kept(), 2, reason: 'gone to the background');
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  // Review of 2026-12-15 (B1): an answer goes once, so the chat stopped
+  // listening for it as the radio took it, and repeaters' copies of it
+  // never reached its row.
+  test('the sender\'s answers passed on by a repeater reach its row, as its '
+      'own copies do', () async {
+    final t = Trex(
+      id: 't',
+      name: 'Ridge road',
+      colour: trexColours[0],
+      source: TrexSource.gpx,
+      line: _line,
+      createdAt: DateTime(2026, 12, 4),
+    );
+    await trex.send(chatChannel, t);
+    await until(() => radio.sent.isNotEmpty);
+    final mine = radio.sent.single;
+    final id = trexLayout.read(mine[0])!.id;
+    expect(radio.delivered, isNull);
+    ask(
+      0x02,
+      sender: 0xAABB,
+      id: id,
+      total: mine.length - 1,
+      first: mine[0],
+      number: 11,
+    );
+    await until(() => radio.groups.last.endsWith('-asked1'));
+    final before = radio.repeaterHeard;
+    hear(trexLayout.again(mine[1], 11));
+    expect(radio.delivered, isNotNull);
+    expect(radio.repeaterHeard, before + 1);
+    // Another phone's answer, with another number, is not mine.
+    hear(trexLayout.again(mine[1], 12));
+    expect(radio.repeaterHeard, before + 1);
   });
 
   test('the sender answers once, with the ask\'s number, and leaves out a '

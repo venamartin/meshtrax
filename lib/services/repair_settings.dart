@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:traxdtp/traxdtp.dart';
 
 import '../storage/prefs_manager.dart';
@@ -68,6 +69,10 @@ class RepairSettings extends ChangeNotifier {
   DtpRepairBudget? _budget;
   Timer? _save;
 
+  /// Writes what waits as the app goes to the background, where it may be
+  /// stopped.
+  AppLifecycleListener? _lifecycle;
+
   static Object? _decode(String? json) {
     if (json == null) return null;
     try {
@@ -77,9 +82,24 @@ class RepairSettings extends ChangeNotifier {
     }
   }
 
-  /// The [budget] counted more: it is written a moment later.
-  void budgetChanged() {
+  /// The [budget] counted more: it is written a moment later, or [now]
+  /// (this phone's own answers, which a restart must not forget); and at
+  /// the latest as the app goes to the background.
+  void budgetChanged({bool now = false}) {
+    _lifecycle ??= AppLifecycleListener(
+      onHide: _writeWaiting,
+      onPause: _writeWaiting,
+      onDetach: _writeWaiting,
+    );
+    if (now) {
+      unawaited(_write());
+      return;
+    }
     _save ??= Timer(const Duration(seconds: 2), () => unawaited(_write()));
+  }
+
+  void _writeWaiting() {
+    if (_save != null) unawaited(_write());
   }
 
   Future<void> _write() async {
@@ -103,6 +123,8 @@ class RepairSettings extends ChangeNotifier {
   void restartForTest() {
     _save?.cancel();
     _save = null;
+    _lifecycle?.dispose();
+    _lifecycle = null;
     _budget = null;
     _offer = null;
   }

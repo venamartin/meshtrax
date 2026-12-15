@@ -63,8 +63,16 @@ class ChatRadio extends MeshCoreConnector {
 
   @override
   Stream<ChannelDatagram> get channelDatagrams => datagrams.stream;
+
+  /// Its channels: [chatChannel] unless a test edits the slot.
+  var radioChannels = [chatChannel];
   @override
-  List<Channel> get channels => [chatChannel];
+  List<Channel> get channels => radioChannels;
+
+  /// Times a repeater was known to hear this radio.
+  var repeaterHeard = 0;
+  @override
+  void noteRepeaterHeardThisRadio() => repeaterHeard++;
   @override
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
   @override
