@@ -889,6 +889,7 @@ class DtpMesh {
     _repairLog('offer kind=$name key=${_keyText(key)}');
     settings.offerFor((
       channel: channel.displayName,
+      until: ask.at.add(DtpRepairTiming.close(ask.hops, airtime)),
       answer: () => _repair(
         ask,
         channel: channel.idKey,

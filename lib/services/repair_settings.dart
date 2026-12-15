@@ -9,8 +9,14 @@ import '../storage/prefs_manager.dart';
 
 /// An ask this phone could have answered were "Help others get the rest" on
 /// ([RepairSettings.offer]): heard on [channel]; [answer] answers it if its
-/// turn hasn't passed, once the setting is on.
-typedef RepairOffer = ({String channel, void Function() answer});
+/// turn hasn't passed, once the setting is on. Its turn passes at [until]
+/// (its tier's window closes): asked about later, "just asked" would be
+/// untrue.
+typedef RepairOffer = ({
+  String channel,
+  DateTime until,
+  void Function() answer,
+});
 
 /// Local repair ("Help others get the rest", docs/technical/local-repair.md):
 /// the switch in App settings' Messaging card, whether its owner was asked
@@ -52,11 +58,22 @@ class RepairSettings extends ChangeNotifier {
   RepairOffer? get offer => _offer;
   RepairOffer? _offer;
 
-  /// [offer] waits for the question, unless one does already or the owner
-  /// was asked.
+  /// [offer] waits for the question, unless one whose turn hasn't passed
+  /// does already, or the owner was asked.
   void offerFor(RepairOffer offer) {
-    if (_offer != null || asked) return;
+    final waiting = _offer;
+    if (asked || (waiting != null && DateTime.now().isBefore(waiting.until))) {
+      return;
+    }
     _offer = offer;
+    notifyListeners();
+  }
+
+  /// The [offer]'s turn passed before the question could be put: it waits
+  /// for the next ask this phone could answer.
+  void offerPassed() {
+    if (_offer == null) return;
+    _offer = null;
     notifyListeners();
   }
 

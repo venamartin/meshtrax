@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
@@ -16,11 +18,15 @@ void main() {
   late GlobalKey<NavigatorState> navigator;
   late RepairOffers offers;
 
+  /// The pages showing a chat, as the chat screens note them.
+  final chats = <Route<dynamic>>{};
+
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     PrefsManager.reset();
     await PrefsManager.initialize();
     settings.restartForTest();
+    chats.clear();
   });
 
   /// The app at a phone's width, its text 1.3 times as large, with the
@@ -31,7 +37,7 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     navigator = GlobalKey<NavigatorState>();
-    offers = RepairOffers(navigator)..start();
+    offers = RepairOffers(navigator, chats: chats)..start();
     addTearDown(offers.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -49,7 +55,13 @@ void main() {
   }
 
   var answered = 0;
-  RepairOffer offer() => (channel: 'Trip', answer: () => answered++);
+
+  /// An ask whose turn passes in [within].
+  RepairOffer offer({Duration within = const Duration(minutes: 1)}) => (
+    channel: 'Trip',
+    until: DateTime.now().add(within),
+    answer: () => answered++,
+  );
 
   testWidgets('off until turned on: the switch says so, and touching it '
       'counts as asked', (tester) async {
@@ -136,6 +148,90 @@ void main() {
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect((settings.enabled, settings.asked), (false, true));
+  });
+
+  // Review of 2026-12-15 (B10): it showed over any page, the camera and
+  // the photo editor too.
+  testWidgets('it waits while a full-screen page is open, and asks over the '
+      'main screen or a chat', (tester) async {
+    await app(tester);
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Camera')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    settings.offerFor(offer());
+    await tester.pump(RepairOffers.again * 2);
+    expect(find.text('Help others get the rest?'), findsNothing);
+    expect(settings.asked, isFalse);
+
+    // A chat page is fine.
+    navigator.currentState!.pop();
+    final chat = MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Trip')),
+    );
+    chats.add(chat);
+    unawaited(navigator.currentState!.push(chat));
+    await tester.pumpAndSettle();
+    await tester.pump(RepairOffers.again);
+    await tester.pumpAndSettle();
+    expect(find.text('Help others get the rest?'), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+  });
+
+  // Review of 2026-12-15 (B10): it looked every 2 s while the app was away.
+  testWidgets('away, it doesn\'t look; back in front, it asks', (tester) async {
+    await app(tester);
+    final binding = tester.binding;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    settings.offerFor(offer());
+    await tester.pump(RepairOffers.again * 3);
+    expect(offers.looking, isFalse);
+    expect(find.text('Help others get the rest?'), findsNothing);
+
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Help others get the rest?'), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+  });
+
+  // Review of 2026-12-15 (B10): asked hours later, "just asked" was untrue.
+  testWidgets('an ask whose turn passed before it could ask isn\'t asked '
+      'about: the next one is', (tester) async {
+    answered = 0;
+    await app(tester);
+    showModalBottomSheet<void>(
+      context: navigator.currentContext!,
+      builder: (_) => const SizedBox(height: 200, child: Text('Recording')),
+    );
+    await tester.pumpAndSettle();
+    settings.offerFor(offer(within: const Duration(milliseconds: 50)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump(RepairOffers.again);
+    expect(settings.offer, isNull);
+    expect(settings.asked, isFalse);
+    expect(offers.looking, isFalse);
+
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Help others get the rest?'), findsNothing);
+    settings.offerFor(offer());
+    await tester.pumpAndSettle();
+    expect(find.text('Help others get the rest?'), findsOneWidget);
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(answered, 1);
   });
 
   testWidgets('its words fit a phone in every language', (tester) async {
