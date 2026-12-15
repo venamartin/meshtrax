@@ -760,7 +760,9 @@ class DtpRepairer {
     required bool queueEmpty,
     required bool loadHigh,
   }) {
-    if (!now.isBefore(repair.closeAt)) return DtpNoRepair.late;
+    if (!repair._putBack && !now.isBefore(repair.closeAt)) {
+      return DtpNoRepair.late;
+    }
     if (loadHigh) return DtpNoRepair.loadHigh;
     if (!queueEmpty) return DtpNoRepair.busy;
     if (budget.repairedFor(repair.ask.asker, now)) {
@@ -810,8 +812,9 @@ typedef DtpRepairDecision = ({
 ///
 /// A packet any copy of which is heard since the ask, from another phone,
 /// is not sent, and the rest wait (packets left) x (gap + 8 s + 3A) from
-/// then: another phone is answering. What is still unheard after that
-/// goes.
+/// then, plus its own tier's time again if it hadn't started: another
+/// phone is answering. What is still unheard after that goes, its tier's
+/// window no longer applying (before [endAt] still).
 class DtpRepair {
   DtpRepair._(
     this._repairer, {
@@ -867,6 +870,10 @@ class DtpRepair {
 
   bool get started => _sent.isNotEmpty;
 
+  /// Put back by another phone's answer: its tier's window no longer
+  /// applies; it fills in what that phone leaves unsent.
+  bool get _putBack => _resumeAt != null;
+
   /// How it ended ([DtpRepairDone] or [DtpRepairStopped]); null while
   /// under way.
   DtpRepairStep? get end => _end;
@@ -897,7 +904,7 @@ class DtpRepair {
     final left = this.left;
     if (left.isEmpty) return _finish(const DtpRepairDone());
     final due = dueAt;
-    if (!started && !due.isBefore(closeAt)) {
+    if (!started && !_putBack && !due.isBefore(closeAt)) {
       return _finish(const DtpRepairStopped(DtpNoRepair.late));
     }
     if (!now.isBefore(endAt) || !due.isBefore(endAt)) {
@@ -925,7 +932,7 @@ class DtpRepair {
     if (_end != null || !left.contains(index)) return false;
     final resume = _resumeAt;
     if (resume != null && now.isBefore(resume)) return false;
-    if (!started && !now.isBefore(closeAt)) {
+    if (!started && !_putBack && !now.isBefore(closeAt)) {
       _finish(const DtpRepairStopped(DtpNoRepair.late));
       return false;
     }
@@ -960,7 +967,12 @@ class DtpRepair {
       _finish(const DtpRepairDone());
       return;
     }
-    final back = at.add((gap + DtpRepairer.pushBack + airtime * 3) * count);
+    // One that hasn't started waits its own tier's time again on top, so
+    // that, should the other phone stall, the nearest still goes first.
+    final tier = started ? Duration.zero : startAt.difference(ask.at);
+    final back = at.add(
+      (gap + DtpRepairer.pushBack + airtime * 3) * count + tier,
+    );
     final resume = _resumeAt;
     if (resume == null || back.isAfter(resume)) _resumeAt = back;
   }

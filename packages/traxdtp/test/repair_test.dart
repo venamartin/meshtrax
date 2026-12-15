@@ -520,15 +520,32 @@ void main() {
       expect(repair.sent, {1, 4});
     });
 
-    test('pushed back before its first packet past its window, it gives '
-        'up', () {
+    test('pushed back before its first packet, past its window, it fills in '
+        'what the other phone leaves, after its own tier\'s time again', () {
       final r = repairer();
-      final repair = hear(r, ask(0x0E)).repair!; // 1, 2, 3
-      copy(r, 1, 9, heard.add(a));
-      expect(repair.dueAt, heard.add(a + unit * 2));
+      final repair = hear(r, ask(0x0E, hops: 3)).repair!; // 1, 2, 3
+      final tier = repair.startAt.difference(heard);
+      final other = heard.add(a);
+      copy(r, 1, 9, other);
+      final back = other.add(unit * 2 + tier);
+      expect(repair.dueAt, back);
       expect(repair.dueAt.isAfter(repair.closeAt), isTrue);
-      final step = next(repair, heard.add(a * 2));
-      expect((step as DtpRepairStopped).why, DtpNoRepair.late);
+      expect((next(repair, heard.add(a * 2)) as DtpRepairWait).until, back);
+
+      // The other phone sent packet 2 too, then stalled.
+      copy(r, 2, 9, other.add(gap));
+      expect(sendAt(repair, back), 3);
+      expect(repair.end, isA<DtpRepairDone>());
+      expect(repair.sent, {3});
+    });
+
+    test('pushed back, it still ends with the asker\'s rest', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x0E, hops: 8)).repair!; // 1, 2, 3
+      copy(r, 1, 9, repair.endAt.subtract(a));
+      expect(repair.dueAt.isAfter(repair.endAt), isTrue);
+      final step = next(repair, repair.endAt.subtract(a));
+      expect((step as DtpRepairStopped).why, DtpNoRepair.overdue);
     });
 
     test('every packet heard from others: done, nothing sent', () {
