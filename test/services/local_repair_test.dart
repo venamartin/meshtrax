@@ -544,7 +544,9 @@ void main() {
 
     theirs.forEach(hear);
     ask(0x02);
-    await until(() => repairs().length == 1);
+    // Said once the radio's OK came and the budget's write began.
+    await saidLine('send kind=trex');
+    await pumpEventQueue();
     expect(kept(), 1, reason: 'at once');
     hear(trexLayout.again(theirs[2], 12), hops: 2);
     expect(kept(), 1, reason: 'a moment later');
@@ -619,13 +621,12 @@ void main() {
     await until(() => radio.groups.last.endsWith('-asked1'));
     expect(radio.sent.last, [trexLayout.again(mine[1], 11)]);
     expect(radio.once.last, isTrue, reason: 'no retries, no repeat wait');
+    final key = 'aabb/${id.toRadixString(16).padLeft(2, '0')}';
     expect(
       said,
       containsAll([
-        'sender heard kind=trex key=aabb/${id.toRadixString(16)} index=2 '
-            'number=11',
-        'sender answer kind=trex key=aabb/${id.toRadixString(16)} packets=1 '
-            'numbers=11 skipped=2',
+        'sender heard kind=trex key=$key index=2 number=11',
+        'sender answer kind=trex key=$key packets=1 numbers=11 skipped=2',
       ]),
     );
     expect(
