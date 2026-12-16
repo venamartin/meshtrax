@@ -562,7 +562,8 @@ class DtpRepairer {
   static const Duration legacyWithin = Duration(hours: 1);
 
   /// Hearing another phone's answer puts this phone's packets back by this,
-  /// and the gap and 3 airtimes, for each packet left.
+  /// and the gap, its random wait at most ([DtpRepairTiming.after]) and 3
+  /// airtimes, for each packet left.
   static const Duration pushBack = Duration(seconds: 8);
 
   final DtpLayout layout;
@@ -866,8 +867,8 @@ typedef DtpRepairDecision = ({
 /// [closeAt], or the next before [endAt].
 ///
 /// A packet any copy of which is heard since the ask, from another phone,
-/// is not sent, and the rest wait (packets left) x (gap + 8 s + 3A) from
-/// then, plus its own tier's time again if it hadn't started: another
+/// is not sent, and the rest wait (packets left) x (gap + 6A + 8 s + 3A)
+/// from then, plus its own tier's time again if it hadn't started: another
 /// phone is answering. What is still unheard after that goes, its tier's
 /// window no longer applying (before [endAt] still).
 ///
@@ -1163,7 +1164,9 @@ class DtpRepair {
     // that, should the other phone stall, the nearest still goes first.
     final tier = started ? Duration.zero : startAt.difference(ask.at);
     final back = at.add(
-      (gap + DtpRepairer.pushBack + airtime * 3) * count + tier,
+      (gap + airtime * (DtpRepairTiming.spread + 3) + DtpRepairer.pushBack) *
+              count +
+          tier,
     );
     final resume = _resumeAt;
     if (resume == null || back.isAfter(resume)) _resumeAt = back;

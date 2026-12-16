@@ -24,8 +24,8 @@ const Duration gap = Duration(seconds: 2);
 const Duration askRest = Duration(minutes: 2);
 
 /// What another phone's answer puts the rest back by, for each packet left:
-/// the gap, 8 s and 3A.
-const Duration unit = Duration(seconds: 2 + 8 + 3);
+/// the gap, its random wait at most (6A), 8 s and 3A.
+const Duration unit = Duration(seconds: 2 + 6 + 8 + 3);
 
 /// When the transfer came, and when the ask is heard.
 final DateTime came = DateTime(2026, 12, 15, 9);
@@ -533,7 +533,7 @@ void main() {
     });
 
     test('hearing another phone\'s answer puts the rest back by (packets '
-        'left) x (gap + 8 s + 3A); what is still unheard then goes', () {
+        'left) x (gap + 6A + 8 s + 3A); what is still unheard then goes', () {
       final r = repairer();
       final repair = hear(r, ask(0x1E)).repair!; // 1, 2, 3, 4
       final start = repair.startAt;

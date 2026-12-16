@@ -111,7 +111,7 @@ Phones at the same hop count that can't hear each other, say three phones by one
 
 - **A packet heard since the ask** (any copy, from any phone) is not sent. The check runs again just before each packet goes to the radio, after the app's wait for a quiet channel.
 - **A packet sent and heard passed on by a repeater** goes no more (Going again, above).
-- **Hearing another phone's answer** pushes this phone's remaining packets back by (packets left) × (gap + 8 s + 3A), plus its own tier's time again if it hadn't started, so the nearest still goes first. Whatever is still unheard after that goes, its window no longer applying (but never after the asker's rest), so a helper that stalls is covered.
+- **Hearing another phone's answer** pushes this phone's remaining packets back by (packets left) × (gap + 6A + 8 s + 3A), the 6A being the most another phone's fresh random wait adds to each packet, plus its own tier's time again if it hadn't started, so the nearest still goes first. Whatever is still unheard after that goes, its window no longer applying (but never after the asker's rest), so a helper that stalls is covered.
 - **Hold-down:** a packet sent or heard in an answer is not sent again for 2 minutes.
 - **A newer ask** for the same transfer that this phone answers replaces the older one's repair: never two answers in flight for one transfer. One it doesn't answer leaves the older repair be.
 - **The setting turned off** stops every repair under way; what the budget counted stays.
