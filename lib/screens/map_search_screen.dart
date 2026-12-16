@@ -11,6 +11,7 @@ import '../helpers/position_text.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
+import '../services/world_places_service.dart';
 
 /// What the search page returns: a place to show, or a position to go to.
 class MapSearchPick {
@@ -35,6 +36,9 @@ class MapSearchScreen extends StatefulWidget {
   /// The area a region's file covers ([PoiService.areaOf]).
   final String? Function(PoiRegion region)? areaOf;
 
+  /// The states and provinces, for the one a result is in.
+  final WorldPlacesService? states;
+
   /// Text to search for straight away.
   final String? initialQuery;
 
@@ -44,6 +48,7 @@ class MapSearchScreen extends StatefulWidget {
     required this.near,
     required this.units,
     this.areaOf,
+    this.states,
     this.initialQuery,
   });
 
@@ -54,13 +59,17 @@ class MapSearchScreen extends StatefulWidget {
 class _MapSearchScreenState extends State<MapSearchScreen> {
   final _query = TextEditingController();
   List<CoordReading> _positions = const [];
-  List<(SearchResult, PoiRegion)> _results = const [];
+  List<(SearchResult, PoiRegion, String?)> _results = const [];
   Timer? _debounce;
   int _generation = 0;
 
   @override
   void initState() {
     super.initState();
+    // Read while a search is typed; one already shown is done again.
+    widget.states
+      ?..addListener(_statesRead)
+      ..places;
     final q = widget.initialQuery;
     if (q != null) {
       _query.text = q;
@@ -70,6 +79,7 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
 
   @override
   void dispose() {
+    widget.states?.removeListener(_statesRead);
     _debounce?.cancel();
     _query.dispose();
     super.dispose();
@@ -81,9 +91,11 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
     _debounce = Timer(const Duration(milliseconds: 150), () => _search(text));
   }
 
+  void _statesRead() => _search(_query.text);
+
   Future<void> _search(String text) async {
     final generation = ++_generation;
-    final found = <(SearchResult, PoiRegion)>[];
+    final found = <(SearchResult, PoiRegion, String?)>[];
     if (text.trim().isNotEmpty && mounted) {
       final kinds = poiKindsNamed(context.l10n, text);
       for (final region in widget.regions) {
@@ -93,25 +105,40 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
           near: widget.near,
           kinds: kinds,
         )) {
-          found.add((r, region));
+          found.add((r, region, _area(r, region)));
         }
       }
     }
     // One place in two files ranks the same in each. The copy that can name
     // its area wins: an old county's file can't once the picker has dropped
     // the county.
-    bool named((SearchResult, PoiRegion) e) =>
-        (e.$1.area ?? widget.areaOf?.call(e.$2)) != null;
     final seen = <String>{};
     found
       ..sort((a, b) {
         final byScore = b.$1.score.compareTo(a.$1.score);
         if (byScore != 0) return byScore;
-        return (named(b) ? 1 : 0) - (named(a) ? 1 : 0);
+        return (b.$3 != null ? 1 : 0) - (a.$3 != null ? 1 : 0);
       })
       ..retainWhere((e) => seen.add(e.$1.key));
+    // A town on a border can be in both files at two points. Each says the
+    // state it is in, so the two read the same: it is shown once.
+    final shown = <(SearchResult, PoiRegion, String?)>[];
+    for (final e in found) {
+      final (r, _, area) = e;
+      final twin =
+          _towns.contains(r.kind) &&
+          shown.any(
+            (s) =>
+                _towns.contains(s.$1.kind) &&
+                s.$1.name == r.name &&
+                s.$3 == area &&
+                s.$1.point.kmTo(r.point) < 5,
+          );
+      if (!twin) shown.add(e);
+      if (shown.length == 30) break;
+    }
     if (mounted && generation == _generation) {
-      setState(() => _results = found.take(30).toList());
+      setState(() => _results = shown);
     }
   }
 
@@ -173,7 +200,7 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
                 ),
               ),
             ),
-          for (final (r, region) in _results)
+          for (final (r, region, area) in _results)
             ListTile(
               leading: Icon(poiKindIcon(r.kind)),
               title: Text(
@@ -183,7 +210,7 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
               subtitle: Text.rich(
                 TextSpan(
                   children: [
-                    if (_where(r, region) case final where?)
+                    if (_where(r, area) case final where?)
                       TextSpan(
                         text: '$where\n',
                         style: TextStyle(color: theme.colorScheme.onSurface),
@@ -230,12 +257,17 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
     );
   }
 
-  /// Where [r] is: its town and state or county ("Ouray, Colorado",
-  /// "Winchester, Hampshire"), with an address's ZIP or postcode after
-  /// them. The area is the row's own where its file has one, else the
-  /// file's. An area named as its town ("Bristol") is said once.
-  String? _where(SearchResult r, PoiRegion region) {
-    final area = r.area ?? widget.areaOf?.call(region);
+  /// The county or state [r] is in: the row's own where its file has one
+  /// ("Hampshire"), else the state its point is in, else its file's.
+  String? _area(SearchResult r, PoiRegion region) =>
+      r.area ??
+      widget.states?.stateAt(r.point.lat, r.point.lon) ??
+      widget.areaOf?.call(region);
+
+  /// Where [r] is: its town and [area] ("Ouray, Colorado", "Winchester,
+  /// Hampshire"), with an address's ZIP or postcode after them. An area
+  /// named as its town ("Bristol") is said once.
+  String? _where(SearchResult r, String? area) {
     final place = [?r.town, if (area != r.town) ?area].join(', ');
     final where = [if (place.isNotEmpty) place, ?r.postcode].join(' ');
     return where.isEmpty ? null : where;
@@ -245,3 +277,6 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
   String _title(AppLocalizations l10n, SearchResult r) =>
       r.name.isEmpty ? poiKindLabel(l10n, r.kind) : r.name;
 }
+
+/// Cities, towns, villages and hamlets.
+const _towns = {'place=city', 'place=town', 'place=village', 'place=hamlet'};

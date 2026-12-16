@@ -49,6 +49,42 @@ void main() {
     expect(service.places, isNotNull);
   });
 
+  test('a point is in the state or province its download region is named '
+      'for, in the United States, Canada and Mexico only', () async {
+    final service = WorldPlacesService(load: () async => bundled());
+    expect(service.stateAt(47.6, -122.33), isNull, reason: 'not read yet');
+    await pumpEventQueue();
+    expect(
+      [
+        // Seattle, and the city of Washington.
+        service.stateAt(47.6, -122.33),
+        service.stateAt(38.9, -77.03),
+        // The Saskatchewan file's Lloydminster, and the Ontario file's Fort
+        // Covington.
+        service.stateAt(53.2783, -110.005),
+        service.stateAt(44.9892, -74.4947),
+        // Mexico City's Zócalo, Nezahualcóyotl, and a reef off Yucatán.
+        service.stateAt(19.43, -99.13),
+        service.stateAt(19.40, -99.02),
+        service.stateAt(22.45, -89.65),
+        // Winchester, England, and the Pacific.
+        service.stateAt(51.06, -1.31),
+        service.stateAt(20, -150),
+      ],
+      [
+        'Washington',
+        'District of Columbia',
+        'Alberta',
+        'New York',
+        'Mexico City',
+        'State of Mexico',
+        null,
+        null,
+        null,
+      ],
+    );
+  });
+
   test('a Trex is named by the states it passes through', () {
     final places = bundled();
     String of(List<TrailPoint> points) =>
