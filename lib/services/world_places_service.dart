@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:traxmap/traxmap.dart' show WorldPlaces, loadBundledPlaces;
+import 'package:traxmap/traxmap.dart'
+    show LatLng, WorldPlace, WorldPlaces, loadBundledPlaces;
 
 import '../utils/app_logger.dart';
 
@@ -33,4 +34,21 @@ class WorldPlacesService extends ChangeNotifier {
     }
     return _places;
   }
+
+  /// The state or province [lat], [lon] is in, by the name of its download
+  /// region: in the United States, Canada and Mexico, where a file's area
+  /// is a state too (in Britain it is a region or a nation). Null
+  /// elsewhere, at sea, between two outlines, and until the places are
+  /// read.
+  String? stateAt(double lat, double lon) =>
+      switch (places?.at(LatLng(lat, lon))) {
+        // The file names the two capital districts by their cities, and an
+        // island off Yucatán "Mexico" too.
+        WorldPlace(countryCode: 'USA', name: 'Washington') when lon > -100 =>
+          'District of Columbia',
+        WorldPlace(countryCode: 'MX', name: 'Mexico') =>
+          lon < -95 ? 'Mexico City' : null,
+        WorldPlace(countryCode: 'USA' || 'CA' || 'MX', :final name) => name,
+        _ => null,
+      };
 }

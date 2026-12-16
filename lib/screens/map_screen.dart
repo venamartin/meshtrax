@@ -61,6 +61,7 @@ import '../services/trax_service.dart';
 import '../services/routing_service.dart';
 import '../services/ui_view_state_service.dart';
 import '../services/water_routing_service.dart';
+import '../services/world_places_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/contact_search.dart';
 import '../utils/platform_info.dart';
@@ -4694,6 +4695,7 @@ class _MapScreenState extends State<MapScreen> {
           near: near,
           units: units,
           areaOf: context.read<PoiService?>()?.areaOf,
+          states: context.read<WorldPlacesService?>(),
         ),
       ),
     );

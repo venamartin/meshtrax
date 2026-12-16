@@ -8,8 +8,10 @@ import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/app_settings.dart';
 import 'package:meshtrax/helpers/poi_kinds.dart';
 import 'package:meshtrax/screens/map_search_screen.dart';
+import 'package:meshtrax/services/world_places_service.dart';
 import 'package:meshtrax/widgets/place_sheet.dart';
 import 'package:traxcoords/traxcoords.dart';
+import 'package:traxmap/core.dart' show WorldPlaces;
 import 'package:traxpoi/traxpoi.dart';
 
 const _here = GeoPoint(38.0228, -107.6714);
@@ -62,6 +64,43 @@ Future<PoiRegion> _region(Directory dir, {String? pitToiletArea}) async {
         if (pitToiletArea != null) {
           db.execute('ALTER TABLE place ADD COLUMN area TEXT');
           db.execute('UPDATE place SET area = ? WHERE id = 2', [pitToiletArea]);
+        }
+        db.execute("INSERT INTO name_search (name_search) VALUES ('rebuild')");
+        db.execute('PRAGMA user_version = 1');
+      },
+    ),
+  );
+  await build.metaValue('build').get();
+  await build.close();
+  return PoiRegion.open(points: file);
+}
+
+/// A places file with only the search-only names of [towns], each a kind,
+/// a name and a point.
+Future<PoiRegion> _towns(
+  Directory dir,
+  List<(String, String, double, double)> towns,
+) async {
+  final file = File('${dir.path}/points-of-interest.sqlite');
+  final build = PointsDatabase(
+    NativeDatabase(
+      file,
+      setup: (db) {
+        db.execute(
+          File('packages/traxpoi/lib/src/db/points_schema.drift')
+              .readAsStringSync(),
+        );
+        for (final (i, (kind, name, lat, lon)) in towns.indexed) {
+          db.execute(
+            'INSERT INTO feature (id, kind, name, lat, lon) '
+            'VALUES (?, ?, ?, ?, ?)',
+            [i + 1, kind, name, lat, lon],
+          );
+          db.execute(
+            'INSERT INTO name (feature_id, name, norm, role) '
+            "VALUES (?, ?, ?, 'main')",
+            [i + 1, name, name.toLowerCase()],
+          );
         }
         db.execute("INSERT INTO name_search (name_search) VALUES ('rebuild')");
         db.execute('PRAGMA user_version = 1');
@@ -220,6 +259,90 @@ void main() {
               .first,
     ];
     expect(subtitles, ['Ouray, Hampshire']);
+  });
+
+  // Places check 2026-12-16: a town on a border, in both provinces' files,
+  // was listed twice, each time with its file's province ("Churchill,
+  // Nunavut").
+  testWidgets('a town on a border is shown once, in the state or province '
+      'its point is in', (tester) async {
+    // Real points from the Canada files.
+    final files = {
+      'Alberta': [('place=city', 'Lloydminster', 53.279995, -110.00885)],
+      'Saskatchewan': [
+        ('place=city', 'Lloydminster', 53.2783333, -110.005),
+        ('place=town', 'Creighton', 54.7449167, -101.9088396),
+      ],
+      // Its Churchill is on the shore, where the states file has sea.
+      'Manitoba': [
+        ('place=town', 'Churchill', 58.769268, -94.1729517),
+        ('place=town', 'Creighton', 54.7536111, -101.8986111),
+      ],
+      'Nunavut': [('place=town', 'Churchill', 58.7722512, -94.1647277)],
+      'Ontario': [('place=town', 'Fort Covington', 44.9891667, -74.4947222)],
+    };
+    final dirs = <Directory>[];
+    final regions = <PoiRegion, String>{};
+    for (final MapEntry(key: area, value: towns) in files.entries) {
+      final dir = Directory.systemTemp.createTempSync('map_search');
+      dirs.add(dir);
+      regions[(await tester.runAsync(() => _towns(dir, towns)))!] = area;
+    }
+    addTearDown(() async {
+      for (final r in regions.keys) {
+        await tester.runAsync(r.close);
+      }
+      for (final d in dirs) {
+        d.deleteSync(recursive: true);
+      }
+    });
+    final states = WorldPlacesService(
+      load: () async => WorldPlaces.parse(
+        File('packages/traxmap/assets/world/states.bin').readAsBytesSync(),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MapSearchScreen(
+          regions: regions.keys.toList(),
+          near: _here,
+          units: UnitSystem.imperial,
+          areaOf: (r) => regions[r],
+          states: states,
+        ),
+      ),
+    );
+
+    Future<List<String>> where(String text) async {
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump(const Duration(milliseconds: 200));
+      for (
+        var i = 0;
+        i < 200 && find.byType(ListTile).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      return [
+        for (final r in tester.widgetList<ListTile>(find.byType(ListTile)))
+          if ((r.title! as Text).data == text)
+            (r.subtitle! as Text).textSpan!.toPlainText().split('\n').first,
+      ]..sort();
+    }
+
+    expect(await where('Lloydminster'), ['Alberta']);
+    expect(await where('Churchill'), ['Manitoba']);
+    expect(await where('Fort Covington'), ['New York']);
+    // Each of the two points is in its own file's province: two rows that
+    // say which.
+    expect(await where('Creighton'), ['Manitoba', 'Saskatchewan']);
   });
 
   testWidgets('a spring says it may be dry or unsafe, in the list and on '
