@@ -152,15 +152,15 @@ void main() {
     }
   }
 
-  /// [blob] in the radio's raw log, passed on by repeater 4242.
-  void passedOn(Uint8List blob) {
+  /// [blob] in the radio's raw log, passed on by repeater [by].
+  void passedOn(Uint8List blob, {List<int> by = const [0x42, 0x42]}) {
     for (final listener in [...radio.rawChannelDataListeners]) {
       listener(
         RawChannelDatagram(
           channelIndex: chatChannel.index,
           dataType: meshTraxDataType,
           blob: blob,
-          path: Uint8List.fromList([0x42, 0x42]),
+          path: Uint8List.fromList(by),
           pathHashSize: 2,
         ),
       );
@@ -298,6 +298,19 @@ void main() {
     expect(said, contains('echo kind=trex key=1234/4d index=1'));
     await saidLine('done kind=trex');
     expect(repairs(), hasLength(1));
+    expect(said.where((l) => l.startsWith('resend')), isEmpty);
+  });
+
+  test('passed on by a repeater whose code starts with 00, it goes no more',
+      () async {
+    radio.airtimeMs = 50;
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('send kind=trex');
+    passedOn(trexLayout.again(theirs[1], 9), by: const [0x00, 0x01]);
+    expect(said, contains('echo kind=trex key=1234/4d index=1'));
+    await saidLine('done kind=trex');
     expect(said.where((l) => l.startsWith('resend')), isEmpty);
   });
 

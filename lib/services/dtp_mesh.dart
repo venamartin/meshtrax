@@ -143,7 +143,7 @@ class DtpMesh {
     _heard(
       d.blob,
       channelIndex: d.channelIndex,
-      hops: PathHelper.getHopCount(d.path, stride: d.pathHashSize),
+      hops: d.hops,
       at: d.heardAt,
     );
   }
