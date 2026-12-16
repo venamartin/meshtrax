@@ -1,6 +1,6 @@
 # Local repair: helping others get the rest
 
-> **What this is:** How a phone that holds a photo, voice note or TREX sends the pieces another phone asked its sender for, in the sender's place ("Help others get the rest"): who answers, when, with which bytes, how phones stand down for each other, the area's budget, what the sender and the asker do now, and what older versions see. The rules are the owner's design of 2026-12-15, after one adversarial review.
+> **What this is:** How a phone that holds a photo, voice note or TREX sends the pieces another phone asked its sender for, in the sender's place ("Help others get the rest"): who answers, when, with which bytes, how phones stand down for each other, the area's budget, what the sender and the asker do now, and what older versions see. The rules are the owner's design of 2026-12-15, after one adversarial review, with the fresh waits and the resends the owner added on 2026-12-16 after the simulator.
 >
 > **Who it's for:** developers and the AI-assisted sessions working on MeshTrax, and the simulator's hooks.
 >
@@ -21,7 +21,7 @@ Every rule is in `packages/traxdtp` (pure Dart, tested with `dart test`), one pl
 | File | What |
 |---|---|
 | `request.dart` | The ask's body: today's 4 bytes and 5 more (answer number, fingerprint). |
-| `repair.dart` | `DtpRepairer`: who answers, the timer, standing down, the area budget (`DtpRepairBudget`). |
+| `repair.dart` | `DtpRepairer`: who answers, the timer, standing down, going again, the area budget (`DtpRepairBudget`). |
 | `rules.dart` | The asker's answer number (`askFor`) and its rest after an ask (`restAfterAsk`). |
 | `sent.dart` | The sender: its own copies count 0 to 7; it answers once, with the ask's number. |
 | `reassembler.dart` | `lookup` of a transfer held, whether its first copy here was the sender's own, the retry counts heard. |
@@ -76,7 +76,7 @@ A phone answers an ask only when all of these hold:
 8. The answer fits the area's budget, and no ask of that asker was answered by this phone in the last 10 minutes.
 9. When its turn comes, its own send queue is empty and the channel is not busy (the Nearby channel load over the last 5 minutes above 30%).
 
-An ask from 1.15.0 names no number and no fingerprint. Its answers take 12 + ((request id + the asker's two prefix bytes) & 3), which every phone works out alike, and a helper answers it only for a transfer first heard less than an hour ago whose key never held another transfer. Such an asker asks again after a fixed 2 minutes (the kind's `askRest`), so a helper answers it only when its tier closes, and its packets go the gap apart, within that: (2 + 14(d + 1))A + packets × gap ≤ 2 minutes (`legacyTooFar`).
+An ask from 1.15.0 names no number and no fingerprint. Its answers take 12 + ((request id + the asker's two prefix bytes) & 3), which every phone works out alike, and a helper answers it only for a transfer first heard less than an hour ago whose key never held another transfer. Such an asker asks again after a fixed 2 minutes (the kind's `askRest`), so a helper answers it only when its tier closes and its whole answer, resends and all, fits within that: (2 + 14(d + 1))A + packets × (gap + 6A) + 30A ≤ 2 minutes (`legacyTooFar`).
 
 ## When
 
@@ -91,13 +91,26 @@ after it was heard. Each hop count has its own window, which closes when the nex
 | SF7, 62.5 kHz (A about 0.59 s) | 1.2 to 4.7 s | 9.4 to 13.0 s | 17.7 to 21.2 s | 67 to 71 s |
 | SF11, 250 kHz | 3 to 12 s | 24 to 33 s | 45 to 54 s | 171 to 180 s |
 
-The packets go in ascending order, each once, the kind's gap apart (a photo's flood gap is about 16 s on SF7, 62.5 kHz), with no retry, no wait for a repeater and no observer. They go behind any group of this phone's still going, never ahead, on the channel the ask came on, found by its identity (a slot edited or moved meanwhile, the repair stops). A packet counts as gone once the radio says it has it; one the radio refused counts nowhere.
+The packets go in ascending order. Each after the first goes the kind's gap (a photo's flood gap is about 16 s on SF7, 62.5 kHz) and a fresh random 0 to 6A after the one before went, drawn anew for each packet (`DtpRepairTiming.after`). They go with no retry of the radio's, no wait for a repeater and no observer, behind any group of this phone's still going, never ahead, on the channel the ask came on, found by its identity (a slot edited or moved meanwhile, the repair stops). A packet counts as gone once the radio says it has it; one the radio refused counts nowhere.
 
-A repair ends when the asker's rest after the ask is over (below; 2 minutes for a 1.15.0 asker): no packet goes from then on, however long it waited behind this phone's own sending or with the app asleep (`overdue`), since by then the asker may ask again.
+A repair ends when the asker's rest after the ask is over (below; 2 minutes for a 1.15.0 asker): no packet goes from then on, nor goes again, however long it waited behind this phone's own sending or with the app asleep (`overdue`), since by then the asker may ask again.
+
+## Going again
+
+Phones at the same hop count that can't hear each other, say three phones by one repeater out of each other's range, each draw their start in the same 6A. When two draws land under an airtime apart, their copies collide at the repeater and it passes neither on. Had each then sent its next packet exactly the gap after its last, they would collide again on every packet, and the asker would get nothing: the simulator's model (equal signals, no capture) gave the asker nothing 14 to 47% of the time with 2 to 8 such phones. Nothing flooded twice; the answer just never arrived. So:
+
+- **A fresh wait for each packet** (above) pulls two such phones apart after their first packet.
+- **A packet no repeater is heard passing on goes again.** After a packet went (the radio took it, at t), the phone listens for a copy of it passed on by a repeater: the same transfer, packet and answer number, through 1 repeater or more. A copy straight from a phone (no repeater) is another phone's own send, not this one passed on. None heard by t + 6A (its own airtime, then 5 of listening), it goes again then, after a random 0 to 6A. None heard by 6A after that resend went, it goes a second time, after a random 0 to 12A. Then no more. A copy passed on, heard at any time, means the packet flooded: it goes no more (`[Repair] echo`).
+- The resends are the same bytes, the same answer number: to a repeater that passed the packet on already they are the packet it knows, and it drops them.
+- **None on a Nearby only channel**: no repeater passes zero-hop answers on, so there is nothing to listen for.
+- None goes from the asker's rest's end on, and none once 2 minutes have passed since the packet first went (`holdDown`): the repeaters (a ring of 160 packets, about 2 minutes on a busy mesh) may no longer know it, and it would flood again. Normally the resends are over within 30A of the packet, well inside that; only very slow radio settings (an airtime over 4 seconds) reach it.
+- Resends and later packets go as each is due, the soonest first. A repair is done once nothing is left to send and every packet it sent was heard passed on or went again as often as it may. Stopping it (the app, the setting turned off, a newer ask that replaces it, `overdue`) drops its resends too.
+- A resend is the same packet in the area's budget: it counts nothing more, as its packet's count covers it (below). The 10 minutes' mark on its asker stays from the first packet that went.
 
 ## Standing down
 
 - **A packet heard since the ask** (any copy, from any phone) is not sent. The check runs again just before each packet goes to the radio, after the app's wait for a quiet channel.
+- **A packet sent and heard passed on by a repeater** goes no more (Going again, above).
 - **Hearing another phone's answer** pushes this phone's remaining packets back by (packets left) × (gap + 8 s + 3A), plus its own tier's time again if it hadn't started, so the nearest still goes first. Whatever is still unheard after that goes, its window no longer applying (but never after the asker's rest), so a helper that stalls is covered.
 - **Hold-down:** a packet sent or heard in an answer is not sent again for 2 minutes.
 - **A newer ask** for the same transfer that this phone answers replaces the older one's repair: never two answers in flight for one transfer. One it doesn't answer leaves the older repair be.
@@ -129,7 +142,7 @@ So however many phones have the setting on, the mesh carries at most 15 answer p
 ## The asker
 
 - Its ask names an answer number and a fingerprint (above). It holds none of the packets it asks for, so the numbers it avoids are those heard on a copy of any packet of the transfer, and those its own and others' asks for it named; these are kept with the transfer across a restart.
-- After an ask it rests until the farthest helpers have had their turn: max(2 minutes, (8 + 14 × 8)A + packets asked × gap). On SF8, 62.5 kHz that is about 2.5 minutes, on SF11, 250 kHz about 3.5; on the US preset still 2. Others' asks it overheard rest as long.
+- After an ask it rests until the farthest helpers have had their turn and their resends: max(2 minutes, (8 + 14 × 8)A + packets asked × (gap + 6A) + 30A), each packet's gap and fresh wait, and 30A for the last one's two resends (2 × 6A of listening, and up to 6A and 12A of waiting; `DtpRepairTiming.answer`). For one packet asked, on SF8, 62.5 kHz that is about 3.2 minutes, on SF11, 250 kHz about 4.6; on the US preset (SF7, 62.5 kHz) still 2. Others' asks it overheard rest as long.
 
 ## The setting and the question
 
@@ -140,10 +153,11 @@ The first time an ask comes that this phone could have answered were the setting
 ## Guarantees
 
 - Nothing asks by itself; answers never trigger asks or answers.
-- While every answer's bytes are the same, each asked packet floods the mesh once per ask. A 1.15.0 sender answers as a channel text goes (retries, and one more send after a single repeater), each copy with a new count: one or more extra floods per packet.
+- While every answer's bytes are the same, each asked packet floods the mesh once per ask. A helper's resends don't change that: they are the same bytes, which the repeaters drop once they passed them on, and they stop 2 minutes after the packet first went, while the repeaters still know it. A 1.15.0 sender answers as a channel text goes (retries, and one more send after a single repeater), each copy with a new count: one or more extra floods per packet.
+- A helper sends a packet at most twice more, and only when it heard no repeater pass it on; never on a Nearby only channel.
 - At most 15 answer packets per 10 minutes in an area, whatever the number of helpers.
 - Only transfers first heard as the sender's own, within a day, are answered.
-- Two helpers in the same tier may both send: that costs local airtime, not a second flood, as the repeaters pass the same packet on once.
+- Two helpers in the same tier may both send: that costs local airtime, not a second flood, as the repeaters pass the same packet on once. When their copies collide at a repeater, the resends give the packet another chance.
 
 ## Older versions
 
@@ -165,6 +179,8 @@ Every decision goes in the app's debug log under the **Repair** tag, one line ea
 | `replaced kind= key=` | A newer ask stopped the older repair. |
 | `wait kind= key= ms= left=` | Waiting for its turn, or after another phone's answer. |
 | `send kind= key= index= number= budget=` | A packet went: the radio has it. |
+| `resend kind= key= index= number= try=1\|2 budget=` | A packet went again, no repeater heard passing it on: the radio has it. |
+| `echo kind= key= index=` | A packet this phone sent was first heard passed on by a repeater: it goes no more. |
 | `failed kind= key= index=: why` | The radio refused it, or the ask's channel is gone. |
 | `skip kind= key= index= heard= left=` | A packet heard from another phone: not sent. |
 | `done kind= key= sent= skipped=`, `stop kind= key= why= sent=` | The repair ended. |
