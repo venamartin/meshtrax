@@ -49,6 +49,9 @@ File buildPoints(Directory dir, String name) {
     (7, 'place=hamlet', 'Ironton', 38.0050, -107.6630),
     // The only place 16 km from Castle Rock.
     (8, 'place=hamlet', 'Larkspur', 39.2286, -104.8872),
+    (9, 'highway=road', 'Highway 550', 38.0150, -107.6700),
+    // New Westminster's, across the country from Montreal's.
+    (10, 'highway=road', 'Sherbrooke Street', 49.2100, -122.9100),
   ];
   for (final (id, kind, name, lat, lon) in features) {
     db.execute(
@@ -103,6 +106,12 @@ File buildAddresses(Directory dir, [String name = 'addresses.sqlite']) {
     (6, 'Elm Close', 'Ashford', 'TN23 9ZZ'),
     (7, 'Elm Close', 'Bath', 'BA1 2ZZ'),
     (8, 'High Road', 'London', 'SW12 9ZZ'),
+    (9, 'Calle Durango', 'Celaya', '38000'),
+    (10, 'Avenida 5 de Mayo', 'Celaya', '38000'),
+    (11, 'Calle 31', 'Nezahualcóyotl', '57000'),
+    (12, 'Rue Sherbrooke Ouest', 'Montréal', 'H3A 1G5'),
+    (13, 'Sherbrooke Street West', 'Westmount', 'H3Z 1A1'),
+    (14, 'Highway 550', 'Ouray', '81427'),
   ]) {
     db.execute('INSERT INTO street VALUES (?, ?, ?, ?, ?)', [
       id,
@@ -137,6 +146,24 @@ File buildAddresses(Directory dir, [String name = 'addresses.sqlite']) {
     db.execute('INSERT INTO address VALUES (?, 8, ?, NULL, 51.4500, -0.1500)', [
       id,
       number,
+    ]);
+  }
+  for (final (id, street, number, lat, lon) in [
+    (11, 9, '235', 20.5230, -100.8150),
+    (12, 9, '31', 20.5240, -100.8160),
+    (13, 10, '12', 20.5200, -100.8100),
+    (14, 10, '5', 20.5210, -100.8110),
+    (15, 11, '151', 19.4000, -99.0150),
+    (16, 12, '1001', 45.5040, -73.5770),
+    (17, 13, '4000', 45.4860, -73.5880),
+    (18, 14, '1', 38.0150, -107.6700),
+  ]) {
+    db.execute('INSERT INTO address VALUES (?, ?, ?, NULL, ?, ?)', [
+      id,
+      street,
+      number,
+      lat,
+      lon,
     ]);
   }
   db.execute("INSERT INTO street_search (street_search) VALUES ('rebuild')");
@@ -337,6 +364,101 @@ void main() {
       expect(r.map((x) => x.name), isNot(contains('Murray Cider Lane')));
     },
   );
+
+  // Owner, 2026-12-16: Mexico writes the house number after the street,
+  // and Montreal's streets are typed in English or in French.
+  test('addresses: the number after the street, as Mexico writes it', () async {
+    Future<String?> first(String q) async =>
+        (await region.searchAddresses(q)).firstOrNull?.name;
+    expect(await first('Calle Durango 235 Celaya'), '235 Calle Durango');
+    expect(await first('Calle Durango #235'), '235 Calle Durango');
+    expect(await first('Calle Durango No. 235, Celaya'), '235 Calle Durango');
+    expect(
+      await first('Durango 235 Celaya'),
+      '235 Calle Durango',
+      reason: 'its "Calle" left out',
+    );
+    expect(await first('Avenida 5 de Mayo 12'), '12 Avenida 5 de Mayo');
+    expect(await first('5 de Mayo 12 Celaya'), '12 Avenida 5 de Mayo');
+    expect(await first('Calle 31 151 Nezahualcóyotl'), '151 Calle 31');
+    expect(await first('151 Calle 31 Neza'), '151 Calle 31');
+  });
+
+  test("addresses: a number in a road's own name is not a house", () async {
+    // 1 Highway 550, 31 Calle Durango and 5 Avenida 5 de Mayo exist.
+    expect(await region.searchAddresses('Highway 1'), isEmpty);
+    expect(await region.searchAddresses('Calle 31'), isEmpty);
+    expect(await region.searchAddresses('Calle 5 de Mayo'), isEmpty);
+    final r = await searchRegions([region], 'Highway 1', near: ouray);
+    expect(r.map((x) => x.name), isNot(contains('Highway 550')));
+  });
+
+  test('addresses: with the number after the street and the house not mapped, '
+      'the street comes first', () async {
+    final r = await searchRegions([region], 'Highway 550 99', near: ouray);
+    expect((r.first.name, r.first.kind), ('Highway 550', 'highway=road'));
+  });
+
+  test("addresses: Montreal's streets in English or in French", () async {
+    const montreal = GeoPoint(45.5019, -73.5674);
+    Future<String?> first(String q) async =>
+        (await searchRegions([region], q, near: montreal)).firstOrNull?.name;
+    expect(
+      await first('1001 Sherbrooke Street West Montreal'),
+      '1001 Rue Sherbrooke Ouest',
+    );
+    expect(await first('1001 Sherbrooke St W'), '1001 Rue Sherbrooke Ouest');
+    expect(
+      await first('4000 rue Sherbrooke Ouest Westmount'),
+      '4000 Sherbrooke Street West',
+    );
+  });
+
+  test('addresses: a short word in the street keeps it among the thousands '
+      'that share its longer words', () async {
+    final file = File('${dir.path}/many.sqlite');
+    final db = sqlite3.open(file.path);
+    db.execute(File('lib/src/db/addresses_schema.drift').readAsStringSync());
+    var id = 0;
+    for (final town in [
+      'Red Deer',
+      'Lacombe',
+      'Ponoka',
+      'Olds',
+      'Innisfail',
+      'Camrose',
+      'Wetaskiwin',
+      'Stettler',
+    ]) {
+      for (var n = 10; n < 100; n++) {
+        db.execute('INSERT INTO street VALUES (?, ?, ?, ?, NULL)', [
+          ++id,
+          '$n Street',
+          '$n street',
+          town,
+        ]);
+      }
+    }
+    db.execute(
+      "INSERT INTO street VALUES (?, '53 Street', '53 street', 'Elk Point', "
+      'NULL)',
+      [++id],
+    );
+    db.execute(
+      "INSERT INTO address VALUES (1, ?, '4806', NULL, 53.8930, -110.8970)",
+      [id],
+    );
+    db.execute("INSERT INTO street_search (street_search) VALUES ('rebuild')");
+    db.execute('PRAGMA user_version = 1');
+    db.close();
+    final many = PoiRegion.open(addresses: file);
+    addTearDown(many.close);
+    final r = await many.searchAddresses('4806 53 Street Elk Point');
+    expect(
+      (r.firstOrNull?.name, r.firstOrNull?.town),
+      ('4806 53 Street', 'Elk Point'),
+    );
+  });
 
   test('addresses: an exact address still beats its street', () async {
     final r = await searchRegions([region], '612 Main St Ouray', near: ouray);

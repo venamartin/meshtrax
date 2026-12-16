@@ -26,12 +26,18 @@ class GeoPoint {
 }
 
 /// The FTS5 query that finds every name sharing a trigram with [norm]:
-/// a typo still leaves most of a word's trigrams intact. Null when no word
-/// is three letters long.
-String? trigramQuery(String norm) {
+/// a typo still leaves most of a word's trigrams intact. With
+/// [acrossWords], the trigrams across a space too, so a street whose words
+/// sit together as typed ("53 street", "calle oro") ranks above the
+/// thousands that only share the letters of its longer words. Null when it
+/// has none.
+String? trigramQuery(String norm, {bool acrossWords = false}) {
   final trigrams = <String>{
     for (final word in norm.split(' '))
       for (var i = 0; i + 3 <= word.length; i++) word.substring(i, i + 3),
+    if (acrossWords)
+      for (var i = 0; i + 3 <= norm.length; i++)
+        if (norm.substring(i, i + 3).contains(' ')) norm.substring(i, i + 3),
   };
   if (trigrams.isEmpty) return null;
   return trigrams.map((t) => '"$t"').join(' OR ');
@@ -119,12 +125,19 @@ double rankScore({
 /// address is still found ("607 Main St Ouray" on a Main Street whose town
 /// wasn't mapped); on a street in another town it costs much more, so a
 /// look-alike street elsewhere ranks below the street that was asked for.
+/// A street word in English or Quebec's French matches the other
+/// ([_otherLanguage]).
 double addressMatch(List<String> query, String street, List<String> place) {
-  for (var n = query.length; n > 0; n--) {
-    final streetMatch = wordMatch(query.take(n).join(' '), street);
+  final own = street.split(' ').toSet();
+  final words = [
+    for (final w in query)
+      own.contains(_otherLanguage[w]) ? _otherLanguage[w]! : w,
+  ];
+  for (var n = words.length; n > 0; n--) {
+    final streetMatch = wordMatch(words.take(n).join(' '), street);
     if (streetMatch == 0) continue;
     var cost = 0.0;
-    for (final w in query.skip(n)) {
+    for (final w in words.skip(n)) {
       final inPlace = place.any(
         (p) => similarity(w, p) >= 80 || (w.length >= 2 && p.startsWith(w)),
       );
@@ -133,6 +146,73 @@ double addressMatch(List<String> query, String street, List<String> place) {
     return math.max(1, streetMatch - cost);
   }
   return 0;
+}
+
+/// Street words in English and in Quebec's French: "1001 Sherbrooke Street
+/// West" is on Rue Sherbrooke Ouest, and the other way round.
+const _otherLanguage = {
+  'street': 'rue',
+  'rue': 'street',
+  'road': 'chemin',
+  'chemin': 'road',
+  'north': 'nord',
+  'nord': 'north',
+  'south': 'sud',
+  'sud': 'south',
+  'east': 'est',
+  'est': 'east',
+  'west': 'ouest',
+  'ouest': 'west',
+};
+
+/// An address query read one way: its house [number], the [words] around
+/// it (the street, then maybe its town or postcode), and for a number typed
+/// after the street, the [street] words before it.
+typedef AddressQuery = ({
+  String number,
+  List<String> words,
+  List<String>? street,
+});
+
+/// The ways an address query's normalized [words] read as a house number
+/// and its street: the number first, as most places write it ("235 Calle
+/// Durango Celaya"), or after the street, as Mexico does ("Calle Durango
+/// 235 Celaya", "Calle Durango No. 235"). Any number may be the house's:
+/// "5 de Mayo 12" is number 12 on Avenida 5 de Mayo.
+List<AddressQuery> addressQueries(List<String> words) {
+  final queries = <AddressQuery>[];
+  for (var i = 0; i < words.length; i++) {
+    if (!RegExp(r'^\d+[a-z]?$').hasMatch(words[i])) continue;
+    if (i == 0) {
+      if (words.length > 1) {
+        queries.add((number: words[0], words: words.sublist(1), street: null));
+      }
+      continue;
+    }
+    var street = words.sublist(0, i);
+    if (const {'no', 'num', 'numero'}.contains(street.last)) {
+      street = street.sublist(0, street.length - 1);
+    }
+    if (street.isEmpty) continue;
+    queries.add((
+      number: words[i],
+      words: [...street, ...words.skip(i + 1)],
+      street: street,
+    ));
+  }
+  return queries;
+}
+
+/// Whether the words typed before a house number ([AddressQuery.street])
+/// name all of [street], so that a number in a road's own name ("Highway
+/// 1", "Calle 31") isn't read as a house on another road. Its "Calle" or
+/// "Avenida" may be left out, as people often do.
+bool namesStreet(List<String> typed, String street) {
+  final own = street
+      .split(' ')
+      .where((w) => !const {'calle', 'avenida'}.contains(w))
+      .join(' ');
+  return own.isNotEmpty && wordMatch(own, typed.join(' ')) > 0;
 }
 
 /// Whether a house number written as a range ("137-139") takes in

@@ -146,7 +146,15 @@ both sides must pass.
 3. **Order:** good matches first, then nearer ones. Notable places get a lift,
    and names much longer than what was typed get a small cost.
 4. **Addresses:** the house number must match exactly. The street name, city,
-   ZIP or postcode may have typos, and half a postcode ("SW1A") will do.
+   ZIP or postcode may have typos, and half a postcode ("SW1A") will do. The
+   number may come first or after the street, as Mexico writes it ("Calle
+   Durango 235 Celaya", "No. 235"). After the street, the words before it
+   must name the whole street, though its "Calle" or "Avenida" may be left
+   out, so "Highway 1" is no house on another highway. Candidates for an
+   address also share the trigrams across its spaces, so "53 Street" isn't
+   lost among thousands of numbered streets. Street, road and the four
+   directions match in English or Quebec's French ("Sherbrooke Street West"
+   is Rue Sherbrooke Ouest).
 5. **Kinds:** a search that names a kind of place ("toilets", "gas station",
    by the words the app gives for each kind) also gets the places of that
    kind nearest to you, named or not. They rank by distance, and a name that
