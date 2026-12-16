@@ -3383,6 +3383,15 @@ class AppLocalizationsBg extends AppLocalizations {
   String get login_savePassword => 'Запази парола';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Паролата ще бъде съхранена сигурно на това устройство.';
 
@@ -3597,6 +3606,15 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get repeater_repeaterNameHelper =>
       'Показване на името на този репитер';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Парола на администратора';
@@ -8115,17 +8133,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get pathfinder_meshTitle => 'Друга мрежа?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown от $heard повторителя, чути след свързването, са нови за картата на Pathfinder „$graph“. Да започнете ли нова карта за този район? Старата остава и можете да се върнете към нея от екрана на Pathfinder.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Повечето повторители, чути след свързването, са в картата на Pathfinder „$other“, а не в „$graph“. Да превключите ли към нея?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Нова карта';
 
   @override
   String get pathfinder_meshSwitch => 'Превключи';

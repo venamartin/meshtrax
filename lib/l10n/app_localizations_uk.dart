@@ -3393,6 +3393,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get login_savePassword => 'Зберегти пароль';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Пароль буде надійно збережено на цьому пристрої.';
 
@@ -3605,6 +3614,15 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get repeater_repeaterNameHelper =>
       'Показати ім\'я цього ретранслятора';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Пароль адміністратора';
@@ -8165,17 +8183,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pathfinder_meshTitle => 'Інша мережа?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown із $heard ретрансляторів, почутих після підключення, нові для карти Pathfinder «$graph». Почати нову карту для цієї місцевості? Стара залишиться, і до неї можна повернутися на екрані Pathfinder.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Більшість ретрансляторів, почутих після підключення, є на карті Pathfinder «$other», а не «$graph». Перемкнутися на неї?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Нова карта';
 
   @override
   String get pathfinder_meshSwitch => 'Перемкнути';

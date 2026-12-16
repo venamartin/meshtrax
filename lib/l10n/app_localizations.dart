@@ -4673,10 +4673,10 @@ abstract class AppLocalizations {
   /// **'Copy path'**
   String get chat_copyPath;
 
-  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›
+  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by commas. Kept short, so a long path fits in a message.
   ///
   /// In en, this message translates to:
-  /// **'{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}'**
+  /// **'{sender} to me, {count, plural, =1{1 hop} other{{count} hops}}:{path}'**
   String chat_pathCopyLine(String sender, int count, String path);
 
   /// No description provided for @chat_pathCopied.
@@ -5729,6 +5729,24 @@ abstract class AppLocalizations {
   /// **'Save password'**
   String get login_savePassword;
 
+  /// No description provided for @login_autoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto login'**
+  String get login_autoLogin;
+
+  /// No description provided for @login_autoLoggingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in with the saved password…'**
+  String get login_autoLoggingIn;
+
+  /// No description provided for @login_cancelAutoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel auto login'**
+  String get login_cancelAutoLogin;
+
   /// No description provided for @login_savePasswordSubtitle.
   ///
   /// In en, this message translates to:
@@ -6093,6 +6111,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display name for this repeater'**
   String get repeater_repeaterNameHelper;
+
+  /// No description provided for @repeater_ownerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner info'**
+  String get repeater_ownerInfo;
+
+  /// No description provided for @repeater_ownerInfoHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Who runs it and how to reach them'**
+  String get repeater_ownerInfoHelper;
+
+  /// No description provided for @repeater_ownerInfoUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs firmware 1.12 or later'**
+  String get repeater_ownerInfoUnsupported;
 
   /// No description provided for @repeater_adminPassword.
   ///
@@ -13594,23 +13630,11 @@ abstract class AppLocalizations {
   /// **'A different mesh?'**
   String get pathfinder_meshTitle;
 
-  /// No description provided for @pathfinder_meshNewBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{unknown} of {heard} repeaters heard since connecting are new to the Pathfinder graph “{graph}”. Start a new graph for this area? The old one stays, and you can switch back on the Pathfinder screen.'**
-  String pathfinder_meshNewBody(int unknown, int heard, String graph);
-
   /// No description provided for @pathfinder_meshSwitchBody.
   ///
   /// In en, this message translates to:
   /// **'Most repeaters heard since connecting are in the Pathfinder graph “{other}”, not “{graph}”. Switch to it?'**
   String pathfinder_meshSwitchBody(String other, String graph);
-
-  /// No description provided for @pathfinder_meshNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New graph'**
-  String get pathfinder_meshNew;
 
   /// No description provided for @pathfinder_meshSwitch.
   ///

@@ -3364,6 +3364,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get login_savePassword => 'Salvar senha';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'A senha será armazenada com segurança neste dispositivo.';
 
@@ -3574,6 +3583,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Exibir nome para este repetidor';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Senha de Administrador';
@@ -8099,17 +8117,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pathfinder_meshTitle => 'Outra rede mesh?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown de $heard repetidores ouvidos desde a conexão são novos para o mapa do Pathfinder “$graph”. Começar um mapa novo para esta área? O antigo continua, e você pode voltar a ele na tela do Pathfinder.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'A maioria dos repetidores ouvidos desde a conexão está no mapa do Pathfinder “$other”, não em “$graph”. Mudar para ele?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Novo mapa';
 
   @override
   String get pathfinder_meshSwitch => 'Mudar';

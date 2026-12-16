@@ -3346,6 +3346,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get login_savePassword => 'Wachtwoord opslaan';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Het wachtwoord wordt veilig op dit apparaat opgeslagen.';
 
@@ -3556,6 +3565,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Weergavenaam voor deze repeater';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Admin wachtwoord';
@@ -8076,17 +8094,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get pathfinder_meshTitle => 'Een andere mesh?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown van de $heard repeaters die sinds het verbinden gehoord zijn, zijn nieuw voor de Pathfinder-kaart ‘$graph’. Een nieuwe kaart voor dit gebied beginnen? De oude blijft, en je kunt terugschakelen op het Pathfinder-scherm.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'De meeste repeaters die sinds het verbinden gehoord zijn, staan in de Pathfinder-kaart ‘$other’, niet in ‘$graph’. Daarnaar overschakelen?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Nieuwe kaart';
 
   @override
   String get pathfinder_meshSwitch => 'Overschakelen';

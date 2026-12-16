@@ -3395,6 +3395,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get login_savePassword => 'Zapisz hasło';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Hasło będzie bezpiecznie przechowywane na tym urządzeniu.';
 
@@ -3606,6 +3615,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Wyświetl nazwę tego przekaźnika';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Hasło Administracyjne';
@@ -8158,17 +8176,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pathfinder_meshTitle => 'Inna sieć?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown z $heard przekaźników usłyszanych od połączenia jest nowych dla mapy Pathfindera „$graph”. Zacząć nową mapę dla tego obszaru? Stara zostaje i możesz do niej wrócić na ekranie Pathfindera.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Większość przekaźników usłyszanych od połączenia jest na mapie Pathfindera „$other”, a nie „$graph”. Przełączyć na nią?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Nowa mapa';
 
   @override
   String get pathfinder_meshSwitch => 'Przełącz';

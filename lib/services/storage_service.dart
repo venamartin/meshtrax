@@ -3,6 +3,7 @@ import '../storage/prefs_manager.dart';
 
 class StorageService {
   static const String _repeaterPasswordsKey = 'repeater_passwords';
+  static const String _repeaterAutoLoginKey = 'repeater_auto_login';
   static const String _repeaterAutoClockSyncAfterLoginKey =
       'repeater_auto_clock_sync_after_login';
   static const String _roomAdminFlagsKey = 'room_admin_flags';
@@ -38,6 +39,18 @@ class StorageService {
     settings[repeaterPubKeyHex] = enabled;
     final jsonStr = jsonEncode(settings);
     await prefs.setString(_repeaterAutoClockSyncAfterLoginKey, jsonStr);
+  }
+
+  /// Whether the repeater logs in by itself with its saved password.
+  Future<bool> getRepeaterAutoLogin(String repeaterPubKeyHex) async =>
+      (PrefsManager.instance.getStringList(_repeaterAutoLoginKey) ?? const [])
+          .contains(repeaterPubKeyHex);
+
+  Future<void> setRepeaterAutoLogin(String repeaterPubKeyHex, bool on) async {
+    final prefs = PrefsManager.instance;
+    final keys = {...?prefs.getStringList(_repeaterAutoLoginKey)};
+    on ? keys.add(repeaterPubKeyHex) : keys.remove(repeaterPubKeyHex);
+    await prefs.setStringList(_repeaterAutoLoginKey, keys.toList());
   }
 
   /// Save a repeater password by public key hex

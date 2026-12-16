@@ -3366,6 +3366,15 @@ class AppLocalizationsSl extends AppLocalizations {
   String get login_savePassword => 'Shrani geslo';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Geslo bo shranjeno varno na tem pripravem.';
 
@@ -3577,6 +3586,15 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Prikaz imena za ta ponovitelj.';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Admin geslo';
@@ -8109,17 +8127,9 @@ class AppLocalizationsSl extends AppLocalizations {
   String get pathfinder_meshTitle => 'Drugo omrežje?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown od $heard ponoviteljev, slišanih od povezave, je za zemljevid Pathfinderja »$graph« novih. Začnete nov zemljevid za to območje? Stari ostane in nanj se lahko vrnete na zaslonu Pathfinderja.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Večina ponoviteljev, slišanih od povezave, je na zemljevidu Pathfinderja »$other«, ne »$graph«. Preklopite nanj?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Nov zemljevid';
 
   @override
   String get pathfinder_meshSwitch => 'Preklopi';

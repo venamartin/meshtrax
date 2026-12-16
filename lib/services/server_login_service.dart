@@ -51,6 +51,8 @@ class ServerLoginService {
   /// the PATH reply only a flooded login earns, and Pathfinder's best route
   /// (or the route the keeper just wrote) would send it direct — field
   /// 2026-10-24: "login by flood" went out on F5EE and timed out.
+  /// [cancelled] true before an attempt: no more go out, and the outcome
+  /// says nothing.
   Future<LoginOutcome> login(
     Contact server,
     String password, {
@@ -58,6 +60,7 @@ class ServerLoginService {
     void Function(int attempt)? onAttempt,
     String tag = 'Login',
     bool forceFlood = false,
+    bool Function()? cancelled,
   }) async {
     final flood = PathSelection.flood(_connector.pathHashByteWidth);
     final plan =
@@ -90,6 +93,10 @@ class ServerLoginService {
     var routeReset = false;
     String? routing;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      if (cancelled?.call() ?? false) {
+        appLogger.info('Login cancelled for ${server.name}', tag: tag);
+        return (success: null, isAdmin: null, permissions: null);
+      }
       onAttempt?.call(attempt + 1);
       final selection = routeReset
           ? flood

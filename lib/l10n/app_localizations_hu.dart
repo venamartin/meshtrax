@@ -3367,6 +3367,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get login_savePassword => 'Mentse el a jelszót';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'A jelszó biztonságosan tárolódik ezen a készüléken.';
 
@@ -3578,6 +3587,15 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Ez a repeater neve';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Adminisztrátori jelszó';
@@ -8113,17 +8131,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get pathfinder_meshTitle => 'Másik hálózat?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return 'A csatlakozás óta hallott $heard repeaterből $unknown új a(z) „$graph” Pathfinder-térképnek. Indít egy új térképet ehhez a területhez? A régi megmarad, és a Pathfinder képernyőn visszaválthat rá.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'A csatlakozás óta hallott repeaterek többsége a(z) „$other” Pathfinder-térképen van, nem a(z) „$graph” térképen. Átvált rá?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Új térkép';
 
   @override
   String get pathfinder_meshSwitch => 'Átváltás';

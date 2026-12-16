@@ -2706,7 +2706,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count hops',
       one: '1 hop',
     );
-    return '$sender → me, $_temp0: $path';
+    return '$sender to me, $_temp0:$path';
   }
 
   @override
@@ -3317,6 +3317,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login_savePassword => 'Save password';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Password will be stored securely on this device';
 
@@ -3526,6 +3535,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Display name for this repeater';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Admin Password';
@@ -7998,17 +8016,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pathfinder_meshTitle => 'A different mesh?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown of $heard repeaters heard since connecting are new to the Pathfinder graph “$graph”. Start a new graph for this area? The old one stays, and you can switch back on the Pathfinder screen.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Most repeaters heard since connecting are in the Pathfinder graph “$other”, not “$graph”. Switch to it?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'New graph';
 
   @override
   String get pathfinder_meshSwitch => 'Switch';

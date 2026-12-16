@@ -3335,6 +3335,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get login_savePassword => 'Spara lösenord';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Lösenord kommer att lagras säkert på enheten.';
 
@@ -3546,6 +3555,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Visa namn för denna återupprepare';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Adminlösenord';
@@ -8045,17 +8063,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pathfinder_meshTitle => 'Ett annat nät?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown av $heard repeatrar som hörts sedan anslutningen är nya för Pathfinder-kartan ”$graph”. Starta en ny karta för det här området? Den gamla finns kvar, och du kan byta tillbaka på Pathfinder-skärmen.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'De flesta repeatrar som hörts sedan anslutningen finns på Pathfinder-kartan ”$other”, inte ”$graph”. Byta till den?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Ny karta';
 
   @override
   String get pathfinder_meshSwitch => 'Byt';

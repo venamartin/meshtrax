@@ -3365,6 +3365,15 @@ class AppLocalizationsSk extends AppLocalizations {
   String get login_savePassword => 'Uložiť heslo';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Heslo bude bezpečne uložené na tomto zariadení.';
 
@@ -3575,6 +3584,15 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Zobrazenie názvu tohto opakovača';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Heslo administrátora';
@@ -8100,17 +8118,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get pathfinder_meshTitle => 'Iná sieť?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown z $heard opakovačov počutých od pripojenia je pre mapu Pathfindera „$graph“ nových. Začať novú mapu pre túto oblasť? Stará zostane a na obrazovke Pathfindera sa k nej môžete vrátiť.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Väčšina opakovačov počutých od pripojenia je na mape Pathfindera „$other“, nie „$graph“. Prepnúť na ňu?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Nová mapa';
 
   @override
   String get pathfinder_meshSwitch => 'Prepnúť';

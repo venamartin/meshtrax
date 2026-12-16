@@ -3230,6 +3230,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get login_savePassword => '비밀번호 저장';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle => '비밀번호는 이 장치에 안전하게 저장됩니다.';
 
   @override
@@ -3434,6 +3443,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => '이 반복기용 표시 이름';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => '관리자 비밀번호';
@@ -7764,17 +7782,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pathfinder_meshTitle => '다른 메시인가요?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '연결 후 들은 리피터 $heard개 중 $unknown개가 Pathfinder 지도 ‘$graph’에 없는 것이에요. 이 지역용 새 지도를 시작할까요? 기존 지도는 남아 있고 Pathfinder 화면에서 다시 바꿀 수 있어요.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return '연결 후 들은 리피터 대부분이 Pathfinder 지도 ‘$graph’가 아니라 ‘$other’에 있어요. 그 지도로 바꿀까요?';
   }
-
-  @override
-  String get pathfinder_meshNew => '새 지도';
 
   @override
   String get pathfinder_meshSwitch => '바꾸기';

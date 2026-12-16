@@ -3228,6 +3228,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get login_savePassword => 'パスワードを保存する';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle => 'パスワードは、このデバイスに安全に保存されます。';
 
   @override
@@ -3432,6 +3441,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'このリピーターの名前';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => '管理者パスワード';
@@ -7741,17 +7759,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pathfinder_meshTitle => '別のメッシュですか？';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '接続後に聞こえた$heard台のリピーターのうち$unknown台は、Pathfinderの地図「$graph」にないものです。この地域用に新しい地図を始めますか？元の地図は残り、Pathfinderの画面で戻せます。';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return '接続後に聞こえたリピーターの大半は、Pathfinderの地図「$graph」ではなく「$other」にあります。そちらに切り替えますか？';
   }
-
-  @override
-  String get pathfinder_meshNew => '新しい地図';
 
   @override
   String get pathfinder_meshSwitch => '切り替える';
