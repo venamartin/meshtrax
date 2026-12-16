@@ -407,8 +407,9 @@ class PoiRegion {
     return near;
   }
 
-  /// Addresses matching [query] ("816 Farmington Ave West Hartford"): the
-  /// house number exactly, the street (and city or ZIP) with typos allowed.
+  /// Addresses matching [query] ("816 Farmington Ave West Hartford",
+  /// "Calle Durango 235 Celaya"): the house number exactly, the street (and
+  /// city or ZIP) with typos allowed.
   Future<List<SearchResult>> searchAddresses(
     String query, {
     GeoPoint? near,
@@ -416,16 +417,27 @@ class PoiRegion {
   }) async {
     final db = addresses;
     if (db == null) return const [];
-    final words = normalizeName(query, NameRules.addresses).split(' ');
-    if (words.length < 2 || !RegExp(r'^\d+[a-z]?$').hasMatch(words.first)) {
-      return const [];
+    final results = <SearchResult>[];
+    for (final q in addressQueries(
+      normalizeName(query, NameRules.addresses).split(' '),
+    )) {
+      results.addAll(await _addressesFor(db, q, near));
     }
-    final number = words.first;
-    final rest = words.skip(1).toList();
-    final fts = trigramQuery(rest.join(' '));
+    results.sort((a, b) => b.score.compareTo(a.score));
+    return results.take(limit).toList();
+  }
+
+  Future<List<SearchResult>> _addressesFor(
+    AddressesDatabase db,
+    AddressQuery q,
+    GeoPoint? near,
+  ) async {
+    final (:number, words: rest, :street) = q;
+    final fts = trigramQuery(rest.join(' '), acrossWords: true);
     if (fts == null) return const [];
     final results = <SearchResult>[];
     for (final s in await db.streetCandidates(fts, 500).get()) {
+      if (street != null && !namesStreet(street, s.norm)) continue;
       // ZIP+4 "81427-1234" by its ZIP; a postcode "SW1A 2AA" by its
       // words, or typed as one ("SW1A2AA").
       final zip = s.zip == null
@@ -472,8 +484,7 @@ class PoiRegion {
         );
       }
     }
-    results.sort((a, b) => b.score.compareTo(a.score));
-    return results.take(limit).toList();
+    return results;
   }
 
   /// The street of an address query ("14 Cedar Ln Ouray"), for when
@@ -487,23 +498,27 @@ class PoiRegion {
     GeoPoint? near,
     int limit = 20,
   }) async {
-    final words = normalizeName(query, NameRules.addresses).split(' ');
-    if (words.length < 2 || !RegExp(r'^\d+[a-z]?$').hasMatch(words.first)) {
-      return const [];
-    }
-    final rest = words.skip(1).toList();
-    for (var n = rest.length; n > 0; n--) {
-      final streets = [
-        for (final r in await searchNames(
-          rest.take(n).join(' '),
-          near: near,
-          limit: limit,
-        ))
-          if ((r.kind == 'highway=road' || r.kind == 'highway=track') &&
-              r.match >= streetMatchFloor)
-            r.withScore(r.score - streetInsteadCost),
-      ];
-      if (streets.isNotEmpty) return streets;
+    for (final (number: _, words: rest, :street) in addressQueries(
+      normalizeName(query, NameRules.addresses).split(' '),
+    )) {
+      for (var n = rest.length; n > 0; n--) {
+        final streets = [
+          for (final r in await searchNames(
+            rest.take(n).join(' '),
+            near: near,
+            limit: limit,
+          ))
+            if ((r.kind == 'highway=road' || r.kind == 'highway=track') &&
+                r.match >= streetMatchFloor &&
+                (street == null ||
+                    namesStreet(
+                      street,
+                      normalizeName(r.name, NameRules.addresses),
+                    )))
+              r.withScore(r.score - streetInsteadCost),
+        ];
+        if (streets.isNotEmpty) return streets;
+      }
     }
     return const [];
   }
