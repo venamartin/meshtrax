@@ -82,8 +82,9 @@ class DtpRules {
   /// How long an asker rests after asking for [packets] packets: [askRest],
   /// or until the farthest phones that may answer in the sender's place
   /// ([DtpRepairTiming.maxHops] repeaters away) have had their turn and
-  /// sent the packets, [gap] apart: (8 + 14 x 8) airtimes of a full packet
-  /// ([airtime], [DtpRepairTiming.latest]) and the packets.
+  /// sent the packets: (8 + 14 x 8) airtimes of a full packet ([airtime],
+  /// [DtpRepairTiming.latest]), each packet's [gap] and up to 6 airtimes,
+  /// and 30 airtimes for the last one's resends ([DtpRepairTiming.answer]).
   Duration restAfterAsk(
     int packets, {
     required Duration airtime,

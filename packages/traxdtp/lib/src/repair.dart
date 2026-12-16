@@ -50,17 +50,51 @@ abstract final class DtpRepairTiming {
   static Duration latest(Duration airtime) =>
       opens(maxHops, airtime) + airtime * spread;
 
+  /// Airtimes a phone that answered listens, after a packet's own airtime,
+  /// for a repeater passing it on before it sends it again ([again]).
+  static const int listen = 5;
+
+  /// The times at most a packet goes again when no repeater is heard
+  /// passing it on.
+  static const int resends = 2;
+
+  /// The airtimes the resends of an answer's last packet may take after it
+  /// went: for each, its own airtime and [listen], and a random wait of up
+  /// to [spread], twice that for the second; 30 in all.
+  static const int tail = (1 + listen + spread) + (1 + listen + spread * 2);
+
+  /// When a packet after the first goes, after the one before it went:
+  /// [gap] and a fresh random 0 to [spread] airtimes, at [random].
+  static Duration after(Duration gap, Duration airtime, math.Random random) =>
+      gap + airtime * (spread * random.nextDouble());
+
+  /// When a packet goes again, its [resend]th time (1 or 2), after it last
+  /// went, no repeater heard passing it on: its own airtime and [listen],
+  /// then a random 0 to [spread] airtimes, twice that the second time.
+  static Duration again(int resend, Duration airtime, math.Random random) =>
+      airtime * (1 + listen) +
+      airtime * (spread * resend * random.nextDouble());
+
+  /// How long an answer of [packets] packets takes at most from its first:
+  /// each packet the [gap] and up to [spread] airtimes after the one before,
+  /// and the last one's resends ([tail]): n x (gap + 6A) + 30A.
+  static Duration answer(
+    int packets, {
+    required Duration airtime,
+    required Duration gap,
+  }) => (gap + airtime * spread) * packets + airtime * tail;
+
   /// How long an asker rests after asking for [packets] packets: [least]
   /// (its kind's [DtpRules.askRest]), or until the farthest phones that may
-  /// answer have had their turn and sent the packets, [gap] apart:
-  /// [latest] and the packets.
+  /// answer have had their turn and sent the packets: [latest] and the
+  /// [answer].
   static Duration rest(
     int packets, {
     required Duration airtime,
     required Duration gap,
     required Duration least,
   }) {
-    final far = latest(airtime) + gap * packets;
+    final far = latest(airtime) + answer(packets, airtime: airtime, gap: gap);
     return far > least ? far : least;
   }
 }
@@ -339,6 +373,7 @@ class DtpRepairFacts {
     required this.live,
     required this.selfPrefix,
     required this.sendModeMatches,
+    required this.zeroHop,
     required this.loadHigh,
     required this.airtime,
     required this.gap,
@@ -360,6 +395,10 @@ class DtpRepairFacts {
   /// This phone sends on the channel as the ask came: zero hop or flood,
   /// with the same transport code (region).
   final bool sendModeMatches;
+
+  /// This phone's answers on the channel go zero hop (Nearby only): no
+  /// repeater passes them on, so none goes again ([DtpRepair.resends]).
+  final bool zeroHop;
 
   /// The channel is busy: the Nearby channel load above 30%.
   final bool loadHigh;
@@ -429,8 +468,8 @@ enum DtpNoRepair {
   legacyConflicted,
 
   /// An ask from 1.15.0, which asks again [DtpRepairFacts.askRest] after:
-  /// this phone's tier closes, and its packets, the gap apart, take
-  /// longer than that ([DtpRepairer.overheard]).
+  /// this phone's tier closes, and its answer ([DtpRepairTiming.answer])
+  /// takes longer than that ([DtpRepairer.overheard]).
   legacyTooFar,
 
   /// This phone sends on the channel otherwise than the ask came.
@@ -456,8 +495,9 @@ enum DtpNoRepair {
   /// ([DtpRepairTiming.close]).
   late,
 
-  /// Its next packet couldn't go before the asker's rest after the ask
-  /// ran out ([DtpRepair.endAt]): the asker may ask again by then.
+  /// Its next packet, or one going again, couldn't go before the asker's
+  /// rest after the ask ran out ([DtpRepair.endAt]): the asker may ask
+  /// again by then.
   overdue,
 
   /// A newer ask for the transfer came.
@@ -478,16 +518,21 @@ final class DtpRepairWait extends DtpRepairStep {
   final DateTime until;
 }
 
-/// Packet [index] goes now: [packet], its bytes. Once, with no retries and
-/// no wait for a repeater, behind nothing (not ahead); [DtpRepair.mayGo]
-/// just before the radio takes it, and [DtpRepair.went] once it has.
+/// Packet [index] goes now: [packet], its bytes. With no retries and no
+/// wait for a repeater, behind nothing (not ahead); [DtpRepair.mayGo] just
+/// before the radio takes it. [resend] is 0 the first time, and
+/// [DtpRepair.went] once the radio has it; 1 or 2 when it goes again, the
+/// same bytes, no repeater heard passing it on, and [DtpRepair.resent].
 final class DtpRepairSend extends DtpRepairStep {
-  const DtpRepairSend(this.index, this.packet);
+  const DtpRepairSend(this.index, this.packet, {this.resend = 0});
   final int index;
   final Uint8List packet;
+  final int resend;
 }
 
-/// Every packet asked for went, from here or another phone.
+/// Every packet asked for went, from here or another phone, and each sent
+/// here was heard passed on by a repeater or went again as often as it
+/// may.
 final class DtpRepairDone extends DtpRepairStep {
   const DtpRepairDone();
 }
@@ -586,6 +631,7 @@ class DtpRepairer {
       endAt: ask.at.add(restAfter(ask, facts)),
       airtime: facts.airtime,
       gap: facts.gap,
+      resends: !facts.zeroHop,
     );
     _repairs[key] = repair;
     return (repair: repair, why: null, replaced: replaced);
@@ -652,7 +698,11 @@ class DtpRepairer {
     // must have gone by then.
     if (ask.request.legacy &&
         DtpRepairTiming.close(ask.hops, facts.airtime) +
-                facts.gap * indexes.length >
+                DtpRepairTiming.answer(
+                  indexes.length,
+                  airtime: facts.airtime,
+                  gap: facts.gap,
+                ) >
             facts.askRest) {
       return (why: DtpNoRepair.legacyTooFar, indexes: indexes);
     }
@@ -695,15 +745,18 @@ class DtpRepairer {
   }
 
   /// A copy of [header], a packet of the kind on channel [channelIndex],
-  /// was heard at [at], or sent in answer to an ask (by this phone as the
-  /// transfer's sender too). An answer copy counts in the [budget] and
-  /// holds its packet down ([holdDown]); any copy of a packet a repair
-  /// here still has to send, heard since its ask, is not sent, and puts
-  /// the rest back ([DtpRepair]).
+  /// was heard at [at] through [hops] repeaters, or sent in answer to an
+  /// ask (by this phone as the transfer's sender too, 0 hops). An answer
+  /// copy counts in the [budget] and holds its packet down ([holdDown]);
+  /// any copy of a packet a repair here still has to send, heard since its
+  /// ask, is not sent, and puts the rest back; one a repeater passed on
+  /// (1 hop or more) with the repair's number, of a packet it sent, goes
+  /// no more ([DtpRepair]).
   void copyHeard(
     DtpHeader header, {
     required int channelIndex,
     required DateTime at,
+    required int hops,
   }) {
     final key = DtpKey(
       kind: layout.kind,
@@ -717,7 +770,7 @@ class DtpRepairer {
     }
     final repair = _repairs[key];
     if (repair != null && !at.isBefore(repair.ask.at)) {
-      repair._heard(header.index, at);
+      repair._heard(header.index, at, hops: hops, number: header.retry);
     }
   }
 
@@ -807,14 +860,25 @@ typedef DtpRepairDecision = ({
 });
 
 /// This phone's answer to one ask, in the sender's place: [packets] in
-/// ascending order, each once, [gap] apart, not before [startAt]; given up
-/// if the first can't go before [closeAt], or the next before [endAt].
+/// ascending order, not before [startAt], each after the first the [gap]
+/// and a fresh random 0 to 6A after the one before
+/// ([DtpRepairTiming.after]); given up if the first can't go before
+/// [closeAt], or the next before [endAt].
 ///
 /// A packet any copy of which is heard since the ask, from another phone,
 /// is not sent, and the rest wait (packets left) x (gap + 8 s + 3A) from
 /// then, plus its own tier's time again if it hadn't started: another
 /// phone is answering. What is still unheard after that goes, its tier's
 /// window no longer applying (before [endAt] still).
+///
+/// A packet it sent that no repeater is heard passing on (a copy with its
+/// number through 1 repeater or more) goes again, the same bytes, at most
+/// twice ([resends], [DtpRepairTiming.again]): phones by the same repeater
+/// that can't hear each other may have sent theirs at once, and the
+/// repeater heard neither. A copy passed on, heard at any time, means it
+/// flooded: it goes no more. None goes again from [endAt] on, nor
+/// [DtpRepairer.holdDown] after it first went, when the repeaters may no
+/// longer know it and it would flood again.
 class DtpRepair {
   DtpRepair._(
     this._repairer, {
@@ -827,6 +891,7 @@ class DtpRepair {
     required this.endAt,
     required this.airtime,
     required this.gap,
+    required this.resends,
   });
 
   final DtpRepairer _repairer;
@@ -851,16 +916,36 @@ class DtpRepair {
   final Duration airtime;
   final Duration gap;
 
+  /// Whether a packet no repeater is heard passing on goes again: not when
+  /// its answers go zero hop ([DtpRepairFacts.zeroHop]).
+  final bool resends;
+
   final Set<int> _sent = {};
   final Set<int> _skipped = {};
   DateTime? _resumeAt;
-  DateTime? _lastSentAt;
+  DateTime? _nextAt;
   DtpRepairStep? _end;
+
+  /// When each packet sent first went.
+  final Map<int, DateTime> _wentAt = {};
+
+  /// The packets heard passed on by a repeater with its number.
+  final Set<int> _passedOn = {};
+
+  /// The packets sent that go again unless a repeater is heard passing
+  /// them on first: when, and which time (1 or 2).
+  final Map<int, ({DateTime at, int resend})> _resends = {};
 
   /// The packets it sent, and the ones it leaves to another phone's
   /// answer.
   Set<int> get sent => Set.unmodifiable(_sent);
   Set<int> get skipped => Set.unmodifiable(_skipped);
+
+  /// The packets it sent that a repeater was heard passing on.
+  Set<int> get echoed => {
+    for (final i in _sent)
+      if (_passedOn.contains(i)) i,
+  };
 
   /// The packets still to send, lowest first.
   List<int> get left => [
@@ -879,21 +964,38 @@ class DtpRepair {
   DtpRepairStep? get end => _end;
 
   /// When its next packet may go: its start, after another phone's answer
-  /// put it back, and [gap] after its last.
+  /// put it back, and the gap and a fresh random wait after its last
+  /// ([DtpRepairTiming.after]).
   DateTime get dueAt {
     var due = startAt;
     final resume = _resumeAt;
     if (resume != null && resume.isAfter(due)) due = resume;
-    final last = _lastSentAt?.add(gap);
-    if (last != null && last.isAfter(due)) due = last;
+    final next = _nextAt;
+    if (next != null && next.isAfter(due)) due = next;
     return due;
   }
 
-  /// What to do at [now]: wait, send a packet, or nothing more. Its first
-  /// packet goes only before [closeAt], with this phone's own sending done
-  /// ([queueEmpty]), the channel not busy ([loadHigh]), no ask of the
-  /// asker's repaired here lately, and the whole answer within the area's
-  /// budget, where it then counts at once. No packet goes from [endAt] on.
+  /// The packet that goes again soonest, if any: which, when, and which
+  /// time.
+  ({int index, DateTime at, int resend})? get _nextResend {
+    ({int index, DateTime at, int resend})? soonest;
+    for (final MapEntry(key: index, value: (:at, :resend))
+        in _resends.entries) {
+      if (soonest == null || at.isBefore(soonest.at)) {
+        soonest = (index: index, at: at, resend: resend);
+      }
+    }
+    return soonest;
+  }
+
+  /// What to do at [now]: wait, send a packet or one again, or nothing
+  /// more; of a packet due and one going again, the one due first. Its
+  /// first packet goes only before [closeAt], with this phone's own
+  /// sending done ([queueEmpty]), the channel not busy ([loadHigh]), no ask
+  /// of the asker's repaired here lately, and the whole answer within the
+  /// area's budget, where it then counts at once. Nothing goes from
+  /// [endAt] on. Done once every packet went, from here or another phone,
+  /// and none sent here goes again.
   DtpRepairStep next(
     DateTime now, {
     required bool queueEmpty,
@@ -901,16 +1003,33 @@ class DtpRepair {
   }) {
     final end = _end;
     if (end != null) return end;
+    // Reached too late (the app asleep): the repeaters may no longer know
+    // the packet, and it would flood again.
+    _resends.removeWhere(
+      (i, _) => !now.isBefore(_wentAt[i]!.add(DtpRepairer.holdDown)),
+    );
     final left = this.left;
-    if (left.isEmpty) return _finish(const DtpRepairDone());
-    final due = dueAt;
-    if (!started && !_putBack && !due.isBefore(closeAt)) {
+    final again = _nextResend;
+    if (left.isEmpty && again == null) return _finish(const DtpRepairDone());
+    final due = left.isEmpty ? null : dueAt;
+    if (due != null && !started && !_putBack && !due.isBefore(closeAt)) {
       return _finish(const DtpRepairStopped(DtpNoRepair.late));
     }
-    if (!now.isBefore(endAt) || !due.isBefore(endAt)) {
+    final resend = again != null && (due == null || again.at.isBefore(due))
+        ? again
+        : null;
+    final first = resend?.at ?? due!;
+    if (!now.isBefore(endAt) || !first.isBefore(endAt)) {
       return _finish(const DtpRepairStopped(DtpNoRepair.overdue));
     }
-    if (now.isBefore(due)) return DtpRepairWait(due);
+    if (now.isBefore(first)) return DtpRepairWait(first);
+    if (resend != null) {
+      return DtpRepairSend(
+        resend.index,
+        packets[resend.index]!,
+        resend: resend.resend,
+      );
+    }
     if (!started) {
       final why = _repairer._cannotStart(
         this,
@@ -927,9 +1046,13 @@ class DtpRepair {
   /// Whether packet [index] still goes at [now], just before the radio
   /// takes it (after the app's wait for a quiet channel): no copy of it
   /// heard meanwhile, not put back, before [endAt], and, for the first,
-  /// its tier's window still open. When not, the app asks [next] again.
+  /// its tier's window still open. One going again: no repeater heard
+  /// passing it on meanwhile, before [endAt], and the repeaters still
+  /// know it ([DtpRepairer.holdDown] after it first went). When not, the
+  /// app asks [next] again.
   bool mayGo(int index, DateTime now) {
-    if (_end != null || !left.contains(index)) return false;
+    if (_end != null) return false;
+    if (!left.contains(index)) return _mayGoAgain(index, now);
     final resume = _resumeAt;
     if (resume != null && now.isBefore(resume)) return false;
     if (!started && !_putBack && !now.isBefore(closeAt)) {
@@ -943,28 +1066,97 @@ class DtpRepair {
     return true;
   }
 
+  bool _mayGoAgain(int index, DateTime now) {
+    if (!_resends.containsKey(index)) return false;
+    if (!now.isBefore(endAt)) {
+      _finish(const DtpRepairStopped(DtpNoRepair.overdue));
+      return false;
+    }
+    if (!now.isBefore(_wentAt[index]!.add(DtpRepairer.holdDown))) {
+      _resends.remove(index);
+      return false;
+    }
+    return true;
+  }
+
   /// Packet [index] went: the radio took it at [at]. It counts in the
   /// budget and is held down, and the first counts as an ask of the
   /// asker's repaired; so even when the repair was stopped as the radio
-  /// took it. The app calls it only once the radio said it has the packet.
+  /// took it. The next packet goes the gap and a fresh random wait after
+  /// it, and this one again unless a repeater is heard passing it on. The
+  /// app calls it only once the radio said it has the packet.
   void went(int index, DateTime at) {
     if (!packets.containsKey(index) || _sent.contains(index)) return;
     if (!started) _repairer.budget.repaired(ask.asker, at);
     _sent.add(index);
-    _lastSentAt = at;
+    _wentAt[index] = at;
+    if (left.isNotEmpty) {
+      _nextAt = at.add(DtpRepairTiming.after(gap, airtime, _repairer._random));
+    }
+    _goAgain(index, at, 1);
     _repairer._went(this, index, at);
-    if (_end == null && left.isEmpty) _finish(const DtpRepairDone());
+    _doneIfSettled();
+  }
+
+  /// Packet [index] went again ([DtpRepairSend.resend]): the radio took it
+  /// at [at]. It is the same packet in the budget, counted once, and held
+  /// down from then; unless a repeater was heard passing it on meanwhile,
+  /// it goes a second time after the first. The app calls it only once the
+  /// radio said it has the packet.
+  void resent(int index, DateTime at) {
+    if (!_sent.contains(index)) return;
+    _repairer._went(this, index, at);
+    if (_resends.remove(index) case final pending?) {
+      _goAgain(index, at, pending.resend + 1);
+    }
+    _doneIfSettled();
+  }
+
+  /// Packet [index], which last went at [from], goes again, its [resend]th
+  /// time, unless a repeater is heard passing it on first; not for answers
+  /// zero hop, after [DtpRepairTiming.resends], from [endAt] on, or once
+  /// the repeaters may no longer know it ([DtpRepairer.holdDown] after it
+  /// first went).
+  void _goAgain(int index, DateTime from, int resend) {
+    if (_end != null ||
+        !resends ||
+        resend > DtpRepairTiming.resends ||
+        _passedOn.contains(index)) {
+      return;
+    }
+    final at = from.add(
+      DtpRepairTiming.again(resend, airtime, _repairer._random),
+    );
+    final known = _wentAt[index]!.add(DtpRepairer.holdDown);
+    if (!at.isBefore(endAt) || !at.isBefore(known)) return;
+    _resends[index] = (at: at, resend: resend);
   }
 
   /// Gives it up: the app stopped it.
   void stop() => _stop(DtpNoRepair.stopped);
 
-  void _heard(int index, DateTime at) {
-    if (_end != null || !left.contains(index)) return;
+  /// A copy of packet [index] with retry count [number] was heard at [at],
+  /// through [hops] repeaters.
+  void _heard(
+    int index,
+    DateTime at, {
+    required int hops,
+    required int number,
+  }) {
+    if (_end != null) return;
+    if (hops > 0 && number == answerNumber) {
+      // A repeater passed it on: it flooded, so it goes no more.
+      _passedOn.add(index);
+      _resends.remove(index);
+    }
+    if (!left.contains(index)) {
+      _doneIfSettled();
+      return;
+    }
     _skipped.add(index);
     final count = left.length;
     if (count == 0) {
-      _finish(const DtpRepairDone());
+      _doneIfSettled();
       return;
     }
     // One that hasn't started waits its own tier's time again on top, so
@@ -981,8 +1173,16 @@ class DtpRepair {
     if (_end == null) _finish(DtpRepairStopped(why));
   }
 
+  /// Done once nothing is left to send and nothing sent goes again.
+  void _doneIfSettled() {
+    if (_end == null && left.isEmpty && _resends.isEmpty) {
+      _finish(const DtpRepairDone());
+    }
+  }
+
   DtpRepairStep _finish(DtpRepairStep end) {
     _end = end;
+    _resends.clear();
     _repairer._ended(this);
     return end;
   }

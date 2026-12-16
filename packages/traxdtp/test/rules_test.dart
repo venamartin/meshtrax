@@ -189,7 +189,9 @@ void main() {
 
   group('the rest after an ask', () {
     // Local repair: phones as far as 8 repeaters from the asker may still
-    // answer (2 + 14 x 8 + 6) airtimes after the ask, and then send.
+    // answer (2 + 14 x 8 + 6) airtimes after the ask, and then send: each
+    // packet the gap and up to 6 airtimes after the one before, and the
+    // last one's resends 30 airtimes (2026-12-16).
     test('lasts until the farthest repairers have answered, and never less '
         'than the rest', () {
       const gap = Duration(seconds: 10);
@@ -200,7 +202,7 @@ void main() {
           airtime: const Duration(milliseconds: 1500),
           gap: gap,
         ),
-        const Duration(seconds: 180 + 30),
+        const Duration(seconds: 180 + 3 * (10 + 9) + 45),
       );
       // SF8/62.5: about 1.06 s.
       expect(
@@ -209,7 +211,7 @@ void main() {
           airtime: const Duration(milliseconds: 1060),
           gap: gap,
         ),
-        const Duration(milliseconds: 127200 + 20000),
+        const Duration(milliseconds: 127200 + 2 * (10000 + 6360) + 31800),
       );
       // US preset: well inside the 2 minutes.
       expect(

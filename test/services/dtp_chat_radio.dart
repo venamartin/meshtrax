@@ -49,6 +49,9 @@ class ChatRadio extends MeshCoreConnector {
 
   /// The next sending stops with the radio gone, after its first packet.
   var failNext = false;
+
+  /// While set, the radio's OK for each packet handed over waits for it.
+  Completer<void>? holdOk;
   final markedSent = <String>[];
 
   /// Rows filed without a notification.
@@ -197,6 +200,7 @@ class ChatRadio extends MeshCoreConnector {
       copies.add(copy);
       onPacket?.call(i, ChannelPacketStep.sending);
       if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
+      await holdOk?.future;
       onPacket?.call(i, ChannelPacketStep.done);
     }
   }

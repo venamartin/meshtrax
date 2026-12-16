@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -151,6 +152,25 @@ void main() {
     }
   }
 
+  /// [blob] in the radio's raw log, passed on by repeater 4242.
+  void passedOn(Uint8List blob) {
+    for (final listener in [...radio.rawChannelDataListeners]) {
+      listener(
+        RawChannelDatagram(
+          channelIndex: chatChannel.index,
+          dataType: meshTraxDataType,
+          blob: blob,
+          path: Uint8List.fromList([0x42, 0x42]),
+          pathHashSize: 2,
+        ),
+      );
+    }
+  }
+
+  /// Waits until a line starting [start] is said under the Repair tag.
+  Future<void> saidLine(String start) =>
+      until(() => said.any((l) => l.startsWith(start)));
+
   /// [asker] asks [sender] for packets [missing] of Trex [id] (of [total]
   /// parts, its first packet [first]) with answer [number]: heard live
   /// through [hops] repeaters, this phone sending on the channel as it came
@@ -216,11 +236,15 @@ void main() {
   ];
 
   test('a phone that holds a Trex answers another phone\'s ask at its turn: '
-      'each packet asked for once, with the ask\'s number', () async {
+      'each packet asked for, with the ask\'s number', () async {
     await RepairSettings.instance.setEnabled(true);
     theirs.forEach(hear);
     ask(0x06);
     expect(repairs(), isEmpty, reason: 'not before its turn');
+    await saidLine('send kind=trex');
+    expect(repairs(), [trexLayout.again(theirs[1], 9)]);
+    // Not heard passed on, a packet may go again (below) before the next.
+    passedOn(trexLayout.again(theirs[1], 9));
     await until(() => repairs().length == 2);
     expect(repairs(), [
       trexLayout.again(theirs[1], 9),
@@ -232,11 +256,109 @@ void main() {
     ];
     expect(groups.map((i) => radio.once[i]), everyElement(isTrue));
     expect(said, contains(startsWith('repair kind=trex key=1234/4d')));
+    await saidLine('done kind=trex');
     expect(
       said.where((l) => l.startsWith('send kind=trex key=1234/4d')),
       hasLength(2),
     );
-    await until(() => said.any((l) => l.startsWith('done kind=trex')));
+  });
+
+  // Simulator, 2026-12-16: helpers by one repeater that can't hear each
+  // other collided there on every packet, and the asker got nothing. A
+  // packet no repeater is heard passing on goes again, at most twice.
+  test('a packet no repeater is heard passing on goes again, the same '
+      'bytes, twice at most; the repair is done after', () async {
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('done kind=trex');
+    final copy = trexLayout.again(theirs[1], 9);
+    expect(repairs(), [copy, copy, copy]);
+    expect(said.where((l) => l.startsWith('send kind=trex')), hasLength(1));
+    expect(
+      said,
+      containsAllInOrder([
+        'resend kind=trex key=1234/4d index=1 number=9 try=1 budget=1',
+        'resend kind=trex key=1234/4d index=1 number=9 try=2 budget=1',
+        'done kind=trex key=1234/4d sent=1 skipped=',
+      ]),
+    );
+    expect(said.where((l) => l.startsWith('echo')), isEmpty);
+    expect(RepairSettings.instance.budget.used(DateTime.now()), 1);
+  });
+
+  test('its packet heard passed on by a repeater in the radio\'s raw log '
+      'goes no more', () async {
+    radio.airtimeMs = 50;
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('send kind=trex');
+    passedOn(trexLayout.again(theirs[1], 9));
+    expect(said, contains('echo kind=trex key=1234/4d index=1'));
+    await saidLine('done kind=trex');
+    expect(repairs(), hasLength(1));
+    expect(said.where((l) => l.startsWith('resend')), isEmpty);
+  });
+
+  test('a copy straight from a phone (no repeater), or one read from the '
+      'radio\'s backlog, is not its packet passed on', () async {
+    radio.airtimeMs = 50;
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('send kind=trex');
+    final copy = trexLayout.again(theirs[1], 9);
+    hear(copy, hops: 0);
+    radio.datagrams.add(
+      ChannelDatagram(
+        channel: chatChannel,
+        dataType: meshTraxDataType,
+        payload: copy,
+        receivedAt: DateTime.now(),
+        fromBacklog: true,
+        pathLen: 2,
+      ),
+    );
+    await saidLine('done kind=trex');
+    expect(repairs(), hasLength(3));
+    expect(said.where((l) => l.startsWith('echo')), isEmpty);
+  });
+
+  test('a resend counts as gone only once the radio has it; refused, the '
+      'repair stops', () async {
+    radio.airtimeMs = 50;
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('send kind=trex');
+    final ok = radio.holdOk = Completer<void>();
+    await until(() => repairs().length == 2);
+    await pumpEventQueue();
+    expect(said.where((l) => l.startsWith('resend')), isEmpty);
+    radio.holdOk = null;
+    ok.complete();
+    await until(
+      () => said.contains(
+        'resend kind=trex key=1234/4d index=1 number=9 try=1 budget=1',
+      ),
+    );
+    radio.failNext = true;
+    await saidLine('stop kind=trex');
+    expect(said, contains(startsWith('failed kind=trex key=1234/4d index=1')));
+    expect(said.where((l) => l.contains('try=2')), isEmpty);
+    expect(said, contains('stop kind=trex key=1234/4d why=stopped sent=1'));
+  });
+
+  test('on a Nearby only channel its packets go zero hop: never '
+      'again', () async {
+    radio.nearbyOnly = true;
+    await RepairSettings.instance.setEnabled(true);
+    theirs.forEach(hear);
+    ask(0x02);
+    await saidLine('done kind=trex');
+    expect(repairs(), hasLength(1));
+    expect(said.where((l) => l.startsWith('resend')), isEmpty);
   });
 
   test('a phone that heard every packet asked for go from another phone '

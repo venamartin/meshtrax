@@ -58,6 +58,19 @@ class _Fixed implements math.Random {
   int nextInt(int max) => throw UnimplementedError();
 }
 
+/// Gives [values] in turn.
+class _Seq implements math.Random {
+  _Seq(this.values);
+  final List<double> values;
+  var _taken = 0;
+  @override
+  double nextDouble() => values[_taken++];
+  @override
+  bool nextBool() => throw UnimplementedError();
+  @override
+  int nextInt(int max) => throw UnimplementedError();
+}
+
 /// A reassembler that took [these] packets at [at] (all of the transfer).
 DtpReassembler holding({Iterable<Uint8List>? these, DateTime? at}) {
   final r = DtpReassembler(
@@ -113,12 +126,14 @@ DtpRepairFacts facts({
   bool live = true,
   bool sendModeMatches = true,
   bool loadHigh = false,
+  bool zeroHop = false,
   Duration airtime = a,
 }) => DtpRepairFacts(
   on: on,
   live: live,
   selfPrefix: me,
   sendModeMatches: sendModeMatches,
+  zeroHop: zeroHop,
   loadHigh: loadHigh,
   airtime: airtime,
   gap: gap,
@@ -144,13 +159,25 @@ DtpRepairDecision hear(
   lookup: (held ?? holding()).lookup,
 );
 
-/// A copy of packet [index] with retry count [retry], heard at [at].
-void copy(DtpRepairer repairer, int index, int retry, DateTime at) =>
-    repairer.copyHeard(
-      layout.read(layout.again(blobs[index], retry))!,
-      channelIndex: 0,
-      at: at,
-    );
+/// A copy of packet [index] with retry count [retry], heard at [at]
+/// through [hops] repeaters: 0 from the phone that sent it.
+void copy(
+  DtpRepairer repairer,
+  int index,
+  int retry,
+  DateTime at, {
+  int hops = 0,
+}) => repairer.copyHeard(
+  layout.read(layout.again(blobs[index], retry))!,
+  channelIndex: 0,
+  at: at,
+  hops: hops,
+);
+
+/// Packet [index] with the ask's number (9), heard at [at] passed on by a
+/// repeater.
+void echo(DtpRepairer repairer, int index, DateTime at) =>
+    copy(repairer, index, 9, at, hops: 1);
 
 DtpRepairStep next(DtpRepair repair, DateTime now, {bool queueEmpty = true}) =>
     repair.next(now, queueEmpty: queueEmpty, loadHigh: false);
@@ -422,8 +449,10 @@ void main() {
   });
 
   group('sending', () {
-    test('ascending, each once, the transfer\'s gap apart, then done', () {
-      final repair = hear(repairer(), ask(0x16)).repair!;
+    test('ascending, each once, the transfer\'s gap apart, then done once '
+        'each is heard passed on', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x16)).repair!;
       final start = repair.startAt;
       expect(start, heard.add(a * 2));
       final early = next(repair, heard);
@@ -433,9 +462,14 @@ void main() {
       expect((wait as DtpRepairWait).until, start.add(gap));
       expect(sendAt(repair, start.add(gap)), 2);
       expect(sendAt(repair, start.add(gap * 2)), 4);
+      expect(repair.end, isNull, reason: 'they may go again');
+      for (final i in [1, 2, 4]) {
+        echo(r, i, start.add(gap * 2 + a));
+      }
       expect(repair.end, isA<DtpRepairDone>());
       expect(next(repair, start.add(gap * 3)), isA<DtpRepairDone>());
       expect(repair.sent, {1, 2, 4});
+      expect(repair.echoed, {1, 2, 4});
     });
 
     test('gives up when its first packet can\'t go before the next tier '
@@ -504,6 +538,7 @@ void main() {
       final repair = hear(r, ask(0x1E)).repair!; // 1, 2, 3, 4
       final start = repair.startAt;
       expect(sendAt(repair, start), 1);
+      echo(r, 1, start.add(a));
       final other = start.add(const Duration(milliseconds: 300));
       copy(r, 2, 9, other);
       expect(repair.left, [3, 4]);
@@ -516,6 +551,7 @@ void main() {
       expect(repair.left, [4]);
       expect(repair.dueAt, back, reason: 'never brought forward');
       expect(sendAt(repair, back), 4);
+      echo(r, 4, back.add(a));
       expect(repair.end, isA<DtpRepairDone>());
       expect(repair.sent, {1, 4});
     });
@@ -535,6 +571,7 @@ void main() {
       // The other phone sent packet 2 too, then stalled.
       copy(r, 2, 9, other.add(gap));
       expect(sendAt(repair, back), 3);
+      echo(r, 3, back.add(a));
       expect(repair.end, isA<DtpRepairDone>());
       expect(repair.sent, {3});
     });
@@ -563,6 +600,7 @@ void main() {
       final repair = hear(r, ask(0x0E)).repair!; // 1, 2, 3
       final start = repair.startAt;
       expect(sendAt(repair, start), 1);
+      echo(r, 1, start.add(a));
       final step = next(repair, start.add(gap)) as DtpRepairSend;
       expect(step.index, 2);
       // While it waited for a quiet channel, another phone sent packet 2.
@@ -583,6 +621,264 @@ void main() {
       copy(r, 1, 9, start.add(a));
       expect(repair.dueAt, start.add(gap));
       expect(repair.left, [2]);
+    });
+  });
+
+  // Simulator, 2026-12-16: phones by one repeater that can't hear each
+  // other drew starts under an airtime apart, so their copies collided at
+  // the repeater, and each sent its next packet exactly the gap after its
+  // last: they collided on every packet, and the asker got nothing. The
+  // owner's rules of 2026-12-16: a fresh random wait for each packet, and
+  // up to two resends of a packet no repeater is heard passing on.
+  group('surviving collisions', () {
+    DtpRepairer drawing(List<double> values) => DtpRepairer(
+      layout: layout,
+      budget: DtpRepairBudget(),
+      random: _Seq(values),
+    );
+
+    test('each packet after the first goes the gap and a fresh random 0 to '
+        '6A after the one before', () {
+      expect(DtpRepairTiming.after(gap, a, _Fixed(0)), gap);
+      expect(DtpRepairTiming.after(gap, a, _Fixed(1)), gap + a * 6);
+      // Its start; then, as each packet goes, the next one's wait and its
+      // own resend's.
+      final r = drawing([0.5, 0.25, 0, 0.75, 0, 0]);
+      final repair = hear(r, ask(0x0E)).repair!; // 1, 2, 3
+      final start = repair.startAt;
+      expect(start, heard.add(a * 5));
+      expect(sendAt(repair, start), 1);
+      echo(r, 1, start.add(a));
+      final second = start.add(gap + a * 1.5);
+      expect(repair.dueAt, second);
+      expect(sendAt(repair, second), 2);
+      echo(r, 2, second.add(a));
+      final third = second.add(gap + a * 4.5);
+      expect(repair.dueAt, third);
+      expect(sendAt(repair, third), 3);
+    });
+
+    test('a packet no repeater is heard passing on goes again, the same '
+        'bytes: 6A and a random 0 to 6A after it went, then 6A and 0 to 12A '
+        'after that; never a third time, and done only then', () {
+      expect(DtpRepairTiming.again(1, a, _Fixed(0)), a * 6);
+      expect(DtpRepairTiming.again(1, a, _Fixed(1)), a * 12);
+      expect(DtpRepairTiming.again(2, a, _Fixed(0)), a * 6);
+      expect(DtpRepairTiming.again(2, a, _Fixed(1)), a * 18);
+      // Its start, packet 1's first resend, its second.
+      final r = drawing([0, 0.5, 0.25]);
+      final repair = hear(r, ask(0x02)).repair!;
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      expect(repair.end, isNull);
+      final once = t.add(a * 9);
+      expect((next(repair, t.add(a)) as DtpRepairWait).until, once);
+      final first = next(repair, once) as DtpRepairSend;
+      expect((first.index, first.resend), (1, 1));
+      expect(first.packet, layout.again(blobs[1], 9));
+      expect(repair.mayGo(1, once), isTrue);
+      repair.resent(1, once);
+      expect(repair.end, isNull);
+      final twice = once.add(a * 9);
+      expect((next(repair, once.add(a)) as DtpRepairWait).until, twice);
+      final second = next(repair, twice) as DtpRepairSend;
+      expect((second.index, second.resend), (1, 2));
+      expect(second.packet, layout.again(blobs[1], 9));
+      expect(repair.mayGo(1, twice), isTrue);
+      repair.resent(1, twice);
+      expect(repair.end, isA<DtpRepairDone>());
+      expect(next(repair, twice.add(a * 30)), isA<DtpRepairDone>());
+      expect(repair.sent, {1});
+    });
+
+    test('a copy passed on by a repeater, heard at any time, means it '
+        'flooded: it goes no more', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x06)).repair!;
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      echo(r, 1, t.add(a * 2));
+      expect(repair.echoed, {1});
+      expect(sendAt(repair, t.add(gap)), 2);
+      // Packet 2 is heard passed on only after its first resend.
+      final once = t.add(gap + a * 6);
+      final step = next(repair, once) as DtpRepairSend;
+      expect((step.index, step.resend), (2, 1));
+      repair.resent(2, once);
+      echo(r, 2, once.add(a * 3));
+      expect(repair.end, isA<DtpRepairDone>());
+      expect(repair.echoed, {1, 2});
+    });
+
+    test('a copy straight from the phone that sent it (no repeater), or '
+        'with another number, is not its packet passed on', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x02)).repair!;
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      copy(r, 1, 9, t.add(a), hops: 0);
+      copy(r, 1, 12, t.add(a), hops: 2);
+      copy(r, 1, 3, t.add(a), hops: 1);
+      expect(repair.echoed, isEmpty);
+      final step = next(repair, t.add(a * 6)) as DtpRepairSend;
+      expect((step.index, step.resend), (1, 1));
+    });
+
+    test('answers that go zero hop never go again: no repeater passes them '
+        'on', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x06), given: facts(zeroHop: true)).repair!;
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      expect(sendAt(repair, t.add(gap)), 2);
+      expect(repair.end, isA<DtpRepairDone>());
+    });
+
+    test('none goes again from the asker\'s rest\'s end on', () {
+      final repair = hear(repairer(), ask(0x06)).repair!;
+      expect(sendAt(repair, repair.startAt), 1);
+      // Its next packet reached only near the end (the app asleep): packet
+      // 2's resend would come after the end, and packet 1's comes too late
+      // (below).
+      final late = repair.endAt.subtract(a * 5);
+      expect(sendAt(repair, late), 2);
+      expect(repair.end, isA<DtpRepairDone>());
+
+      final held = hear(repairer(), ask(0x06)).repair!;
+      expect(sendAt(held, held.startAt), 1);
+      final near = held.endAt.subtract(a * 7);
+      expect(sendAt(held, near), 2);
+      final step = next(held, near.add(a * 6)) as DtpRepairSend;
+      expect((step.index, step.resend), (2, 1));
+      // The radio's queue held it past the end.
+      expect(held.mayGo(2, held.endAt), isFalse);
+      expect((held.end as DtpRepairStopped).why, DtpNoRepair.overdue);
+    });
+
+    test('none once the repeaters may no longer know the packet, 2 minutes '
+        'after it first went: it would flood again', () {
+      // At a 15 s airtime a resend is 90 s and up to 90 s more after.
+      const slow = Duration(seconds: 15);
+      final repair = hear(
+        repairer(),
+        ask(0x02),
+        given: facts(airtime: slow),
+      ).repair!;
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      final step = next(repair, t.add(slow * 6)) as DtpRepairSend;
+      expect(step.resend, 1);
+      // The radio would take it only 2 minutes on.
+      final known = t.add(DtpRepairer.holdDown);
+      expect(repair.mayGo(1, known), isFalse);
+      expect(next(repair, known), isA<DtpRepairDone>());
+
+      final other = hear(
+        repairer(),
+        ask(0x02),
+        given: facts(airtime: slow),
+      ).repair!;
+      final start = other.startAt;
+      expect(sendAt(other, start), 1);
+      expect(next(other, start.add(slow * 6)), isA<DtpRepairSend>());
+      other.resent(1, start.add(slow * 6));
+      expect(
+        other.end,
+        isA<DtpRepairDone>(),
+        reason: 'its second would be 3 minutes after it first went',
+      );
+    });
+
+    test('stopped, replaced or cleared, nothing goes again', () {
+      final stopped = hear(repairer(), ask(0x02)).repair!;
+      final t = stopped.startAt;
+      expect(sendAt(stopped, t), 1);
+      stopped.stop();
+      expect(next(stopped, t.add(a * 6)), stopped.end);
+      expect(stopped.mayGo(1, t.add(a * 6)), isFalse);
+
+      final r = repairer();
+      final older = hear(r, ask(0x06)).repair!;
+      final start = older.startAt;
+      expect(sendAt(older, start), 1);
+      final newer = hear(r, ask(0x04, from: 0xCAFE, at: start.add(a)));
+      expect(newer.replaced, same(older));
+      expect(older.mayGo(1, start.add(a * 6)), isFalse);
+      final step = next(older, start.add(a * 6));
+      expect((step as DtpRepairStopped).why, DtpNoRepair.replaced);
+
+      final cleared = repairer();
+      final repair = hear(cleared, ask(0x02)).repair!;
+      expect(sendAt(repair, repair.startAt), 1);
+      cleared.clear();
+      expect(repair.mayGo(1, repair.startAt.add(a * 6)), isFalse);
+      expect(next(repair, repair.startAt.add(a * 6)), isA<DtpRepairStopped>());
+    });
+
+    test('a resend is the same packet in the budget, counted once; the ask '
+        'of its asker stays marked from the first packet', () {
+      final budget = DtpRepairBudget();
+      final r = repairer(budget: budget);
+      final repair = hear(r, ask(0x02)).repair!;
+      expect(budget.used(heard), 1, reason: 'from the ask');
+      final t = repair.startAt;
+      expect(sendAt(repair, t), 1);
+      final once = t.add(a * 6);
+      expect(next(repair, once), isA<DtpRepairSend>());
+      expect(repair.mayGo(1, once), isTrue);
+      repair.resent(1, once);
+      final twice = once.add(a * 6);
+      expect(next(repair, twice), isA<DtpRepairSend>());
+      repair.resent(1, twice);
+      expect(budget.used(twice), 1);
+      // Its copy passed on, heard now, is that count too.
+      echo(r, 1, twice.add(a));
+      expect(budget.used(twice.add(a)), 1);
+      expect(repair.sent, {1});
+      const window = DtpRepairBudget.window;
+      expect(budget.repairedFor(asker, t.add(window - a)), isTrue);
+      expect(budget.repairedFor(asker, t.add(window)), isFalse);
+    });
+
+    test('resends and later packets go as each is due, the soonest '
+        'first', () {
+      final r = repairer();
+      final repair = hear(r, ask(0x1E)).repair!; // 1, 2, 3, 4
+      final s = repair.startAt;
+      expect(sendAt(repair, s), 1);
+      expect(sendAt(repair, s.add(gap)), 2);
+      expect(sendAt(repair, s.add(gap * 2)), 3);
+      // Packet 4 is due as packet 1 goes again, 6A after it went: the
+      // packet first, then the resend.
+      expect(sendAt(repair, s.add(gap * 3)), 4);
+      final step = next(repair, s.add(gap * 3)) as DtpRepairSend;
+      expect((step.index, step.resend), (1, 1));
+      repair.resent(1, s.add(gap * 3));
+      // Packet 2's first resend (8 s on) before packet 1's second (12 s).
+      final wait = next(repair, s.add(gap * 3)) as DtpRepairWait;
+      expect(wait.until, s.add(a * 8));
+    });
+
+    test('an answer of n packets takes up to n x (gap + 6A), and 30A for '
+        'its last one\'s resends; the asker rests for the farthest\'s', () {
+      expect(DtpRepairTiming.tail, 30);
+      expect(
+        DtpRepairTiming.answer(3, airtime: a, gap: gap),
+        const Duration(seconds: 3 * (2 + 6) + 30),
+      );
+      expect(
+        DtpRepairTiming.rest(3, airtime: a, gap: gap, least: askRest),
+        const Duration(seconds: 120 + 3 * (2 + 6) + 30),
+      );
+      expect(
+        DtpRepairTiming.rest(
+          1,
+          airtime: const Duration(milliseconds: 100),
+          gap: gap,
+          least: askRest,
+        ),
+        askRest,
+      );
     });
   });
 
@@ -807,6 +1103,7 @@ void main() {
           )!,
           channelIndex: 0,
           at: heard,
+          hops: 1,
         );
       }
       expect(budget.used(heard), 4);
@@ -937,8 +1234,9 @@ void main() {
   // packets to go (A1), and a packet sent again with the same number
   // stayed one count (A2).
   group('storms', () {
-    /// Sends every packet [repair] gives from [from] on, each when due;
-    /// returns when it ended, and how many went.
+    /// Sends every packet [repair] gives from [from] on, each when due, and
+    /// again as it says (no repeater heard); returns when it ended, and how
+    /// many packets went.
     (DateTime, int) sendAll(DtpRepair repair, DateTime from) {
       var now = from;
       var sent = 0;
@@ -948,8 +1246,12 @@ void main() {
           now = step.until;
         } else if (step is DtpRepairSend) {
           expect(repair.mayGo(step.index, now), isTrue);
-          repair.went(step.index, now);
-          sent++;
+          if (step.resend == 0) {
+            repair.went(step.index, now);
+            sent++;
+          } else {
+            repair.resent(step.index, now);
+          }
         }
       }
       return (now, sent);
@@ -1052,10 +1354,13 @@ void main() {
       'and its packets go, after the asker asks again', () {
     DtpAsk old(int missing, int hops) =>
         ask(missing, body: request(missing, legacy: true), hops: hops);
-    // Tier 7 closes 114 s after the ask (A 1 s), and 2 packets take 4 s.
-    expect(hear(repairer(), old(0x06, 7)).why, isNull);
-    // 4 packets take 8 s: 122 s.
-    expect(hear(repairer(), old(0x1E, 7)).why, DtpNoRepair.legacyTooFar);
+    // Tier 4 closes 72 s after the ask (A 1 s); 2 packets take up to
+    // 2 x (gap + 6A) and their resends 30A: 118 s.
+    expect(hear(repairer(), old(0x06, 4)).why, isNull);
+    // 4 packets: 134 s.
+    expect(hear(repairer(), old(0x1E, 4)).why, DtpNoRepair.legacyTooFar);
+    // Tier 5 closes at 86 s: 132 s.
+    expect(hear(repairer(), old(0x06, 5)).why, DtpNoRepair.legacyTooFar);
     expect(hear(repairer(), old(0x02, 8)).why, DtpNoRepair.legacyTooFar);
     // An ask that names its number rests as long as the farthest need.
     expect(hear(repairer(), ask(0x1E, hops: 8)).why, isNull);
@@ -1066,7 +1371,9 @@ void main() {
   group('the asker\'s rest after the ask ends a repair', () {
     test('it ends as long after the ask as the asker rests', () {
       final repair = hear(repairer(), ask(0x06)).repair!;
-      final rest = DtpRepairTiming.latest(a) + gap * 2;
+      // The farthest tier's last start, 2 packets each the gap and up to 6A
+      // after the one before, and the last one's resends.
+      const rest = Duration(seconds: 120 + 2 * (2 + 6) + 30);
       expect(rest, greaterThan(askRest));
       expect(repair.endAt, heard.add(rest));
       final old = hear(
