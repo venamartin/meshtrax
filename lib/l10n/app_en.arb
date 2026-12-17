@@ -1690,6 +1690,19 @@
       }
     }
   },
+  "repeater_loggingIn": "Logging in… {current}/{max}",
+  "@repeater_loggingIn": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "repeater_loggedIn": "Logged in",
+  "repeater_noAnswer": "No answer",
   "login_failed": "Login failed: {error}",
   "@login_failed": {
     "placeholders": {

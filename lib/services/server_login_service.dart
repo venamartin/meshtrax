@@ -22,9 +22,14 @@ typedef LoginOutcome = ({bool? success, bool? isAdmin, int? permissions});
 /// (firmware 1.19, `set ro.password`) sees its full telemetry and may
 /// subscribe to it, and changes nothing.
 extension LoginRole on LoginOutcome {
+  static const int guest = 0;
   static const int readOnly = 1;
+  static const int admin = 3;
 
   int? get role => permissions == null ? null : permissions! & 0x3;
+
+  /// [role], or from [isAdmin] when the answer did not carry one.
+  int get roleOrAdmin => role ?? (isAdmin == true ? admin : guest);
 }
 
 /// The one login ladder for rooms and repeaters. The login dialogs, the

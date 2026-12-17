@@ -13,7 +13,6 @@ import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_tile.dart';
 import '../widgets/list_filter_widget.dart';
-import '../widgets/repeater_login_dialog.dart';
 import '../helpers/path_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
@@ -68,27 +67,11 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
     setState(() => heardWithin = value);
   }
 
-  void _manageRepeater(BuildContext context, MeshCoreConnector connector, Contact contact) {
-    showDialog(
-      context: context,
-      builder: (context) => RepeaterLoginDialog(
-        repeater: contact,
-        onLogin: (password, isAdmin, role) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RepeaterHubScreen(
-                repeater: contact,
-                password: password,
-                isAdmin: isAdmin,
-                role: role,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  void _manageRepeater(
+    BuildContext context,
+    MeshCoreConnector connector,
+    Contact contact,
+  ) => RepeaterHubScreen.open(context, contact);
 
   /// The long-press menu: the repeater at its top, what can be done with
   /// it, and Delete last, after a divider in red. Telemetry shows when a

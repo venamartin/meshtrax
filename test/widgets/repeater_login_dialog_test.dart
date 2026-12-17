@@ -227,9 +227,10 @@ void main() {
   });
 
   // The owner, 2026-12-16: a repeater with a saved password can log in by
-  // itself and go straight to its page, with a moment to cancel. It sends
-  // the login rather than skip it: the firmware keeps a password login
-  // only until it restarts.
+  // itself and go straight to its page, with a moment to cancel. Once a
+  // login has given its role, the page opens at once and logs in behind it
+  // (test/screens/repeater_hub_auto_login_test.dart); this popup is the
+  // first time.
   group('Auto login', () {
     final hilltop = _repeater();
     final key = hilltop.publicKeyHex;

@@ -23,11 +23,49 @@ class RepeaterLoginDialog extends StatefulWidget {
   /// ([LoginRole]); null when it did not say.
   final Function(String password, bool isAdmin, int? role) onLogin;
 
+  /// False: the login form shows even with Auto login on, to change it.
+  final bool runAutoLogin;
+
   const RepeaterLoginDialog({
     super.key,
     required this.repeater,
     required this.onLogin,
+    this.runAutoLogin = true,
   });
+
+  static const int maxAttempts = 5;
+
+  /// What follows a login that worked, here or behind the repeater's page:
+  /// its role is kept for Auto login, and the clock is synced if asked.
+  /// Returns that role.
+  static Future<int> loggedIn(
+    MeshCoreConnector connector,
+    Contact repeater,
+    LoginOutcome outcome,
+  ) async {
+    final storage = StorageService();
+    final role = outcome.roleOrAdmin;
+    await storage.setRepeaterRole(repeater.publicKeyHex, role);
+    if (await storage.getRepeaterAutoClockSyncAfterLoginEnabled(
+      repeater.publicKeyHex,
+    )) {
+      try {
+        await connector.sendFrame(
+          buildSendCliCommandFrame(
+            repeater.publicKey,
+            'clock sync',
+            timestampSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          ),
+        );
+      } catch (e) {
+        appLogger.warn(
+          'Auto clock sync failed for ${repeater.name}: $e',
+          tag: 'RepeaterLogin',
+        );
+      }
+    }
+    return role;
+  }
 
   @override
   State<RepeaterLoginDialog> createState() => _RepeaterLoginDialogState();
@@ -51,7 +89,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   String? _loginError;
   late MeshCoreConnector _connector;
   int _currentAttempt = 0;
-  static const int _maxAttempts = 5;
+  static const int _maxAttempts = RepeaterLoginDialog.maxAttempts;
 
   @override
   void initState() {
@@ -70,7 +108,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         _passwordController.text = savedPassword;
         _savePassword = true;
         _autoLogin = autoLogin;
-        _autoRunning = autoLogin;
+        _autoRunning = autoLogin && widget.runAutoLogin;
       }
       _isLoading = false;
     });
@@ -212,28 +250,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         await _storage.removeRepeaterPassword(widget.repeater.publicKeyHex);
       }
 
-      final autoClockSync = await _storage
-          .getRepeaterAutoClockSyncAfterLoginEnabled(
-            widget.repeater.publicKeyHex,
-          );
-      if (autoClockSync) {
-        try {
-          final timestampSeconds =
-              DateTime.now().millisecondsSinceEpoch ~/ 1000;
-          await _connector.sendFrame(
-            buildSendCliCommandFrame(
-              repeater.publicKey,
-              'clock sync',
-              timestampSeconds: timestampSeconds,
-            ),
-          );
-        } catch (e) {
-          appLogger.warn(
-            'Auto clock sync failed for ${repeater.name}: $e',
-            tag: 'RepeaterLogin',
-          );
-        }
-      }
+      await RepeaterLoginDialog.loggedIn(_connector, repeater, outcome);
 
       if (mounted) {
         // The attempt loop runs for many seconds; the user may have stacked

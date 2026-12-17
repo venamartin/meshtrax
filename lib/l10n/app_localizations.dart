@@ -5777,6 +5777,24 @@ abstract class AppLocalizations {
   /// **'Attempt {current}/{max}'**
   String login_attempt(int current, int max);
 
+  /// No description provided for @repeater_loggingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in… {current}/{max}'**
+  String repeater_loggingIn(int current, int max);
+
+  /// No description provided for @repeater_loggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in'**
+  String get repeater_loggedIn;
+
+  /// No description provided for @repeater_noAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get repeater_noAnswer;
+
   /// No description provided for @login_failed.
   ///
   /// In en, this message translates to:

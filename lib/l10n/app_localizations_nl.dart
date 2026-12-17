@@ -3375,6 +3375,17 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
+
+  @override
   String login_failed(String error) {
     return 'Inloggen mislukt: $error';
   }

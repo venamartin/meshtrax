@@ -4,6 +4,7 @@ import '../storage/prefs_manager.dart';
 class StorageService {
   static const String _repeaterPasswordsKey = 'repeater_passwords';
   static const String _repeaterAutoLoginKey = 'repeater_auto_login';
+  static const String _repeaterRolesKey = 'repeater_roles';
   static const String _repeaterAutoClockSyncAfterLoginKey =
       'repeater_auto_clock_sync_after_login';
   static const String _roomAdminFlagsKey = 'room_admin_flags';
@@ -51,6 +52,33 @@ class StorageService {
     final keys = {...?prefs.getStringList(_repeaterAutoLoginKey)};
     on ? keys.add(repeaterPubKeyHex) : keys.remove(repeaterPubKeyHex);
     await prefs.setStringList(_repeaterAutoLoginKey, keys.toList());
+  }
+
+  /// The role ([LoginRole]) the repeater's last login gave: with it, Auto
+  /// login opens the repeater's page before the next login is answered.
+  Future<int?> getRepeaterRole(String repeaterPubKeyHex) async {
+    final jsonStr = PrefsManager.instance.getString(_repeaterRolesKey);
+    if (jsonStr == null) return null;
+    try {
+      return (jsonDecode(jsonStr) as Map<String, dynamic>)[repeaterPubKeyHex]
+          as int?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setRepeaterRole(String repeaterPubKeyHex, int role) async {
+    final prefs = PrefsManager.instance;
+    Map<String, dynamic> roles;
+    try {
+      roles = jsonDecode(
+        prefs.getString(_repeaterRolesKey) ?? '{}',
+      ) as Map<String, dynamic>;
+    } catch (_) {
+      roles = {};
+    }
+    roles[repeaterPubKeyHex] = role;
+    await prefs.setString(_repeaterRolesKey, jsonEncode(roles));
   }
 
   /// Save a repeater password by public key hex
