@@ -4774,6 +4774,11 @@ class AppLocalizationsBg extends AppLocalizations {
       'Обратно по същия път: още не е известен път обратно.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Трасирай';
 
   @override

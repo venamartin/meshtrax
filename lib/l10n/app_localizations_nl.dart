@@ -4735,6 +4735,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Dezelfde route terug: er is nog geen terugroute bekend.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Traceren';
 
   @override

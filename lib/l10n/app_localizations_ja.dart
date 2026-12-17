@@ -4541,6 +4541,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pathTrace_backIsGuess => '同じ道を戻ります：帰りのルートはまだ不明です。';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => '追跡';
 
   @override

@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/path_trace_session.dart';
 import 'package:path_graph/path_graph.dart';
@@ -257,5 +258,143 @@ void main() {
     s.tap(hill);
     s.tap(room);
     expect(s.ownPath, [0xA2, 0x77, 0x3F, 0x77]);
+  });
+
+  test('one way out: nothing to pick, and every try goes by it', () {
+    final s = session();
+    s.tap(hill);
+    expect(s.outWays, 1);
+    expect(s.tries.map((t) => PathHelper.hopHex(t.path)).toSet(), hasLength(1));
+  });
+
+  // Owner, 2026-12-16: "Pathfinder has three choices on how to get to a
+  // repeater, let people choose them in the there and back." Out and back
+  // each picked; a way picked is traced every try.
+  group("Pathfinder's three ways", () {
+    final goat = _repeater(0x5C, 0xBB, 'Goat');
+    Uint8List p(List<int> b) => Uint8List.fromList(b);
+
+    // A277, BEEF and D00D each hear me and hear Goat, both ways.
+    setUp(() {
+      graph.reportSendResult(p([0xD0, 0x0D]), true);
+      for (final door in [
+        [0xA2, 0x77],
+        [0xBE, 0xEF],
+        [0xD0, 0x0D],
+      ]) {
+        for (final heard in [
+          [...door, 0x5C, 0xBB],
+          [0x5C, 0xBB, ...door],
+        ]) {
+          graph.observePath(
+            p(heard),
+            2,
+            const ObservationOrigin.anonymous(),
+            lastHopHeard: false,
+          );
+        }
+        graph.observePath(
+          p([0x5C, 0xBB, ...door]),
+          2,
+          const ObservationOrigin.anonymous(),
+        );
+      }
+    });
+
+    List<List<String>> outs(PathTraceSession s) => [
+      for (final t in s.tries)
+        PathHelper.getHops(
+          t.path,
+          stride: 2,
+        ).take(t.outHops!).map(PathHelper.hopHex).toList(),
+    ];
+
+    test('three ways out and three back, Pathfinder\'s best first', () {
+      final s = session();
+      s.tap(goat);
+      expect(s.outWays, 3);
+      expect(s.backWays, 3);
+      expect((s.outPick, s.backPick), (0, 0));
+      final best = graph.findPathToRepeater('5CBB') as RouteResult;
+      expect(s.plan!.out, best.pathBytes);
+      final back = graph.findReturnPathFromRepeater('5CBB') as RouteResult;
+      expect(s.plan!.back, back.pathBytes);
+    });
+
+    test('a way out and a way back picked are the plan, and listeners hear '
+        'of it', () {
+      final s = session();
+      s.tap(goat);
+      var told = 0;
+      s.addListener(() => told++);
+      final third = graph
+          .findAlternativesToRepeater('5CBB')
+          .map((r) => r.pathBytes)
+          .last;
+      s.pickOut(2);
+      expect(s.outPick, 2);
+      expect(s.plan!.out, third);
+      s.pickBack(1);
+      expect(s.backPick, 1);
+      final bestBack = graph.findReturnPathFromRepeater('5CBB') as RouteResult;
+      expect(s.plan!.back, isNot(bestBack.pathBytes));
+      expect(s.plan!.back!.take(2), [0x5C, 0xBB], reason: 'back from Goat');
+      expect(s.plan!.out, third, reason: 'the way out stays as picked');
+      expect(told, 2);
+      s.pickOut(3);
+      s.pickBack(-1);
+      expect((s.outPick, s.backPick), (2, 1), reason: 'no such way');
+    });
+
+    test('nobody picked: the best way twice, then the next; a way picked: '
+        'that way every try', () {
+      final s = session();
+      s.tap(goat);
+      final ways =
+          [
+            (graph.findPathToRepeater('5CBB') as RouteResult).pathBytes,
+            ...graph.findAlternativesToRepeater('5CBB').map((r) => r.pathBytes),
+          ].map(
+            (b) => PathHelper.getHops(
+              b,
+              stride: 2,
+            ).map(PathHelper.hopHex).toList(),
+          );
+      final distinct = {for (final w in ways) w.join(): w}.values.toList();
+      expect(outs(s), [distinct[0], distinct[0], distinct[1]]);
+
+      s.pickOut(2);
+      expect(outs(s), [distinct[2], distinct[2], distinct[2]]);
+
+      s.pickOut(0);
+      expect(outs(s), [
+        distinct[0],
+        distinct[0],
+        distinct[0],
+      ], reason: 'the best, picked, is traced every try too');
+
+      // Another repeater tapped: nobody has picked its ways yet.
+      s.tap(goat);
+      expect(outs(s), [distinct[0], distinct[0], distinct[1]]);
+    });
+
+    test('a way back picked is traced every try as well', () {
+      final s = session();
+      s.tap(goat);
+      s.pickBack(2);
+      final tries = s.tries.map((t) => PathHelper.hopHex(t.path)).toSet();
+      expect(tries, {PathHelper.hopHex(s.plan!.roundTrip)});
+    });
+
+    test('the way picked goes with the way chosen by hand and back', () {
+      final s = session();
+      s.tap(goat);
+      s.pickOut(1);
+      s.chooseOwnWay();
+      expect(s.outWays, 0);
+      expect(s.letPathfinderChoose(), isTrue);
+      expect(s.outPick, 0, reason: "Pathfinder's best again");
+      expect(s.outWays, 3);
+    });
   });
 }

@@ -4456,6 +4456,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pathTrace_backIsGuess => '原路返回：尚不知道回程路线。';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => '追踪';
 
   @override

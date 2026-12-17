@@ -4751,6 +4751,11 @@ class AppLocalizationsSl extends AppLocalizations {
       'Nazaj po isti poti: povratna pot še ni znana.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Sledi';
 
   @override

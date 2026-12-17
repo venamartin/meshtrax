@@ -4779,6 +4779,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le même chemin au retour : aucun chemin de retour n\'est encore connu.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Tracer';
 
   @override

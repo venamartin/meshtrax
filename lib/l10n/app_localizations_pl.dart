@@ -4781,6 +4781,11 @@ class AppLocalizationsPl extends AppLocalizations {
       'Z powrotem tą samą trasą: trasa powrotna nie jest jeszcze znana.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Śledź';
 
   @override

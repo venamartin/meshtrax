@@ -4792,6 +4792,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Назад тим самим шляхом: зворотний шлях поки невідомий.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Трасувати';
 
   @override

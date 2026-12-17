@@ -4747,6 +4747,11 @@ class AppLocalizationsSk extends AppLocalizations {
       'Späť tou istou trasou: spätná trasa zatiaľ nie je známa.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Sledovať';
 
   @override

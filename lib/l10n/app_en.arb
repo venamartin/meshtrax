@@ -2434,6 +2434,8 @@
   "pathTrace_out": "Out",
   "pathTrace_back": "Back",
   "pathTrace_backIsGuess": "The same way back: no way back is known yet.",
+  "pathTrace_pathfinderWay": "Pathfinder's way {n}",
+  "@pathTrace_pathfinderWay": {"description": "Tooltip of a numbered button picking one of Pathfinder's up to three ways out or back for a trace", "placeholders": {"n": {"type": "int"}}},
   "pathTrace_trace": "Trace",
   "pathTrace_chooseMyself": "Choose the way myself",
   "pathTrace_letPathfinder": "Let Pathfinder choose",

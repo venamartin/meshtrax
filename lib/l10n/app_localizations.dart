@@ -8038,6 +8038,12 @@ abstract class AppLocalizations {
   /// **'The same way back: no way back is known yet.'**
   String get pathTrace_backIsGuess;
 
+  /// Tooltip of a numbered button picking one of Pathfinder's up to three ways out or back for a trace
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder\'s way {n}'**
+  String pathTrace_pathfinderWay(int n);
+
   /// No description provided for @pathTrace_trace.
   ///
   /// In en, this message translates to:

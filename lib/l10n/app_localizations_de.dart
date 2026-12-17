@@ -4760,6 +4760,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Derselbe Weg zurück: Ein Rückweg ist noch nicht bekannt.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Verfolgen';
 
   @override

@@ -4713,6 +4713,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Samma väg tillbaka: ingen väg tillbaka är känd än.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Spåra';
 
   @override

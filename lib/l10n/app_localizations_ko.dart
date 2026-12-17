@@ -4549,6 +4549,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pathTrace_backIsGuess => '같은 길로 돌아옵니다: 아직 알려진 복귀 경로가 없습니다.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => '추적';
 
   @override

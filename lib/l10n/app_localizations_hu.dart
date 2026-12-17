@@ -4760,6 +4760,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'Vissza ugyanazon az úton: visszafelé még nem ismert útvonal.';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
   String get pathTrace_trace => 'Követés';
 
   @override

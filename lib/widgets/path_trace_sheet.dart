@@ -474,6 +474,28 @@ class PathTraceSheetState extends State<PathTraceSheet> {
             nameOf: widget.nameOf,
             spreadingFactor: widget.spreadingFactor,
           ),
+          if (run.state != PathTraceRunState.trying &&
+              _s.plan != null &&
+              (_s.outWays > 1 || _s.backWays > 1))
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  if (_s.outWays > 1)
+                    _labelled(
+                      l10n.pathTrace_out,
+                      _wayChoice(_s.outWays, _s.outPick, _s.pickOut),
+                    ),
+                  if (_s.backWays > 1)
+                    _labelled(
+                      l10n.pathTrace_back,
+                      _wayChoice(_s.backWays, _s.backPick, _s.pickBack),
+                    ),
+                ],
+              ),
+            ),
           if (run.state != PathTraceRunState.trying)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -496,6 +518,50 @@ class PathTraceSheetState extends State<PathTraceSheet> {
             ),
         ],
       ),
+    );
+  }
+
+  /// Pathfinder's ways, numbered as its screen numbers them, [selected]
+  /// lit (owner, 2026-12-16: "let people choose them in the there and
+  /// back").
+  Widget _wayChoice(int count, int selected, ValueChanged<int> onPick) {
+    final l10n = context.l10n;
+    return SegmentedButton<int>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      segments: [
+        for (var i = 0; i < count; i++)
+          ButtonSegment(
+            value: i,
+            label: Text('${i + 1}'),
+            tooltip: l10n.pathTrace_pathfinderWay(i + 1),
+          ),
+      ],
+      selected: {selected},
+      onSelectionChanged: (picked) => onPick(picked.single),
+    );
+  }
+
+  Widget _labelled(String label, Widget child) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48),
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        child,
+      ],
     );
   }
 
@@ -576,11 +642,17 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         _Row(
           label: l10n.pathTrace_out,
           text: _way(plan.outHops, plan.width, before: you),
+          under: s.outWays > 1
+              ? _wayChoice(s.outWays, s.outPick, s.pickOut)
+              : null,
         ),
         _Row(
           label: l10n.pathTrace_back,
           text: _way(plan.backHops, plan.width, after: you),
           note: plan.back == null ? l10n.pathTrace_backIsGuess : null,
+          under: s.backWays > 1
+              ? _wayChoice(s.backWays, s.backPick, s.pickBack)
+              : null,
         ),
         const SizedBox(height: 8),
         trace,
@@ -673,12 +745,16 @@ class _Row extends StatelessWidget {
 
   /// A line under the text, in a quieter hand.
   final String? note;
+
+  /// Under that, as Pathfinder's ways to pick from.
+  final Widget? under;
   final Widget? trailing;
 
   const _Row({
     required this.label,
     required this.text,
     this.note,
+    this.under,
     this.trailing,
   });
 
@@ -688,6 +764,10 @@ class _Row extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
+        // Level with the way's first line when the ways to pick are under.
+        crossAxisAlignment: under == null
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 56),
@@ -717,6 +797,11 @@ class _Row extends StatelessWidget {
                     style: theme.textTheme.bodySmall!.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                if (under != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 4),
+                    child: under,
                   ),
               ],
             ),
