@@ -2661,7 +2661,14 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
                       border: const OutlineInputBorder(),
                     ),
                     items: [
-                      for (var i = 0; i < choices.length; i++)
+                      for (var i = 0; i < choices.length; i++) ...[
+                        // A line under the user's own presets.
+                        if (i > 0 && i == _custom.length)
+                          const DropdownMenuItem(
+                            enabled: false,
+                            value: -1,
+                            child: Divider(),
+                          ),
                         DropdownMenuItem(
                           value: i,
                           child: Text(
@@ -2669,6 +2676,7 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                      ],
                     ],
                     onChanged: (index) {
                       if (index != null) {

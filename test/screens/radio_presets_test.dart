@@ -167,6 +167,8 @@ void main() {
         .widget<DropdownButton<int>>(find.byType(DropdownButton<int>))
         .items!;
     expect((items.first.child as Text).data, 'Valley trip');
+    expect(items[1].child, isA<Divider>(), reason: 'a line under mine');
+    expect(items[1].enabled, isFalse);
 
     await tester.tap(find.byType(DropdownButtonFormField<int>));
     await tester.pumpAndSettle();
@@ -201,6 +203,14 @@ void main() {
     expect(_presetShown(tester), 'USA/Canada');
     expect(find.byTooltip('Delete preset'), findsNothing);
     expect(find.text('Save as preset'), findsNothing);
+    final items = tester
+        .widget<DropdownButton<int>>(find.byType(DropdownButton<int>))
+        .items!;
+    expect(
+      items.where((m) => m.child is Divider),
+      isEmpty,
+      reason: 'no line without presets of mine',
+    );
   });
 
   test("mine are not MeshCore's: the photo and voice rules go by MeshCore's "
