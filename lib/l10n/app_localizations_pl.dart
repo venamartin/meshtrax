@@ -11226,13 +11226,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get voice_quality => 'Jakość dźwięku';
 
   @override
-  String get voice_qualityStandard => 'Standard';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Wyższa';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Najwyższa';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11349,6 +11352,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get voice_full => 'Wiadomość jest pełna';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

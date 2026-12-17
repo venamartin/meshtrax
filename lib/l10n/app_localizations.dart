@@ -18455,23 +18455,29 @@ abstract class AppLocalizations {
   /// **'Sound quality'**
   String get voice_quality;
 
-  /// No description provided for @voice_qualityStandard.
+  /// No description provided for @voice_qualityLow.
   ///
   /// In en, this message translates to:
-  /// **'Standard'**
-  String get voice_qualityStandard;
+  /// **'Low'**
+  String get voice_qualityLow;
 
-  /// No description provided for @voice_qualityClearer.
+  /// No description provided for @voice_qualityMedium.
   ///
   /// In en, this message translates to:
-  /// **'Clearer'**
-  String get voice_qualityClearer;
+  /// **'Medium'**
+  String get voice_qualityMedium;
 
-  /// No description provided for @voice_qualityClearest.
+  /// No description provided for @voice_qualityHigh.
   ///
   /// In en, this message translates to:
-  /// **'Clearest'**
-  String get voice_qualityClearest;
+  /// **'High'**
+  String get voice_qualityHigh;
+
+  /// No description provided for @voice_qualityDrops.
+  ///
+  /// In en, this message translates to:
+  /// **'A longer note drops lower to fit'**
+  String get voice_qualityDrops;
 
   /// No description provided for @voice_qualityPerPacket.
   ///
@@ -18646,6 +18652,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The note is full'**
   String get voice_full;
+
+  /// After a recording too long for its packets at the chosen sound quality; quality = voice_qualityMedium or voice_qualityLow
+  ///
+  /// In en, this message translates to:
+  /// **'{quality} quality, so it fits'**
+  String voice_droppedTo(String quality);
 
   /// No description provided for @voice_ready.
   ///

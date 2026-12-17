@@ -9,15 +9,19 @@ import 'package:traxvoice_litert/traxvoice_litert.dart';
 import 'package:traxvoice_rnnoise/traxvoice_rnnoise.dart';
 
 /// Mimi stands in here: LiteRT runs only on phones and Macs. It takes the
-/// 24 kHz audio it's given, and gives made-up codes per 1920 samples.
+/// 24 kHz audio it's given, and gives made-up codes per 1920 samples,
+/// [codebooks] of them.
 class _Mimi implements VoiceEncoder {
+  _Mimi([this.codebooks = 2]);
+
+  final int codebooks;
   final audio = <double>[];
   var finished = false;
   var _out = 0;
 
   List<List<int>> _upTo(int frames) {
     final codes = [
-      for (var i = _out; i < frames; i++) [i * 37 % 2048, i * 101 % 2048],
+      for (var i = _out; i < frames; i++) _codes(i).sublist(0, codebooks),
     ];
     _out = frames;
     return codes;
@@ -38,6 +42,14 @@ class _Mimi implements VoiceEncoder {
   @override
   void dispose() {}
 }
+
+/// Frame [i]'s made-up codes, all 4 codebooks.
+List<int> _codes(int i) => [
+  i * 37 % 2048,
+  i * 101 % 2048,
+  i * 53 % 2048,
+  i * 71 % 2048,
+];
 
 void main() {
   final dir = Platform.environment['TRAXVOICE_MODELS'];
@@ -93,15 +105,16 @@ void main() {
   ({VoiceChain chain, _Mimi mimi, RnnoiseDenoiser rn}) chain({
     bool filter = true,
     int maxPackets = 15,
+    int codebooks = 2,
   }) {
-    final mimi = _Mimi();
+    final mimi = _Mimi(codebooks);
     final rn = RnnoiseDenoiser(weights);
     return (
       chain: VoiceChain(
         denoiser: rn,
         encoder: mimi,
         tables: tables,
-        codebooks: 2,
+        codebooks: codebooks,
         maxPackets: maxPackets,
         filter: filter,
       ),
@@ -199,5 +212,44 @@ void main() {
     c.rn.dispose();
     expect(c.mimi.audio, isEmpty);
     expect(c.mimi.finished, isFalse);
+  }, skip: skip);
+
+  test('a note too long for its packets drops codebooks to fit, 4 to 3 to '
+      '2, and keeps all its frames while it fits', () {
+    final ended = <int>[];
+    for (var seconds = 1; seconds <= 15; seconds++) {
+      final c = chain(codebooks: 4, maxPackets: 3);
+      for (var i = 0; i < seconds; i++) {
+        c.chain.add(speech);
+      }
+      final bodies = c.chain.finish();
+      c.rn.dispose();
+      final cbs = {for (final b in bodies) VoiceMeta.read(b[0]).codebooks};
+      expect(cbs, hasLength(1), reason: '$seconds s: one level for the note');
+      final codes = [
+        for (final b in bodies) ...readVoiceBody(b, tables: tables),
+      ];
+      expect(codes, [
+        for (var i = 0; i < codes.length; i++) _codes(i).sublist(0, cbs.single),
+      ], reason: '$seconds s: the first codebooks of the same frames');
+      final frames = (c.mimi.audio.length + 1919) ~/ 1920;
+      ended.add(cbs.single);
+      if (cbs.single > 2) {
+        expect(codes, hasLength(frames), reason: '$seconds s: all of it');
+      } else if (codes.length < frames) {
+        break; // full at 2
+      }
+    }
+    expect(ended, containsAllInOrder([4, 3, 2]));
+    for (var i = 1; i < ended.length; i++) {
+      expect(ended[i], lessThanOrEqualTo(ended[i - 1]), reason: '$ended');
+    }
+  }, skip: skip);
+
+  test('at 4 codebooks, what is left is what 2 still hold', () {
+    final c = chain(codebooks: 4, maxPackets: 5);
+    expect(c.chain.progress.left, voiceFrame * 92 * 5);
+    c.chain.finish();
+    c.rn.dispose();
   }, skip: skip);
 }

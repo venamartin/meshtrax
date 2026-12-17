@@ -11152,13 +11152,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get voice_quality => 'Hangminőség';
 
   @override
-  String get voice_qualityStandard => 'Normál';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Tisztább';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Legtisztább';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11273,6 +11276,11 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get voice_full => 'Az üzenet megtelt';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

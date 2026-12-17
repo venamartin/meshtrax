@@ -10519,13 +10519,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voice_quality => '音质';
 
   @override
-  String get voice_qualityStandard => '标准';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => '较清晰';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => '最清晰';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10635,6 +10638,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voice_full => '消息已录满';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {
