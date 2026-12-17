@@ -287,6 +287,30 @@ void main() {
     expect(RepairSettings.instance.budget.used(DateTime.now()), 1);
   });
 
+  // Simulator, 2026-12-17: two helpers whose waits ended 0.7 s apart both
+  // held for quiet air after the same packet, and went 18 ms apart.
+  test('a packet due while the radio hears others waits for quiet air, then '
+      'a fresh random wait, before it goes', () async {
+    await RepairSettings.instance.setEnabled(true);
+    // A full packet takes 50 ms: tier 0 answers 100 to 400 ms after the
+    // ask, and gives up 800 ms after it.
+    radio.airtimeMs = 50;
+    theirs.forEach(hear);
+    final quiet = DateTime.now().add(const Duration(milliseconds: 450));
+    radio.quietAt = quiet;
+    ask(0x02);
+    await saidLine('quiet wait kind=trex key=1234/4d index=1');
+    await Future<void>.delayed(
+      quiet.difference(DateTime.now()) - const Duration(milliseconds: 20),
+    );
+    expect(repairs(), isEmpty, reason: 'not while the radio hears others');
+    await saidLine('send kind=trex');
+    final copy = trexLayout.again(theirs[1], 9);
+    expect(repairs(), [copy]);
+    passedOn(copy);
+    await saidLine('done kind=trex');
+  });
+
   test('its packet heard passed on by a repeater in the radio\'s raw log '
       'goes no more', () async {
     radio.airtimeMs = 50;

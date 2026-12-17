@@ -52,6 +52,15 @@ class ChatRadio extends MeshCoreConnector {
 
   /// While set, the radio's OK for each packet handed over waits for it.
   Completer<void>? holdOk;
+
+  /// The radio hears others until then: the air is quiet from it on.
+  DateTime? quietAt;
+  @override
+  Duration get channelQuietIn {
+    final left = quietAt?.difference(DateTime.now()) ?? Duration.zero;
+    return left.isNegative ? Duration.zero : left;
+  }
+
   final markedSent = <String>[];
 
   /// Rows filed without a notification.

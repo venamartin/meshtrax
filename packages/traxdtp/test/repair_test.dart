@@ -658,6 +658,18 @@ void main() {
       expect(sendAt(repair, third), 3);
     });
 
+    // Simulator, 2026-12-17: helpers whose waits ended apart both held for
+    // quiet air after the same packet, and went together.
+    test('a packet due while the radio hears others goes a fresh random 0 '
+        'to 6A after the air went quiet', () {
+      expect(DtpRepairTiming.afterQuiet(a, _Fixed(0)), Duration.zero);
+      expect(DtpRepairTiming.afterQuiet(a, _Fixed(1)), a * 6);
+      // Its start, then the wait after quiet air.
+      final r = drawing([0.5, 0.25]);
+      final repair = hear(r, ask(0x02)).repair!;
+      expect(repair.afterQuiet(), a * 1.5);
+    });
+
     test('a packet no repeater is heard passing on goes again, the same '
         'bytes: 6A and a random 0 to 6A after it went, then 6A and 0 to 12A '
         'after that; never a third time, and done only then', () {

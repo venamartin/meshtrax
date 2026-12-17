@@ -93,6 +93,8 @@ after it was heard. Each hop count has its own window, which closes when the nex
 
 The packets go in ascending order. Each after the first goes the kind's gap (a photo's flood gap is about 16 s on SF7, 62.5 kHz) and a fresh random 0 to 6A after the one before went, drawn anew for each packet (`DtpRepairTiming.after`). They go with no retry of the radio's, no wait for a repeater and no observer, behind any group of this phone's still going, never ahead, on the channel the ask came on, found by its identity (a slot edited or moved meanwhile, the repair stops). A packet counts as gone once the radio says it has it; one the radio refused counts nowhere.
 
+A packet that comes due while the radio hears others (the app's wait for quiet air would hold it: 3 s since the last packet heard, or the wait after a channel text) is not handed to the radio yet. It waits until the air is quiet, then a fresh random 0 to 6A (`DtpRepairTiming.afterQuiet`), and the repair is asked again: by then a copy heard from another phone stands it down as usual, and air heard meanwhile starts the wait over. Left to the radio's own wait, it would go the moment the air went quiet, together with every phone that heard the same packet. Simulator, 2026-12-17 (LR9): two helpers in one tier whose waits ended 0.7 s apart both held for quiet air after the same packet and went 18 ms apart, twice; the repeater between them heard neither. The first packet must still go before its tier closes, and nothing after the asker's rest.
+
 A repair ends when the asker's rest after the ask is over (below; 2 minutes for a 1.15.0 asker): no packet goes from then on, nor goes again, however long it waited behind this phone's own sending or with the app asleep (`overdue`), since by then the asker may ask again.
 
 ## Going again
@@ -178,6 +180,7 @@ Every decision goes in the app's debug log under the **Repair** tag, one line ea
 | `offer kind= key=` | The question waits to be put. |
 | `replaced kind= key=` | A newer ask stopped the older repair. |
 | `wait kind= key= ms= left=` | Waiting for its turn, or after another phone's answer. |
+| `quiet wait kind= key= index= ms=` | A packet due while the radio hears others: it waits for quiet air and a fresh random wait. |
 | `send kind= key= index= number= budget=` | A packet went: the radio has it. |
 | `resend kind= key= index= number= try=1\|2 budget=` | A packet went again, no repeater heard passing it on: the radio has it. |
 | `echo kind= key= index=` | A packet this phone sent was first heard passed on by a repeater: it goes no more. |

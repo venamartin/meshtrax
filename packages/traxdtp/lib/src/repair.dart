@@ -68,6 +68,14 @@ abstract final class DtpRepairTiming {
   static Duration after(Duration gap, Duration airtime, math.Random random) =>
       gap + airtime * (spread * random.nextDouble());
 
+  /// When a packet due while the radio was hearing others goes, after the
+  /// air went quiet: a fresh random 0 to [spread] airtimes, at [random].
+  /// Phones that heard the same packet see the air go quiet at the same
+  /// moment; without it, helpers in one tier whose waits ended apart would
+  /// send together (simulator, LR9, 2026-12-17: 0.7 s apart became 18 ms).
+  static Duration afterQuiet(Duration airtime, math.Random random) =>
+      after(Duration.zero, airtime, random);
+
   /// When a packet goes again, its [resend]th time (1 or 2), after it last
   /// went, no repeater heard passing it on: its own airtime and [listen],
   /// then a random 0 to [spread] airtimes, twice that the second time.
@@ -975,6 +983,12 @@ class DtpRepair {
     if (next != null && next.isAfter(due)) due = next;
     return due;
   }
+
+  /// How long a packet due while the radio was hearing others waits after
+  /// the air went quiet ([DtpRepairTiming.afterQuiet]); the app asks [next]
+  /// again then.
+  Duration afterQuiet() =>
+      DtpRepairTiming.afterQuiet(airtime, _repairer._random);
 
   /// The packet that goes again soonest, if any: which, when, and which
   /// time.

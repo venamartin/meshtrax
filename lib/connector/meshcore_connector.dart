@@ -2562,6 +2562,17 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return 1.0 - (ms / windowMs);
   }
 
+  /// How long a channel packet handed over now would wait for quiet air
+  /// ([_waitForRadioQuiet]): zero when it would go at once.
+  Duration get channelQuietIn {
+    final now = DateTime.now();
+    final backoff = _contactMessageBackoffTargetMs() -
+        now.difference(_lastChannelMsgRxTime).inMilliseconds;
+    final quiet =
+        radioQuietMs - now.difference(_lastRadioRxTime).inMilliseconds;
+    return Duration(milliseconds: math.max(0, math.max(backoff, quiet)));
+  }
+
   Future<void> _waitForRadioQuiet({
     required DateTime lastInboundRxTime,
     int maxQuietWaitMs = _radioQuietMaxWaitMs,

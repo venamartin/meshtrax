@@ -953,7 +953,11 @@ class DtpMesh {
   }
 
   /// Asks [repair] what to do now and does it: waits, hands a packet to the
-  /// radio, or ends.
+  /// radio, or ends. A packet due while the radio hears others waits for
+  /// quiet air here, then a fresh random wait ([DtpRepair.afterQuiet]), and
+  /// the repair is asked again: left to the radio's own wait for quiet air,
+  /// it would go the moment the air went quiet, with every phone that heard
+  /// the same packet.
   void _step(DtpRepair repair) {
     _repairTimers.remove(repair)?.cancel();
     if (_disposed) return;
@@ -974,6 +978,16 @@ class DtpMesh {
         );
         _repairTimers[repair] = Timer(wait, () => _step(repair));
       case DtpRepairSend(:final index, :final packet, :final resend):
+        final quietIn = connector.channelQuietIn;
+        if (quietIn > Duration.zero) {
+          final wait = quietIn + repair.afterQuiet();
+          _repairLog(
+            'quiet wait kind=$name key=$key index=$index '
+            'ms=${wait.inMilliseconds}',
+          );
+          _repairTimers[repair] = Timer(wait, () => _step(repair));
+          return;
+        }
         unawaited(
           _sendRepair(
             repair,
