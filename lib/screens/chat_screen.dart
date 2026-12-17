@@ -1164,7 +1164,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
               _buildNarrowHashNotice(),
               _buildPinnedBar(messages, connector),
               Expanded(
-                child: Stack(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: defaultTargetPlatform == TargetPlatform.iOS
+                      ? () => FocusManager.instance.primaryFocus?.unfocus()
+                      : null,
+                  child: Stack(
                   children: [
                     messages.isEmpty
                         ? _buildEmptyState()
@@ -1200,6 +1205,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
               if (_showMentions)
@@ -1329,6 +1335,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       onNotification: _onRowResized,
       child: ScrollablePositionedList.builder(
         reverse: true, // List grows from bottom up
+        // A swipe closes the keyboard on iOS, a short chat's too.
+        physics: defaultTargetPlatform == TargetPlatform.iOS
+            ? const AlwaysScrollableScrollPhysics()
+            : null,
         itemScrollController: _itemScrollController,
         itemPositionsListener: _itemPositionsListener,
         initialScrollIndex: _initialScrollIndex,
