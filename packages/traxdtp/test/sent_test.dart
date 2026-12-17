@@ -207,6 +207,37 @@ void main() {
       expect(layout.read(s.answerCopy(2))!.retry, 9);
     });
 
+    // Night of 2026-12-16 (LR3b): a helper's answer, the same bytes, heard
+    // after the gather but before this phone's copy went, read as its own.
+    test('a copy with its answer\'s number, heard before its own answer '
+        'copy went, is another phone\'s, and that packet goes no more; once '
+        'its copy went, such a copy is its own passed on', () {
+      final s = sent();
+      ask(s, 0x06, soon, number: 11);
+      expect(s.takeAsked(soon, rules), [1, 2]);
+      s.answerCopy(1);
+      s.answerCopy(2);
+      s.answerWent(1);
+      final later = soon.add(const Duration(seconds: 12));
+      expect(s.copyHeard(2, 11, later), isTrue);
+      expect(s.answeredSinceAsk(2), isTrue);
+      expect(s.ownAnswer(2, 11), isFalse);
+      expect(s.copyHeard(1, 11, later), isFalse, reason: 'its own, passed on');
+      expect(s.ownAnswer(1, 11), isTrue);
+      expect(s.answeredSinceAsk(1), isFalse);
+      s.answerWent(2);
+      expect(s.ownAnswer(2, 11), isTrue);
+    });
+
+    test('a copy heard before the ask doesn\'t stop the answer at the '
+        'last moment', () {
+      final s = sent();
+      ask(s, 0x02, soon, number: 9);
+      s.heard(1, soon.subtract(const Duration(seconds: 1)));
+      expect(s.takeAsked(soon, rules), [1]);
+      expect(s.answeredSinceAsk(1), isFalse);
+    });
+
     test('a packet heard going in another phone\'s answer since it was '
         'asked for doesn\'t go, and counts as answered for the rest', () {
       final s = sent();
@@ -234,9 +265,10 @@ void main() {
       ask(s, 0x02, soon, number: 9);
       expect(s.takeAsked(soon, rules), [1]);
       s.answerCopy(1);
+      s.answerWent(1);
       expect(s.answeredWith[1], {9});
       final later = soon.add(const Duration(seconds: 5));
-      // Its own copy, and its own answer, passed on by a repeater.
+      // Its own copy, and its own answer (gone), passed on by a repeater.
       expect(s.copyHeard(1, 3, later), isFalse);
       expect(s.copyHeard(1, 9, later), isFalse);
       expect(s.heardAt, isEmpty);

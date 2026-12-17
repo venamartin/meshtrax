@@ -636,6 +636,44 @@ void main() {
     );
   });
 
+  // Night of 2026-12-16 (simulator LR3b): another phone's answer, heard
+  // after the gather but before this phone's copy went, didn't stop it.
+  test('the sender leaves out, just before the radio takes it, a packet '
+      'another phone answered after its gather', () async {
+    final t = Trex(
+      id: 't',
+      name: 'Ridge road',
+      colour: trexColours[0],
+      source: TrexSource.gpx,
+      line: _line,
+      createdAt: DateTime(2026, 12, 4),
+    );
+    await trex.send(chatChannel, t);
+    await until(() => radio.sent.isNotEmpty);
+    final mine = radio.sent.single;
+    await until(() => radio.went.single.length == mine.length);
+    final id = trexLayout.read(mine[0])!.id;
+    radio.holdOk = Completer<void>();
+    ask(
+      0x06,
+      sender: 0xAABB,
+      id: id,
+      total: mine.length - 1,
+      first: mine[0],
+      number: 11,
+    );
+    await until(() => radio.groups.last.endsWith('-asked1'));
+    // Packet 1 is with the radio; another phone's answer of packet 2, with
+    // the ask's number and so the same bytes, comes before packet 2 goes.
+    passedOn(trexLayout.again(mine[2], 11));
+    radio.holdOk!.complete();
+    final key = 'aabb/${id.toRadixString(16).padLeft(2, '0')}';
+    await saidLine('sender skip kind=trex key=$key index=2');
+    expect(radio.went.last, [trexLayout.again(mine[1], 11)]);
+    expect(said, contains('sender heard kind=trex key=$key index=2 number=11'));
+    expect(said.where((l) => l.startsWith('sender send')), hasLength(1));
+  });
+
   test('one budget for every kind: 15 answer packets heard lately, TREX and '
       'voice notes, leave no room; a restart keeps it', () async {
     await RepairSettings.instance.setEnabled(true);

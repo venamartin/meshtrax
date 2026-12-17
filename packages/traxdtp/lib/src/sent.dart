@@ -65,6 +65,15 @@ class DtpSent {
   /// When a copy of each packet another phone sent was last heard.
   final Map<int, DateTime> heardAt = {};
 
+  /// For each packet taken to answer ([takeAsked]): when the ask it answers
+  /// first came, to tell a copy heard since ([answeredSinceAsk]).
+  final Map<int, DateTime> answeringSince = {};
+
+  /// The answer number of each packet's answer copy made ([answerCopy]) but
+  /// not yet gone ([answerWent]): a copy with it heard meanwhile is another
+  /// phone's, as this one hasn't sent it.
+  final Map<int, int> unsentAnswer = {};
+
   /// Times packets went again because they were asked for.
   int rounds = 0;
 
@@ -120,13 +129,32 @@ class DtpSent {
   /// [DtpLayout.lastOwnCopy]) and its own answers, passed on by repeaters,
   /// are not. True when it was another phone's.
   bool copyHeard(int index, int retry, DateTime at) {
-    if (!DtpLayout.isAnswerNumber(retry) ||
-        (answeredWith[index]?.contains(retry) ?? false)) {
+    if (!DtpLayout.isAnswerNumber(retry) || ownAnswer(index, retry)) {
       return false;
     }
     heard(index, at);
     return true;
   }
+
+  /// Whether a copy of packet [index] with answer number [retry] is its own
+  /// answer passed on: one of [answeredWith] whose copy has gone
+  /// ([answerWent]). Before it goes, a copy with that number, the same
+  /// bytes, can only be another phone's answer to the same ask.
+  bool ownAnswer(int index, int retry) =>
+      (answeredWith[index]?.contains(retry) ?? false) &&
+      unsentAnswer[index] != retry;
+
+  /// Whether packet [index], about to go in answer, was heard in another
+  /// phone's answer since the ask it answers ([heard]): then it doesn't go,
+  /// checked just before the radio takes it, as a helper's packet is.
+  bool answeredSinceAsk(int index) {
+    final since = answeringSince[index];
+    final heard = heardAt[index];
+    return since != null && heard != null && !heard.isBefore(since);
+  }
+
+  /// Its answer copy of packet [index] went: the radio has it.
+  void answerWent(int index) => unsentAnswer.remove(index);
 
   /// The packets [asked] that may go again at [now], by index: not one
   /// heard since it was asked for, which counts as answered then; each at
@@ -145,6 +173,7 @@ class DtpSent {
       final last = answered[i];
       if (last == null || now.difference(last) >= rules.askRest) {
         indexes.add(i);
+        if (since != null) answeringSince[i] = since;
       }
     }
     asked = 0;
@@ -157,6 +186,7 @@ class DtpSent {
   Uint8List answerCopy(int index) {
     final number = answerNumbers[index] ?? DtpLayout.firstAnswerNumber;
     (answeredWith[index] ??= {}).add(number);
+    unsentAnswer[index] = number;
     return layout.again(blobs[index], number);
   }
 

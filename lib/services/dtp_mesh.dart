@@ -163,8 +163,7 @@ class DtpMesh {
         .firstOrNull;
     if (transfer == null ||
         transfer.idKey != channel?.idKey ||
-        !(transfer.answeredWith[header.index]?.contains(header.retry) ??
-            false)) {
+        !transfer.ownAnswer(header.index, header.retry)) {
       return;
     }
     transfer.onCopy?.call(header.index, d.path, d.pathHashSize);
@@ -1261,6 +1260,19 @@ class DtpMesh {
             gap: transfer.gap,
             zeroHop: transfer.zeroHop,
             once: true,
+            // Just before the radio takes it: not if another phone's
+            // answer of it was heard meanwhile, as a helper checks.
+            again: (blob, _) {
+              final header = layout.read(blob);
+              if (header == null || !transfer.answeredSinceAsk(header.index)) {
+                return blob;
+              }
+              _repairLog(
+                'sender skip kind=$name key=${_keyText(key)} '
+                'index=${header.index} number=${header.retry}',
+              );
+              return null;
+            },
             onPacket: (n, step) {
               if (_disposed) return;
               if (step == ChannelPacketStep.sending) handed.add(n);
@@ -1270,6 +1282,7 @@ class DtpMesh {
               // Once the radio has it, it counts in the area's budget as
               // any answer does.
               final header = layout.read(packets[n])!;
+              transfer.answerWent(header.index);
               _copyHeard(header, channel.index, DateTime.now(), hops: 0);
               RepairSettings.instance.budgetChanged(now: true);
               _repairLog(
