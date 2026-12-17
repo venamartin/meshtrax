@@ -1800,6 +1800,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settings_presets => 'Előre beállított beállítások';
 
   @override
+  String get settings_presetSaveAs => 'Save as preset';
+
+  @override
+  String get settings_presetName => 'Name';
+
+  @override
+  String get settings_presetNameTaken => 'A preset has that name';
+
+  @override
+  String get settings_presetDelete => 'Delete preset';
+
+  @override
   String get settings_frequency => 'Frekvencia (MHz)';
 
   @override
