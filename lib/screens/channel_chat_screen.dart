@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -1255,7 +1256,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             ),
             _buildActiveSos(),
             Expanded(
-              child: Consumer<MeshCoreConnector>(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: defaultTargetPlatform == TargetPlatform.iOS
+                    ? () => FocusManager.instance.primaryFocus?.unfocus()
+                    : null,
+                child: Consumer<MeshCoreConnector>(
                 builder: (context, connector, child) {
                   final messages =
                       _visibleMessages(context.watch<AppSettingsService>());
@@ -1344,6 +1350,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                     ],
                   );
                 },
+              ),
               ),
             ),
             PhotoReceivingStrip(channel: widget.channel),
@@ -1462,6 +1469,10 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           onNotification: _onRowResized,
           child: ScrollablePositionedList.builder(
           reverse: true, // List grows from bottom up
+          // A swipe closes the keyboard on iOS, a short chat's too.
+          physics: defaultTargetPlatform == TargetPlatform.iOS
+              ? const AlwaysScrollableScrollPhysics()
+              : null,
           itemScrollController: _itemScrollController,
           itemPositionsListener: _itemPositionsListener,
           initialScrollIndex: _initialScrollIndex,
