@@ -3407,8 +3407,13 @@ void main() {
         const pg.ObservationOrigin.anonymous(),
       );
     }
-    // New codes are trusted once they have been about a while.
+    // New codes are trusted once they have been about a while; the doors'
+    // proofs that they hear me are fresh (dm-rules.md: a start needs a
+    // proof heard lately).
     now = now.add(const Duration(minutes: 11));
+    for (final door in doors) {
+      graph.reportSendResult(code(door), true);
+    }
     final goatHash = PathHelper.hopHex(code(goat));
     final outs = {
       for (final r in [
