@@ -1319,9 +1319,9 @@
   },
   "chat_messageCopied": "Message copied",
   "chat_copyPath": "Copy path",
-  "chat_pathCopyLine": "{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}",
+  "chat_pathCopyLine": "{sender} to me, {count, plural, =1{1 hop} other{{count} hops}}:{path}",
   "@chat_pathCopyLine": {
-    "description": "Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›",
+    "description": "Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by commas. Kept short, so a long path fits in a message.",
     "placeholders": {
       "sender": {
         "type": "String"
@@ -1672,6 +1672,9 @@
   "login_password": "Password",
   "login_enterPassword": "Enter password",
   "login_savePassword": "Save password",
+  "login_autoLogin": "Auto login",
+  "login_autoLoggingIn": "Logging in with the saved password…",
+  "login_cancelAutoLogin": "Cancel auto login",
   "login_savePasswordSubtitle": "Password will be stored securely on this device",
   "login_repeaterDescription": "Enter the repeater password for guest or admin access.",
   "login_roomDescription": "Enter the room password for guest or admin access.",
@@ -1687,6 +1690,19 @@
       }
     }
   },
+  "repeater_loggingIn": "Logging in… {current}/{max}",
+  "@repeater_loggingIn": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "repeater_loggedIn": "Logged in",
+  "repeater_noAnswer": "No answer",
   "login_failed": "Login failed: {error}",
   "@login_failed": {
     "placeholders": {
@@ -1821,6 +1837,9 @@
   "repeater_basicSettings": "Basic Settings",
   "repeater_repeaterName": "Repeater Name",
   "repeater_repeaterNameHelper": "Display name for this repeater",
+  "repeater_ownerInfo": "Owner info",
+  "repeater_ownerInfoHelper": "Who runs it and how to reach them",
+  "repeater_ownerInfoUnsupported": "Needs firmware 1.12 or later",
   "repeater_adminPassword": "Admin Password",
   "repeater_adminPasswordHelper": "Full access password",
   "repeater_guestPassword": "Guest Password",
@@ -3910,20 +3929,6 @@
   },
   "contact_sharesPosition": "Can get your location",
   "pathfinder_meshTitle": "A different mesh?",
-  "pathfinder_meshNewBody": "{unknown} of {heard} repeaters heard since connecting are new to the Pathfinder graph “{graph}”. Start a new graph for this area? The old one stays, and you can switch back on the Pathfinder screen.",
-  "@pathfinder_meshNewBody": {
-    "placeholders": {
-      "unknown": {
-        "type": "int"
-      },
-      "heard": {
-        "type": "int"
-      },
-      "graph": {
-        "type": "String"
-      }
-    }
-  },
   "pathfinder_meshSwitchBody": "Most repeaters heard since connecting are in the Pathfinder graph “{other}”, not “{graph}”. Switch to it?",
   "@pathfinder_meshSwitchBody": {
     "placeholders": {
@@ -3935,7 +3940,6 @@
       }
     }
   },
-  "pathfinder_meshNew": "New graph",
   "pathfinder_meshSwitch": "Switch",
   "pathfinder_meshKeep": "Keep this one",
   "pathfinder_graphNameTitle": "Name the new graph",
@@ -5032,9 +5036,10 @@
   "voice_noiseFilter": "Noise filter",
   "voice_noiseFilterHint": "Takes out background noise before a note is sent",
   "voice_quality": "Sound quality",
-  "voice_qualityStandard": "Standard",
-  "voice_qualityClearer": "Clearer",
-  "voice_qualityClearest": "Clearest",
+  "voice_qualityLow": "Low",
+  "voice_qualityMedium": "Medium",
+  "voice_qualityHigh": "High",
+  "voice_qualityDrops": "A longer note drops lower to fit",
   "voice_qualityPerPacket": "About {seconds} s of speech in each packet",
   "@voice_qualityPerPacket": {"placeholders": {"seconds": {"type": "String"}}},
   "voice_title": "Voice note",
@@ -5072,6 +5077,8 @@
   "voice_recordHint": "Pauses are shortened. It stops by itself when the note is full.",
   "voice_finishing": "Finishing…",
   "voice_full": "The note is full",
+  "voice_droppedTo": "{quality} quality, so it fits",
+  "@voice_droppedTo": {"description": "After a recording too long for its packets at the chosen sound quality; quality = voice_qualityMedium or voice_qualityLow", "placeholders": {"quality": {"type": "String"}}},
   "voice_ready": "{length} in {packets, plural, =1{1 packet} other{{packets} packets}} + repair",
   "@voice_ready": {"placeholders": {"length": {"type": "String"}, "packets": {"type": "int"}}},
   "voice_waitAfter": "Then photos, TREX and voice notes through repeaters wait {minutes} min",

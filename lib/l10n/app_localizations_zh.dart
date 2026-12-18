@@ -3191,6 +3191,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get login_savePassword => '保存密码';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle => '密码将安全地存储在此设备上';
 
   @override
@@ -3206,6 +3215,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String login_attempt(int current, int max) {
     return '尝试 $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3390,6 +3410,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => '此转发节点的显示名称';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => '管理员密码';
@@ -7604,17 +7633,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pathfinder_meshTitle => '换了一个网络？';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '连接后听到的 $heard 个转发节点中，有 $unknown 个是 Pathfinder 地图“$graph”里没有的。要为这个地区新建一张地图吗？原来的地图会保留，可以在 Pathfinder 页面切换回去。';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return '连接后听到的转发节点大多在 Pathfinder 地图“$other”里，而不是“$graph”。要切换过去吗？';
   }
-
-  @override
-  String get pathfinder_meshNew => '新建地图';
 
   @override
   String get pathfinder_meshSwitch => '切换';
@@ -10509,13 +10530,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voice_quality => '音质';
 
   @override
-  String get voice_qualityStandard => '标准';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => '较清晰';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => '最清晰';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10625,6 +10649,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voice_full => '消息已录满';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

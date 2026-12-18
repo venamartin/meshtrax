@@ -291,6 +291,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('0:12 in 3 packets + repair'), findsOneWidget);
     expect(
+      find.text('Low quality, so it fits'),
+      findsOneWidget,
+      reason: 'High asked for, and the note came at 2 codebooks',
+    );
+    expect(
       find.text(
         'Then photos, TREX and voice notes through repeaters wait 20 min',
       ),
@@ -301,6 +306,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(sent, note);
     expect(recorder.cancelled, isTrue, reason: 'closing ends it');
+  });
+
+  testWidgets('a note at the quality asked for says nothing of it', (
+    tester,
+  ) async {
+    VoiceSettings.instance.codebooks = 2;
+    final recorder = _Recorder(_note(8));
+    await show(
+      tester,
+      VoiceRecordSheet(
+        channel: chatChannel,
+        dir: '/none',
+        maxPackets: 5,
+        recorder: recorder,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('0:08 in 2 packets + repair'), findsOneWidget);
+    expect(find.textContaining('so it fits'), findsNothing);
   });
 
   testWidgets('no speech: says so, and offers to record again', (tester) async {
@@ -349,7 +375,7 @@ void main() {
     final settings = VoiceSettings.instance;
     expect(settings.enabled, isFalse);
     expect(settings.noiseFilter, isTrue);
-    expect(settings.codebooks, 2);
+    expect(settings.codebooks, 4, reason: 'High by default');
     await show(
       tester,
       const SingleChildScrollView(child: VoiceSettingsSection()),
@@ -360,12 +386,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.enabled, isTrue);
     expect(find.text('Noise filter'), findsOneWidget);
-    expect(find.text('About 7.4 s of speech in each packet'), findsOneWidget);
-    await tester.tap(find.text('Clearest'));
+    expect(
+      find.text(
+        'About 3.1 s of speech in each packet\n'
+        'A longer note drops lower to fit',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Medium'), findsOneWidget);
+    await tester.tap(find.text('Low'));
     await tester.pumpAndSettle();
-    expect(settings.codebooks, 4);
-    expect(find.text('About 3.1 s of speech in each packet'), findsOneWidget);
+    expect(settings.codebooks, 2);
+    expect(
+      find.text('About 7.4 s of speech in each packet'),
+      findsOneWidget,
+      reason: 'Low has nothing lower',
+    );
     settings.enabled = false;
-    settings.codebooks = 2;
+    settings.codebooks = 4;
   });
 }

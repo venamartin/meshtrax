@@ -3365,6 +3365,15 @@ class AppLocalizationsSk extends AppLocalizations {
   String get login_savePassword => 'Uložiť heslo';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Heslo bude bezpečne uložené na tomto zariadení.';
 
@@ -3383,6 +3392,17 @@ class AppLocalizationsSk extends AppLocalizations {
   String login_attempt(int current, int max) {
     return 'Skúšaj $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3575,6 +3595,15 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Zobrazenie názvu tohto opakovača';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Heslo administrátora';
@@ -8100,17 +8129,9 @@ class AppLocalizationsSk extends AppLocalizations {
   String get pathfinder_meshTitle => 'Iná sieť?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown z $heard opakovačov počutých od pripojenia je pre mapu Pathfindera „$graph“ nových. Začať novú mapu pre túto oblasť? Stará zostane a na obrazovke Pathfindera sa k nej môžete vrátiť.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Väčšina opakovačov počutých od pripojenia je na mape Pathfindera „$other“, nie „$graph“. Prepnúť na ňu?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Nová mapa';
 
   @override
   String get pathfinder_meshSwitch => 'Prepnúť';
@@ -11154,13 +11175,16 @@ class AppLocalizationsSk extends AppLocalizations {
   String get voice_quality => 'Kvalita zvuku';
 
   @override
-  String get voice_qualityStandard => 'Štandard';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Vyššia';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Najvyššia';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11277,6 +11301,11 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get voice_full => 'Správa je plná';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

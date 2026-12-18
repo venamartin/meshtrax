@@ -4673,10 +4673,10 @@ abstract class AppLocalizations {
   /// **'Copy path'**
   String get chat_copyPath;
 
-  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by ›
+  /// Copied by Copy path, to send back: who sent the message, how many repeaters it came through, and their hex prefixes joined by commas. Kept short, so a long path fits in a message.
   ///
   /// In en, this message translates to:
-  /// **'{sender} → me, {count, plural, =1{1 hop} other{{count} hops}}: {path}'**
+  /// **'{sender} to me, {count, plural, =1{1 hop} other{{count} hops}}:{path}'**
   String chat_pathCopyLine(String sender, int count, String path);
 
   /// No description provided for @chat_pathCopied.
@@ -5729,6 +5729,24 @@ abstract class AppLocalizations {
   /// **'Save password'**
   String get login_savePassword;
 
+  /// No description provided for @login_autoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto login'**
+  String get login_autoLogin;
+
+  /// No description provided for @login_autoLoggingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in with the saved password…'**
+  String get login_autoLoggingIn;
+
+  /// No description provided for @login_cancelAutoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel auto login'**
+  String get login_cancelAutoLogin;
+
   /// No description provided for @login_savePasswordSubtitle.
   ///
   /// In en, this message translates to:
@@ -5758,6 +5776,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Attempt {current}/{max}'**
   String login_attempt(int current, int max);
+
+  /// No description provided for @repeater_loggingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in… {current}/{max}'**
+  String repeater_loggingIn(int current, int max);
+
+  /// No description provided for @repeater_loggedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in'**
+  String get repeater_loggedIn;
+
+  /// No description provided for @repeater_noAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get repeater_noAnswer;
 
   /// No description provided for @login_failed.
   ///
@@ -6093,6 +6129,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display name for this repeater'**
   String get repeater_repeaterNameHelper;
+
+  /// No description provided for @repeater_ownerInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner info'**
+  String get repeater_ownerInfo;
+
+  /// No description provided for @repeater_ownerInfoHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Who runs it and how to reach them'**
+  String get repeater_ownerInfoHelper;
+
+  /// No description provided for @repeater_ownerInfoUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs firmware 1.12 or later'**
+  String get repeater_ownerInfoUnsupported;
 
   /// No description provided for @repeater_adminPassword.
   ///
@@ -13594,23 +13648,11 @@ abstract class AppLocalizations {
   /// **'A different mesh?'**
   String get pathfinder_meshTitle;
 
-  /// No description provided for @pathfinder_meshNewBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{unknown} of {heard} repeaters heard since connecting are new to the Pathfinder graph “{graph}”. Start a new graph for this area? The old one stays, and you can switch back on the Pathfinder screen.'**
-  String pathfinder_meshNewBody(int unknown, int heard, String graph);
-
   /// No description provided for @pathfinder_meshSwitchBody.
   ///
   /// In en, this message translates to:
   /// **'Most repeaters heard since connecting are in the Pathfinder graph “{other}”, not “{graph}”. Switch to it?'**
   String pathfinder_meshSwitchBody(String other, String graph);
-
-  /// No description provided for @pathfinder_meshNew.
-  ///
-  /// In en, this message translates to:
-  /// **'New graph'**
-  String get pathfinder_meshNew;
 
   /// No description provided for @pathfinder_meshSwitch.
   ///
@@ -18431,23 +18473,29 @@ abstract class AppLocalizations {
   /// **'Sound quality'**
   String get voice_quality;
 
-  /// No description provided for @voice_qualityStandard.
+  /// No description provided for @voice_qualityLow.
   ///
   /// In en, this message translates to:
-  /// **'Standard'**
-  String get voice_qualityStandard;
+  /// **'Low'**
+  String get voice_qualityLow;
 
-  /// No description provided for @voice_qualityClearer.
+  /// No description provided for @voice_qualityMedium.
   ///
   /// In en, this message translates to:
-  /// **'Clearer'**
-  String get voice_qualityClearer;
+  /// **'Medium'**
+  String get voice_qualityMedium;
 
-  /// No description provided for @voice_qualityClearest.
+  /// No description provided for @voice_qualityHigh.
   ///
   /// In en, this message translates to:
-  /// **'Clearest'**
-  String get voice_qualityClearest;
+  /// **'High'**
+  String get voice_qualityHigh;
+
+  /// No description provided for @voice_qualityDrops.
+  ///
+  /// In en, this message translates to:
+  /// **'A longer note drops lower to fit'**
+  String get voice_qualityDrops;
 
   /// No description provided for @voice_qualityPerPacket.
   ///
@@ -18622,6 +18670,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The note is full'**
   String get voice_full;
+
+  /// After a recording too long for its packets at the chosen sound quality; quality = voice_qualityMedium or voice_qualityLow
+  ///
+  /// In en, this message translates to:
+  /// **'{quality} quality, so it fits'**
+  String voice_droppedTo(String quality);
 
   /// No description provided for @voice_ready.
   ///

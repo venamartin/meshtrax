@@ -29,11 +29,12 @@ class VoiceSettings extends ChangeNotifier {
   set noiseFilter(bool on) =>
       _set(() => PrefsManager.instance.setBool(_filterKey, on));
 
-  /// Mimi's codebooks a note is coded with: 2 (standard, the default), 3 or
-  /// 4; never 1 (owner, 2026-12-12).
+  /// Mimi's codebooks a note is coded with: 2 (Low), 3 (Medium) or 4 (High,
+  /// the default); never 1 (owner, 2026-12-12 and 2026-12-16). A note too
+  /// long for its packets drops to fewer (`VoiceChain`).
   int get codebooks {
-    final n = PrefsManager.instance.getInt(_codebooksKey) ?? 2;
-    return n < 2 || n > 4 ? 2 : n;
+    final n = PrefsManager.instance.getInt(_codebooksKey) ?? 4;
+    return n < 2 || n > 4 ? 4 : n;
   }
 
   set codebooks(int n) {
