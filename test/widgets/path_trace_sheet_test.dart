@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
-import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/services/path_trace_session.dart';
@@ -115,6 +114,7 @@ void main() {
             onTrace: () => traced++,
             run: run,
             onTraceAgain: () => again++,
+            onChangeWay: () {},
             nodes: () => contacts,
             nameOf: (code, width) => code == 'A277' ? 'Hill Repeater' : null,
           ),
@@ -387,34 +387,45 @@ void main() {
   });
 
   // Owner, 2026-12-16: "Pathfinder has three choices on how to get to a
-  // repeater, let people choose them in the there and back."
+  // repeater, let people choose them in the there and back." And
+  // 2026-12-18: with only 1 2 3 it was "hard to tell what is changing", so
+  // each way is a row that names it.
   group("Pathfinder's ways", () {
-    Finder pick(int row, String n) => find.descendant(
-      of: find.byType(SegmentedButton<int>).at(row),
-      matching: find.text(n),
-    );
-    String out() => [
-      'You',
-      ...session.plan!.outHops,
-    ].map((c) => c == 'A277' ? 'Hill Repeater A277' : c).join(' › ');
+    Finder row(String leg, int n) => find.byKey(Key('pathTrace.$leg.$n'));
+    String named(String code) => code == 'A277' ? 'Hill Repeater A277' : code;
 
-    testWidgets('1 2 3 under Out and under Back; the way picked is the way '
-        'shown', (tester) async {
+    testWidgets('each way a row naming its repeaters, with how likely; the '
+        'one tapped is the way', (tester) async {
       await pump(tester, threeWays: true);
       session.tap(goat);
       await tester.pump();
-      expect(find.byType(SegmentedButton<int>), findsNWidgets(2));
-      expect(find.byTooltip("Pathfinder's way 3"), findsNWidgets(2));
-      final first = out();
-      expect(find.text(first, findRichText: true), findsOneWidget);
+      for (final leg in ['out', 'back']) {
+        for (var n = 1; n <= 3; n++) {
+          expect(row(leg, n), findsOneWidget, reason: '$leg $n');
+        }
+      }
+      expect(find.textContaining('% likely'), findsNWidgets(6));
+      // Each row names the repeater between, and they differ.
+      final between = [
+        for (final w in session.outWayList) w.between.map(named).join(' › '),
+      ];
+      expect(between.toSet(), hasLength(3));
+      for (var n = 1; n <= 3; n++) {
+        expect(
+          find.descendant(
+            of: row('out', n),
+            matching: find.text(between[n - 1], findRichText: true),
+          ),
+          findsOneWidget,
+        );
+      }
 
-      await tester.tap(pick(0, '2'));
+      await tester.tap(row('out', 2));
       await tester.pump();
       expect(session.outPick, 1);
-      expect(out(), isNot(first));
-      expect(find.text(out(), findRichText: true), findsOneWidget);
+      expect(session.plan!.outHops.first, session.outWayList[1].between.first);
 
-      await tester.tap(pick(1, '3'));
+      await tester.tap(row('back', 3));
       await tester.pump();
       expect(session.backPick, 2);
       expect(session.outPick, 1, reason: 'the way out stays');
@@ -422,28 +433,36 @@ void main() {
       expect(traced, 1);
     });
 
-    testWidgets('one way each: nothing to pick', (tester) async {
+    testWidgets('one way each: no rows to pick', (tester) async {
       await pump(tester);
       session.tap(hill);
       await tester.pump();
-      expect(find.byType(SegmentedButton<int>), findsNothing);
+      expect(row('out', 1), findsNothing);
+      expect(find.textContaining('% likely'), findsNothing);
     });
 
-    testWidgets('on the answer: pick another way, then Trace again', (
+    testWidgets('on the answer: which ways it went by, and Other ways', (
       tester,
     ) async {
       await pump(tester, threeWays: true, to: goat, answered: true);
       expect(find.text('Reached'), findsOneWidget);
-      expect(find.byType(SegmentedButton<int>), findsNWidgets(2));
-      await tester.tap(pick(0, '3'));
-      await tester.pump();
-      expect(session.outPick, 2);
-      final picked = PathHelper.hopHex(session.plan!.roundTrip);
-      expect(session.tries.map((t) => PathHelper.hopHex(t.path)).toSet(), {
-        picked,
-      }, reason: 'Trace again sends the way picked, every try');
+      expect(row('out', 1), findsNothing, reason: 'picked before a trace');
+      expect(
+        find.text('Out by way 1 of 3 · Back by way 1 of 3'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(OutlinedButton, 'Other ways'), findsOneWidget);
       await tester.tap(find.text('Trace again'));
       expect(again, 1);
+    });
+
+    testWidgets('one way each: the answer says nothing of ways', (
+      tester,
+    ) async {
+      await pump(tester, to: hill, answered: true);
+      expect(find.textContaining('by way'), findsNothing);
+      expect(find.text('Other ways'), findsNothing);
+      expect(find.text('Change the way'), findsOneWidget);
     });
   });
 }

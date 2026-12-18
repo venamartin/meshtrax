@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/path_helper.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/services/path_trace_session.dart';
 import 'package:path_graph/path_graph.dart';
 
@@ -345,6 +346,44 @@ void main() {
       expect(s.plan!.out, best.pathBytes);
       final back = graph.findReturnPathFromRepeater('5CBB') as RouteResult;
       expect(s.plan!.back, back.pathBytes);
+    });
+
+    // Owner, 2026-12-18: the sheet lists each way by the repeaters it goes
+    // through, as Pathfinder's screen does, so a pick shows what it is.
+    test('the ways listed: the repeaters between, and how likely', () {
+      final s = session();
+      s.tap(goat);
+      final best = graph.findPathToRepeater('5CBB') as RouteResult;
+      expect(s.outWayList, hasLength(3));
+      expect(s.outWayList.first.chance, closeTo(best.estDelivery, 1e-6));
+      final doors = {for (final w in s.outWayList) w.between.single};
+      expect(doors, {
+        'A277',
+        'BEEF',
+        'D00D',
+      }, reason: 'one door each, Goat itself left out');
+      expect(s.outWayList.first.between, s.plan!.outHops.take(1));
+      expect(s.backWayList, hasLength(3));
+      expect(s.backWayList.first.between, s.plan!.backHops);
+      s.pickBack(2);
+      expect(s.plan!.backHops, s.backWayList[2].between);
+    });
+
+    test('which ways a trace went by, counted from 1', () {
+      final s = session();
+      s.tap(goat);
+      expect(s.waysOf(s.tries.first), (out: 1, back: 1));
+      expect(s.waysOf(s.tries.last), (
+        out: 2,
+        back: 1,
+      ), reason: "nobody picked: the third try by Pathfinder's next way out");
+      s.pickOut(2);
+      s.pickBack(1);
+      expect(s.waysOf(s.tries.first), (out: 3, back: 2));
+      expect(
+        s.waysOf(PathTraceWay(Uint8List.fromList([0x12, 0x34]), 2)),
+        isNull,
+      );
     });
 
     test('a way out and a way back picked are the plan, and listeners hear '

@@ -3357,8 +3357,8 @@ void main() {
 
   // Owner, 2026-12-16: "Pathfinder has three choices on how to get to a
   // repeater, let people choose them in the there and back."
-  testWidgets("Trace there and back: another of Pathfinder's ways picked on "
-      'the answer is the one Trace again sends', (tester) async {
+  testWidgets("Trace there and back: another of Pathfinder's ways picked "
+      'after the answer, by Other ways, is the one sent', (tester) async {
     final goat = _node('Goat', advTypeRepeater, 0x5C, 41.8, -71.4);
     final doors = [
       for (final (i, seed) in [0xA2, 0xBE, 0xD0].indexed)
@@ -3465,16 +3465,18 @@ void main() {
     expect(find.text('No answer'), findsOneWidget);
     expect(sentWay(2), roundTrip(outs[1]), reason: 'the third by the next');
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SegmentedButton<int>).first,
-        matching: find.text('3'),
-      ),
-    );
+    await tester.ensureVisible(find.text('Other ways'));
     await tester.pump();
-    await tester.ensureVisible(find.text('Trace again'));
+    await tester.tap(find.text('Other ways'));
     await tester.pump();
-    await tester.tap(find.text('Trace again'));
+    final third = find.byKey(const Key('pathTrace.out.3'));
+    await tester.ensureVisible(third);
+    await tester.pump();
+    await tester.tap(third);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Trace'));
+    await tester.pump();
+    await tester.tap(find.text('Trace'));
     await tester.pump();
     expect(connector.traces, hasLength(4));
     expect(sentWay(3), roundTrip(outs[2]), reason: 'the way picked');
