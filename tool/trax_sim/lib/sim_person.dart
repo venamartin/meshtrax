@@ -158,7 +158,12 @@ class SimPerson {
       speed: still ? null : _lastSpeed,
       stillFor: still ? Duration(seconds: mover.stillSeconds) : null,
       battery: battery,
-      icon: mover is Driver ? TraxMapIcon.vehicle : TraxMapIcon.hike,
+      // A track followed faster than a walk is driven.
+      icon:
+          mover is Driver ||
+              (mover is TrackFollower && (mover as TrackFollower).pace > 3)
+          ? TraxMapIcon.vehicle
+          : TraxMapIcon.hike,
       name: sendName,
       track: block,
     );
