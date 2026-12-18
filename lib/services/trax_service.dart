@@ -428,7 +428,7 @@ class TraxService extends ChangeNotifier {
       }
       _setStep(TraxStep.checking);
       await c.waitForRadio();
-      await c.sendSelfAdvert(flood: true);
+      await c.sendSelfAdvert(flood: true, trax: true);
       _checkedAt = _clock();
       unawaited(c.refreshRadioSettings());
       return confirmed ? TraxOutcome.ok : TraxOutcome.sentUnconfirmed;
@@ -466,7 +466,7 @@ class TraxService extends ChangeNotifier {
     if (!isOn || busy) return;
     _setStep(TraxStep.checking);
     try {
-      await _connector.sendSelfAdvert(flood: true);
+      await _connector.sendSelfAdvert(flood: true, trax: true);
       _checkedAt = _clock();
     } finally {
       _setStep(null);

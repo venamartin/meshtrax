@@ -72,6 +72,8 @@ void main() {
     c.gate = Completer<void>();
     c.writeFails = true;
     final failing = channelSend('failing');
+    // Its turn on the air comes first ([AirQueue]), then its write.
+    await pumpEventQueue();
     c.writeFails = false;
     final kept = channelSend('kept');
     c.gate!.complete();

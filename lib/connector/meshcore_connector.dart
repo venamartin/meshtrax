@@ -76,6 +76,7 @@ import '../utils/battery_utils.dart';
 import '../utils/platform_info.dart';
 import '../utils/tracked_list.dart';
 import '../utils/usb_port_labels.dart';
+import 'air_queue.dart';
 import 'ble_attempts.dart';
 import 'meshcore_uuids.dart';
 import 'meshcore_protocol.dart';
@@ -902,12 +903,6 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// tests shorten it.
   @visibleForTesting
   static int radioQuietMs = 3000;
-  static const int _radioQuietMaxWaitMs = TimeoutHelper.radioQuietMaxWaitMs;
-  // Channel sends fire right after the inbound burst the user was reading, so
-  // they need a longer window to find a quiet gap before transmitting into the
-  // still-propagating mesh. DMs keep the shorter ceiling: their 15s pre-sent
-  // safety timer leaves little slack for a long pre-send wait.
-  static const int _channelRadioQuietMaxWaitMs = 8000;
 
   /// When companion radio stats are unavailable, keep the legacy fixed backoff.
   static const int _contactMsgBackoffFallbackMs = 5000;
@@ -2539,7 +2534,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// it has arrived, and its clock started again whenever the radio's
   /// airtime counter moved, which on a busy mesh is always. The radio
   /// itself never sends over a packet it is receiving (Dispatcher.cpp
-  /// checkSend: it rechecks every 200 ms), and [_waitForRadioQuiet] then
+  /// checkSend: it rechecks every 200 ms), and the app's line to the air ([AirQueue]) then
   /// waits for the air it can hear to go quiet.
   int _contactMessageBackoffTargetMs() {
     if (!supportsCompanionRadioStats || _latestRadioStats == null) {
@@ -2579,119 +2574,103 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return 1.0 - (ms / windowMs);
   }
 
-  /// How long a channel packet handed over now would wait for quiet air
-  /// ([_waitForRadioQuiet]): zero when it would go at once.
+  /// How long until others' air counts as quiet: after a flooded message
+  /// that just came in, it is still being passed on; then the radio must
+  /// have heard nothing for [radioQuietMs]. Zero when it is.
   Duration get channelQuietIn {
     final now = DateTime.now();
+    final flood = _lastChannelMsgRxTime.isAfter(_lastContactMsgRxTime)
+        ? _lastChannelMsgRxTime
+        : _lastContactMsgRxTime;
     final backoff = _contactMessageBackoffTargetMs() -
-        now.difference(_lastChannelMsgRxTime).inMilliseconds;
+        now.difference(flood).inMilliseconds;
     final quiet =
         radioQuietMs - now.difference(_lastRadioRxTime).inMilliseconds;
     return Duration(milliseconds: math.max(0, math.max(backoff, quiet)));
   }
 
-  /// Holds a send of [packetBytes] while the air is busy, then spreads it
-  /// ([_holdForQuietAir], [_spreadAfterHold]).
-  Future<void> _waitForRadioQuiet({
-    required DateTime lastInboundRxTime,
-    required int packetBytes,
-    int maxQuietWaitMs = _radioQuietMaxWaitMs,
-  }) async =>
-      _spreadAfterHold(
-          await _holdForQuietAir(
-              lastInboundRxTime: lastInboundRxTime,
-              maxQuietWaitMs: maxQuietWaitMs),
-          packetBytes);
-
-  /// Holds a send while the air is busy: after a flood that just came in,
-  /// then until the radio has heard nothing for [radioQuietMs]. The last
-  /// hold's line, still to be said ([_spreadAfterHold]); null when it never
-  /// waited.
-  Future<String?> _holdForQuietAir({
-    required DateTime lastInboundRxTime,
-    int maxQuietWaitMs = _radioQuietMaxWaitMs,
-  }) async {
-    String? held;
-    void say() => _appDebugLogService?.info(held!, tag: 'Connector');
-    // Wait for backoff after an inbound flood (avoid collision with mesh
-    // propagation).
-    final backoffTargetMs = _contactMessageBackoffTargetMs();
-    final msSinceAnchor =
-        DateTime.now().difference(lastInboundRxTime).inMilliseconds;
-    if (msSinceAnchor < backoffTargetMs) {
-      final waitMs = backoffTargetMs - msSinceAnchor;
-      debugPrint(
-        'Post-inbound backoff: waiting ${waitMs}ms '
-        '(target=${backoffTargetMs}ms, anchorAge=${msSinceAnchor}ms)',
-      );
-      // In the log the owner reads, too: a gap before a send with no line
-      // to say why could not be told from a fault (field, 2026-11-28).
-      held = 'Send held $waitMs ms: a flooded message just arrived and is '
-          'still being passed on';
-      await Future<void>.delayed(Duration(milliseconds: waitMs));
-    }
-
-    // Then wait for radio silence (no RF activity for 3s)
-    final msSinceRx = DateTime.now()
-        .difference(_lastRadioRxTime)
-        .inMilliseconds;
-    if (msSinceRx < radioQuietMs) {
-      if (held != null) say();
-      final began = DateTime.now();
-      final deadline = began.add(
-        Duration(milliseconds: maxQuietWaitMs),
-      );
-      held = null;
-      while (DateTime.now().isBefore(deadline)) {
-        final quiet =
-            DateTime.now().difference(_lastRadioRxTime).inMilliseconds;
-        if (quiet >= radioQuietMs) {
-          debugPrint('Radio quiet for ${quiet}ms, proceeding with send');
-          held = 'Send held '
-              '${DateTime.now().difference(began).inMilliseconds} ms for '
-              'quiet air: the radio was hearing packets';
-          break;
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      }
-      if (held == null) {
-        debugPrint(
-          'Radio quiet wait exceeded ${maxQuietWaitMs}ms, sending anyway',
-        );
-        // Quiet for as long as it waited is not quiet enough when the wait
-        // began right after a packet: it says which (field, 2026-12-10: a
-        // queued send right after a receipt always read "still hearing
-        // packets" in silence, and was taken for saturated air).
-        held = _lastRadioRxTime.isAfter(began)
-            ? 'Send held $maxQuietWaitMs ms for quiet air and the radio is '
-                'still hearing packets: sending anyway'
-            : 'Send held $maxQuietWaitMs ms for quiet air after a packet '
-                'heard just before it: sending';
-      }
-    }
-    return held;
+  /// [channelQuietIn], and our own last packet too: the air is not quiet
+  /// while it goes, nor for [radioQuietMs] after, while it is passed on
+  /// ([AirQueue.quietIn]). Local repair spreads from others' air only, so
+  /// keeps to [channelQuietIn] (QUICKFIX, 2026-12-18).
+  Duration _airQuietIn() {
+    final own = radioQuietMs -
+        DateTime.now().difference(_ownSendEnd).inMilliseconds;
+    final others = channelQuietIn;
+    return own > others.inMilliseconds
+        ? Duration(milliseconds: own)
+        : others;
   }
 
-  /// A send that was [held] ([_holdForQuietAir]) waits a fresh random
-  /// spread of none to one airtime of its packet of [packetBytes]
-  /// ([quietSpread]), said in its hold's line: every phone the same packet
-  /// held would otherwise go at once (simulator, 2026-12-17: two held by
-  /// one packet went 18 ms apart, and the repeater between them heard
-  /// neither). A send that never waited goes at once.
-  Future<void> _spreadAfterHold(String? held, int packetBytes) async {
-    if (held == null) return;
-    final spreadMs = quietSpread.nextInt(_estimateAirtimeMs(packetBytes) + 1);
-    _appDebugLogService?.info(
-      '$held, then $spreadMs ms more, a random spread',
-      tag: 'Connector',
-    );
-    await Future<void>.delayed(Duration(milliseconds: spreadMs));
-  }
+  /// When this radio's last packet ends on the air: the air is not quiet
+  /// while it goes, nor while it is passed on.
+  DateTime _ownSendEnd = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// The random spread a held send waits ([_waitForRadioQuiet]); a test
-  /// sets its own.
+  /// Moves on with every packet heard or sent ([AirQueue.heard]).
+  int _airHeard = 0;
+
+  /// The line to the air every packet of the app's takes its turn in.
+  late final AirQueue _air = AirQueue(
+    quietIn: _airQuietIn,
+    heard: () => _airHeard,
+    airtimeMs: (bytes) => estimatePacketAirtimeMs(bytes),
+    say: (line) => _appDebugLogService?.info(line, tag: 'Connector'),
+  );
+
+  /// The random spread a held send waits ([AirQueue.random]); a test sets
+  /// its own.
   @visibleForTesting
-  math.Random quietSpread = math.Random();
+  set quietSpread(math.Random random) => _air.random = random;
+
+  /// Frames that go straight to the air, with no turn ([AirQueue]): TRAX's,
+  /// off the mesh's frequency and sent again anyway (owner, 2026-12-18).
+  final Expando<bool> _straightOut = Expando();
+
+  /// The turn given for the next frame of the app's to go on the air
+  /// ([_airTurn]).
+  Object? _turnGiven;
+
+  /// Waits for a turn on the air for a packet of [bytes]; the next frame
+  /// that goes on the air takes it. The caller hands it back once that
+  /// frame went, or when none will ([_dropTurn]).
+  Future<Object> _airTurn(Air air, int bytes) async {
+    final turn = await _air.turn(air, bytes);
+    final old = _turnGiven;
+    if (old != null) _air.done(old);
+    return _turnGiven = turn;
+  }
+
+  /// [turn] is over, used or not: the next may come.
+  void _dropTurn(Object? turn) {
+    if (turn == null) return;
+    if (identical(_turnGiven, turn)) _turnGiven = null;
+    _air.done(turn);
+  }
+
+  /// Where [data] takes its turn on the air; null when it does not go on
+  /// the mesh's air from here.
+  Air? _airOf(Uint8List data) {
+    if (data.isEmpty || _straightOut[data] == true) return null;
+    switch (data[0]) {
+      case cmdSendTxtMsg:
+      case cmdSendLogin:
+      case cmdSendStatusReq:
+      case cmdSendTracePath:
+      case cmdSendTelemetryReq:
+      case cmdSendBinaryReq:
+      case cmdSendPathDiscoveryReq:
+      case cmdSendControlData:
+      case cmdSendAnonReq:
+      case cmdSendRawPacket:
+        return Air.waiting;
+      case cmdSendChannelTxtMsg:
+      case cmdSendSelfAdvert:
+        return Air.message;
+      case cmdSendChannelData:
+        return Air.bulk;
+    }
+    return null;
+  }
 
   /// A channel packet's size on the air as the radio builds it, sealing
   /// [plainBytes]: its header and path length, the channel's hash, a MAC
@@ -2710,10 +2689,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     int timestampSeconds,
   ) async {
     if (!isConnected || text.isEmpty) return;
+    Object? airTurn;
     try {
-      // Spread once the packet is known: a MeshTrax DM's is its own.
-      final held =
-          await _holdForQuietAir(lastInboundRxTime: _lastContactMsgRxTime);
+      airTurn = await _airTurn(Air.waiting,
+          _standardDmBytes(utf8.encode(text).length, attempt, contact));
       // An earlier copy's ACK came during the wait: this one would only be
       // ACKed again, and its SENT would find no message waiting for it. Or
       // its attempt ended during the wait: sent now, it would be taken for
@@ -2722,7 +2701,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       if (retry != null &&
           !retry.awaitsAck(
               contact.publicKeyHex, timestampSeconds, text, attempt)) {
-        if (held != null) _appDebugLogService?.info(held, tag: 'Connector');
+        _dropTurn(airTurn);
         appLogger.info(
           'Not sending attempt $attempt to ${contact.name}: it was '
           'delivered, heard passed on, or its turn ended while it waited '
@@ -2749,7 +2728,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
               me);
       final ours = code != null &&
           await _sendMeshTraxDm(
-              contact, text, attempt, timestampSeconds, code, held);
+              contact, text, attempt, timestampSeconds, code);
       if (theirsRunsMeshTrax) {
         retry?.noteSentVia(contact.publicKeyHex, timestampSeconds, text,
             meshTrax: ours);
@@ -2759,7 +2738,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         // Too long for a standard DM, and this try could not go as
         // MeshTrax's (a route longer than the text leaves room for): it is
         // not sent, and the next try takes another way.
-        if (held != null) _appDebugLogService?.info(held, tag: 'Connector');
+        _dropTurn(airTurn);
         appLogger.info(
           'Attempt $attempt to ${contact.name} not sent: the text fits a '
           'MeshTrax DM only, and this try could not go as one',
@@ -2770,10 +2749,6 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       if (code != null) {
         _noteTry(contact, timestampSeconds, attempt, text, code);
       }
-      await _spreadAfterHold(
-          held,
-          _standardDmBytes(
-              utf8.encode(outboundText).length, attempt, contact));
       await sendFrame(
         buildSendTextMsgFrame(
           contact.publicKey,
@@ -2784,6 +2759,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
     } catch (e) {
       appLogger.error('Failed to send message: $e', tag: 'Connector');
+    } finally {
+      _dropTurn(airTurn);
     }
   }
 
@@ -5565,6 +5542,38 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (!isConnected) {
       throw Exception("Not connected to a MeshCore device");
     }
+    final air = _airOf(data);
+    if (air != null) {
+      var turn = _turnGiven;
+      _turnGiven = null;
+      if (turn == null) {
+        turn = await _air.turn(air, data.length);
+        if (!isConnected) {
+          _air.done(turn);
+          throw Exception("Not connected to a MeshCore device");
+        }
+      }
+      try {
+        return await _sendFrameNow(data,
+            channelSendQueueId: channelSendQueueId,
+            expectsGenericAck: expectsGenericAck);
+      } finally {
+        _ownSendEnd = DateTime.now()
+            .add(Duration(milliseconds: estimatePacketAirtimeMs(data.length)));
+        _airHeard++;
+        _air.done(turn);
+      }
+    }
+    return _sendFrameNow(data,
+        channelSendQueueId: channelSendQueueId,
+        expectsGenericAck: expectsGenericAck);
+  }
+
+  Future<void> _sendFrameNow(
+    Uint8List data, {
+    String? channelSendQueueId,
+    bool expectsGenericAck = false,
+  }) async {
     final reply = _replyTo[data];
     final region = _regionFrameFor(data);
     if (region == null) {
@@ -7139,11 +7148,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       // Send the reaction to the device (don't add as a visible message)
       final reactionQueueId = _nextReactionSendQueueId();
       _pendingChannelSentQueue.add(reactionQueueId);
-      await _waitForRadioQuiet(
-      lastInboundRxTime: _lastChannelMsgRxTime,
-      packetBytes: _channelTextBytes(text),
-      maxQuietWaitMs: _channelRadioQuietMaxWaitMs,
-    );
+      final airTurn = await _airTurn(Air.message, _channelTextBytes(text));
       final reactionSecs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       _rememberOwnChannelSend(channel.index, reactionSecs, text);
       await sendFrame(
@@ -7152,6 +7157,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         channelSendQueueId: reactionQueueId,
         expectsGenericAck: true,
       );
+      _dropTurn(airTurn);
       return null;
     }
 
@@ -7173,14 +7179,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     final outboundText = prepareChannelOutboundText(channel.index, text);
-    await _waitForRadioQuiet(
-      lastInboundRxTime: _lastChannelMsgRxTime,
-      packetBytes: _channelTextBytes(outboundText),
-      maxQuietWaitMs: _channelRadioQuietMaxWaitMs,
-    );
+    final airTurn = await _airTurn(Air.message, _channelTextBytes(outboundText));
     // A link drop during the wait already failed this row and cleared its
     // timer; transmitting now would use a slot map nobody has re-verified.
     if (!_channelMessageTimers.containsKey(message.messageId)) {
+      _dropTurn(airTurn);
       return message.messageId;
     }
     // Stamp here (the same instant the builder used to) and remember it:
@@ -7203,6 +7206,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       channelSendQueueId: message.messageId,
       expectsGenericAck: true,
     );
+    _dropTurn(airTurn);
     await _recordSentWireSecs(channel.idKey, message.messageId, wireSecs);
     return message.messageId;
   }
@@ -7240,12 +7244,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _handleChannelMessageTimeout(live.index, messageId);
     });
     final outboundText = prepareChannelOutboundText(live.index, text);
-    await _waitForRadioQuiet(
-      lastInboundRxTime: _lastChannelMsgRxTime,
-      packetBytes: _channelTextBytes(outboundText),
-      maxQuietWaitMs: _channelRadioQuietMaxWaitMs,
-    );
-    if (!_channelMessageTimers.containsKey(messageId)) return false;
+    final airTurn = await _airTurn(Air.message, _channelTextBytes(outboundText));
+    if (!_channelMessageTimers.containsKey(messageId)) {
+      _dropTurn(airTurn);
+      return false;
+    }
     final wireSecs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _rememberOwnChannelSend(
       live.index,
@@ -7262,6 +7265,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       channelSendQueueId: messageId,
       expectsGenericAck: true,
     );
+    _dropTurn(airTurn);
     await _recordSentWireSecs(live.idKey, messageId, wireSecs);
     return true;
   }
@@ -7369,16 +7373,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       channelIndex,
       _rebuildOutboundWireText(channelIndex, message),
     );
-    await _waitForRadioQuiet(
-      lastInboundRxTime: _lastChannelMsgRxTime,
-      packetBytes: _channelTextBytes(outboundText),
-      maxQuietWaitMs: _channelRadioQuietMaxWaitMs,
-    );
+    final airTurn = await _airTurn(Air.message, _channelTextBytes(outboundText));
     // Same as sendChannelMessage: a link drop (or a repeat of the earlier
     // attempt) during the wait settled this row already.
     if (keepStatus
         ? !isConnected
         : !_channelMessageTimers.containsKey(messageId)) {
+      _dropTurn(airTurn);
       return;
     }
     // Retries re-stamp on purpose (an identical payload would be dropped by
@@ -7400,6 +7401,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       channelSendQueueId: messageId,
       expectsGenericAck: true,
     );
+    _dropTurn(airTurn);
     await _recordSentWireSecs(live.idKey, messageId, wireSecs);
   }
 
@@ -8166,16 +8168,33 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> sendSelfAdvert({bool flood = true}) async {
+  /// [trax]: TRAX's, on its own frequency: it goes straight out, with no
+  /// turn on the mesh's air ([_straightOut]).
+  Future<void> sendSelfAdvert({bool flood = true, bool trax = false}) async {
     if (!isConnected) return;
-    await sendFrame(buildSendSelfAdvertFrame(flood: flood));
+    final frame = buildSendSelfAdvertFrame(flood: flood);
+    if (trax) _straightOut[frame] = true;
+    await sendFrame(frame);
   }
+
+  /// A Discover waiting for its turn on the air.
+  bool _askWaiting = false;
 
   /// Asks which repeaters hear this radio: every Discover call goes out
   /// here. [automatic]: Pathfinder or a waiting message asked, not the
   /// user (the Nearby Repeaters dialog says so).
   Future<void> sendRepeaterDiscovery({bool automatic = false}) async {
-    if (!isConnected) return;
+    // One ask waiting for its turn on the air ([AirQueue]) is enough; it
+    // is made when its turn comes, so an answer finds its own tag.
+    if (!isConnected || _askWaiting) return;
+    _askWaiting = true;
+    final Object airTurn;
+    try {
+      airTurn = await _airTurn(Air.waiting, 9);
+    } finally {
+      _askWaiting = false;
+    }
+    if (!isConnected) return _dropTurn(airTurn);
     // A fresh position for the area the answers are filed under (one frame
     // to the radio, no RF).
     unawaited(requestSelfPosition());
@@ -8225,6 +8244,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _discoverScan = previousScan.$1;
       _discoverStartedAt = previousScan.$2;
       notifyListeners();
+    } finally {
+      _dropTurn(airTurn);
     }
   }
 
@@ -9178,6 +9199,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         break;
       case pushCodeLogRxData:
         _lastRadioRxTime = DateTime.now();
+        _airHeard++;
         _handleRxData(frame);
         _handleLogRxData(frame);
         break;
@@ -9664,10 +9686,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     final live = _liveChannelByIdKey(channel.idKey);
     if (live == null) return false;
-    return _sendAndWaitForAck(
-      buildSendChannelDataFrame(live.index, dataType, payload),
-      expectsGenericAck: true,
-    );
+    final frame = buildSendChannelDataFrame(live.index, dataType, payload);
+    _straightOut[frame] = true;
+    return _sendAndWaitForAck(frame, expectsGenericAck: true);
   }
 
   /// Groups of [sendChannelPackets] go one after the other.
@@ -9838,30 +9859,33 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       return;
     }
     packet.oneMore = oneMore;
-    if (!oneMore) {
+    // The radio's OK is due 30 s after the packet is handed over, not from
+    // when it began to wait for its turn on the air (QUICKFIX, 2026-12-18).
+    // The timer is there meanwhile too: a link that drops clears it.
+    void wait(Duration d) {
       _channelMessageTimers[packet.id]?.cancel();
-      _channelMessageTimers[packet.id] = Timer(
-        const Duration(seconds: 30),
-        () => _handleChannelMessageTimeout(live.index, packet.id),
-      );
+      _channelMessageTimers[packet.id] =
+          Timer(d, () => _handleChannelMessageTimeout(live.index, packet.id));
     }
-    await _waitForRadioQuiet(
-      lastInboundRxTime: _lastChannelMsgRxTime,
-      packetBytes: _channelPacketBytes(3 + packet.blob.length),
-      maxQuietWaitMs: _channelRadioQuietMaxWaitMs,
-    );
+
+    if (!oneMore) wait(const Duration(minutes: 5));
+    final airTurn = await _airTurn(
+        Air.bulk, _channelPacketBytes(3 + packet.blob.length));
     // Heard, or the link dropped, during the wait: it doesn't go again.
     if (packet.done.isCompleted ||
         (!oneMore && !_channelMessageTimers.containsKey(packet.id))) {
+      _dropTurn(airTurn);
       return;
     }
     final sendsBefore = packet.sends;
     final blob = group.again(packet.blob, sendsBefore);
     if (blob == null) {
+      _dropTurn(airTurn);
       _channelMessageTimers.remove(packet.id)?.cancel();
       packet.settle();
       return;
     }
+    if (!oneMore) wait(const Duration(seconds: 30));
     packet.sends++;
     packet.sent.add(blob);
     packet.lastHandedOver = DateTime.now();
@@ -9893,6 +9917,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         channelSendQueueId: packet.id,
         expectsGenericAck: true,
       );
+      _dropTurn(airTurn);
     } catch (_) {
       _failChannelPacket(packet, ChannelPacketsFailed(connected: isConnected));
     }
@@ -10466,6 +10491,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // A flood is still being passed on; a routed message has arrived.
       if (!message.isOutgoing && (message.pathLength ?? -1) >= 0) {
         _lastContactMsgRxTime = DateTime.now();
+        _airHeard++;
         _noteFloodHopsFrom(message.senderKeyHex, message.pathLength!);
       }
       // Ignore messages from self (device hearing its own broadcast)
@@ -11129,6 +11155,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         return;
       }
       _lastChannelMsgRxTime = DateTime.now();
+      _airHeard++;
       // Captured at receive time: only this connection's FIRST queue drain
       // delivers messages the radio heard while we were away. Everything
       // after is live, where old sender stamps are broken clocks.
@@ -13407,7 +13434,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     int attempt,
     int timestampSeconds,
     int code,
-    String? held,
   ) async {
     final opener = _passingCopyOpener;
     final me = _selfPublicKey;
@@ -13608,7 +13634,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     (_meshTraxWires['$key:$number'] ??= {}).add(attempt);
     _cap(_meshTraxWires);
     _noteTry(contact, timestampSeconds, attempt, text, code, number: number);
-    await _spreadAfterHold(held, packet.length);
     await sendFrame(
       Uint8List.fromList([cmdSendRawPacket, s.useFlood ? 1 : 0, ...packet]),
       expectsGenericAck: true,
@@ -14239,11 +14264,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           'Packet of the app ($what) handed to the radio',
           tag: 'Connector',
         );
+        // An ACK goes at its own time, outside the line to the air: held for
+        // quiet air, a third of them came after the sender gave up on them
+        // (simulator, 2026-12-18).
+        final frame = Uint8List.fromList([cmdSendRawPacket, priority, ...packet]);
+        _straightOut[frame] = true;
         unawaited(
-          sendFrame(
-            Uint8List.fromList([cmdSendRawPacket, priority, ...packet]),
-            expectsGenericAck: true,
-          ).catchError((Object e) {
+          sendFrame(frame, expectsGenericAck: true).catchError((Object e) {
             _appDebugLogService?.info(
               'Packet of the app ($what) did not reach the radio: $e',
               tag: 'Connector',
