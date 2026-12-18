@@ -2197,7 +2197,6 @@
   "chat_statusDeliveredShort": "Megérkezett · {secs} s",
   "chat_statusFailed": "Sikertelen {attempts} {attempts, plural, =1{kísérlet} other{kísérlet}} után · koppintson az újraküldéshez",
   "chat_statusFailedShort": "Sikertelen · koppintson az újraküldéshez",
-  "chat_resendingByFlood": "Újraküldés elárasztással",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Útvonalakat tanul mindenből, amit a rádió hall, és DM küldésekor először a legjobbakat próbálja. A borostyánsárga útvonal-ikon a Pathfinder-útvonalon küldött üzenetet jelöli.",
   "map_routeAndTrace": "Útvonal és követés",

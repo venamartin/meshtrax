@@ -354,6 +354,21 @@ class MessageRetryService extends ChangeNotifier {
   /// goes on up its ladder like any other and fails if no ACK comes.
   static const Duration repeaterHeardWindow = Duration(minutes: 10);
 
+  /// A Discover answered this lately still answers: a try nobody passed on
+  /// goes again as the next try, with no wait and no Discover (owner,
+  /// 2026-12-18: "let's go with your recommendation", Discovers rare).
+  static const Duration answerFresh = Duration(minutes: 5);
+
+  DateTime? _answeredAt;
+
+  /// A repeater answered this radio's Discover.
+  void noteAnswered() => _answeredAt = _now();
+
+  bool get _answeredLately {
+    final at = _answeredAt;
+    return at != null && _now().difference(at) < answerFresh;
+  }
+
   /// A waiting message that no repeater has heard for this long fails,
   /// so the messages queued behind it to the same contact can go. The
   /// default of the setting (owner, 2026-11-30: "a setting and default to
@@ -500,6 +515,12 @@ class MessageRetryService extends ChangeNotifier {
       (id) => _pendingContacts[id]?.publicKeyHex == contactKey,
     )) {
       _sendNextForContact(contactKey);
+    } else {
+      // One waiting for a repeater ahead of it goes again now, as a new
+      // try: a waiting message never holds the queue to them for long
+      // (owner, 2026-12-18: two DMs queued behind one that waited 20
+      // minutes).
+      _wakeWaitingFor(contactKey);
     }
   }
 
@@ -1973,8 +1994,38 @@ class MessageRetryService extends ChangeNotifier {
     if (_woken.add(id)) _quickResends.remove(id);
     // A try that waited before it ever went is no resend. It was planned
     // above, from what the proof taught.
-    _sendTry(id,
-        resend: _rungOfWire[id]?.containsValue(resumed.retryCount) ?? false);
+    if (!(_rungOfWire[id]?.containsValue(resumed.retryCount) ?? false)) {
+      return _sendTry(id);
+    }
+    // One that went, unheard, is over: the next goes as a new try, new
+    // bytes, planned from what the proof taught. Sent again, its own
+    // packet was dropped as seen by the repeater that answered (field,
+    // 2026-12-18: the same flood ten times, ACK aefbf1a7 each time, A277
+    // answering every Discover at +12 dB). The last try goes again as a
+    // new packet of its own ([_resendAttempt]).
+    if (resumed.retryCount >= _attemptBudget(id) - 1) {
+      return _sendTry(id, resend: true);
+    }
+    final next = resumed.copyWith(retryCount: resumed.retryCount + 1);
+    _pendingMessages[id] = next;
+    _config?.updateMessage(next);
+    _plan(id, contact, keep: next.retryCount);
+    _sendTry(id);
+  }
+
+  /// Anything that came from [contactKey], their DM or an ACK of theirs:
+  /// the way to them works, so every message waiting for them goes at once,
+  /// as a new try planned from what it proved (owner, 2026-12-18: "why wait
+  /// when a message arrived from the person you are messaging").
+  void noteHeardFrom(String contactKey) => _wakeWaitingFor(contactKey);
+
+  void _wakeWaitingFor(String contactKey) {
+    final key = contactKey.toLowerCase();
+    for (final id in _waiting.toList()) {
+      if (_pendingContacts[id]?.publicKeyHex.toLowerCase() == key) {
+        _resumeParked(id);
+      }
+    }
   }
 
   /// The next try of [messageId], planned when it goes, after the ask its
@@ -2427,14 +2478,25 @@ class MessageRetryService extends ChangeNotifier {
       return;
     }
 
-    // Its last copy went unheard, and nothing was heard of it since.
+    // Its last copy went unheard, and nothing was heard of it since. While
+    // a Discover answered in the last [answerFresh] still answers, the try
+    // counts and the next goes at once, a new packet, with no wait and no
+    // Discover (owner, 2026-12-18). Hearing a repeater says nothing of
+    // whether it hears this radio, nor does a proof from before (in a
+    // store, simulator A5). Otherwise a message waits for a repeater once:
+    // woken, a try nobody passed on
+    // counts, and the ladder moves on (field, 2026-12-18: a flood woken by
+    // A277's answers went unheard again and again, six Discovers in six
+    // minutes, while A277 heard this radio at +12 dB).
     final tried = _tries[messageId]?[message.retryCount];
     final selection = _attemptRoutes[messageId]?[message.retryCount];
     if (tried != null &&
         tried.unheard &&
         selection != null &&
         message.status == MessageStatus.sent &&
-        !message.waitingForRepeater) {
+        !message.waitingForRepeater &&
+        !_woken.contains(messageId) &&
+        !_answeredLately) {
       tried.unheard = false;
       _passOnTimers.remove(messageId)?.cancel();
       _neverCarried(messageId, message, contact, message.retryCount, selection);

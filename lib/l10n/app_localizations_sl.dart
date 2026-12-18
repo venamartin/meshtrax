@@ -5594,7 +5594,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ni uspelo · tapnite za ponovno pošiljanje';
 
   @override
-  String get chat_resendingByFlood => 'Ponovno pošiljanje poplavno';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Kaj počne Pathfinder';

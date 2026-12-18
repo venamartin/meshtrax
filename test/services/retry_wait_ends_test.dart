@@ -143,8 +143,10 @@ void main() {
   // dm-rules.md:166-167: a waiting message goes again whenever a repeater
   // is heard hearing this radio, and only the wait limit fails it; the page
   // has no other number (round 4 review).
-  test('twelve proofs within the wait limit: the message goes again each '
-      'time and does not fail', () {
+  // Field, 2026-12-18: the same flood went ten times, each woken by A277's
+  // answer, and each dropped as seen: a message waits once.
+  test('a proof wakes a waiting message once, as a new try; unheard again, '
+      'its tries count, and it fails when they are spent', () {
     fakeAsync((async) {
       final r = _Rig(async, routes: const []);
       r.svc.noteRepeaterHeard();
@@ -152,18 +154,26 @@ void main() {
       async.elapse(const Duration(minutes: 2));
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
-      for (var wake = 1; wake <= 12; wake++) {
+      r.sentLast(flood: true);
+      async.elapse(_unanswered);
+      async.flushMicrotasks();
+      expect(r.waiting.last, isTrue, reason: 'nobody echoed it: it waits');
+      r.svc.noteHeardByRepeater();
+      async.flushMicrotasks();
+      expect(r.sends.map((s) => s.attempt), [0, 1],
+          reason: 'the next try, a new packet, not the same one again');
+      for (var i = 0; i < 12 && r.svc.hasMessagesInFlight; i++) {
         r.sentLast(flood: true);
         async.elapse(_unanswered);
+        async.elapse(const Duration(seconds: 30));
         async.flushMicrotasks();
-        expect(r.waiting.last, isTrue, reason: 'nobody echoed it: it waits');
         r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
-        expect(r.sends, hasLength(wake + 1), reason: 'proof $wake sends it');
       }
-      expect(r.sends.every((s) => s.attempt % 4 == 0), isTrue,
-          reason: 'every send is the first try again: the ladder never moved '
-              'on, and nothing failed it');
+      expect(r.svc.hasMessagesInFlight, isFalse, reason: 'it failed');
+      expect(r.svc.hasMessagesWaiting, isFalse);
+      expect(r.sends.map((s) => s.attempt % 4).toSet(), hasLength(r.sends.length),
+          reason: 'every try a packet of its own');
     });
   });
 }

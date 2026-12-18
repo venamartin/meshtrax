@@ -297,7 +297,9 @@ void main() {
       r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
       expect(r.sends, hasLength(3));
-      expect(r.sends[2].attempt, 8);
+      expect(r.sends.take(2).map((s) => s.attempt),
+          isNot(contains(r.sends[2].attempt)),
+          reason: 'woken, the next try: a new packet');
       expect(r.updates.last, isFalse);
     });
   });
@@ -700,8 +702,8 @@ void main() {
       async.elapse(_unanswered);
       _wake(r, async);
       expect(r.sends, hasLength(3));
-      expect(r.sends[2].attempt, 0,
-          reason: "its own number: the radio sends no fifth try of it");
+      expect(r.sends[2].attempt, 1,
+          reason: 'woken, the next try: a new packet');
       expect(copy(), isFalse, reason: 'a new packet all the same');
     });
   });
@@ -745,7 +747,8 @@ void main() {
         'of its own', () {
       fakeAsync((async) {
         final r = resent(async);
-        expect(r.ackFor(2), r.ackFor(0));
+        expect(r.ackFor(2), isNot(r.ackFor(0)),
+            reason: 'woken, the next try: an ACK of its own');
         r.svc.handleAckReceived(r.ackFor(2), 3000);
         async.flushMicrotasks();
         expect(r.arrived, isEmpty);

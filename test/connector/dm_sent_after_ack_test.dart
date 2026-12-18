@@ -256,7 +256,7 @@ void main() {
   });
 
   test('a resend with no ACK during the wait goes out', () {
-    expect(resendAttempts(ackDuringWait: false), [0, 4]);
+    expect(resendAttempts(ackDuringWait: false), [0, 1]);
   });
 
   // The chat reads only stored rows: a parked DM keeps to its wait icon
@@ -291,7 +291,7 @@ void main() {
         retry.noteRepeaterHeard();
         retry.noteHeardByRepeater();
         async.flushMicrotasks();
-        expect(c.dms.map((f) => f[2]), [0, 4], reason: 'sent again');
+        expect(c.dms.map((f) => f[2]), [0, 1], reason: 'sent again');
         expect(row(async)!.waitingForRepeater, isFalse);
       });
     });

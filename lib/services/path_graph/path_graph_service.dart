@@ -1571,6 +1571,33 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
             connector.sendsMeshTrax(contact.publicKeyHex));
     final found = graph.findRoutes(contact.publicKeyHex,
         count: 3, oneChance: oneChance, oneChanceFor: oneChanceFor);
+    // A repeater or a room has no ends of its own: Pathfinder's way to it
+    // is the way to its code ([PathGraph.routeToRepeater]).
+    if (found.best is FloodResult &&
+        (contact.type == advTypeRepeater || contact.type == advTypeRoom)) {
+      final code = contact.publicKeyHex.substring(0, width * 2).toUpperCase();
+      final hops = graph.routeToRepeater(code);
+      if (hops != null) {
+        appLogger.info(
+          'way to ${contact.name}: the repeater itself, '
+          '${hops.isEmpty ? "direct" : "via ${hops.join(",")}"}',
+          tag: 'PathGraph',
+        );
+        return [
+          PathSelection(
+            pathBytes: [
+              for (final h in hops)
+                for (var i = 0; i < h.length; i += 2)
+                  int.parse(h.substring(i, i + 2), radix: 16),
+            ],
+            hopCount: hops.length,
+            hashSize: width,
+            useFlood: false,
+            source: RouteSource.graph,
+          ),
+        ];
+      }
+    }
     _sayChoice(contact, found.best, found.alternatives);
     return [
       switch (found.best) {

@@ -5586,7 +5586,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_statusFailedShort => 'Zlyhalo · klepnutím odošlete znova';
 
   @override
-  String get chat_resendingByFlood => 'Opätovné odosielanie záplavou';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Čo robí Pathfinder';

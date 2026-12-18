@@ -93,8 +93,8 @@ void main() {
       async.flushMicrotasks();
       expect(sends, hasLength(2));
       final resend = sends[1];
-      expect(resend.attempt, greaterThan(2),
-          reason: 'a resend goes out under a number above the ladder');
+      expect(resend.attempt, 1,
+          reason: 'woken, it goes as its next try, a new packet');
 
       // Its first repeater, A277, is heard passing it on.
       svc.noteOwnCopy(_bob.publicKeyHex, resend.ts, resend.attempt,

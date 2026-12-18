@@ -219,8 +219,10 @@ void main() {
   // dm-rules.md, section 2, Waiting: any proof ends the wait, at once, and
   // only the wait limit fails a waiting message (:166-167; round 4 review:
   // the page has no cap on the wakes).
-  test('a proof sends it again at once, every time: no number of them moves '
-      'the ladder on', () {
+  // Field, 2026-12-18: the same packet, woken ten times by A277's answers,
+  // was dropped as seen each time. A message waits once.
+  test('a proof sends it at once as the next try, a new packet; unheard '
+      'again, that try counts and the ladder ends', () {
     fakeAsync((async) {
       final r = _Rig(async, budget: 2, graph: const []);
       r.heardAWhileAgo(async);
@@ -230,39 +232,22 @@ void main() {
       async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
 
-      var quick = 0;
-      for (var resend = 1; resend <= 10; resend++) {
-        r.svc.noteRepeaterHeard();
-        r.svc.noteHeardByRepeater();
-        async.flushMicrotasks();
-        expect(r.sends, hasLength(1 + resend + quick),
-            reason: 'at once: no 30 s floor');
-        expect(r.sends.last.attempt, 4 * resend,
-            reason: 'a new packet: a radio drops one it has heard');
-        expect(r.ackFor(r.sends.length - 1), r.ackFor(0),
-            reason: 'the same rung, same ACK');
-        expect(r.last.waitingForRepeater, isFalse,
-            reason: 'sent again: the line goes');
-        r.sentLast();
-        if (resend == 1) {
-          // Woken by a repeater proving it hears this radio, its flood
-          // nobody echoed goes once more at once, as the same packet;
-          // after that it keeps the pace of a waiting message.
-          async.elapse(Duration(milliseconds: _echoWait + 1));
-          async.flushMicrotasks();
-          expect(r.sends.last, r.sends[r.sends.length - 2]);
-          quick = 1;
-          r.sentLast();
-        }
-        async.elapse(_parked);
-        expect(r.last.waitingForRepeater, isTrue);
-      }
-
-      // The eleventh proof sends it again too: still the first try.
       r.svc.noteRepeaterHeard();
       r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
-      expect(r.sends.last.attempt, 44);
+      expect(r.sends, hasLength(2), reason: 'at once: no 30 s floor');
+      expect(r.sends.last.attempt, 1, reason: 'the next try');
+      expect(r.ackFor(1), isNot(r.ackFor(0)), reason: 'a new packet');
+      expect(r.last.waitingForRepeater, isFalse);
+
+      // Its copy once more, unheard too, then its ACK wait ends.
+      for (var i = 0; i < 4; i++) {
+        r.sentLast();
+        async.elapse(_parked);
+        async.flushMicrotasks();
+      }
+      expect(r.last.waitingForRepeater, isFalse, reason: 'it waits once');
+      expect(r.svc.hasMessagesInFlight, isFalse, reason: 'its tries are spent');
     });
   });
 
@@ -279,16 +264,16 @@ void main() {
     expect(r.sends, hasLength(2), reason: 'a proof sends it again at once');
   }
 
-  test('a resend never takes the number a later rung goes out with', () {
+  test('a woken message goes as its next try, not a resend of the same one', () {
     fakeAsync((async) {
       final r = _Rig(async, budget: 5, graph: const []);
       parkThenResend(r, async, 'hi');
-      expect(r.sends.map((s) => s.attempt), [0, 8],
-          reason: 'attempt 4 is the fifth rung\'s');
+      expect(r.sends.map((s) => s.attempt), [0, 1],
+          reason: 'its next try, a packet of its own');
     });
   });
 
-  test('an ACK to a resend delivers the message on the rung it repeats', () {
+  test('an ACK to the woken try delivers the message on that try', () {
     fakeAsync((async) {
       final r = _Rig(async, budget: 3, graph: const []);
       parkThenResend(r, async, 'hi');
@@ -296,7 +281,7 @@ void main() {
       r.svc.handleAckReceived(r.ackFor(1), 4000);
       async.flushMicrotasks();
       expect(r.last.status, MessageStatus.delivered);
-      expect(r.last.retryCount, 0);
+      expect(r.last.retryCount, 1);
     });
   });
 
@@ -538,11 +523,38 @@ void main() {
       r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
       expect(r.sends, hasLength(4), reason: 'woken at once: a new packet');
+      expect(r.sends[3].attempt, 1, reason: 'its next try');
       r.sentLast();
       async.elapse(Duration(milliseconds: _echoWait + 1));
       async.flushMicrotasks();
       expect(r.sends, hasLength(5), reason: 'the same packet once more');
       expect(r.sends.last, r.sends[3]);
+    });
+  });
+
+  // Owner, 2026-12-18: Discovers rare. A Discover answered in the last five
+  // minutes still answers.
+  test('a Discover answered lately: a flood nobody passes on counts, and '
+      'the next try goes at once, with no wait and no Discover', () {
+    fakeAsync((async) {
+      final r = _Rig(async, budget: 3, graph: const []);
+      r.svc.noteRepeaterHeard();
+      r.svc.noteHeardByRepeater();
+      r.svc.noteAnswered();
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+      async.flushMicrotasks();
+      r.sentLast();
+      for (var i = 0; i < MessageRetryService.maxQuickResends; i++) {
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        r.sentLast();
+      }
+      async.elapse(_parked);
+      expect(r.last.waitingForRepeater, isFalse, reason: 'no wait');
+      async.elapse(const Duration(seconds: 15));
+      async.flushMicrotasks();
+      expect(r.sends.last.attempt, isNot(0),
+          reason: 'the next try, a new packet');
     });
   });
 
@@ -633,8 +645,8 @@ void main() {
       });
     });
 
-    test('a proof sends it again and ends that park; parked again, it gets '
-        'the whole wait limit afresh', () {
+    test('a proof sends it as its next try and ends the wait; it never waits '
+        'again, and fails when its tries are spent', () {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.heardAWhileAgo(async);
@@ -649,27 +661,19 @@ void main() {
         r.svc.noteRepeaterHeard();
         r.svc.noteHeardByRepeater();
         async.flushMicrotasks();
-        expect(r.sends.map((s) => s.attempt), [0, 4]);
+        expect(r.sends.map((s) => s.attempt), [0, 1]);
         expect(r.last.status, MessageStatus.pending);
         expect(r.last.waitingForRepeater, isFalse,
             reason: 'sent again: the line goes');
 
-        r.sentLast();
-        // Nobody echoed it: it goes once more at once (woken by a proof).
-        async.elapse(Duration(milliseconds: _echoWait + 1));
-        async.flushMicrotasks();
-        expect(r.sends.map((s) => s.attempt), [0, 4, 4]);
-        r.sentLast();
-        async.elapse(const Duration(minutes: 2));
-        expect(r.last.status, MessageStatus.sent,
-            reason: 'the first park\'s limit ended with it');
-        expect(r.last.waitingForRepeater, isTrue, reason: 'parked again');
-
-        async.elapse(
-            MessageRetryService.parkLimit - const Duration(minutes: 1));
+        for (var i = 0; i < 12 && r.svc.hasMessagesInFlight; i++) {
+          r.sentLast();
+          async.elapse(_parked);
+          async.elapse(const Duration(seconds: 30));
+          async.flushMicrotasks();
+          expect(r.last.waitingForRepeater, isFalse, reason: 'it waits once');
+        }
         expect(r.last.status, MessageStatus.failed);
-        expect(r.last.waitingForRepeater, isFalse);
-        expect(r.sends, hasLength(3));
       });
     });
 

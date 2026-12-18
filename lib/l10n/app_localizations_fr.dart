@@ -5623,7 +5623,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chat_statusFailedShort => 'Échec · appuyez pour renvoyer';
 
   @override
-  String get chat_resendingByFlood => 'Renvoi vers tout le réseau';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Ce que fait Pathfinder';

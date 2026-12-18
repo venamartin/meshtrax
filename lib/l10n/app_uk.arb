@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Отримано · {secs} с",
   "chat_statusFailed": "Не доставлено після {attempts} {attempts, plural, one{спроби} few{спроб} many{спроб} other{спроб}} · торкніться, щоб надіслати знову",
   "chat_statusFailedShort": "Не доставлено · торкніться, щоб надіслати знову",
-  "chat_resendingByFlood": "Повторне надсилання на всю мережу",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Вивчає маршрути з усього, що чує радіо, і під час надсилання особистих повідомлень спершу пробує найкращі. Бурштиновий значок шляху позначає повідомлення, надіслане маршрутом Pathfinder.",
   "map_routeAndTrace": "Маршрут і трасування",

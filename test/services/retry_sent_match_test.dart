@@ -111,7 +111,8 @@ void main() {
         async.flushMicrotasks();
         expect(r.sends, hasLength(4), reason: 'both woken at once');
         final bobAck = r.ackOf('Bob', 0);
-        expect(r.ackOf('Bob', 4), bobAck, reason: 'a resend keeps its ACK');
+        expect(r.ackOf('Bob', 1), isNot(bobAck),
+            reason: 'woken, the next try: an ACK of its own');
         expect(r.last(_sos).status, MessageStatus.pending);
 
         // The ACK it carries delivers Bob's DM; his resend's SENT follows.
@@ -135,7 +136,7 @@ void main() {
         );
 
         // Carol's own SENT and ACK still find her SOS.
-        final carolAck = r.ackOf('Carol', 4);
+        final carolAck = r.ackOf('Carol', 1);
         expect(r.svc.updateMessageFromSent(carolAck, 0), isTrue);
         expect(r.last(_sos).status, MessageStatus.sent);
         r.svc.handleAckReceived(carolAck, 2500);

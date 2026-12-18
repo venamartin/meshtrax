@@ -2324,6 +2324,49 @@ class PathGraph {
     return e != null && _startRule(_arrivalMillis).inDoubt(e);
   }
 
+  /// The way to the repeater [hash] itself: the repeaters before it, from
+  /// this radio's start in use over the links usable now, cheapest first;
+  /// empty when it is the start; null when no way is known. A repeater has
+  /// no ends of its own, so [findRoutes] knows no way to it (simulator,
+  /// 2026-12-18, Q4: logins to AA77 flooded though A277 and its link to
+  /// AA77 were known).
+  List<String>? routeToRepeater(String hash) {
+    final self = _evidence.self;
+    if (self == null) return null;
+    final now = _arrivalMillis;
+    final start = _startAt(self, now);
+    final target = hash.toUpperCase();
+    if (start == null) return null;
+    if (start == target) return const [];
+    final links = _links(now);
+    final cost = <String, double>{start: 0};
+    final before = <String, String>{};
+    final done = <String>{};
+    while (true) {
+      String? at;
+      for (final MapEntry(:key, :value) in cost.entries) {
+        if (!done.contains(key) && (at == null || value < cost[at]!)) {
+          at = key;
+        }
+      }
+      if (at == null) return null;
+      if (at == target) break;
+      done.add(at);
+      for (final (to, _, c) in links[at] ?? const <Step>[]) {
+        final next = cost[at]! + c;
+        if (next < (cost[to] ?? double.infinity)) {
+          cost[to] = next;
+          before[to] = at;
+        }
+      }
+    }
+    final hops = <String>[];
+    for (var h = before[target]; h != null; h = before[h]) {
+      hops.insert(0, h);
+    }
+    return hops;
+  }
+
   /// This radio's outgoing repeater in use (null with none: a new radio,
   /// or its row is gone), whether it is in doubt, and whether it is silent.
   StartState startState() {

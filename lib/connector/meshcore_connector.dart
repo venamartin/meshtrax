@@ -6553,7 +6553,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     final width = hashSize ?? _pathHashByteWidth;
     await withPathLock(() async {
-      if (!isConnected || !_isSavedContact(contact)) return;
+      if (!isConnected) return;
+      if (!_isSavedContact(contact)) {
+        // Field, 2026-12-18: tries to a contact went out as floods though
+        // routed, with nothing in the log to say why.
+        _appDebugLogService?.info(
+          'Route to ${contact.name} not written: not a saved contact',
+          tag: 'Connector',
+        );
+        return;
+      }
 
       // Marked before the write: a PATH_UPDATED snapshot fetched while the
       // write is in flight must already read as the app's route.
@@ -6580,6 +6589,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             lastModified: _stampRadioWrite(live.publicKeyHex),
             lastAdvertEpochSeconds: live.lastAdvertSecs ?? 0,
           ),
+        );
+        _appDebugLogService?.info(
+          'Route to ${contact.name} written to the radio: '
+          '${PathHelper.formatPathHex(customPath, stride: width)}',
+          tag: 'Connector',
         );
       } catch (_) {
         if (previousMark == null) {
@@ -6699,6 +6713,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       if (!written || !wroteContactPath(live)) {
         await setContactPath(contact, bytes, selection.hopCount,
             hashSize: selection.hashSize);
+      } else {
+        _appDebugLogService?.info(
+          'Route to ${contact.name} already on the radio: '
+          '${PathHelper.formatPathHex(bytes, stride: selection.hashSize)}',
+          tag: 'Connector',
+        );
       }
     }
   }
@@ -6762,8 +6782,25 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         : null;
     // A route learned through a repeater at home never gets through where
     // there is none, so the ladder ends in floods, as a message's does.
-    return planAttempts(contact,
+    final plan = planAttempts(contact,
         radioWidth: width, budget: budget, graphRoutes: routes);
+    if (contact.type != advTypeRepeater && contact.type != advTypeRoom) {
+      return plan;
+    }
+    // A repeater or a room: its route, the same route once more, then a
+    // flood (with two tries, the route then a flood), never Pathfinder's longer ways, which end far from it (owner,
+    // 2026-12-18: logins to AA77 went A277, then A277,BEEF,A477 and
+    // A277,BEEF,5B98,1000, 38 s, before the flood that got in in 3 s). A
+    // routed request is answered by the way back the repeater keeps, stale
+    // or not; only a flood gives it a new one (simple_repeater MyMesh.cpp
+    // onAnonDataRecv).
+    final first = plan.first;
+    if (first.useFlood) return plan;
+    return [
+      first,
+      if (budget >= 3) first,
+      if (budget >= 2) PathSelection.flood(width),
+    ];
   }
 
   /// The radio's add-or-update command adds a key it doesn't hold, so a path
@@ -12846,6 +12883,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// rules, section 2, Waiting). A waiting photo packet goes on the answer
   /// itself: it floods, and no start is chosen for it (photos.md).
   void _discoverAnswered() {
+    _retryService?.noteAnswered();
     Timer.run(_resumeWaitingPackets);
     if (_discoverWakeTimer?.isActive ?? false) return;
     final due = (_discoverStartedAt ?? DateTime.now())
@@ -15420,6 +15458,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// is a database write.
   void _addMessage(String pubKeyHex, Message message) {
     unawaited(_ingestContactMessage(pubKeyHex, message));
+    // A DM of theirs: the way to them works, and a message waiting for them
+    // goes at once ([MessageRetryService.noteHeardFrom]), after Pathfinder
+    // has learned from this one.
+    if (!message.isOutgoing) {
+      Timer.run(() => _retryService?.noteHeardFrom(pubKeyHex));
+    }
   }
 
   bool _contactUnreadEligible(Message message) =>

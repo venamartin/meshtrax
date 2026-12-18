@@ -9352,11 +9352,11 @@ abstract class AppLocalizations {
   /// **'Failed · tap to resend'**
   String get chat_statusFailedShort;
 
-  /// No description provided for @chat_resendingByFlood.
+  /// No description provided for @chat_resending.
   ///
   /// In en, this message translates to:
-  /// **'Resending by flood'**
-  String get chat_resendingByFlood;
+  /// **'Resending'**
+  String get chat_resending;
 
   /// No description provided for @pathfinderHelp_title.
   ///

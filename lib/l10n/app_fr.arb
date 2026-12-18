@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Reçu · {secs} s",
   "chat_statusFailed": "Échec après {attempts} {attempts, plural, one{tentative} other{tentatives}} · appuyez pour renvoyer",
   "chat_statusFailedShort": "Échec · appuyez pour renvoyer",
-  "chat_resendingByFlood": "Renvoi vers tout le réseau",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Apprend des itinéraires à partir de tout ce que la radio entend et essaie d'abord les meilleurs quand vous envoyez un message privé. Une icône de chemin ambre signale un message envoyé par un itinéraire Pathfinder.",
   "map_routeAndTrace": "Itinéraire et traçage",

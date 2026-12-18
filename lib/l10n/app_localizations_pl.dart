@@ -5629,7 +5629,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Niepowodzenie · stuknij, by wysłać ponownie';
 
   @override
-  String get chat_resendingByFlood => 'Ponowne wysyłanie zalewem';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Co robi Pathfinder';

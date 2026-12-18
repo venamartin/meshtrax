@@ -5214,7 +5214,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_statusFailedShort => '失败 · 点按重新发送';
 
   @override
-  String get chat_resendingByFlood => '正在通过泛洪重新发送';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder 的作用';

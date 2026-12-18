@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Prijaté · {secs} s",
   "chat_statusFailed": "Zlyhalo po {attempts} {attempts, plural, one{pokuse} few{pokusoch} many{pokusu} other{pokusoch}} · klepnutím odošlete znova",
   "chat_statusFailedShort": "Zlyhalo · klepnutím odošlete znova",
-  "chat_resendingByFlood": "Opätovné odosielanie záplavou",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Učí sa trasy zo všetkého, čo rádio počuje, a pri odosielaní DM najprv skúša tie najlepšie. Jantárová ikona cesty označuje správu odoslanú trasou Pathfindera.",
   "map_routeAndTrace": "Trasa a sledovanie",
