@@ -245,6 +245,48 @@
   "newChat_myContacts": "My Contacts",
   "newChat_discovered": "Discovered",
   "repeaters_title": "Manage Repeaters",
+  "repeaters_count": "{count, plural, =1{1 repeater} other{{count} repeaters}}",
+  "@repeaters_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeaters_countOf": "{shown} of {count, plural, =1{1 repeater} other{{count} repeaters}}",
+  "@repeaters_countOf": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeaters_deleteTitle": "Delete repeaters",
+  "repeaters_olderThan": "Older than",
+  "repeaters_anyAge": "Any age",
+  "repeaters_age": "{hours} h ({days} days)",
+  "@repeaters_age": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "repeaters_favoritesKept": "Favorites are kept.",
+  "repeaters_deleted": "{count, plural, =1{Deleted 1 repeater} other{Deleted {count} repeaters}}",
+  "@repeaters_deleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "nav_contacts": "Contacts",
   "nav_channels": "Channels",
   "nav_map": "Map",
