@@ -3089,6 +3089,30 @@ abstract class AppLocalizations {
   /// **'Presets'**
   String get settings_presets;
 
+  /// No description provided for @settings_presetSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as preset'**
+  String get settings_presetSaveAs;
+
+  /// No description provided for @settings_presetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get settings_presetName;
+
+  /// No description provided for @settings_presetNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A preset has that name'**
+  String get settings_presetNameTaken;
+
+  /// No description provided for @settings_presetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete preset'**
+  String get settings_presetDelete;
+
   /// No description provided for @settings_frequency.
   ///
   /// In en, this message translates to:

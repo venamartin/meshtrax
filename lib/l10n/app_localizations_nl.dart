@@ -1793,6 +1793,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settings_presets => 'Presets';
 
   @override
+  String get settings_presetSaveAs => 'Save as preset';
+
+  @override
+  String get settings_presetName => 'Name';
+
+  @override
+  String get settings_presetNameTaken => 'A preset has that name';
+
+  @override
+  String get settings_presetDelete => 'Delete preset';
+
+  @override
   String get settings_frequency => 'Frequentie (MHz)';
 
   @override
