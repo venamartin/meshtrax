@@ -10822,4 +10822,25 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voice_failed => '録音が止まりました';
+
+  @override
+  String get repair_settingsTitle => 'ほかの人の受信を手伝う';
+
+  @override
+  String get repair_settingsHint =>
+      '受け取った写真、音声メッセージ、TREXの一部がほかの人に届いていないとき、この端末から送れます。その人にいちばん近い端末が先に送ります。';
+
+  @override
+  String get repair_offerTitle => 'ほかの人の受信を手伝いますか？';
+
+  @override
+  String repair_offerBody(String channel) {
+    return '写真、音声メッセージ、TREXは小さな断片に分かれてメッシュを伝わります。断片がなくなることがあり、足りない人は「残りを要求」をタップします。\n\n$channelで今、だれかが要求しました。この端末には、その人に足りない断片があります。\n\nこれをオンにすると、この端末がその断片を代わりに送れます。その人にいちばん近い端末が先に送るので、ふつうは1台だけが送ります。\n\nときどき無線機の送信時間を少し使います。設定でいつでも変更できます。';
+  }
+
+  @override
+  String get repair_notNow => '今はしない';
+
+  @override
+  String get repair_turnOn => 'オンにする';
 }

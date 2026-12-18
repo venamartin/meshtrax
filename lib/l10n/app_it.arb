@@ -3979,5 +3979,11 @@
   "repeater_guestPasswordHelperRoom": "I membri accedono e pubblicano con questa password",
   "settings_gpsSleepTrax": "TRAX lo tiene acceso finché non esci",
   "myLocation_locateNow": "Localizza ora",
-  "myLocation_locateFailed": "Il GPS non si è svegliato"
+  "myLocation_locateFailed": "Il GPS non si è svegliato",
+  "repair_settingsTitle": "Aiuta gli altri a ricevere il resto",
+  "repair_settingsHint": "Quando a qualcuno manca una parte di una foto, di un messaggio vocale o di un TREX che hai ricevuto, il tuo telefono può inviargliela. Invia per primo il telefono più vicino a quella persona.",
+  "repair_offerTitle": "Aiutare gli altri a ricevere il resto?",
+  "repair_offerBody": "Foto, messaggi vocali e TREX viaggiano sulla rete mesh in piccoli pezzi. A volte un pezzo si perde e chi non lo ha tocca Chiedi il resto.\n\nQualcuno su {channel} lo ha appena chiesto, e il tuo telefono ha i pezzi che gli mancano.\n\nAttiva questa opzione e il tuo telefono potrà inviargli quei pezzi. Invia per primo il telefono più vicino a quella persona, quindi di solito ne invia solo uno.\n\nOgni tanto usa un po' del tempo della tua radio. Puoi cambiarlo quando vuoi nelle Impostazioni.",
+  "repair_notNow": "Non ora",
+  "repair_turnOn": "Attiva"
 }

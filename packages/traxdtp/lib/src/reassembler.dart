@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'layout.dart';
 import 'packets.dart';
+import 'request.dart';
 
 /// Identity of one transfer: what it is, who sends it, the sender's number
 /// for it and the channel it is on. So a photo and a TREX from one sender
@@ -158,12 +159,14 @@ class DtpOutcome {
 
 /// A transfer received recently, kept for the [DtpReassembler.keepFor] so a
 /// late copy of one of its packets is told apart from a new transfer that
-/// reuses its id.
+/// reuses its id, and so it can be sent on to a phone that asks for it.
 class _Completed {
   final DateTime at;
-  final DtpPackets packets;
+  final _Pending entry;
 
-  _Completed(this.at, this.packets);
+  _Completed(this.at, this.entry);
+
+  DtpPackets get packets => entry.packets;
 }
 
 /// A transfer being received, as it stands.
@@ -226,6 +229,20 @@ class DtpHeld {
   /// When it came whole; null while incomplete.
   final DateTime? completedAt;
 
+  /// The retry count of the first copy of it heard here: 0 to 7 a copy of
+  /// the sender's own, 8 to 15 an answer to an ask
+  /// ([DtpLayout.isAnswerNumber]). Null when not known (kept from before
+  /// this was).
+  final int? firstRetry;
+
+  /// Whether a copy that didn't fit what was held for its key came: the
+  /// key was used for two transfers.
+  final bool conflicted;
+
+  /// The retry counts heard on copies of each packet, by index (the repair
+  /// packet at [total]): count n at bit n.
+  final Map<int, int> retries;
+
   const DtpHeld({
     required this.key,
     required this.total,
@@ -237,7 +254,65 @@ class DtpHeld {
     this.fewestHops,
     this.incompleteSince,
     this.completedAt,
+    this.firstRetry,
+    this.conflicted = false,
+    this.retries = const {},
   });
+
+  /// Whether its first copy here was one of the sender's own, not an
+  /// answer: only such a transfer is sent on to a phone that asks
+  /// ([DtpRepairer]), so none lives on through answers alone.
+  bool get firstCopyOriginal {
+    final retry = firstRetry;
+    return retry != null && retry <= DtpLayout.lastOwnCopy;
+  }
+
+  /// The body of packet [index] (the repair packet at [total]), or null
+  /// when not held. The repair packet of a transfer held whole is worked
+  /// out from its data packets when it didn't come.
+  Uint8List? body(int index) {
+    if (index < 0 || index > total) return null;
+    if (index < total) return bodies[index];
+    if (parityBody != null) return parityBody;
+    if (bodies.length != total) return null;
+    return DtpLayout.parityBody([for (var i = 0; i < total; i++) bodies[i]!]);
+  }
+
+  /// Whether it holds every packet [packets] names, one bit each.
+  bool holds(int packets) =>
+      packetIndexes(packets).every((i) => body(i) != null);
+
+  /// The retry counts heard on copies of the packets [packets] names, one
+  /// bit each: count n at bit n.
+  int retriesOn(int packets) {
+    var heard = 0;
+    for (final i in packetIndexes(packets)) {
+      heard |= retries[i] ?? 0;
+    }
+    return heard;
+  }
+
+  /// Whether its packet [index] has the body an ask names by [fingerprint]
+  /// ([DtpRequest.fingerprint]).
+  bool fingerprintMatches(int index, int fingerprint) {
+    final held = body(index);
+    return held != null && dtpChecksum(held) == fingerprint;
+  }
+
+  /// Its packet [index] of [layout], byte for byte as its sender sent it
+  /// but for the retry count, [retry]; null when not held.
+  Uint8List? packet(DtpLayout layout, int index, {required int retry}) {
+    final held = body(index);
+    if (held == null) return null;
+    return layout.packet(
+      senderPrefix: key.senderPrefix,
+      id: key.id,
+      index: index,
+      total: total,
+      body: held,
+      retry: retry,
+    );
+  }
 }
 
 class _Pending {
@@ -256,14 +331,43 @@ class _Pending {
   /// When it was reported incomplete; null while it counts as coming in.
   DateTime? incompleteSince;
 
-  _Pending({required this.key, required this.packets, required this.firstSeen})
-    : lastSeen = firstSeen;
+  /// As [DtpHeld.firstRetry], [DtpHeld.conflicted] and [DtpHeld.retries].
+  int? firstRetry;
+  bool conflicted = false;
+  final Map<int, int> retries = {};
+
+  _Pending({
+    required this.key,
+    required this.packets,
+    required this.firstSeen,
+    this.firstRetry,
+  }) : lastSeen = firstSeen;
 
   void heard(int? hops) {
     if (hops != null && (fewestHops == null || hops < fewestHops!)) {
       fewestHops = hops;
     }
   }
+
+  void copy(DtpHeader header) {
+    retries[header.index] = (retries[header.index] ?? 0) | 1 << header.retry;
+  }
+
+  DtpHeld held({DateTime? completedAt}) => DtpHeld(
+    key: key,
+    total: packets.total,
+    bodies: Map.of(packets.bodies),
+    parityBody: packets.parityBody,
+    firstSeen: firstSeen,
+    lastSeen: completedAt ?? lastSeen,
+    highest: completedAt != null ? packets.total : highest,
+    fewestHops: completedAt != null ? null : fewestHops,
+    incompleteSince: completedAt != null ? null : incompleteSince,
+    completedAt: completedAt,
+    firstRetry: firstRetry,
+    conflicted: conflicted,
+    retries: Map.of(retries),
+  );
 
   DtpFailure failure(
     DateTime at, [
@@ -372,30 +476,18 @@ class DtpReassembler {
 
   /// Everything held, to keep across a restart ([restore]).
   List<DtpHeld> get held => [
-    for (final entry in _pending.values)
-      DtpHeld(
-        key: entry.key,
-        total: entry.packets.total,
-        bodies: Map.of(entry.packets.bodies),
-        parityBody: entry.packets.parityBody,
-        firstSeen: entry.firstSeen,
-        lastSeen: entry.lastSeen,
-        highest: entry.highest,
-        fewestHops: entry.fewestHops,
-        incompleteSince: entry.incompleteSince,
-      ),
-    for (final MapEntry(:key, value: done) in _recentlyCompleted.entries)
-      DtpHeld(
-        key: key,
-        total: done.packets.total,
-        bodies: Map.of(done.packets.bodies),
-        parityBody: done.packets.parityBody,
-        firstSeen: done.at,
-        lastSeen: done.at,
-        highest: done.packets.total,
-        completedAt: done.at,
-      ),
+    for (final entry in _pending.values) entry.held(),
+    for (final done in _recentlyCompleted.values)
+      done.entry.held(completedAt: done.at),
   ];
+
+  /// Transfer [key] as held now, coming in or whole; null when not held.
+  /// A copy: what it holds is the reassembler's.
+  DtpHeld? lookup(DtpKey key) {
+    final done = _recentlyCompleted[key];
+    if (done != null) return done.entry.held(completedAt: done.at);
+    return _pending[key]?.held();
+  }
 
   /// Takes back what an earlier run held ([held]), reporting nothing: a
   /// transfer it already has again is left as it is.
@@ -417,17 +509,25 @@ class DtpReassembler {
       );
       final parity = transfer.parityBody;
       if (parity != null) packets.add(header(transfer.total), parity);
-      final done = transfer.completedAt;
-      if (done != null) {
-        _recentlyCompleted[key] = _Completed(done, packets);
-        continue;
-      }
-      _pending[key] =
-          _Pending(key: key, packets: packets, firstSeen: transfer.firstSeen)
+      final entry =
+          _Pending(
+              key: key,
+              packets: packets,
+              firstSeen: transfer.firstSeen,
+              firstRetry: transfer.firstRetry,
+            )
             ..lastSeen = transfer.lastSeen
             ..highest = transfer.highest
             ..fewestHops = transfer.fewestHops
-            ..incompleteSince = transfer.incompleteSince;
+            ..incompleteSince = transfer.incompleteSince
+            ..conflicted = transfer.conflicted;
+      entry.retries.addAll(transfer.retries);
+      final done = transfer.completedAt;
+      if (done != null) {
+        _recentlyCompleted[key] = _Completed(done, entry);
+        continue;
+      }
+      _pending[key] = entry;
     }
   }
 
@@ -503,17 +603,22 @@ class DtpReassembler {
       return DtpOutcome(DtpStatus.malformed, header: header);
     }
 
+    // The key held another transfer: one received whole ([reused]), or the
+    // one coming in ([conflicted], as its status says).
+    var reused = false;
     final completed = _recentlyCompleted[key];
     if (completed != null) {
       if (completed.packets.repeats(header, body)) {
         // A late copy of a transfer already received (often the repair
         // packet, or a packet sent again).
+        completed.entry.copy(header);
         return DtpOutcome(DtpStatus.duplicate, header: header);
       }
       // Same key, other content: a NEW transfer reusing the id, not a late
       // copy. Forget the finished one so a fresh transfer starts; dropping
       // this as a duplicate would lose the transfer with no trace at all.
       _recentlyCompleted.remove(key);
+      reused = true;
     }
 
     var conflicted = false;
@@ -530,7 +635,8 @@ class DtpReassembler {
         key: key,
         packets: newPackets(header.total),
         firstSeen: at,
-      );
+        firstRetry: header.retry,
+      )..conflicted = reused || conflicted;
       _pending[key] = entry;
       _evictOverflow(at);
     }
@@ -538,7 +644,9 @@ class DtpReassembler {
     entry.heard(hops);
     if (header.index > entry.highest) entry.highest = header.index;
 
-    switch (entry.packets.add(header, body)) {
+    final added = entry.packets.add(header, body);
+    if (added != DtpPacketAdded.conflicting) entry.copy(header);
+    switch (added) {
       case DtpPacketAdded.duplicate:
         return DtpOutcome(DtpStatus.duplicate, header: header);
       case DtpPacketAdded.conflicting:
@@ -548,9 +656,11 @@ class DtpReassembler {
           key: key,
           packets: newPackets(header.total),
           firstSeen: at,
-        );
+          firstRetry: header.retry,
+        )..conflicted = true;
         fresh.packets.add(header, body);
         fresh.heard(hops);
+        fresh.copy(header);
         fresh.highest = header.index;
         _pending[key] = fresh;
         return DtpOutcome(DtpStatus.conflicting, header: header);
@@ -570,7 +680,7 @@ class DtpReassembler {
     // of the same packets must not start the transfer again, while a new
     // transfer (different bytes) still fails `repeats` and starts a fresh
     // one.
-    _remember(key, at, entry.packets);
+    _remember(key, at, entry);
     final result = DtpReceived(
       key: key,
       rebuilt: rebuilt,
@@ -610,8 +720,8 @@ class DtpReassembler {
 
   /// Records a finished transfer and keeps [_recentlyCompleted] within
   /// [maxCompletedStreams], oldest first.
-  void _remember(DtpKey key, DateTime at, DtpPackets packets) {
-    _recentlyCompleted[key] = _Completed(at, packets);
+  void _remember(DtpKey key, DateTime at, _Pending entry) {
+    _recentlyCompleted[key] = _Completed(at, entry);
     while (_recentlyCompleted.length > maxCompletedStreams) {
       DtpKey? oldestKey;
       DateTime? oldest;

@@ -62,6 +62,7 @@ import 'utils/format_bytes.dart';
 import 'utils/scroll_jank_reporter.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
+import 'widgets/repair_offer.dart';
 import 'widgets/trax_dialogs.dart';
 import 'services/trex_follow_service.dart';
 import 'services/trex_heights_queue.dart';
@@ -402,6 +403,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
   late final StreamSubscription<TraxPrompt> _traxPrompts;
   StreamSubscription<DownloadRefused>? _refusedDownloads;
   late final TraxQuestions _trax;
+  late final RepairOffers _repairOffers;
 
   @override
   void initState() {
@@ -450,6 +452,10 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
     // TRAX mode asks over whatever screen is open; nothing switches by itself.
     _trax = TraxQuestions(widget.traxService, NotificationService.navigatorKey);
     _traxPrompts = widget.traxService.prompts.listen(_trax.ask);
+
+    // Local repair asks once, over whatever screen is open, after an ask
+    // this phone could have answered.
+    _repairOffers = RepairOffers(NotificationService.navigatorKey)..start();
 
     // Route notification taps to the relevant chat, and handle a notification
     // that cold-started the app once the first frame is ready.
@@ -536,6 +542,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
     _blockedCliSubscription.cancel();
     _refusedDownloads?.cancel();
     _traxPrompts.cancel();
+    _repairOffers.dispose();
     super.dispose();
   }
 

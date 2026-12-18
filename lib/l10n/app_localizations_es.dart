@@ -11293,4 +11293,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voice_failed => 'La grabación se detuvo';
+
+  @override
+  String get repair_settingsTitle => 'Ayudar a otros a recibir el resto';
+
+  @override
+  String get repair_settingsHint =>
+      'Cuando a alguien le falta parte de una foto, nota de voz o TREX que recibiste, tu teléfono puede enviársela. Envía primero el teléfono más cercano a esa persona.';
+
+  @override
+  String get repair_offerTitle => '¿Ayudar a otros a recibir el resto?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Las fotos, las notas de voz y los TREX viajan por la red mesh en trozos pequeños. A veces se pierde un trozo, y quien no lo tiene toca Pedir el resto.\n\nAlguien en $channel acaba de pedirlo, y tu teléfono tiene los trozos que le faltan.\n\nActiva esto y tu teléfono podrá enviarle esos trozos. Envía primero el teléfono más cercano a esa persona, así que normalmente solo envía uno.\n\nDe vez en cuando usa un poco del tiempo de tu radio. Puedes cambiarlo cuando quieras en Configuración.';
+  }
+
+  @override
+  String get repair_notNow => 'Ahora no';
+
+  @override
+  String get repair_turnOn => 'Activar';
 }

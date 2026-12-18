@@ -29,6 +29,7 @@ import 'offline_maps_screen.dart';
 import 'path_graph_screen.dart';
 import '../services/photo_mesh.dart' show photosSupported;
 import '../widgets/photo_settings_section.dart';
+import '../widgets/repair_settings_tile.dart';
 import '../widgets/voice_settings_section.dart';
 import '../widgets/unread_badge.dart';
 
@@ -600,6 +601,9 @@ class AppSettingsScreen extends StatelessWidget {
             const Divider(height: 1),
             const VoiceSettingsSection(),
           ],
+          // Every platform holds TREX, so may answer asks for them.
+          const Divider(height: 1),
+          const RepairSettingsTile(),
           const Divider(height: 1),
           SwitchListTile(
             secondary: const Icon(Icons.vertical_align_top),

@@ -35,6 +35,13 @@ class ChatRadio extends MeshCoreConnector {
 
   /// The retry count of every copy handed over.
   final retries = <int>[];
+
+  /// Every copy the radio took, as it went, by group: a packet whose
+  /// [again] gave nothing didn't go.
+  final went = <List<Uint8List>>[];
+
+  /// Whether each group went once ([sendChannelPackets]'s once).
+  final once = <bool>[];
   bool? delivered;
 
   /// Each packet sent is heard back through one repeater.
@@ -42,6 +49,18 @@ class ChatRadio extends MeshCoreConnector {
 
   /// The next sending stops with the radio gone, after its first packet.
   var failNext = false;
+
+  /// While set, the radio's OK for each packet handed over waits for it.
+  Completer<void>? holdOk;
+
+  /// The radio hears others until then: the air is quiet from it on.
+  DateTime? quietAt;
+  @override
+  Duration get channelQuietIn {
+    final left = quietAt?.difference(DateTime.now()) ?? Duration.zero;
+    return left.isNegative ? Duration.zero : left;
+  }
+
   final markedSent = <String>[];
 
   /// Rows filed without a notification.
@@ -56,8 +75,16 @@ class ChatRadio extends MeshCoreConnector {
 
   @override
   Stream<ChannelDatagram> get channelDatagrams => datagrams.stream;
+
+  /// Its channels: [chatChannel] unless a test edits the slot.
+  var radioChannels = [chatChannel];
   @override
-  List<Channel> get channels => [chatChannel];
+  List<Channel> get channels => radioChannels;
+
+  /// Times a repeater was known to hear this radio.
+  var repeaterHeard = 0;
+  @override
+  void noteRepeaterHeardThisRadio() => repeaterHeard++;
   @override
   Uint8List? get selfPublicKey => Uint8List.fromList([0xAA, 0xBB, 1, 2]);
   @override
@@ -72,10 +99,16 @@ class ChatRadio extends MeshCoreConnector {
   String? get selfName => radioName;
   @override
   bool get isConnected => true;
+
+  /// The channel is Nearby only: its packets go zero hop.
+  var nearbyOnly = false;
   @override
-  bool isNearbyOnlyChannel(int channelIndex) => false;
+  bool isNearbyOnlyChannel(int channelIndex) => nearbyOnly;
+
+  /// A full packet's airtime.
+  var airtimeMs = 400;
   @override
-  int estimatePacketAirtimeMs(int bytes) => 400;
+  int estimatePacketAirtimeMs(int bytes) => airtimeMs;
   @override
   void waitForRepeats(String messageId, {required bool waiting}) {}
 
@@ -161,14 +194,22 @@ class ChatRadio extends MeshCoreConnector {
     }
     sent.add(packets);
     groups.add(groupId);
+    this.once.add(once);
+    final copies = <Uint8List>[];
+    went.add(copies);
     this.again ??= again;
     this.same ??= same;
     for (var i = 0; i < packets.length; i++) {
-      if (again?.call(packets[i], 0) case final copy?) {
-        retries.add(copy[DtpLayout.retryByteOffset] >> 4);
+      final copy = again == null ? packets[i] : again(packets[i], 0);
+      if (copy == null) {
+        onPacket?.call(i, ChannelPacketStep.done);
+        continue;
       }
+      if (again != null) retries.add(copy[DtpLayout.retryByteOffset] >> 4);
+      copies.add(copy);
       onPacket?.call(i, ChannelPacketStep.sending);
       if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
+      await holdOk?.future;
       onPacket?.call(i, ChannelPacketStep.done);
     }
   }
