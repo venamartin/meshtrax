@@ -232,20 +232,28 @@ class PathTraceSession extends ChangeNotifier {
       ].take(3).toList();
     }
 
+    // A way back of one hop is the repeater straight to this radio: only
+    // when the way out is one hop too, the repeater this radio's own first
+    // hop. Otherwise the trace ends at a repeater this radio may hear only
+    // now and then (owner, 2026-12-18: "A277,AA77", no answer three times,
+    // where A277,AA77,A277 answered at once).
+    bool backOk(Uint8List way) =>
+        way.length > width || out.pathBytes.length == width;
     final back = graph.findReturnPathFromRepeater(hash);
+    final backs = back is RouteResult
+        ? firstThree([
+            back.pathBytes,
+            for (final r in graph.findReturnAlternativesFromRepeater(hash))
+              r.pathBytes,
+          ].where(backOk))
+        : const <Uint8List>[];
     return (
       out: firstThree([
         out.pathBytes,
         for (final r in graph.findAlternativesToRepeater(hash))
           if (r.pathBytes.isNotEmpty) r.pathBytes,
       ]),
-      back: back is RouteResult
-          ? firstThree([
-              back.pathBytes,
-              for (final r in graph.findReturnAlternativesFromRepeater(hash))
-                r.pathBytes,
-            ])
-          : const [null],
+      back: backs.isEmpty ? const [null] : backs,
       width: width,
     );
   }

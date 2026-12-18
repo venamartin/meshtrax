@@ -66,6 +66,32 @@ void main() {
     expect(s.plan!.outHops, ['BEEF']);
   });
 
+  // Owner, 2026-12-18: the trace to AA77 went "A277,AA77" and never
+  // answered: its way back was AA77 straight to me, heard only now and
+  // then. A277,AA77,A277 answered at once.
+  test('a repeater reached through another comes back through it, never '
+      'straight to me', () {
+    final aromas = _repeater(0xAA, 0x77, 'Aromas');
+    Uint8List p(List<int> b) => Uint8List.fromList(b);
+    for (var i = 0; i < 10; i++) {
+      graph.observePath(p([0xAA, 0x77, 0xA2, 0x77]), 2,
+          const ObservationOrigin.anonymous());
+    }
+    // Heard straight as often, Pathfinder's best way back is AA77 alone.
+    for (var i = 0; i < 10; i++) {
+      graph.observePath(p([0xAA, 0x77]), 2,
+          const ObservationOrigin.anonymous());
+    }
+    expect((graph.findReturnPathFromRepeater('AA77') as RouteResult).pathBytes,
+        [0xAA, 0x77]);
+    final s = session();
+    s.tap(aromas);
+    final plan = s.plan!;
+    expect(plan.outHops, ['A277', 'AA77']);
+    expect(plan.backHops, ['A277']);
+    expect(plan.roundTrip, [0xA2, 0x77, 0xAA, 0x77, 0xA2, 0x77]);
+  });
+
   test('a repeater Pathfinder has no way to starts a way of the user\'s own',
       () {
     final s = session();
