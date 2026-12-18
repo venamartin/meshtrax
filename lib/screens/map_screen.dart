@@ -5512,7 +5512,10 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _traceAgain() => _sendTrace(_traceWays);
+  /// The trace last sent again, or by the ways of Pathfinder's picked
+  /// since.
+  void _traceAgain() =>
+      _sendTrace(_trace?.plan != null ? _trace!.tries : _traceWays);
 
   /// Back from how the trace went to the way it took.
   void _changeTraceWay() {

@@ -455,6 +455,7 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     final answer = run.answer;
     // The way of the try that was answered, which need not be the last.
     final way = answer?.way ?? run.way;
+    final byWays = answer == null ? null : _byWays(answer.way);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Column(
@@ -474,6 +475,16 @@ class PathTraceSheetState extends State<PathTraceSheet> {
             nameOf: widget.nameOf,
             spreadingFactor: widget.spreadingFactor,
           ),
+          if (byWays != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                byWays,
+                style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           if (run.state != PathTraceRunState.trying)
             Padding(
               padding: const EdgeInsets.only(top: 10),
@@ -487,9 +498,14 @@ class PathTraceSheetState extends State<PathTraceSheet> {
                     label: Text(l10n.pathTrace_again),
                   ),
                   if (widget.onChangeWay != null)
-                    TextButton(
+                    OutlinedButton.icon(
                       onPressed: widget.onChangeWay,
-                      child: Text(l10n.pathTrace_changeWay),
+                      icon: const Icon(Icons.alt_route),
+                      label: Text(
+                        _severalWays
+                            ? l10n.pathTrace_otherWays
+                            : l10n.pathTrace_changeWay,
+                      ),
                     ),
                 ],
               ),
@@ -497,6 +513,107 @@ class PathTraceSheetState extends State<PathTraceSheet> {
         ],
       ),
     );
+  }
+
+  /// Pathfinder's trace has more than one way to pick from, out or back.
+  bool get _severalWays =>
+      _s.plan != null && (_s.outWays > 1 || _s.backWays > 1);
+
+  /// Which of Pathfinder's ways a trace that came back went by (owner,
+  /// 2026-12-18: the numbers alone made it hard to tell what changed).
+  String? _byWays(PathTraceWay way) {
+    if (!_severalWays) return null;
+    final by = _s.waysOf(way);
+    if (by == null) return null;
+    final l10n = context.l10n;
+    return [
+      if (_s.outWays > 1) l10n.pathTrace_outByWay(by.out, _s.outWays),
+      if (_s.backWays > 1) l10n.pathTrace_backByWay(by.back, _s.backWays),
+    ].join(' · ');
+  }
+
+  Widget _leg(String text) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: theme.textTheme.labelSmall!.copyWith(
+          letterSpacing: 1.1,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  /// Pathfinder's ways one way, each a row to pick, numbered as its own
+  /// screen numbers them, with the repeaters between and how likely it
+  /// rates them; [picked] shaded. [way] writes the repeaters of one.
+  List<Widget> _wayRows(
+    String leg,
+    List<PathfinderWay> ways,
+    int picked,
+    ValueChanged<int> onPick,
+    InlineSpan Function(PathfinderWay way) way,
+  ) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    return [
+      for (final (i, w) in ways.indexed)
+        Material(
+          key: Key('pathTrace.$leg.${i + 1}'),
+          color: i == picked ? cs.secondaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => onPick(i),
+            child: Semantics(
+              selected: i == picked,
+              button: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
+                child: Row(
+                  children: [
+                    Semantics(
+                      label: l10n.pathTrace_pathfinderWay(i + 1),
+                      child: ExcludeSemantics(
+                        child: CircleAvatar(
+                          radius: 12,
+                          backgroundColor: i == picked
+                              ? cs.primary
+                              : cs.surfaceContainerHighest,
+                          child: Text(
+                            '${i + 1}',
+                            style: theme.textTheme.labelMedium!.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: i == picked
+                                  ? cs.onPrimary
+                                  : cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text.rich(way(w))),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.pathTrace_likely((w.chance * 100).round()),
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 
   /// A repeater as the sheet names it: its name, then its two-byte code in
@@ -566,7 +683,73 @@ class PathTraceSheetState extends State<PathTraceSheet> {
     );
 
     final List<Widget> children;
-    if (plan != null) {
+    if (plan != null && _severalWays) {
+      // Each of Pathfinder's ways a row to pick (owner, 2026-12-18): what
+      // each is shows before it is picked. A leg with one way shows it.
+      final to = s.picked.single;
+      final toName = _nameOf(to);
+      final quiet = theme.textTheme.bodySmall!.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      );
+      Widget only(InlineSpan way, {String? note}) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text.rich(way),
+            if (note != null) Text(note, style: quiet),
+          ],
+        ),
+      );
+      // Straight there: the ends named, nothing being between them.
+      InlineSpan between(PathfinderWay w, {required bool out}) =>
+          w.between.isEmpty
+          ? _way(
+              const [],
+              plan.width,
+              before: out ? you : toName ?? _codeOf(to),
+              after: out ? toName ?? _codeOf(to) : you,
+            )
+          : _way(w.between, plan.width);
+      children = [
+        _Row(label: l10n.pathTrace_to, text: _repeater(toName, _codeOf(to))),
+        _leg(l10n.pathTrace_out),
+        if (s.outWays > 1)
+          ..._wayRows(
+            'out',
+            s.outWayList,
+            s.outPick,
+            s.pickOut,
+            (w) => between(w, out: true),
+          )
+        else
+          only(_way(plan.outHops, plan.width, before: you)),
+        _leg(l10n.pathTrace_back),
+        if (s.backWays > 1)
+          ..._wayRows(
+            'back',
+            s.backWayList,
+            s.backPick,
+            s.pickBack,
+            (w) => between(w, out: false),
+          )
+        else
+          only(
+            _way(plan.backHops, plan.width, after: you),
+            note: plan.back == null ? l10n.pathTrace_backIsGuess : null,
+          ),
+        const SizedBox(height: 12),
+        trace,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            style: link,
+            onPressed: s.chooseOwnWay,
+            child: Text(l10n.pathTrace_chooseMyself),
+          ),
+        ),
+      ];
+    } else if (plan != null) {
       final to = s.picked.single;
       children = [
         _Row(

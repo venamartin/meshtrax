@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/services/path_trace_run.dart';
 import 'package:meshtrax/services/path_trace_session.dart';
 import 'package:meshtrax/widgets/path_trace_sheet.dart';
 import 'package:path_graph/path_graph.dart';
@@ -28,24 +29,77 @@ void main() {
   final beef = _repeater(0xBE, 0xEF, 'Beef Ridge');
   final lost = _repeater(0xC0, 0xDE, 'Far Away');
 
+  final goat = _repeater(0x5C, 0xBB, 'Goat');
+
   late PathGraph graph;
   late PathTraceSession session;
-  var traced = 0, closed = 0;
+  var traced = 0, closed = 0, again = 0;
 
-  Future<void> pump(WidgetTester tester, {bool pathfinder = true}) async {
+  /// [to]: tapped before the sheet shows; [answered]: and traced, the
+  /// answer shown.
+  Future<void> pump(
+    WidgetTester tester, {
+    bool pathfinder = true,
+    bool threeWays = false,
+    Contact? to,
+    bool answered = false,
+  }) async {
     await tester.runAsync(() async {
       graph = PathGraph(NativeDatabase.memory(),
           config: const PathGraphConfig(newCodeConfirmMinutes: 0));
       await graph.init();
       graph.setRadioIdentity('ab' * 32, 2);
       graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
+      if (!threeWays) return;
+      // A277, BEEF and D00D each hear me and hear Goat, both ways: three
+      // ways to Goat and three back.
+      for (final door in [
+        [0xA2, 0x77],
+        [0xBE, 0xEF],
+        [0xD0, 0x0D],
+      ]) {
+        graph.reportSendResult(Uint8List.fromList(door), true);
+        for (final heard in [
+          [...door, 0x5C, 0xBB],
+          [0x5C, 0xBB, ...door],
+        ]) {
+          graph.observePath(
+            Uint8List.fromList(heard),
+            2,
+            const ObservationOrigin.anonymous(),
+            lastHopHeard: false,
+          );
+        }
+        graph.observePath(
+          Uint8List.fromList([0x5C, 0xBB, ...door]),
+          2,
+          const ObservationOrigin.anonymous(),
+        );
+      }
     });
     addTearDown(() => tester.runAsync(graph.dispose));
     session = PathTraceSession(
       radioWidth: 2,
       graphOf: () => pathfinder ? graph : null,
     );
-    traced = closed = 0;
+    traced = closed = again = 0;
+    if (to != null) session.tap(to);
+    PathTraceRun? run;
+    if (answered) {
+      final way = session.tries.first;
+      run = PathTraceRun.answered(
+        PathTraceAnswer(
+          way: way,
+          hops: way.hops,
+          width: 2,
+          levels: List.filled(way.hops.length + 1, 6.0),
+          tryNumber: 1,
+          took: const Duration(seconds: 2),
+          late: false,
+        ),
+      );
+      addTearDown(run.dispose);
+    }
     final contacts = [hill, beef, lost];
     await tester.pumpWidget(
       MaterialApp(
@@ -58,6 +112,9 @@ void main() {
             side: true,
             onClose: () => closed++,
             onTrace: () => traced++,
+            run: run,
+            onTraceAgain: () => again++,
+            onChangeWay: () {},
             nodes: () => contacts,
             nameOf: (code, width) => code == 'A277' ? 'Hill Repeater' : null,
           ),
@@ -326,6 +383,86 @@ void main() {
       await tester.pump();
       expect(find.text('Tap the repeater you want to reach.'), findsOneWidget);
       expect(find.text('Add by code or name'), findsNothing);
+    });
+  });
+
+  // Owner, 2026-12-16: "Pathfinder has three choices on how to get to a
+  // repeater, let people choose them in the there and back." And
+  // 2026-12-18: with only 1 2 3 it was "hard to tell what is changing", so
+  // each way is a row that names it.
+  group("Pathfinder's ways", () {
+    Finder row(String leg, int n) => find.byKey(Key('pathTrace.$leg.$n'));
+    String named(String code) => code == 'A277' ? 'Hill Repeater A277' : code;
+
+    testWidgets('each way a row naming its repeaters, with how likely; the '
+        'one tapped is the way', (tester) async {
+      await pump(tester, threeWays: true);
+      session.tap(goat);
+      await tester.pump();
+      for (final leg in ['out', 'back']) {
+        for (var n = 1; n <= 3; n++) {
+          expect(row(leg, n), findsOneWidget, reason: '$leg $n');
+        }
+      }
+      expect(find.textContaining('% likely'), findsNWidgets(6));
+      // Each row names the repeater between, and they differ.
+      final between = [
+        for (final w in session.outWayList) w.between.map(named).join(' › '),
+      ];
+      expect(between.toSet(), hasLength(3));
+      for (var n = 1; n <= 3; n++) {
+        expect(
+          find.descendant(
+            of: row('out', n),
+            matching: find.text(between[n - 1], findRichText: true),
+          ),
+          findsOneWidget,
+        );
+      }
+
+      await tester.tap(row('out', 2));
+      await tester.pump();
+      expect(session.outPick, 1);
+      expect(session.plan!.outHops.first, session.outWayList[1].between.first);
+
+      await tester.tap(row('back', 3));
+      await tester.pump();
+      expect(session.backPick, 2);
+      expect(session.outPick, 1, reason: 'the way out stays');
+      await tester.tap(find.text('Trace'));
+      expect(traced, 1);
+    });
+
+    testWidgets('one way each: no rows to pick', (tester) async {
+      await pump(tester);
+      session.tap(hill);
+      await tester.pump();
+      expect(row('out', 1), findsNothing);
+      expect(find.textContaining('% likely'), findsNothing);
+    });
+
+    testWidgets('on the answer: which ways it went by, and Other ways', (
+      tester,
+    ) async {
+      await pump(tester, threeWays: true, to: goat, answered: true);
+      expect(find.text('Reached'), findsOneWidget);
+      expect(row('out', 1), findsNothing, reason: 'picked before a trace');
+      expect(
+        find.text('Out by way 1 of 3 · Back by way 1 of 3'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(OutlinedButton, 'Other ways'), findsOneWidget);
+      await tester.tap(find.text('Trace again'));
+      expect(again, 1);
+    });
+
+    testWidgets('one way each: the answer says nothing of ways', (
+      tester,
+    ) async {
+      await pump(tester, to: hill, answered: true);
+      expect(find.textContaining('by way'), findsNothing);
+      expect(find.text('Other ways'), findsNothing);
+      expect(find.text('Change the way'), findsOneWidget);
     });
   });
 }
