@@ -421,6 +421,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => _editNodeName(context, connector),
           ),
           const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.radio),
+            title: Text(l10n.settings_radioSettings),
+            subtitle: Text(l10n.settings_radioSettingsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showRadioSettings(context, connector),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const TraxIcon(size: 24),
+            title: ExperimentalTitle(Text(l10n.trax_settings)),
+            subtitle: Text(l10n.settings_traxSettingsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => const TraxSettingsScreen(),
+              ),
+            ),
+          ),
+          const Divider(height: 1),
           if (connector.supportsBlePin && connector.blePin != null) ...[
             ListTile(
               leading: const Icon(Icons.pin_outlined),
@@ -445,6 +466,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Divider(height: 1),
           ],
+          ListTile(
+            leading: const Icon(Icons.share_location_outlined),
+            title: const Text("Path Hash Size"),
+            subtitle: const Text("Configure the path hash size (1-2 bytes)"),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editPathHashSize(context, connector),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: Text(l10n.settings_location),
+            subtitle: Text(l10n.settings_locationSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editLocation(context, connector),
+          ),
+          const Divider(height: 1),
           if (connector.isConnected && connector.buzzerOn != null) ...[
             SwitchListTile(
               secondary: const Icon(Icons.volume_up_outlined),
@@ -464,27 +501,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Divider(height: 1),
           ],
           ListTile(
-            leading: const Icon(Icons.radio),
-            title: Text(l10n.settings_radioSettings),
-            subtitle: Text(l10n.settings_radioSettingsSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showRadioSettings(context, connector),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const TraxIcon(size: 24),
-            title: ExperimentalTitle(Text(l10n.trax_settings)),
-            subtitle: Text(l10n.settings_traxSettingsSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => const TraxSettingsScreen(),
-              ),
-            ),
-          ),
-          const Divider(height: 1),
-          ListTile(
             leading: const Icon(Icons.hexagon_outlined),
             title: Text(l10n.regions_title),
             subtitle: Text(l10n.regions_settingsSubtitle),
@@ -494,7 +510,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
               MaterialPageRoute<void>(builder: (_) => const RegionsScreen()),
             ),
           ),
-
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.group_add_outlined),
+            title: Text(l10n.settings_contactSettings),
+            subtitle: Text(l10n.settings_contactSettingsSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _editAutoAddConfig(context, connector),
+          ),
+          const Divider(height: 1),
+          if (connector.isConnected && connector.hasWifi == true) ...[
+            ListTile(
+              leading: const Icon(Icons.wifi),
+              title: Text(l10n.wifi_title),
+              subtitle: Text(l10n.wifi_settingsSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const WifiSettingsScreen()),
+              ),
+            ),
+            const Divider(height: 1),
+          ],
+          ListTile(
+            leading: const Icon(Icons.visibility_off_outlined),
+            title: Text(l10n.settings_privacy),
+            subtitle: Text(l10n.settings_privacySubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showPrivacySettings(context, connector),
+          ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.sensors_outlined),
@@ -519,43 +563,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const Divider(height: 1),
           ],
-          if (connector.isConnected && connector.hasWifi == true) ...[
-            ListTile(
-              leading: const Icon(Icons.wifi),
-              title: Text(l10n.wifi_title),
-              subtitle: Text(l10n.wifi_settingsSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const WifiSettingsScreen()),
-              ),
-            ),
-            const Divider(height: 1),
-          ],
-          ListTile(
-            leading: const Icon(Icons.location_on_outlined),
-            title: Text(l10n.settings_location),
-            subtitle: Text(l10n.settings_locationSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _editLocation(context, connector),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.group_add_outlined),
-            title: Text(l10n.settings_contactSettings),
-            subtitle: Text(l10n.settings_contactSettingsSubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _editAutoAddConfig(context, connector),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.share_location_outlined),
-            title: const Text("Path Hash Size"),
-            subtitle: const Text("Configure the path hash size (1-2 bytes)"),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _editPathHashSize(context, connector),
-          ),
-          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.route_outlined),
             title: const Text("Forget all routes"),
@@ -565,15 +572,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _forgetAllRoutes(context, connector),
-          ),
-          const Divider(height: 1),
-
-          ListTile(
-            leading: const Icon(Icons.visibility_off_outlined),
-            title: Text(l10n.settings_privacy),
-            subtitle: Text(l10n.settings_privacySubtitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showPrivacySettings(context, connector),
           ),
         ],
       ),
