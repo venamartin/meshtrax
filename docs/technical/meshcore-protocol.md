@@ -580,9 +580,10 @@ the connector's `_openPassingCopy`):
 - **Limits.** The RX log carries packets up to 173 bytes (`MAX_FRAME_SIZE` 176 less 3), so
   a long DM, or a shorter one on a long route, is never seen. A scope set by another app
   with `CMD_SET_FLOOD_SCOPE_KEY` (54) is not known to MeshTrax.
-- **Pathfinder** hears of each passing copy on its own hook, `onPassingCopyHeard` (contact,
-  hops left, width, SNR, the payload as heard), never as a delivered message: the route
-  never finished.
+- **Pathfinder** is not told of a passing copy yet: `onPassingCopyHeard` (contact, hops
+  left, width, SNR, the payload as heard) is raised, but only a test listens. The rule it is
+  for is in [DM rules](dm-rules.md), rule 2: the last of the hops left is where the sender's
+  way back ends.
 
 ### The second ACK, from MeshTrax on another route
 With its `multi_acks` set, the firmware's `sendAckTo` sends its extra ACK (a MULTIPART copy)

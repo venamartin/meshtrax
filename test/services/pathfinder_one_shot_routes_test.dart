@@ -116,15 +116,16 @@ void main() {
         ];
 
     test('Pathfinder on: its routes best first, then floods', () {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       expect(kinds(c.planRequestAttempts(_repeater(), 4)),
           ['graph a27710aa', 'graph ad7710aa', 'flood', 'flood']);
+      // Three tries close with one flood (dm-rules.md:157).
       expect(kinds(c.planRequestAttempts(_repeater(), 3)),
-          ['graph a27710aa', 'flood', 'flood']);
+          ['graph a27710aa', 'graph ad7710aa', 'flood']);
     });
 
     test('Pathfinder knows nothing: every try floods', () {
-      c.graphRouteCandidates = (_) => [];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [];
       expect(kinds(c.planRequestAttempts(_repeater(), 3)),
           ['flood', 'flood', 'flood']);
     });
@@ -137,19 +138,19 @@ void main() {
           ['firmware be41', 'flood', 'flood']);
       expect(kinds(c.planRequestAttempts(_repeater(), 4)),
           ['firmware be41', 'firmware be41', 'flood', 'flood']);
-      c.graphRouteCandidates = (_) => null;
+      c.graphRouteCandidates = (_, {oneChanceFor}) => null;
       expect(kinds(c.planRequestAttempts(_repeater(), 2)),
           ['firmware be41', 'flood']);
     });
 
     test('flood only: every try floods, whatever the routes', () {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       expect(kinds(c.planRequestAttempts(_repeater(), 3, floodOnly: true)),
           ['flood', 'flood', 'flood']);
     });
 
     test('a user override wins over Pathfinder', () {
-      c.graphRouteCandidates = (_) => [_g1];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1];
       expect(kinds(c.planRequestAttempts(_repeater(override: -1), 2)),
           ['flood', 'flood']);
     });
@@ -168,7 +169,7 @@ void main() {
 
   test('a login tries Pathfinder\'s route first, then floods', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       final room = _repeater(type: advTypeRoom);
       ServerLoginService(c).login(room, 'pw', maxAttempts: 2);
       async.flushMicrotasks();
@@ -183,7 +184,7 @@ void main() {
   // attempt already flooded.
   test('a login follows Pathfinder\'s plan, each route timed by its hops', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       final room = _repeater(type: advTypeRoom);
       final onRoute = Duration(
         milliseconds:
@@ -203,14 +204,18 @@ void main() {
       async.elapse(const Duration(seconds: 300));
       async.flushMicrotasks();
       expect(c.log.where((e) => e == 'login'), hasLength(5));
-      expect(c.log.skip(4).where((e) => e.startsWith('route')), isEmpty,
-          reason: 'the last three attempts flood');
+      // Simulator, 2026-12-17: a slot with no route of its own takes the
+      // best route again; only the closing floods flood.
+      expect(c.log.skip(4).where((e) => e.startsWith('route')),
+          ['route a27710aa'],
+          reason: 'the third attempt goes on the best route again; the last '
+              'two flood');
     });
   });
 
   test('a repeater command steps from Pathfinder\'s route to a flood', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1];
       final service = RepeaterCommandService(c);
       service
           .sendCommand(_repeater(), 'get tx', retries: 2)

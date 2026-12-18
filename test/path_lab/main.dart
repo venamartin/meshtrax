@@ -399,7 +399,7 @@ class _PathLabScreenState extends State<PathLabScreen> {
           'discover: ${adapter.pendingDiscover.length} so far (${29 - i}s)');
     }
     final n = adapter.pendingDiscover.length;
-    adapter.commitDiscover(failureEpisode: false);
+    adapter.commitDiscover();
     setState(() => _status = n == 0
         ? 'discover: no responders (rate-limited? out of range?)'
         : 'discover: $n responder(s) committed as proven egress');

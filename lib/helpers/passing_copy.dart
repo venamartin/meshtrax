@@ -273,12 +273,15 @@ class PassingCopyOpener {
   /// The ACK code inside a path reply to this radio from one of
   /// [contactKeys]: a DM it sent reached them by flood, and the reply
   /// carries the ACK (BaseChatMesh::onPeerDataRecv, createPathReturn: path
-  /// length, path, extra type, extra). Null for any other packet.
+  /// length, path, extra type, extra). [own]: one this radio sent to one of
+  /// them, heard as a repeater passes it on, its ACK of a DM or room post
+  /// of theirs that came by flood. Null for any other packet.
   HeardAck? pathReplyAck({
     required List<int> payload,
     required Iterable<Uint8List> contactKeys,
+    bool own = false,
   }) {
-    final plain = _openPathPacket(payload, contactKeys)?.plain;
+    final plain = _openPathPacket(payload, contactKeys, own: own)?.plain;
     if (plain == null) return null;
     final extraAt = 1 + PathHelper.pathLenBytes(plain[0]);
     if (plain.length < extraAt + 5) return null;
@@ -316,20 +319,25 @@ class PassingCopyOpener {
     );
   }
 
-  /// A path packet's payload, decrypted, with the contact it came from.
+  /// A path packet's payload, decrypted, with the contact it came from, or
+  /// went to when it is this radio's [own].
   ({Uint8List key, Uint8List plain})? _openPathPacket(
     List<int> payload,
-    Iterable<Uint8List> contactKeys,
-  ) {
+    Iterable<Uint8List> contactKeys, {
+    bool own = false,
+  }) {
     if (payload.length < 2 + _macSize + _blockSize) return null;
     // A path packet from a contact who shares this radio's first key byte
     // reads the same as this radio's own path packet to them, heard as a
     // repeater passes it on: both bytes are mine, and one secret opens
     // both. Left to the radio, which knows its own (as #365 has it for DMs).
-    if (payload[0] != _selfKey[0] || payload[1] == _selfKey[0]) return null;
+    final (mine, theirs) = own ? (1, 0) : (0, 1);
+    if (payload[mine] != _selfKey[0] || payload[theirs] == _selfKey[0]) {
+      return null;
+    }
     final macAndData = Uint8List.fromList(payload.sublist(2));
     for (final key in contactKeys) {
-      if (key.length != pubKeySize || key[0] != payload[1]) continue;
+      if (key.length != pubKeySize || key[0] != payload[theirs]) continue;
       final secret = sharedSecret(key);
       if (secret == null) continue;
       final plain = macThenDecrypt(secret, macAndData);
@@ -338,21 +346,27 @@ class PassingCopyOpener {
     return null;
   }
 
+  /// The ACK bytes a plain or MULTIPART ACK packet carries, else null. A
+  /// repeater passes a MULTIPART ACK on as the plain ACK of these bytes
+  /// (MeshCore Mesh.cpp forwardMultipartDirect), so both are one ACK.
+  static List<int>? ackBytes(int payloadType, List<int> payload) =>
+      switch (payloadType) {
+        payloadTypeACK => payload,
+        payloadTypeMULTIPART
+            when payload.isNotEmpty && (payload[0] & 0x0F) == payloadTypeACK =>
+          payload.sublist(1),
+        _ => null,
+      };
+
   /// The ACK a plain or MULTIPART ACK packet carries, else null.
   static HeardAck? heardAck(int payloadType, List<int> payload) {
-    final at = switch (payloadType) {
-      payloadTypeACK => 0,
-      payloadTypeMULTIPART
-          when payload.isNotEmpty && (payload[0] & 0x0F) == payloadTypeACK =>
-        1,
-      _ => null,
-    };
-    if (at == null || payload.length < at + 4) return null;
+    final ack = ackBytes(payloadType, payload);
+    if (ack == null || ack.length < 4) return null;
     return (
-      code: ByteData.sublistView(Uint8List.fromList(payload), at, at + 4)
+      code: ByteData.sublistView(Uint8List.fromList(ack), 0, 4)
           .getUint32(0, Endian.little),
       pathReply: false,
-      attempt: payload.length > at + 4 ? payload[at + 4] : null,
+      attempt: ack.length > 4 ? ack[4] : null,
     );
   }
 

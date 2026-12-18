@@ -56,7 +56,7 @@ class _Rig {
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
       estimateAirtime: (_) => _airtimeMs,
-      graphRoutes: (_) => const [], // Pathfinder knows nothing: every try floods
+      graphRoutes: (_, {bool Function(int)? oneChanceFor}) => const [], // Pathfinder knows nothing: every try floods
     ));
     svc.setMaxRetries(budget);
   }

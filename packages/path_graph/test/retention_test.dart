@@ -27,29 +27,83 @@ void main() {
   void hear(List<int> path) => graph.observePath(
       Uint8List.fromList(path), 2, const ObservationOrigin.anonymous());
 
+  // The radio listening for [days]: F5EE heard every 10 minutes. The 30
+  // days count only while it listens (dm-rules.md, "The numbers").
+  void listen(int days, [PathGraph? g]) {
+    for (var i = 0; i < days * 144; i++) {
+      nowMs += 10 * 60 * 1000;
+      (g ?? graph).ingestNode('F5EE');
+    }
+  }
+
   group('age gate', () {
     test('idle unconfirmed hearsay past the gate is forgotten', () {
       hear([0xA2, 0x77, 0x13, 0x12]);
-      nowMs += 40 * dayMs;
+      listen(40);
       final report = graph.sweepStale();
       expect(report.edgesAged, 1);
       expect(report.nodesAged, 2, reason: 'both hashes were edge-only mints');
       expect(graph.snapshot().edges, isEmpty);
-      expect(graph.snapshot().nodes, isEmpty);
+      expect(graph.snapshot().nodes.keys, ['F5EE']);
+    });
+
+    // Owner, 2026-12-14, of offline repeaters: "What if I go away on
+    // vacation for a while or have the app off." The 30 days are the same.
+    test('40 days with nothing heard, the app off or away, ages nothing', () {
+      hear([0xA2, 0x77, 0x13, 0x12]);
+      graph.ingestNode('C0DE', name: 'Far away', lat: 34.05, lon: -118.24);
+      nowMs += 40 * dayMs;
+      expect(graph.sweepStale().totalRemoved, 0);
+      listen(29);
+      expect(graph.sweepStale().totalRemoved, 0,
+          reason: 'only 29 days of listening since');
+      listen(2);
+      expect(graph.sweepStale().edgesAged, 1);
     });
 
     test('recent hearsay survives', () {
       hear([0xA2, 0x77, 0x13, 0x12]);
-      nowMs += 10 * dayMs;
+      listen(10);
       expect(graph.sweepStale().totalRemoved, 0);
       expect(graph.snapshot().edges, hasLength(1));
     });
 
-    test('a link delivered on never ages out by idleness', () {
+    // dm-rules.md, "The numbers": "A row, an outgoing repeater's or an
+    // end's, or a link, unseen this long is deleted whole; a link once
+    // traced or delivered on too" (30 days).
+    test('a link delivered on ages out after 30 days unseen', () {
       graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), true);
-      nowMs += 400 * dayMs;
+      listen(29);
       expect(graph.sweepStale().edgesAged, 0);
-      expect(graph.snapshot().edges.keys, contains(('A277', '1312')));
+      listen(2);
+      expect(graph.sweepStale().edgesAged, 1);
+      expect(graph.snapshot().edges.keys, isNot(contains(('A277', '1312'))));
+    });
+
+    // Owner, 2026-12-17: a repeater known only from its advert stayed for
+    // ever (137 of them, unheard 30 to 63 days, in one phone's map).
+    test('a repeater known from its advert ages out after 30 days unheard, '
+        'unless the user said whether it moves', () {
+      graph.ingestNode('C0DE', name: 'Far away', lat: 34.05, lon: -118.24);
+      graph.ingestNode('BEEF', name: 'In my car', lat: 37.0, lon: -122.0);
+      graph.setMovingOverride('BEEF', MovingOverride.withMe);
+      listen(29);
+      expect(graph.sweepStale().nodesAged, 0);
+      listen(2);
+      expect(graph.sweepStale().nodesAged, 1);
+      expect(graph.snapshot().nodes.keys, isNot(contains('C0DE')));
+      expect(graph.snapshot().nodes.keys, contains('BEEF'));
+    });
+
+    // Owner, 2026-12-17: are aged-out repeaters deleted? A link heard
+    // thousands of times kept enough traffic after 30 days to stay.
+    test('a busy link ages out after 30 days unseen too', () {
+      for (var i = 0; i < 3000; i++) {
+        hear([0xA2, 0x77, 0x13, 0x12]);
+      }
+      listen(31);
+      expect(graph.sweepStale().edgesAged, 1);
+      expect(graph.snapshot().edges, isEmpty);
     });
 
     // Owner, 2026-10-31: 342 of a field graph's 379 kept-forever links had
@@ -57,7 +111,7 @@ void main() {
     test('a link that only ever failed ages out like hearsay', () {
       hear([0xA2, 0x77, 0x13, 0x12]);
       graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), false);
-      nowMs += 40 * dayMs;
+      listen(40);
       expect(graph.sweepStale().edgesAged, 1);
       expect(graph.snapshot().edges, isEmpty);
     });
@@ -65,9 +119,9 @@ void main() {
     test('a failure on a link never heard is kept 30 days, from the failure',
         () {
       graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), false);
-      nowMs += 10 * dayMs;
+      listen(10);
       expect(graph.sweepStale().totalRemoved, 0);
-      nowMs += 25 * dayMs;
+      listen(25);
       final report = graph.sweepStale();
       expect(report.edgesAged, 1);
       expect(report.nodesAged, 2);
@@ -75,35 +129,41 @@ void main() {
 
     test('a failed send does not refresh a link or its repeaters', () {
       hear([0xA2, 0x77, 0x13, 0x12]);
-      nowMs += 29 * dayMs;
+      listen(29);
       graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), false);
-      nowMs += 2 * dayMs;
+      listen(2);
       final report = graph.sweepStale();
       expect(report.edgesAged, 1);
       expect(report.nodesAged, 2);
     });
 
-    test('traced links never age out', () {
+    // dm-rules.md, "The numbers": a link once traced, unseen 30 days, is
+    // deleted too.
+    test('a traced link ages out after 30 days unseen', () {
       graph.observeTrace(['A277', '1312'], [8.0, 6.0]);
-      nowMs += 400 * dayMs;
+      listen(29);
       expect(graph.sweepStale().edgesAged, 0);
-      expect(graph.snapshot().edges.keys, contains(('A277', '1312')));
+      listen(2);
+      expect(graph.sweepStale().edgesAged, 1);
+      expect(graph.snapshot().edges.keys, isNot(contains(('A277', '1312'))));
     });
 
-    test('advert-known node outlives its stale edges', () {
+    // dm-rules.md, "The numbers": unseen 30 days, deleted whole. Before
+    // 2026-12-17 a repeater known from its advert outlived its links.
+    test('advert-known node ages out with its stale edges', () {
       graph.ingestNode('A277', name: 'Alpha', pubkey: 'a2' * 32);
       hear([0xA2, 0x77, 0x13, 0x12]);
-      nowMs += 40 * dayMs;
+      listen(40);
       final report = graph.sweepStale();
       expect(report.edgesAged, 1);
-      expect(report.nodesAged, 1, reason: 'only the anonymous 1312 mint');
-      expect(graph.snapshot().nodes.keys, contains('A277'));
+      expect(report.nodesAged, 2);
+      expect(graph.snapshot().nodes.keys, ['F5EE']);
     });
 
     test('stale ingress rows age out', () {
       graph.observePath(Uint8List.fromList([0xA2, 0x77]), 2,
           const ObservationOrigin.pubkeyConfirmed(bobPk));
-      nowMs += 40 * dayMs;
+      listen(40);
       final report = graph.sweepStale();
       expect(report.ingressAged, greaterThan(0));
       expect(graph.ingressCandidates(bobPk), isEmpty);
@@ -201,7 +261,7 @@ void main() {
           const ObservationOrigin.anonymous());
       await g1.flush();
 
-      nowMs += 40 * dayMs;
+      listen(40, g1);
       expect(g1.sweepStale().edgesAged, 1);
       await g1.dispose(); // flushes the deletes
 
@@ -210,7 +270,33 @@ void main() {
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
       await g2.init();
       expect(g2.snapshot().edges, isEmpty);
-      expect(g2.snapshot().nodes, isEmpty);
+      expect(g2.snapshot().nodes.keys, ['F5EE']);
+      await g2.dispose();
+      dir.deleteSync(recursive: true);
+    });
+
+    test('the listening marks survive a reopen', () async {
+      final dir = Directory.systemTemp.createTempSync('path_graph_marks');
+      final file = File('${dir.path}/marks.db');
+      PathGraph open() => PathGraph(NativeDatabase(file),
+          now: () => DateTime.fromMillisecondsSinceEpoch(nowMs),
+          config: const PathGraphConfig(newCodeConfirmMinutes: 0));
+
+      final g1 = open();
+      await g1.init();
+      g1.setRadioIdentity(selfPk, 2);
+      g1.observePath(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2,
+          const ObservationOrigin.anonymous());
+      listen(20, g1);
+      await g1.dispose();
+
+      nowMs += 60 * dayMs;
+      final g2 = open();
+      await g2.init();
+      listen(9, g2);
+      expect(g2.sweepStale().edgesAged, 0, reason: '29 days of listening');
+      listen(2, g2);
+      expect(g2.sweepStale().edgesAged, 1);
       await g2.dispose();
       dir.deleteSync(recursive: true);
     });

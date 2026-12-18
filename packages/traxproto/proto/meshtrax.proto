@@ -136,6 +136,13 @@ message DirectAck {
   // answer does only when the whole would make it too long to be heard.
   uint32 came_by_hops = 11;
   uint32 route_hops = 12;
+
+  // Set only on the answer to a standard DM (number 0): the time that DM
+  // carries, its sender_timestamp, which names it to the phone that sent
+  // it. The radio hands the receiving phone the time and keeps back which
+  // try it got, so the 4-byte ACK code cannot be rebuilt (dm-rules.md,
+  // section 4, "It names the DM"). 0, not sent: none.
+  fixed32 dm_time = 13;
 }
 
 // TRAX: kinds 1 and 2 of 0x0170, on a trip's private channel, what a

@@ -66,8 +66,7 @@ void main() {
     graph.observePath(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: '1312', uplinkSnr: 9)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: '1312', uplinkSnr: 9)]);
     expect(graph.ingressCandidates(bobPk), isNotEmpty);
     expect(graph.egressCandidates(), isNotEmpty);
     expect(graph.placesHere(), isNotEmpty);

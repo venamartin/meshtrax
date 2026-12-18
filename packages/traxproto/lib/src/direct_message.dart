@@ -195,6 +195,7 @@ class DirectAck {
     this.codeBytes = 0,
     this.cameByHops = 0,
     this.routeHops = 0,
+    this.dmTime = 0,
   })  : cameBy = Uint8List.fromList(cameBy ?? const []),
         route = Uint8List.fromList(route ?? const []),
         hears = Uint8List.fromList(hears ?? const []),
@@ -212,6 +213,10 @@ class DirectAck {
   int cameByHops;
   int routeHops;
 
+  /// On the answer to a standard DM (number 0): the time that DM carries,
+  /// which names it to its sender. 0: none.
+  int dmTime;
+
   Uint8List encode() {
     final w = CodedBufferWriter();
     if (number != 0) w.writeField(1, PbFieldType.OU3, number.toUnsigned(32));
@@ -225,6 +230,7 @@ class DirectAck {
     if (codeBytes != 0) w.writeField(9, PbFieldType.OU3, codeBytes);
     if (cameByHops != 0) w.writeField(11, PbFieldType.OU3, cameByHops);
     if (routeHops != 0) w.writeField(12, PbFieldType.OU3, routeHops);
+    if (dmTime != 0) w.writeField(13, PbFieldType.OF3, dmTime.toUnsigned(32));
     return w.toBuffer();
   }
 
@@ -259,6 +265,8 @@ class DirectAck {
           m.cameByHops = r.readUint32();
         } else if (tag == fieldTag(12, WIRETYPE_VARINT)) {
           m.routeHops = r.readUint32();
+        } else if (tag == fieldTag(13, WIRETYPE_FIXED32)) {
+          m.dmTime = r.readFixed32();
         } else if (!skipField(r, tag)) {
           return null;
         }
@@ -270,4 +278,19 @@ class DirectAck {
       return null;
     }
   }
+}
+
+/// The repeaters a `hears` or `heard_by` field names, the best first: each
+/// its code ([codeBytes] bytes, 0 meaning 2) and its level in whole dB, null
+/// when not known (a level byte of 0).
+List<({Uint8List code, int? level})> repeaterLevels(
+    List<int> bytes, int codeBytes) {
+  final width = codeBytes == 0 ? 2 : codeBytes;
+  return [
+    for (var i = 0; i + width < bytes.length; i += width + 1)
+      (
+        code: Uint8List.fromList(bytes.sublist(i, i + width)),
+        level: bytes[i + width] == 0 ? null : bytes[i + width] - 128,
+      ),
+  ];
 }

@@ -54,8 +54,18 @@ class PathGraphDatabase extends _$PathGraphDatabase {
   /// v13 (2026-10-31): graph_edges gains failWeight/lastFailed — failed
   /// attempts fade instead of counting against a link for good (field:
   /// 242 of a graph's busiest links were unroutable from old failures).
+  /// v14 (2026-12-16): contact_ingress gains the record of each outgoing
+  /// repeater (carried, notHeard), a contact's showings (showings, shownAt),
+  /// which one is in use (inUse), the order proofs and showings were
+  /// filed in (filed) and a contact's newest list (listRank). Rows from
+  /// before keep inUse null and are read from what they hold the first time
+  /// their owner is used (dm-rules.md, "At the update, and on a new
+  /// radio"). floodProvenAt goes: an echo enters no record. graph_nodes
+  /// gains seenListened, the listening clock when a repeater was last seen;
+  /// the clock and every stamp are seeded once, at the first open
+  /// ([PathGraph.init]; dm-rules.md, "Offline repeaters").
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,15 +76,15 @@ class PathGraphDatabase extends _$PathGraphDatabase {
           // adding a column that exists throws, so add only what is
           // missing. Read per call: the v5 rebuild below recreates
           // graph_nodes and graph_edges with every current column.
+          Future<Set<String>> columnsOf(TableInfo table) async => {
+                for (final row in await customSelect(
+                        'PRAGMA table_info(${table.actualTableName})')
+                    .get())
+                  row.read<String>('name'),
+              };
           Future<void> addIfMissing(
               TableInfo table, GeneratedColumn column) async {
-            final columns = {
-              for (final row in await customSelect(
-                      'PRAGMA table_info(${table.actualTableName})')
-                  .get())
-                row.read<String>('name'),
-            };
-            if (columns.contains(column.name)) return;
+            if ((await columnsOf(table)).contains(column.name)) return;
             await m.addColumn(table, column);
           }
 
@@ -99,6 +109,7 @@ class PathGraphDatabase extends _$PathGraphDatabase {
               graphNodes.movingOverride,
               graphNodes.autoMovingAt,
               graphNodes.autoRidesWithMeAt,
+              graphNodes.seenListened,
             ]));
             await m.alterTable(TableMigration(graphEdges, newColumns: [
               graphEdges.firstObserved,
@@ -116,7 +127,6 @@ class PathGraphDatabase extends _$PathGraphDatabase {
                 'WHERE proven_at IS NOT NULL AND proven_count = 0');
           }
           if (from < 7) {
-            await addIfMissing(contactIngress, contactIngress.floodProvenAt);
             await addIfMissing(contactIngress, contactIngress.lastHeardAt);
             // Best guess for rows heard before the clock was split.
             await customStatement(
@@ -178,7 +188,16 @@ class PathGraphDatabase extends _$PathGraphDatabase {
             // The radio's exact position used to be written onto my
             // doorstep rows. No precise location is stored any more
             // (owner, 2026-10-25); the rebuild drops the two columns.
-            await m.alterTable(TableMigration(contactIngress));
+            // Columns added after v11 do not exist in the old table yet.
+            await m.alterTable(TableMigration(contactIngress, newColumns: [
+              contactIngress.carried,
+              contactIngress.notHeard,
+              contactIngress.showings,
+              contactIngress.shownAt,
+              contactIngress.inUse,
+              contactIngress.filed,
+              contactIngress.listRank,
+            ]));
           }
           if (from < 12) {
             await m.createTable(placeDoorsteps);
@@ -194,6 +213,19 @@ class PathGraphDatabase extends _$PathGraphDatabase {
                 'UPDATE graph_edges SET fail_weight = n - s, '
                 'last_failed = last_observed '
                 'WHERE n > s AND last_failed IS NULL');
+          }
+          if (from < 14) {
+            await addIfMissing(contactIngress, contactIngress.carried);
+            await addIfMissing(contactIngress, contactIngress.notHeard);
+            await addIfMissing(contactIngress, contactIngress.showings);
+            await addIfMissing(contactIngress, contactIngress.shownAt);
+            await addIfMissing(contactIngress, contactIngress.inUse);
+            await addIfMissing(contactIngress, contactIngress.filed);
+            await addIfMissing(contactIngress, contactIngress.listRank);
+            await addIfMissing(graphNodes, graphNodes.seenListened);
+            if ((await columnsOf(contactIngress)).contains('flood_proven_at')) {
+              await m.dropColumn(contactIngress, 'flood_proven_at');
+            }
           }
         },
       );

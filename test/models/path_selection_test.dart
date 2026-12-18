@@ -96,7 +96,7 @@ void main() {
           source: RouteSource.graph,
           estDelivery: est,
         );
-    final g1 = graph([0xA2, 0x77, 0xA1, 0x77, 0x10, 0x00], 0.8);
+    final g1 = graph([0xA2, 0x77, 0xA4, 0x77, 0x10, 0x00], 0.8);
     final g2 = graph([0xA2, 0x77, 0x10, 0x00], 0.5);
     final g3 = graph([0xBE, 0xEF, 0x10, 0x00], 0.3);
 
@@ -115,26 +115,32 @@ void main() {
             graphRoutes: graphRoutes,
             floodFirst: floodFirst);
 
-    test('graph routes first, best first, two floods close the ladder', () {
+    // dm-rules.md:157: "The last two tries are floods (one, with three
+    // tries or fewer)".
+    test('graph routes first, best first, two floods close the ladder, one '
+        'with three tries', () {
       final all = [g1, g2, g3];
       expect(kinds(plan(contact(), budget: 5, graphRoutes: all)),
           ['graph', 'graph', 'graph', 'flood', 'flood']);
       expect(kinds(plan(contact(), budget: 4, graphRoutes: all)),
           ['graph', 'graph', 'flood', 'flood']);
       expect(kinds(plan(contact(), budget: 3, graphRoutes: all)),
-          ['graph', 'flood', 'flood']);
+          ['graph', 'graph', 'flood']);
       expect(plan(contact(), budget: 3, graphRoutes: all).first.pathBytes,
           g1.pathBytes);
     });
 
-    test('a slot the graph left free floods; the stored route is never tried',
-        () {
+    // Simulator, 2026-12-17: a route slot with no route of its own flooded
+    // after one routed try; it takes the best route again, and only the
+    // closing floods flood.
+    test('a slot the graph left free takes the best route again; the stored '
+        'route is never tried', () {
       // Owner rule 2026-10-14: with Pathfinder on, the radio's stored route
       // is never a rung.
       expect(kinds(plan(contact(), budget: 4, graphRoutes: [g1])),
-          ['graph', 'flood', 'flood', 'flood']);
+          ['graph', 'graph', 'flood', 'flood']);
       expect(kinds(plan(contact(), budget: 5, graphRoutes: [g1])),
-          ['graph', 'flood', 'flood', 'flood', 'flood']);
+          ['graph', 'graph', 'graph', 'flood', 'flood']);
     });
 
     test('re-planning the rest of a ladder: tried routes are skipped and the '
@@ -196,13 +202,14 @@ void main() {
     test('the best route is tried whatever its score', () {
       // Field 2026-10-14: three links nobody had sent on scored the best
       // route to a contact 14%, its alternatives 7% and 4%, and every
-      // message flooded. The best is tried; the weak alternatives are not.
+      // message flooded. The best is tried; the weakest alternative is not.
       final best = graph([0xA2, 0x77, 0x10, 0x00, 0x88, 0x02], 0.14);
       final alt1 = graph([0xA2, 0x77, 0xAD, 0x77, 0x10, 0x00, 0x88, 0x02], 0.07);
-      final alt2 = graph([0xA2, 0x77, 0x44, 0x4A, 0x88, 0x02], 0.035);
+      final alt2 = graph([0xA2, 0x77, 0xBE, 0xEF, 0x88, 0x02], 0.035);
       final routes = [best, alt1, alt2];
+      // Three tries close with one flood (dm-rules.md:157).
       expect(kinds(plan(contact(), budget: 3, graphRoutes: routes)),
-          ['graph', 'flood', 'flood']);
+          ['graph', 'graph', 'flood']);
       expect(plan(contact(), budget: 3, graphRoutes: routes).first.pathBytes,
           best.pathBytes);
       // 7% clears the 5% cutoff; 3.5% does not.
@@ -211,16 +218,16 @@ void main() {
             for (final s in plan(contact(), budget: 5, graphRoutes: routes))
               s.useFlood ? 'flood' : s.pathBytes
           ],
-          [best.pathBytes, alt1.pathBytes, 'flood', 'flood', 'flood']);
+          [best.pathBytes, alt1.pathBytes, best.pathBytes, 'flood', 'flood']);
     });
 
     test('later routes below the delivery threshold are skipped', () {
-      final weak = graph([0x11, 0x11, 0x10, 0x00], 0.04);
+      final weak = graph([0x5B, 0x98, 0x10, 0x00], 0.04);
       final ladder = plan(contact(), budget: 5, graphRoutes: [g1, weak, g2]);
       expect([for (final s in ladder) s.useFlood ? 'flood' : s.pathBytes], [
         g1.pathBytes,
         g2.pathBytes,
-        'flood',
+        g1.pathBytes,
         'flood',
         'flood',
       ]);
@@ -249,7 +256,7 @@ void main() {
       final ladder = plan(contact(), budget: 3, graphRoutes: [direct]);
       expect(ladder.first.useFlood, isFalse);
       expect(ladder.first.hopCount, 0);
-      expect(kinds(ladder), ['graph', 'flood', 'flood']);
+      expect(kinds(ladder), ['graph', 'graph', 'flood']);
     });
 
     test('Pathfinder off keeps the firmware ladder', () {
@@ -271,8 +278,8 @@ void main() {
       expect(sources(plan(none, budget: 3)), [RouteSource.firmware, null, null]);
       expect(sources(plan(none, budget: 3, floodFirst: true)), [null, null, null]);
       expect(sources(plan(none, budget: 3, graphRoutes: [])), [null, null, null]);
-      expect(sources(plan(contact(), budget: 3, graphRoutes: [g1])).skip(1),
-          [null, null]);
+      expect(sources(plan(contact(), budget: 3, graphRoutes: [g1])).skip(2),
+          [null]);
       expect(sources(plan(contact(pathOverride: -1), budget: 3)),
           [null, null, null]);
     });
@@ -306,11 +313,12 @@ void main() {
           source: RouteSource.graph,
           estDelivery: est,
         );
-    // Three ways to the contact's repeater AA77, and one to C0DE.
+    // Three ways to the contact's repeater AA77, and one to 1000, which
+    // they hear too: links Pathfinder heard carry on the home mesh.
     final best = via([0xA2, 0x77, 0xAA, 0x77], est: 0.74);
     final second = via([0xA2, 0x77, 0xF5, 0xEE, 0xAA, 0x77], est: 0.55);
     final third = via([0xA2, 0x77, 0xBE, 0xEF, 0xAA, 0x77], est: 0.48);
-    final elsewhere = via([0xA2, 0x77, 0xC0, 0xDE], est: 0.3);
+    final elsewhere = via([0xA2, 0x77, 0x10, 0x00], est: 0.3);
     final none = Contact(
       publicKey: Uint8List.fromList(List.filled(32, 9)),
       name: 'B',
@@ -361,28 +369,32 @@ void main() {
       expect(ladder(1, [best, second]), ['best']);
     });
 
-    test('one route known: it is tried twice, never a third time', () {
-      expect(ladder(5, [best]), ['best', 'best', 'flood', 'flood', 'flood']);
+    test('one route known: it fills every route slot; only the closing '
+        'floods flood', () {
+      expect(ladder(5, [best]), ['best', 'best', 'best', 'flood', 'flood']);
     });
 
-    test('the next route ends at another repeater (their latest packet was '
-        'heard there): it goes second, and the best gets its second try after',
-        () {
+    // dm-rules.md, section 2, the ladder: the next route is the chooser's
+    // next. Where the next route ends puts no route ahead of the best
+    // route's second try.
+    test("the chooser's next route ends at another repeater: the best route "
+        'still gets its second try first', () {
       expect(ladder(5, [best, elsewhere, second]),
-          ['best', 'elsewhere', 'best', 'flood', 'flood']);
+          ['best', 'best', 'elsewhere', 'flood', 'flood']);
     });
 
     test('planned again after the first try, the next route ending at '
-        'another repeater: that one, then the best route again', () {
+        "another repeater: the best route's second try, then that one", () {
       expect(ladder(4, [best, elsewhere, second], tried: [best], floods: 2),
-          ['elsewhere', 'best', 'flood', 'flood']);
+          ['best', 'elsewhere', 'flood', 'flood']);
     });
 
     // Simulator, 2026-11-24: after the route to the other repeater failed,
     // a second route there took the last route slot from an 82% route.
     test('planned again after the route to the other repeater was tried: '
-        "the best route's second try comes before another route there", () {
-      final again = via([0xA2, 0x77, 0x10, 0x00, 0xC0, 0xDE], est: 0.16);
+        "the best route's second try, then the chooser's next not tried yet",
+        () {
+      final again = via([0xA2, 0x77, 0xBE, 0xEF, 0x10, 0x00], est: 0.16);
       expect(
           ladder(3, [best, again, second],
               tried: [best, elsewhere], floods: 2),
@@ -393,50 +405,21 @@ void main() {
           ['best', 'elsewhere', 'flood', 'flood']);
     });
 
-    // Simulator's scripted set, 2026-11-24: their packets were heard by
-    // one repeater and only a third one, with a delivery record, reached
-    // them. The best route's second try took the third one's place, and a
-    // flood delivered what that route would have.
-    group('a likely route to a repeater not tried yet', () {
+    // dm-rules.md, section 2, the ladder: a likely route to a repeater not
+    // tried yet no longer jumps the best route's second try; the chooser's
+    // order decides.
+    test("routes to other repeaters wait for the best route's second try, "
+        "in the chooser's order", () {
       final heard = via([0xA2, 0x77, 0xF5, 0xEE], est: 0.55);
       final record = via([0xA2, 0x77, 0x5B, 0x98], est: 0.61);
-
-      List<PathSelection> plan(int budget, List<PathSelection> routes,
-              {List<PathSelection> tried = const [], int? floods}) =>
+      expect(
           planAttempts(none,
-              radioWidth: 2,
-              budget: budget,
-              graphRoutes: routes,
-              tried: tried,
-              floods: floods,
-              bestTwice: true);
-
-      test('goes before the best route is repeated, once a route elsewhere '
-          'ranks second', () {
-        expect(plan(5, [best, heard, record]).take(3), [best, heard, record]);
-      });
-
-      test('keeps its place when the ladder is planned again', () {
-        expect(
-            plan(4, [best, heard, record], tried: [best], floods: 2).take(2),
-            [heard, record]);
-        expect(
-            plan(3, [best, heard, record], tried: [best, heard], floods: 2)
-                .first,
-            record);
-      });
-
-      test('their latest packet was heard by their usual repeater: the best '
-          'route twice, then that route before another way to the same '
-          'repeater', () {
-        expect(plan(5, [best, second, record]).take(3), [best, best, record]);
-      });
-
-      test('with a slot to spare the best route still gets its second try',
-          () {
-        expect(
-            plan(6, [best, heard, record]).take(4), [best, heard, record, best]);
-      });
+                  radioWidth: 2,
+                  budget: 5,
+                  graphRoutes: [best, heard, record],
+                  bestTwice: true)
+              .take(3),
+          [best, best, heard]);
     });
 
     test('planned again after the first try failed: its second try is next',
@@ -468,7 +451,7 @@ void main() {
         'ladder is as it was', () {
       final long = via([0xA2, 0x77, 0x10, 0x00, 0x40, 0x00], est: 0.12);
       final longer =
-          via([0xA2, 0x77, 0x10, 0x00, 0x20, 0x00, 0xF4, 0xD5], est: 0.06);
+          via([0xA2, 0x77, 0x10, 0x00, 0x20, 0x00, 0x81, 0x67], est: 0.06);
       List<String> kinds(int budget) => planAttempts(none,
               radioWidth: 2,
               budget: budget,
@@ -480,8 +463,9 @@ void main() {
                   ? 'long'
                   : 'longer')
           .toList();
-      expect(kinds(5), ['long', 'longer', 'flood', 'flood', 'flood']);
-      expect(kinds(3), ['long', 'flood', 'flood']);
+      expect(kinds(5), ['long', 'longer', 'long', 'flood', 'flood']);
+      // Three tries close with one flood (dm-rules.md:157).
+      expect(kinds(3), ['long', 'longer', 'flood']);
     });
 
     test('just likely enough: twice', () {

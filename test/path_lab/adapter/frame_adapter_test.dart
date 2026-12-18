@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_graph/path_graph.dart';
 
 import 'package:meshtrax/services/path_graph/frame_adapter.dart';
+import 'package:pinenacl/ed25519.dart' show ByteListExtension, SigningKey;
 
 /// Builds an 0x88 RX-log frame: [0x88][snr*4][rssi][packet].
 Uint8List rxFrame({
@@ -72,7 +73,7 @@ void main() {
   test('repeater advert ingests node metadata and observes its path', () {
     adapter.handleFrame(rxFrame(
       payloadType: 0x04,
-      path: [0x13, 0x12, 0x5C, 0xBB],
+      path: [0x88, 0xA9, 0x5C, 0xBB],
       payload: advertPayload(
           pubkey32: pubkey, advType: 2, name: 'Alpha', lat: 36.9, lon: -121.7),
     ));
@@ -80,21 +81,70 @@ void main() {
     final snap = graph.snapshot();
     expect(snap.nodes['A277']!.name, 'Alpha');
     expect(snap.nodes['A277']!.lat, closeTo(36.9, 1e-5));
-    expect(snap.edges.containsKey(('1312', '5CBB')), isTrue);
+    expect(snap.edges.containsKey(('88A9', '5CBB')), isTrue);
   });
 
   test('chat advert feeds the contact mirror', () {
     adapter.handleFrame(rxFrame(
       payloadType: 0x04,
-      path: [0x13, 0x12],
+      path: [0x88, 0xA9],
       payload: advertPayload(pubkey32: pubkey, advType: 1, name: 'Bob'),
     ));
     adapter.handleFrame(Uint8List.fromList([0x8A, ...pubkey])); // new contact
     expect(graph.resolveName('Bob'), isA<UniqueNameOrigin>());
   });
 
+  // dm-rules.md, "Offline repeaters": "This radio sees a repeater ... when
+  // the repeater's own advert comes in, passed on or not." The radio pushes
+  // an advert only when it is newer than the last it holds of that key
+  // (MeshCore BaseChatMesh::onAdvertRecv, its replay check). A repeater
+  // whose clock starts again at the same time after each restart sends
+  // only adverts it drops: F857's of 2026-11-29 carried 2026-02-28
+  // 16:00:06. The key is made up.
+  group('a repeater advert the radio does not push', () {
+    final key = SigningKey(seed: Uint8List.fromList(List.filled(32, 7)));
+    final pk = key.verifyKey.asTypedList;
+    final code = pk
+        .sublist(0, 2)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join()
+        .toUpperCase();
+    Uint8List signed({bool forged = false}) {
+      final time = Uint8List(4)
+        ..buffer.asByteData().setUint32(0, 1772294406, Endian.little);
+      final appData = [0x82, ...'Test'.codeUnits];
+      final signature =
+          key.sign(Uint8List.fromList([...pk, ...time, ...appData])).signature;
+      return Uint8List.fromList([
+        ...pk,
+        ...time,
+        ...(forged ? List.filled(64, 0xEE) : signature.asTypedList),
+        ...appData,
+      ]);
+    }
+
+    test('with a good signature, its repeater is seen: nothing else', () {
+      adapter.handleFrame(
+          rxFrame(payloadType: 0x04, path: [0xBE, 0xEF], payload: signed()));
+      final node = graph.snapshot().nodes[code];
+      expect(node?.lastHeard, isNotNull);
+      expect(node?.name, isNull, reason: "only the radio's push names it");
+      expect(graph.egressCandidates().map((c) => c.repeaterHash),
+          isNot(contains(code)),
+          reason: 'passed on, it was not heard');
+    });
+
+    test('with a forged signature, it is not seen', () {
+      adapter.handleFrame(rxFrame(
+          payloadType: 0x04,
+          path: [0xBE, 0xEF],
+          payload: signed(forged: true)));
+      expect(graph.snapshot().nodes[code], isNull);
+    });
+  });
+
   group('adverts are trusted only once the radio verified them', () {
-    Uint8List advert({String name = 'Alpha', List<int> path = const [0x13, 0x12]}) =>
+    Uint8List advert({String name = 'Alpha', List<int> path = const [0x88, 0xA9]}) =>
         rxFrame(
           payloadType: 0x04,
           path: path,
@@ -104,9 +154,9 @@ void main() {
     final owner = 'a277${'11' * 30}';
 
     test('no push: the path is a corridor, nobody is named or credited', () {
-      adapter.handleFrame(advert(path: [0x13, 0x12, 0x5C, 0xBB]));
+      adapter.handleFrame(advert(path: [0x88, 0xA9, 0x5C, 0xBB]));
       final snap = graph.snapshot();
-      expect(snap.edges.containsKey(('1312', '5CBB')), isTrue);
+      expect(snap.edges.containsKey(('88A9', '5CBB')), isTrue);
       expect(snap.nodes['A277']?.name, isNull);
       expect(graph.contactsWithIngress(), isEmpty);
     });
@@ -125,7 +175,7 @@ void main() {
       adapter.handleFrame(advert(name: 'Forged', path: [0xAD, 0x77]));
       final doorsteps =
           graph.ingressCandidates(owner).map((c) => c.repeaterHash).toSet();
-      expect(doorsteps, {'1312', 'BEEF'});
+      expect(doorsteps, {'88A9', 'BEEF'});
       expect(graph.snapshot().nodes['A277']!.name, 'Alpha');
     });
 
@@ -158,7 +208,7 @@ void main() {
     });
 
     test('a direct advert with hops ahead is not heard directly', () {
-      adapter.handleFrame(zeroHop(path: [0x13, 0x12]));
+      adapter.handleFrame(zeroHop(path: [0x88, 0xA9]));
       adapter.handleFrame(verified);
       expect(graph.findPath(bobKey), isNot(isA<DirectResult>()));
       expect(graph.snapshot().edges, isEmpty);
@@ -184,10 +234,10 @@ void main() {
   test('group text harvests edges anonymously with variant dedup', () {
     final payload = [0x42, 1, 2, 3, 4, 5, 6, 7];
     adapter.handleFrame(rxFrame(
-        payloadType: 0x05, path: [0xA2, 0x77, 0x13, 0x12], payload: payload));
+        payloadType: 0x05, path: [0xA2, 0x77, 0x88, 0xA9], payload: payload));
     adapter.handleFrame(rxFrame(
-        payloadType: 0x05, path: [0xA2, 0x77, 0x13, 0x12], payload: payload));
-    expect(graph.snapshot().edges[('A277', '1312')]!.obsCount, 1,
+        payloadType: 0x05, path: [0xA2, 0x77, 0x88, 0xA9], payload: payload));
+    expect(graph.snapshot().edges[('A277', '88A9')]!.obsCount, 1,
         reason: 'same payload fingerprint = one message');
   });
 
@@ -236,6 +286,8 @@ void main() {
     graph.updateConfig(graph.config.copyWith(newCodeConfirmMinutes: 10));
     graph.ingestNode('AD77', name: 'TOOYOHTAK');
     graph.ingestNode('A277', name: 'INTERLAKEN');
+    // 0041 and B107 are junk on purpose: no repeater on the owner's mesh
+    // has them. A277→AD77 is a link of his mesh.
     adapter.handleFrame(rxFrame(
         payloadType: 0x05,
         path: [0x00, 0x41, 0xB1, 0x07, 0xA2, 0x77, 0xAD, 0x77],
@@ -245,6 +297,7 @@ void main() {
         'before wait until heard again');
     expect(graph.snapshot().nodes.keys, unorderedEquals(['A277', 'AD77']));
 
+    // 5D3F is a new code: no repeater on the owner's mesh has it yet.
     adapter.handleFrame(rxFrame(
         payloadType: 0x05,
         path: [0x5D, 0x3F, 0xA2, 0x77],
@@ -394,13 +447,13 @@ void main() {
     test('my own flooded MeshTrax ACK echo proves its first hop, with no DM '
         'of mine in flight, once per ACK', () {
       final viaA277 = Uint8List.fromList([0xA2, 0x77]);
-      adapter.observeOwnMeshTraxAckEcho('ack 1', viaA277, 2);
-      adapter.observeOwnMeshTraxAckEcho(
+      adapter.observeOwnAckEcho('ack 1', viaA277, 2);
+      adapter.observeOwnAckEcho(
           'ack 1', Uint8List.fromList([0xA2, 0x77, 0x10, 0x00]), 2);
       expect(mine()['A277']!.proven, isTrue);
       expect(mine()['A277']!.provenCount, 1,
           reason: 'copies of one ACK are one proof');
-      adapter.observeOwnMeshTraxAckEcho('ack 2', viaA277, 2);
+      adapter.observeOwnAckEcho('ack 2', viaA277, 2);
       expect(mine()['A277']!.provenCount, 2, reason: 'another ACK');
     });
 
@@ -524,7 +577,7 @@ void main() {
         payload: [0xAB, 0x3F, 9, 9]));
     // A reply to somebody else from the same first byte is not mine.
     adapter.handleFrame(rxFrame(
-        payloadType: 0x08, path: [0x13, 0x12], payload: [0x20, 0x3F, 9, 9]));
+        payloadType: 0x08, path: [0x88, 0xA9], payload: [0x20, 0x3F, 9, 9]));
     expect(graph.ingressCandidates(roomPk), isEmpty,
         reason: 'encrypted: nothing is credited until the radio says whose');
 
@@ -566,7 +619,7 @@ void main() {
     // A different reply from the same first byte inside the window is not
     // this one and stays out.
     adapter.handleFrame(rxFrame(
-        payloadType: 0x08, path: [0x13, 0x12, 0xA2, 0x77], payload: [0xAB, 0x3F, 7, 7]));
+        payloadType: 0x08, path: [0x88, 0xA9, 0xA2, 0x77], payload: [0xAB, 0x3F, 7, 7]));
 
     expect(graph.ingressCandidates(roomPk).single.repeaterHash, 'BEEF');
     expect(adapter.packetLog.map((e) => e.verdict),
@@ -663,12 +716,12 @@ void main() {
     final contact = 'b0' * 32;
     final pathLen = (1 << 6) | 2; // stride 2, 2 hops
     // [0x8D][rsv][prefix x6][out_len][out][in_len][in]
-    // out = A277,1312 (us->them); in = 5CBB,249F (them->us)
+    // out = A277,88A9 (us->them); in = 5CBB,5B98 (them->us)
     Uint8List reply({int prefixByte = 0xB0, int inLen = -1, List<int>? inPath}) =>
         Uint8List.fromList([
           0x8D, 0, ...List.filled(6, prefixByte),
-          pathLen, 0xA2, 0x77, 0x13, 0x12,
-          inLen < 0 ? pathLen : inLen, ...(inPath ?? [0x5C, 0xBB, 0x24, 0x9F]),
+          pathLen, 0xA2, 0x77, 0x88, 0xA9,
+          inLen < 0 ? pathLen : inLen, ...(inPath ?? [0x5C, 0xBB, 0x5B, 0x98]),
         ]);
     final sent = Uint8List.fromList([6, 0, 0, 0, 0, 0, 0x30, 0x75, 0, 0]);
 
@@ -678,16 +731,16 @@ void main() {
 
       final snap = graph.snapshot();
       // One answered exchange is not an attempt count on every link.
-      final out = snap.edges[('A277', '1312')]!;
+      final out = snap.edges[('A277', '88A9')]!;
       expect((out.s, out.n), (0, 0));
       // The return path's links came in through the raw feed, not here.
-      expect(snap.edges.containsKey(('5CBB', '249F')), isFalse);
+      expect(snap.edges.containsKey(('5CBB', '5B98')), isFalse);
       // The outbound path's last hop reached them: proven ingress. The
       // return path's first hop only heard them: a guess, kept as inferred.
       final ingress = {
         for (final c in graph.ingressCandidates(contact)) c.repeaterHash: c
       };
-      expect(ingress['1312']!.proven, isTrue);
+      expect(ingress['88A9']!.proven, isTrue);
       expect(ingress['5CBB']!.proven, isFalse);
       expect(ingress['5CBB']!.tier, EvidenceTier.inferred);
       expect(ingress['5CBB']!.finalCount, 1);
@@ -727,9 +780,9 @@ void main() {
 
     test('a narrow return path drops only that side', () {
       adapter.beginDiscovery(contact, 'asking');
-      adapter.handleFrame(reply(inLen: 2, inPath: [0x5C, 0x24])); // 1-byte
+      adapter.handleFrame(reply(inLen: 2, inPath: [0x5C, 0x5B])); // 1-byte
       expect(graph.ingressCandidates(contact).map((c) => c.repeaterHash),
-          ['1312']);
+          ['88A9']);
       expect(graph.counters.droppedNarrow, 1);
     });
   });
@@ -747,7 +800,7 @@ void main() {
     expect(mine.repeaterHash, 'A277');
     expect(mine.tier, EvidenceTier.proven);
     expect(mine.provenCount, 1);
-    adapter.commitDiscover(failureEpisode: false);
+    adapter.commitDiscover();
     expect(graph.egressCandidates().single.provenCount, 1,
         reason: 'closing the window files nothing twice');
     expect(adapter.pendingDiscover, isEmpty);
@@ -787,7 +840,7 @@ void main() {
     adapter.handleFrame(Uint8List.fromList(reply));
     expect(adapter.pendingDiscover, isEmpty);
     expect(adapter.packetLog.first.verdict, contains('not mine'));
-    adapter.commitDiscover(failureEpisode: false);
+    adapter.commitDiscover();
     // Its reply did reach me, so it counts as heard — never as hearing me.
     final heard = graph.egressCandidates().single;
     expect(heard.repeaterHash, 'A277');
@@ -805,11 +858,12 @@ void main() {
       int snrQuarterDb = 32,
       int dest = 0xAB,
       int src = 0x5B,
+      List<int> body = const [0x11, 0x22, 1, 2, 3],
     }) =>
         rxFrame(
             payloadType: 0x02,
             path: path,
-            payload: [dest, src, 0x11, 0x22, 1, 2, 3],
+            payload: [dest, src, ...body],
             snrQuarterDb: snrQuarterDb);
 
     double weightOf(String hash) => graph
@@ -817,8 +871,15 @@ void main() {
         .firstWhere((c) => c.repeaterHash == hash)
         .weight;
 
+    // How often each repeater showed it is theirs (dm-rules.md section 1,
+    // "Where a route may end").
+    Map<String, int> showings() => {
+          for (final c in graph.ingressCandidates(sender))
+            c.repeaterHash: c.showings,
+        };
+
     test('the logged packet credits the sender\'s doorstep, once', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12]));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9]));
       adapter.attributeContactMessage(sender, 0x42, 32);
 
       final row = graph.ingressCandidates(sender).single;
@@ -833,12 +894,14 @@ void main() {
       expect(adapter.packetLog.first.verdict, contains('no logged packet'));
     });
 
+    // The copies in FA-1 to FA-4 come by links of the real mesh
+    // (Pathfinder's file of 2026-12-02): A277→88A9, 5CBB→88A9, A277→BEEF.
     test('a copy the app opened itself is credited at once, and the decoded '
         'message does not credit it again', () {
-      final frame = dm(path: [0xA2, 0x77, 0x13, 0x12]);
+      final frame = dm(path: [0xA2, 0x77, 0x88, 0xA9]);
       final payload = Uint8List.fromList([0xAB, 0x5B, 0x11, 0x22, 1, 2, 3]);
       adapter.attributeOpenedCopy(
-          sender, Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2, 32, payload);
+          sender, Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), 2, 32, payload);
 
       final row = graph.ingressCandidates(sender).single;
       expect(row.repeaterHash, 'A277');
@@ -855,16 +918,22 @@ void main() {
       expect(graph.ingressCandidates(sender).single.finalCount, 1);
       expect(adapter.messagesAttributed, 1);
 
-      // A later copy of the same send, by another first repeater.
+      // Plan, FA-1 (owner, 2026-12-16): a later copy of the same send, by
+      // another first repeater, has the same bytes, so it is surely theirs:
+      // 5CBB shows too, once.
       adapter.attributeOpenedCopy(
-          sender, Uint8List.fromList([0x5C, 0xBB, 0x13, 0x12]), 2, 20, payload);
-      expect(graph.ingressCandidates(sender).single.repeaterHash, 'A277');
+          sender, Uint8List.fromList([0x5C, 0xBB, 0x88, 0xA9]), 2, 20, payload);
+      expect(showings(), {'A277': 1, '5CBB': 1});
+      // A third copy, by A277 again: one repeater shows once a packet.
+      adapter.attributeOpenedCopy(
+          sender, Uint8List.fromList([0xA2, 0x77, 0xBE, 0xEF]), 2, 24, payload);
+      expect(showings(), {'A277': 1, '5CBB': 1});
     });
 
     test('a sender sharing my first byte is not credited from [X][X]', () {
       final twin = 'ab' * 31 + 'cd';
       // Could be my own echo to them, or theirs to me: not kept.
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12], src: 0xAB));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], src: 0xAB));
       adapter.attributeContactMessage(twin, 0x42, 32);
       expect(graph.ingressCandidates(twin), isEmpty);
     });
@@ -876,7 +945,7 @@ void main() {
       // theirs to me, and its first repeater heard me.
       adapter.attributeOpenedCopy(
           twin,
-          Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]),
+          Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]),
           2,
           32,
           Uint8List.fromList([0xAB, 0xAB, 0x11, 0x22, 1, 2, 3]));
@@ -885,45 +954,63 @@ void main() {
     });
 
     test('a weak signal (negative SNR) still matches', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12], snrQuarterDb: 0xE8));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], snrQuarterDb: 0xE8));
       adapter.attributeContactMessage(sender, 0x42, -24);
       expect(graph.ingressCandidates(sender).single.repeaterHash, 'A277');
     });
 
-    test('the signal byte picks the right copy', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12], snrQuarterDb: 32));
-      adapter.handleFrame(dm(path: [0x5C, 0xBB, 0x13, 0x12], snrQuarterDb: 20));
+    // Plan, FA-2: the signal byte picks the copy the radio opened, and a
+    // copy with the same bytes is surely theirs too (owner, 2026-12-16).
+    test('the signal byte picks the copy the radio opened; a copy with the '
+        'same bytes shows its first repeater too', () {
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], snrQuarterDb: 32));
+      adapter.handleFrame(dm(path: [0x5C, 0xBB, 0x88, 0xA9], snrQuarterDb: 20));
       adapter.attributeContactMessage(sender, 0x42, 20);
-      expect(graph.ingressCandidates(sender).single.repeaterHash, '5CBB');
+      expect(showings(), {'5CBB': 1, 'A277': 1});
+    });
+
+    // Plan, FA-4: another packet with the same sender byte is no copy of
+    // theirs: only copies with the opened copy's bytes count.
+    test('a packet with other bytes shows nobody', () {
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], snrQuarterDb: 32));
+      adapter.handleFrame(dm(
+          path: [0x5C, 0xBB, 0x88, 0xA9],
+          snrQuarterDb: 20,
+          body: const [0x33, 0x44, 9, 9, 9]));
+      adapter.attributeContactMessage(sender, 0x42, 32);
+      expect(graph.ingressCandidates(sender).map((c) => c.repeaterHash),
+          ['A277']);
     });
 
     test('copies sharing the first repeater are one sighting', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12]));
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x5C, 0xBB]));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9]));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0xBE, 0xEF]));
       adapter.attributeContactMessage(sender, 0x42, 32);
       expect(weightOf('A277'), closeTo(3.0, 0.01));
       expect(adapter.messagesAttributed, 1);
     });
 
-    test('copies that differ on the first repeater credit nobody', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12]));
-      adapter.handleFrame(dm(path: [0x5C, 0xBB, 0x13, 0x12]));
+    // Plan, FA-3 (owner, 2026-12-16): copies of one DM that reached this
+    // radio by different first repeaters show each of them once.
+    test('copies of one packet that differ on the first repeater each show '
+        'theirs once', () {
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9]));
+      adapter.handleFrame(dm(path: [0x5C, 0xBB, 0x88, 0xA9]));
       adapter.attributeContactMessage(sender, 0x42, 32);
-      expect(graph.ingressCandidates(sender), isEmpty);
-      expect(adapter.packetLog.first.verdict, contains('credited nobody'));
+      expect(showings(), {'A277': 1, '5CBB': 1});
     });
 
     test('a direct message carries no path and is ignored', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12]));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9]));
       adapter.attributeContactMessage(sender, 0xFF, 32);
       expect(graph.ingressCandidates(sender), isEmpty);
     });
 
     test('own echoes and messages for others never match', () {
       // An echo of my own DM to them: src is me, dest is them.
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12], dest: 0x5B, src: 0xAB));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], dest: 0x5B, src: 0xAB));
       // Someone else's DM from the same sender.
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12], dest: 0x99));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9], dest: 0x99));
       adapter.attributeContactMessage(sender, 0x42, 32);
       expect(graph.ingressCandidates(sender), isEmpty);
     });
@@ -940,13 +1027,49 @@ void main() {
     });
 
     test('attribution files no second set of links or last-hop prior', () {
-      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x13, 0x12, 0x5C, 0xBB]));
+      adapter.handleFrame(dm(path: [0xA2, 0x77, 0x88, 0xA9, 0x5C, 0xBB]));
       final edges = graph.edgeCount;
       final mine = graph.egressCandidates().length;
       adapter.attributeContactMessage(sender, 0x43, 32);
       expect(graph.edgeCount, edges);
       expect(graph.egressCandidates().length, mine);
     });
+  });
+
+  // Plan, FA-5 (dm-rules.md section 1, "Their way back"): a routed ACK of
+  // theirs says nothing of their way back: a MeshTrax app sends its second
+  // ACK, under the same code, on another way. Ann runs MeshTrax, but the
+  // user set her to Standard, so rule 2 applies to her. The repeaters and
+  // links are the real mesh's.
+  test('a routed ACK of theirs names no end of their way back', () async {
+    var nowMs = DateTime(2026, 12, 16, 9).millisecondsSinceEpoch;
+    DateTime clock() => DateTime.fromMillisecondsSinceEpoch(nowMs);
+    final g = PathGraph(NativeDatabase.memory(),
+        now: clock, config: const PathGraphConfig(newCodeConfirmMinutes: 0));
+    await g.init();
+    addTearDown(g.dispose);
+    g.setRadioIdentity('ab' * 32, 2);
+    final a = PathLabAdapter(g, now: clock);
+    final ann = 'a0' * 32;
+    g.setPicksOwnWayBack(ann, false);
+    // A send of mine reached her by A277: her radio's way back ends there.
+    g.reportSendResult(Uint8List.fromList(const [0xA2, 0x77, 0xBE, 0xEF]), true,
+        contactPubkey: ann);
+    // Her phone's routed ACK, opened from the copy that came AA77,F5EE.
+    a.attributeOpenedCopy(
+        ann,
+        Uint8List.fromList(const [0xAA, 0x77, 0xF5, 0xEE]),
+        2,
+        20,
+        Uint8List.fromList(const [0xAB, 0xA0, 9, 8, 7, 6]),
+        routed: true,
+        wholeWay: true);
+    nowMs += 11 * 60 * 1000;
+    g.observeRepeaterHeard('F5EE', rxSnr: 6);
+    final result = g.findPath(ann);
+    expect(result, isA<FloodResult>());
+    expect((result as FloodResult).reason, FloodReason.wayBackLeftBehind,
+        reason: 'A277 unheard for 11 minutes while F5EE is heard');
   });
 
   // Two copies of one routed packet: the later one's transmitter is the
@@ -1058,11 +1181,11 @@ void main() {
     final sender = '5b' * 32;
     final payload = Uint8List.fromList([0xAB, 0x5B, 0x11, 0x22, 1, 2, 3]);
     a.attributeOpenedCopy(
-        sender, Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2, 40, payload);
+        sender, Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), 2, 40, payload);
     expect(g.liveRouteHops(sender), 2);
     now = now.add(const Duration(seconds: 4));
     a.attributeOpenedCopy(sender,
-        Uint8List.fromList([0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12]), 2, 8, payload);
+        Uint8List.fromList([0xA2, 0x77, 0xBE, 0xEF, 0x88, 0xA9]), 2, 8, payload);
     expect(g.liveRouteHops(sender), 2, reason: 'the copy heard best leads');
   });
 }

@@ -52,11 +52,13 @@ class RetentionReport {
 
 /// Staleness sweep and growth caps.
 ///
-/// Infrastructure is protected: repeater links do not get worse because
-/// nobody used them this week, so an edge we delivered on or traced is
-/// never aged out by idleness. Hearsay ages, a link that only ever failed
-/// among it, plus the genuinely perishable doorstep lists — people move
-/// even though repeaters don't.
+/// A link unseen for [RetentionPolicy.maxAgeDays] is deleted whole, one
+/// once delivered on or traced too: a repeater that died stays dead, and a
+/// trace or a delivery weeks before kept AD77's links in routes for 27
+/// days (dm-rules.md, "The numbers" and "Offline repeaters"). A link only
+/// ever failed on ages from its failure. The growth caps evict the links
+/// delivered on or traced last. Rows of outgoing repeaters and of a
+/// contact's ends age out the same way.
 class Retention {
   const Retention(this._store, this._evidence, this._estimator, this._places);
 
@@ -65,7 +67,6 @@ class Retention {
   final Estimator _estimator;
   final PlaceStore _places;
 
-  static const _trafficEpsilon = 0.05;
   static const _dayMillis = 24 * 60 * 60 * 1000;
 
   static bool _edgeProtected(EdgeState e) => e.s > 0 || e.measuredSnr != null;
@@ -75,17 +76,16 @@ class Retention {
 
     final maxAgeDays = policy.maxAgeDays;
     if (maxAgeDays != null) {
-      final cutoff = nowMillis - maxAgeDays * _dayMillis;
+      // Counted in listening, as offline is: away, or with the app off,
+      // nothing ages (dm-rules.md, "The numbers").
+      final cutoff =
+          _store.listening.unseenSince(nowMillis, maxAgeDays * _dayMillis);
 
       for (final key in _store.edges.keys.toList()) {
         final e = _store.edges[key]!;
-        if (_edgeProtected(e)) continue;
         // A link only ever failed on has no sighting: its failure is the
         // clock, so the suspicion lives its 30 days like other hearsay.
         if ((e.lastObserved ?? e.lastFailed ?? 0) >= cutoff) continue;
-        if (_estimator.decayedTraffic(e, nowMillis) >= _trafficEpsilon) {
-          continue;
-        }
         _store.removeEdge(key.$1, key.$2);
         edgesAged++;
       }
@@ -99,7 +99,9 @@ class Retention {
       final referenced = _referencedNodes();
       for (final hash in _store.nodes.keys.toList()) {
         final n = _store.nodes[hash]!;
-        if (n.source != NodeSource.observed) continue;
+        // A repeater known from its advert ages out too; only the user's
+        // word on whether it moves keeps it.
+        if (n.movingOverride != null) continue;
         if (referenced.contains(hash)) continue;
         if ((n.lastHeard ?? 0) >= cutoff) continue;
         _store.removeNode(hash);

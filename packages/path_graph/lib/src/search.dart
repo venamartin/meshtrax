@@ -33,52 +33,25 @@ class PathFinder {
   final PathGraphConfig config;
   final Estimator estimator;
 
-  /// Confidence for virtual candidate edges. A measured link (dB from a
-  /// Discover answer or a trace, in the sending direction) beats a tally:
-  /// blend measured quality with the tally so a strong-but-new responder
-  /// outranks a weak favourite. The measured part fades with the tally
-  /// and with the age of the last proof — a level measured somewhere I no
-  /// longer am must not hold a doorstep up (field 2026-10-14: 11.9 dB
-  /// kept a doorstep 20 miles away at 99%; 2026-10-17: +11.6 dB measured
-  /// at home kept it first 40 km away through two halvings). At full
-  /// weight and a fresh proof it is the plain blend.
-  ///
-  ///
-  /// For my own doorsteps the age of a proof is how much older it is than
-  /// the newest proof among them ([Candidate.newestProofAt]), not how long
-  /// ago it was (owner's review, 2026-11-28); a contact's doorsteps carry
-  /// no such clock and age by the time passed ([Candidate.withNewestProof]). A level is a fact about
-  /// a place; what makes it stale is that the radio has since been proven
-  /// somewhere this doorstep did not answer, and a quiet mesh proves
-  /// nothing of the kind. By the clock, a home doorstep with 2,251
-  /// deliveries, no failure and +10.4 dB, last proven two hours before,
-  /// was rated 34%, and of 877 routes in a field graph none reached 50%.
-  /// The same idea as a destination sequence number (DSDV: the newer
-  /// information wins, whatever the clock says) and as the discounted
-  /// bandit (Garivier and Moulines, 2008: evidence ages with each new
-  /// observation, not with the time between them); a fixed timeout on what
-  /// was learned is the heuristic the route-cache literature warns of.
-  double candidateConfidence(Candidate c, int nowMillis) {
-    final tally = (c.weight / (c.weight + 2)).clamp(0.05, 1.0);
-    final snr = c.sendingSnr;
-    if (snr == null) return tally;
-    final fullTally = config.selfWeightCap / (config.selfWeightCap + 2);
-    final freshness = (tally / fullTally).clamp(0.0, 1.0);
-    final proofAge =
-        (c.newestProofAt ?? nowMillis) - (c.provenAt ?? c.lastSeen);
-    final proofFade = proofAge <= 0
-        ? 1.0
-        : math.pow(0.5, proofAge / (config.measuredSnrHalfLifeMinutes * 60000))
-            .toDouble();
-    final measured = estimator.snrQuality(snr);
-    return (0.7 * measured * freshness * proofFade + 0.3 * tally)
-        .clamp(0.05, 1.0);
+  /// How a route's first or last repeater is rated: one of my own outgoing
+  /// repeaters by the share of its record, never by how loud it is heard
+  /// (dm-rules.md, "Who else may start a route"); a contact's repeater by
+  /// the level their newest list gave it, and by its share of their
+  /// showings when their list does not name it ("Where a route may end").
+  /// No clock decides either: how long ago a contact was last heard lowers
+  /// nothing ("What decides nothing"). A level at
+  /// [PathGraphConfig.snrZeroQualityDb] or below rates 0, and no route
+  /// ends there: Pathfinder rates it useless, and a phone leaves such a
+  /// repeater off its list (section 4, "What each packet carries").
+  double confidence(Candidate c) {
+    final level = c.listed ? c.uplinkSnr : null;
+    return level == null ? c.share : estimator.snrQuality(level);
   }
 
   /// Doorstep cost: strength dominates corridor length
   /// ([PathGraphConfig.doorstepWeight]).
-  double _doorstepCost(Candidate c, int nowMillis) =>
-      config.doorstepWeight * -math.log(candidateConfidence(c, nowMillis));
+  double _doorstepCost(double confidence) =>
+      config.doorstepWeight * -math.log(confidence);
 
   /// The usable links, each with its cost, by the repeater it leaves. A
   /// link heard in one direction is a link in both (owner, 2026-11-28: "A
@@ -90,7 +63,8 @@ class PathFinder {
   /// observed the way the packet will go.
   /// Quality is priced per link and per doorstep. A link touching a
   /// [moving] repeater counts only while fresh
-  /// ([PathGraphConfig.mobileFreshMinutes]).
+  /// ([PathGraphConfig.mobileFreshMinutes]); one touching an [offline]
+  /// repeater does not count (dm-rules.md, "Offline repeaters").
   ///
   /// Built once for a run of searches at one instant (the alternatives);
   /// each search adds its own penalties.
@@ -98,11 +72,13 @@ class PathFinder {
     required Map<(String, String), EdgeState> edges,
     required int nowMillis,
     Set<String> moving = const {},
+    Set<String> offline = const {},
   }) {
     final freshMs = (config.mobileFreshMinutes * 60 * 1000).round();
     final adjacency = <String, List<Step>>{};
     for (final entry in edges.entries) {
       final (from, to) = entry.key;
+      if (offline.contains(from) || offline.contains(to)) continue;
       final reverse = edges[(to, from)];
       // A link touching a moving repeater counts only while one of its
       // directions is fresh.
@@ -134,8 +110,8 @@ class PathFinder {
     return adjacency;
   }
 
-  /// [adjacency] from [links] at the same [nowMillis] and [moving], or
-  /// null to build it here.
+  /// [adjacency] from [links] at the same [nowMillis], [moving] and
+  /// [offline], or null to build it here.
   RouteFound? search({
     required List<Candidate> egress,
     required List<Candidate> ingress,
@@ -143,23 +119,52 @@ class PathFinder {
     required int nowMillis,
     Map<(String, String), double> penalties = const {},
     Set<String> moving = const {},
+    Set<String> offline = const {},
+    Map<String, List<Step>>? adjacency,
+  }) =>
+      searchEach(
+              egress: egress,
+              tiers: [ingress],
+              edges: edges,
+              nowMillis: nowMillis,
+              penalties: penalties,
+              moving: moving,
+              offline: offline,
+              adjacency: adjacency)
+          .single;
+
+  /// For each of [tiers], the best route from [egress] to one of its
+  /// candidates, null when it reaches none: one search for them all, as
+  /// where a search from the same start goes does not depend on where it
+  /// ends.
+  List<RouteFound?> searchEach({
+    required List<Candidate> egress,
+    required List<List<Candidate>> tiers,
+    required Map<(String, String), EdgeState> edges,
+    required int nowMillis,
+    Map<(String, String), double> penalties = const {},
+    Set<String> moving = const {},
+    Set<String> offline = const {},
     Map<String, List<Step>>? adjacency,
   }) {
     final sources = egress.where((c) => c.repeaterHash != directHash).toList();
-    final targets = ingress.where((c) => c.repeaterHash != directHash).toList();
-    if (sources.isEmpty || targets.isEmpty) return null;
+    final targetsOf = [
+      for (final tier in tiers)
+        tier.where((c) => c.repeaterHash != directHash).toList()
+    ];
+    if (sources.isEmpty || targetsOf.every((t) => t.isEmpty)) {
+      return [for (final _ in tiers) null];
+    }
 
-    adjacency ??= links(edges: edges, nowMillis: nowMillis, moving: moving);
+    adjacency ??= links(
+        edges: edges, nowMillis: nowMillis, moving: moving, offline: offline);
 
     const virtualSource = '<SRC>';
-    final targetCost = {
-      for (final t in targets) t.repeaterHash: _doorstepCost(t, nowMillis),
-    };
-
     final dist = <String, double>{};
     final hopsTo = <String, int>{virtualSource: 0};
     final prev = <String, String>{};
-    final visited = <String>{};
+    // Each node settled, in the order settled.
+    final settled = <String, int>{};
     // Next to settle: the cheapest, and of equal costs the one reached
     // first — so a tie always goes the same way.
     final reachedAt = <String, int>{};
@@ -173,7 +178,7 @@ class PathFinder {
     reach(virtualSource, 0);
     // Seed: virtual source → each egress candidate.
     for (final s in sources) {
-      final cost = _doorstepCost(s, nowMillis);
+      final cost = _doorstepCost(confidence(s));
       if (cost < (dist[s.repeaterHash] ?? double.infinity)) {
         reach(s.repeaterHash, cost);
         hopsTo[s.repeaterHash] = 1;
@@ -181,28 +186,21 @@ class PathFinder {
       }
     }
 
-    String? bestTarget;
-    var bestTotal = double.infinity;
-
-    while (queue.isNotEmpty) {
+    // Once every target is settled, nothing later changes a route to one.
+    final unsettled = {
+      for (final targets in targetsOf)
+        for (final t in targets) t.repeaterHash
+    };
+    while (queue.isNotEmpty && unsettled.isNotEmpty) {
       final (cost, u) = queue.removeFirst();
       // A node is queued again each time it gets cheaper; only its
       // cheapest entry counts.
-      if (visited.contains(u) || cost != dist[u]) continue;
-      visited.add(u);
-
-      // Reaching any target closes a route via its virtual edge.
-      final tCost = targetCost[u];
-      if (tCost != null) {
-        final total = dist[u]! + tCost;
-        if (total < bestTotal) {
-          bestTotal = total;
-          bestTarget = u;
-        }
-      }
+      if (settled.containsKey(u) || cost != dist[u]) continue;
+      settled[u] = settled.length;
+      unsettled.remove(u);
 
       for (final (v, key, base) in adjacency[u] ?? const <Step>[]) {
-        if (visited.contains(v)) continue;
+        if (settled.containsKey(v)) continue;
         final hops = hopsTo[u]! + 1;
         if (hops > config.maxHops) continue;
         final nd = dist[u]! + (base + (penalties[key] ?? 0));
@@ -214,16 +212,39 @@ class PathFinder {
       }
     }
 
-    if (bestTarget == null) return null;
-
-    final hops = <String>[];
-    String? cur = bestTarget;
-    while (cur != null && cur != virtualSource) {
-      hops.insert(0, cur);
-      cur = prev[cur];
+    // A route closes at a target through its virtual edge: the cheapest,
+    // and of equal costs the one settled first.
+    RouteFound? toOneOf(List<Candidate> targets) {
+      final targetCost = {
+        for (final t in targets) t.repeaterHash: _doorstepCost(confidence(t)),
+      };
+      String? bestTarget;
+      var bestTotal = double.infinity;
+      for (final MapEntry(key: hash, value: tCost) in targetCost.entries) {
+        final order = settled[hash];
+        if (order == null) continue;
+        final total = dist[hash]! + tCost;
+        if (total < bestTotal ||
+            (total == bestTotal && order < settled[bestTarget]!)) {
+          bestTotal = total;
+          bestTarget = hash;
+        }
+      }
+      if (bestTarget == null) return null;
+      final hops = <String>[];
+      String? cur = bestTarget;
+      while (cur != null && cur != virtualSource) {
+        hops.insert(0, cur);
+        cur = prev[cur];
+      }
+      return score(hops,
+          egress: sources,
+          ingress: targets,
+          edges: edges,
+          nowMillis: nowMillis);
     }
-    return score(hops,
-        egress: sources, ingress: targets, edges: edges, nowMillis: nowMillis);
+
+    return [for (final targets in targetsOf) toOneOf(targets)];
   }
 
   /// [hops] priced as a route. est. delivery: doorstep confidence ×
@@ -244,9 +265,8 @@ class PathFinder {
         egress.where((s) => s.repeaterHash == hops.first).firstOrNull;
     final target =
         ingress.where((t) => t.repeaterHash == hops.last).firstOrNull;
-    var delivery =
-        (source == null ? 1.0 : candidateConfidence(source, nowMillis)) *
-            (target == null ? 1.0 : candidateConfidence(target, nowMillis));
+    var delivery = (source == null ? 1.0 : confidence(source)) *
+        (target == null ? 1.0 : confidence(target));
     final hopProbabilities = <double>[];
     for (var i = 0; i < hops.length - 1; i++) {
       final e = edges[(hops[i], hops[i + 1])];

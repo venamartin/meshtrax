@@ -288,9 +288,6 @@ void main() {
         expect(row(async)!.status, MessageStatus.sent);
         expect(row(async)!.waitingForRepeater, isTrue);
 
-        async.elapse(
-          const Duration(milliseconds: MessageRetryService.repeaterCooldownMs),
-        );
         retry.noteRepeaterHeard();
         retry.noteHeardByRepeater();
         async.flushMicrotasks();

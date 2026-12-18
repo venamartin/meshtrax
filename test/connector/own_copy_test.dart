@@ -137,7 +137,7 @@ void main() {
         appSettingsService: settings,
         appDebugLogService: log,
       );
-    c.graphRouteCandidates = (_) => [toA];
+    c.graphRouteCandidates = (_, {oneChanceFor}) => [toA];
     c.handleFrameForTest(_deviceInfo());
     c.handleFrameForTest(_selfInfo());
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -148,7 +148,7 @@ void main() {
     await c.preparePassingCopiesForTest();
     a = c.contacts.firstWhere((x) => x.name == 'A');
     proved = [];
-    c.onOwnCopyPassedOn = (contact, selection) => proved.add(
+    c.onOwnCopyPassedOn = (contact, selection, {bool? counts, number, tryNumber}) => proved.add(
         '${contact.name} ${selection.pathBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join().toUpperCase()}');
   });
 
