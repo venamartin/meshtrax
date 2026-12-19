@@ -18,6 +18,7 @@ import '../helpers/path_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
 import '../widgets/repeater_ping_dialog.dart';
+import '../widgets/key_clash.dart';
 import '../widgets/thing_sheet.dart';
 import 'map_screen.dart';
 import 'repeater_hub_screen.dart';
@@ -125,6 +126,7 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
                       PathHelper.pubKeyPrefix(contact.publicKey, stride: 2),
                     ),
                   ],
+                  warning: keyClashWarning(context, contact),
                 ),
               ),
               ListTile(

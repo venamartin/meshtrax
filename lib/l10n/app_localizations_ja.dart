@@ -10843,4 +10843,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get repair_turnOn => 'オンにする';
+
+  @override
+  String keyClash_strip(int count) {
+    return '$count contacts on the radio share a key start';
+  }
+
+  @override
+  String get keyClash_title => 'Key clash on the radio';
+
+  @override
+  String get keyClash_risk =>
+      'Standard DMs may go to the wrong one or show in the wrong chat';
+
+  @override
+  String keyClash_messaged(String when) {
+    return 'Messaged $when';
+  }
+
+  @override
+  String get keyClash_neverMessaged => 'Never messaged';
+
+  @override
+  String get keyClash_removeOthers => 'Remove the others from the radio';
+
+  @override
+  String keyClash_removeConfirm(String names) {
+    return 'Remove $names from the radio? Your chats with them are deleted too.';
+  }
+
+  @override
+  String keyClash_with(String names) {
+    return 'Key clash with $names';
+  }
 }
