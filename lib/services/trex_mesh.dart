@@ -127,9 +127,9 @@ class TrexMesh {
   Future<bool> askForRest(DtpChatIncoming incoming) =>
       _chat.askForRest(incoming);
 
-  /// Puts away a Trex that didn't all arrive: it leaves its strip. Its
-  /// parts stay kept, and it is still filed if the rest comes.
-  void dismiss(DtpChatIncoming incoming) => _chat.dismiss(incoming);
+  /// The user cancelled [incoming]: it goes, and later packets of it are
+  /// ignored ([DtpChat.cancel]).
+  Future<void> cancel(DtpChatIncoming incoming) => _chat.cancel(incoming);
 
   /// The row's text, for the chat list and notifications; the share's id
   /// keeps two of the same name apart (same-text rows within five minutes

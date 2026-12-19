@@ -102,9 +102,9 @@ class VoiceMesh {
   Future<bool> askForRest(DtpChatIncoming incoming) =>
       _chat.askForRest(incoming);
 
-  /// Puts away a note that didn't all arrive: it leaves its strip. Its
-  /// packets stay kept, and it is still filed if the rest comes.
-  void dismiss(DtpChatIncoming incoming) => _chat.dismiss(incoming);
+  /// The user cancelled [incoming]: it goes, and later packets of it are
+  /// ignored ([DtpChat.cancel]).
+  Future<void> cancel(DtpChatIncoming incoming) => _chat.cancel(incoming);
 
   /// What came of the note filed incomplete as chat row [messageId], while
   /// the rest can still be asked for ([DtpChat.incomingOf]).
