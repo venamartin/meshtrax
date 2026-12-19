@@ -158,8 +158,10 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
       _full = false;
     });
     // a note playing would be recorded with it; its decoder, if still
-    // loaded, holds Mimi's turn until it is done
-    await VoicePlayer.shared.stop();
+    // loaded, holds Mimi's turn until it is done. The take keeps the phone's
+    // audio the note had, so music it paused doesn't come back into the
+    // microphone
+    await VoicePlayer.shared.stop(forRecording: true);
     try {
       final refused = await _recorder.start(
         dir: widget.dir,
