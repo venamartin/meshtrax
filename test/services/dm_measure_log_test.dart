@@ -110,7 +110,7 @@ void main() {
           getSelfPublicKey: () => selfKey,
           pathHashByteWidth: () => 2,
           estimateAirtime: (_) => 564,
-          graphRoutes: (_) => const [route],
+          graphRoutes: (_, {bool Function(int)? oneChanceFor}) => const [route],
           hearsPassOnBy: (_, _) => true,
           measureLog: MeasureLog(
               write: lines.add,

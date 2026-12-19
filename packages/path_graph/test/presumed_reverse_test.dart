@@ -116,6 +116,9 @@ void main() {
         [...a277, ...r1000, ...beef]);
   });
 
+  // A try with no ACK charges no link at its timeout: only their next
+  // version-1 DM that leaves it out holds it against the links nobody was
+  // heard carrying (dm-rules.md, section 2, A try with no ACK).
   test('a send that fails over it takes weight from the direction it went',
       () {
     myEnd();
@@ -124,10 +127,8 @@ void main() {
     final inward = rating('1000', 'AD77');
 
     for (var i = 0; i < 6; i++) {
-      graph.reportSendResult(path(wayToBob), false, contactPubkey: bobPk);
+      graph.reportNotArrived(path(wayToBob), contactPubkey: bobPk);
     }
-    // Six sends lost somewhere on three links or at his end: a quarter of
-    // each is held against this link.
     expect(rating('AD77', '1000'), lessThan(before * 0.85),
         reason: 'six sends lost on the way out');
     expect(rating('1000', 'AD77'), closeTo(inward, 0.02),

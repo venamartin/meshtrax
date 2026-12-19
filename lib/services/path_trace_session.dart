@@ -57,6 +57,17 @@ class PathTracePlan {
       : _codes(back!, width).skip(1).toList();
 }
 
+/// Pathfinder's ways to one repeater: up to three out to it and up to three
+/// back from it, each in Pathfinder's order, best first. No ways back when
+/// none is known: the way back is then the way out reversed.
+typedef _Ways = ({List<RouteResult> out, List<RouteResult>? back, int width});
+
+/// One of Pathfinder's ways as the sheet lists it (owner, 2026-12-18: the
+/// numbers alone made it "hard to tell what is changing"): the repeaters
+/// between this radio and where the trace goes, and how likely Pathfinder
+/// rates it, as its own screen does.
+typedef PathfinderWay = ({List<String> between, double chance});
+
 /// A path trace being put together on the map (owner, 2026-11-29: "Tap the
 /// destination; the way is filled in"). One tap on a node names where the
 /// trace goes; with Pathfinder running and a route to it known, the way
@@ -87,7 +98,10 @@ class PathTraceSession extends ChangeNotifier {
   bool _chosen = false;
   bool _backSameWay = true;
   PathTracePlan? _plan;
-  PathTracePlan? _nextBest;
+  _Ways? _ways;
+  int _outPick = 0;
+  int _backPick = 0;
+  bool _wayPicked = false;
   Contact? _noWayTo;
 
   /// The nodes tapped, in order. With Pathfinder's way in use there is
@@ -103,15 +117,109 @@ class PathTraceSession extends ChangeNotifier {
 
   bool get pathfinderRuns => graphOf() != null;
 
-  /// Pathfinder's way to the one node picked, when it is in use. Worked
-  /// out when the node is tapped and kept: what is shown is what is sent,
-  /// also when Pathfinder learns more or stops in the meantime.
+  /// Pathfinder's way to the one node picked, when it is in use: the way
+  /// out and the way back picked of its ways ([outWays], [backWays]).
+  /// Worked out when the node is tapped and kept: what is shown is what is
+  /// sent, also when Pathfinder learns more or stops in the meantime.
   PathTracePlan? get plan => _plan;
 
-  /// Each try of the trace this describes, in order (owner, 2026-11-29:
-  /// "Up to 3 tries; the third by Pathfinder's next way"): Pathfinder's
-  /// best way twice and then its next best when it has one, or the way
-  /// the user tapped three times.
+  /// How many ways out Pathfinder knows to the node picked (up to three),
+  /// and which of them the trace goes by.
+  int get outWays => _ways?.out.length ?? 0;
+  int get outPick => _outPick;
+
+  /// How many ways back from it (up to three; one when none is known and
+  /// the way back is the way out reversed), and which.
+  int get backWays => _ways == null ? 0 : _ways!.back?.length ?? 1;
+  int get backPick => _backPick;
+
+  /// The trace goes out by Pathfinder's way [index] (owner, 2026-12-16:
+  /// "Pathfinder has three choices on how to get to a repeater, let people
+  /// choose them").
+  void pickOut(int index) => _pick(index, _backPick);
+
+  /// It comes back by Pathfinder's way back [index].
+  void pickBack(int index) => _pick(_outPick, index);
+
+  void _pick(int out, int back) {
+    final ways = _ways;
+    if (ways == null ||
+        out < 0 ||
+        out >= ways.out.length ||
+        back < 0 ||
+        back >= backWays) {
+      return;
+    }
+    _outPick = out;
+    _backPick = back;
+    _wayPicked = true;
+    _plan = _planOf(ways);
+    notifyListeners();
+  }
+
+  PathTracePlan _planOf(_Ways ways) => PathTracePlan(
+    ways.out[_outPick].pathBytes,
+    ways.back?[_backPick].pathBytes,
+    ways.width,
+  );
+
+  /// Pathfinder's ways out to the node picked, best first.
+  List<PathfinderWay> get outWayList => [
+    for (final r in _ways?.out ?? const <RouteResult>[])
+      (
+        between: (PathTracePlan._codes(r.pathBytes, _ways!.width)
+          ..removeLast()),
+        chance: r.estDelivery,
+      ),
+  ];
+
+  /// Pathfinder's ways back from it, best first; none when no way back is
+  /// known.
+  List<PathfinderWay> get backWayList => [
+    for (final r in _ways?.back ?? const <RouteResult>[])
+      (
+        between: PathTracePlan._codes(
+          r.pathBytes,
+          _ways!.width,
+        ).skip(1).toList(),
+        chance: r.estDelivery,
+      ),
+  ];
+
+  /// Which of Pathfinder's ways out and back [way] went by, counted from 1,
+  /// or null when it is none of them.
+  ({int out, int back})? waysOf(PathTraceWay way) {
+    final ways = _ways;
+    if (ways == null || way.width != ways.width) return null;
+    for (var o = 0; o < ways.out.length; o++) {
+      for (var b = 0; b < backWays; b++) {
+        final plan = PathTracePlan(
+          ways.out[o].pathBytes,
+          ways.back?[b].pathBytes,
+          ways.width,
+        );
+        if (listEquals(way.path, plan.roundTrip)) {
+          return (out: o + 1, back: b + 1);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Pathfinder's [ways] to the node picked, the best of each in use.
+  void _useWays(_Ways? ways) {
+    _ways = ways;
+    _outPick = _backPick = 0;
+    _wayPicked = false;
+    _plan = ways == null ? null : _planOf(ways);
+  }
+
+  /// Each try of the trace this describes, in order. Pathfinder's ways
+  /// nobody picked: its best way twice and then its next best way out
+  /// when it has one (owner, 2026-11-29: "Up to 3 tries; the third by
+  /// Pathfinder's next way"). A way picked: that way every time, so the
+  /// answer is about it (owner, 2026-12-16). Or the way the user tapped
+  /// three times.
   List<PathTraceWay> get tries {
     final plan = _plan;
     if (plan != null) {
@@ -120,8 +228,18 @@ class PathTraceSession extends ChangeNotifier {
         p.width,
         outHops: p.outHops.length,
       );
-      final best = way(plan);
-      return [best, best, _nextBest == null ? best : way(_nextBest!)];
+      final first = way(plan);
+      final ways = _ways!;
+      final next = _wayPicked || ways.out.length < 2
+          ? first
+          : way(
+              PathTracePlan(
+                ways.out[1].pathBytes,
+                ways.back?.first.pathBytes,
+                ways.width,
+              ),
+            );
+      return [first, first, next];
     }
     if (!ownWay || _picked.isEmpty) return const [];
     final out = ownPath;
@@ -154,7 +272,9 @@ class PathTraceSession extends ChangeNotifier {
     return width == radioWidth ? stop.code : null;
   }
 
-  PathTracePlan? _planFor(PathTraceStop stop) {
+  /// Pathfinder's ways to [stop], as its screen lists them: its best, then
+  /// its others, each once, three at most. Null when it has no way out.
+  _Ways? _waysTo(PathTraceStop stop) {
     final graph = graphOf();
     if (graph == null) return null;
     final width = graph.hashWidthBytes;
@@ -162,28 +282,39 @@ class PathTraceSession extends ChangeNotifier {
     if (hash == null) return null;
     final out = graph.findPathToRepeater(hash);
     if (out is! RouteResult || out.pathBytes.isEmpty) return null;
-    final back = graph.findReturnPathFromRepeater(hash);
-    return PathTracePlan(
-      out.pathBytes,
-      back is RouteResult ? back.pathBytes : null,
-      width,
-    );
-  }
-
-  /// Pathfinder's next best way out to [stop], with the same way back as
-  /// [best], or null when it has no other.
-  PathTracePlan? _nextBestFor(PathTraceStop stop, PathTracePlan best) {
-    final graph = graphOf();
-    if (graph == null) return null;
-    final hash = _codeAt(stop, best.width);
-    if (hash == null) return null;
-    for (final other in graph.findAlternativesToRepeater(hash, count: 2)) {
-      if (other.pathBytes.isNotEmpty &&
-          !listEquals(other.pathBytes, best.out)) {
-        return PathTracePlan(other.pathBytes, best.back, best.width);
-      }
+    List<RouteResult> firstThree(Iterable<RouteResult> ways) {
+      final seen = <String>{};
+      return [
+        for (final w in ways)
+          if (seen.add(PathHelper.hopHex(w.pathBytes))) w,
+      ].take(3).toList();
     }
-    return null;
+
+    // A way back of one hop is the repeater straight to this radio: only
+    // when the way out is one hop too, the repeater this radio's own first
+    // hop. Otherwise the trace ends at a repeater this radio may hear only
+    // now and then (owner, 2026-12-18: "A277,AA77", no answer three times,
+    // where A277,AA77,A277 answered at once).
+    bool backOk(RouteResult way) =>
+        way.pathBytes.length > width || out.pathBytes.length == width;
+    final back = graph.findReturnPathFromRepeater(hash);
+    final backs = back is RouteResult
+        ? firstThree(
+            [
+              back,
+              ...graph.findReturnAlternativesFromRepeater(hash),
+            ].where(backOk),
+          )
+        : const <RouteResult>[];
+    return (
+      out: firstThree([
+        out,
+        for (final r in graph.findAlternativesToRepeater(hash))
+          if (r.pathBytes.isNotEmpty) r,
+      ]),
+      back: backs.isEmpty ? null : backs,
+      width: width,
+    );
   }
 
   /// A node tapped on the map. Until the user chooses the way, it is
@@ -204,8 +335,7 @@ class PathTraceSession extends ChangeNotifier {
     _picked
       ..clear()
       ..add(stop);
-    _plan = _planFor(stop);
-    _nextBest = _plan == null ? null : _nextBestFor(stop, _plan!);
+    _useWays(_waysTo(stop));
     if (_plan == null) {
       _ownWay = true;
       _noWayTo = pathfinderRuns ? node : null;
@@ -238,8 +368,7 @@ class PathTraceSession extends ChangeNotifier {
     // pick the way.
     if (_picked.isEmpty) {
       _ownWay = _chosen;
-      _plan = null;
-      _nextBest = null;
+      _useWays(null);
       _noWayTo = null;
     }
     notifyListeners();
@@ -251,8 +380,7 @@ class PathTraceSession extends ChangeNotifier {
     if (_ownWay) return;
     _ownWay = true;
     _chosen = true;
-    _plan = null;
-    _nextBest = null;
+    _useWays(null);
     _noWayTo = null;
     notifyListeners();
   }
@@ -267,13 +395,12 @@ class PathTraceSession extends ChangeNotifier {
       return true;
     }
     final to = _picked.last;
-    final plan = _planFor(to);
-    if (plan == null) return false;
+    final ways = _waysTo(to);
+    if (ways == null) return false;
     _picked
       ..clear()
       ..add(to);
-    _plan = plan;
-    _nextBest = _nextBestFor(to, plan);
+    _useWays(ways);
     _ownWay = _chosen = false;
     _noWayTo = null;
     notifyListeners();

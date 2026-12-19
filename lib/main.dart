@@ -60,6 +60,7 @@ import 'utils/app_logger.dart';
 import 'utils/app_theme.dart';
 import 'utils/format_bytes.dart';
 import 'utils/scroll_jank_reporter.dart';
+import 'widgets/app_scroll_behavior.dart';
 import 'widgets/legacy_material_bridge.dart';
 import 'widgets/remote_bench_pill.dart';
 import 'widgets/repair_offer.dart';
@@ -615,6 +616,7 @@ class _MeshTraxAppState extends State<MeshTraxApp> {
             navigatorObservers: [NotificationService.routeObserver],
             title: 'MeshTrax',
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const AppScrollBehavior(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             locale: _localeFromSetting(

@@ -50,11 +50,11 @@ class _Rig {
           calculateTimeout: (_, _, {contact}) => _timeoutMs,
           getSelfPublicKey: () => selfKey,
           pathHashByteWidth: () => 2,
-          graphRoutes: (_) => routes,
+          graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
           // Pathfinder as the field showed it: a failure on AA77 turns the
           // ranking to A277 first; a delivery on AA77, or its failure taken
           // back, turns it back.
-          onAttemptResult: (_, sel, delivered, _, _) {
+          onAttemptResult: (_, sel, delivered, _, _, {code, wire}) {
             filed.add(
               '${delivered ? 'delivered' : 'failed'} ${_hex(sel.pathBytes)}',
             );
@@ -62,7 +62,7 @@ class _Rig {
               routes = delivered ? [_viaAa77, _viaA277] : [_viaA277, _viaAa77];
             }
           },
-          onArrivedAfterAll: (_, sel, _) {
+          onArrivedAfterAll: (_, sel, _, {code, wire}) {
             filed.add('taken back ${_hex(sel.pathBytes)}');
             if (_hex(sel.pathBytes) == 'aa77a277') {
               routes = [_viaAa77, _viaA277];

@@ -40,15 +40,15 @@ class _Rig {
       calculateTimeout: (_, _, {contact}) => _timeoutMs,
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
-      graphRoutes: (_) {
+      graphRoutes: (_, {bool Function(int)? oneChanceFor}) {
         planned++;
         return graph;
       },
-      onAttemptResult: (_, sel, delivered, _, _) => reported.add((
+      onAttemptResult: (_, sel, delivered, _, _, {code, wire}) => reported.add((
         route: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
         delivered: delivered,
       )),
-      onArrivedAfterAll: (_, sel, _) => arrived.add(_hex(sel.pathBytes)),
+      onArrivedAfterAll: (_, sel, _, {code, wire}) => arrived.add(_hex(sel.pathBytes)),
     ));
     svc.setMaxRetries(budget);
   }
@@ -107,9 +107,10 @@ void main() {
       // doorstep first.
       r.graph = [_g3];
       async.elapse(const Duration(milliseconds: _timeoutMs + 1));
-      expect(r.planned, greaterThan(plansBefore), reason: 're-planned');
       async.elapse(const Duration(milliseconds: MessageRetryService.retryBackoffMs));
       async.flushMicrotasks();
+      // Planned once, when the pause ends: what it brought counts too.
+      expect(r.planned, greaterThan(plansBefore), reason: 're-planned');
       expect(r.written.last, _hex(_g3.pathBytes),
           reason: 'rung 2 follows the new ranking, not the old plan');
       expect(r.sends, hasLength(2));

@@ -61,6 +61,7 @@ import '../widgets/contact_tile.dart';
 import '../widgets/reaction_picker_sheet.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/keyboard_swipe_hold.dart';
 import '../widgets/mention_composer.dart';
 import '../widgets/heard_ear.dart';
 import '../widgets/message_status_icon.dart';
@@ -1460,8 +1461,10 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         child: NotificationListener<SizeChangedLayoutNotification>(
           key: _listAreaKey,
           onNotification: _onRowResized,
-          child: ScrollablePositionedList.builder(
+          child: KeyboardSwipeHold(
+            builder: (context, physics) => ScrollablePositionedList.builder(
           reverse: true, // List grows from bottom up
+          physics: physics,
           itemScrollController: _itemScrollController,
           itemPositionsListener: _itemPositionsListener,
           initialScrollIndex: _initialScrollIndex,
@@ -1551,6 +1554,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             return SizeChangedLayoutNotifier(child: currentWidget);
           },
         ),
+          ),
         ),
       ),
     );

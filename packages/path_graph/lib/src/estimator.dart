@@ -27,14 +27,9 @@ class PathGraphConfig {
     this.maxHops = 32,
     this.egressHalfLifeMinutes = 45,
     this.egressProvenDecayFactor = 4,
-    this.ingressHalfLifeHours = 24 * 30,
-    this.contactSupersedeFactor = 0.5,
-    this.selfProofStaleMinutes = 15,
-    this.selfSupersedeFactor = 0.5,
     this.selfWeightCap = 12,
     this.doorstepWeight = 3,
     this.directFreshMinutes = 30,
-    this.measuredSnrHalfLifeMinutes = 45,
     this.relayedCopyGraceSeconds = 60,
     this.liveRouteMinutes = 10,
     this.newCodeConfirmMinutes = 10,
@@ -44,22 +39,39 @@ class PathGraphConfig {
     this.mobileMoveKm = 2,
     this.mobileTagDays = 14,
     this.mobileAutoTagsRoute = false,
-    this.slashEpochMinutes = 2,
-    this.slashFactorProven = 0.3,
-    this.slashFactorInferred = 0.2,
     this.allowInferredEndpoints = false,
     this.heardNowMinutes = 2,
+    this.hearsBestMinutes = 30,
     this.provenStartMinutes = 10,
     this.silencesToMoveBack = 2,
-    this.theirBestMinutes = 30,
     this.twoChancesShare = 0.9,
+    this.wayBackWorksMinutes = 10,
+    this.endDoubtPackets = 2,
+    this.offlineAfterHours = 72,
+    this.listeningAfterPacketMinutes = 10,
   });
 
-  /// The repeaters a contact's phone said it hears best, on its latest
-  /// MeshTrax DM or ACK, are where a route to them ends, the best first,
-  /// for this long ([PathGraph.observeContactBest]): what their phone
-  /// counts as heard now.
-  final double theirBestMinutes;
+  /// A repeater this radio has listened this many hours for without seeing
+  /// it is offline: in no route until it is seen again (dm-rules.md,
+  /// "Offline repeaters"). A MeshCore repeater floods its advert every 47
+  /// hours by default.
+  final double offlineAfterHours;
+
+  /// Listening: the time after each packet heard over a repeater that
+  /// counts, this many minutes at most (dm-rules.md, "Offline repeaters").
+  /// With nothing heard, the radio is off, away or on another mesh.
+  final double listeningAfterPacketMinutes;
+
+  /// Rule 2: their way back works while a routed DM or room post of
+  /// theirs reached this radio itself (the copy from its last repeater) in
+  /// this many minutes (dm-rules.md, rule 2).
+  final double wayBackWorksMinutes;
+
+  /// Packets of theirs since a contact's end in use last showed, heard
+  /// first by other repeaters and by it on none of their copies, and tries
+  /// of mine to it that got no ACK past their first repeater, that put it
+  /// in doubt (dm-rules.md, "Where a route may end").
+  final int endDoubtPackets;
 
   /// A route to one of a contact's best repeaters that passes another of
   /// them on its way goes first when it is rated at least this share as
@@ -68,31 +80,36 @@ class PathGraphConfig {
   /// two chances (owner, 2026-12-01).
   final double twoChancesShare;
 
-  /// A repeater this radio heard within this many minutes is one it is
-  /// heard from now. While any that proved it hears this radio is, a route
-  /// starts at one of them ([PathGraph.findPath], rule 3).
+  /// Rule 2: another repeater, proved or not, counts as heard now when
+  /// this radio heard it within this many minutes (dm-rules.md, rule 2).
+  /// The list of the repeaters this radio hears best names, once any was
+  /// heard this lately, only those heard this lately too
+  /// ([PathGraph.hearsBest]).
   final double heardNowMinutes;
 
-  /// A repeater that has proved it hears this radio stays one it is heard
-  /// from for this many minutes after it was last heard: a quiet mesh must
-  /// not take the start from it.
+  /// The list of the repeaters this radio hears best, which every MeshTrax
+  /// DM and ACK carries, names only those heard within this many minutes
+  /// ([PathGraph.hearsBest]; dm-rules.md, "What each packet carries").
+  final double hearsBestMinutes;
+
+  /// A repeater neither heard nor proved for this many minutes is silent:
+  /// it starts nothing, and a silent one in use is in doubt (dm-rules.md,
+  /// "Silent"). Rule 2 leaves the way back's repeater behind after as long.
   final double provenStartMinutes;
 
-  /// Silent sends in a row, with no proof between, that move a repeater
-  /// which proved it hears this radio to the last of the starts. One does
-  /// not: on a busy mesh such a repeater often passes a send on unheard, or
-  /// misses one (owner, 2026-12-12: "It happens a lot"; field, the same
-  /// day: RedTail heard AA77, at +12 dB, pass on neither copy of two DMs,
-  /// and both were delivered on that very try).
+  /// Failed tries started at an outgoing repeater since it last proved
+  /// itself that put it in doubt (dm-rules.md, "Doubt"). One does not: on
+  /// a busy mesh such a repeater often passes a send on unheard, or misses
+  /// one (owner, 2026-12-12: "It happens a lot"; field, the same day:
+  /// a phone heard AA77, at +12 dB, pass on neither copy of two DMs, and
+  /// both were delivered on that very try).
   final int silencesToMoveBack;
 
-  /// Let a route START at a doorstep I only ever heard (a reciprocity
-  /// guess about MY end). Off by default: a repeater that hears me is
-  /// proven by a delivered send, a trace or a Discover answer. The
-  /// contact's end is not gated by this — a repeater heard carrying
-  /// their traffic as first hop reaches them by first-hop symmetry (see
-  /// `ingressHalfLifeHours`). The harness turns this on to compare
-  /// against the guess.
+  /// Let a contact's route END at a row of theirs that is neither proven
+  /// nor heard carrying their packets (a DIRECT row minted by a delivered
+  /// empty-path send, for one). Off by default. A route starts only at an
+  /// outgoing repeater that proved it hears this radio, whatever this says
+  /// (dm-rules.md, "Where a route may start").
   ///
   /// RULE REVIEW 2026-11-28, KEEP OFF: on, it changed no route of 878; only
   /// tests set it.
@@ -169,68 +186,20 @@ class PathGraphConfig {
   /// Path budget: 64 wire bytes ÷ 2-byte hops.
   final int maxHops;
 
-  /// Mobility: self-egress ages fast (my doorstep changes when I move).
-  /// Verification finding (2026-08-05): a 10-minute half-life evaporates
-  /// bench evidence between tests — minutes-scale must still survive a
-  /// quiet coffee break. Movement, not the clock, is the real
-  /// invalidator: see [selfProofStaleMinutes]. A proven row ages from
-  /// its last proof — hearing a repeater says nothing about whether it
-  /// still hears me.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route (the graph had
-  /// one doorstep of mine), but with
-  /// [measuredSnrHalfLifeMinutes] it is most of the percentage shown for a
-  /// route: the median estimate is 17% as it is and 44% with the measured
-  /// level not fading, on the same routes.
+  /// A route back to this radio ([PathGraph.findReturnPath], a trace's way
+  /// home) ends at a repeater it hears lately: how often it heard it, with
+  /// half the weight this many minutes after it last did. A repeater that
+  /// proved it hears this radio fades [egressProvenDecayFactor] times
+  /// slower. Nothing that starts or ends a DM's route fades (dm-rules.md).
   final double egressHalfLifeMinutes;
 
-  /// Proven egress (Discover response, delivered send, trace) decays
-  /// this many times slower than an inferred last-hop guess.
+  /// How many times slower a repeater that proved it hears this radio
+  /// fades from that heard list ([egressHalfLifeMinutes]).
   final double egressProvenDecayFactor;
 
-  /// A contact's doorstep is a repeater that heard them, and it is kept
-  /// for weeks without a word from them (owner, 2026-11-28: "I may not
-  /// talk with my brother whose doorstep is AA77 for a week, but it
-  /// doesn't mean that his doorstep disappeared"). Antenna gain is
-  /// reciprocal and a handheld is out-transmitted by the repeater, so a
-  /// repeater that heard them almost always reaches them: the heard-from
-  /// row is a route end. What moves a contact is hearing them somewhere
-  /// else, not time: every fresh sighting slashes the others
-  /// ([contactSupersedeFactor]). It was 12
-  /// hours, after which a contact not heard since yesterday had no known
-  /// end and was flooded to.
-  final double ingressHalfLifeHours;
-
-  /// Every attributed first-hop sighting multiplies the contact's other
-  /// doorstep rows by this. Alternating between two repeaters that both
-  /// hear them keeps both alive; a move buries the old one in two or
-  /// three messages. Copies of one packet are one sighting.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
-  /// saved graph does not show.
-  final double contactSupersedeFactor;
-
-  /// My own end's move rule, no position needed (field finding
-  /// 2026-10-14: home doorstep A277 kept every route after a 20-mile
-  /// move because nothing on my end forgot). When an echo of my flood or
-  /// a Discover answer proves a doorstep — events every doorstep had the
-  /// same chance to answer — every other proven doorstep whose last
-  /// proof is older than this is multiplied by [selfSupersedeFactor],
-  /// once per [slashEpochMinutes]. One that answers inside the same
-  /// epoch gets its weight back, so echo order never ranks doorsteps
-  /// that all heard the send; a quiet radio fades nothing.
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as proofs arrive, and the
-  /// graph had one doorstep of mine. Wants a
-  /// log from a drive.
-  final double selfProofStaleMinutes;
-  final double selfSupersedeFactor;
-
-  /// Ceiling on my doorstep weights: days at home must not build a
-  /// reserve that decay and supersede cannot dent (A277 reached 206).
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: changed no route with one
-  /// doorstep of mine.
+  /// Ceiling on the weight that tallies my doorsteps' sightings and
+  /// proofs for display, and on how often a repeater was heard for a route
+  /// back to this radio (A277 reached 206). It rates no route of a DM.
   final double selfWeightCap;
 
   /// How much a doorstep's strength counts against corridor length: one
@@ -253,16 +222,6 @@ class PathGraphConfig {
   /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: no contact was in direct range
   /// in the replay. Log: choice[direct].
   final double directFreshMinutes;
-
-  /// A measured level (trace, Discover answer) belongs to the place it was
-  /// measured: its share of a doorstep's confidence halves every this many
-  /// minutes since the doorstep's last proof. Proven weights decay
-  /// [egressProvenDecayFactor] times slower, which is why the dB needs its
-  /// own clock (field 2026-10-17: a home measurement propped a doorstep
-  /// 40 km away).
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: see [egressHalfLifeMinutes].
-  final double measuredSnrHalfLifeMinutes;
 
   /// Copies of one flood land within seconds of each other: a relayed
   /// copy this soon after a direct one is the same packet, not a move.
@@ -323,14 +282,6 @@ class PathGraphConfig {
   /// 2026-10-19). The user's tags and advert moves always act.
   final bool mobileAutoTagsRoute;
 
-  /// Supersede slash: epoch-limited, floored (proven keeps ≥ this).
-  ///
-  /// RULE REVIEW 2026-11-28, NEEDS FIELD TEST: acts as packets arrive, which a
-  /// saved graph does not show.
-  final double slashEpochMinutes;
-  final double slashFactorProven;
-  final double slashFactorInferred;
-
   double get tau => -math.log(beta);
 
   PathGraphConfig copyWith(
@@ -356,14 +307,9 @@ class PathGraphConfig {
         maxHops: maxHops ?? this.maxHops,
         egressHalfLifeMinutes: egressHalfLifeMinutes,
         egressProvenDecayFactor: egressProvenDecayFactor,
-        ingressHalfLifeHours: ingressHalfLifeHours,
-        contactSupersedeFactor: contactSupersedeFactor,
-        selfProofStaleMinutes: selfProofStaleMinutes,
-        selfSupersedeFactor: selfSupersedeFactor,
         selfWeightCap: selfWeightCap,
         doorstepWeight: doorstepWeight ?? this.doorstepWeight,
         directFreshMinutes: directFreshMinutes,
-        measuredSnrHalfLifeMinutes: measuredSnrHalfLifeMinutes,
         relayedCopyGraceSeconds: relayedCopyGraceSeconds,
         liveRouteMinutes: liveRouteMinutes,
         newCodeConfirmMinutes:
@@ -374,16 +320,17 @@ class PathGraphConfig {
         mobileMoveKm: mobileMoveKm,
         mobileTagDays: mobileTagDays,
         mobileAutoTagsRoute: mobileAutoTagsRoute ?? this.mobileAutoTagsRoute,
-        slashEpochMinutes: slashEpochMinutes,
-        slashFactorProven: slashFactorProven,
-        slashFactorInferred: slashFactorInferred,
         allowInferredEndpoints:
             allowInferredEndpoints ?? this.allowInferredEndpoints,
         heardNowMinutes: heardNowMinutes,
+        hearsBestMinutes: hearsBestMinutes,
         provenStartMinutes: provenStartMinutes,
         silencesToMoveBack: silencesToMoveBack,
-        theirBestMinutes: theirBestMinutes,
         twoChancesShare: twoChancesShare,
+        wayBackWorksMinutes: wayBackWorksMinutes,
+        endDoubtPackets: endDoubtPackets,
+        offlineAfterHours: offlineAfterHours,
+        listeningAfterPacketMinutes: listeningAfterPacketMinutes,
       );
 }
 

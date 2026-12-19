@@ -22,9 +22,14 @@ typedef LoginOutcome = ({bool? success, bool? isAdmin, int? permissions});
 /// (firmware 1.19, `set ro.password`) sees its full telemetry and may
 /// subscribe to it, and changes nothing.
 extension LoginRole on LoginOutcome {
+  static const int guest = 0;
   static const int readOnly = 1;
+  static const int admin = 3;
 
   int? get role => permissions == null ? null : permissions! & 0x3;
+
+  /// [role], or from [isAdmin] when the answer did not carry one.
+  int get roleOrAdmin => role ?? (isAdmin == true ? admin : guest);
 }
 
 /// The one login ladder for rooms and repeaters. The login dialogs, the
@@ -51,6 +56,8 @@ class ServerLoginService {
   /// the PATH reply only a flooded login earns, and Pathfinder's best route
   /// (or the route the keeper just wrote) would send it direct — field
   /// 2026-10-24: "login by flood" went out on F5EE and timed out.
+  /// [cancelled] true before an attempt: no more go out, and the outcome
+  /// says nothing.
   Future<LoginOutcome> login(
     Contact server,
     String password, {
@@ -58,6 +65,7 @@ class ServerLoginService {
     void Function(int attempt)? onAttempt,
     String tag = 'Login',
     bool forceFlood = false,
+    bool Function()? cancelled,
   }) async {
     final flood = PathSelection.flood(_connector.pathHashByteWidth);
     final plan =
@@ -90,6 +98,10 @@ class ServerLoginService {
     var routeReset = false;
     String? routing;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      if (cancelled?.call() ?? false) {
+        appLogger.info('Login cancelled for ${server.name}', tag: tag);
+        return (success: null, isAdmin: null, permissions: null);
+      }
       onAttempt?.call(attempt + 1);
       final selection = routeReset
           ? flood

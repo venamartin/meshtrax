@@ -47,8 +47,9 @@ class TimeoutHelper {
   /// flood arrived. No firmware symbol: the app's own.
   static const int contactMsgBackoffMaxMs = 5000;
 
-  /// The longest a DM waits for the air to go quiet before it is sent.
-  static const int radioQuietMaxWaitMs = 3000;
+  /// The longest a packet waits for the air to go quiet before it is sent
+  /// ([AirQueue]).
+  static const int radioQuietMaxWaitMs = 10000;
 
   /// The longest a DM's copy can be held back before the radio takes it.
   static const int maxSendHoldMs = contactMsgBackoffMaxMs + radioQuietMaxWaitMs;

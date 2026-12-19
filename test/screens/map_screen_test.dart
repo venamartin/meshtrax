@@ -52,6 +52,9 @@ import 'package:meshtrax/widgets/quick_switch_bar.dart';
 import 'package:meshtrax/widgets/room_login_dialog.dart';
 import 'package:meshtrax/widgets/route_sheet.dart';
 import 'package:meshtrax/widgets/water_route_parts.dart';
+import 'package:path_graph/path_graph.dart'
+    as pg
+    show ObservationOrigin, RouteResult;
 
 import '../helpers/map_fakes.dart';
 import '../helpers/water_fakes.dart';
@@ -3349,6 +3352,139 @@ void main() {
       overlay<MapLine>(tester, 'path-trace').points,
       contains(const LatLng(41.79, -71.4)),
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Owner, 2026-12-16: "Pathfinder has three choices on how to get to a
+  // repeater, let people choose them in the there and back."
+  testWidgets("Trace there and back: another of Pathfinder's ways picked "
+      'after the answer, by Other ways, is the one sent', (tester) async {
+    final goat = _node('Goat', advTypeRepeater, 0x5C, 41.8, -71.4);
+    final doors = [
+      for (final (i, seed) in [0xA2, 0xBE, 0xD0].indexed)
+        _node('Door $i', advTypeRepeater, seed, 41.8, -71.41 - i / 100),
+    ];
+    final connector = _RadioConnector(nodes: [goat, ...doors])
+      ..self = const ll.LatLng(41.8, -71.45);
+    final pathGraph = PathGraphService();
+    var now = DateTime.now();
+    await tester.runAsync(
+      () => pathGraph.start(
+        connector,
+        database: NativeDatabase.memory(),
+        now: () => now,
+      ),
+    );
+    addTearDown(() => tester.runAsync(pathGraph.stop));
+    final graph = pathGraph.graph!..setRadioIdentity('ab' * 32, 2);
+    final width = graph.hashWidthBytes;
+    Uint8List code(Contact c) => c.publicKey.sublist(0, width);
+    for (final node in [goat, ...doors]) {
+      graph.ingestNode(
+        PathHelper.hopHex(code(node)),
+        name: node.name,
+        pubkey: node.publicKeyHex,
+      );
+    }
+    // Each door hears me and hears Goat, both ways: three ways out to
+    // Goat, three back.
+    for (final door in doors) {
+      graph.reportSendResult(code(door), true);
+      for (final heard in [
+        [...code(door), ...code(goat)],
+        [...code(goat), ...code(door)],
+      ]) {
+        graph.observePath(
+          Uint8List.fromList(heard),
+          width,
+          const pg.ObservationOrigin.anonymous(),
+          lastHopHeard: false,
+        );
+      }
+      graph.observePath(
+        Uint8List.fromList([...code(goat), ...code(door)]),
+        width,
+        const pg.ObservationOrigin.anonymous(),
+      );
+    }
+    // New codes are trusted once they have been about a while; the doors'
+    // proofs that they hear me are fresh (dm-rules.md: a start needs a
+    // proof heard lately).
+    now = now.add(const Duration(minutes: 11));
+    for (final door in doors) {
+      graph.reportSendResult(code(door), true);
+    }
+    final goatHash = PathHelper.hopHex(code(goat));
+    final outs = {
+      for (final r in [
+        graph.findPathToRepeater(goatHash) as pg.RouteResult,
+        ...graph.findAlternativesToRepeater(goatHash),
+      ])
+        PathHelper.hopHex(r.pathBytes): r.pathBytes,
+    }.values.toList();
+    expect(outs, hasLength(3));
+    final back = (graph.findReturnPathFromRepeater(
+      goatHash,
+    ) as pg.RouteResult).pathBytes;
+
+    await pumpMap(
+      tester,
+      connector,
+      pathGraph: pathGraph,
+      screen: MapScreen(
+        overScreen: true,
+        focus: MapFocusNode(goat.publicKeyHex, const ll.LatLng(41.8, -71.4)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Trace there and back'));
+    await tester.pump();
+    List<int> sentWay(int i) => connector.traces[i].sublist(10);
+    List<int> roundTrip(Uint8List out) =>
+        PathHelper.outAndBackPath(out, back, stride: width);
+    expect(sentWay(0), roundTrip(outs[0]), reason: "Pathfinder's best");
+
+    // The radio says it sent each try; nothing comes back.
+    var taken = 0;
+    void took() {
+      for (; taken < connector.traces.length; taken++) {
+        final tag = ByteData.sublistView(connector.traces[taken])
+            .getUint32(1, Endian.little);
+        connector.handleFrameForTest([
+          respCodeSent,
+          0,
+          ...(ByteData(8)
+                ..setUint32(0, tag, Endian.little)
+                ..setUint32(4, 5000, Endian.little))
+              .buffer
+              .asUint8List(),
+        ]);
+      }
+    }
+
+    for (var i = 0; i < 60 && find.text('No answer').evaluate().isEmpty; i++) {
+      took();
+      await tester.pump(const Duration(seconds: 2));
+    }
+    expect(find.text('No answer'), findsOneWidget);
+    expect(sentWay(2), roundTrip(outs[1]), reason: 'the third by the next');
+
+    await tester.ensureVisible(find.text('Other ways'));
+    await tester.pump();
+    await tester.tap(find.text('Other ways'));
+    await tester.pump();
+    final third = find.byKey(const Key('pathTrace.out.3'));
+    await tester.ensureVisible(third);
+    await tester.pump();
+    await tester.tap(third);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Trace'));
+    await tester.pump();
+    await tester.tap(find.text('Trace'));
+    await tester.pump();
+    expect(connector.traces, hasLength(4));
+    expect(sentWay(3), roundTrip(outs[2]), reason: 'the way picked');
     await tester.pumpWidget(const SizedBox());
   });
 

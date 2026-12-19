@@ -7,11 +7,10 @@ import 'package:meshtrax/widgets/pathfinder_mesh_banner.dart';
 import 'package:path_graph/path_graph.dart';
 import 'package:provider/provider.dart';
 
-// The chats list says when the repeaters heard look like another mesh on
-// the same preset, and offers a new graph or the one that knows them.
+// The chats list says when the repeaters heard are those of another graph
+// of the same preset, and offers to switch to it.
 class _Service extends PathGraphService {
   MeshSuggestion? suggestion;
-  String? acceptedName;
   var accepted = 0;
   var dismissed = 0;
 
@@ -19,10 +18,7 @@ class _Service extends PathGraphService {
   MeshSuggestion? get meshSuggestion => suggestion;
 
   @override
-  Future<void> acceptMeshSuggestion({String? name}) async {
-    accepted++;
-    acceptedName = name;
-  }
+  Future<void> acceptMeshSuggestion() async => accepted++;
 
   @override
   Future<void> dismissMeshSuggestion() async => dismissed++;
@@ -52,38 +48,19 @@ void main() {
     expect(find.text('A different mesh?'), findsNothing);
   });
 
-  testWidgets('new repeaters: name a new graph', (tester) async {
-    final service = await pump(
-        tester,
-        const MeshSuggestion(current: _monterey, heard: 6, unknown: 6));
-    expect(
-        find.text('6 of 6 repeaters heard since connecting are new to the '
-            'Pathfinder graph “Monterey Bay”. Start a new graph for this '
-            'area? The old one stays, and you can switch back on the '
-            'Pathfinder screen.'),
-        findsOneWidget);
-    await tester.tap(find.text('New graph'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '  Washington ');
-    await tester.tap(find.text('Create'));
-    await tester.pumpAndSettle();
-    expect(service.accepted, 1);
-    expect(service.acceptedName, 'Washington');
-  });
-
   testWidgets('a graph that knows them: switch, or keep this one',
       (tester) async {
     final service = await pump(
-        tester,
-        const MeshSuggestion(
-            current: _washington, heard: 6, unknown: 6, other: _monterey));
+      tester,
+      const MeshSuggestion(current: _washington, other: _monterey),
+    );
     expect(
         find.text('Most repeaters heard since connecting are in the '
             'Pathfinder graph “Monterey Bay”, not “Washington”. Switch to it?'),
         findsOneWidget);
     await tester.tap(find.text('Switch'));
     await tester.pumpAndSettle();
-    expect((service.accepted, service.acceptedName), (1, null));
+    expect(service.accepted, 1);
 
     await tester.tap(find.text('Keep this one'));
     expect(service.dismissed, 1);

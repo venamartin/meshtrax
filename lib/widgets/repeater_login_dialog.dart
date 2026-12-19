@@ -23,11 +23,49 @@ class RepeaterLoginDialog extends StatefulWidget {
   /// ([LoginRole]); null when it did not say.
   final Function(String password, bool isAdmin, int? role) onLogin;
 
+  /// False: the login form shows even with Auto login on, to change it.
+  final bool runAutoLogin;
+
   const RepeaterLoginDialog({
     super.key,
     required this.repeater,
     required this.onLogin,
+    this.runAutoLogin = true,
   });
+
+  static const int maxAttempts = 5;
+
+  /// What follows a login that worked, here or behind the repeater's page:
+  /// its role is kept for Auto login, and the clock is synced if asked.
+  /// Returns that role.
+  static Future<int> loggedIn(
+    MeshCoreConnector connector,
+    Contact repeater,
+    LoginOutcome outcome,
+  ) async {
+    final storage = StorageService();
+    final role = outcome.roleOrAdmin;
+    await storage.setRepeaterRole(repeater.publicKeyHex, role);
+    if (await storage.getRepeaterAutoClockSyncAfterLoginEnabled(
+      repeater.publicKeyHex,
+    )) {
+      try {
+        await connector.sendFrame(
+          buildSendCliCommandFrame(
+            repeater.publicKey,
+            'clock sync',
+            timestampSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          ),
+        );
+      } catch (e) {
+        appLogger.warn(
+          'Auto clock sync failed for ${repeater.name}: $e',
+          tag: 'RepeaterLogin',
+        );
+      }
+    }
+    return role;
+  }
 
   @override
   State<RepeaterLoginDialog> createState() => _RepeaterLoginDialogState();
@@ -37,12 +75,21 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   final TextEditingController _passwordController = TextEditingController();
   final StorageService _storage = StorageService();
   bool _savePassword = false;
+  bool _autoLogin = false;
+
+  /// Logging in by itself with the saved password ([_autoLogin]): the dialog
+  /// shows only that, with Cancel auto login, until it is done.
+  bool _autoRunning = false;
+
+  /// Counts the logins started: one cancelled is no longer the latest, and
+  /// what it ends with is dropped.
+  int _run = 0;
   bool _isLoading = true;
   bool _obscurePassword = true;
   String? _loginError;
   late MeshCoreConnector _connector;
   int _currentAttempt = 0;
-  static const int _maxAttempts = 5;
+  static const int _maxAttempts = RepeaterLoginDialog.maxAttempts;
 
   @override
   void initState() {
@@ -52,21 +99,56 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
   }
 
   Future<void> _loadSavedPassword() async {
-    final savedPassword = await _storage.getRepeaterPassword(
-      widget.repeater.publicKeyHex,
-    );
-    if (savedPassword != null) {
-      setState(() {
+    final key = widget.repeater.publicKeyHex;
+    final savedPassword = await _storage.getRepeaterPassword(key);
+    final autoLogin = await _storage.getRepeaterAutoLogin(key);
+    if (!mounted) return;
+    setState(() {
+      if (savedPassword != null) {
         _passwordController.text = savedPassword;
         _savePassword = true;
-        _isLoading = false;
-      });
-    } else {
-      setState(() {
-        _isLoading = false;
-      });
-    }
+        _autoLogin = autoLogin;
+        _autoRunning = autoLogin && widget.runAutoLogin;
+      }
+      _isLoading = false;
+    });
+    if (_autoRunning) _handleLogin();
   }
+
+  void _setAutoLogin(bool on) {
+    setState(() => _autoLogin = on);
+    _storage.setRepeaterAutoLogin(widget.repeater.publicKeyHex, on);
+  }
+
+  /// A checkbox and its label, both tapped to change it; off when
+  /// [onChanged] is null.
+  Widget _option(String label, bool value, ValueChanged<bool>? onChanged) =>
+      InkWell(
+        onTap: onChanged == null ? null : () => onChanged(!value),
+        borderRadius: BorderRadius.circular(8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Checkbox(
+              value: value,
+              onChanged: onChanged == null ? null : (v) => onChanged(v!),
+            ),
+            Flexible(
+              child: Text(label, style: const TextStyle(fontSize: 14)),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+      );
+
+  /// Back to the login as it is by hand; the login under way stops before
+  /// its next attempt.
+  void _cancelAutoLogin() => setState(() {
+    _run++;
+    _autoRunning = false;
+    _isLoggingIn = false;
+    _currentAttempt = 0;
+  });
 
   @override
   void dispose() {
@@ -95,6 +177,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
 
   Future<void> _handleLogin() async {
     if (_isLoggingIn) return;
+    final run = ++_run;
 
     setState(() {
       _isLoggingIn = true;
@@ -135,15 +218,20 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         maxAttempts: _maxAttempts,
         tag: 'RepeaterLogin',
         onAttempt: (attempt) {
-          if (mounted) setState(() => _currentAttempt = attempt);
+          if (mounted && run == _run) {
+            setState(() => _currentAttempt = attempt);
+          }
         },
+        cancelled: () => run != _run,
       );
+      if (run != _run) return;
       final isAdmin = outcome.isAdmin ?? false;
 
       if (outcome.success != true) {
         if (mounted) {
           setState(() {
             _isLoggingIn = false;
+            _autoRunning = false;
             _loginError = context.l10n.login_failedMessage;
           });
         }
@@ -162,28 +250,7 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         await _storage.removeRepeaterPassword(widget.repeater.publicKeyHex);
       }
 
-      final autoClockSync = await _storage
-          .getRepeaterAutoClockSyncAfterLoginEnabled(
-            widget.repeater.publicKeyHex,
-          );
-      if (autoClockSync) {
-        try {
-          final timestampSeconds =
-              DateTime.now().millisecondsSinceEpoch ~/ 1000;
-          await _connector.sendFrame(
-            buildSendCliCommandFrame(
-              repeater.publicKey,
-              'clock sync',
-              timestampSeconds: timestampSeconds,
-            ),
-          );
-        } catch (e) {
-          appLogger.warn(
-            'Auto clock sync failed for ${repeater.name}: $e',
-            tag: 'RepeaterLogin',
-          );
-        }
-      }
+      await RepeaterLoginDialog.loggedIn(_connector, repeater, outcome);
 
       if (mounted) {
         // The attempt loop runs for many seconds; the user may have stacked
@@ -204,9 +271,10 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
         'Login error for ${repeater.name}: $e',
         tag: 'RepeaterLogin',
       );
-      if (mounted) {
+      if (mounted && run == _run) {
         setState(() {
           _isLoggingIn = false;
+          _autoRunning = false;
           _loginError = context.l10n.login_failedMessage;
         });
       }
@@ -223,38 +291,65 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
     final halfWidth = OutlinedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 8),
     );
-    return AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.cell_tower, color: Colors.orange),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.login_repeaterLogin),
-                Text(
-                  repeater.name,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.normal,
-                    color: Colors.grey[600],
-                  ),
+    final title = Row(
+      children: [
+        const Icon(Icons.cell_tower, color: Colors.orange),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.login_repeaterLogin),
+              Text(
+                repeater.name,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.normal,
+                  color: Colors.grey[600],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (!isSavedContact)
-            IconButton(
-              icon: const Icon(Icons.person_add),
-              tooltip: l10n.contacts_addContact,
-              onPressed: () {
-                connector.importDiscoveredContact(widget.repeater);
-                if (mounted) setState(() {});
-              },
+        ),
+        if (!isSavedContact)
+          IconButton(
+            icon: const Icon(Icons.person_add),
+            tooltip: l10n.contacts_addContact,
+            onPressed: () {
+              connector.importDiscoveredContact(widget.repeater);
+              if (mounted) setState(() {});
+            },
+          ),
+      ],
+    );
+    if (_autoRunning) {
+      return AlertDialog(
+        title: title,
+        content: Row(
+          children: [
+            const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                '${l10n.login_autoLoggingIn}\n'
+                '${l10n.login_attempt(_currentAttempt, _maxAttempts)}',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _cancelAutoLogin,
+            child: Text(l10n.login_cancelAutoLogin),
+          ),
         ],
-      ),
+      );
+    }
+    return AlertDialog(
+      title: title,
       content: _isLoading
           ? const Center(
               child: Padding(
@@ -407,24 +502,26 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
                         _passwordController.text.isEmpty,
                   ),
                   const SizedBox(height: 4),
-                  CheckboxListTile(
-                    dense: true,
-                    value: _savePassword,
-                    onChanged: (value) {
-                      setState(() {
-                        _savePassword = value ?? false;
-                      });
-                    },
-                    title: Text(
-                      l10n.login_savePassword,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    // subtitle: Text(
-                    //   l10n.login_savePasswordSubtitle,
-                    //   style: const TextStyle(fontSize: 12),
-                    // ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    contentPadding: EdgeInsets.zero,
+                  // Side by side, or one under the other when a
+                  // language's words are too long for that.
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      _option(
+                        l10n.login_savePassword,
+                        _savePassword,
+                        (value) {
+                          setState(() => _savePassword = value);
+                          // It logs in with the saved password.
+                          if (!value && _autoLogin) _setAutoLogin(false);
+                        },
+                      ),
+                      _option(
+                        l10n.login_autoLogin,
+                        _autoLogin,
+                        _savePassword ? _setAutoLogin : null,
+                      ),
+                    ],
                   ),
                   const Divider(),
                   Row(

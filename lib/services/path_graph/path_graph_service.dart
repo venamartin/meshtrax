@@ -9,6 +9,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_graph/path_graph.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:traxproto/traxproto.dart' show repeaterLevels;
 
 import '../../connector/meshcore_connector.dart';
 import '../../connector/meshcore_protocol.dart';
@@ -21,24 +22,17 @@ import '../../utils/app_logger.dart';
 import '../../utils/platform_info.dart';
 import 'frame_adapter.dart';
 import 'graph_book.dart';
+import 'held_tries.dart';
 import 'place_cell.dart';
 import 'radio_route_keeper.dart';
 
-/// Most repeaters heard since connecting are new to the open graph: another
-/// mesh on the same preset. Offers a new graph, or [other], a graph that
-/// knows them (the way back home).
+/// Most repeaters heard since connecting are new to the open graph, and
+/// [other], another graph of the preset, knows them: the way back home.
 class MeshSuggestion {
-  const MeshSuggestion({
-    required this.current,
-    required this.heard,
-    required this.unknown,
-    this.other,
-  });
+  const MeshSuggestion({required this.current, required this.other});
 
   final GraphEntry current;
-  final GraphEntry? other;
-  final int heard;
-  final int unknown;
+  final GraphEntry other;
 }
 
 /// Pathfinder: the path graph's hook into the app.
@@ -96,8 +90,6 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   // (PathGraph.selfAdvice), and never more than once in ten minutes.
   DateTime? _lastAutoDiscoverAt;
   Timer? _autoDiscoverTimer;
-  // Why the Discover [_autoDiscoverTimer] waits to send was asked for.
-  DiscoverReason? _autoDiscoverReason;
   bool _inForeground = true;
   static const autoDiscoverEvery = Duration(minutes: 10);
   static const foreignDiscoverQuiet = Duration(seconds: 120);
@@ -183,17 +175,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   MeshSuggestion? _suggestion;
 
   /// Repeaters heard before the check looks, and how many of them must be
-  /// new to the open graph. A new graph is only offered to an established one,
-  /// of at least [meshCheckMinNodes] nodes.
+  /// new to the open graph.
   static const meshCheckSample = 6;
   static const meshCheckUnknownShare = 0.75;
-  static const meshCheckMinNodes = 100;
 
   /// How long "keep this one" quiets the check for that graph.
   static const meshCheckQuiet = Duration(days: 7);
 
-  /// Another mesh on the same preset, by the repeaters heard; null when
-  /// there is nothing to suggest.
+  /// The graph of this preset that knows the repeaters heard, when the open
+  /// one does not; null when there is nothing to suggest.
   MeshSuggestion? get meshSuggestion => _suggestion;
 
   static MeshId? meshOf(MeshCoreConnector c) {
@@ -319,6 +309,21 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
                       : 'Pathfinder thinks $who moves: it $counts$watching',
           tag: 'PathGraph');
     };
+    live.onOffline = (hash, {required offline, required unseenListenedMs,
+        lastSeen}) {
+      final name = live.snapshot().nodes[hash]?.name;
+      final who = name == null ? hash : '$hash ($name)';
+      final days = (unseenListenedMs / Duration.millisecondsPerDay)
+          .toStringAsFixed(1);
+      final seen = lastSeen == null
+          ? ''
+          : ', last seen ${_dayAndTime(DateTime.fromMillisecondsSinceEpoch(lastSeen))}';
+      appLogger.info(
+          offline
+              ? '$who offline: unseen for $days days of listening$seen'
+              : '$who back: seen again',
+          tag: 'PathGraph');
+    };
     _adapter = PathLabAdapter(graph, now: _clock)
       ..onPathDiscovery = notifyListeners
       ..onRepeaterKeyHeard = _onRepeaterKeyHeard
@@ -332,12 +337,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.onOwnCopyPassedOn = _onPassedOn;
     connector.onPathReplyHeard = _onPathReplyHeard;
     connector.onAckHeard = _onAckHeard;
-    connector.beforeFirstDmAttempt = _beforeFirstAttempt;
     connector.graphRouteCandidates = candidatesFor;
-    connector.graphOtherStartProvedAgo = (hash) =>
-        _onOtherMesh ? null : _graph?.otherStartProvedAgo(hash);
-    connector.graphStartProvedAgo =
-        (hash) => _onOtherMesh ? null : _graph?.provedAgo(hash);
+    // On another mesh none of its repeaters is known to hear this radio,
+    // and their answers are not filed: the tries flood, asking nothing.
+    connector.graphStartState =
+        () => _onOtherMesh ? null : live.startState();
+    connector.graphFloodsWhateverTheStart = _floodsWhateverTheStart;
+    connector.graphStartsRoutesNow = live.startsRoutesNow;
+    connector.graphTryStart =
+        (first) => _onOtherMesh ? TryStart.proved : live.tryStart(first);
     connector.isCarRepeater = isCarRepeater;
     connector.graphDistanceTo = distanceTo;
     connector.onChannelPacketHeard = _onChannelPacket;
@@ -348,15 +356,18 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     connector.meshTraxBest = _meshTraxBest;
     connector.onMeshTraxEnds = _onMeshTraxEnds;
     connector.onMeshTraxTryArrived = _onMeshTraxTryArrived;
-    connector.onDmWentAgainAtOnce = _onWentAgainAtOnce;
     connector.onSendArrivedAfterAll = _onSendArrivedAfterAll;
     connector.onMeshTraxAckLost = _onMeshTraxAckLost;
     connector.onMeshTraxAckArrived = _onMeshTraxAckArrived;
     connector.onMeshTraxFloodEnds = _onMeshTraxFloodEnds;
     connector.onMeshTraxFloodPath = _onMeshTraxFloodPath;
     connector.onOwnMeshTraxFloodEcho = _onOwnMeshTraxFloodEcho;
-    connector.onOwnMeshTraxAckEcho = _onOwnMeshTraxAckEcho;
+    connector.onOwnAckEcho = _onOwnAckEcho;
     connector.onMeshTraxRouteTravelled = _onMeshTraxRouteTravelled;
+    connector.onAckNotPassedOn = _onAckNotPassedOn;
+    connector.onMeshTraxTryNotArrived = _onMeshTraxTryNotArrived;
+    connector.onPassingCopyHeard = _onPassingCopyHeard;
+    connector.onTheirRoutedArrival = _onTheirRoutedArrival;
     connector.measureAreaKey = () => _graph?.currentCell;
     // Sightings fade only while the graph is being fed.
     live.setListening(connector.isConnected && !_onOtherMesh);
@@ -366,25 +377,34 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       contacts: () => connector.isLoadingContacts
           ? const <Contact>[]
           : connector.contacts,
-      routesFor: candidatesFor,
+      // A chat contact's stored route mostly carries the radio's own ACKs,
+      // and an ACK always has two chances. A room is a radio alone: it
+      // opens a login or a post only from the last repeater's copy, one
+      // chance (dm-rules.md, "Two chances").
+      routesFor: (contact) =>
+          candidatesFor(contact, oneChance: contact.type == advTypeRoom),
       radioWidth: () => connector.pathHashByteWidth,
       budget: () => connector.messageAttemptBudget,
       isSendingTo: connector.isSendingTo,
       recentChats: connector.contactsWithMessagesSince,
       withRouteLock: connector.withPathLock,
-      storedStartUnproven: (contact) {
+      storedRouteUnfit: (contact) {
         final graph = _graph;
         final width = contact.pathHashSize;
         if (graph == null ||
             _onOtherMesh ||
             contact.pathLength <= 0 ||
             width != graph.hashWidthBytes ||
-            contact.path.length < width) {
+            contact.path.length < contact.pathLength * width) {
           return false;
         }
-        return !graph.hasProvedItHearsMe(
-            PathHelper.hopHex(contact.path.sublist(0, width)));
+        final hops = [
+          for (var i = 0; i < contact.pathLength; i++)
+            PathHelper.hopHex(contact.path.sublist(i * width, (i + 1) * width)),
+        ];
+        return !graph.mayStartRoutes(hops.first) || hops.any(graph.isOffline);
       },
+      startState: live.startState,
       writeRoute: (contact, route) => route.useFlood
           ? connector.clearContactPath(contact)
           : connector.setContactPath(contact,
@@ -457,17 +477,18 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// A repeater key heard on the air, and whether the open graph knew that
   /// repeater. Once [meshCheckSample] distinct repeaters are in, it looks
-  /// once: most of them new to an established graph means another mesh on
-  /// the same preset (Washington on the US preset), and a graph of this
-  /// preset that knows most of them is the way back.
+  /// once: most of them new to the open graph, and known to another graph of
+  /// this preset, is the way back to that one. It never offers a new graph:
+  /// repeaters new to the graph are as often a part of the same mesh not
+  /// heard before as another mesh (owner, 2026-12-16), so a new graph is
+  /// started by hand on the Pathfinder screen.
   void _onRepeaterKeyHeard(String pubkey, bool known) {
     if (_meshChecked) return;
     _heardKeys.putIfAbsent(GraphBook.keyPrefix(pubkey), () => known);
     if (_heardKeys.length < meshCheckSample) return;
     _meshChecked = true;
-    final graph = _graph;
     final entry = _entry;
-    if (graph == null || entry == null) return;
+    if (_graph == null || entry == null) return;
     final heard = _heardKeys.length;
     final unknown = _heardKeys.values.where((k) => !k).length;
     if (unknown < heard * meshCheckUnknownShare ||
@@ -485,16 +506,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         best = count;
       }
     }
-    if (best * 2 < heard) other = null;
-    // A young graph has only heard part of its own mesh, so it does not ask for
-    // a new one. A saved graph that knows these repeaters is still the way back.
-    if (other == null && graph.nodeCount < meshCheckMinNodes) return;
-    _suggestion = MeshSuggestion(
-        current: entry, heard: heard, unknown: unknown, other: other);
+    if (other == null || best * 2 < heard) return;
+    _suggestion = MeshSuggestion(current: entry, other: other);
     appLogger.info(
         '$unknown of $heard repeaters heard since connecting are new to the '
-        'graph "${entry.label}"'
-        '${other == null ? '' : '; "${other.label}" knows $best of them'}',
+        'graph "${entry.label}"; "${other.label}" knows $best of them',
         tag: 'PathGraph');
     notifyListeners();
   }
@@ -569,17 +585,12 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       '${Platform.pathSeparator}${entry.databaseName}.sqlite';
 
   /// The answer to [meshSuggestion]: switch to the graph that knows these
-  /// repeaters, or start one called [name].
-  Future<void> acceptMeshSuggestion({String? name}) async {
+  /// repeaters.
+  Future<void> acceptMeshSuggestion() async {
     final suggestion = _suggestion;
     if (suggestion == null) return;
     _suggestion = null;
-    final other = suggestion.other;
-    if (other != null) {
-      await switchGraph(other);
-    } else if (name != null) {
-      await createGraph(name);
-    }
+    await switchGraph(suggestion.other);
     notifyListeners();
   }
 
@@ -624,7 +635,6 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifyThrottle = null;
     _autoDiscoverTimer?.cancel();
     _autoDiscoverTimer = null;
-    _autoDiscoverReason = null;
     await _frames?.cancel();
     _connector?.removeListener(_onConnectorChanged);
     _connector?.selfGps.removeListener(_syncPlace);
@@ -635,9 +645,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _pathReplies.clear();
     _connector?.onSendAttemptStarted = null;
     _connector?.onAckHeard = null;
-    _connector?.beforeFirstDmAttempt = null;
     _connector?.graphRouteCandidates = null;
-    _connector?.graphOtherStartProvedAgo = null;
+    _connector?.graphStartState = null;
+    _connector?.graphFloodsWhateverTheStart = null;
+    _connector?.graphStartsRoutesNow = null;
+    _connector?.graphTryStart = null;
     _connector?.isCarRepeater = null;
     _connector?.graphDistanceTo = null;
     _connector?.onChannelPacketHeard = null;
@@ -648,15 +660,18 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.meshTraxBest = null;
     _connector?.onMeshTraxEnds = null;
     _connector?.onMeshTraxTryArrived = null;
-    _connector?.onDmWentAgainAtOnce = null;
     _connector?.onSendArrivedAfterAll = null;
     _connector?.onMeshTraxAckLost = null;
     _connector?.onMeshTraxAckArrived = null;
     _connector?.onMeshTraxFloodEnds = null;
     _connector?.onMeshTraxFloodPath = null;
     _connector?.onOwnMeshTraxFloodEcho = null;
-    _connector?.onOwnMeshTraxAckEcho = null;
+    _connector?.onOwnAckEcho = null;
     _connector?.onMeshTraxRouteTravelled = null;
+    _connector?.onAckNotPassedOn = null;
+    _connector?.onMeshTraxTryNotArrived = null;
+    _connector?.onPassingCopyHeard = null;
+    _connector?.onTheirRoutedArrival = null;
     _connector?.measureAreaKey = null;
     _connector?.onContactMessageCopy = null;
     _connector?.onSendLadderEnded = null;
@@ -969,7 +984,10 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
 
   void _onAttemptStarted(Contact contact, PathSelection selection, int attempt) {
     // A direct send never comes back as a flood echo.
-    if (!selection.useFlood) return;
+    if (!selection.useFlood) {
+      _held.started(HeldTries.key(contact, selection), _now());
+      return;
+    }
     _adapter?.noteAttempt(
         int.parse(contact.publicKeyHex.substring(0, 2), radix: 16), attempt);
   }
@@ -982,100 +1000,59 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
-  /// How one direct DM attempt ended. A delivery proves the route it went
-  /// on; a timeout is the small forward penalty. Floods carry no route.
-  /// One message's ladder is over. A ladder that went unanswered with no
-  /// repeater heard echoing its floods is a doubt about my side of the
-  /// air, which one Discover can settle ([PathGraph.selfAdvice]).
+  /// One message's ladder is over. One that ended undelivered with no
+  /// repeater heard echoing its floods is the one reason left for a
+  /// Discover of Pathfinder's own, which no message needs: every ask a
+  /// message needs is the tries' own (dm-rules.md, section 2, "A Discover
+  /// before a try").
   void _onSendOutcome(String contactKey,
       {required bool delivered, required bool? echoHeard}) {
     final graph = _graph;
     if (graph == null) return;
     graph.reportLadderEnded(contactKey,
         delivered: delivered, echoHeard: echoHeard);
-    if (!delivered) _considerDiscover(contactKey);
+    if (!delivered && echoHeard == false) _considerDiscover();
   }
 
-  /// A send to [contactKey] just failed a step: if Pathfinder has a doubt
-  /// about my side of the air that one Discover would settle, and every
-  /// gate is open, one goes out after a short random wait.
-  void _considerDiscover(String contactKey) {
+  /// If Pathfinder has a doubt about my side of the air that one Discover
+  /// would settle, and every gate is open, one goes out after a short
+  /// random wait.
+  void _considerDiscover() {
     final graph = _graph;
     final c = _connector;
     if (graph == null || c == null) return;
     final reason = graph.selfAdvice();
     if (reason == null) return;
-    final words = discoverReasonText(reason);
     final held = _discoverHold(c);
     if (held != null) {
-      appLogger.info('Pathfinder would like one Discover ($words) but held it: $held',
+      appLogger.info(
+          'Pathfinder would like one Discover (${discoverReasonText(reason)}) '
+          'but held it: $held',
           tag: 'PathGraph');
       return;
     }
     if (_autoDiscoverTimer != null) return;
-    // A silent doorstep is this radio's doubt alone, and the next attempt
-    // goes out after the retry gap: asked within a second, the answers
-    // are in by then.
-    final maxMs = reason == DiscoverReason.doorstepSilent
-        ? math.min(1000, autoDiscoverJitterMax.inMilliseconds)
-        : autoDiscoverJitterMax.inMilliseconds;
+    final maxMs = autoDiscoverJitterMax.inMilliseconds;
     final wait = Duration(milliseconds: maxMs == 0 ? 0 : _random.nextInt(maxMs));
-    _autoDiscoverReason = reason;
     _autoDiscoverTimer = Timer(wait, () {
       _autoDiscoverTimer = null;
-      _autoDiscoverReason = null;
       unawaited(_sendAutoDiscover(reason));
     });
   }
 
-  /// How long a DM's first attempt waits for the answers to the Discover
-  /// sent before it ([_beforeFirstAttempt]).
-  static const discoverFirstWait = Duration(seconds: 5);
+  DateTime _now() => _clock?.call() ?? DateTime.now();
 
-  /// Before a DM's first attempt to [contact] (owner, 2026-11-24: "a
-  /// discover is super valuable data on what repeaters can hear you").
-  /// Where no repeater that may start a route has proved it hears this
-  /// radio and failed no send since, no route can start: one Discover
-  /// goes out first, and the attempt waits [discoverFirstWait] for its
-  /// answers, which then decide the route. One waiting to go for another
-  /// reason goes now as this one. Null when there is no such doubt or an
-  /// automatic Discover may not go out now: the DM goes at once.
-  Future<void>? _beforeFirstAttempt(Contact contact) {
-    final graph = _graph;
-    final c = _connector;
-    if (graph == null || c == null || _onOtherMesh) return null;
-    // A repeater in doubt for its silence must not hide that none other
-    // proved it hears this radio (rule audit, 2026-12-12).
-    if (contact.pathOverride != null || graph.hasSoundStart()) return null;
-    final held = _discoverHold(c);
-    if (held != null) {
-      // Said, as every held Discover is (review, 2026-12-12: a DM went
-      // first by a repeater never proven, and nothing said why no Discover
-      // had gone before it).
-      appLogger.info(
-          'Pathfinder would like one Discover before the first try to '
-          '${contact.name} '
-          '(${discoverReasonText(DiscoverReason.noProvenStart)}) but held '
-          'it: '
-          '$held',
-          tag: 'PathGraph');
-      return null;
-    }
-    _autoDiscoverTimer?.cancel();
-    _autoDiscoverTimer = null;
-    _autoDiscoverReason = null;
-    return _sendAutoDiscover(DiscoverReason.noProvenStart)
-        .then((_) => Future<void>.delayed(discoverFirstWait));
-  }
-
-  /// Why an automatic Discover may not go out now, or null.
+  /// Why a Discover of Pathfinder's own may not go out now, or null: once
+  /// in [autoDiscoverEvery], none within [foreignDiscoverQuiet] of another
+  /// radio's call (dm-rules.md, section 2, "A Discover before a try"); the
+  /// one clock every ask is on is the tries'
+  /// ([MeshCoreConnector.askWhoHearsMe]). It needs no message waiting.
   String? _discoverHold(MeshCoreConnector c) {
     if (!c.isConnected) return 'no radio';
     if (!_inForeground) return 'the app is in the background';
     if (c.isDiscovering) return 'a Discover is already listening';
     if (c.hasChannelSendsQueued) return 'channel messages are queued';
-    if (!c.hasDmSendsInFlight) return 'nothing is waiting to be sent';
-    final now = DateTime.now();
+    final now = _now();
     final last = _lastAutoDiscoverAt;
     if (last != null && now.difference(last) < autoDiscoverEvery) {
       return 'the last automatic ask was ${now.difference(last).inMinutes} min ago';
@@ -1091,24 +1068,33 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _sendAutoDiscover(DiscoverReason reason) async {
     final c = _connector;
     if (c == null || _graph == null) return;
-    final held = _discoverHold(c);
     final words = discoverReasonText(reason);
+    var held = _discoverHold(c);
+    if (held == null && !c.askWhoHearsMe()) {
+      held = 'this radio asked under a minute ago';
+    }
     if (held != null) {
       appLogger.info('Pathfinder would like one Discover ($words) but held it: $held',
           tag: 'PathGraph');
       return;
     }
-    _lastAutoDiscoverAt = DateTime.now();
-    // A fresh position for the cell the answers are filed under (one
-    // frame to the radio, no RF).
-    unawaited(c.requestSelfPosition());
-    await c.sendRepeaterDiscovery(automatic: true);
+    _lastAutoDiscoverAt = _now();
     appLogger.info(
         'Pathfinder asked which repeaters hear me: $words; next automatic '
         'ask in ${autoDiscoverEvery.inMinutes} min at the earliest',
         tag: 'PathGraph');
     _notifySoon();
   }
+
+  /// Whether Pathfinder floods to [contact] whatever the start: their way
+  /// back left behind (rule 2), or nothing known of them. A Discover before
+  /// the try would change nothing (dm-rules.md:96-98).
+  bool _floodsWhateverTheStart(Contact contact) =>
+      switch (_graph?.findPath(contact.publicKeyHex)) {
+        FloodResult(:final reason) => reason == FloodReason.wayBackLeftBehind ||
+            reason == FloodReason.noEvidence,
+        _ => false,
+      };
 
   /// Whether [room]'s way back ends where the radio no longer is
   /// ([PathGraph.findPath]). A flooded post would not fix that (the room
@@ -1136,33 +1122,60 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       };
 
   /// A flood attempt ended. Delivered: their radio learned the way back
-  /// from where I am now. Not delivered: the step most worth a Discover
-  /// after, since the ladder is still running and its next rung can use
-  /// the answers (the simulator's deaf-here run, 2026-10-25).
+  /// from where I am now. Not delivered, it waits and the tries ask while
+  /// it waits (dm-rules.md, section 2, "A flood nobody echoed").
   void _onFloodAttempt(Contact contact, {required bool delivered}) {
-    final graph = _graph;
-    if (graph == null) return;
-    if (delivered) {
-      graph.reportFloodDelivered(contact.publicKeyHex);
-    } else {
-      _considerDiscover(contact.publicKeyHex);
-    }
+    if (delivered) _graph?.reportFloodDelivered(contact.publicKeyHex);
   }
 
-  /// The first repeater of [selection] was heard passing a DM to [contact]
-  /// on: it heard this radio, whatever becomes of the DM.
-  void _onPassedOn(Contact contact, PathSelection selection) {
+  /// The first repeater of [selection] was heard passing a packet of mine
+  /// to [contact] on, a DM try or an ACK: it heard this radio, whatever
+  /// becomes of the packet. One counted as not heard passed on, heard now,
+  /// late, turns that into carried (dm-rules.md, "Its record"). [counts]
+  /// false: it proves without entering the record. [number] and
+  /// [tryNumber] name the packet when the connector knows them.
+  void _onPassedOn(Contact contact, PathSelection selection,
+      {bool counts = true, int? number, int? tryNumber}) {
     if (_onOtherMesh) return;
+    final key = HeldTries.key(contact, selection);
+    final late = counts
+        ? _held.notHeardPassedOn(key, id: HeldTries.id(number, tryNumber))
+        : null;
+    if (late?.kind == HeldKind.failedTry) {
+      // Heard passed on after all: whether it arrived is not known.
+      late!.hopsHeard = 1;
+    } else if (late != null) {
+      _held.remove(key, late);
+    }
     _graph?.observePassedOn(
-        Uint8List.fromList(selection.pathBytes), selection.hashSize);
+        Uint8List.fromList(selection.pathBytes), selection.hashSize,
+        counts: counts, wasNotHeard: late != null);
+    _notifySoon();
+  }
+
+  /// A routed ACK of mine to [contact] on [route] was listened for and
+  /// neither copy was heard passed on: not heard in its first repeater's
+  /// record, and no failed try. Held, so its copy heard late, or their
+  /// next DM saying it arrived, takes that back.
+  void _onAckNotPassedOn(Contact contact, PathSelection route) {
+    final graph = _graph;
+    if (graph == null || _onOtherMesh || route.useFlood) return;
+    graph.reportNotPassedOn(
+        Uint8List.fromList(route.pathBytes), route.hashSize);
+    _held.hold(HeldTries.key(contact, route),
+        HeldTry(HeldKind.ackNotHeard, _now()));
     _notifySoon();
   }
 
   /// [hopsHeard]: how many hops of the route were heard passing the DM on
   /// (0: the first was listened for and not heard; null: nobody could be
   /// listened for). It places a failure ([PathGraph.reportSendResult]).
+  /// [showsEnd] false: a delivery that does not show which copy they
+  /// opened (a MeshTrax DM; dm-rules.md, "Where a route may end").
+  /// [number] and [tryNumber] name the try.
   void _onAttemptResult(Contact contact, PathSelection selection,
-      bool delivered, int? tripMs, int? hopsHeard) {
+      bool delivered, int? tripMs, int? hopsHeard,
+      {bool showsEnd = true, int? number, int? tryNumber}) {
     final graph = _graph;
     if (graph == null || selection.useFlood) return;
     if (delivered && hopsHeard == 0) {
@@ -1186,8 +1199,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
             ? ' — its first repeater was not heard passing it on: only '
                 'that repeater is in doubt'
             : ' — heard passed on for $hopsHeard of ${selection.hopCount} '
-                'hop${selection.hopCount == 1 ? "" : "s"}: the first '
-                'repeater is not in doubt';
+                'hop${selection.hopCount == 1 ? "" : "s"}: whether it '
+                'arrived is not known';
     appLogger.info(
         '${delivered ? "delivered" : "failed"} to ${contact.name} via '
         '${_hops(selection.pathBytes, selection.hashSize)} (${selection.source?.name})'
@@ -1199,13 +1212,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         stride: selection.hashSize,
         // Heard passing it on, the first hop was credited then.
         proveEgress: !(delivered && heard),
-        hopsHeard: hopsHeard);
-    final tryKey = _tryKey(contact, selection);
-    if (delivered) {
-      _failedTries[tryKey]?.removeWhere((f) => f.ack == null);
-      if (_failedTries[tryKey]?.isEmpty ?? false) _failedTries.remove(tryKey);
-    } else {
-      _holdFailure(tryKey, hopsHeard);
+        hopsHeard: hopsHeard,
+        showsEnd: showsEnd);
+    if (!delivered) {
+      _held.hold(
+          HeldTries.key(contact, selection),
+          HeldTry(HeldKind.failedTry, _now(),
+              id: HeldTries.id(number, tryNumber), hopsHeard: hopsHeard));
     }
     if (selection.source == RouteSource.graph) {
       if (delivered) {
@@ -1215,108 +1228,85 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         _graphFailed++;
       }
     }
-    if (!delivered) _considerDiscover(contact.publicKeyHex);
     _notifySoon();
   }
 
-  /// A silent try's message went again at once on a route from another
-  /// start, which proved it hears this radio moments ago: the Discover its
-  /// silence asked for is not sent. That start's proof answers it, and its
-  /// answers would cross the new try's pass-on and ACK (third review,
-  /// 2026-12-12). Only then: a message that waits still asks.
-  void _onWentAgainAtOnce(Contact contact) {
-    final pending = _autoDiscoverTimer;
-    // Another reason's Discover still goes (review, 2026-12-12).
-    if (pending == null ||
-        _autoDiscoverReason != DiscoverReason.doorstepSilent) {
-      return;
-    }
-    pending.cancel();
-    _autoDiscoverTimer = null;
-    _autoDiscoverReason = null;
-    appLogger.info(
-        'Pathfinder held its Discover: the DM to ${contact.name} went again '
-        'at once from a repeater that proved it hears this radio',
-        tag: 'PathGraph');
-  }
-
-  // Sends and ACKs given up as failed, by contact and route, each as the
-  // graph was told of it: how many hops it was heard passing on. One per
-  // failure: two tries on one route can both be taken back (second review,
-  // 2026-12-12: the second of two found nothing held, and its delivery was
-  // lost). An ACK's names the try it answered ([ack], "number:try"): only
-  // that ACK's arrival takes it back (review, 2026-12-12: a second ACK on
-  // the same way, arriving, took back the first one's loss).
-  final Map<String, List<({int? hops, String? ack})>> _failedTries = {};
-
-  static const _failuresHeldPerRoute = 16;
-
-  static String _tryKey(Contact contact, PathSelection route) =>
-      '${contact.publicKeyHex}|${RadioRouteKeeper.routeKey(route)}';
-
-  void _holdFailure(String key, int? hopsHeard, {String? ack}) {
-    final held = (_failedTries[key] ??= [])..add((hops: hopsHeard, ack: ack));
-    // The oldest go first: one never taken back is let go (final review,
-    // 2026-12-12).
-    if (held.length > _failuresHeldPerRoute) held.removeAt(0);
-    while (_failedTries.length > 64) {
-      _failedTries.remove(_failedTries.keys.first);
-    }
-  }
-
-  /// Takes one failure held against [key] out. With [ack], that ACK's
-  /// loss. Else a send's: the one told with [hopsHeard] when [matching]
-  /// and held, else the oldest. Null: none is held.
-  ({int? hopsHeard})? _releaseFailure(String key,
-      {bool matching = false, int? hopsHeard, String? ack}) {
-    final held = _failedTries[key];
-    if (held == null) return null;
-    var i = ack != null
-        ? held.indexWhere((f) => f.ack == ack)
-        : matching
-            ? held.indexWhere((f) => f.ack == null && f.hops == hopsHeard)
-            : -1;
-    if (i < 0 && ack == null) i = held.indexWhere((f) => f.ack == null);
-    if (i < 0) return null;
-    final got = held.removeAt(i);
-    if (held.isEmpty) _failedTries.remove(key);
-    return (hopsHeard: got.hops);
-  }
+  // Packets of mine given up as failed, each as the graph was told of it
+  // (second review, 2026-12-12: of two tries on one route told failed, the
+  // second found nothing held, and its delivery was lost).
+  final HeldTries _held = HeldTries();
 
   /// How many failures are held against [route] to [contact], for a test.
   @visibleForTesting
   int failuresHeld(Contact contact, PathSelection route) =>
-      _failedTries[_tryKey(contact, route)]?.length ?? 0;
+      _held.failures(HeldTries.key(contact, route));
+
+  static const _tries = {HeldKind.failedTry};
 
   /// A try given up as failed reached them after all: their ACK of a later
-  /// try, or a DM of theirs, says so. The oldest failure held against its
-  /// route is taken back and the try is a delivery.
-  void _onMeshTraxTryArrived(Contact contact, PathSelection route) {
+  /// try, or a DM of theirs, names it ([number], [tryNumber]). Only the try
+  /// it names is taken back, never another in its place (owner,
+  /// 2026-12-16). A MeshTrax try shows no end: their phone opens it from
+  /// any copy.
+  void _onMeshTraxTryArrived(Contact contact, PathSelection route,
+      {int? number, int? tryNumber}) {
     if (_graph == null || _onOtherMesh) return;
-    final got = _releaseFailure(_tryKey(contact, route));
-    if (got != null) _takeBack(contact, route, got.hopsHeard);
+    final got = _held.take(HeldTries.key(contact, route), _tries,
+        id: HeldTries.id(number, tryNumber));
+    if (got != null) _takeBack(contact, route, got, showsEnd: false);
   }
 
   /// A try told failed at its timeout was acked after all: its ACK came
-  /// late. The failure told with [hopsHeard] is taken back; with none held
-  /// against the route (an ACK's list took it back, or a delivery on it
-  /// since), the try is a delivery.
+  /// late. The failure it names is taken back (an unnamed one: the one told
+  /// with [hopsHeard] first); with none held against the route (a delivery
+  /// on it since), the try is a delivery. [showsEnd] as
+  /// [_onAttemptResult]'s.
   void _onSendArrivedAfterAll(
-      Contact contact, PathSelection route, int? hopsHeard) {
+      Contact contact, PathSelection route, int? hopsHeard,
+      {bool showsEnd = true, int? number, int? tryNumber}) {
     if (_graph == null || _onOtherMesh) return;
-    final got = _releaseFailure(_tryKey(contact, route),
-        matching: true, hopsHeard: hopsHeard);
+    final got = _held.take(HeldTries.key(contact, route), _tries,
+        id: HeldTries.id(number, tryNumber));
     if (got == null) {
-      _onAttemptResult(contact, route, true, null, hopsHeard);
+      _onAttemptResult(contact, route, true, null, hopsHeard,
+          showsEnd: showsEnd);
     } else {
       // As that failure was told (review, 2026-12-12).
-      _takeBack(contact, route, got.hopsHeard);
+      _takeBack(contact, route, got, showsEnd: showsEnd);
     }
   }
 
-  void _takeBack(Contact contact, PathSelection route, int? hopsHeard) {
+  /// A try of mine on [route] did not arrive: [contact]'s next DM leaves it
+  /// out. It is held against the links nobody was heard carrying it, as
+  /// its timeout was told, never against its start or their end
+  /// (dm-rules.md, section 2, "A try with no ACK"); its late ACK takes that
+  /// back.
+  void _onMeshTraxTryNotArrived(Contact contact, PathSelection route,
+      {int? number, int? tryNumber}) {
+    final graph = _graph;
+    if (graph == null || _onOtherMesh || route.useFlood) return;
+    final held = _held.find(HeldTries.key(contact, route), _tries,
+        id: HeldTries.id(number, tryNumber));
+    if (held == null || held.notArrived) return;
+    held.notArrived = true;
+    appLogger.info(
+        'the try to ${contact.name} via '
+        '${_hops(route.pathBytes, route.hashSize)} did not arrive (their '
+        'next DM leaves it out): held against the links nobody was heard '
+        'carrying it',
+        tag: 'PathGraph');
+    graph.reportNotArrived(Uint8List.fromList(route.pathBytes),
+        contactPubkey: contact.publicKeyHex,
+        stride: route.hashSize,
+        hopsHeard: held.hopsHeard);
+    _notifySoon();
+  }
+
+  void _takeBack(Contact contact, PathSelection route, HeldTry held,
+      {required bool showsEnd}) {
     final graph = _graph!;
-    if (hopsHeard == 0) {
+    final path = Uint8List.fromList(route.pathBytes);
+    if (held.hopsHeard == 0) {
       // Its first repeater, listened for, passed neither copy on: its
       // silence is taken back, as a repeater that hears this radio often
       // passes a send on unheard; nothing is proved, as they may have heard
@@ -1327,8 +1317,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
           '(an ACK of theirs says so): its first repeater was never heard '
           'passing it on, so its silence is taken back and nothing is proved',
           tag: 'PathGraph');
-      graph.takeBackSilence(
-          Uint8List.fromList(route.pathBytes), route.hashSize);
+      graph.takeBackSilence(path, route.hashSize, toldAt: held.at);
+      if (held.notArrived) {
+        graph.reportArrivedAfterAll(path,
+            contactPubkey: contact.publicKeyHex,
+            stride: route.hashSize,
+            hopsHeard: 0,
+            notArrived: true,
+            proveEgress: false,
+            showsEnd: false);
+      }
       if (route.source == RouteSource.graph) {
         _graphFailed--;
         _graphDelivered++;
@@ -1342,12 +1340,14 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         'ACK of theirs says so): its failure is taken back, the route '
         'delivered',
         tag: 'PathGraph');
-    graph.reportArrivedAfterAll(Uint8List.fromList(route.pathBytes),
+    graph.reportArrivedAfterAll(path,
         contactPubkey: contact.publicKeyHex,
         stride: route.hashSize,
-        hopsHeard: hopsHeard,
+        hopsHeard: held.hopsHeard,
+        notArrived: held.notArrived,
         // Heard passing it on, its first repeater was credited then.
-        proveEgress: hopsHeard == null);
+        proveEgress: held.hopsHeard == null,
+        showsEnd: showsEnd);
     if (route.source == RouteSource.graph) {
       _graphFailed--;
       _graphDelivered++;
@@ -1369,7 +1369,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     graph.reportSendResult(Uint8List.fromList(route.pathBytes), false,
         contactPubkey: contact.publicKeyHex, stride: route.hashSize,
         chargeDoorstep: false);
-    _holdFailure(_tryKey(contact, route), null, ack: '$number:$tryNumber');
+    _held.hold(HeldTries.key(contact, route),
+        HeldTry(HeldKind.lostAck, _now(), id: '$number:$tryNumber'));
     _notifySoon();
   }
 
@@ -1394,13 +1395,14 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
-  /// The echo of a flooded MeshTrax ACK of mine: its first repeater heard
-  /// me, whatever DM of theirs it answered (second review, 2026-12-12: an
-  /// echo was credited only to a flooded DM of mine in flight to the same
-  /// contact, so a phone that only answered proved nothing).
-  void _onOwnMeshTraxAckEcho(String ack, Uint8List pathBytes, int stride) {
+  /// The echo of a flooded ACK of mine, of any kind: its first repeater
+  /// heard me, whatever DM of theirs it answered (second review,
+  /// 2026-12-12: an echo was credited only to a flooded DM of mine in
+  /// flight to the same contact, so a phone that only answered proved
+  /// nothing).
+  void _onOwnAckEcho(String ack, Uint8List pathBytes, int stride) {
     if (_graph == null || _onOtherMesh) return;
-    _adapter?.observeOwnMeshTraxAckEcho(ack, pathBytes, stride);
+    _adapter?.observeOwnAckEcho(ack, pathBytes, stride);
     _notifySoon();
   }
 
@@ -1424,6 +1426,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         contactPubkey: contact.publicKeyHex,
         stride: width,
         proveEgress: false);
+    // The way their ACK gives: both ends are seen (dm-rules.md, "Offline
+    // repeaters").
+    graph
+      ..observeWayGiven(first, width)
+      ..observeWayGiven(last, width);
     _notifySoon();
   }
 
@@ -1435,10 +1442,17 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final graph = _graph;
     if (graph == null || _onOtherMesh || route.useFlood) return;
     final path = Uint8List.fromList(route.pathBytes);
+    final key = HeldTries.key(contact, route);
+    final id = '$number:$tryNumber';
     // Only this ACK's own loss is taken back (review, 2026-12-12).
-    final lost =
-        _releaseFailure(_tryKey(contact, route), ack: '$number:$tryNumber');
+    final lost = _held.take(key, const {HeldKind.lostAck}, id: id);
     if (passedOn == false) {
+      // Not heard passed on, it counted as not heard: it arrived, so that
+      // is taken back, and nothing is carried (dm-rules.md, "Where a route
+      // may start": "judged the same way").
+      if (_held.take(key, const {HeldKind.ackNotHeard}, id: id) != null) {
+        graph.takeBackSilence(path, route.hashSize, failedTry: false);
+      }
       appLogger.info(
           'ACK to ${contact.name} via '
           '${_hops(route.pathBytes, route.hashSize)} reached them (their '
@@ -1502,7 +1516,13 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// Pathfinder cannot route at all — no graph, or a radio sending hashes
   /// narrower than the graph's (it would reject the wider path) — and the
   /// ladder falls back to the firmware one, as if Pathfinder were off.
-  List<PathSelection>? candidatesFor(Contact contact) {
+  ///
+  /// [oneChance]: it goes as a standard DM that only their radio opens,
+  /// from the last repeater's copy: a route has one chance, at its end
+  /// (dm-rules.md, "Two chances"). [oneChanceFor]: so decided for each
+  /// route by its bytes.
+  List<PathSelection>? candidatesFor(Contact contact,
+      {bool oneChance = false, bool Function(int routeBytes)? oneChanceFor}) {
     final graph = _graph;
     final connector = _connector;
     if (graph == null || connector == null) return null;
@@ -1531,7 +1551,35 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         contact.publicKeyHex,
         connector.canSendMeshTraxDms &&
             connector.sendsMeshTrax(contact.publicKeyHex));
-    final found = graph.findRoutes(contact.publicKeyHex, count: 3);
+    final found = graph.findRoutes(contact.publicKeyHex,
+        count: 3, oneChance: oneChance, oneChanceFor: oneChanceFor);
+    // A repeater or a room has no ends of its own: Pathfinder's way to it
+    // is the way to its code, from where a route may start now, unless its
+    // way back is left behind ([PathGraph.routeToRepeater]).
+    if (found.best is FloodResult &&
+        (contact.type == advTypeRepeater || contact.type == advTypeRoom)) {
+      final hops = graph.routeToRepeater(contact.publicKeyHex);
+      if (hops != null) {
+        appLogger.info(
+          'way to ${contact.name}: the repeater itself, '
+          '${hops.isEmpty ? "direct" : "via ${hops.join(",")}"}',
+          tag: 'PathGraph',
+        );
+        return [
+          PathSelection(
+            pathBytes: [
+              for (final h in hops)
+                for (var i = 0; i < h.length; i += 2)
+                  int.parse(h.substring(i, i + 2), radix: 16),
+            ],
+            hopCount: hops.length,
+            hashSize: width,
+            useFlood: false,
+            source: RouteSource.graph,
+          ),
+        ];
+      }
+    }
     _sayChoice(contact, found.best, found.alternatives);
     return [
       switch (found.best) {
@@ -1664,40 +1712,39 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _notifySoon();
   }
 
+  /// A routed DM or room post of [contactKey]'s heard on its way to this
+  /// radio, with [hopsLeft] still ahead of it: their way back ends at the
+  /// last of them (dm-rules.md, "Their way back"). Every copy of one packet
+  /// has the same payload, so its fingerprint names the packet.
+  void _onPassingCopyHeard(String contactKey, List<int> hopsLeft,
+      int hopWidth, int snrByte, Uint8List payload) {
+    if (_onOtherMesh) return;
+    _graph?.observeTheirPassingCopy(
+        contactKey, Uint8List.fromList(hopsLeft), hopWidth,
+        packetId: payloadFingerprint(payload));
+  }
+
+  /// A routed DM or room post of [contactKey]'s, [packetId] (its payload's
+  /// fingerprint), reached this radio itself: their way back works.
+  void _onTheirRoutedArrival(String contactKey, String packetId) {
+    if (_onOtherMesh) return;
+    _graph?.observeTheirRoutedArrival(contactKey, packetId: packetId);
+  }
+
   /// How many repeaters the list in a MeshTrax DM or ACK names: three
   /// bytes each on the air.
   static const _endsPerList = 3;
 
-  /// A repeater counts as heard where the radio is now for this long.
-  static const _heardNow = Duration(minutes: 30);
-
-  /// The repeaters this radio hears best where it is now, for the other
-  /// phone's Pathfinder: the end of every route to me, which only I know
-  /// (owner, 2026-12-01). Heard in the last [_heardNow], the best first, at
-  /// most [_endsPerList]; one heard no better than
-  /// [PathGraphConfig.snrZeroQualityDb], which a link is rated useless at,
-  /// is left off. The repeaters that hear me go in no packet: I keep those.
+  /// The repeaters this radio hears best where it is now, as a MeshTrax DM
+  /// or ACK carries them: each its code and one byte of level. Pathfinder
+  /// decides which ([PathGraph.hearsBest]).
   Uint8List _meshTraxBest(int width) {
     final graph = _graph;
     if (graph == null || _onOtherMesh || width != graph.hashWidthBytes) {
       return Uint8List(0);
     }
-    final floor = graph.config.snrZeroQualityDb;
-    final since = (_clock?.call() ?? DateTime.now())
-        .subtract(_heardNow)
-        .millisecondsSinceEpoch;
-    final heard = [
-      // However faded its proof: this list is of hearing alone (review,
-      // 2026-12-12: AA77, heard at +12 dB, was left off it).
-      for (final c in graph.egressCandidates(heardSince: since))
-        if (c.repeaterHash != directHash &&
-            c.heard &&
-            c.lastSeen >= since &&
-            (c.downlinkSnr == null || c.downlinkSnr! > floor))
-          c,
-    ]..sort((a, b) => (b.downlinkSnr ?? -99).compareTo(a.downlinkSnr ?? -99));
     final out = BytesBuilder();
-    for (final c in heard.take(_endsPerList)) {
+    for (final c in graph.hearsBest(_endsPerList)) {
       final level = c.downlinkSnr;
       out
         ..add(PathHelper.parsePathHex(c.repeaterHash, stride: width).path)
@@ -1709,29 +1756,27 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// [contact]'s phone said which repeaters it hears, the best first, and
   /// (1.12.1 only) which hear it. A repeater that hears them is their
   /// doorstep, as when it is seen first on a packet of theirs; one they
-  /// hear is where a route to them ends, the best first while the list is
-  /// fresh ([PathGraph.observeContactBest]).
+  /// hear is where a route to them ends. Their newest list leads, best
+  /// first, until they send a newer one: no clock ends its lead
+  /// ([PathGraph.observeContactBest]; dm-rules.md, "Where a route may
+  /// end").
   void _onMeshTraxEnds(
       Contact contact, Uint8List hears, Uint8List heardBy, int width) {
     final graph = _graph;
     if (graph == null || _onOtherMesh || width != graph.hashWidthBytes) return;
     final key = contact.publicKeyHex;
-    final entry = width + 1;
     // One sighting, however many repeaters it names: none pushes another
     // down.
     final sighting = 'ends:$key:${DateTime.now().millisecondsSinceEpoch}';
-    for (var i = 0; i + entry <= heardBy.length; i += entry) {
-      graph.observeContactSender(
-          key, Uint8List.sublistView(heardBy, i, i + width), width,
+    for (final r in repeaterLevels(heardBy, width)) {
+      graph.observeContactSender(key, r.code, width,
           confirmed: true, messageId: sighting);
     }
     final best = <String>[];
-    for (var i = 0; i + entry <= hears.length; i += entry) {
-      final level = hears[i + width];
-      final code = PathHelper.hopHex(hears.sublist(i, i + width));
+    for (final r in repeaterLevels(hears, width)) {
+      final code = PathHelper.hopHex(r.code);
       best.add(code);
-      graph.observeContactHears(key, code,
-          snr: level == 0 ? null : (level - 128).toDouble());
+      graph.observeContactHears(key, code, snr: r.level?.toDouble());
     }
     if (best.isNotEmpty) graph.observeContactBest(key, best);
     _notifySoon();
@@ -1796,6 +1841,12 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
 
   static String _hops(List<int> bytes, int stride) =>
       PathHelper.formatPathHex(bytes, stride: stride);
+
+  /// "11-20 06:44".
+  static String _dayAndTime(DateTime t) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}';
+  }
 
 
   @override

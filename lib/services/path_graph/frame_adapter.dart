@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:path_graph/path_graph.dart';
 
 import '../../connector/meshcore_protocol.dart' show cmdSendPathDiscoveryReq;
+import '../../helpers/advert_signature.dart';
 import '../../helpers/path_helper.dart';
 import '../../utils/app_logger.dart';
 
@@ -543,11 +544,13 @@ class PathLabAdapter {
     _creditDmEcho(contactByte, pathBytes, stride, firstHop);
   }
 
-  /// The echo of a flooded MeshTrax ACK of mine, [ack] telling one from
-  /// another: its first hop heard me, once per ACK and repeater. The
-  /// connector opened it and knows it for mine, so no DM of mine need be
-  /// in flight ([_creditDmEcho]).
-  void observeOwnMeshTraxAckEcho(String ack, Uint8List pathBytes, int stride) {
+  /// The echo of a flooded ACK of mine, of any kind (a MeshTrax ACK, the
+  /// radio's own ACK or path reply, a second ACK), [ack] telling one from
+  /// another: its first hop heard me and is proved, once per ACK and
+  /// repeater; it is not heard, only the last hop is (dm-rules.md,
+  /// "Heard"). The connector knows it for mine, so no DM of mine need be in
+  /// flight ([_creditDmEcho]).
+  void observeOwnAckEcho(String ack, Uint8List pathBytes, int stride) {
     if (graph.selfPubkey == null) return;
     final firstHop = _firstHopId(pathBytes, stride);
     if (firstHop == null) return;
@@ -556,7 +559,7 @@ class PathLabAdapter {
     if (_ackEchoCredited.containsKey('$ack $firstHop')) return;
     _ackEchoCredited['$ack $firstHop'] = now;
     graph.observeOwnEcho(pathBytes, stride);
-    appLogger.info('own MeshTrax ACK echo via $firstHop — it heard me',
+    appLogger.info('own ACK echo via $firstHop — it heard me',
         tag: 'PathGraph');
   }
 
@@ -1002,7 +1005,7 @@ class PathLabAdapter {
     _floodAcks.removeWhere(matches.contains);
     if (!graph.observeContactSender(
         contactPubkeyHex, first.pathBytes, first.stride,
-        confirmed: true, deliveredAck: true)) {
+        confirmed: true)) {
       _log('ack', _fmtHops(first.pathBytes, first.stride),
           'from $who — ${_notFiled(first.pathBytes, first.stride)}',
           first.snrByte / 4.0);
@@ -1115,14 +1118,17 @@ class PathLabAdapter {
   /// signed SNR byte [snrByte]: the MAC proved the sender, and the path is
   /// that very copy's, so its first repeater heard them. Credited at once,
   /// a sync round-trip before the radio's decoded message, which then finds
-  /// it done ([attributeContactMessage]). Later copies of the same send
-  /// change nothing.
+  /// it done ([attributeContactMessage]). A later copy of the same send has
+  /// the same bytes, so it is surely theirs: its first repeater shows too,
+  /// once a packet (owner, 2026-12-16).
   ///
   /// [routed]: a routed packet of theirs the app opened (a MeshTrax DM or
   /// ACK), addressed to its first repeater alone
-  /// ([PathGraph.observeContactSender]). [wholeWay] false: a long route
-  /// carried as its ends only, whose middle the packet does not name. Its
-  /// first repeater heard them, but [pathBytes] is no way back to them.
+  /// ([PathGraph.observeContactSender]). Its route is the one their phone
+  /// picked, not the way back their radio stores: it says only how far
+  /// away they are (dm-rules.md, "Their way back"). [wholeWay] false: a
+  /// long route carried as its ends only, whose middle the packet does not
+  /// name, which says not even that.
   void attributeOpenedCopy(String contactPubkeyHex, Uint8List pathBytes,
       int stride, int snrByte, Uint8List payload,
       {bool routed = false, bool wholeWay = true}) {
@@ -1146,9 +1152,13 @@ class PathLabAdapter {
     if (wholeWay &&
         (first == null || now.difference(first) <= _copiesWithin)) {
       graph.observeTheirWay(contactPubkeyHex, pathBytes, stride,
-          snr: snrByte.toSigned(8) / 4.0);
+          snr: snrByte.toSigned(8) / 4.0, routed: routed);
     }
-    if (first != null) return;
+    if (first != null) {
+      graph.observeInboundCopy(contactPubkeyHex, pathBytes, stride,
+          message: true);
+      return;
+    }
     _openedCopies[fingerprint] = now;
     // How far their flood came, by its first copy: the radio's decoded
     // message says it again for a firmware DM ([attributeContactMessage]),
@@ -1179,10 +1189,11 @@ class PathLabAdapter {
   /// key) that arrived with the raw path_len byte [pathLenRaw] and the
   /// signed SNR byte [snrByte] (null on the pre-V3 frame). Finds the
   /// logged packet it came from — same sender byte, hop count, width and
-  /// signal — and credits the sender's doorstep. Copies of one flood that
-  /// share the first repeater are one sighting; copies that differ there
-  /// are ambiguous and credit nobody. A direct message (0xFF) carries no
-  /// path: the hops were stripped on the way.
+  /// signal — and credits the sender's doorstep. Every logged copy with its
+  /// bytes is surely theirs too: each copy's first repeater shows once
+  /// (owner, 2026-12-16). Packets with other bytes that match as well leave
+  /// it unknown which one the radio opened, and credit nobody. A direct
+  /// message (0xFF) carries no path: the hops were stripped on the way.
   void attributeContactMessage(
       String contactPubkeyHex, int pathLenRaw, int? snrByte) {
     final hops = PathHelper.pathLenHops(pathLenRaw);
@@ -1221,16 +1232,19 @@ class PathLabAdapter {
     }
     String doorstep(_FloodMessage m) =>
         PathHelper.firstHopHex(m.pathBytes, stride: m.stride) ?? '';
-    final doorsteps = {for (final m in matches) doorstep(m)};
     final first = matches.first;
-    if (doorsteps.length > 1) {
+    if (matches.any((m) => !_sameBytes(m.payload, first.payload))) {
       _log('dm', _fmtHops(first.pathBytes, first.stride),
-          'from $who — ${matches.length} logged packets could be this '
-          'message and they differ on the first repeater, credited nobody',
+          'from $who — ${matches.length} logged packets with other bytes '
+          'could be this message, credited nobody',
           first.snrByte / 4.0);
       return;
     }
-    _floodMessages.removeWhere(matches.contains);
+    final copies = [
+      for (final m in _floodMessages)
+        if (m.srcHash == srcHash && _sameBytes(m.payload, first.payload)) m,
+    ];
+    _floodMessages.removeWhere(copies.contains);
     for (final m in matches) {
       graph.observeTheirWay(contactPubkeyHex, m.pathBytes, m.stride,
           snr: m.snrByte.toSigned(8) / 4.0);
@@ -1244,8 +1258,10 @@ class PathLabAdapter {
       return;
     }
     messagesAttributed++;
-    for (final m in matches.skip(1)) {
-      graph.observeInboundCopy(contactPubkeyHex, m.pathBytes, m.stride);
+    for (final m in copies) {
+      if (m == first) continue;
+      graph.observeInboundCopy(contactPubkeyHex, m.pathBytes, m.stride,
+          message: true);
     }
     _log(
         'dm',
@@ -1317,6 +1333,15 @@ class PathLabAdapter {
   static const Duration _advertCopyWindow = Duration(seconds: 60);
 
   void _holdAdvert(ParsedAdvert advert, RawPacket packet) {
+    // A repeater's advert is a sighting of it whether the radio files it or
+    // not: the radio drops one no newer than the last it holds of that key
+    // (MeshCore BaseChatMesh::onAdvertRecv), and a repeater whose clock
+    // starts again at the same time after each restart sends only such
+    // (dm-rules.md, "Offline repeaters").
+    if ((advert.type == _advTypeRepeater || advert.type == _advTypeRoom) &&
+        advertSignatureValid(packet.payload)) {
+      graph.observeAdvertSeen(advert.nodeHash(graph.hashWidthBytes));
+    }
     final key = advert.pubkeyHex;
     final now = _now();
     final verified = _verifiedAdverts[key];
@@ -1422,9 +1447,11 @@ class PathLabAdapter {
     pendingDiscover.add(response);
     // Filed at once (owner, 2026-10-17): a send right after a Discover
     // used to route on the old ranking for up to 30 s. One answer at a
-    // time is safe — the supersede is once per epoch and a doorstep that
-    // answers later in the same epoch gets its weight back.
-    graph.observeDiscoverResults([response], failureEpisode: false);
+    // time ends where the answers as one moment would: each takes the
+    // start only with a better share than the one in use, so the best
+    // share among them is in use after the last (dm-rules.md, "How another
+    // repeater takes the start").
+    graph.observeDiscoverResults([response]);
     // The full key prefix tells two repeaters sharing a short hash apart.
     final key = _hex(pubkey.sublist(0, pubkey.length < 8 ? pubkey.length : 8));
     final verdict = 'heard my request at ${uplinkSnr.toStringAsFixed(1)} dB · '
@@ -1436,7 +1463,7 @@ class PathLabAdapter {
 
   /// The answer window closed. Every answer was filed as it arrived; this
   /// only clears the list the bench and the screen read.
-  void commitDiscover({required bool failureEpisode}) {
+  void commitDiscover() {
     pendingDiscover.clear();
   }
 }

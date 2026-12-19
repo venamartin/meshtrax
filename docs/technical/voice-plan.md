@@ -26,7 +26,8 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
   length, packets) with "Play on your phone"; LiteRT for the desktops later.
 - **One PR**, built in stages on one branch, opened when it works end to end on
   phones.
-- **Codebooks**: 2, 3 or 4 (never 1).
+- **Codebooks**: 2, 3 or 4 (never 1); 4 by default. A note too long for its
+  packets drops to fewer so it fits (owner, 2026-12-16).
 - **Sender chain**: microphone at 48 kHz → RNNoise (a setting, on by default) →
   pauses found by RNNoise's VAD: removed at the start and end, capped at 0.4 s
   inside → 24 kHz → Mimi → range coder → packets. The receiver only decodes.
@@ -112,9 +113,31 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 - **Packages**: `record` (microphone, 48 kHz PCM stream) and `just_audio`
   (playback). Permissions: `RECORD_AUDIO` (Android),
   `NSMicrophoneUsageDescription` (iOS, macOS).
+- **The phone's audio** (`VoiceAudioSession`, through `audio_session`): a
+  note takes it as it starts and gives it back when it ends, is stopped,
+  fails (just_audio goes idle) or its headphones go; going straight on to
+  another note keeps it. On Android it asks for transient focus
+  (`gainTransient`), so music pauses and plays on after the note; permanent
+  focus told music apps to stop for good, and a call had to take the focus
+  from MeshTrax. After a call took it, the next note asks again rather than
+  playing over the call. On iOS a note plays as spoken audio, and giving it
+  back tells other apps to resume. Every take gives the phone's audio back
+  once the microphone has stopped, or when the take doesn't start, which also
+  deactivates the session `record` leaves active on iOS; one that starts as a
+  note plays keeps the note's hold until then, so paused music doesn't come
+  back into the microphone. A take waits for any release still under way, so
+  one can't land on the microphone. Still open:
+  on Android `record` takes permanent focus for a take, so music a recording
+  stopped doesn't resume. Owner, 2026-12-13: release the phone's resources
+  after playing or recording.
 - **Recorder**: hold-to-talk or tap-to-start in the composer. It codes as it
   goes and **stops when the packets are full** (5 or 15), showing the time left,
-  so each note holds all the speech its packets can carry.
+  so each note holds all the speech its packets can carry. A frame's first
+  codebooks are the codes of a note coded with fewer (the quantizer is
+  residual), so `VoiceChain` packs the frames at every level from the chosen
+  codebooks down to 2 as they come; the note keeps the most codebooks that
+  still hold all of it, and stops once 2 are full. The time left is what 2
+  still hold.
 - **`VoiceMesh`** on `DtpChat`, the chat side `TrexMesh` had, moved out so
   both use one copy: `DtpMesh` with `voiceLayout`,
   `ChannelRequestKind.voicePackets` (3), the photo rules and waits, `DtpKept`
@@ -141,7 +164,7 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
   missing packets plays what came, with silence where the lost packets were,
   and says "x of y packets" with Ask for the rest.
 - Settings: voice notes on/off, the noise filter (on by default), codebooks
-  (2 by default), the model download with progress, as in
+  (4 by default), the model download with progress, as in
   `photo_settings_section.dart`.
 
 ### 6. Model hosting (TRAXMAPMAKER)
@@ -388,9 +411,9 @@ native code either way.)
      photos run.
    - **Settings** (App settings, Messaging, under Photos; `VoiceSettings`):
      Voice notes on/off (off until turned on, as photos), the voice model,
-     the noise filter (on) and sound quality: Standard / Clearer / Clearest
-     = 2 / 3 / 4 codebooks, "about 7.4 / 4.3 / 3.1 s of speech in each
-     packet".
+     the noise filter (on) and sound quality: Low / Medium / High
+     = 2 / 3 / 4 codebooks (High by default), "about 7.4 / 4.3 / 3.1 s of
+     speech in each packet".
    - **Recording**: a Voice note tile in the composer's tray (where voice
      notes are on) checks the radio, the voice model ("Get voice notes"
      otherwise) and the wait after a photo, TREX or note through repeaters,

@@ -31,6 +31,11 @@ typedef VoiceProgress = ({
 /// halved to 24 kHz ([VoiceHalver]); Mimi's codes ([VoiceEncoder]); packet
 /// bodies ([VoicePacker]), until [maxPackets] are full.
 ///
+/// A note that won't fit at [codebooks] drops to fewer, down to 2, so more
+/// fits: a frame's first codebooks are the same codes as a note coded with
+/// fewer, so the same frames are packed at every level as they come, and
+/// the note keeps the most codebooks that still hold all of it.
+///
 /// With the filter off, RNNoise still finds the pauses, and the original
 /// audio goes on [rnnoiseDelay] samples late so it lines up with them.
 ///
@@ -44,18 +49,20 @@ class VoiceChain {
     required this.codebooks,
     required this.maxPackets,
     this.filter = true,
-  }) : _packer = VoicePacker(
-         codebooks: codebooks,
-         tables: tables,
-         maxPackets: maxPackets,
-       );
+  }) : _packers = [
+         for (var c = codebooks; c >= 2; c--)
+           VoicePacker(codebooks: c, tables: tables, maxPackets: maxPackets),
+       ];
 
   final RnnoiseDenoiser denoiser;
   final VoiceEncoder encoder;
   final int codebooks;
   final int maxPackets;
   final bool filter;
-  final VoicePacker _packer;
+
+  /// One per level, from [codebooks] down to 2. One that isn't full has
+  /// taken every frame.
+  final List<VoicePacker> _packers;
   final _trimmer = VoiceTrimmer();
   final _halver = VoiceHalver();
 
@@ -70,6 +77,8 @@ class VoiceChain {
 
   int _speech = 0; // 48 kHz samples kept
   bool _finished = false;
+
+  bool get _full => _packers.every((p) => p.full);
 
   /// Adds 16-bit little-endian samples at 48 kHz, mono, as the microphone
   /// gives them. Once [VoiceProgress.full], the rest is dropped.
@@ -89,7 +98,7 @@ class VoiceChain {
   }
 
   void _sample(int u16) {
-    if (_packer.full) return;
+    if (_full) return;
     _in[_have++] = (u16 >= 0x8000 ? u16 - 0x10000 : u16) / 32768;
     if (_have == rnnoiseFrame) {
       _have = 0;
@@ -117,40 +126,53 @@ class VoiceChain {
 
   void _pack(List<List<int>> codes) {
     for (final frame in codes) {
-      if (!_packer.add(frame)) return;
+      for (final p in _packers) {
+        if (!p.full) p.add(frame.sublist(0, p.codebooks));
+      }
+      if (_full) return;
     }
   }
 
-  /// Where the recording is.
+  /// The level the note is at: the most codebooks still holding all of it,
+  /// or the fewest once every level is full.
+  VoicePacker get _now =>
+      _packers.firstWhere((p) => !p.full, orElse: () => _packers.last);
+
+  /// Where the recording is; [VoiceProgress.left] is what the fewest
+  /// codebooks still hold.
   VoiceProgress get progress {
-    final filled = _packer.filled;
-    final perPacket = filled.packets > 0
-        ? filled.frames / filled.packets
-        : voiceTypicalFramesPerPacket[codebooks]!;
     final frames = _speech / _frame48;
-    final leftFrames = _packer.full ? 0 : perPacket * maxPackets - frames;
+    final open = _packers.where((p) => !p.full);
+    var leftFrames = 0.0;
+    if (open.isNotEmpty) {
+      final filled = open.last.filled;
+      final perPacket = filled.packets > 0
+          ? filled.frames / filled.packets
+          : voiceTypicalFramesPerPacket[open.last.codebooks]!;
+      leftFrames = perPacket * maxPackets - frames;
+    }
     return (
       speech: voiceFrame * frames,
       left: leftFrames <= 0 ? Duration.zero : voiceFrame * leftFrames,
-      packets: _packer.packets,
-      full: _packer.full,
+      packets: _now.packets,
+      full: _full,
     );
   }
 
   /// Ends the recording: the audio still held goes through (a partial
   /// RNNoise frame is dropped, as is the quiet at the end), Mimi codes the
-  /// rest, and the bodies of the note's packets come back; none for a
-  /// recording with no speech.
+  /// rest, and the bodies of the note's packets come back, at the most
+  /// codebooks that hold it all; none for a recording with no speech.
   List<Uint8List> finish() {
     if (_finished) throw StateError('recording already finished');
     _finished = true;
-    if (!_packer.full) {
+    if (!_full) {
       _code(_trimmer.finish());
       // no speech at all: nothing for Mimi, which would load for nothing
       if (_speech > 0) {
         _pack([...encoder.add(_halver.finish()), ...encoder.finish()]);
       }
     }
-    return _packer.finish();
+    return _now.finish();
   }
 }

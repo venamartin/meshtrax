@@ -34,18 +34,26 @@ class _Connector extends MeshCoreConnector {
   }) async {}
 }
 
-/// A repeater's answer to the Discover tagged [tag].
-Uint8List _answer(int tag) {
+/// A repeater's answer to the Discover tagged [tag]; with [code], from the
+/// repeater whose key starts with it (the owner's real mesh: A277, AA77).
+Uint8List _answer(int tag, {String? code}) {
   final w = BytesBuilder();
   w.add([pushCodeControlData, 35, 0xA0, 0]);
   w.add([ctlTypeNodeDiscoverResp | advTypeRepeater, 26]);
   w.add((ByteData(4)..setUint32(0, tag, Endian.little)).buffer.asUint8List());
-  w.add(_key(0x20));
+  w.add(code == null ? _key(0x20) : _repeaterKey(code));
   return w.toBytes();
 }
 
 Uint8List _key(int seed) =>
     Uint8List.fromList(List.generate(32, (i) => seed + i));
+
+/// A key that starts with the repeater code [code], e.g. 'A277'.
+Uint8List _repeaterKey(String code) => Uint8List.fromList([
+      int.parse(code.substring(0, 2), radix: 16),
+      int.parse(code.substring(2, 4), radix: 16),
+      ...List.generate(30, (i) => 0x20 + i),
+    ]);
 
 Uint8List _advert(int type, {List<int> path = const [], bool shared = false}) {
   final w = BytesBuilder();
@@ -106,20 +114,29 @@ void main() {
     expect(retry.heard, 0);
   });
 
-  test('a repeater answering my Discover hears this radio; one answering '
-      "somebody else's is only heard", () async {
+  // DM rules, section 2, Waiting: an answer to a Discover call ends the
+  // wait when that call's 5 seconds for answers are up, so the best share
+  // among the answers starts.
+  test('PW-1: answers to my Discover wake waiting messages once, when its 5 '
+      "seconds are up; one answering somebody else's is only heard",
+      () async {
     final retry = _Retry();
     final c = _Connector()..initialize(retryService: retry);
     await c.sendRepeaterDiscovery(automatic: true);
-    c.handleFrameForTest(_answer(c.pendingDiscoverTag! ^ 1));
+    final tag = c.pendingDiscoverTag!;
+    c.handleFrameForTest(_answer(tag ^ 1));
     expect(retry.heard, 1);
     expect(retry.heardBy, 0, reason: 'it answered another radio');
-    c.handleFrameForTest(_answer(c.pendingDiscoverTag!));
+    c.handleFrameForTest(_answer(tag, code: 'A277'));
     expect(retry.heard, 2);
-    expect(retry.heardBy, 0,
-        reason: 'the wake waits until Pathfinder has read the answer');
     await Future<void>.delayed(Duration.zero);
-    expect(retry.heardBy, 1);
+    expect(retry.heardBy, 0, reason: "the call's 5 seconds are not up");
+    c.handleFrameForTest(_answer(tag, code: 'AA77'));
+    expect(retry.heard, 3);
+    await Future<void>.delayed(const Duration(seconds: 4));
+    expect(retry.heardBy, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    expect(retry.heardBy, 1, reason: 'once, for both answers');
   });
 
   test("a repeater's advert, however well heard, says nothing of who hears "

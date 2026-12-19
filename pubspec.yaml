@@ -133,6 +133,8 @@ dependencies:
   # The microphone (48 kHz PCM as it comes) and playing voice notes
   record: ^7.2.0
   just_audio: ^0.10.6
+  # The phone's audio for voice notes, given back after each one
+  audio_session: ^0.2.4
   # The protobuf messages MeshTrax phones send each other
   traxproto:
     path: packages/traxproto

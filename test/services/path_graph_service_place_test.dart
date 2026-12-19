@@ -11,6 +11,8 @@ import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:path_graph/path_graph.dart' show DiscoverResponse;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../path_lab/adapter/frame_adapter_test.dart' show rxFrame;
+
 // The graph learns where the radio is only as a cell, and only from a
 // live fix of the radio's own GPS (owner, 2026-10-25: no precise location
 // is stored; the phone's GPS is never asked).
@@ -348,6 +350,61 @@ void main() {
     await service.stop();
   });
 
+  // dm-rules.md, "What each packet carries": "up to 3 heard in the last 30
+  // minutes". A proof since does not make an old hearing new.
+  test('the list told to a contact names only repeaters heard in the last '
+      '30 minutes, however lately proved', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    var now = DateTime(2026, 12, 17, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    final graph = service.graph!;
+    graph.observeRepeaterHeard('A277', rxSnr: 12);
+    expect(c.meshTraxBest!(2), [0xA2, 0x77, 128 + 12]);
+    now = now.add(const Duration(minutes: 40));
+    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77]), true);
+    expect(c.meshTraxBest!(2), isEmpty);
+    await service.stop();
+  });
+
+  // Simulator, 2026-12-18 (F1, U14): after Bob stopped hearing C8E6, every
+  // ACK of his still named it first, at its last +12 dB, for 11 minutes,
+  // and Ann's routes kept ending where he could not hear them.
+  test('the list told to a contact leaves off a repeater not heard for 2 '
+      'minutes while another was', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    var now = DateTime(2026, 12, 18, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    final graph = service.graph!;
+    graph.observeRepeaterHeard('C8E6', rxSnr: 12);
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    const both = [0xC8, 0xE6, 128 + 12, 0xE8, 0xC5, 128 + 10];
+    expect(c.meshTraxBest!(2), both);
+    now = now.add(const Duration(seconds: 90));
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    expect(c.meshTraxBest!(2), both, reason: 'C8E6 heard 90 s ago');
+    now = now.add(const Duration(seconds: 40));
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    expect(c.meshTraxBest!(2), [0xE8, 0xC5, 128 + 10]);
+    await service.stop();
+  });
+
+  test('with no repeater heard in the last 2 minutes, the list keeps those '
+      'heard in the last 30', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    var now = DateTime(2026, 12, 18, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    final graph = service.graph!;
+    graph.observeRepeaterHeard('C8E6', rxSnr: 12);
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    now = now.add(const Duration(minutes: 10));
+    expect(c.meshTraxBest!(2), [0xC8, 0xE6, 128 + 12, 0xE8, 0xC5, 128 + 10],
+        reason: 'quiet air says nothing of where this radio is');
+    await service.stop();
+  });
+
   // Simulator, 2026-12-07: a phone's repeater had answered its Discover 38 s
   // before, heard at +1.0 dB, and the phone still had none to name: its
   // MeshTrax DM went as a standard DM.
@@ -358,9 +415,66 @@ void main() {
     final now = DateTime(2026, 12, 7, 9);
     await service.start(c, database: NativeDatabase.memory(), now: () => now);
     service.graph!.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'E8C5', uplinkSnr: -0.5, rxSnr: 1)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'E8C5', uplinkSnr: -0.5, rxSnr: 1)]);
     expect(c.meshTraxBest!(2), [0xE8, 0xC5, 128 + 1]);
     await service.stop();
+  });
+
+  // Simulator, 2026-12-17: the radio heard its repeaters on echoes of its
+  // own floods and on others' floods, as the raw feed hands them in, and
+  // the list still left them off. Their codes were new to Pathfinder, which
+  // takes a code it never had for junk until something vouches for it, and
+  // an echo of mine did not.
+  group('the list told to a contact, from what the radio heard', () {
+    late _Connector c;
+    late PathGraphService service;
+    setUp(() async {
+      c = _Connector();
+      service = PathGraphService();
+      final now = DateTime(2026, 12, 17, 9);
+      await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    });
+    tearDown(() => service.stop());
+
+    /// The echo of a flooded ACK of mine, passed on first by [code] and
+    /// heard at [db].
+    void echo(List<int> code, int db) {
+      service.adapter!.handleFrame(rxFrame(
+          payloadType: 0x03,
+          path: code,
+          payload: [0x61, 0xB4, 0xA6, 0xB6, 0x04, code[0]],
+          snrQuarterDb: db * 4));
+      c.onOwnAckEcho!('ack', Uint8List.fromList(code), 2);
+    }
+
+    /// Someone else's channel post, passed on to me by [code], heard at
+    /// [db].
+    void flood(List<int> code, int db) => service.adapter!.handleFrame(
+        rxFrame(
+            payloadType: 0x05,
+            path: code,
+            payload: [code[0], ...List.filled(24, db & 0xFF)],
+            snrQuarterDb: db * 4));
+
+    // Ann's radio heard A277 at about +12 dB, which passed her DMs on; her
+    // DMs went as standard DMs, with no repeater to name.
+    test('a repeater heard on others\' floods is named', () {
+      echo([0xA2, 0x77], 14);
+      flood([0xA2, 0x77], 12);
+      expect(c.meshTraxBest!(2), [0xA2, 0x77, 128 + 12]);
+    });
+
+    // Bob's radio heard AA77 at +12 dB and A277 at -4 dB; his MeshTrax ACKs
+    // named A277 alone.
+    test('the one heard loudest is named first', () {
+      echo([0xA2, 0x77], -5);
+      echo([0xAA, 0x77], 9);
+      flood([0xA2, 0x77], -4);
+      flood([0xAA, 0x77], 12);
+      expect(c.meshTraxBest!(2), [
+        0xAA, 0x77, 128 + 12, //
+        0xA2, 0x77, 128 - 4,
+      ]);
+    });
   });
 }
