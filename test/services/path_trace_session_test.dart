@@ -392,19 +392,16 @@ void main() {
       s.tap(goat);
       var told = 0;
       s.addListener(() => told++);
-      final third = graph
-          .findAlternativesToRepeater('5CBB')
-          .map((r) => r.pathBytes)
-          .last;
+      final third = [...s.outWayList[2].between, '5CBB'];
+      final bestBack = s.backWayList.first.between;
       s.pickOut(2);
       expect(s.outPick, 2);
-      expect(s.plan!.out, third);
+      expect(s.plan!.outHops, third);
       s.pickBack(1);
       expect(s.backPick, 1);
-      final bestBack = graph.findReturnPathFromRepeater('5CBB') as RouteResult;
-      expect(s.plan!.back, isNot(bestBack.pathBytes));
+      expect(s.plan!.backHops, isNot(bestBack));
       expect(s.plan!.back!.take(2), [0x5C, 0xBB], reason: 'back from Goat');
-      expect(s.plan!.out, third, reason: 'the way out stays as picked');
+      expect(s.plan!.outHops, third, reason: 'the way out stays as picked');
       expect(told, 2);
       s.pickOut(3);
       s.pickBack(-1);
