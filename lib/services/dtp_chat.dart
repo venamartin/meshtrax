@@ -11,6 +11,7 @@ import '../models/channel_message.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import 'dtp_mesh.dart';
+import 'packet_hold.dart';
 import 'photo_mesh.dart' show PhotoMesh, PhotoSendException;
 import 'photo_repeats.dart';
 import 'sender_names.dart';
@@ -18,19 +19,25 @@ import 'photo_rules.dart'
     show notePhotoSent, photoGapRepeaters, photoRulesApply;
 
 /// Where a transfer of mine being sent is: waiting its turn (packet 0),
-/// "Packet 2 of 5", or failed and why.
+/// "Packet 2 of 5", or failed and why. Of the packet going: the [copies]
+/// heard so far, and [passedOn] once a repeater was heard passing it on; its
+/// row shows them while it goes, as a photo's does.
 class DtpSendState {
   const DtpSendState(
     this.packet,
     this.packets, {
     this.failed = false,
     this.error,
+    this.copies = 0,
+    this.passedOn = false,
   });
 
   final int packet;
   final int packets;
   final bool failed;
   final PhotoSendException? error;
+  final int copies;
+  final bool passedOn;
 
   /// Handed to the chat, none of its packets gone yet.
   bool get waiting => packet == 0 && !failed;
@@ -113,6 +120,9 @@ class DtpChat {
   /// Mine being sent, by chat row.
   final ValueNotifier<Map<String, DtpSendState>> sending;
 
+  /// Keeps a packet just done on its row a moment before the next shows.
+  final _hold = PacketHold();
+
   /// Those coming in, for the strip in their chat.
   final ValueNotifier<List<DtpChatIncoming>> receiving;
 
@@ -183,6 +193,7 @@ class DtpChat {
   }
 
   void dispose() {
+    _hold.clear();
     changed.dispose();
     connector.channelMessageDeletedListeners.remove(_onDeleted);
     _sweep?.cancel();
@@ -240,6 +251,7 @@ class DtpChat {
       connector.stopChannelPackets(messageId);
       dtp.forgetSent(messageId);
     }
+    _hold.end(messageId);
     if (sending.value.containsKey(messageId)) {
       sending.value = Map.of(sending.value)..remove(messageId);
     }
@@ -299,6 +311,7 @@ class DtpChat {
         row,
         packets.length,
         zeroHop: zeroHop,
+        repeats: repeats,
         (onPacket) => dtp.send(
           channel: channel,
           messageId: row,
@@ -361,7 +374,8 @@ class DtpChat {
 
   /// Runs [send], which hands the [packets] of mine filed as [id] to the
   /// chat, and says on its row where they are: waiting its turn until the
-  /// first goes.
+  /// first goes, then the packet going with what [repeats] heard of it, the
+  /// one just done kept a moment first ([PacketHold]).
   Future<void> _go(
     String id,
     int packets,
@@ -370,6 +384,7 @@ class DtpChat {
     )
     send, {
     required bool zeroHop,
+    PhotoRepeats? repeats,
   }) async {
     void say(DtpSendState? s) => _say(id, s);
     say(DtpSendState(0, packets));
@@ -379,14 +394,20 @@ class DtpChat {
           unawaited(_count(packets));
         }
         if (step == ChannelPacketStep.done) {
-          if (index == packets - 1) say(null);
+          _hold.done(id);
+          if (index == packets - 1) {
+            _hold.end(id);
+            say(null);
+          }
         } else {
-          say(DtpSendState(index + 1, packets));
+          _hold.show(id, () => say(_going(index, packets, repeats)));
         }
       });
     } on ChannelPacketsStopped {
+      _hold.end(id);
       say(null);
     } on ChannelPacketsFailed catch (why) {
+      _hold.end(id);
       appLogger.warn('$tag $id not sent: $why', tag: tag);
       say(
         DtpSendState(
@@ -400,6 +421,15 @@ class DtpChat {
     }
     connector.waitForRepeats(id, waiting: false);
   }
+
+  /// Packet [index] of [packets] going, with what [repeats] heard of it.
+  static DtpSendState _going(int index, int packets, PhotoRepeats? repeats) =>
+      DtpSendState(
+        index + 1,
+        packets,
+        copies: repeats?.copiesOf(index) ?? 0,
+        passedOn: repeats?.passedOn(index) ?? false,
+      );
 
   /// On a MeshCore frequency, [packets] through repeaters count against the
   /// same waits as a photo's: they share the air (photo_rules.dart).
@@ -424,6 +454,12 @@ class DtpChat {
           PathHelper.hopHex(hop),
     };
     repeats.note(index, path, width, repeaters: repeaters);
+    // The row shows the packet going; a late copy of an earlier one counts
+    // for the whole only.
+    final going = sending.value[repeats.messageId];
+    if (going != null && !going.failed && going.packet == index + 1) {
+      _say(repeats.messageId, _going(index, going.packets, repeats));
+    }
     if (repeats.firstThrough(path, width)) {
       connector.onOwnEchoHeard?.call(path, width);
     }

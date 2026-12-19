@@ -12,6 +12,7 @@ import 'package:meshtrax/helpers/region_helper.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/channel_request.dart';
+import 'package:meshtrax/services/packet_hold.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/services/dtp_mesh.dart';
@@ -276,12 +277,14 @@ void main() {
     MeshCoreConnector.channelRepeatWait = const Duration(milliseconds: 300);
     MeshCoreConnector.radioQuietMs = 50;
     MessageRetryService.askPace = const Duration(milliseconds: 200);
+    PacketHold.time = Duration.zero;
     PhotoMesh.resetForTest();
     ChannelRequests.resetForTest();
     RepairSettings.instance.restartForTest();
   });
 
   tearDown(() {
+    PacketHold.time = const Duration(seconds: 2);
     PhotoMesh.resetForTest();
     ChannelRequests.resetForTest();
     MeshCoreConnector.channelRepeatWait = repeatWait;
