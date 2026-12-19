@@ -660,8 +660,8 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '리피터 $count개',
+      one: '리피터 1개',
     );
     return '$_temp0';
   }
@@ -671,36 +671,36 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '리피터 $count개',
+      one: '리피터 1개',
     );
-    return '$shown of $_temp0';
+    return '$_temp0 중 $shown개';
   }
 
   @override
-  String get repeaters_deleteTitle => 'Delete repeaters';
+  String get repeaters_deleteTitle => '리피터 삭제';
 
   @override
-  String get repeaters_olderThan => 'Older than';
+  String get repeaters_olderThan => '이보다 오래됨';
 
   @override
-  String get repeaters_anyAge => 'Any age';
+  String get repeaters_anyAge => '제한 없음';
 
   @override
   String repeaters_age(int hours, int days) {
-    return '$hours h ($days days)';
+    return '$hours시간 ($days일)';
   }
 
   @override
-  String get repeaters_favoritesKept => 'Favorites are kept.';
+  String get repeaters_favoritesKept => '즐겨찾기는 유지됩니다.';
 
   @override
   String repeaters_deleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count repeaters',
-      one: 'Deleted 1 repeater',
+      other: '리피터 $count개를 삭제했습니다',
+      one: '리피터 1개를 삭제했습니다',
     );
     return '$_temp0';
   }
@@ -1772,16 +1772,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settings_presets => '기본 설정';
 
   @override
-  String get settings_presetSaveAs => 'Save as preset';
+  String get settings_presetSaveAs => '프리셋으로 저장';
 
   @override
-  String get settings_presetName => 'Name';
+  String get settings_presetName => '이름';
 
   @override
-  String get settings_presetNameTaken => 'A preset has that name';
+  String get settings_presetNameTaken => '같은 이름의 프리셋이 있습니다';
 
   @override
-  String get settings_presetDelete => 'Delete preset';
+  String get settings_presetDelete => '프리셋 삭제';
 
   @override
   String get settings_frequency => '주파수 (MHz)';
@@ -3292,13 +3292,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get login_savePassword => '비밀번호 저장';
 
   @override
-  String get login_autoLogin => 'Auto login';
+  String get login_autoLogin => '자동 로그인';
 
   @override
-  String get login_autoLoggingIn => 'Logging in with the saved password…';
+  String get login_autoLoggingIn => '저장된 비밀번호로 로그인하는 중…';
 
   @override
-  String get login_cancelAutoLogin => 'Cancel auto login';
+  String get login_cancelAutoLogin => '자동 로그인 취소';
 
   @override
   String get login_savePasswordSubtitle => '비밀번호는 이 장치에 안전하게 저장됩니다.';
@@ -3319,14 +3319,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String repeater_loggingIn(int current, int max) {
-    return 'Logging in… $current/$max';
+    return '로그인 중… $current/$max';
   }
 
   @override
-  String get repeater_loggedIn => 'Logged in';
+  String get repeater_loggedIn => '로그인됨';
 
   @override
-  String get repeater_noAnswer => 'No answer';
+  String get repeater_noAnswer => '응답 없음';
 
   @override
   String login_failed(String error) {
@@ -3518,13 +3518,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_repeaterNameHelper => '이 반복기용 표시 이름';
 
   @override
-  String get repeater_ownerInfo => 'Owner info';
+  String get repeater_ownerInfo => '소유자 정보';
 
   @override
-  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+  String get repeater_ownerInfoHelper => '운영자와 연락 방법';
 
   @override
-  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
+  String get repeater_ownerInfoUnsupported => '펌웨어 1.12 이상이 필요합니다';
 
   @override
   String get repeater_adminPassword => '관리자 비밀번호';
@@ -4641,26 +4641,26 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String pathTrace_pathfinderWay(int n) {
-    return 'Pathfinder\'s way $n';
+    return 'Pathfinder 경로 $n';
   }
 
   @override
   String pathTrace_likely(int percent) {
-    return '$percent% likely';
+    return '가능성 $percent%';
   }
 
   @override
   String pathTrace_outByWay(int n, int count) {
-    return 'Out by way $n of $count';
+    return '갈 때: 경로 $n/$count';
   }
 
   @override
   String pathTrace_backByWay(int n, int count) {
-    return 'Back by way $n of $count';
+    return '돌아올 때: 경로 $n/$count';
   }
 
   @override
-  String get pathTrace_otherWays => 'Other ways';
+  String get pathTrace_otherWays => '다른 경로';
 
   @override
   String get pathTrace_trace => '추적';
@@ -5459,7 +5459,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_statusFailedShort => '실패 · 탭하여 다시 보내기';
 
   @override
-  String get chat_resending => 'Resending';
+  String get chat_resending => '다시 전송 중';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder가 하는 일';
@@ -10809,16 +10809,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get voice_quality => '음질';
 
   @override
-  String get voice_qualityLow => 'Low';
+  String get voice_qualityLow => '낮음';
 
   @override
-  String get voice_qualityMedium => 'Medium';
+  String get voice_qualityMedium => '보통';
 
   @override
-  String get voice_qualityHigh => 'High';
+  String get voice_qualityHigh => '높음';
 
   @override
-  String get voice_qualityDrops => 'A longer note drops lower to fit';
+  String get voice_qualityDrops => '긴 메시지는 들어가도록 음질이 낮아집니다';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10931,7 +10931,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String voice_droppedTo(String quality) {
-    return '$quality quality, so it fits';
+    return '들어가도록 음질을 $quality으로 낮췄습니다';
   }
 
   @override
@@ -10995,34 +10995,33 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String keyClash_strip(int count) {
-    return '$count contacts on the radio share a key start';
+    return '무전기의 연락처 $count개가 같은 키로 시작합니다';
   }
 
   @override
-  String get keyClash_title => 'Key clash on the radio';
+  String get keyClash_title => '무전기의 키 충돌';
 
   @override
-  String get keyClash_risk =>
-      'Standard DMs may go to the wrong one or show in the wrong chat';
+  String get keyClash_risk => '표준 DM이 다른 연락처로 가거나 다른 채팅에 표시될 수 있습니다';
 
   @override
   String keyClash_messaged(String when) {
-    return 'Messaged $when';
+    return '마지막 전송: $when';
   }
 
   @override
-  String get keyClash_neverMessaged => 'Never messaged';
+  String get keyClash_neverMessaged => '보낸 메시지 없음';
 
   @override
-  String get keyClash_removeOthers => 'Remove the others from the radio';
+  String get keyClash_removeOthers => '나머지를 무전기에서 제거';
 
   @override
   String keyClash_removeConfirm(String names) {
-    return 'Remove $names from the radio? Your chats with them are deleted too.';
+    return '$names을(를) 무전기에서 제거할까요? 이들과의 채팅도 삭제됩니다.';
   }
 
   @override
   String keyClash_with(String names) {
-    return 'Key clash with $names';
+    return '키 충돌: $names';
   }
 }
