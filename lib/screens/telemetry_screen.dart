@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../models/app_settings.dart';
+import '../models/map_focus.dart';
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../services/app_settings_service.dart';
@@ -18,6 +19,7 @@ import '../helpers/date_time_helper.dart';
 import '../helpers/geo_format.dart';
 import '../helpers/structured_message.dart';
 import '../utils/battery_utils.dart';
+import 'map_screen.dart';
 import '../helpers/snack_bar_builder.dart';
 
 class TelemetryScreen extends StatefulWidget {
@@ -427,8 +429,8 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
   static String _trimmed(double v) =>
       v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
-  /// A GPS reading as its position (a dash for a radio without a fix) and
-  /// its altitude.
+  /// A GPS reading as its position (a dash for a radio without a fix),
+  /// which a tap shows on the map, and its altitude.
   List<_Tile> _gpsTiles(Map gps, UnitSystem units) {
     final l10n = context.l10n;
     final position = _positionOf(gps);
@@ -441,6 +443,12 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
             ? l10n.common_notAvailable
             : StructuredMessage.formatCoordinates(position),
         wide: true,
+        onMap: position == null
+            ? null
+            : () => MapScreen.show(
+                context,
+                MapFocusPoint(position, label: widget.contact.name),
+              ),
       ),
       if (position != null && altitude != null)
         _Tile(
@@ -519,47 +527,75 @@ class _TelemetryScreenState extends State<TelemetryScreen> {
   }
 }
 
-/// One reading, flat: its icon and name over its value.
+/// One reading, flat: its icon and name over its value. One with [onMap]
+/// is a position: a tap shows it on the map, and a map icon says so.
 class _Tile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
   final bool wide;
+  final VoidCallback? onMap;
 
-  const _Tile(this.icon, this.label, this.value, {this.wide = false});
+  const _Tile(
+    this.icon,
+    this.label,
+    this.value, {
+    this.wide = false,
+    this.onMap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final showOnMap = context.l10n.contacts_showOnMap;
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onMap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
+              Row(
+                children: [
+                  Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(value, style: theme.textTheme.titleLarge),
+                  ),
+                  if (onMap != null)
+                    Tooltip(
+                      message: showOnMap,
+                      child: Icon(
+                        Icons.map_outlined,
+                        color: scheme.primary,
+                        semanticLabel: showOnMap,
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(value, style: theme.textTheme.titleLarge),
-        ],
+        ),
       ),
     );
   }
