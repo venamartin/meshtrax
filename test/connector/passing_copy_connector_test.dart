@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/passing_copy.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -31,6 +32,24 @@ final roomFromAd77 = _hex(
   '0A41BEEFE7C3BAF83AF36DB76A1C352D65DAD2E4D40135C72967AF4E0916A707DDA7F31DC5FA8F49',
 );
 const dmTimestamp = 1795046400;
+// B and A's shared secret, as in test/helpers/passing_copy_test.dart.
+final secretBA = _hex('6AE94F988F1088625142CA4FC203441B0FCB04CFAB09C1519DE71CA518911707');
+
+/// [dmFromAd77] sealed again with another send time: its own is now more
+/// than 30 days old, and the app shows such a claim at its arrival
+/// (sanitizeSenderTimestamp).
+Uint8List _dmFromAd77SentAt(int secs) {
+  final plain = PassingCopyOpener.macThenDecrypt(
+    secretBA,
+    dmFromAd77.sublist(6),
+  )!;
+  ByteData.sublistView(plain).setUint32(0, secs, Endian.little);
+  return Uint8List.fromList([
+    ...dmFromAd77.sublist(0, 6),
+    ...PassingCopyOpener.encryptThenMac(secretBA, plain),
+  ]);
+}
+
 // B's stored route back to A.
 final routeBack = _hex('BEEFAD77A277');
 
@@ -194,7 +213,6 @@ void main() {
     expect(messageHooks, 0);
     expect(m.text, 'hello B');
     expect(m.isOutgoing, isFalse);
-    expect(m.timestamp.millisecondsSinceEpoch, dmTimestamp * 1000);
     expect(m.passingCopyHopsLeft, 'BEEF');
 
     // As BaseChatMesh::sendAckTo: the extra MULTIPART ACK, then the ACK,
@@ -208,6 +226,16 @@ void main() {
     expect(acks[1].sublist(0, 15), [
       cmdSendRawPacket, 0, 0x0E, 0x43, ...routeBack, ..._hex('1FEE94EB00'),
     ]);
+  });
+
+  test("an opened DM keeps its sender's time", () async {
+    await connect();
+    final sentAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
+    c.handleFrameForTest(_rxLog(_dmFromAd77SentAt(sentAt)));
+
+    final m = (await rows()).single;
+    expect(m.text, 'hello B');
+    expect(m.timestamp.millisecondsSinceEpoch, sentAt * 1000);
   });
 
   test("the radio's own copy of it later is the same message", () async {
