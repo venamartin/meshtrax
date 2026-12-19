@@ -1145,6 +1145,54 @@ abstract class AppLocalizations {
   /// **'Manage Repeaters'**
   String get repeaters_title;
 
+  /// No description provided for @repeaters_count.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeater} other{{count} repeaters}}'**
+  String repeaters_count(int count);
+
+  /// No description provided for @repeaters_countOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {count, plural, =1{1 repeater} other{{count} repeaters}}'**
+  String repeaters_countOf(int shown, int count);
+
+  /// No description provided for @repeaters_deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete repeaters'**
+  String get repeaters_deleteTitle;
+
+  /// No description provided for @repeaters_olderThan.
+  ///
+  /// In en, this message translates to:
+  /// **'Older than'**
+  String get repeaters_olderThan;
+
+  /// No description provided for @repeaters_anyAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Any age'**
+  String get repeaters_anyAge;
+
+  /// No description provided for @repeaters_age.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h ({days} days)'**
+  String repeaters_age(int hours, int days);
+
+  /// No description provided for @repeaters_favoritesKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites are kept.'**
+  String get repeaters_favoritesKept;
+
+  /// No description provided for @repeaters_deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Deleted 1 repeater} other{Deleted {count} repeaters}}'**
+  String repeaters_deleted(int count);
+
   /// No description provided for @nav_contacts.
   ///
   /// In en, this message translates to:

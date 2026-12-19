@@ -18962,15 +18962,26 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     notifyListeners();
   }
 
+  /// The repeaters [removeRepeaters] takes, by key: all but favorites, or
+  /// only those last heard ([heardAt], as Manage Repeaters shows it) more
+  /// than [maxAge] ago.
+  Set<String> repeatersToRemove({Duration? maxAge}) {
+    final cutoff = maxAge != null ? DateTime.now().subtract(maxAge) : null;
+    return {
+      for (final c in allContacts)
+        if (c.type == advTypeRepeater &&
+            !c.isFavorite &&
+            (cutoff == null || heardAt(c).isBefore(cutoff)))
+          c.publicKeyHex,
+    };
+  }
+
   Future<void> removeRepeaters({Duration? maxAge}) async {
     if (!isConnected) return;
-    final cutoff = maxAge != null ? DateTime.now().subtract(maxAge) : null;
+    final keys = repeatersToRemove(maxAge: maxAge);
 
     final toRemove = _contacts
-        .where((c) =>
-            c.type == advTypeRepeater &&
-            !c.isFavorite &&
-            (cutoff == null || c.lastSeen.isBefore(cutoff)))
+        .where((c) => keys.contains(c.publicKeyHex))
         .toList();
 
     for (final contact in toRemove) {
@@ -18985,10 +18996,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
     final removedDiscovered = [
       for (final c in _discoveredContacts)
-        if (c.type == advTypeRepeater &&
-            !c.isFavorite &&
-            (cutoff == null || c.lastSeen.isBefore(cutoff)))
-          c.publicKeyHex,
+        if (keys.contains(c.publicKeyHex)) c.publicKeyHex,
     ];
     _discoveredContacts.removeWhere(
         (c) => removedDiscovered.contains(c.publicKeyHex));
