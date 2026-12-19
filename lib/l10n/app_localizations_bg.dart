@@ -3383,6 +3383,15 @@ class AppLocalizationsBg extends AppLocalizations {
   String get login_savePassword => 'Запази парола';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Паролата ще бъде съхранена сигурно на това устройство.';
 
@@ -3401,6 +3410,17 @@ class AppLocalizationsBg extends AppLocalizations {
   String login_attempt(int current, int max) {
     return 'Опитвате $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3597,6 +3617,15 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get repeater_repeaterNameHelper =>
       'Показване на името на този репитер';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Парола на администратора';
@@ -8115,17 +8144,9 @@ class AppLocalizationsBg extends AppLocalizations {
   String get pathfinder_meshTitle => 'Друга мрежа?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown от $heard повторителя, чути след свързването, са нови за картата на Pathfinder „$graph“. Да започнете ли нова карта за този район? Старата остава и можете да се върнете към нея от екрана на Pathfinder.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Повечето повторители, чути след свързването, са в картата на Pathfinder „$other“, а не в „$graph“. Да превключите ли към нея?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Нова карта';
 
   @override
   String get pathfinder_meshSwitch => 'Превключи';
@@ -11143,13 +11164,16 @@ class AppLocalizationsBg extends AppLocalizations {
   String get voice_quality => 'Качество на звука';
 
   @override
-  String get voice_qualityStandard => 'Стандартно';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Високо';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Най-високо';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11266,6 +11290,11 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get voice_full => 'Съобщението е запълнено';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

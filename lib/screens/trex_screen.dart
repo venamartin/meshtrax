@@ -53,6 +53,20 @@ class _TrexScreenState extends State<TrexScreen> {
   String _search = '';
   final _selected = <String>{};
   var _importing = false;
+  final _list = ScrollController();
+
+  /// The Trex just imported: the first of them in the list's order is
+  /// scrolled to the top ([_bringUpImported]). Its card has [_importedKey],
+  /// and [_importedAt] says where it is among how many.
+  Set<String> _imported = const {};
+  final _importedKey = GlobalKey();
+  var _importedAt = (index: 0, of: 1);
+
+  @override
+  void dispose() {
+    _list.dispose();
+    super.dispose();
+  }
 
   bool get _selecting => _selected.isNotEmpty;
 
@@ -115,6 +129,10 @@ class _TrexScreenState extends State<TrexScreen> {
         shown.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       case TrexSort.length:
         shown.sort((a, b) => b.lengthM.compareTo(a.lengthM));
+    }
+    final firstImported = shown.indexWhere((t) => _imported.contains(t.id));
+    if (firstImported >= 0) {
+      _importedAt = (index: firstImported, of: shown.length);
     }
 
     return PopScope(
@@ -219,6 +237,7 @@ class _TrexScreenState extends State<TrexScreen> {
             : store.all.isEmpty
             ? _empty(context)
             : ListView(
+                controller: _list,
                 padding: EdgeInsets.fromLTRB(
                   12,
                   4,
@@ -242,8 +261,9 @@ class _TrexScreenState extends State<TrexScreen> {
                       onChanged: (v) => setState(() => _search = v),
                     ),
                   ),
-                  for (final t in shown)
+                  for (final (i, t) in shown.indexed)
                     _TrexCard(
+                      key: i == firstImported ? _importedKey : null,
                       trex: t,
                       following: store.active?.id == t.id,
                       selected: _selected.contains(t.id),
@@ -370,6 +390,10 @@ class _TrexScreenState extends State<TrexScreen> {
         for (final f in files) (name: f.name, bytes: await f.readAsBytes()),
       ];
       final r = await importTrexFiles(read, store);
+      if (r.added.isNotEmpty && mounted) {
+        setState(() => _imported = {for (final t in r.added) t.id});
+        WidgetsBinding.instance.addPostFrameCallback((_) => _bringUpImported());
+      }
       final parts = [
         if (r.added.isNotEmpty) l10n.trex_importAdded(r.added.length),
         if (r.duplicates > 0) l10n.trex_importDuplicates(r.duplicates),
@@ -393,6 +417,33 @@ class _TrexScreenState extends State<TrexScreen> {
     }
   }
 
+  /// Scrolls the first Trex just imported to the top of the list. The list
+  /// builds only the cards near the screen, so a card further off is first
+  /// jumped near, by the cards' average height, and looked for again.
+  void _bringUpImported([int tries = 3]) {
+    if (!mounted) return;
+    final card = _importedKey.currentContext;
+    if (card == null && tries > 0 && _list.hasClients) {
+      final p = _list.position;
+      // The search field is the list's first child.
+      final perCard =
+          (p.maxScrollExtent + p.viewportDimension) / (_importedAt.of + 1);
+      _list.jumpTo(min((_importedAt.index + 1) * perCard, p.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _bringUpImported(tries - 1),
+      );
+      return;
+    }
+    _imported = const {};
+    if (card != null) {
+      Scrollable.ensureVisible(
+        card,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
   Future<void> _delete(BuildContext context, List<String> ids) async {
     if (await deleteTrexAsked(context, ids) && mounted) {
       setState(_selected.clear);
@@ -402,6 +453,7 @@ class _TrexScreenState extends State<TrexScreen> {
 
 class _TrexCard extends StatelessWidget {
   const _TrexCard({
+    super.key,
     required this.trex,
     required this.places,
     required this.facts,

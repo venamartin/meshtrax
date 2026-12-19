@@ -53,11 +53,7 @@ void main() {
   });
 
   /// Gives the open graph [count] repeaters of [area], as adverts would.
-  void establish(
-    PathGraphService service,
-    String area, {
-    int count = PathGraphService.meshCheckMinNodes + 5,
-  }) {
+  void establish(PathGraphService service, String area, {int count = 105}) {
     for (var i = 0; i < count; i++) {
       final key = _key(area, i);
       service.graph!.ingestNode(key.substring(0, 4), pubkey: key);
@@ -104,40 +100,19 @@ void main() {
     await later.stop();
   });
 
-  test('mostly new repeaters on an established graph suggest a new one',
-      () async {
+  // A part of the same mesh not heard before looks just like another mesh:
+  // the owner saw it asked when it was not (2026-12-16). A new graph is
+  // started by hand.
+  test('mostly new repeaters never offer a new graph', () async {
     final service = PathGraphService();
     await service.start(_Connector(), openDatabase: open);
     establish(service, 'aaaa');
-
-    hear(service, 'aaaa');
-    expect(service.meshSuggestion, isNull, reason: 'home: all known');
-    await service.stop();
-
-    await service.start(_Connector(), openDatabase: open);
-    establish(service, 'aaaa');
-    hear(service, 'bbbb');
-    final suggestion = service.meshSuggestion!;
-    expect(suggestion.other, isNull);
-    expect((suggestion.heard, suggestion.unknown), (6, 6));
-
-    await service.acceptMeshSuggestion(name: 'Washington');
-    expect(service.graphEntry!.label, 'Washington');
-    expect(opened.last, 'path_graph_${_preset}_g2');
-    expect(service.meshSuggestion, isNull);
-    await service.stop();
-  });
-
-  test('a young graph is not offered a new one', () async {
-    final service = PathGraphService();
-    await service.start(_Connector(), openDatabase: open);
-    establish(service, 'aaaa', count: PathGraphService.meshCheckMinNodes - 1);
     hear(service, 'bbbb');
     expect(service.meshSuggestion, isNull);
     await service.stop();
   });
 
-  test('a young graph is still shown the way back', () async {
+  test('a young graph is shown the way back too', () async {
     final service = PathGraphService();
     await service.start(_Connector(), openDatabase: open);
     establish(service, 'aaaa'); // Monterey Bay
@@ -145,7 +120,7 @@ void main() {
     establish(service, 'bbbb', count: 30);
 
     hear(service, 'aaaa'); // back home
-    expect(service.meshSuggestion!.other!.isDefault, isTrue);
+    expect(service.meshSuggestion!.other.isDefault, isTrue);
     await service.stop();
   });
 
@@ -160,15 +135,18 @@ void main() {
   test('"keep this one" quiets the question for that graph', () async {
     final service = PathGraphService();
     await service.start(_Connector(), openDatabase: open);
-    establish(service, 'aaaa');
-    hear(service, 'bbbb');
+    establish(service, 'aaaa'); // Monterey Bay
+    await service.createGraph('Washington'); // saves Monterey's keys
+    establish(service, 'bbbb');
+    hear(service, 'aaaa'); // back home
+    expect(service.meshSuggestion, isNotNull);
     await service.dismissMeshSuggestion();
     expect(service.meshSuggestion, isNull);
     await service.stop();
 
     await service.start(_Connector(), openDatabase: open);
-    establish(service, 'aaaa');
-    hear(service, 'bbbb');
+    expect(service.graphEntry!.label, 'Washington');
+    hear(service, 'aaaa');
     expect(service.meshSuggestion, isNull);
     await service.stop();
   });
@@ -183,7 +161,7 @@ void main() {
     hear(service, 'aaaa'); // back home
     final suggestion = service.meshSuggestion!;
     expect(suggestion.current.label, 'Washington');
-    expect(suggestion.other!.isDefault, isTrue);
+    expect(suggestion.other.isDefault, isTrue);
 
     await service.acceptMeshSuggestion();
     expect(opened.last, 'path_graph_$_preset');

@@ -16,7 +16,6 @@ import '../services/app_settings_service.dart';
 import '../services/region_service.dart';
 import '../screens/repeater_hub_screen.dart';
 import '../utils/app_logger.dart';
-import 'repeater_login_dialog.dart';
 import 'snr_indicator.dart';
 
 /// Repeaters this radio hears directly, and which of them answered my
@@ -637,25 +636,10 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       );
     }
     if (!context.mounted) return;
-    final target = loginContact;
-    showDialog(
-      context: context,
-      builder: (_) => RepeaterLoginDialog(
-        repeater: target,
-        onLogin: (password, isAdmin, role) {
-          navigator.pop(); // this dialog
-          navigator.push(
-            MaterialPageRoute(
-              builder: (_) => RepeaterHubScreen(
-                repeater: target,
-                password: password,
-                isAdmin: isAdmin,
-                role: role,
-              ),
-            ),
-          );
-        },
-      ),
+    await RepeaterHubScreen.open(
+      context,
+      loginContact,
+      before: navigator.pop, // this dialog
     );
   }
 }

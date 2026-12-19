@@ -173,7 +173,7 @@ void main() {
     await menuOf(tester, 'post a');
     await tester.tap(find.text('Copy path'));
     await tester.pumpAndSettle();
-    expect(copied, 'Bob → me, 2 hops: A277 › BEEF');
+    expect(copied, 'Bob to me, 2 hops:A277,BEEF');
 
     await menuOf(tester, 'post b');
     expect(find.text('Copy path'), findsNothing, reason: 'my own post');
@@ -211,7 +211,7 @@ void main() {
     await menuOf(tester, 'hello');
     await tester.tap(find.text('Copy path'));
     await tester.pumpAndSettle();
-    expect(copied, 'Ann → me, 2 hops: A277 › BEEF');
+    expect(copied, 'Ann to me, 2 hops:A277,BEEF');
   });
 
   testWidgets('a room post: its path is the room\'s push to us, so Copy path '
@@ -244,6 +244,6 @@ void main() {
     await menuOf(tester, 'from the room');
     await tester.tap(find.text('Copy path'));
     await tester.pumpAndSettle();
-    expect(copied, 'Hilltop → me, 2 hops: A277 › BEEF');
+    expect(copied, 'Hilltop to me, 2 hops:A277,BEEF');
   });
 }

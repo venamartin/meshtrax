@@ -26,21 +26,13 @@ import 'held_tries.dart';
 import 'place_cell.dart';
 import 'radio_route_keeper.dart';
 
-/// Most repeaters heard since connecting are new to the open graph: another
-/// mesh on the same preset. Offers a new graph, or [other], a graph that
-/// knows them (the way back home).
+/// Most repeaters heard since connecting are new to the open graph, and
+/// [other], another graph of the preset, knows them: the way back home.
 class MeshSuggestion {
-  const MeshSuggestion({
-    required this.current,
-    required this.heard,
-    required this.unknown,
-    this.other,
-  });
+  const MeshSuggestion({required this.current, required this.other});
 
   final GraphEntry current;
-  final GraphEntry? other;
-  final int heard;
-  final int unknown;
+  final GraphEntry other;
 }
 
 /// Pathfinder: the path graph's hook into the app.
@@ -183,17 +175,15 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   MeshSuggestion? _suggestion;
 
   /// Repeaters heard before the check looks, and how many of them must be
-  /// new to the open graph. A new graph is only offered to an established one,
-  /// of at least [meshCheckMinNodes] nodes.
+  /// new to the open graph.
   static const meshCheckSample = 6;
   static const meshCheckUnknownShare = 0.75;
-  static const meshCheckMinNodes = 100;
 
   /// How long "keep this one" quiets the check for that graph.
   static const meshCheckQuiet = Duration(days: 7);
 
-  /// Another mesh on the same preset, by the repeaters heard; null when
-  /// there is nothing to suggest.
+  /// The graph of this preset that knows the repeaters heard, when the open
+  /// one does not; null when there is nothing to suggest.
   MeshSuggestion? get meshSuggestion => _suggestion;
 
   static MeshId? meshOf(MeshCoreConnector c) {
@@ -487,17 +477,18 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// A repeater key heard on the air, and whether the open graph knew that
   /// repeater. Once [meshCheckSample] distinct repeaters are in, it looks
-  /// once: most of them new to an established graph means another mesh on
-  /// the same preset (Washington on the US preset), and a graph of this
-  /// preset that knows most of them is the way back.
+  /// once: most of them new to the open graph, and known to another graph of
+  /// this preset, is the way back to that one. It never offers a new graph:
+  /// repeaters new to the graph are as often a part of the same mesh not
+  /// heard before as another mesh (owner, 2026-12-16), so a new graph is
+  /// started by hand on the Pathfinder screen.
   void _onRepeaterKeyHeard(String pubkey, bool known) {
     if (_meshChecked) return;
     _heardKeys.putIfAbsent(GraphBook.keyPrefix(pubkey), () => known);
     if (_heardKeys.length < meshCheckSample) return;
     _meshChecked = true;
-    final graph = _graph;
     final entry = _entry;
-    if (graph == null || entry == null) return;
+    if (_graph == null || entry == null) return;
     final heard = _heardKeys.length;
     final unknown = _heardKeys.values.where((k) => !k).length;
     if (unknown < heard * meshCheckUnknownShare ||
@@ -515,16 +506,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         best = count;
       }
     }
-    if (best * 2 < heard) other = null;
-    // A young graph has only heard part of its own mesh, so it does not ask for
-    // a new one. A saved graph that knows these repeaters is still the way back.
-    if (other == null && graph.nodeCount < meshCheckMinNodes) return;
-    _suggestion = MeshSuggestion(
-        current: entry, heard: heard, unknown: unknown, other: other);
+    if (other == null || best * 2 < heard) return;
+    _suggestion = MeshSuggestion(current: entry, other: other);
     appLogger.info(
         '$unknown of $heard repeaters heard since connecting are new to the '
-        'graph "${entry.label}"'
-        '${other == null ? '' : '; "${other.label}" knows $best of them'}',
+        'graph "${entry.label}"; "${other.label}" knows $best of them',
         tag: 'PathGraph');
     notifyListeners();
   }
@@ -599,17 +585,12 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
       '${Platform.pathSeparator}${entry.databaseName}.sqlite';
 
   /// The answer to [meshSuggestion]: switch to the graph that knows these
-  /// repeaters, or start one called [name].
-  Future<void> acceptMeshSuggestion({String? name}) async {
+  /// repeaters.
+  Future<void> acceptMeshSuggestion() async {
     final suggestion = _suggestion;
     if (suggestion == null) return;
     _suggestion = null;
-    final other = suggestion.other;
-    if (other != null) {
-      await switchGraph(other);
-    } else if (name != null) {
-      await createGraph(name);
-    }
+    await switchGraph(suggestion.other);
     notifyListeners();
   }
 

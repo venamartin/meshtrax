@@ -3364,6 +3364,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get login_savePassword => 'Passwort speichern';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'Das Passwort wird auf diesem Gerät sicher gespeichert.';
 
@@ -3382,6 +3391,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String login_attempt(int current, int max) {
     return 'Versuche $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3575,6 +3595,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'Anzeigename für diesen Repeater';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Admin-Passwort';
@@ -8124,17 +8153,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pathfinder_meshTitle => 'Ein anderes Mesh?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown von $heard Repeatern, die seit dem Verbinden zu hören waren, sind der Pathfinder-Karte „$graph“ neu. Eine neue Karte für diese Gegend anlegen? Die alte bleibt, und Sie können im Pathfinder-Bildschirm zurückwechseln.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'Die meisten Repeater, die seit dem Verbinden zu hören waren, stehen in der Pathfinder-Karte „$other“, nicht in „$graph“. Zu ihr wechseln?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Neue Karte';
 
   @override
   String get pathfinder_meshSwitch => 'Wechseln';
@@ -11169,13 +11190,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get voice_quality => 'Klangqualität';
 
   @override
-  String get voice_qualityStandard => 'Standard';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Klarer';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Glasklar';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11292,6 +11316,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get voice_full => 'Die Nachricht ist voll';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

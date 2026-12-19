@@ -11,6 +11,7 @@ import '../services/repeater_command_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/routing_dialog.dart';
 import '../helpers/firmware_version.dart';
+import '../helpers/utf8_length_limiter.dart';
 import '../helpers/snack_bar_builder.dart';
 
 class RepeaterSettingsScreen extends StatefulWidget {
@@ -80,6 +81,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   // Basic settings
   final TextEditingController _nameController = TextEditingController();
+
+  /// Who runs it, as `owner.info` keeps it: up to 119 bytes, a line break
+  /// sent as '|'. [_hasOwnerInfo] is null until read, like a switch, and
+  /// false for firmware before 1.12, which has none.
+  final TextEditingController _ownerInfoController = TextEditingController();
+  bool? _hasOwnerInfo;
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _guestPasswordController =
       TextEditingController();
@@ -160,6 +167,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     _frameSubscription?.cancel();
     _commandService?.dispose();
     _nameController.dispose();
+    _ownerInfoController.dispose();
     _passwordController.dispose();
     _guestPasswordController.dispose();
     _freqController.dispose();
@@ -220,6 +228,9 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       // Update name
       if (_fetchedSettings.containsKey('name')) {
         _nameController.text = _fetchedSettings['name']!;
+      }
+      if (_fetchedSettings['owner.info'] case final owner?) {
+        _ownerInfoController.text = owner.replaceAll('|', '\n');
       }
 
       // Update radio settings - parse "908.205017,62.5,10,7" format
@@ -357,6 +368,18 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       'Command: "$command", Raw response: "$response"',
       tag: 'RadioSettings',
     );
+    // None is a bare "> "; firmware before 1.12 answers "??: owner.info".
+    if (command.trim().toLowerCase() == 'get owner.info') {
+      final text = response.trim();
+      if (RepeaterCommandService.isRefusal(text)) {
+        _hasOwnerInfo = false;
+        return true;
+      }
+      if (!text.startsWith('>')) return false;
+      _hasOwnerInfo = true;
+      _fetchedSettings['owner.info'] = text.substring(1).trim();
+      return true;
+    }
     final value = _extractCliValue(response);
     appLog.info('Extracted value: "$value"', tag: 'RadioSettings');
     if (value == null) return false;
@@ -554,11 +577,13 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     });
   }
 
-  Future<void> _refreshBasicSettings() => _refreshSection(
+  Future<void> _refreshBasicSettings({bool ownerOnly = false}) =>
+      _refreshSection(
         label: context.l10n.repeater_basicSettings,
-        commands: const ['get name'],
+        commands: [if (!ownerOnly) 'get name', 'get owner.info'],
         refreshing: _refreshingBasic,
         setRefreshing: (value) => _refreshingBasic = value,
+        quiet: ownerOnly,
       );
 
   Future<void> _refreshRadioSettings() => _refreshSection(
@@ -611,12 +636,14 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       );
 
   /// What would otherwise show a made-up value, read on open: a room's
-  /// version and both its switches, a repeater's forwarding, then the advert
-  /// intervals. All are queued at once, so each icon spins from the start.
+  /// version and both its switches, a repeater's forwarding, the advert
+  /// intervals, then the owner info. All are queued at once, so each icon
+  /// spins from the start.
   void _readOnOpen() {
     _refreshRepeat(quiet: true);
     if (_isRoom) _refreshAllowReadOnly(quiet: true);
     _refreshAdvertisementSettings(quiet: true);
+    _refreshBasicSettings(ownerOnly: true);
   }
 
   /// Room server firmware 1.18 and later answers "set repeat on" with "ERR
@@ -680,6 +707,9 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
   /// switch or an advert interval not yet read has none.
   Map<String, String> _currentValues() => {
         if (_nameController.text.isNotEmpty) 'name': _nameController.text,
+        // Empty is a value too: "set owner.info " clears it.
+        if (_hasOwnerInfo == true)
+          'owner.info': _ownerInfoController.text.replaceAll('\n', '|'),
         if (_radioValue() != null) 'radio': _radioValue()!,
         if (_txPowerController.text.isNotEmpty)
           'tx': _txPowerController.text.trim(),
@@ -979,6 +1009,23 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               decoration: InputDecoration(
                 labelText: l10n.repeater_repeaterName,
                 helperText: l10n.repeater_repeaterNameHelper,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (_) => _markChanged(),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _ownerInfoController,
+              enabled: _hasOwnerInfo == true,
+              minLines: 1,
+              maxLines: 3,
+              keyboardType: TextInputType.multiline,
+              inputFormatters: [Utf8LengthLimitingTextInputFormatter(119)],
+              decoration: InputDecoration(
+                labelText: l10n.repeater_ownerInfo,
+                helperText: _hasOwnerInfo == false
+                    ? l10n.repeater_ownerInfoUnsupported
+                    : l10n.repeater_ownerInfoHelper,
                 border: const OutlineInputBorder(),
               ),
               onChanged: (_) => _markChanged(),
