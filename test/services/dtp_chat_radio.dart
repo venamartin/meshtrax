@@ -47,6 +47,9 @@ class ChatRadio extends MeshCoreConnector {
   /// Each packet sent is heard back through one repeater.
   var repeated = false;
 
+  /// How long each packet takes, sent to done with.
+  Duration packetTime = Duration.zero;
+
   /// The next sending stops with the radio gone, after its first packet.
   var failNext = false;
 
@@ -209,6 +212,7 @@ class ChatRadio extends MeshCoreConnector {
       copies.add(copy);
       onPacket?.call(i, ChannelPacketStep.sending);
       if (repeated) onCopy?.call(i, Uint8List.fromList([0x42]), 1);
+      if (packetTime > Duration.zero) await Future<void>.delayed(packetTime);
       await holdOk?.future;
       onPacket?.call(i, ChannelPacketStep.done);
     }

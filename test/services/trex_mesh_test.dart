@@ -9,6 +9,7 @@ import 'package:meshtrax/models/channel.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/services/packet_hold.dart';
 import 'package:meshtrax/services/channel_requests.dart';
 import 'package:meshtrax/models/trex.dart';
 import 'package:meshtrax/services/photo_rules.dart' show isOpenChannel;
@@ -470,6 +471,43 @@ void main() {
     expect(radio.groups.last, endsWith('-asked1'));
     expect(radio.sent.last, [trexLayout.again(mine[1], 15)]);
     expect(radio.once.last, isTrue, reason: 'no retries, no repeat wait');
+  });
+
+  test('its row shows the copies of the packet going, from each packet '
+      'afresh, each packet done with kept a moment before the next', () async {
+    PacketHold.time = const Duration(milliseconds: 60);
+    addTearDown(() => PacketHold.time = const Duration(seconds: 2));
+    radio
+      ..repeated = true
+      ..packetTime = const Duration(milliseconds: 100);
+    final seen = <(int, int, bool, int)>[];
+    final clock = Stopwatch()..start();
+    void listen() {
+      for (final s in TrexMesh.sending.value.values) {
+        if (s.packet > 0) {
+          seen.add((s.packet, s.copies, s.passedOn, clock.elapsedMilliseconds));
+        }
+      }
+    }
+
+    TrexMesh.sending.addListener(listen);
+    addTearDown(() => TrexMesh.sending.removeListener(listen));
+    await mesh.send(chatChannel, trex);
+    while (TrexMesh.sending.value.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final packets = TrexMesh.bodiesFor(trex).packets;
+    expect([for (final s in seen) (s.$1, s.$2, s.$3)], [
+      (1, 0, false),
+      (1, 1, true),
+      for (var p = 2; p <= packets; p++) (p, 1, true),
+    ]);
+    for (var i = 2; i < seen.length; i++) {
+      // Packet p was done with at about p - 1 packet times; the next shows
+      // a hold after that, not at once.
+      final doneAt = (seen[i].$1 - 1) * 100;
+      expect(seen[i].$4, greaterThanOrEqualTo(doneAt + 50));
+    }
   });
 
   test('every part carried by a repeater: Delivered', () async {

@@ -22,6 +22,7 @@ import 'dtp_mesh.dart';
 import 'heard_service.dart';
 import 'notification_service.dart';
 import 'photo_reassembler.dart';
+import 'packet_hold.dart';
 import 'photo_repeats.dart';
 import 'photo_rules.dart';
 import 'photo_store.dart';
@@ -197,6 +198,7 @@ class PhotoMesh {
     _instance = null;
     receiveWindow = photoReceiveWindow;
     DtpKept.forgetForTest();
+    _hold.clear();
     sending.value = const {};
     receiving.value = const [];
   }
@@ -215,6 +217,9 @@ class PhotoMesh {
   /// what each is doing. One that failed stays, to say why.
   static final ValueNotifier<Map<String, PhotoSendState>> sending =
       ValueNotifier(const {});
+
+  /// Keeps a packet just done on its row a moment before the next shows.
+  static final _hold = PacketHold();
 
   /// The photos being received, on every channel.
   static final ValueNotifier<List<PhotoReceiving>> receiving = ValueNotifier(
@@ -345,6 +350,7 @@ class PhotoMesh {
     await _instance?.sweepForTest();
     _instance?.dispose();
     _instance = null;
+    _hold.clear();
     sending.value = const {};
     receiving.value = const [];
   }
@@ -806,6 +812,9 @@ class PhotoMesh {
     Object? error,
     PhotoRepeats? sent,
   }) {
+    if (step == PhotoSendStep.failed || step == PhotoSendStep.stopped) {
+      _hold.end(messageId);
+    }
     sending.value = {
       ...sending.value,
       messageId: (
@@ -862,40 +871,51 @@ class PhotoMesh {
                 if (sent != null) unawaited(_count(sent));
               }
               sent?.lastSentAt = DateTime.now();
-              _say(
+              _hold.show(
                 messageId,
-                step == ChannelPacketStep.sending
-                    ? PhotoSendStep.sending
-                    : PhotoSendStep.again,
-                packet: index + 1,
-                packets: packets,
-                repair: repair,
-                sent: sent,
+                () => _say(
+                  messageId,
+                  step == ChannelPacketStep.sending
+                      ? PhotoSendStep.sending
+                      : PhotoSendStep.again,
+                  packet: index + 1,
+                  packets: packets,
+                  repair: repair,
+                  sent: sent,
+                ),
               );
             case ChannelPacketStep.waiting:
-              _say(
+              _hold.show(
                 messageId,
-                PhotoSendStep.observers,
-                packet: index + 1,
-                packets: packets,
-                repair: repair,
-                sent: sent,
+                () => _say(
+                  messageId,
+                  PhotoSendStep.observers,
+                  packet: index + 1,
+                  packets: packets,
+                  repair: repair,
+                  sent: sent,
+                ),
               );
             case ChannelPacketStep.waitingForHearer:
               _log(
                 '${idText(chunks.imgId)}: packet ${index + 1} of $packets '
                 'waits for a repeater that hears this radio',
               );
-              _say(
+              _hold.show(
                 messageId,
-                PhotoSendStep.waitingForHearer,
-                packet: index + 1,
-                packets: packets,
-                repair: repair,
-                sent: sent,
+                () => _say(
+                  messageId,
+                  PhotoSendStep.waitingForHearer,
+                  packet: index + 1,
+                  packets: packets,
+                  repair: repair,
+                  sent: sent,
+                ),
               );
             case ChannelPacketStep.done:
+              _hold.done(messageId);
               if (index == packets - 1) {
+                _hold.end(messageId);
                 sending.value = Map.of(sending.value)..remove(messageId);
                 _log(
                   'sent ${idText(chunks.imgId)} on channel ${channel.index} as '
