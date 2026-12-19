@@ -112,6 +112,23 @@ of speech; a 5-packet note about 36-38 s, a 15-packet note about 107-114 s.
 - **Packages**: `record` (microphone, 48 kHz PCM stream) and `just_audio`
   (playback). Permissions: `RECORD_AUDIO` (Android),
   `NSMicrophoneUsageDescription` (iOS, macOS).
+- **The phone's audio** (`VoiceAudioSession`, through `audio_session`): a
+  note takes it as it starts and gives it back when it ends, is stopped,
+  fails (just_audio goes idle) or its headphones go; going straight on to
+  another note keeps it. On Android it asks for transient focus
+  (`gainTransient`), so music pauses and plays on after the note; permanent
+  focus told music apps to stop for good, and a call had to take the focus
+  from MeshTrax. After a call took it, the next note asks again rather than
+  playing over the call. On iOS a note plays as spoken audio, and giving it
+  back tells other apps to resume. Every take gives the phone's audio back
+  once the microphone has stopped, or when the take doesn't start, which also
+  deactivates the session `record` leaves active on iOS; one that starts as a
+  note plays keeps the note's hold until then, so paused music doesn't come
+  back into the microphone. A take waits for any release still under way, so
+  one can't land on the microphone. Still open:
+  on Android `record` takes permanent focus for a take, so music a recording
+  stopped doesn't resume. Owner, 2026-12-13: release the phone's resources
+  after playing or recording.
 - **Recorder**: hold-to-talk or tap-to-start in the composer. It codes as it
   goes and **stops when the packets are full** (5 or 15), showing the time left,
   so each note holds all the speech its packets can carry.
