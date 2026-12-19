@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/passing_copy.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -25,12 +28,36 @@ final bPrivateExport = _hex(
   'B858735F5199592E891F93AF8A0BF28D09863C220B4A5D49F38A84D7D776576B'
   '9DC78FB0C1780A36F11825D1D1D4459BFAE1C107EA24B10C997317C716C7A8F5',
 );
-final dmFromAd77 = _hex('0A41BEEFE7C33A54219B42238925027937BB7F0A51F893E3');
-final dmFromA = _hex('0A43A277AD77BEEFE7C33A54219B42238925027937BB7F0A51F893E3');
+/// A's DM "hello B" to B, sealed the way the radio seals it
+/// (BaseChatMesh::composeMsgPacket), so its time can be [dmTimestamp].
+final _dmPlain = [
+  ...(ByteData(4)..setUint32(0, dmTimestamp, Endian.little))
+      .buffer
+      .asUint8List(),
+  0,
+  ...utf8.encode('hello B'),
+];
+final _dmSealed = PassingCopyOpener.encryptThenMac(
+  PassingCopyOpener(privateKey: bPrivateExport, selfKey: bPub)
+      .sharedSecret(aPub)!,
+  _dmPlain,
+);
+
+/// Its ACK code: the first 4 bytes of SHA-256 over its plain text and A's
+/// key, as BaseChatMesh makes it.
+final _ackCode = sha256.convert([..._dmPlain, ...aPub]).bytes.sublist(0, 4);
+final dmFromAd77 = Uint8List.fromList(
+    [0x0A, 0x41, 0xBE, 0xEF, bPub[0], aPub[0], ..._dmSealed]);
+final dmFromA = Uint8List.fromList([
+  0x0A, 0x43, 0xA2, 0x77, 0xAD, 0x77, 0xBE, 0xEF, bPub[0], aPub[0], //
+  ..._dmSealed,
+]);
 final roomFromAd77 = _hex(
   '0A41BEEFE7C3BAF83AF36DB76A1C352D65DAD2E4D40135C72967AF4E0916A707DDA7F31DC5FA8F49',
 );
-const dmTimestamp = 1795046400;
+// A day ago: a DM's own time stands while it is under 30 days old, so a
+// fixed date fails once it ages past that (2026-12-18).
+final dmTimestamp = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
 // B's stored route back to A.
 final routeBack = _hex('BEEFAD77A277');
 
@@ -206,18 +233,19 @@ void main() {
     expect(acks, hasLength(2));
     expect(acks[0].sublist(0, 16), [
       cmdSendRawPacket, 0, 0x2A, 0x43, ...routeBack, 0x13,
-      ..._hex('1FEE94EB00'),
+      ..._ackCode, 0,
     ]);
     expect(acks[1].sublist(0, 15), [
-      cmdSendRawPacket, 0, 0x0E, 0x43, ...routeBack, ..._hex('1FEE94EB00'),
+      cmdSendRawPacket, 0, 0x0E, 0x43, ...routeBack, ..._ackCode, 0,
     ]);
   });
 
   // Review, 2026-12-17: every ACK this radio sends is listened for, the
   // stand-in the app sends for the radio included (DM rules, section 3,
-  // "Not heard passed on").
+  // "Not heard passed on"). Owner, 2026-12-18: no packet twice. A standard
+  // ACK cannot be made a new packet, so it goes once.
   test('the stand-in, its first repeater BEEF heard here and not heard '
-      'passing it on: its ACK goes once more, and no more', () async {
+      'passing it on: its ACK goes once, and is not heard', () async {
     await connect();
     final notPassedOn = <String>[];
     c.onAckNotPassedOn = (_, route) => notPassedOn.add(_hexOf(route.pathBytes));
@@ -234,8 +262,8 @@ void main() {
     }
     await Future<void>.delayed(const Duration(seconds: 4));
 
-    expect(c.rawPackets, [...standIn, standIn.last],
-        reason: 'the ACK once more');
+    expect(c.rawPackets, standIn,
+        reason: 'a standard ACK sent again would be the same bytes');
     // The stand-in; and the MeshTrax ACK this phone sends back for the
     // standard DM, on the same route (section 4, "Its way").
     expect(notPassedOn, ['beefad77a277', 'beefad77a277']);

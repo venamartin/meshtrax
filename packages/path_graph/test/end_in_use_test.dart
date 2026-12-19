@@ -405,24 +405,37 @@ void main() {
   });
 
   group('a try with no ACK', () {
-    test('moves no end', () {
+    test('one moves no end', () {
+      atHome(3);
+      graph.reportSendResult(path([...a277, ...aa77]), false,
+          contactPubkey: bobPk, hopsHeard: 1);
+      expect(graph.endInUse(bobPk), 'AA77',
+          reason: 'their ACK comes back on their own route, and may be lost');
+      expect(endOf(findPath()), aa77);
+    });
+
+    // Field, 2026-12-18: four tries to a far contact's end, each passed on
+    // by A277, failed and moved nothing (dm-rules.md, "Where a route may
+    // end").
+    test('heard passed on, it counts toward its end\x27s doubt', () {
       atHome(3);
       // A standard DM delivered, with one chance, through AA77.
       graph.reportSendResult(path([...a277, ...aa77]), true,
           contactPubkey: bobPk, showsEnd: true);
       packet(viaC0de);
       expect(graph.endInUse(bobPk), 'AA77');
-      for (var i = 0; i < 3; i++) {
-        graph.reportSendResult(path([...a277, ...aa77]), false,
-            contactPubkey: bobPk, hopsHeard: 1);
-      }
       for (var i = 0; i < 2; i++) {
         graph.reportSendResult(path([...a277, ...aa77]), false,
             contactPubkey: bobPk);
       }
       expect(graph.endInUse(bobPk), 'AA77',
-          reason: 'their ACK comes back on their own route, not on mine');
-      expect(endOf(findPath()), aa77);
+          reason: 'a try nobody could listen for says nothing of the end');
+      graph.reportSendResult(path([...a277, ...aa77]), false,
+          contactPubkey: bobPk, hopsHeard: 1);
+      expect(graph.endInUse(bobPk), 'C0DE',
+          reason: 'a packet of theirs it missed and a try with no ACK make '
+              'two: C0DE showed since');
+      expect(endOf(findPath()), c0de);
     });
 
     test('heard passed on, at its timeout it charges no link', () {

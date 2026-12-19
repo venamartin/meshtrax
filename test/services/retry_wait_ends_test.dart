@@ -6,7 +6,7 @@ import 'package:meshtrax/helpers/timeout_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show PathGraph, StartState;
 
 // Any proof ends a wait, at once: there is no floor of 30 seconds after a
 // silent try or a flood nobody echoed (dm-rules.md, section 2, Waiting and
@@ -60,6 +60,8 @@ class _Rig {
         estimateAirtime: (_) => _airtimeMs,
         graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
         startState: () => state,
+        tryStart: (first) =>
+            PathGraph.tryStartOf(state, first, (_) => false),
         hearsPassOnBy: (_, _) => true,
         askWhoHearsMe: () {},
         onAttemptResult: (_, _, _, _, _, {code, wire}) => afterReport?.call(),
@@ -119,7 +121,10 @@ void main() {
   test('a flood nobody echoed waits after its ACK wait; a proof 1 s later '
       'sends it at once', () {
     fakeAsync((async) {
-      final r = _Rig(async, routes: const []);
+      // A277 in doubt: no repeater is proved to hear this radio now, so a
+      // flood nobody echoed waits (owner's decision, 2026-12-18).
+      final r = _Rig(async, routes: const [])
+        ..state = (inUse: 'A277', inDoubt: true, silent: false);
       // A repeater was heard two minutes ago: lately enough to wait for
       // one, not so lately that the flood just goes out again.
       r.svc.noteRepeaterHeard();
@@ -148,7 +153,9 @@ void main() {
   test('a proof wakes a waiting message once, as a new try; unheard again, '
       'its tries count, and it fails when they are spent', () {
     fakeAsync((async) {
-      final r = _Rig(async, routes: const []);
+      // A277 in doubt: no repeater is proved to hear this radio now.
+      final r = _Rig(async, routes: const [])
+        ..state = (inUse: 'A277', inDoubt: true, silent: false);
       r.svc.noteRepeaterHeard();
       r.svc.noteHeardByRepeater();
       async.elapse(const Duration(minutes: 2));

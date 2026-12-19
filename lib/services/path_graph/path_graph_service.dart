@@ -354,7 +354,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         () => _onOtherMesh ? null : live.startState();
     connector.graphFloodsWhateverTheStart = _floodsWhateverTheStart;
     connector.graphStartsRoutesNow = live.startsRoutesNow;
-    connector.graphStartInDoubt = (h) => !_onOtherMesh && live.inDoubt(h);
+    connector.graphTryStart =
+        (first) => _onOtherMesh ? TryStart.proved : live.tryStart(first);
     connector.isCarRepeater = isCarRepeater;
     connector.graphDistanceTo = distanceTo;
     connector.onChannelPacketHeard = _onChannelPacket;
@@ -667,7 +668,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     _connector?.graphStartState = null;
     _connector?.graphFloodsWhateverTheStart = null;
     _connector?.graphStartsRoutesNow = null;
-    _connector?.graphStartInDoubt = null;
+    _connector?.graphTryStart = null;
     _connector?.isCarRepeater = null;
     _connector?.graphDistanceTo = null;
     _connector?.onChannelPacketHeard = null;
@@ -1572,11 +1573,11 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     final found = graph.findRoutes(contact.publicKeyHex,
         count: 3, oneChance: oneChance, oneChanceFor: oneChanceFor);
     // A repeater or a room has no ends of its own: Pathfinder's way to it
-    // is the way to its code ([PathGraph.routeToRepeater]).
+    // is the way to its code, from where a route may start now, unless its
+    // way back is left behind ([PathGraph.routeToRepeater]).
     if (found.best is FloodResult &&
         (contact.type == advTypeRepeater || contact.type == advTypeRoom)) {
-      final code = contact.publicKeyHex.substring(0, width * 2).toUpperCase();
-      final hops = graph.routeToRepeater(code);
+      final hops = graph.routeToRepeater(contact.publicKeyHex);
       if (hops != null) {
         appLogger.info(
           'way to ${contact.name}: the repeater itself, '
@@ -1753,38 +1754,16 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// bytes each on the air.
   static const _endsPerList = 3;
 
-  /// A repeater counts as heard where the radio is now for this long.
-  static const _heardNow = Duration(minutes: 30);
-
-  /// The repeaters this radio hears best where it is now, for the other
-  /// phone's Pathfinder: the end of every route to me, which only I know
-  /// (owner, 2026-12-01). Heard in the last [_heardNow], the best first, at
-  /// most [_endsPerList]; one heard no better than
-  /// [PathGraphConfig.snrZeroQualityDb], which a link is rated useless at,
-  /// is left off. The repeaters that hear me go in no packet: I keep those.
+  /// The repeaters this radio hears best where it is now, as a MeshTrax DM
+  /// or ACK carries them: each its code and one byte of level. Pathfinder
+  /// decides which ([PathGraph.hearsBest]).
   Uint8List _meshTraxBest(int width) {
     final graph = _graph;
     if (graph == null || _onOtherMesh || width != graph.hashWidthBytes) {
       return Uint8List(0);
     }
-    final floor = graph.config.snrZeroQualityDb;
-    final since = (_clock?.call() ?? DateTime.now())
-        .subtract(_heardNow)
-        .millisecondsSinceEpoch;
-    final heard = [
-      // However faded its proof: this list is of hearing alone (review,
-      // 2026-12-12: AA77, heard at +12 dB, was left off it).
-      for (final c in graph.egressCandidates(heardSince: since))
-        if (c.repeaterHash != directHash &&
-            c.heard &&
-            // Heard in the last 30 minutes, however lately proved
-            // (dm-rules.md, "What each packet carries").
-            (c.lastHeardAt ?? -1) >= since &&
-            (c.downlinkSnr == null || c.downlinkSnr! > floor))
-          c,
-    ]..sort((a, b) => (b.downlinkSnr ?? -99).compareTo(a.downlinkSnr ?? -99));
     final out = BytesBuilder();
-    for (final c in heard.take(_endsPerList)) {
+    for (final c in graph.hearsBest(_endsPerList)) {
       final level = c.downlinkSnr;
       out
         ..add(PathHelper.parsePathHex(c.repeaterHash, stride: width).path)

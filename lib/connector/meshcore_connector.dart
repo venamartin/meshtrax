@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_interface.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show StartState, TryStart;
 import 'package:traxproto/traxproto.dart';
 
 import '../models/channel.dart';
@@ -2449,7 +2449,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             graphFloodsWhateverTheStart?.call(contact) ?? false,
         startState: () => graphStartState?.call(),
         sendsMeshTrax: (contact) => sendsMeshTrax(contact.publicKeyHex),
-        startInDoubt: (hash) => graphStartInDoubt?.call(hash) ?? false,
+        tryStart: (first) => graphTryStart?.call(first) ?? TryStart.proved,
         oneChance: (contact, textBytes, routeBytes, attempt) =>
             !_goesAsMeshTrax(contact, textBytes) &&
             !standardDmHasTwoChances(contact,
@@ -2753,7 +2753,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         buildSendTextMsgFrame(
           contact.publicKey,
           outboundText,
-          attempt: attempt,
+          // A number above 3 rides in the radio's tail byte, which a text
+          // over [maxTextBytesForLateAttempt] has no room for: the radio
+          // refuses it (BaseChatMesh::composeMsgPacket). Such a try goes
+          // under its own number, which names the same ACK: a long standard
+          // DM goes once a try (dm-rules.md, "No packet twice").
+          attempt: utf8.encode(outboundText).length > maxTextBytesForLateAttempt
+              ? attempt & 3
+              : attempt,
           timestampSeconds: wireTimestampFor(contact, timestampSeconds),
         ),
       );
@@ -2911,9 +2918,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// ACK of a DM they sent again, [_sendMeshTraxAck]).
   bool Function(String repeaterHash)? graphStartsRoutesNow;
 
-  /// Pathfinder: whether this radio's outgoing repeater named is in doubt
-  /// ([MessageRetryService]).
-  bool Function(String repeaterHash)? graphStartInDoubt;
+  /// Pathfinder: what a try whose route starts at the repeater named (null:
+  /// none) does before it goes ([MessageRetryService]).
+  TryStart Function(String? first)? graphTryStart;
 
   /// A routed DM or room post of theirs reached this radio itself, the
   /// copy from its last repeater, while connected: their way back works
@@ -12679,11 +12686,34 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
     _queueRawPackets([packet], delayMs);
+    // Its copy, if one goes, is a new packet: the same ACK marked a copy.
+    ack.copy = 1;
+    final again = framed();
+    final againPayload = again.length > room
+        ? null
+        : MeshTraxPacket.seal(
+            secret,
+            toByte: contact.publicKey[0],
+            fromByte: me[0],
+            dataType: dataTypeMeshTraxAck,
+            blob: again,
+          );
     _watchAck(contact, route,
         key: String.fromCharCodes(payload),
         what: 'MeshTrax ACK',
         packetBytes: packet.length,
-        sendAgain: packet,
+        sendAgain: againPayload == null
+            ? null
+            : route == null
+                ? MeshTraxPacket.flood(
+                    againPayload,
+                    _pathHashByteWidth,
+                    scopeKey: _passingCopyScopeKey,
+                  )
+                : MeshTraxPacket.routed(
+                    againPayload, routeBytes, route.hashSize),
+        againKey:
+            againPayload == null ? null : String.fromCharCodes(againPayload),
         delayMs: delayMs,
         message: message,
         tryKey: message == null ? null : '$message:${ack.tryNumber}');
@@ -12708,10 +12738,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Every ACK this radio sends is listened for as it is passed on, as a DM
   /// is (MessageRetryService): on a route, by its first repeater, when this
   /// radio hears that one; as a flood, by any repeater, while this radio
-  /// hears one. Not heard, the same packet ([sendAgain]) goes once more: a
-  /// repeater that passed the first on drops it, and one that missed it
-  /// passes it on now. The radio's own ACK has none: it is never sent
-  /// again, only learned from (DM rules, section 3). A routed one listened
+  /// hears one. Not heard, [sendAgain] goes once more, a new packet filed
+  /// under [againKey]: a repeater drops the same bytes it received, passed
+  /// on or not (Mesh.cpp, wasSeen; owner, 2026-12-18: no byte-identical
+  /// packets). An ACK that cannot be made new, a standard one, goes once.
+  /// The radio's own ACK is never sent again, only learned from (DM rules,
+  /// section 3). A routed one listened
   /// for counts in its first repeater's record: carried when a copy is
   /// heard ([_ackCopyHeard]), not heard when neither copy was
   /// ([onAckNotPassedOn]). A first repeater this radio has not heard lately
@@ -12732,6 +12764,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     required String what,
     required int packetBytes,
     Uint8List? sendAgain,
+    String? againKey,
     int delayMs = 0,
     String? message,
     String? tryKey,
@@ -12814,9 +12847,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
       if (sendAgain == null) return notHeard();
       _appDebugLogService?.info(
-        '$unheard: sending the same ACK once more',
+        '$unheard: sending it again as a new packet',
         tag: 'Connector',
       );
+      if (againKey != null) _acksSent[againKey] = sent;
       _queueRawPackets([sendAgain], 0);
       // The copy is listened for too: it goes no third time.
       sent.watch = Timer(Duration(milliseconds: waitMs), notHeard);
@@ -12883,7 +12917,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// rules, section 2, Waiting). A waiting photo packet goes on the answer
   /// itself: it floods, and no start is chosen for it (photos.md).
   void _discoverAnswered() {
-    _retryService?.noteAnswered();
     Timer.run(_resumeWaitingPackets);
     if (_discoverWakeTimer?.isActive ?? false) return;
     final due = (_discoverStartedAt ?? DateTime.now())
@@ -13532,14 +13565,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final number =
         _meshTraxNumbers.putIfAbsent(message, () => _nextMeshTraxNumber++);
     _cap(_meshTraxNumbers);
-    // Every copy of one try is the same packet, as the radio makes every
-    // copy of a standard DM: a repeater that passed the first on drops the
-    // second unsent, and their phone gets one. Built again, the readings of
-    // the repeaters I hear best have moved, and the copy is a new packet
-    // that is passed on too; as a flood, it floods the mesh again (owner,
-    // 2026-12-02: one try, one packet). A new try is a new packet, and so
-    // is a parked try sent again, even under its own number (a text too
-    // long for the radio's fifth try keeps it): built afresh.
+    // A copy of a try, and a try sent again, go under a number of their
+    // own ([MessageRetryService._resendAttempt]), which a MeshTrax DM
+    // carries, a text at the box's limit's too: a new packet, built afresh.
+    // A repeater that received the first drops the same bytes unforwarded,
+    // passed on or not (Mesh.cpp, wasSeen; owner, 2026-12-18: no packet
+    // twice). Only the same number again, on the same route, is the packet
+    // sent before.
     final before = _meshTraxSent['$key:$number:$attempt'];
     final Uint8List packet;
     // The DM of theirs this packet says arrived, for the log.
@@ -13839,8 +13871,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
                 standIn.length * TimeoutHelper.extraAckGapMs +
                 (gated > 0 ? TimeoutHelper.standInRecheckMs : 0))
         : const <Uint8List>[];
-    // Listened for once it really goes, as every ACK this radio sends is:
-    // not heard, its last packet goes once more, and no more (DM rules,
+    // Listened for once it really goes, as every ACK this radio sends is,
+    // and sent once: a standard ACK cannot be made a new packet (DM rules,
     // section 3, "Not heard passed on").
     void listen(int afterMs) => _watchAck(
           contact,
@@ -13848,7 +13880,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           key: _radiosAckKey(_ackCode(copy)),
           what: 'stand-in ACK',
           packetBytes: standIn.last.length,
-          sendAgain: standIn.last,
           delayMs: afterMs,
         );
     final timers = _queueRawPackets(
@@ -14134,7 +14165,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       key: _ackKey(_parseRawPacket(packets.single)!),
       what: 'second ACK',
       packetBytes: packets.single.length,
-      sendAgain: packets.single,
       delayMs: delayMs,
     );
     return packets;

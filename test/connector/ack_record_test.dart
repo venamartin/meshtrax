@@ -218,7 +218,7 @@ void main() {
     c.handleFrameForTest(_flooded(_dm(), 'BEEF'));
     await rawPackets(1);
     await Future<void>.delayed(const Duration(seconds: 3));
-    expect(c.rawPackets, hasLength(2), reason: 'the same packet once more');
+    expect(c.rawPackets, hasLength(2), reason: 'once more, as a new packet');
     expect(notPassedOn, isEmpty, reason: 'the second copy is still watched');
     await Future<void>.delayed(const Duration(seconds: 4));
 
@@ -277,17 +277,34 @@ void main() {
     expect(passedOn, isEmpty);
   });
 
-  test('AR-5: both copies of one ACK heard passed on: carried once, and the '
-      'second copy only proves', () async {
+  // Owner, 2026-12-18: no packet twice. The second copy is a new packet,
+  // the same ACK marked a copy; its pass-on is known for this ACK's too.
+  test('AR-5: both copies of one ACK, two packets, heard passed on: carried '
+      'once, and the second copy only proves', () async {
     await connect();
     c.handleFrameForTest(_flooded(_dm(), 'BEEF'));
     final first = (await rawPackets(1)).single;
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(c.rawPackets, hasLength(2));
-    expect(c.rawPackets[1], first, reason: 'the same packet');
+    final second = c.rawPackets[1];
+    expect(second, isNot(first), reason: 'a new packet');
     c.handleFrameForTest(_passedOnByBeef(first));
-    c.handleFrameForTest(_passedOnByBeef(first));
+    c.handleFrameForTest(_passedOnByBeef(second));
 
     expect(passedOn, [('BEEF,AD77,A277', true), ('BEEF,AD77,A277', false)]);
+  });
+
+  test('AR-5b: only the second copy heard passed on: carried, once',
+      () async {
+    await connect();
+    c.handleFrameForTest(_flooded(_dm(), 'BEEF'));
+    await rawPackets(1);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(c.rawPackets, hasLength(2));
+    c.handleFrameForTest(_passedOnByBeef(c.rawPackets[1]));
+    await Future<void>.delayed(const Duration(seconds: 4));
+
+    expect(passedOn, [('BEEF,AD77,A277', true)]);
+    expect(notPassedOn, isEmpty, reason: 'its pass-on ended the watch');
   });
 }

@@ -200,6 +200,32 @@ void main() {
     expect(c.graphFloodsWhateverTheStart!(_bob), isTrue);
   });
 
+  // Review, 2026-12-18: a login or a room post went to the repeater's code
+  // from the one in use as it was, silent or not (dm-rules.md, "Silent": a
+  // silent repeater starts nothing, the one in use included).
+  test('SS-14: the way to a repeater itself starts only where a route may '
+      'start now: none from A277 silent, and from F5EE once it proves itself',
+      () {
+    final aa77 = Contact(
+      publicKey: Uint8List.fromList([0xAA, 0x77, ...List.filled(30, 0x44)]),
+      name: 'AA77',
+      type: advTypeRepeater,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 12, 14),
+    );
+    List<String> ways() => [
+      for (final s in service.candidatesFor(aa77)!) _hex(s.pathBytes),
+    ];
+    expect(ways(), ['A277']);
+    now = now.add(const Duration(minutes: 11));
+    expect(graph().startState().silent, isTrue);
+    expect(ways(), isEmpty, reason: 'A277 silent starts nothing: a flood');
+    graph().observeOwnEcho(_path(const [0xF5, 0xEE]), 2);
+    expect(ways(), ['F5EE']);
+  });
+
   group('my ACK listened for', () {
     test('SS-2: not heard passed on, it counts as not heard, and is no '
         'failed try', () {

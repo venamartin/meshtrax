@@ -1241,23 +1241,30 @@ class PathGraph {
   /// chance of going the other way."). The other way round it does not
   /// hold: a repeater this radio hears may not hear this radio, and only
   /// one that proved it does starts a route ([_starts]).
+  ///
+  /// An end in doubt ([_endRule]) goes after every end that is not, their
+  /// newest list's included: the next end in that order takes over. With
+  /// every end in doubt, the order stands.
   List<Candidate> _ends(
       String contactPubkey, List<Candidate> rows, Set<String> offline) {
     final byHash = {for (final c in rows) c.repeaterHash: c};
-    return [
+    final ends = [
       for (final hash in {
         ..._evidence.theirList(contactPubkey),
         ..._endOrder(contactPubkey),
       })
         if (byHash[hash] case final c? when !offline.contains(hash)) c,
     ];
+    bool inDoubt(Candidate c) => c.failedSinceProof >= config.endDoubtPackets;
+    return [...ends.where((c) => !inDoubt(c)), ...ends.where(inDoubt)];
   }
 
   /// The rule [rows], a contact's, follow for their end in use: the start's,
   /// applied to their side (dm-rules.md, "Where a route may end"). Each
-  /// end's share is (its showings + 1) / (all their showings + 2), and the
-  /// end in use is in doubt after [PathGraphConfig.endDoubtPackets] packets
-  /// of theirs heard first by other repeaters.
+  /// end's share is (its showings + 1) / (all their showings + 2), and an
+  /// end is in doubt after [PathGraphConfig.endDoubtPackets] packets of
+  /// theirs heard first by other repeaters, or tries of mine to it that got
+  /// no ACK past their first repeater ([_endTryFailed]).
   InUse _endRule(Map<String, IngressEntry> rows) {
     final all = rows.values.fold(0, (n, e) => n + e.showings);
     return InUse(
@@ -1459,11 +1466,12 @@ class PathGraph {
   /// outgoing repeater heard me and is not charged (owner, 2026-12-12: "It
   /// happens a lot").
   ///
-  /// A try to [contactPubkey] that timed out holds nothing against a link
-  /// or their end: whether it arrived is not known until their ACK, late,
-  /// or their next DM settles it (dm-rules.md, section 2, "A try with no
-  /// ACK"). Any other failure is charged to the links nobody was heard
-  /// carrying it over, each its share ([_failureShare]).
+  /// A try to [contactPubkey] that timed out holds nothing against a link:
+  /// whether it arrived is not known until their ACK, late, or their next
+  /// DM settles it (dm-rules.md, section 2, "A try with no ACK"). Heard
+  /// passed on by its first repeater, it counts toward its end's doubt
+  /// ([_endTryFailed]). Any other failure is charged to the links nobody
+  /// was heard carrying it over, each its share ([_failureShare]).
   ///
   /// [chargeDoorstep] false: an ACK of mine that did not arrive. Nobody
   /// listened for it, and it is known lost only because they sent again;
@@ -1582,8 +1590,22 @@ class PathGraph {
         _evidence.recordProvenIngress(contactPubkey, end, arrival);
         _endShown(contactPubkey, end, arrival);
       }
+    } else if (timedOutTry && (hopsHeard ?? 0) > 0) {
+      _endTryFailed(contactPubkey, hops.last);
     }
     _scheduleFlush();
+  }
+
+  /// A try of mine to [pk] on a route ending at [end], heard passed on by
+  /// its first repeater, got no ACK: it counts toward that end's doubt, as
+  /// a packet of theirs heard first by other repeaters does, and an end in
+  /// use in doubt hands the end on (dm-rules.md, "Where a route may end";
+  /// field, 2026-12-18: four such tries to C8E6 moved nothing).
+  void _endTryFailed(String pk, String end) {
+    final missed = _evidence.entries[(pk, end)]?.failedSinceProof;
+    if (missed == null) return;
+    _evidence.setMissed(pk, end, missed + 1);
+    _endMoment(pk, const [], _evidence.inUseOf(pk));
   }
 
   /// One failed send is one failure, wherever it happened (owner's review,
@@ -1681,8 +1703,15 @@ class PathGraph {
           proved: [first]);
       _notePlace(first);
     }
+    final end = _hopHex(pathBytes, stride, hopCount - 1);
+    if (chargeDoorstep && (hopsHeard ?? 0) > 0) {
+      // Counted toward its end's doubt at its timeout ([_endTryFailed]).
+      final missed = _evidence.entries[(contactPubkey, end)]?.failedSinceProof;
+      if (missed != null && missed > 0) {
+        _evidence.setMissed(contactPubkey, end, missed - 1);
+      }
+    }
     if (showsEnd) {
-      final end = _hopHex(pathBytes, stride, hopCount - 1);
       _evidence.recordProvenIngress(contactPubkey, end, arrival);
       _endShown(contactPubkey, end, arrival);
     }
@@ -2324,21 +2353,42 @@ class PathGraph {
     return e != null && _startRule(_arrivalMillis).inDoubt(e);
   }
 
-  /// The way to the repeater [hash] itself: the repeaters before it, from
-  /// this radio's start in use over the links usable now, cheapest first;
-  /// empty when it is the start; null when no way is known. A repeater has
-  /// no ends of its own, so [findRoutes] knows no way to it (simulator,
-  /// 2026-12-18, Q4: logins to AA77 flooded though A277 and its link to
-  /// AA77 were known).
-  List<String>? routeToRepeater(String hash) {
+  /// The way to the repeater or room [contactPubkey] itself, when the
+  /// chooser floods to it for want of ends of its own: the repeaters before
+  /// its code, from the first start that has one, in the order routes start
+  /// ([_starts]), over the links usable now, cheapest first; empty when its
+  /// code is that start. Null when no repeater may start a route now (one
+  /// in use silent, offline or held, and none behind it), or none has a way
+  /// to it (simulator, 2026-12-18, Q4: logins to AA77 flooded though A277
+  /// and its link to AA77 were known). Null under rule 2 too: only a flood
+  /// teaches their radio the new way back (dm-rules.md, rule 2; review,
+  /// 2026-12-18: logins started at a silent one in use, and a room's flood
+  /// for its way back was skipped for a route).
+  List<String>? routeToRepeater(String contactPubkey) {
     final self = _evidence.self;
     if (self == null) return null;
+    final key = contactPubkey.toLowerCase();
     final now = _arrivalMillis;
-    final start = _startAt(self, now);
-    final target = hash.toUpperCase();
-    if (start == null) return null;
-    if (start == target) return const [];
+    if (key.length < hashWidthBytes * 2 ||
+        _wayBackLeftBehind(self, key, now)) {
+      return null;
+    }
+    final target = key.substring(0, hashWidthBytes * 2).toUpperCase();
     final links = _links(now);
+    for (final group in _starts(self, now).groups) {
+      for (final start in group) {
+        if (_cheapestWay(start.repeaterHash, target, links) case final hops?) {
+          return hops;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// The repeaters before [target] on the cheapest way to it from [start]
+  /// over [links]; empty when it is [start]; null with no way.
+  static List<String>? _cheapestWay(
+      String start, String target, Map<String, List<Step>> links) {
     final cost = <String, double>{start: 0};
     final before = <String, String>{};
     final done = <String>{};
@@ -2384,6 +2434,29 @@ class PathGraph {
       // repeaters").
       silent: _silent(e, now) || _offlineNow(now).contains(inUse),
     );
+  }
+
+  /// What a try whose route starts at [first] does before it goes now
+  /// ([tryStartOf]). [first]: null for a try that starts at no repeater of
+  /// its own, a flood planned because none may start a route now.
+  TryStart tryStart(String? first) =>
+      tryStartOf(startState(), first?.toUpperCase(), inDoubt);
+
+  /// What a try whose route starts at [first] does before it goes, by this
+  /// radio's start [state] and which repeaters are [inDoubt] (dm-rules.md,
+  /// "Doubt", and section 2, "A Discover before a try"): it goes only from a
+  /// start a repeater proved itself at, the one in use neither in doubt nor
+  /// silent or one behind it not in doubt; otherwise it asks first. The one
+  /// rule a try, a waiting message's wake and a quick reroute follow (owner,
+  /// 2026-12-18: "wake only from a proved start").
+  static TryStart tryStartOf(
+      StartState state, String? first, bool Function(String hash) inDoubt) {
+    if (first != null && first != state.inUse && inDoubt(first)) {
+      return TryStart.backupInDoubt;
+    }
+    if (state.inUse == null || state.silent) return TryStart.noStart;
+    if (first != null && state.inDoubt) return TryStart.inUseInDoubt;
+    return TryStart.proved;
   }
 
   /// The repeaters a route may start at now, in the order they are
@@ -2664,6 +2737,47 @@ class PathGraph {
         final s = b.share.compareTo(a.share);
         return s != 0 ? s : a.repeaterHash.compareTo(b.repeaterHash);
       });
+  }
+
+  /// The repeaters this radio hears best where it is now, the best first,
+  /// [max] at most: what a MeshTrax DM or ACK tells the other phone, the
+  /// end of every route to this radio, which only it knows (owner,
+  /// 2026-12-01; dm-rules.md, "What each packet carries"). It hears one now
+  /// when it heard it in the last [PathGraphConfig.hearsBestMinutes] and,
+  /// once any repeater was heard in the last
+  /// [PathGraphConfig.heardNowMinutes], rule 2's test of where this radio
+  /// is, only when it heard that one in those minutes too. One heard no
+  /// better than [PathGraphConfig.snrZeroQualityDb], which a link is rated
+  /// useless at, is left off. Hearing alone decides: the repeaters that hear
+  /// this radio go in no packet.
+  List<Candidate> hearsBest(int max) {
+    final now = _arrivalMillis;
+    final since = now - (config.hearsBestMinutes * 60 * 1000).round();
+    final lately = now - (config.heardNowMinutes * 60 * 1000).round();
+    final recent = [
+      // However faded its proof: this list is of hearing alone (review,
+      // 2026-12-12: AA77, heard at +12 dB, was left off it).
+      for (final c in egressCandidates(heardSince: since))
+        if (c.repeaterHash != directHash &&
+            c.heard &&
+            // However lately proved: a proof since does not make an old
+            // hearing new.
+            (c.lastHeardAt ?? -1) >= since)
+          c,
+    ];
+    // Simulator, 2026-12-18: after Bob stopped hearing C8E6, every ACK of
+    // his named it first at its last +12 dB for 11 minutes, and every route
+    // to him ended where he could not hear it.
+    final anyLately = recent.any((c) => c.lastHeardAt! >= lately);
+    return ([
+      for (final c in recent)
+        if ((!anyLately || c.lastHeardAt! >= lately) &&
+            (c.downlinkSnr == null ||
+                c.downlinkSnr! > config.snrZeroQualityDb))
+          c,
+    ]..sort((a, b) => (b.downlinkSnr ?? -99).compareTo(a.downlinkSnr ?? -99)))
+        .take(max)
+        .toList();
   }
 
   /// Contacts that have at least one ingress entry — i.e. targets
@@ -3405,3 +3519,32 @@ class _OwnPackets {
 /// The start in use ([PathGraph.startState]): its code, null with none;
 /// whether it is in doubt; whether it is silent.
 typedef StartState = ({String? inUse, bool inDoubt, bool silent});
+
+/// What a try does before it goes from where it starts ([PathGraph.tryStart];
+/// dm-rules.md, "Doubt", and section 2, "A Discover before a try").
+enum TryStart {
+  /// A repeater proved it hears this radio there now: the try goes.
+  proved(asks: false, waits: false),
+
+  /// No repeater is in use, or the one in use is silent: the try asks
+  /// first; with no answer it goes on what the answers gave, or floods
+  /// (rule 4).
+  noStart(asks: true, waits: false),
+
+  /// The one in use is in doubt and not silent: the try asks first; with
+  /// no answer the one in use keeps the start, and the message waits.
+  inUseInDoubt(asks: true, waits: true),
+
+  /// The try's first repeater, behind the one in use, is in doubt: the try
+  /// asks first; with no answer the message waits for that repeater's
+  /// answer or the one in use's proof.
+  backupInDoubt(asks: true, waits: true);
+
+  const TryStart({required this.asks, required this.waits});
+
+  /// It asks which repeaters hear this radio before it goes.
+  final bool asks;
+
+  /// With no answer, the message waits.
+  final bool waits;
+}

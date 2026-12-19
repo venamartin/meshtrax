@@ -134,6 +134,17 @@ void main() {
         reason: 'a time below zero is written as 32 bits');
   });
 
+  // Owner, 2026-12-18: no packet goes out twice as the same bytes. An ACK
+  // sent again is marked a copy, a new field, 14: older versions skip it.
+  test('an ACK sent again is marked a copy: field 14, and its bytes differ',
+      () {
+    final first = DirectAck(number: 300, tryNumber: 2);
+    final again = DirectAck(number: 300, tryNumber: 2, copy: 1);
+    expect(again.encode(), [...first.encode(), 0x70, 0x01]);
+    expect(DirectAck.decode(again.encode())!.copy, 1);
+    expect(DirectAck.decode(first.encode())!.copy, 0, reason: 'not sent');
+  });
+
   // 1.12.1 to 1.15.0 know no field 13 in an ACK, and step over a 32-bit
   // field they do not know (as 'a field this code does not know is
   // stepped over' shows for field 15): the rest of the ACK reads the same.

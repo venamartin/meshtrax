@@ -549,12 +549,20 @@ void main() {
       return c.ours.single;
     }
 
-    test('no repeater heard passing it on: the same packet goes once more, '
-        'and no more', () async {
+    test('no repeater heard passing it on: it goes once more as a new '
+        'packet, the same hello marked a copy, and no more', () async {
       final hello = await floodedHello();
       await Future<void>.delayed(const Duration(milliseconds: 1200));
-      expect(c.ours, [hello, hello],
-          reason: 'a repeater that passed the first on drops it');
+      expect(c.ours, hasLength(2));
+      final again = c.ours[1];
+      expect(flooded(again), isTrue);
+      expect(again, isNot(hello),
+          reason: 'a repeater that received the first drops the same bytes');
+      final first = DirectAck.decode(openedAny(hello).message)!;
+      final second = DirectAck.decode(openedAny(again).message)!;
+      expect(first.copy, 0);
+      expect(second.copy, 1);
+      expect((second..copy = 0).encode(), first.encode());
       await Future<void>.delayed(const Duration(milliseconds: 1500));
       expect(c.ours, hasLength(2));
     });
@@ -576,7 +584,7 @@ void main() {
     });
 
     test('a routed one, its first repeater not heard passing it on: once '
-        'more', () async {
+        'more, as a new packet', () async {
       await floodedHello(came: [0x09, 0x00, ...theirDm]);
       c.ageMeshTraxHellosForTest(const Duration(minutes: 11));
       // Pathfinder off: the route the radio holds to them.
@@ -588,7 +596,11 @@ void main() {
       final routed = c.ours[1];
       expect(flooded(routed), isFalse);
       await Future<void>.delayed(const Duration(seconds: 3));
-      expect(c.ours.sublist(1), [routed, routed]);
+      expect(c.ours, hasLength(3));
+      final again = c.ours[2];
+      expect(flooded(again), isFalse);
+      expect(again, isNot(routed), reason: 'a new packet');
+      expect(DirectAck.decode(openedAny(again).message)!.copy, 1);
       await Future<void>.delayed(const Duration(seconds: 3));
       expect(c.ours, hasLength(3), reason: 'once more, no more');
     });
@@ -1093,11 +1105,45 @@ void main() {
                     .blob)!
             .message)!,
     ];
-    // The second try may go out more than once (the same packet again).
+    // The second try may go out more than once, each a new packet under a
+    // number of its own (owner, 2026-12-18: no packet twice).
     expect(tries.first.tryNumber, 0);
-    expect(tries.skip(1).map((t) => t.tryNumber).toSet(), {1});
+    final later = tries.skip(1).map((t) => t.tryNumber).toList();
+    expect(later.first, 1);
+    expect(later.map((n) => n & 3).toSet(), {1}, reason: 'the same try');
+    expect(later.toSet(), hasLength(later.length),
+        reason: 'no two the same packet');
     expect(tries.map((t) => t.text.length).toSet(), {fits.length});
   }, timeout: const Timeout(Duration(minutes: 4)));
+
+  // Coordinator, 2026-12-18: a standard DM's number above 3 rides in the
+  // radio's tail byte, which a text over maxTextBytesForLateAttempt has no
+  // room for, and the radio refuses it (composeMsgPacket). The one try
+  // went as MeshTrax's packet, BEEF was not heard passing it on, and its
+  // copy, the last try, falls back to a standard DM: under the try's own
+  // number.
+  test('a long text whose copy goes as a standard DM goes under its own '
+      'number, never above 3', () async {
+    retry.setMaxRetries(1);
+    c.handleFrameForTest(_ackFromA());
+    final long = '${'the ' * 39}then';
+    expect(utf8.encode(long).length, greaterThan(maxTextBytesForLateAttempt));
+    // BEEF, the first repeater of the route to A, is heard here: its
+    // pass-on is listened for.
+    c.handleFrameForTest(
+        _rxLog([0x15, 0x41, 0xBE, 0xEF, ...List.filled(40, 0x5A)]));
+    await c.sendMessage(a, long);
+    await until(() => c.ours.isNotEmpty);
+    expect(c.ours, hasLength(1), reason: 'the try goes as MeshTrax');
+    for (var i = 0; i < 300 && c.firmwareDms.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(c.firmwareDms, hasLength(1),
+        reason: 'not heard passed on: its copy, a standard DM');
+    final dm = c.firmwareDms.single;
+    expect(utf8.decode(dm.sublist(13, dm.length - 1)), long);
+    expect(dm[2], 0, reason: 'the try\'s own number: the radio takes it');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test("a text too long to be heard goes the firmware's way", () async {
     c.handleFrameForTest(_ackFromA());
@@ -1370,11 +1416,13 @@ void main() {
     });
   });
 
-  // Owner, 2026-12-02: one try, one packet. Built again, a copy carried
-  // other readings of my best repeaters, so a repeater that had passed the
-  // first on passed it on too, and a flood flooded the mesh twice.
-  test('the second copy of a try is the same packet, though my best '
-      'repeaters read differently by then', () async {
+  // Owner, 2026-12-02: one try, one packet. Owner, 2026-12-18: no packet
+  // twice. A repeater files a packet as seen when it receives it, passed on
+  // or not, so the copy is a new packet of the same try: the same DM, its
+  // number, time and text, under a try number of its own, built afresh with
+  // my best repeaters as they read by then.
+  test('the second copy of a try is a new packet of the same try, built '
+      'with my best repeaters as they read by then', () async {
     c.meshTraxBest = (_) => _hex('BEEF88');
     c.handleFrameForTest(_ackFromA(readsVersion1: true));
     // BEEF, the route's first repeater, was heard lately: it is listened
@@ -1389,9 +1437,17 @@ void main() {
     c.meshTraxBest = (_) => _hex('BEEF90');
     await until(() => c.ours.length > 1);
     expect(c.ours, hasLength(2), reason: 'BEEF was not heard passing it on');
-    expect(c.ours[1], c.ours[0]);
-    expect(DirectMessage.decode(opened(c.ours[1]).message)!.hears,
-        _hex('BEEF88'));
+    expect(c.ours[1], isNot(c.ours[0]));
+    final first = DirectMessage.decode(opened(c.ours[0]).message)!;
+    final copy = DirectMessage.decode(opened(c.ours[1]).message)!;
+    expect(first.tryNumber, 0);
+    expect(copy.tryNumber, isNot(first.tryNumber));
+    expect(copy.tryNumber & 3, first.tryNumber & 3, reason: 'the same try');
+    expect(copy.number, first.number);
+    expect(copy.time, first.time);
+    expect(copy.text, first.text);
+    expect(first.hears, _hex('BEEF88'));
+    expect(copy.hears, _hex('BEEF90'));
   });
 
   test('two messages get different numbers', () async {

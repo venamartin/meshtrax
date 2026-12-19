@@ -11,7 +11,7 @@ import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show PathGraph, StartState;
 
 // The tries follow Pathfinder's start: the one in use, in doubt or silent
 // (dm-rules.md, section 2). One silent try moves nothing; a second puts the
@@ -91,7 +91,8 @@ class _Rig {
           return routes;
         },
         startState: () => state,
-        startInDoubt: doubted.contains,
+        tryStart: (first) =>
+            PathGraph.tryStartOf(state, first, doubted.contains),
         sendsMeshTrax: (_) => meshTrax,
         oneChance: (contact, textBytes, routeBytes, attempt) =>
             oneChanceFor?.call(textBytes, routeBytes, attempt) ?? false,
@@ -234,6 +235,98 @@ void main() {
       async.flushMicrotasks();
       expect(r.sends, hasLength(3), reason: 'a proof ends the wait at once');
       expect(r.written.last, _hex(_home.pathBytes));
+    });
+  });
+
+  // Owner, 2026-12-18: "wake only from a proved start". A new DM queued
+  // behind one waiting, or a DM from the contact, sent it at once through
+  // A277 in doubt, with no proof and no Discover.
+  group('a message waiting while the one in use is in doubt', () {
+    _Rig waiting(FakeAsync async) {
+      final r = _start(async);
+      r.afterReport = () => r.state = _a277InDoubt;
+      _silent(r, async);
+      async.elapse(_pause + const Duration(milliseconds: 1));
+      async.flushMicrotasks();
+      expect(r.sends, hasLength(2), reason: 'nobody answered: it waits');
+      expect(r.updates.last, isTrue);
+      return r;
+    }
+
+    test('a new DM to them leaves it waiting, and queues behind it', () {
+      fakeAsync((async) {
+        final r = waiting(async);
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'and another');
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2), reason: 'nothing through A277 in doubt');
+        expect(r.updates.last, isTrue, reason: 'still shown waiting');
+      });
+    });
+
+    test('a DM from them leaves it waiting; the ask once a minute goes on, '
+        'and an answer sends it', () {
+      fakeAsync((async) {
+        final r = waiting(async);
+        r.svc.noteHeardFrom(_bob.publicKeyHex);
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2), reason: 'nothing through A277 in doubt');
+        final asked = r.discovers;
+        async.elapse(const Duration(minutes: 1));
+        async.flushMicrotasks();
+        expect(r.discovers, asked + 1);
+        expect(r.sends, hasLength(2));
+        r.state = _a277;
+        r.svc.noteHeardByRepeater();
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(3), reason: 'A277 answered: it goes');
+        expect(r.written.last, _hex(_home.pathBytes));
+      });
+    });
+
+    test('once A277 proved itself again, a DM from them sends it at once', () {
+      fakeAsync((async) {
+        final r = waiting(async);
+        r.state = _a277;
+        r.svc.noteHeardFrom(_bob.publicKeyHex);
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(3));
+      });
+    });
+  });
+
+  // Simulator, 2026-12-18, A5 seed 2: A277 answered a Discover at +12 dB;
+  // 36 s later Ann walked into a store, where no repeater hears her. Two
+  // tries through A277 went unheard and put it in doubt, the flood after
+  // them too, and the answer from before them still let every try go on:
+  // the ladder was spent and the DM failed. A proof from before the failed
+  // tries that put a repeater in doubt says nothing of now (dm-rules.md,
+  // "Doubt").
+  test('an answer, then two tries at A277 and a flood nobody passed on: the '
+      'message waits, and does not fail', () {
+    fakeAsync((async) {
+      // A277 answered: in use, proved, neither in doubt nor silent.
+      final r = _Rig(async, budget: 4)..state = _a277;
+      r.svc.noteRepeaterHeard();
+      var told = 0;
+      r.afterReport = () {
+        if (++told >= 2) r.state = _a277InDoubt;
+      };
+      r.svc.sendMessageWithRetry(contact: _bob, text: 'in the store');
+      async.flushMicrotasks();
+      // Nobody passes anything on, and no ACK comes: each send is taken.
+      var taken = 0;
+      for (var i = 0; i < 4 * 180; i++) {
+        if (r.sends.length > taken) {
+          taken = r.sends.length;
+          r.sentLast(flood: r.kinds.last == 'flood');
+        }
+        async.elapse(const Duration(milliseconds: 250));
+        async.flushMicrotasks();
+      }
+      expect(told, greaterThanOrEqualTo(2), reason: 'A277 is in doubt');
+      expect(r.statuses, isNot(contains(MessageStatus.failed)));
+      expect(r.updates.last, isTrue, reason: 'it waits for a repeater');
+      expect(r.discovers, greaterThan(0), reason: 'and asks who hears it');
     });
   });
 
@@ -536,6 +629,36 @@ void main() {
         final home = _hex(_home.pathBytes);
         expect(r.kinds,
             [home, home, 'flood', meshTrax ? home : 'flood']);
+      });
+    });
+  }
+
+  // Review, 2026-12-18: the last try went on the route planned for try 1,
+  // though its start had fallen into doubt since. It is planned when it
+  // goes, by the chooser every try is planned by, and floods when the
+  // chooser has no route then.
+  for (final (label, now, last) in [
+    ('the route from BEEF', [_fromBeef], _hex(_fromBeef.pathBytes)),
+    ('no route', const <PathSelection>[], 'flood'),
+  ]) {
+    test('the last try to a contact on MeshTrax goes on Pathfinder\'s best '
+        'route when it goes, not on try 1\'s: $label', () {
+      fakeAsync((async) {
+        final r = _Rig(async, budget: 4)
+          ..hears = false
+          ..meshTrax = true;
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'anyone home');
+        async.flushMicrotasks();
+        for (var i = 0; i < 3; i++) {
+          // A277 no longer leads once the flood has gone.
+          if (i == 2) r.routes = now;
+          r.sentLast(flood: r.kinds.last == 'flood');
+          async.elapse(const Duration(milliseconds: _timeoutMs + 1));
+          async.elapse(_pause);
+          async.flushMicrotasks();
+        }
+        final home = _hex(_home.pathBytes);
+        expect(r.kinds, [home, home, 'flood', last]);
       });
     });
   }

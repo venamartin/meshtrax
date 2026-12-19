@@ -44,8 +44,10 @@ class IngressEntry {
   int? lastHeardAt;
 
   /// Self rows: failed tries started here since the last proof; any proof
-  /// resets it. A contact's end in use: their packets since it last showed
-  /// that other repeaters heard first and it heard on none of their copies.
+  /// resets it. A contact's end: since it last showed, their packets that
+  /// other repeaters heard first and it, while in use, heard on none of
+  /// their copies, and tries of mine to it that got no ACK past their
+  /// first repeater.
   int failedSinceProof = 0;
 
   /// Self rows: when the first of [failedSinceProof] came; null with none.
@@ -285,7 +287,8 @@ class EvidenceStore {
   }
 
   /// [contactPubkey]'s end [repeaterHash] has missed [missed] packets of
-  /// theirs since it last showed ([IngressEntry.failedSinceProof]).
+  /// theirs, or tries of mine, since it last showed
+  /// ([IngressEntry.failedSinceProof]).
   void setMissed(String contactPubkey, String repeaterHash, int missed) {
     final e = _row(contactPubkey, repeaterHash);
     if (e == null || e.failedSinceProof == missed) return;

@@ -9,14 +9,15 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show PathGraph, StartState;
 
 // Field 2026-11-24: a routed DM whose ACK did not come was waited out in
 // full, then the next try went out as a flood, although the repeater 30 m
 // away had most likely never got the packet (two radios sending at once).
 // The radio hears its first repeater pass a routed packet on. Not heard,
-// the same packet goes out once more: a repeater that did pass the first on
-// drops the second, one that missed it passes it on now.
+// it goes out once more as a new packet of the same try, under a number of
+// its own: a repeater that received the first drops the same bytes, passed
+// on or not (owner, 2026-12-18: no packet twice).
 
 PathSelection _route(List<int> bytes) => PathSelection(
       pathBytes: bytes,
@@ -55,6 +56,10 @@ class _Rig {
           return;
         }
         sends.add((text: text, attempt: attempt, ts: ts));
+        // As the connector says how each try went: a MeshTrax DM or not.
+        if (meshTrax) {
+          svc.noteSentVia(_bob.publicKeyHex, ts, text, meshTrax: true);
+        }
       },
       addMessage: (_, _) {},
       updateMessage: (m) => updates.add(m.waitingForRepeater),
@@ -72,6 +77,7 @@ class _Rig {
       estimateAirtime: airtime ?? (_) => _airtimeMs,
       graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
       startState: () => state,
+      tryStart: (first) => PathGraph.tryStartOf(state, first, (_) => false),
       hearsPassOnBy: (hop, width) {
         asked.add(_hex(hop));
         return hears;
@@ -98,6 +104,8 @@ class _Rig {
 
   final selfKey = Uint8List.fromList(List.generate(32, (i) => 0x42 + i));
   bool hears = true;
+  // Whether each try goes as a MeshTrax DM, which carries its own number.
+  bool meshTrax = false;
   int discovers = 0;
   // Pathfinder's start: the one in use, in doubt or silent.
   StartState state = _a277;
@@ -196,14 +204,22 @@ void main() {
     });
   });
 
-  test('not heard: the same packet goes out once more, under the same number',
-      () {
+  test('not heard: it goes out once more as a new packet of the same try, '
+      'under a number of its own', () {
     fakeAsync((async) {
       final r = start(async);
       async.elapse(_wait);
       async.flushMicrotasks();
       expect(r.sends, hasLength(2));
-      expect(r.sends[1], r.sends[0], reason: 'the same packet, bit for bit');
+      expect((text: r.sends[1].text, ts: r.sends[1].ts),
+          (text: r.sends[0].text, ts: r.sends[0].ts));
+      expect(r.sends[1].attempt, 8,
+          reason: "a number above the ladder's five, none of its tries used");
+      expect(r.sends[1].attempt & 3, r.sends[0].attempt & 3,
+          reason: 'its ACK still names the same try');
+      expect(r.ackFor(1), r.ackFor(0));
+      expect(r.log.entries.where((e) => e.message.startsWith('Try ')),
+          hasLength(1), reason: 'a copy, not a new try');
       expect(r.reported, isEmpty, reason: 'the try is still running');
     });
   });
@@ -270,9 +286,9 @@ void main() {
           const Duration(milliseconds: MessageRetryService.retryBackoffMs + 1));
       async.flushMicrotasks();
       expect(r.sends, hasLength(3), reason: 'no proof to wait for');
-      expect(r.sends[2].attempt, 8,
+      expect(r.sends[2].attempt, 12,
           reason: 'the same try as a new packet, numbered above the '
-              "ladder's five: none of its tries is used");
+              "ladder's five and its copy's 8: none of its tries is used");
       expect(r.written.last, _hex(_home.pathBytes));
       expect(r.updates, isNot(contains(true)), reason: 'never shown waiting');
     });
@@ -456,7 +472,7 @@ void main() {
       async.flushMicrotasks();
       r.sentLast();
       async.elapse(_unanswered);
-      expect(r.sends, hasLength(2), reason: 'the same packet once more');
+      expect(r.sends, hasLength(2), reason: 'once more, as a new packet');
       expect(r.reported.single.hopsHeard, 0);
       expect(r.updates.last, isTrue);
       _wake(r, async);
@@ -478,7 +494,7 @@ void main() {
       async.elapse(const Duration(seconds: 1));
       async.flushMicrotasks();
       expect(r.sends, hasLength(2));
-      expect(r.sends[1], r.sends[0]);
+      expect(r.sends[1].attempt, 8, reason: 'a new packet of the same try');
       r.quietWait = Duration.zero;
       r.sentLast();
       r.copyOf(1, _afterA277);
@@ -605,7 +621,7 @@ void main() {
       async.elapse(
           const Duration(milliseconds: MessageRetryService.retryBackoffMs));
       async.flushMicrotasks();
-      expect(r.sends.map((s) => s.attempt), [0, 0, 1],
+      expect(r.sends.map((s) => s.attempt), [0, 8, 1],
           reason: 'the next try, not this one again');
       expect(r.updates.where((waiting) => waiting), isEmpty);
     });
@@ -677,10 +693,13 @@ void main() {
   });
 
   // Review, 2026-12-02: a text too long for the radio's fifth try is sent
-  // again under its own number, and a MeshTrax DM's packet is kept under
-  // that number: only a copy may reuse it.
-  test('a copy of the try in flight is the same packet; a parked try sent '
-      'again is not a copy, even under its own number', () {
+  // again under its own number. Owner, 2026-12-18: no packet twice. A copy
+  // of it would be the same bytes, so it goes none, and its one send,
+  // unheard and unanswered, is a silent try, told as one: told nothing, it
+  // went again and again as the same bytes.
+  test('a text too long for a number of its own goes no copy: its one send '
+      'unheard is a silent try, and a parked try sent again is not a copy',
+      () {
     fakeAsync((async) {
       final long = 'a' * 160;
       final r = _Rig()..doubtAtReport();
@@ -690,21 +709,82 @@ void main() {
       bool copy() => r.svc.isCopy(_bob.publicKeyHex, r.sends[0].ts, long);
       expect(copy(), isFalse);
 
-      r.quietWait = const Duration(seconds: 2);
       async.elapse(_wait);
-      expect(copy(), isTrue, reason: 'the second copy waits for quiet air');
-      async.elapse(const Duration(seconds: 2));
       async.flushMicrotasks();
-      r.sentLast(packetBytes: 90);
-      expect(copy(), isFalse, reason: 'the radio took it');
+      expect(r.sends, hasLength(1), reason: 'no copy: the same bytes');
+      expect(copy(), isFalse);
 
-      r.quietWait = Duration.zero;
       async.elapse(_unanswered);
+      expect(r.reported, [
+        (route: _hex(_home.pathBytes), delivered: false, hopsHeard: 0),
+      ], reason: 'Pathfinder hears of the repeater that did not hear');
+      expect(r.updates.last, isTrue, reason: 'its start in doubt: it waits');
       _wake(r, async);
-      expect(r.sends, hasLength(3));
-      expect(r.sends[2].attempt, 1,
+      expect(r.sends, hasLength(2));
+      expect(r.sends[1].attempt, 1,
           reason: 'woken, the next try: a new packet');
       expect(copy(), isFalse, reason: 'a new packet all the same');
+    });
+  });
+
+  // Owner, 2026-12-18: a MeshTrax DM carries its own try number, so it
+  // always goes as new bytes, a text at the box's limit too. A standard DM
+  // too long for the radio's tail byte goes once a try: where it would go
+  // again, the try is over and the ladder moves on.
+  group('a text too long for the tail byte', () {
+    test('as a MeshTrax DM, its copy goes under a number of its own', () {
+      fakeAsync((async) {
+        final long = 'a' * 160;
+        final r = _Rig()..meshTrax = true;
+        r.svc.sendMessageWithRetry(contact: _bob, text: long);
+        async.flushMicrotasks();
+        r.sentLast(packetBytes: 90);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2), reason: 'not heard passed on: a copy');
+        expect(r.sends[1].attempt, isNot(r.sends[0].attempt),
+            reason: 'new bytes');
+        expect(r.sends[1].attempt & 3, r.sends[0].attempt & 3,
+            reason: 'the same try');
+      });
+    });
+
+    test('as a standard DM, a silent try is never sent again: the next try '
+        'goes instead', () {
+      fakeAsync((async) {
+        final long = 'a' * 160;
+        final r = _Rig();
+        r.svc.sendMessageWithRetry(contact: _bob, text: long);
+        async.flushMicrotasks();
+        r.sentLast(packetBytes: 90);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        async.elapse(_unanswered);
+        async.elapse(const Duration(
+            milliseconds: MessageRetryService.retryBackoffMs + 1));
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2));
+        expect(r.sends[1].attempt, 1, reason: 'the next try, new bytes');
+      });
+    });
+
+    test('as a standard DM, its last try woken from a wait is not sent '
+        'again: the ladder is spent, and it fails', () {
+      fakeAsync((async) {
+        final long = 'a' * 160;
+        final r = _Rig(budget: 1)..doubtAtReport();
+        r.svc.sendMessageWithRetry(contact: _bob, text: long);
+        async.flushMicrotasks();
+        r.sentLast(packetBytes: 90);
+        async.elapse(_wait);
+        async.flushMicrotasks();
+        async.elapse(_unanswered);
+        expect(r.updates.last, isTrue, reason: 'its start in doubt: it waits');
+        _wake(r, async);
+        expect(r.sends, hasLength(1), reason: 'never the same bytes again');
+        expect(r.svc.isSendingTo(_bob.publicKeyHex), isFalse,
+            reason: 'failed: the next message to Bob may go');
+      });
     });
   });
 

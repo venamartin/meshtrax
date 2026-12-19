@@ -172,6 +172,30 @@ void main() {
     expect(inUse(), 'BEEF');
   });
 
+  // Owner, 2026-12-18: "wake only from a proved start". One rule says
+  // what a try does before it goes from where it starts: a try, a waiting
+  // message's wake and a quick reroute all ask it.
+  test('a try goes only from a start a repeater proved itself at; elsewhere '
+      'it asks first, and waits when the start is in doubt', () {
+    expect(graph.tryStart('A277'), TryStart.noStart, reason: 'none in use');
+    echo(a277);
+    expect(graph.tryStart('A277'), TryStart.proved);
+    expect(graph.tryStart(null), TryStart.proved,
+        reason: 'a flood for want of a start: one is in use');
+    later();
+    echo(beef);
+    expect(graph.tryStart('BEEF'), TryStart.proved,
+        reason: 'behind A277, proved after it');
+    silent(beef, 2);
+    expect(graph.tryStart('BEEF'), TryStart.backupInDoubt);
+    silent(a277, 2);
+    expect(inUse(), 'A277');
+    expect(graph.tryStart('A277'), TryStart.inUseInDoubt);
+    quiet(11);
+    expect(graph.tryStart('A277'), TryStart.noStart, reason: 'silent');
+    expect(graph.tryStart(null), TryStart.noStart);
+  });
+
   test('kept across app restarts', () async {
     final dir = Directory.systemTemp.createTempSync('start_in_use');
     addTearDown(() => dir.deleteSync(recursive: true));

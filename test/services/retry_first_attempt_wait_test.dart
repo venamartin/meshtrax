@@ -6,7 +6,7 @@ import 'package:meshtrax/helpers/timeout_helper.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show PathGraph, StartState;
 
 // Owner, 2026-11-24: somewhere with no record of who hears the radio, one
 // Discover goes out before the DM, and the DM then goes by the repeater that
@@ -84,6 +84,7 @@ class _Rig {
       estimateAirtime: (_) => _airtimeMs,
       graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
       startState: () => state,
+      tryStart: (first) => PathGraph.tryStartOf(state, first, (_) => false),
       floodsWhateverTheStart: (_) => floodsWhateverTheStart,
       hearsPassOnBy: (_, _) => true,
       askWhoHearsMe: () => discovers++,

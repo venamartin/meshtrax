@@ -34,7 +34,9 @@ final bPrivateExport = _hex(
 );
 final secret =
     _hex('6AE94F988F1088625142CA4FC203441B0FCB04CFAB09C1519DE71CA518911707');
-const sentAt = 1795046400;
+// A day ago: a DM's own time stands while it is under 30 days old, so a
+// fixed date fails once it ages past that (2026-12-18).
+final sentAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
 const said = 'Are you at the trailhead yet?';
 // B's stored route back to A.
 final routeBack = _hex('BEEFAD77A277');
@@ -246,20 +248,25 @@ void main() {
 
   // Field, 2026-12-01: the ACK of a DM that arrived at once never got
   // back, and the DM was shown delivered 36 s later. Its first repeater is
-  // listened for, as a DM's is: not heard passing it on, the same packet
-  // goes once more.
+  // listened for, as a DM's is: not heard passing it on, it goes once more,
+  // as a new packet (owner, 2026-12-18: no packet twice).
   test('an ACK its first repeater is not heard passing on goes once more, '
-      'as the same packet', () async {
+      'as a new packet: the same ACK marked a copy', () async {
     await connect();
     // The DM came through BEEF, the first repeater of the way back: it is
     // heard here.
     c.handleFrameForTest(_rxLog(_flooded(_dm(), 'BEEF')));
     final first = (await rawPackets(1)).single;
-    ackIn(first);
+    final ack = ackIn(first);
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(c.rawPackets, hasLength(2));
-    expect(c.rawPackets[1], first,
-        reason: 'a repeater that passed the first on drops it');
+    expect(c.rawPackets[1], isNot(first),
+        reason: 'a repeater that received the first drops the same bytes');
+    final again = ackIn(c.rawPackets[1]);
+    expect(ack.copy, 0);
+    expect(again.copy, 1);
+    expect((again..copy = 0).encode(), ack.encode(),
+        reason: 'the same ACK otherwise');
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(c.rawPackets, hasLength(2), reason: 'once more, no more');
   });
@@ -739,11 +746,20 @@ void main() {
         return ack;
       }
 
-      test('no repeater heard passing it on: the same packet goes once more, '
-          'and no more', () async {
+      test('no repeater heard passing it on: it goes once more as a new '
+          'packet, the same ACK marked a copy, and no more', () async {
         final ack = await floodedAck();
         await Future<void>.delayed(const Duration(milliseconds: 900));
-        expect(c.rawPackets, [ack, ack]);
+        expect(c.rawPackets, hasLength(2));
+        final again = c.rawPackets[1];
+        expect(wayOf(again), 'flood');
+        expect(again, isNot(ack));
+        DirectAck read(Uint8List f) => DirectAck.decode(unframeDirect(
+                MeshTraxPacket.open(secret, f.sublist(4))!.blob)!
+            .message)!;
+        expect(read(ack).copy, 0);
+        expect(read(again).copy, 1);
+        expect((read(again)..copy = 0).encode(), read(ack).encode());
         await Future<void>.delayed(const Duration(milliseconds: 900));
         expect(c.rawPackets, hasLength(2));
       });

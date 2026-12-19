@@ -9,6 +9,8 @@ import 'package:meshtrax/services/path_graph/frame_adapter.dart';
 import 'package:meshtrax/services/path_graph/path_graph_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:path_graph/path_graph.dart'
+    show FloodReason, FloodResult, ObservationOrigin;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Their way back (dm-rules.md section 1, rule 2): where a room's way back
@@ -132,6 +134,59 @@ void main() {
       service.roomNeedsRelearnAfterMove(_room),
       isTrue,
       reason: '10 minutes after the arrival, with A277 still unheard',
+    );
+  });
+
+  // Review, 2026-12-18: the way to a room's code stood in for the chooser's
+  // flood whatever its reason, rule 2's too, so the room never learned its
+  // new way back (dm-rules.md, rule 2).
+  test('SW-3: a room whose way back is left behind gets no way to its code: '
+      'its tries flood; a repeater with none known gets one', () {
+    final graph = service.graph!;
+    final hill = Contact(
+      publicKey: Uint8List.fromList([0x71, 0x71, ...List.filled(30, 0x33)]),
+      name: 'Hill',
+      type: advTypeRepeater,
+      pathLength: -1,
+      path: Uint8List(0),
+      pathHashSize: 2,
+      lastSeen: DateTime(2026, 12, 14),
+    );
+    graph.updateConfig(graph.config.copyWith(newCodeConfirmMinutes: 0));
+    // BEEF hears this radio, and carries to the room and to Hill.
+    graph.observeOwnEcho(Uint8List.fromList(const [0xBE, 0xEF]), 2);
+    for (var i = 0; i < 20; i++) {
+      for (final to in const [
+        [0x70, 0x70],
+        [0x71, 0x71],
+      ]) {
+        graph.observePath(Uint8List.fromList([0xBE, 0xEF, ...to]), 2,
+            const ObservationOrigin.anonymous(),
+            messageId: 'beef-$to-$i', lastHopHeard: false);
+      }
+    }
+    // The room's way back ends at F5EE, not heard since.
+    c.onPassingCopyHeard!(
+      _room.publicKeyHex,
+      const [0xF5, 0xEE],
+      2,
+      0x30,
+      Uint8List.fromList(const [0xE0, 0x70, 0x51, 0x52, 1, 2, 3, 4]),
+    );
+    onlyBeefHeard(11);
+    expect(
+      graph.findPath(_room.publicKeyHex),
+      isA<FloodResult>().having(
+          (r) => r.reason, 'reason', FloodReason.wayBackLeftBehind),
+    );
+    expect(service.candidatesFor(_room), isEmpty,
+        reason: 'only a flood teaches the room its new way back');
+    expect(
+      [for (final s in service.candidatesFor(hill)!) s.pathBytes],
+      [
+        [0xBE, 0xEF],
+      ],
+      reason: 'with no way back known, the way to its code from BEEF',
     );
   });
 }

@@ -346,10 +346,12 @@ void main() {
   // Final review, 2026-12-12: the second copy of a try, the same packet,
   // went on a route chosen again while it waited for quiet air; the first
   // copy's late pass-on was then read on the new route and proved its
-  // first repeater, which never carried it. Both routes end the same way,
-  // so the pass-on cannot tell them apart: it proves neither.
-  test("a try's copies on two routes: a pass-on that fits both proves "
-      'neither', () {
+  // first repeater, which never carried it. Both routes end the same way.
+  // Owner, 2026-12-18: no packet twice. The copy is a new packet under a
+  // number of its own, so a pass-on says which copy it is, and proves the
+  // route that copy went on, never the other.
+  test("a try's copies on two routes, each under its own number: a pass-on "
+      "proves its own copy's route only", () {
     fakeAsync((async) {
       PathSelection via(int a, int b) => PathSelection(
             pathBytes: [a, b, 0xAA, 0x77],
@@ -399,15 +401,18 @@ void main() {
               Uint8List.fromList(List.generate(32, (i) => 0x42 + i))),
           0,
           isFlood: false);
-      // Not heard passing it on: the same packet goes once more.
+      // Not heard passing it on: it goes once more, as a new packet.
       async.elapse(const Duration(seconds: 5));
       async.flushMicrotasks();
       expect(sends, hasLength(2));
-      expect(sends[1].attempt, sends[0].attempt, reason: 'the same packet');
+      expect(sends[1].attempt, 4, reason: 'a number of its own');
+      expect(sends[1].attempt & 3, sends[0].attempt & 3,
+          reason: 'the same try');
       // F5EE's late pass-on of the first copy, with AA77 still to go.
       svc.noteOwnCopy(_bob.publicKeyHex, sends[0].ts, sends[0].attempt,
           utf8.encode('hi'), const [0xAA, 0x77], 2);
-      expect(proofs, isEmpty);
+      expect(proofs, [_hex(viaX.pathBytes)],
+          reason: 'the route the first copy went on, not the second');
       async.elapse(const Duration(minutes: 30));
     });
   });

@@ -414,8 +414,10 @@ void main() {
   });
 
   group("the app's second ACK of a standard DM", () {
-    test('RAP-6: 5B98 heard here and not heard passing it on: the same '
-        'packet once more, then not heard', () async {
+    // Owner, 2026-12-18: no packet twice. A standard ACK cannot be made a
+    // new packet, so it goes once.
+    test('RAP-6: 5B98 heard here and not heard passing it on: sent once, '
+        'then not heard', () async {
       await connect();
       heard('5B98');
       c.handleFrameForTest(_rxLog(dmLastCopy));
@@ -424,7 +426,8 @@ void main() {
       expect(first.sublist(4, 8), pf2.pathBytes, reason: 'on 5B98,A277');
       await Future<void>.delayed(const Duration(seconds: 8));
 
-      expect(c.acks, [first, first], reason: 'once more, no more');
+      expect(c.acks, [first],
+          reason: 'a standard ACK sent again would be the same bytes');
       expect(notPassedOn, ['5B98,A277']);
     });
 

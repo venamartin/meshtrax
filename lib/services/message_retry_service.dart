@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:crypto/crypto.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show StartState, TryStart;
 import '../helpers/meshtrax_packet.dart' show ownCopyCanBeHeard;
 import '../helpers/path_helper.dart';
 import '../helpers/timeout_helper.dart';
@@ -29,8 +29,8 @@ class _AckHistoryEntry {
 }
 
 /// One try of a message on the air: the size of its packet, and what was
-/// heard of it. Every copy of a try is the same packet, so what is heard
-/// of any copy is heard of the try.
+/// heard of it. A copy of a try is a new packet of the same try, so what
+/// is heard of any copy is heard of the try.
 class _Try {
   /// Its packet as sent, path and all: the sender's own count for a
   /// MeshTrax DM, a standard DM's worked out from its text.
@@ -56,6 +56,9 @@ class _Try {
   /// A copy of its packet, routed or flood, was asked for and the radio has
   /// not taken it yet: it may still wait for quiet air.
   bool copyWaiting = false;
+
+  /// The numbers its sends went out under: its first, and each copy's.
+  final Set<int> wires = {};
 
   /// The watch for its last copy ran out with nothing heard. Only a guess
   /// until its ACK wait ends ([MessageRetryService._handleTimeout]): a copy
@@ -110,15 +113,17 @@ class RetryServiceConfig {
   // nothing first (dm-rules.md:96-98).
   final bool Function(Contact)? floodsWhateverTheStart;
   // Pathfinder's start: the outgoing repeater in use, whether it is in
-  // doubt, whether it is silent. It decides the ask before a try
-  // ([MessageRetryService._askThenTry]). Null while Pathfinder is off.
+  // doubt, whether it is silent. Null while Pathfinder is off.
   final StartState? Function()? startState;
   // Whether DMs to a contact go as MeshTrax's own packets: the last try,
-  // a standard DM, then goes routed ([MessageRetryService._lastTryRouted]).
+  // a standard DM, then goes routed ([MessageRetryService._plan]).
   final bool Function(Contact)? sendsMeshTrax;
-  // Whether this radio's outgoing repeater named is in doubt: a try that
-  // starts at one behind the one in use asks first too.
-  final bool Function(String repeaterHash)? startInDoubt;
+  // Pathfinder's answer for a try whose route starts at the repeater named
+  // (null: a flood for want of a start): whether it goes now, or asks first
+  // and with no answer waits ([PathGraph.tryStart]). It decides the ask
+  // before a try ([MessageRetryService._askThenTry]) and a waiting
+  // message's wake ([MessageRetryService._resumeParked]).
+  final TryStart Function(String? first)? tryStart;
   // Whether try [attempt] of a DM of [textBytes], on a route of
   // [routeBytes], goes as a standard DM their phone cannot open on its
   // way: one chance, at the route's end (the connector's answer).
@@ -205,7 +210,7 @@ class RetryServiceConfig {
     this.floodsWhateverTheStart,
     this.startState,
     this.sendsMeshTrax,
-    this.startInDoubt,
+    this.tryStart,
     this.oneChance,
     this.onAttemptResult,
     this.onArrivedAfterAll,
@@ -290,9 +295,11 @@ class MessageRetryService extends ChangeNotifier {
   final Set<String> _waiting = {};
   final Set<String> _woken = {};
   // How often a flood nobody passed on went out again at once, a repeater
-  // having been heard within [quickResendWindow] (see [_park]).
+  // having been heard within [quickResendWindow] (see [_park]): once at
+  // most, before a wait and after it (owner, 2026-12-18: each is a whole
+  // new flood on the mesh).
   final Map<String, int> _quickResends = {};
-  static const int maxQuickResends = 2;
+  static const int maxQuickResends = 1;
   static const Duration quickResendWindow = Duration(minutes: 1);
   // How often a silent try's message went again at once from the
   // repeater that took the start ([_rerouteNow]).
@@ -354,19 +361,15 @@ class MessageRetryService extends ChangeNotifier {
   /// goes on up its ladder like any other and fails if no ACK comes.
   static const Duration repeaterHeardWindow = Duration(minutes: 10);
 
-  /// A Discover answered this lately still answers: a try nobody passed on
-  /// goes again as the next try, with no wait and no Discover (owner,
-  /// 2026-12-18: "let's go with your recommendation", Discovers rare).
-  static const Duration answerFresh = Duration(minutes: 5);
-
-  DateTime? _answeredAt;
-
-  /// A repeater answered this radio's Discover.
-  void noteAnswered() => _answeredAt = _now();
-
-  bool get _answeredLately {
-    final at = _answeredAt;
-    return at != null && _now().difference(at) < answerFresh;
+  /// Whether Pathfinder says a repeater is proved to hear this radio now:
+  /// the one in use, neither in doubt nor silent ([TryStart.proved]).
+  /// Never while Pathfinder is off or not asked.
+  bool _startProvedNow(String messageId) {
+    final state = _startStateFor(messageId);
+    final tryStart = _config?.tryStart;
+    return state != null &&
+        tryStart != null &&
+        tryStart(state.inUse) == TryStart.proved;
   }
 
   /// A waiting message that no repeater has heard for this long fails,
@@ -517,9 +520,10 @@ class MessageRetryService extends ChangeNotifier {
       _sendNextForContact(contactKey);
     } else {
       // One waiting for a repeater ahead of it goes again now, as a new
-      // try: a waiting message never holds the queue to them for long
-      // (owner, 2026-12-18: two DMs queued behind one that waited 20
-      // minutes).
+      // try, when a repeater proved itself where it starts: a waiting
+      // message never holds the queue to them for long (owner, 2026-12-18:
+      // two DMs queued behind one that waited 20 minutes), and goes only
+      // from a proved start ([_resumeParked]).
       _wakeWaitingFor(contactKey);
     }
   }
@@ -547,9 +551,9 @@ class MessageRetryService extends ChangeNotifier {
   /// Sends [messageId]'s current attempt. One that throws (a radio write
   /// that failed) fails the message: left pending with no timer, it would
   /// hold every later message to the contact behind it for good.
-  void _send(String messageId, {bool resend = false, bool same = false}) {
+  void _send(String messageId, {bool resend = false, bool copy = false}) {
     final attempt = _pendingMessages[messageId]?.retryCount;
-    _attemptSend(messageId, resend: resend, same: same).catchError((e) {
+    _attemptSend(messageId, resend: resend, copy: copy).catchError((e) {
       debugPrint('_attemptSend threw for $messageId: $e');
       final message = _pendingMessages[messageId];
       final contact = _pendingContacts[messageId];
@@ -691,8 +695,9 @@ class MessageRetryService extends ChangeNotifier {
     }
     final width = _radioWidth(contact);
     final old = _plans[messageId] ?? const <PathSelection>[];
+    final List<PathSelection> ladder;
     if (old.isEmpty || keep <= 0) {
-      _plans[messageId] = planAttempts(contact,
+      ladder = planAttempts(contact,
           radioWidth: width,
           budget: _budgetFor(messageId),
           graphRoutes: routes,
@@ -704,12 +709,9 @@ class MessageRetryService extends ChangeNotifier {
       // was known then (simulator, 2026-12-17: a route found after a
       // Discover went unused, and the next try flooded).
       final kept = old.take(keep).toList();
-      final owed = math.max(
-          0,
-          math.min(old.where((s) => s.useFlood).length,
-                  ladderFloods(old.length)) -
-              kept.where((s) => s.useFlood).length);
-      _plans[messageId] = [
+      final owed = math.max(0,
+          ladderFloods(old.length) - kept.where((s) => s.useFlood).length);
+      ladder = [
         ...kept,
         ...planAttempts(contact,
             radioWidth: width,
@@ -725,7 +727,30 @@ class MessageRetryService extends ChangeNotifier {
             bestTwice: true),
       ];
     }
+    _plans[messageId] = _lastTryRouted(ladder, routes, contact);
     _pathfinderLadders.add(messageId);
+  }
+
+  /// The last try of a DM to a contact on MeshTrax goes as a standard DM,
+  /// which only their radio answers, and that answer says their MeshTrax
+  /// is not running. With a flood before it on [ladder], it goes on the
+  /// chooser's best of [routes] instead of the second flood: a routed DM's
+  /// answer came back within a second, a flooded one's was lost 4 times in
+  /// 10, and their MeshTrax was never found not running (simulator,
+  /// 2026-12-17). Planned when it goes, as every try is, from where a route
+  /// may start then; with no route then, it floods (review, 2026-12-18: it
+  /// went on try 1's route, through a start in doubt since).
+  List<PathSelection> _lastTryRouted(List<PathSelection> ladder,
+      List<PathSelection> routes, Contact contact) {
+    final best = routes.firstOrNull;
+    if (best == null ||
+        ladder.length < 2 ||
+        !ladder.last.useFlood ||
+        !ladder.take(ladder.length - 1).any((s) => s.useFlood) ||
+        !(_config?.sendsMeshTrax?.call(contact) ?? false)) {
+      return ladder;
+    }
+    return [...ladder.take(ladder.length - 1), best];
   }
 
   /// Pathfinder's routes for the try of [messageId] that goes out as
@@ -759,30 +784,12 @@ class MessageRetryService extends ChangeNotifier {
     if (_pathfinderLadders.contains(messageId)) {
       final plan = _plans[messageId]!;
       if (attempt >= plan.length) return PathSelection.flood(width);
-      return _lastTryRouted(plan, attempt, contact) ?? plan[attempt];
+      return plan[attempt];
     }
     final routeAttempts = maxRetries >= 4 ? 2 : 1;
     return attempt < routeAttempts && !_floodFirst.contains(messageId)
         ? resolvePathSelection(contact, radioWidth: width)
         : PathSelection.flood(width);
-  }
-
-  /// The last try of a DM to a contact on MeshTrax goes as a standard DM,
-  /// which only their radio answers, and that answer says their MeshTrax
-  /// is not running. With a flood before it on the ladder, it goes on the
-  /// best route instead of the second flood: a routed DM's answer came
-  /// back within a second, a flooded one's was lost 4 times in 10, and
-  /// their MeshTrax was never found not running (simulator, 2026-12-17).
-  PathSelection? _lastTryRouted(
-      List<PathSelection> plan, int attempt, Contact contact) {
-    if (attempt != plan.length - 1 ||
-        !plan[attempt].useFlood ||
-        plan.first.useFlood ||
-        !plan.take(attempt).any((s) => s.useFlood) ||
-        !(_config?.sendsMeshTrax?.call(contact) ?? false)) {
-      return null;
-    }
-    return plan.first;
   }
 
   /// Attempts this message gets: Pathfinder's ladder keeps its planned
@@ -961,8 +968,8 @@ class MessageRetryService extends ChangeNotifier {
   /// number above the ladder's with the rung's low two bits is a new packet
   /// whose ACK still names the rung: the firmware hides the number in a
   /// tail byte and hashes only its low two bits into the ACK
-  /// (BaseChatMesh::composeMsgPacket). A text too long for the tail byte
-  /// goes out as before.
+  /// (BaseChatMesh::composeMsgPacket), and a MeshTrax DM carries it. A
+  /// standard DM too long for the tail byte goes once a try ([_sendTry]).
   int _resendAttempt(String messageId, int rung) {
     final wire = _nextResendWire(messageId, rung);
     if (wire == rung) return rung;
@@ -973,10 +980,21 @@ class MessageRetryService extends ChangeNotifier {
     return wire;
   }
 
+  /// Whether a try of [messageId] can go again as a new packet
+  /// ([_resendAttempt]), as nothing goes out twice as the same bytes
+  /// (dm-rules.md, "No packet twice"). A MeshTrax DM always can: it carries
+  /// its own try number ([noteSentVia]). A standard DM's number above 3
+  /// rides in the radio's tail byte, which a text over
+  /// [maxTextBytesForLateAttempt] has no room for: it goes once a try
+  /// (owner, 2026-12-18).
+  bool _goesAgainAsNew(String messageId) =>
+      !_nearMaxText.contains(messageId) ||
+      (_pendingMessages[messageId]?.viaMeshTrax ?? false);
+
   /// The number the next resend of try [rung] of [messageId] goes out
   /// with, not yet taken ([_resendAttempt]).
   int _nextResendWire(String messageId, int rung) {
-    if (_nearMaxText.contains(messageId)) return rung;
+    if (!_goesAgainAsNew(messageId)) return rung;
     int above(Set<int> used) {
       var attempt = (rung & 3) + 4;
       while (attempt < _attemptBudget(messageId) || used.contains(attempt)) {
@@ -993,11 +1011,11 @@ class MessageRetryService extends ChangeNotifier {
   }
 
   /// [resend]: a parked rung goes out again as a new packet
-  /// ([_resendAttempt]). [same]: the attempt in flight goes out again as
-  /// the same packet ([_armPassOnWatch]); its ACK wait runs on until the
-  /// radio takes this copy.
+  /// ([_resendAttempt]). [copy]: the attempt in flight goes out again as a
+  /// new packet of the same try ([_armPassOnWatch]); its ACK wait runs on
+  /// until the radio takes this copy.
   Future<void> _attemptSend(String messageId,
-      {bool resend = false, bool same = false}) async {
+      {bool resend = false, bool copy = false}) async {
     final message = _pendingMessages[messageId];
     final contact = _pendingContacts[messageId];
     final config = _config;
@@ -1014,11 +1032,11 @@ class MessageRetryService extends ChangeNotifier {
     );
 
     final attempt = message.retryCount;
-    final wireAttempt = same
-        ? _wireAttempts[messageId] ?? attempt
-        : resend
-            ? _resendAttempt(messageId, attempt)
-            : attempt;
+    // A copy is a new packet under a number of its own, as a resend is: a
+    // repeater that received the first drops the same bytes unforwarded
+    // (Mesh.cpp, wasSeen; owner, 2026-12-18: no byte-identical packets).
+    final wireAttempt =
+        copy || resend ? _resendAttempt(messageId, attempt) : attempt;
     final timestampSeconds = message.timestamp.millisecondsSinceEpoch ~/ 1000;
     Future<void> send() async {
       // Re-validate after the route write — a timer or ACK could have
@@ -1039,9 +1057,10 @@ class MessageRetryService extends ChangeNotifier {
       _wireAttempts[messageId] = wireAttempt;
       _wireRungs[messageId] = attempt;
       (_rungOfWire[messageId] ??= {})[wireAttempt] = attempt;
+      _try(messageId, attempt).wires.add(wireAttempt);
       final ackHex = _registerExpectedAck(
           messageId, message, contact, wireAttempt, timestampSeconds);
-      if (!same) {
+      if (!copy) {
         config.debugLogService?.info(
           'Try ${attempt + 1} of ${_attemptBudget(messageId)} to '
           '${contact.name}: ${_describeTry(messageId, attempt)}',
@@ -1361,11 +1380,12 @@ class MessageRetryService extends ChangeNotifier {
   /// within [TimeoutHelper.passOnWaitMs], and this radio hears that when it
   /// has heard that repeater lately ([RetryServiceConfig.hearsPassOnBy]).
   /// Not heard: most likely the packet never reached the repeater (two
-  /// radios sending at once), so the same packet goes out once more. A
-  /// repeater that did pass the first on drops the second unsent (Mesh.cpp
-  /// onRecvPacket, wasSeen), so nothing is doubled on the air but this
-  /// radio's own transmission, and the receiver never gets two. Not heard
-  /// again: the attempt is over now, without waiting out its ACK.
+  /// radios sending at once), so it goes out once more, as a new packet: a
+  /// repeater that received the first drops the same bytes unforwarded
+  /// (Mesh.cpp onRecvPacket, wasSeen), whether it passed the first on or
+  /// not, and only a new packet gets past either (owner, 2026-12-18). Their
+  /// phone may get both, and keeps one. Not heard again: the attempt is
+  /// over now, without waiting out its ACK.
   ///
   /// The second copy waits for a quiet radio like any send, which after a
   /// message came in is several seconds. The attempt's ACK wait stops
@@ -1431,18 +1451,20 @@ class MessageRetryService extends ChangeNotifier {
             stride: selection.hashSize) ??
         'The first repeater';
     final tried = _try(messageId, rung);
-    if (!tried.copyAsked) {
+    // A standard DM too long for the radio's tail byte keeps its number:
+    // its copy would be the same bytes, so it goes none.
+    if (!tried.copyAsked && _goesAgainAsNew(messageId)) {
       tried
         ..copyAsked = true
         ..copyWaiting = true;
       _config?.debugLogService?.info(
         '$hop was not heard passing "${shortText(message.text)}" to '
-        '${contact.name} on: sending the same packet once more',
+        '${contact.name} on: sending it again as a new packet',
         tag: 'AckHash',
       );
       _startPreSentTimer(messageId,
           copy: true, holdMs: _config?.maxSendHoldMs ?? 0);
-      _send(messageId, same: true);
+      _send(messageId, copy: true);
       return;
     }
     // Not heard twice. Only a guess: a busy repeater passes a packet on
@@ -1452,8 +1474,8 @@ class MessageRetryService extends ChangeNotifier {
     tried.unheard = true;
     _config?.debugLogService?.info(
       '$hop was not heard passing "${shortText(message.text)}" to '
-      '${contact.name} on, twice: if no ACK comes either, the try will not '
-      'count',
+      '${contact.name} on${tried.copyAsked ? ', twice' : ''}: if no ACK '
+      'comes either, the try will not count',
       tag: 'AckHash',
     );
   }
@@ -1482,12 +1504,10 @@ class MessageRetryService extends ChangeNotifier {
                 false))) {
       return false;
     }
-    // A route that starts at a backup in doubt asks first, and waits
-    // (dm-rules.md, "Doubt").
-    final state = _startStateFor(messageId);
-    if (state != null &&
-        _backupInDoubt(messageId, contact, message.retryCount, state) !=
-            null) {
+    // A route from a start no repeater proved itself at now, a backup in
+    // doubt, asks first, and waits (dm-rules.md, "Doubt").
+    if (_tryStartFor(messageId, contact, message.retryCount) !=
+        TryStart.proved) {
       _askThenTry(messageId, resend: true);
       return true;
     }
@@ -1550,19 +1570,21 @@ class MessageRetryService extends ChangeNotifier {
 
   /// Whether attempt [rung] of [messageId] never left my doorstep, as far
   /// as can be told: its first repeater was listened for and heard passing
-  /// on neither of the two copies sent.
+  /// on neither of the two copies sent. A standard DM too long for a number
+  /// of its own goes no copy ([_notPassedOn]): its one send is all there is.
   bool _silent(String messageId, int rung) {
     final tried = _tries[messageId]?[rung];
     return tried != null &&
         tried.listened &&
         tried.heard == 0 &&
-        tried.copyTaken;
+        (tried.copyTaken || !_goesAgainAsNew(messageId));
   }
 
   /// What Pathfinder is told of how far attempt [rung] was heard passed
   /// on. [skip]: a failed attempt whose first repeater was listened for
-  /// and not heard, with one copy sent, says nothing: most likely two
-  /// radios sent at once, and one such miss is no doubt about a doorstep.
+  /// and not heard, with one copy sent where two could go, says nothing:
+  /// most likely two radios sent at once, and one such miss is no doubt
+  /// about a doorstep ([_silent]).
   ({int? hops, bool skip}) _heardFor(String messageId, int rung,
       {required bool delivered}) {
     final tried = _tries[messageId]?[rung];
@@ -1664,12 +1686,9 @@ class MessageRetryService extends ChangeNotifier {
       // proves its own first repeater and leaves the send in flight alone
       // (third review, 2026-12-12: a late pass-on of a silent try was
       // credited to the route it was sent again on, and stopped that
-      // send's watch).
-      final newest = _rungOfWire[id]!.entries
-          .where((e) => e.value == rung)
-          .map((e) => e.key)
-          .reduce(math.max);
-      if (wireAttempt != newest) {
+      // send's watch). A copy of the try in flight, under a number of its
+      // own, is that try's ([_Try.wires]).
+      if (!(_tries[id]?[rung]?.wires.contains(wireAttempt) ?? false)) {
         if (_earlierSendsHeard.add('$id $wireAttempt')) {
           config.debugLogService?.info(
             '${PathHelper.lastHopHex(carried, stride: hopWidth)} passed an '
@@ -1829,19 +1848,16 @@ class MessageRetryService extends ChangeNotifier {
       return;
     }
     // A repeater was heard within the last minute, so one is in range: the
-    // flood most likely met another transmission. The same packet goes
-    // out again now, with nothing shown: a repeater that did pass the
-    // first on drops it, so the mesh never carries the flood twice (owner,
-    // 2026-11-24: 30 s parked beside a repeater 30 m away).
+    // flood most likely met another transmission. It goes out again now,
+    // with nothing shown, as a new packet, once (owner, 2026-11-24: 30 s
+    // parked beside a repeater 30 m away; owner, 2026-12-18: no
+    // byte-identical packets, and each is a whole new flood). A standard DM
+    // too long for a new number goes none ([_goesAgainAsNew]).
     final heardAt = _repeaterHeardAt;
     final quick = _quickResends[messageId] ?? 0;
     if (heardAt != null &&
-        // A message that waited before goes again once: it was woken by a
-        // repeater that proved it hears this radio, and on an edge where
-        // proofs come and go each wake would otherwise bring three floods
-        // (field, 2026-12-12: two floods nobody echoed, sent seconds after
-        // such a proof, waited 2 minutes each).
-        quick < (_woken.contains(messageId) ? 1 : maxQuickResends) &&
+        quick < maxQuickResends &&
+        _goesAgainAsNew(messageId) &&
         !_now().difference(heardAt).isNegative &&
         _now().difference(heardAt) < quickResendWindow) {
       _quickResends[messageId] = quick + 1;
@@ -1849,14 +1865,14 @@ class MessageRetryService extends ChangeNotifier {
         'No repeater passed on "${shortText(message.text)}" to ${contact.name} '
         'within ${((_echoWaitMs[messageId] ?? 0) / 1000).toStringAsFixed(0)} s, '
         'but one was heard ${_now().difference(heardAt).inSeconds} s ago: '
-        'sending the same packet again (${quick + 1}/$maxQuickResends)',
+        'sending it again as a new packet (${quick + 1}/$maxQuickResends)',
         tag: 'AckHash',
       );
       // The copy may wait for quiet air: the attempt waits for it, as a
       // routed attempt's second copy does ([_notPassedOn]).
       _try(messageId, message.retryCount).copyWaiting = true;
       _startPreSentTimer(messageId, copy: true, holdMs: config.maxSendHoldMs);
-      _send(messageId, same: true);
+      _send(messageId, copy: true);
       return;
     }
     // Only a guess until the ACK wait ends ([_handleTimeout],
@@ -1884,9 +1900,23 @@ class MessageRetryService extends ChangeNotifier {
     _parkLimitTimers[messageId]?.cancel();
     _parkLimitTimers[messageId] =
         Timer(waitLimit, () => _parkLimitReached(messageId));
+    // While anything waits, it asks again once a minute on its own, not
+    // only when a repeater is heard: on quiet air nothing else would wake
+    // it (simulator, 2026-12-18, U13: a DM waited after an unanswered
+    // Discover and never asked again once it could be heard).
+    _askAgainTimer ??= Timer.periodic(askPace, (_) {
+      if (_waiting.isEmpty) {
+        _askAgainTimer?.cancel();
+        _askAgainTimer = null;
+        return;
+      }
+      askWhoHearsMe();
+    });
     _config?.updateMessage(parked);
     notifyListeners();
   }
+
+  Timer? _askAgainTimer;
 
   /// No repeater came into range in [parkLimit]: the parked message fails.
   /// A late ACK still delivers it within [lateAckGrace].
@@ -1942,9 +1972,10 @@ class MessageRetryService extends ChangeNotifier {
 
   /// A repeater was heard hearing this radio: its answer to this radio's
   /// Discover, or its copy of a packet this radio sent. Every waiting
-  /// message goes again at once, on a route planned afresh for the try it
-  /// was on, as often as such a proof comes; only the wait limit fails it
-  /// (dm-rules.md, section 2, "Waiting").
+  /// message goes again at once, on a route planned afresh, as often as
+  /// such a proof comes, but one whose try would start at a repeater in
+  /// doubt behind the one in use ([_resumeParked]); only the wait limit
+  /// fails it (dm-rules.md, section 2, "Waiting").
   void noteHeardByRepeater() {
     for (final id in _waiting.toList()) {
       _resumeParked(id);
@@ -1952,24 +1983,30 @@ class MessageRetryService extends ChangeNotifier {
     _config?.onHeardByRepeater?.call();
   }
 
-  void _resumeParked(String id) {
+  /// [id] waits no more when what woke it lets its next try go
+  /// ([_nextTryOf]), planned now: from where Pathfinder says a try may go
+  /// ([_tryStartFor]). [proved]: a repeater was heard hearing this radio
+  /// ([noteHeardByRepeater]), which ends the wait, but for a try that would
+  /// start at a repeater in doubt behind the one in use: only that
+  /// repeater's answer, or the one in use's proof, sends it, its wait limit
+  /// running from when it began (dm-rules.md, "Doubt"). No flood for it: a
+  /// flood costs the whole mesh's air. Otherwise, a new DM to them or one
+  /// from them, only a try whose start a repeater proved itself at goes;
+  /// the rest wait on, asking once a minute ([_wait]), for a proof (owner,
+  /// 2026-12-18: "wake only from a proved start").
+  void _resumeParked(String id, {bool proved = true}) {
     final waited = _pendingMessages[id];
     final to = _pendingContacts[id];
     if (waited != null && to != null) {
-      _plan(id, to, keep: waited.retryCount);
-      final state = _startStateFor(id);
-      final backup = state == null
-          ? null
-          : _backupInDoubt(id, to, waited.retryCount, state);
-      // Another repeater's proof leaves a try that would start at a backup
-      // in doubt waiting, its wait limit running from when it began: only
-      // that backup's answer, or the one in use's proof, sends it
-      // (dm-rules.md, "Doubt"). No flood for it: a flood costs the whole
-      // mesh's air.
-      if (backup != null) {
+      final rung = _nextTryOf(id, waited);
+      _plan(id, to, keep: rung);
+      final start = _tryStartFor(id, to, rung);
+      if (start == TryStart.backupInDoubt ||
+          (!proved && start != TryStart.proved)) {
         _config?.debugLogService?.info(
-          '$backup still in doubt: "${shortText(waited.text)}" to ${to.name} '
-          'waits for its answer or the one in use\'s',
+          '${_startWords(id, to, rung, start)}: "${shortText(waited.text)}" '
+          'to ${to.name} waits for '
+          '${start == TryStart.backupInDoubt ? "its answer or the one in use's" : 'a repeater that proves it hears this radio'}',
           tag: 'AckHash',
         );
         return;
@@ -1992,58 +2029,62 @@ class MessageRetryService extends ChangeNotifier {
     // Its first wake gets the one quick resend after waiting, whatever
     // was used before it (review, 2026-12-12).
     if (_woken.add(id)) _quickResends.remove(id);
-    // A try that waited before it ever went is no resend. It was planned
-    // above, from what the proof taught.
-    if (!(_rungOfWire[id]?.containsValue(resumed.retryCount) ?? false)) {
-      return _sendTry(id);
+    // A try that waited before it ever went is no resend, and the last try
+    // goes again as a new packet of its own ([_resendAttempt]). Both were
+    // planned above, from what woke it.
+    final rung = _nextTryOf(id, resumed);
+    if (rung == resumed.retryCount) {
+      return _sendTry(id,
+          resend: _rungOfWire[id]?.containsValue(rung) ?? false);
     }
-    // One that went, unheard, is over: the next goes as a new try, new
-    // bytes, planned from what the proof taught. Sent again, its own
-    // packet was dropped as seen by the repeater that answered (field,
-    // 2026-12-18: the same flood ten times, ACK aefbf1a7 each time, A277
-    // answering every Discover at +12 dB). The last try goes again as a
-    // new packet of its own ([_resendAttempt]).
-    if (resumed.retryCount >= _attemptBudget(id) - 1) {
-      return _sendTry(id, resend: true);
-    }
-    final next = resumed.copyWith(retryCount: resumed.retryCount + 1);
+    final next = resumed.copyWith(retryCount: rung);
     _pendingMessages[id] = next;
     _config?.updateMessage(next);
-    _plan(id, contact, keep: next.retryCount);
     _sendTry(id);
   }
 
+  /// The try waiting message [m] goes on when woken: the one it waits on,
+  /// when that never went or is its last; else the next. One that went,
+  /// unheard, is over: the next goes as a new try, new bytes. Sent again,
+  /// its own packet was dropped as seen by the repeater that answered
+  /// (field, 2026-12-18: the same flood ten times, ACK aefbf1a7 each time,
+  /// A277 answering every Discover at +12 dB).
+  int _nextTryOf(String id, Message m) =>
+      (_rungOfWire[id]?.containsValue(m.retryCount) ?? false) &&
+              m.retryCount < _attemptBudget(id) - 1
+          ? m.retryCount + 1
+          : m.retryCount;
+
   /// Anything that came from [contactKey], their DM or an ACK of theirs:
-  /// the way to them works, so every message waiting for them goes at once,
-  /// as a new try planned from what it proved (owner, 2026-12-18: "why wait
-  /// when a message arrived from the person you are messaging").
+  /// every message waiting for them goes at once, as a new try (owner,
+  /// 2026-12-18: "why wait when a message arrived from the person you are
+  /// messaging"), when a repeater proved itself where it starts. News from
+  /// them says nothing of whether my start hears me ([_resumeParked]).
   void noteHeardFrom(String contactKey) => _wakeWaitingFor(contactKey);
 
   void _wakeWaitingFor(String contactKey) {
     final key = contactKey.toLowerCase();
     for (final id in _waiting.toList()) {
       if (_pendingContacts[id]?.publicKeyHex.toLowerCase() == key) {
-        _resumeParked(id);
+        _resumeParked(id, proved: false);
       }
     }
   }
 
   /// The next try of [messageId], planned when it goes, after the ask its
-  /// start calls for (dm-rules.md, section 2, "A Discover before a try").
-  /// Only a try that starts at a repeater asks ([_startsAtRepeater]): with
-  /// no repeater in use, the one in use in doubt or silent, or the try's
-  /// first repeater one behind it in doubt ([_backupInDoubt]), this radio
-  /// asks which repeaters hear it, on the one clock ([askWhoHearsMe]). A
-  /// one in use in doubt and not silent keeps the start, and a try at a
-  /// repeater in doubt behind it keeps its route: the message waits
-  /// for a repeater that hears this radio, which an answer is
+  /// start calls for (dm-rules.md, section 2, "A Discover before a try"):
+  /// where a repeater has not proved itself now ([_tryStartFor]), this
+  /// radio asks which repeaters hear it, on the one clock
+  /// ([askWhoHearsMe]). A one in use in doubt and not silent keeps the
+  /// start, and a try at a repeater in doubt behind it keeps its route: the
+  /// message waits for a repeater that hears this radio, which an answer is
   /// ([noteHeardByRepeater]). Otherwise the try waits out what is left of
   /// the last call's [discoverFirstWait], its own or one still listening,
   /// since nobody answered is known only then, and goes: from the repeater
   /// that answered best, or as a flood when nobody did. [pause]: the pause
   /// between tries comes first, the ask goes out in it, and the try is
-  /// planned when it ends, so what it brought counts; [asked]: the ask
-  /// went out in it. [resend]: the try goes again as a new packet.
+  /// planned again when it ends, so what it brought counts; [asked]: the
+  /// ask went out in it. [resend]: the try goes again as a new packet.
   void _askThenTry(String messageId,
       {Duration pause = Duration.zero,
       bool resend = false,
@@ -2055,34 +2096,18 @@ class MessageRetryService extends ChangeNotifier {
         _resolvedMessages.contains(messageId)) {
       return;
     }
-    if (pause == Duration.zero) {
-      _plan(messageId, contact, keep: message.retryCount);
-    }
-    final state = _startStateFor(messageId);
-    // Only a plan made now says where the next try starts: after a pause
-    // the call when it ends decides.
-    final backup = state == null || pause > Duration.zero
-        ? null
-        : _backupInDoubt(messageId, contact, message.retryCount, state);
-    final asks = state != null &&
-        (state.inUse == null ||
-            state.inDoubt ||
-            state.silent ||
-            backup != null) &&
-        _startsAtRepeater(messageId, contact, message.retryCount, state);
-    final waits = asks &&
-        (backup != null ||
-            (state.inUse != null && state.inDoubt && !state.silent));
-    if (asks && !asked) {
-      _askBeforeTry(messageId, contact, state, backup: backup, waits: waits);
+    _plan(messageId, contact, keep: message.retryCount);
+    final start = _tryStartFor(messageId, contact, message.retryCount);
+    if (start.asks && !asked) {
+      _askBeforeTry(messageId, contact, message.retryCount, start);
     }
     void later(Duration wait, void Function() then) {
       _timeoutTimers[messageId]?.cancel();
       _timeoutTimers[messageId] = Timer(wait, then);
     }
 
-    final answers = asks ? _answersDueIn() : Duration.zero;
-    if (waits) {
+    final answers = start.asks ? _answersDueIn() : Duration.zero;
+    if (start.waits) {
       _wait(messageId);
     } else if (pause > Duration.zero) {
       _config?.debugLogService?.info(
@@ -2090,8 +2115,10 @@ class MessageRetryService extends ChangeNotifier {
         'the ${pause.inSeconds} s pause',
         tag: 'AckHash',
       );
-      later(pause,
-          () => _askThenTry(messageId, resend: resend, asked: asked || asks));
+      later(
+          pause,
+          () => _askThenTry(messageId,
+              resend: resend, asked: asked || start.asks));
     } else if (answers > Duration.zero) {
       later(answers, () => _tryNow(messageId, resend: resend));
     } else {
@@ -2099,33 +2126,45 @@ class MessageRetryService extends ChangeNotifier {
     }
   }
 
-  /// Whether try [rung] of [messageId], as planned, starts at a repeater:
-  /// a route, or a flood only because none may start one now, with no
-  /// repeater in use or the one in use silent (dm-rules.md:96-98). A direct
-  /// try (rule 1) starts at none, and a flood has no start: the floods the
-  /// ladder closes with, and one Pathfinder chose whatever the start, go at
-  /// once.
-  bool _startsAtRepeater(
-      String messageId, Contact contact, int rung, StartState state) {
+  /// What try [rung] of [messageId], as planned, does before it goes:
+  /// Pathfinder's answer for where it starts ([RetryServiceConfig.tryStart]).
+  /// Only a try that starts at a repeater asks it: a route, or a flood only
+  /// because none may start one now (dm-rules.md:96-98). A direct try (rule
+  /// 1) starts at none, and a flood has no start: the floods the ladder
+  /// closes with, and one Pathfinder chose whatever the start, go at once,
+  /// as every try does while Pathfinder is off.
+  TryStart _tryStartFor(String messageId, Contact contact, int rung) {
+    final tryStart = _config?.tryStart;
+    if (tryStart == null || _startStateFor(messageId) == null) {
+      return TryStart.proved;
+    }
     final s = _selectionFor(messageId, rung, contact);
-    if (!s.useFlood) return s.hopCount > 0;
+    if (!s.useFlood) {
+      return s.hopCount > 0
+          ? tryStart(PathHelper.firstHopHex(s.pathBytes, stride: s.hashSize))
+          : TryStart.proved;
+    }
     final budget = _attemptBudget(messageId);
     return rung < budget - ladderFloods(budget) &&
-        (state.inUse == null || state.silent) &&
-        !(_config?.floodsWhateverTheStart?.call(contact) ?? false);
+            !(_config?.floodsWhateverTheStart?.call(contact) ?? false)
+        ? tryStart(null)
+        : TryStart.proved;
   }
 
-  /// The first repeater of try [rung] of [messageId], as planned, when it
-  /// is an outgoing repeater behind the one in use that is in doubt: the
-  /// try asks first and, with no answer, waits, as for the one in use in
-  /// doubt (dm-rules.md, "Doubt"). Null for any other try.
-  String? _backupInDoubt(
-      String messageId, Contact contact, int rung, StartState state) {
+  /// The start try [rung] of [messageId] goes from, as [start] finds it,
+  /// for the log.
+  String _startWords(
+      String messageId, Contact contact, int rung, TryStart start) {
+    final inUse = _startStateFor(messageId)?.inUse;
     final s = _selectionFor(messageId, rung, contact);
-    if (s.useFlood || s.hopCount == 0) return null;
-    final first = PathHelper.firstHopHex(s.pathBytes, stride: s.hashSize);
-    if (first == null || first == state.inUse) return null;
-    return (_config?.startInDoubt?.call(first) ?? false) ? first : null;
+    return switch (start) {
+      TryStart.backupInDoubt =>
+        '${PathHelper.firstHopHex(s.pathBytes, stride: s.hashSize)} in doubt',
+      TryStart.inUseInDoubt => '$inUse in doubt',
+      TryStart.noStart =>
+        inUse == null ? 'No repeater in use' : '$inUse silent',
+      TryStart.proved => '$inUse proved',
+    };
   }
 
   /// What is left of the last call's [discoverFirstWait] for answers.
@@ -2137,25 +2176,22 @@ class MessageRetryService extends ChangeNotifier {
     return left.isNegative ? Duration.zero : left;
   }
 
-  /// Asks before a try of [messageId] to [contact], as its start [state]
-  /// or its [backup] in doubt calls for, and says so in the log; [waits]:
-  /// the message then waits for an answer.
-  void _askBeforeTry(String messageId, Contact contact, StartState state,
-      {String? backup, required bool waits}) {
+  /// Asks before try [rung] of [messageId] to [contact], as its [start]
+  /// calls for, and says so in the log.
+  void _askBeforeTry(
+      String messageId, Contact contact, int rung, TryStart start) {
     final asked = askWhoHearsMe();
-    final start = backup != null
-        ? '$backup in doubt'
-        : state.inUse == null
-            ? 'No repeater in use'
-            : '${state.inUse} ${state.silent ? 'silent' : 'in doubt'}';
+    final where = _startWords(messageId, contact, rung, start);
     final what = '"${shortText(_pendingMessages[messageId]?.text ?? '')}" to '
         '${contact.name}';
     final said = asked
-        ? '$start: asked which repeaters hear this radio before $what'
-        : '$start: the ask before $what was held, as this radio asked '
+        ? '$where: asked which repeaters hear this radio before $what'
+        : '$where: the ask before $what was held, as this radio asked '
             'under ${askPace.inSeconds} s ago';
     _config?.debugLogService?.info(
-      waits ? '$said; it waits for a repeater that hears this radio' : said,
+      start.waits
+          ? '$said; it waits for a repeater that hears this radio'
+          : said,
       tag: 'AckHash',
     );
   }
@@ -2171,10 +2207,22 @@ class MessageRetryService extends ChangeNotifier {
   }
 
   /// Sends the try [messageId] is on, as planned. [resend]: as a new
-  /// packet, with a try record of its own.
+  /// packet, with a try record of its own. A try that cannot go again as a
+  /// new packet ([_goesAgainAsNew]) does not go again: it is over, and the
+  /// ladder moves on (dm-rules.md, "No packet twice").
   void _sendTry(String messageId, {bool resend = false}) {
     final message = _pendingMessages[messageId];
     if (message == null || _resolvedMessages.contains(messageId)) return;
+    final contact = _pendingContacts[messageId];
+    if (resend && !_goesAgainAsNew(messageId) && contact != null) {
+      _config?.debugLogService?.info(
+        'Try ${message.retryCount + 1} of "${shortText(message.text)}" to '
+        '${contact.name} cannot go again as new bytes, a standard DM too '
+        'long for a number of its own: it is over',
+        tag: 'AckHash',
+      );
+      return _moveOn(messageId, message, contact);
+    }
     if (message.status != MessageStatus.pending) {
       final pending = message.copyWith(status: MessageStatus.pending);
       _pendingMessages[messageId] = pending;
@@ -2478,16 +2526,20 @@ class MessageRetryService extends ChangeNotifier {
       return;
     }
 
-    // Its last copy went unheard, and nothing was heard of it since. While
-    // a Discover answered in the last [answerFresh] still answers, the try
-    // counts and the next goes at once, a new packet, with no wait and no
-    // Discover (owner, 2026-12-18). Hearing a repeater says nothing of
-    // whether it hears this radio, nor does a proof from before (in a
-    // store, simulator A5). Otherwise a message waits for a repeater once:
-    // woken, a try nobody passed on
-    // counts, and the ladder moves on (field, 2026-12-18: a flood woken by
-    // A277's answers went unheard again and again, six Discovers in six
-    // minutes, while A277 heard this radio at +12 dB).
+    // Its last copy went unheard, and nothing was heard of it since. A
+    // routed one is given back ([_neverCarried]), and its next try's start
+    // decides whether it asks and waits ([_askThenTry]). A flood waits for
+    // a repeater only while none is proved to hear this radio now: with the
+    // one in use proved ([_startProvedNow]), it counts and the next goes,
+    // with no wait and no Discover (owner, 2026-12-18: Discovers rare). A
+    // proof from before the failed tries that put the one in use in doubt
+    // says nothing of now (simulator, 2026-12-18, A5: a Discover answered
+    // 36 s before Ann walked into a store let every try go on, and the DM
+    // failed). Hearing a repeater says nothing of whether it hears this
+    // radio. A message waits once: woken, a try nobody passed on counts,
+    // and the ladder moves on (field, 2026-12-18: a flood woken by A277's
+    // answers went unheard again and again, six Discovers in six minutes,
+    // while A277 heard this radio at +12 dB).
     final tried = _tries[messageId]?[message.retryCount];
     final selection = _attemptRoutes[messageId]?[message.retryCount];
     if (tried != null &&
@@ -2496,7 +2548,7 @@ class MessageRetryService extends ChangeNotifier {
         message.status == MessageStatus.sent &&
         !message.waitingForRepeater &&
         !_woken.contains(messageId) &&
-        !_answeredLately) {
+        !(tried.flood && _startProvedNow(messageId))) {
       tried.unheard = false;
       _passOnTimers.remove(messageId)?.cancel();
       _neverCarried(messageId, message, contact, message.retryCount, selection);
@@ -2522,24 +2574,29 @@ class MessageRetryService extends ChangeNotifier {
       config?.onFloodAttemptEnded?.call(contact, delivered: false);
     }
 
-    if (message.retryCount < _attemptBudget(messageId) - 1) {
-      final updatedMessage = message.copyWith(
-        retryCount: message.retryCount + 1,
-        status: MessageStatus.pending,
-        waitingForRepeater: false,
-      );
+    // The failure just reported may have changed Pathfinder's ranking and
+    // its start: the try after the pause is planned when it ends
+    // ([_askThenTry]), so what the pause brought counts too (a Discover's
+    // answers, a repeater heard passing the last attempt on after all).
+    _moveOn(messageId, message, contact,
+        pause: const Duration(milliseconds: retryBackoffMs));
+  }
 
-      _pendingMessages[messageId] = updatedMessage;
-      config?.updateMessage(updatedMessage);
-      // The failure just reported may have changed Pathfinder's ranking
-      // and its start: the try after the pause is planned when it ends
-      // ([_askThenTry]), so what the pause brought counts too (a Discover's
-      // answers, a repeater heard passing the last attempt on after all).
-      _askThenTry(messageId,
-          pause: const Duration(milliseconds: retryBackoffMs));
-    } else {
-      _fail(messageId, message, contact);
+  /// The try [messageId] is on is over: the next goes after [pause],
+  /// planned when it goes ([_askThenTry]); after the last, it fails.
+  void _moveOn(String messageId, Message message, Contact contact,
+      {Duration pause = Duration.zero}) {
+    if (message.retryCount >= _attemptBudget(messageId) - 1) {
+      return _fail(messageId, message, contact);
     }
+    final next = message.copyWith(
+      retryCount: message.retryCount + 1,
+      status: MessageStatus.pending,
+      waitingForRepeater: false,
+    );
+    _pendingMessages[messageId] = next;
+    _config?.updateMessage(next);
+    _askThenTry(messageId, pause: pause);
   }
 
   /// The ladder is over without an ACK: max retries reached, the park
@@ -2970,6 +3027,8 @@ class MessageRetryService extends ChangeNotifier {
       timer.cancel();
     }
     _parkLimitTimers.clear();
+    _askAgainTimer?.cancel();
+    _askAgainTimer = null;
     _echoTimers.clear();
     _echoWaitMs.clear();
     _waiting.clear();

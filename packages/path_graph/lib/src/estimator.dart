@@ -41,6 +41,7 @@ class PathGraphConfig {
     this.mobileAutoTagsRoute = false,
     this.allowInferredEndpoints = false,
     this.heardNowMinutes = 2,
+    this.hearsBestMinutes = 30,
     this.provenStartMinutes = 10,
     this.silencesToMoveBack = 2,
     this.twoChancesShare = 0.9,
@@ -67,8 +68,9 @@ class PathGraphConfig {
   final double wayBackWorksMinutes;
 
   /// Packets of theirs since a contact's end in use last showed, heard
-  /// first by other repeaters and by it on none of their copies, that put
-  /// it in doubt (dm-rules.md, "Where a route may end").
+  /// first by other repeaters and by it on none of their copies, and tries
+  /// of mine to it that got no ACK past their first repeater, that put it
+  /// in doubt (dm-rules.md, "Where a route may end").
   final int endDoubtPackets;
 
   /// A route to one of a contact's best repeaters that passes another of
@@ -80,7 +82,15 @@ class PathGraphConfig {
 
   /// Rule 2: another repeater, proved or not, counts as heard now when
   /// this radio heard it within this many minutes (dm-rules.md, rule 2).
+  /// The list of the repeaters this radio hears best names, once any was
+  /// heard this lately, only those heard this lately too
+  /// ([PathGraph.hearsBest]).
   final double heardNowMinutes;
+
+  /// The list of the repeaters this radio hears best, which every MeshTrax
+  /// DM and ACK carries, names only those heard within this many minutes
+  /// ([PathGraph.hearsBest]; dm-rules.md, "What each packet carries").
+  final double hearsBestMinutes;
 
   /// A repeater neither heard nor proved for this many minutes is silent:
   /// it starts nothing, and a silent one in use is in doubt (dm-rules.md,
@@ -313,6 +323,7 @@ class PathGraphConfig {
         allowInferredEndpoints:
             allowInferredEndpoints ?? this.allowInferredEndpoints,
         heardNowMinutes: heardNowMinutes,
+        hearsBestMinutes: hearsBestMinutes,
         provenStartMinutes: provenStartMinutes,
         silencesToMoveBack: silencesToMoveBack,
         twoChancesShare: twoChancesShare,

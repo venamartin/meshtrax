@@ -196,6 +196,7 @@ class DirectAck {
     this.cameByHops = 0,
     this.routeHops = 0,
     this.dmTime = 0,
+    this.copy = 0,
   })  : cameBy = Uint8List.fromList(cameBy ?? const []),
         route = Uint8List.fromList(route ?? const []),
         hears = Uint8List.fromList(hears ?? const []),
@@ -217,6 +218,9 @@ class DirectAck {
   /// which names it to its sender. 0: none.
   int dmTime;
 
+  /// 1: this ACK sent again, a new packet; 0: the first.
+  int copy;
+
   Uint8List encode() {
     final w = CodedBufferWriter();
     if (number != 0) w.writeField(1, PbFieldType.OU3, number.toUnsigned(32));
@@ -231,6 +235,7 @@ class DirectAck {
     if (cameByHops != 0) w.writeField(11, PbFieldType.OU3, cameByHops);
     if (routeHops != 0) w.writeField(12, PbFieldType.OU3, routeHops);
     if (dmTime != 0) w.writeField(13, PbFieldType.OF3, dmTime.toUnsigned(32));
+    if (copy != 0) w.writeField(14, PbFieldType.OU3, copy.toUnsigned(32));
     return w.toBuffer();
   }
 
@@ -267,6 +272,8 @@ class DirectAck {
           m.routeHops = r.readUint32();
         } else if (tag == fieldTag(13, WIRETYPE_FIXED32)) {
           m.dmTime = r.readFixed32();
+        } else if (tag == fieldTag(14, WIRETYPE_VARINT)) {
+          m.copy = r.readUint32();
         } else if (!skipField(r, tag)) {
           return null;
         }

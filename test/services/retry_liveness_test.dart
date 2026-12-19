@@ -8,6 +8,7 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
+import 'package:path_graph/path_graph.dart' show PathGraph, TryStart;
 
 // Drive 2026-10-17: 29 of 77 DMs were heard by no repeater and burned the
 // whole ladder before showing "failed". A flood nobody echoes is parked
@@ -27,7 +28,8 @@ class _Rig {
   _Rig(FakeAsync async,
       {required int budget,
       List<PathSelection>? graph,
-      this.routeWriteThrows})
+      this.routeWriteThrows,
+      TryStart Function(String? first)? tryStart})
       : svc = MessageRetryService(
             clock: () => DateTime(2026, 11, 16).add(async.elapsed)) {
     svc.initialize(RetryServiceConfig(
@@ -61,7 +63,10 @@ class _Rig {
       estimateAirtime: (_) => _airtimeMs,
       graphRoutes: graph == null ? null : (_, {bool Function(int)? oneChanceFor}) => graph,
       // A277 is in use and hears this radio; it has no route to Bob.
+      // Unless [tryStart] says so, nothing tells whether a repeater is
+      // proved to hear this radio now: a flood nobody echoes waits.
       startState: () => (inUse: 'A277', inDoubt: false, silent: false),
+      tryStart: tryStart,
     ));
     svc.setMaxRetries(budget);
   }
@@ -285,20 +290,29 @@ void main() {
     });
   });
 
-  test('a resend whose longer packet could not echo visibly is not parked '
-      'again', () {
+  // Woken, the next try goes, and nobody passes it on: it goes once more at
+  // once, as a new packet under a number above 3 (owner, 2026-12-18: no
+  // packet twice).
+  test('a quick resend whose longer packet could not echo visibly is not '
+      'parked', () {
     fakeAsync((async) {
-      final r = _Rig(async, budget: 2, graph: const []);
-      // 154 bytes: seen at attempt 0, but the attempt number's two extra
-      // bytes take the packet past what the raw log carries.
+      final r = _Rig(async, budget: 3, graph: const []);
+      // 154 bytes: seen at attempts 0 and 1, but a number above 3 adds two
+      // bytes, which take the packet past what the raw log carries.
       parkThenResend(r, async, 'a' * 154);
+      r.sentLast();
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.flushMicrotasks();
+      expect(r.sends.map((s) => s.attempt), [0, 1, 5],
+          reason: 'the woken try once more, as a new packet');
       r.sentLast();
       async.elapse(Duration(milliseconds: _echoWait + 1));
       expect(r.last.waitingForRepeater, isFalse);
       async.elapse(const Duration(
           milliseconds: _timeoutMs + MessageRetryService.retryBackoffMs + 1));
       async.flushMicrotasks();
-      expect(r.sends.last.attempt, 1, reason: 'the ladder moved on');
+      expect(r.last.waitingForRepeater, isFalse);
+      expect(r.sends.last.attempt, 2, reason: 'the ladder moved on');
     });
   });
 
@@ -420,8 +434,9 @@ void main() {
   // beside a repeater 30 m away that had been heard seconds before. Two
   // radios had sent at once.
   group('a repeater heard within the last minute', () {
-    test('a flood nobody passes on goes out again at once as the same packet, '
-        'twice at most, with nothing shown; then it waits for a repeater', () {
+    test('a flood nobody passes on goes out again at once as a new packet of '
+        'the same try, once at most, with nothing shown; then it waits for a '
+        'repeater', () {
       fakeAsync((async) {
         final r = _Rig(async, budget: 3, graph: const []);
         r.svc.noteRepeaterHeard();
@@ -434,15 +449,40 @@ void main() {
           async.elapse(Duration(milliseconds: _echoWait + 1));
           async.flushMicrotasks();
           expect(r.sends, hasLength(1 + again));
-          expect(r.sends.last, r.sends.first,
-              reason: 'the same packet: a repeater that passed the first on '
-                  'drops it, so the mesh never carries the flood twice');
+          expect(r.sends.last.attempt, 4 * again,
+              reason: 'a new packet: a repeater that received the first '
+                  'drops the same bytes, passed on or not');
+          expect((text: r.sends.last.text, ts: r.sends.last.ts),
+              (text: r.sends.first.text, ts: r.sends.first.ts));
+          expect(r.ackFor(again), r.ackFor(0), reason: 'the same try');
           expect(r.updates.where((m) => m.waitingForRepeater), isEmpty);
           r.sentLast();
         }
 
         async.elapse(_parked);
         expect(r.sends, hasLength(1 + MessageRetryService.maxQuickResends));
+        expect(r.last.waitingForRepeater, isTrue);
+      });
+    });
+
+    // Owner, 2026-12-18: each quick resend is a whole new flood on the
+    // mesh: once at most, then the usual wait and ask.
+    test('a flood nobody passes on goes again at once once at most', () {
+      fakeAsync((async) {
+        final r = _Rig(async, budget: 3, graph: const []);
+        r.svc.noteRepeaterHeard();
+        r.svc.noteHeardByRepeater();
+        r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
+        async.flushMicrotasks();
+        r.sentLast();
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2), reason: 'once more, as a new packet');
+        r.sentLast();
+        async.elapse(Duration(milliseconds: _echoWait + 1));
+        async.flushMicrotasks();
+        expect(r.sends, hasLength(2), reason: 'no second new flood');
+        async.elapse(_parked);
         expect(r.last.waitingForRepeater, isTrue);
       });
     });
@@ -492,8 +532,10 @@ void main() {
         r.sentLast();
         async.elapse(Duration(milliseconds: _echoWait + 1));
         async.flushMicrotasks();
-        expect(r.sends, hasLength(3), reason: 'the same packet once more');
-        expect(r.sends.last, r.sends[1]);
+        expect(r.sends, hasLength(3), reason: 'once more, as a new packet');
+        expect(r.sends[1].attempt, 1);
+        expect(r.sends.last.attempt, 5, reason: 'a number of its own');
+        expect(r.ackFor(2), r.ackFor(1), reason: 'the same try');
         expect(r.last.waitingForRepeater, isFalse);
       });
     });
@@ -501,7 +543,7 @@ void main() {
 
   // Review, 2026-12-12: the count of quick resends ran on from before the
   // wait, so a flood that had used both got none after its wake.
-  test('a flood that used its quick resends before it waited still gets one '
+  test('a flood that used its quick resend before it waited still gets one '
       'after', () {
     fakeAsync((async) {
       final r = _Rig(async, budget: 3, graph: const []);
@@ -510,37 +552,41 @@ void main() {
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();
-      for (var i = 0; i < 2; i++) {
-        async.elapse(Duration(milliseconds: _echoWait + 1));
-        async.flushMicrotasks();
-        r.sentLast();
-      }
-      expect(r.sends, hasLength(3), reason: 'the flood and two quick resends');
+      async.elapse(Duration(milliseconds: _echoWait + 1));
+      async.flushMicrotasks();
+      r.sentLast();
+      expect(r.sends, hasLength(2), reason: 'the flood and its quick resend');
       async.elapse(_parked);
       expect(r.last.waitingForRepeater, isTrue);
 
       r.svc.noteRepeaterHeard();
       r.svc.noteHeardByRepeater();
       async.flushMicrotasks();
-      expect(r.sends, hasLength(4), reason: 'woken at once: a new packet');
-      expect(r.sends[3].attempt, 1, reason: 'its next try');
+      expect(r.sends, hasLength(3), reason: 'woken at once: a new packet');
+      expect(r.sends[2].attempt, 1, reason: 'its next try');
       r.sentLast();
       async.elapse(Duration(milliseconds: _echoWait + 1));
       async.flushMicrotasks();
-      expect(r.sends, hasLength(5), reason: 'the same packet once more');
-      expect(r.sends.last, r.sends[3]);
+      expect(r.sends, hasLength(4), reason: 'once more, as a new packet');
+      expect(r.sends.last.attempt, 5, reason: 'a number of its own');
+      expect(r.ackFor(3), r.ackFor(2), reason: 'the same try');
     });
   });
 
-  // Owner, 2026-12-18: Discovers rare. A Discover answered in the last five
-  // minutes still answers.
-  test('a Discover answered lately: a flood nobody passes on counts, and '
-      'the next try goes at once, with no wait and no Discover', () {
+  // Owner, 2026-12-18: Discovers rare. A277 answered a Discover and no try
+  // has failed at it since: proved now, neither in doubt nor silent.
+  test('a start proved now: a flood nobody passes on counts, and the next '
+      'try goes at once, with no wait and no Discover', () {
     fakeAsync((async) {
-      final r = _Rig(async, budget: 3, graph: const []);
+      final r = _Rig(async,
+          budget: 3,
+          graph: const [],
+          tryStart: (first) => PathGraph.tryStartOf(
+              (inUse: 'A277', inDoubt: false, silent: false),
+              first,
+              (_) => false));
       r.svc.noteRepeaterHeard();
       r.svc.noteHeardByRepeater();
-      r.svc.noteAnswered();
       r.svc.sendMessageWithRetry(contact: _bob, text: 'hi');
       async.flushMicrotasks();
       r.sentLast();

@@ -367,6 +367,44 @@ void main() {
     await service.stop();
   });
 
+  // Simulator, 2026-12-18 (F1, U14): after Bob stopped hearing C8E6, every
+  // ACK of his still named it first, at its last +12 dB, for 11 minutes,
+  // and Ann's routes kept ending where he could not hear them.
+  test('the list told to a contact leaves off a repeater not heard for 2 '
+      'minutes while another was', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    var now = DateTime(2026, 12, 18, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    final graph = service.graph!;
+    graph.observeRepeaterHeard('C8E6', rxSnr: 12);
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    const both = [0xC8, 0xE6, 128 + 12, 0xE8, 0xC5, 128 + 10];
+    expect(c.meshTraxBest!(2), both);
+    now = now.add(const Duration(seconds: 90));
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    expect(c.meshTraxBest!(2), both, reason: 'C8E6 heard 90 s ago');
+    now = now.add(const Duration(seconds: 40));
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    expect(c.meshTraxBest!(2), [0xE8, 0xC5, 128 + 10]);
+    await service.stop();
+  });
+
+  test('with no repeater heard in the last 2 minutes, the list keeps those '
+      'heard in the last 30', () async {
+    final c = _Connector();
+    final service = PathGraphService();
+    var now = DateTime(2026, 12, 18, 9);
+    await service.start(c, database: NativeDatabase.memory(), now: () => now);
+    final graph = service.graph!;
+    graph.observeRepeaterHeard('C8E6', rxSnr: 12);
+    graph.observeRepeaterHeard('E8C5', rxSnr: 10);
+    now = now.add(const Duration(minutes: 10));
+    expect(c.meshTraxBest!(2), [0xC8, 0xE6, 128 + 12, 0xE8, 0xC5, 128 + 10],
+        reason: 'quiet air says nothing of where this radio is');
+    await service.stop();
+  });
+
   // Simulator, 2026-12-07: a phone's repeater had answered its Discover 38 s
   // before, heard at +1.0 dB, and the phone still had none to name: its
   // MeshTrax DM went as a standard DM.

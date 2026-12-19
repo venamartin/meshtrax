@@ -7,7 +7,7 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
-import 'package:path_graph/path_graph.dart' show StartState;
+import 'package:path_graph/path_graph.dart' show PathGraph, StartState;
 
 // dm-rules.md:172, "A Discover before a try": every ask a message needs is
 // on one clock, "never two at once". A call already listening, the user's
@@ -72,6 +72,8 @@ class _Rig {
         estimateAirtime: (_) => _airtimeMs,
         graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
         startState: () => state,
+        tryStart: (first) =>
+            PathGraph.tryStartOf(state, first, (_) => false),
         hearsPassOnBy: (_, _) => true,
         askWhoHearsMe: () => discovers++,
         onAttemptResult: (_, _, _, _, _, {code, wire}) => afterReport?.call(),
