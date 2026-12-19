@@ -49,7 +49,8 @@ enum DtpStatus {
   /// Stored; the transfer is still incomplete.
   accepted,
 
-  /// Already had this packet; ignored.
+  /// Already had this packet, or it is of a transfer the user cancelled
+  /// ([DtpReassembler.cancel]); ignored.
   duplicate,
 
   /// Conflicted with what was held for this transfer (a different `total`,
@@ -229,6 +230,10 @@ class DtpHeld {
   /// When it came whole; null while incomplete.
   final DateTime? completedAt;
 
+  /// When the user cancelled it ([DtpReassembler.cancel]): nothing of it is
+  /// held, and later copies of it are ignored. Null when not cancelled.
+  final DateTime? cancelledAt;
+
   /// The retry count of the first copy of it heard here: 0 to 7 a copy of
   /// the sender's own, 8 to 15 an answer to an ask
   /// ([DtpLayout.isAnswerNumber]). Null when not known (kept from before
@@ -254,6 +259,7 @@ class DtpHeld {
     this.fewestHops,
     this.incompleteSince,
     this.completedAt,
+    this.cancelledAt,
     this.firstRetry,
     this.conflicted = false,
     this.retries = const {},
@@ -435,6 +441,12 @@ class DtpReassembler {
   /// used minutes earlier.
   final Map<DtpKey, _Completed> _recentlyCompleted = {};
 
+  /// Transfers the user cancelled, while their senders' copies may still
+  /// come ([keepFor] after their first packet): how many data packets each
+  /// has, when its first came, and when it was cancelled.
+  final Map<DtpKey, ({int total, DateTime firstSeen, DateTime at})>
+  _cancelled = {};
+
   DtpReassembler({
     required this.layout,
     this.selfPrefix,
@@ -479,6 +491,17 @@ class DtpReassembler {
     for (final entry in _pending.values) entry.held(),
     for (final done in _recentlyCompleted.values)
       done.entry.held(completedAt: done.at),
+    for (final MapEntry(:key, :value) in _cancelled.entries)
+      DtpHeld(
+        key: key,
+        total: value.total,
+        bodies: const {},
+        parityBody: null,
+        firstSeen: value.firstSeen,
+        lastSeen: value.at,
+        highest: 0,
+        cancelledAt: value.at,
+      ),
   ];
 
   /// Transfer [key] as held now, coming in or whole; null when not held.
@@ -494,7 +517,17 @@ class DtpReassembler {
   void restore(Iterable<DtpHeld> transfers) {
     for (final transfer in transfers) {
       final key = transfer.key;
-      if (_pending.containsKey(key) || _recentlyCompleted.containsKey(key)) {
+      if (_pending.containsKey(key) ||
+          _recentlyCompleted.containsKey(key) ||
+          _cancelled.containsKey(key)) {
+        continue;
+      }
+      if (transfer.cancelledAt case final at?) {
+        _cancelled[key] = (
+          total: transfer.total,
+          firstSeen: transfer.firstSeen,
+          at: at,
+        );
         continue;
       }
       final packets = newPackets(transfer.total);
@@ -537,6 +570,22 @@ class DtpReassembler {
   /// Keys of the remembered finished transfers (test/debug aid).
   Iterable<DtpKey> get completedKeys => _recentlyCompleted.keys;
 
+  /// The user cancelled transfer [key], coming in or reported incomplete:
+  /// what came of it is dropped, reported to no one, and later copies of it
+  /// are ignored until [keepFor] after its first packet. A copy that doesn't
+  /// fit it (another number of packets) is a new transfer on its id, and
+  /// starts as one. False when nothing of [key] was held.
+  bool cancel(DtpKey key, {DateTime? now}) {
+    final entry = _pending.remove(key);
+    if (entry == null) return false;
+    _cancelled[key] = (
+      total: entry.packets.total,
+      firstSeen: entry.firstSeen,
+      at: now ?? _clock(),
+    );
+    return true;
+  }
+
   /// Drops everything. Transfers still coming in are reported through
   /// [onFailed] right away.
   void clear({DateTime? now}) {
@@ -544,6 +593,7 @@ class DtpReassembler {
     final dropped = _pending.values.toList();
     _pending.clear();
     _recentlyCompleted.clear();
+    _cancelled.clear();
     for (final entry in dropped) {
       if (entry.incompleteSince != null) continue;
       onFailed?.call(entry.failure(at, DtpFailureReason.disconnected));
@@ -559,6 +609,7 @@ class DtpReassembler {
     _recentlyCompleted.removeWhere(
       (key, _) => key.channelIndex == channelIndex,
     );
+    _cancelled.removeWhere((key, _) => key.channelIndex == channelIndex);
     final dropped = _pending.values
         .where((entry) => entry.key.channelIndex == channelIndex)
         .toList();
@@ -601,6 +652,15 @@ class DtpReassembler {
     final body = Uint8List.sublistView(blob, header.bodyOffset);
     if (!newPackets(header.total).fits(header, body)) {
       return DtpOutcome(DtpStatus.malformed, header: header);
+    }
+
+    // Cancelled by the user: ignored, unless it is a new transfer on the id.
+    final cancelled = _cancelled[key];
+    if (cancelled != null) {
+      if (cancelled.total == header.total) {
+        return DtpOutcome(DtpStatus.duplicate, header: header);
+      }
+      _cancelled.remove(key);
     }
 
     // The key held another transfer: one received whole ([reused]), or the
@@ -701,6 +761,7 @@ class DtpReassembler {
   List<DtpFailure> evictExpired({DateTime? now}) {
     final at = now ?? _clock();
     _recentlyCompleted.removeWhere((_, c) => at.difference(c.at) >= keepFor);
+    _cancelled.removeWhere((_, c) => at.difference(c.firstSeen) >= keepFor);
     final expired = <DtpFailure>[];
     _pending.removeWhere((key, entry) {
       final age = at.difference(entry.firstSeen);

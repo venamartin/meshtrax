@@ -18868,6 +18868,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on'**
   String get repair_turnOn;
+
+  /// Strip at the top of the contacts list. The radio knows a text's recipient, and a message's sender, by the first six bytes of the key only.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} contacts on the radio share a key start'**
+  String keyClash_strip(int count);
+
+  /// No description provided for @keyClash_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Key clash on the radio'**
+  String get keyClash_title;
+
+  /// After the six shared key bytes, in red, on the key clash sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard DMs may go to the wrong one or show in the wrong chat'**
+  String get keyClash_risk;
+
+  /// When this phone last sent the contact a message, e.g. Messaged 12/14 3:05 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'Messaged {when}'**
+  String keyClash_messaged(String when);
+
+  /// No description provided for @keyClash_neverMessaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Never messaged'**
+  String get keyClash_neverMessaged;
+
+  /// Main button of the key clash sheet: removes every contact but the picked one.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the others from the radio'**
+  String get keyClash_removeOthers;
+
+  /// No description provided for @keyClash_removeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {names} from the radio? Your chats with them are deleted too.'**
+  String keyClash_removeConfirm(String names);
+
+  /// In red on a contact's own sheet: the contacts its key starts the same as.
+  ///
+  /// In en, this message translates to:
+  /// **'Key clash with {names}'**
+  String keyClash_with(String names);
 }
 
 class _AppLocalizationsDelegate

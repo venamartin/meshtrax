@@ -67,6 +67,7 @@ import '../utils/contact_search.dart';
 import '../utils/platform_info.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/app_map.dart';
+import '../widgets/key_clash.dart';
 import '../widgets/line_of_sight_sheet.dart';
 import '../widgets/map_storage_notice.dart';
 import '../widgets/path_trace_sheet.dart';
@@ -2827,7 +2828,9 @@ class _MapScreenState extends State<MapScreen> {
         ],
         if (place == null && guessed != null) l10n.map_guessedLocation,
       ],
-      warning: (p?.old ?? false) ? l10n.trax_mayBeOld : null,
+      warning: (p?.old ?? false)
+          ? l10n.trax_mayBeOld
+          : keyClashWarning(context, contact),
       trailing: _copyPosition(place),
       readouts: [if (p != null) ..._personReadouts(context, p), path],
       actions: [

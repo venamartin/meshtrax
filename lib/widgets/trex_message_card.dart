@@ -529,7 +529,7 @@ class TrexReceivingStrip extends StatelessWidget {
       lostText: (i) =>
           l10n.trex_incomingLost(i.senderName, i.received, i.total),
       onAsk: mesh.askForRest,
-      onDismiss: mesh.dismiss,
+      onCancel: mesh.cancel,
     );
   }
 }

@@ -507,4 +507,80 @@ void main() {
       expect(failures.single.fewestHops, 1);
     });
   });
+
+  group('cancelled by the user', () {
+    const key = DtpKey(
+      kind: otherKind,
+      senderPrefix: senderA,
+      id: 11,
+      channelIndex: 0,
+    );
+
+    test('what came is dropped, reported to no one, and the rest of it is '
+        'ignored', () {
+      final done = <DtpReceived>[];
+      final failed = <DtpFailure>[];
+      final r = reassembler(onDone: done.add, onFailed: failed.add);
+      final blobs = blobsOf(3);
+      r.add(blobs[0]);
+      expect(r.cancel(key), isTrue);
+      expect(r.pendingCount, 0);
+      expect(r.lookup(key), isNull, reason: 'never sent on to an asker');
+      for (final blob in blobs.skip(1)) {
+        expect(r.add(blob).status, DtpStatus.duplicate);
+      }
+      expect(r.add(blobs[0]).status, DtpStatus.duplicate);
+      expect(r.pendingCount, 0);
+      expect(done, isEmpty);
+      expect(failed, isEmpty);
+    });
+
+    test('one reported incomplete can be cancelled too', () {
+      var now = DateTime(2026, 12, 19, 10);
+      final r = reassembler(clock: () => now);
+      final blobs = blobsOf(3);
+      r.add(blobs[0]);
+      now = now.add(window);
+      r.evictExpired();
+      expect(r.receiving.single.incompleteSince, isNotNull);
+      expect(r.cancel(key), isTrue);
+      expect(r.receiving, isEmpty);
+      expect(r.add(blobs[1]).status, DtpStatus.duplicate);
+    });
+
+    test('nothing held: nothing to cancel', () {
+      expect(reassembler().cancel(key), isFalse);
+    });
+
+    test('a new transfer on its id, of another size, starts as one', () {
+      final r = reassembler();
+      r.add(blobsOf(3)[0]);
+      r.cancel(key);
+      expect(feed(r, blobsOf(2, seed: 3)), isNotNull);
+    });
+
+    test('it stays cancelled across a restart, and is forgotten once its '
+        'sender\'s copies can no longer come', () {
+      var now = DateTime(2026, 12, 19, 10);
+      final before = reassembler(clock: () => now);
+      final blobs = blobsOf(3);
+      before.add(blobs[0]);
+      before.cancel(key);
+      final after = reassembler(clock: () => now)..restore(before.held);
+      expect(after.held.single.cancelledAt, now);
+      expect(after.held.single.bodies, isEmpty);
+      expect(after.add(blobs[1]).status, DtpStatus.duplicate);
+      now = now.add(keepFor);
+      expect(after.add(blobs[1]).status, DtpStatus.accepted);
+    });
+
+    test('a channel cleared forgets it', () {
+      final r = reassembler();
+      final blobs = blobsOf(3);
+      r.add(blobs[0]);
+      r.cancel(key);
+      r.clearChannel(0);
+      expect(r.add(blobs[1]).status, DtpStatus.accepted);
+    });
+  });
 }

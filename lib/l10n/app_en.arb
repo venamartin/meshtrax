@@ -5155,5 +5155,19 @@
   "repair_offerBody": "Photos, voice notes and TREX travel over the mesh in small pieces. Sometimes a piece gets lost, and the person missing it taps Ask for the rest.\n\nSomeone on {channel} just asked, and your phone has the pieces they're missing.\n\nTurn this on and your phone can send those pieces for them. The phone closest to them goes first, so usually only one phone sends.\n\nIt uses a little of your radio's time now and then. You can change this any time in Settings.",
   "@repair_offerBody": {"description": "Body of the one-time question. {channel} is the channel's name. The button names Ask for the rest as it is translated (photo_askForRest).", "placeholders": {"channel": {"type": "String"}}},
   "repair_notNow": "Not now",
-  "repair_turnOn": "Turn on"
+  "repair_turnOn": "Turn on",
+  "keyClash_strip": "{count} contacts on the radio share a key start",
+  "@keyClash_strip": {"description": "Strip at the top of the contacts list. The radio knows a text's recipient, and a message's sender, by the first six bytes of the key only.", "placeholders": {"count": {"type": "int"}}},
+  "keyClash_title": "Key clash on the radio",
+  "keyClash_risk": "Standard DMs may go to the wrong one or show in the wrong chat",
+  "@keyClash_risk": {"description": "After the six shared key bytes, in red, on the key clash sheet."},
+  "keyClash_messaged": "Messaged {when}",
+  "@keyClash_messaged": {"description": "When this phone last sent the contact a message, e.g. Messaged 12/14 3:05 PM.", "placeholders": {"when": {"type": "String"}}},
+  "keyClash_neverMessaged": "Never messaged",
+  "keyClash_removeOthers": "Remove the others from the radio",
+  "@keyClash_removeOthers": {"description": "Main button of the key clash sheet: removes every contact but the picked one."},
+  "keyClash_removeConfirm": "Remove {names} from the radio? Your chats with them are deleted too.",
+  "@keyClash_removeConfirm": {"placeholders": {"names": {"type": "String"}}},
+  "keyClash_with": "Key clash with {names}",
+  "@keyClash_with": {"description": "In red on a contact's own sheet: the contacts its key starts the same as.", "placeholders": {"names": {"type": "String"}}}
 }

@@ -388,6 +388,19 @@ class PhotoMesh {
   /// take the ask.
   Future<bool> askForRest(ImageStreamKey key) => _dtp.askForRest(key);
 
+  /// The user cancelled photo [photo], coming in or incomplete: its strip
+  /// and its "incomplete" line go, what came of it is deleted, and later
+  /// packets of it are ignored ([DtpMesh.cancel]).
+  Future<void> cancel(PhotoReceiving photo) async {
+    _dtp.cancel(photo.key);
+    if (photo.incompleteSince case final since?) {
+      await connector.removePhotoLine(
+        channelIndex: photo.key.channelIndex,
+        packetHash: _incompleteHash(photo.key, since),
+      );
+    }
+  }
+
   /// A repeater passed on packet [index] of photo [sent] of mine, heard
   /// through [path]. Its first repeater heard this radio directly, which
   /// Pathfinder hears of as of a channel text's echo, once per photo per

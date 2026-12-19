@@ -590,6 +590,26 @@ class MessageStore {
     return keys.toSet();
   }
 
+  /// When this phone last sent each of [contactKeys] a message, in arrival
+  /// microseconds; one never sent one is left out.
+  Future<Map<String, int>> lastSentUs(Iterable<String> contactKeys) async {
+    final keys = contactKeys.toList();
+    if (publicKeyHex.isEmpty || keys.isEmpty) return const {};
+    final t = _db.contactMessageRows;
+    final newest = t.receivedAtUs.max();
+    final rows =
+        await (_db.selectOnly(t)
+              ..addColumns([t.contactKey, newest])
+              ..where(
+                t.nodeScope.equals(publicKeyHex) &
+                    t.isOutgoing.equals(true) &
+                    t.contactKey.isIn(keys),
+              )
+              ..groupBy([t.contactKey]))
+            .get();
+    return {for (final r in rows) r.read(t.contactKey)!: ?r.read(newest)};
+  }
+
   /// [loadMessages] cut to the rows that arrived at or after [since]: the
   /// tail of it, in the same order (idx_contact_arrival).
   Future<List<Message>> loadMessagesArrivedSince(

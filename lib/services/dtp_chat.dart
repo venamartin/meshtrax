@@ -164,9 +164,6 @@ class DtpChat {
   DtpMesh? _dtp;
   Timer? _sweep;
 
-  /// Those coming in that were put away ([dismiss]).
-  final _dismissed = <DtpKey>{};
-
   void start() {
     _dtp = DtpMesh(
       connector,
@@ -482,11 +479,19 @@ class DtpChat {
   Future<bool> askForRest(DtpChatIncoming incoming) async =>
       await _dtp?.askForRest(incoming.key) ?? false;
 
-  /// Puts away one that didn't all arrive: it leaves its strip. Its packets
-  /// stay kept, and it is still filed if the rest comes.
-  void dismiss(DtpChatIncoming incoming) {
-    _dismissed.add(incoming.key);
-    _publish();
+  /// The user cancelled [incoming], coming in or incomplete: its strip and
+  /// its "incomplete" row go, what came of it is deleted, and later packets
+  /// of it are ignored ([DtpMesh.cancel]).
+  Future<void> cancel(DtpChatIncoming incoming) async {
+    final key = incoming.key;
+    _dtp?.cancel(key);
+    if (incoming.incompleteSince case final since?) {
+      await connector.removePhotoLine(
+        channelIndex: key.channelIndex,
+        packetHash: _incompleteHash(key, since),
+      );
+      await forget(_incompleteId(key, since));
+    }
   }
 
   /// The bodies of the data packets of [key] that came so far, by index;
@@ -499,11 +504,9 @@ class DtpChat {
   void _publish() {
     final now = DateTime.now();
     final all = _dtp?.receiving ?? const <DtpIncoming>[];
-    _dismissed.removeWhere((key) => !all.any((r) => r.key == key));
     final next = <DtpChatIncoming>[
       for (final r in all)
-        if (!_dismissed.contains(r.key) &&
-            !_blocked(r.key.senderPrefix, senderName(r.key.senderPrefix)) &&
+        if (!_blocked(r.key.senderPrefix, senderName(r.key.senderPrefix)) &&
             (r.incompleteSince == null ||
                 now.difference(r.incompleteSince!) < lostFor))
           _incoming(r),
@@ -526,6 +529,11 @@ class DtpChat {
     asked: r.asked,
     incompleteSince: r.incompleteSince,
   );
+
+  /// The packet hash of the row one that didn't all arrive is filed under.
+  String _incompleteHash(DtpKey key, DateTime since) =>
+      '$name:incomplete:${key.senderPrefix}:${key.id}:'
+      '${since.millisecondsSinceEpoch}';
 
   /// The row one that didn't all arrive is filed under: the same each time,
   /// so the rest finds it.
@@ -577,9 +585,7 @@ class DtpChat {
       senderName: sender,
       text: inc.text(bodies, key.id),
       isOutgoing: false,
-      packetHash:
-          '$name:incomplete:${key.senderPrefix}:${key.id}:'
-          '${since.millisecondsSinceEpoch}',
+      packetHash: _incompleteHash(key, since),
       messageId: messageId,
       notify: false,
     );

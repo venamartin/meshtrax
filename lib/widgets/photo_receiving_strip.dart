@@ -108,6 +108,7 @@ class PhotoReceivingStrip extends StatelessWidget {
             ),
           ),
           PhotoAsk(photo: r),
+          PhotoCancel(photo: r),
         ],
       ),
     );
@@ -134,10 +135,23 @@ class PhotoAsk extends StatelessWidget {
   );
 }
 
+/// Cancels [photo], coming in or incomplete ([PhotoMesh.cancel]).
+class PhotoCancel extends StatelessWidget {
+  const PhotoCancel({super.key, required this.photo});
+
+  final PhotoReceiving photo;
+
+  @override
+  Widget build(BuildContext context) => DtpCancel(
+    onCancel: () =>
+        PhotoMesh.of(context.read<MeshCoreConnector>()).cancel(photo),
+  );
+}
+
 /// The chat line of a photo that came incomplete ([message]), as a card in
 /// the look of the strip above the message box: how much came, around the
 /// camera; "Photo incomplete" over its id and packets; and Ask for the rest
-/// ([PhotoAsk]). Once this phone no longer keeps what came, the line as it
+/// ([PhotoAsk]) with the X that cancels it ([PhotoCancel]). Once this phone no longer keeps what came, the line as it
 /// was written, without the camera it starts with.
 class PhotoIncompleteCard extends StatelessWidget {
   const PhotoIncompleteCard({super.key, required this.message});
@@ -222,7 +236,13 @@ class PhotoIncompleteCard extends StatelessWidget {
             if (photo != null)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: PhotoAsk(photo: photo),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PhotoAsk(photo: photo),
+                    PhotoCancel(photo: photo),
+                  ],
+                ),
               ),
           ],
         );

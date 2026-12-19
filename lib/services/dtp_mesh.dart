@@ -497,6 +497,7 @@ class DtpMesh {
     'h': ?transfer.fewestHops,
     's': ?transfer.incompleteSince?.millisecondsSinceEpoch,
     'd': ?transfer.completedAt?.millisecondsSinceEpoch,
+    'k': ?transfer.cancelledAt?.millisecondsSinceEpoch,
     // What local repair needs to know ([DtpRepairer]); a transfer kept
     // without them is never sent on to a phone that asks.
     'fr': ?transfer.firstRetry,
@@ -547,6 +548,7 @@ class DtpMesh {
         fewestHops: json['h'] is int ? json['h']! as int : null,
         incompleteSince: at(json['s']),
         completedAt: at(json['d']),
+        cancelledAt: at(json['k']),
         firstRetry: json['fr'] is int ? json['fr']! as int : null,
         conflicted: json['cf'] == true,
         retries: _retriesFromJson(json['rt']),
@@ -1410,6 +1412,15 @@ class DtpMesh {
           onCopy: transfer.onCopy,
         )
         .whenComplete(() => _going.remove(transfer.messageId));
+  }
+
+  /// The user cancelled [key], coming in or incomplete: what came of it is
+  /// dropped, and later copies of it are ignored ([DtpReassembler.cancel]).
+  void cancel(DtpKey key) {
+    if (reassembler?.cancel(key) != true) return;
+    _changed = true;
+    unawaited(_keep());
+    onReceiving();
   }
 
   /// My transfer filed as [messageId] answers no more asks: its answers

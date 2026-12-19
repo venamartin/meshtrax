@@ -517,35 +517,47 @@ void main() {
     expect(radio.delivered, isTrue);
   });
 
-  test(
-    'a Trex that never all arrives stays, said so, until put away',
-    () async {
-      // The window is taken when the reassembler is made, as the app opens.
-      mesh.dispose();
-      times = rules(window: const Duration(milliseconds: 100));
-      open();
-      final p = theirs();
-      hear(p[0]);
-      await settled();
-      expect(TrexMesh.receiving.value.single.incompleteSince, isNull);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      await mesh.sweep();
-      final lost = TrexMesh.receiving.value.single;
-      expect(lost.incompleteSince, isNotNull);
-      expect(lost.received, 1);
-      mesh.dismiss(lost);
-      expect(TrexMesh.receiving.value, isEmpty);
-      await mesh.sweep();
-      expect(TrexMesh.receiving.value, isEmpty, reason: 'it stays put away');
+  test('a Trex that never all arrives stays, said so, until cancelled; '
+      'the rest of it is then ignored', () async {
+    // The window is taken when the reassembler is made, as the app opens.
+    mesh.dispose();
+    times = rules(window: const Duration(milliseconds: 100));
+    open();
+    final p = theirs();
+    hear(p[0]);
+    await settled();
+    expect(TrexMesh.receiving.value.single.incompleteSince, isNull);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    await mesh.sweep();
+    final lost = TrexMesh.receiving.value.single;
+    expect(lost.incompleteSince, isNotNull);
+    expect(lost.received, 1);
+    await mesh.cancel(lost);
+    expect(TrexMesh.receiving.value, isEmpty);
+    for (final b in p.skip(1)) {
+      hear(b);
+    }
+    await settled();
+    await mesh.sweep();
+    expect(TrexMesh.receiving.value, isEmpty, reason: 'it stays cancelled');
+    expect(radio.filed, isEmpty, reason: 'the rest starts nothing');
+  });
 
-      // Its parts are kept: the rest still makes it whole.
-      for (final b in p.skip(1)) {
-        hear(b);
-      }
-      await settled();
-      expect(radio.filed.single.text, contains('Canyon loop'));
-    },
-  );
+  test('a Trex still coming in can be cancelled from its first packet; it '
+      'stays cancelled after the app was closed', () async {
+    final p = theirs();
+    hear(p[0]);
+    await settled();
+    await mesh.cancel(TrexMesh.receiving.value.single);
+    expect(TrexMesh.receiving.value, isEmpty);
+    await restart();
+    for (final b in p.skip(1)) {
+      hear(b);
+    }
+    await settled();
+    expect(TrexMesh.receiving.value, isEmpty);
+    expect(radio.filed, isEmpty);
+  });
 
   test('one that is not put away leaves its strip after a while', () async {
     // The window is taken when the reassembler is made, as the app opens.

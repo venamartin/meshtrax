@@ -31,6 +31,7 @@ import '../helpers/gif_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/trex_icon.dart';
 import '../widgets/contact_copy_tiles.dart';
+import '../widgets/key_clash.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/battery_sleep_dialog.dart';
 import '../widgets/chat_avatar.dart';
@@ -633,6 +634,10 @@ class _ChatsScreenState extends State<ChatsScreen>
           else
             l10n.channels_privateChannel,
         ],
+        warning: switch (item.contact) {
+          final contact? => keyClashWarning(context, contact),
+          null => null,
+        },
       ),
     );
   }

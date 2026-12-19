@@ -52,8 +52,8 @@ Future<bool> mustWaitForRepeaters(
 /// notes; [DtpChat]), each a slim bar above the composer: who from, how many
 /// packets are here ([text], or [lostText] once its time ran out), and for
 /// one with packets lost, Ask for the rest, as a photo's strip has it
-/// ([DtpAsk]). One that didn't all arrive in its time says so, and can be
-/// put away.
+/// ([DtpAsk]), and the X that cancels it ([DtpCancel]). One that didn't all
+/// arrive in its time says so.
 class DtpReceivingStrip extends StatelessWidget {
   const DtpReceivingStrip({
     super.key,
@@ -62,7 +62,7 @@ class DtpReceivingStrip extends StatelessWidget {
     required this.text,
     required this.lostText,
     required this.onAsk,
-    required this.onDismiss,
+    required this.onCancel,
   });
 
   final int channelIndex;
@@ -70,7 +70,7 @@ class DtpReceivingStrip extends StatelessWidget {
   final String Function(DtpChatIncoming i) text;
   final String Function(DtpChatIncoming i) lostText;
   final Future<bool> Function(DtpChatIncoming i) onAsk;
-  final void Function(DtpChatIncoming i) onDismiss;
+  final void Function(DtpChatIncoming i) onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -132,12 +132,7 @@ class DtpReceivingStrip extends StatelessWidget {
                         asked: i.asked,
                         onAsk: () => onAsk(i),
                       ),
-                      if (i.incompleteSince != null)
-                        IconButton(
-                          tooltip: l10n.common_close,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => onDismiss(i),
-                        ),
+                      DtpCancel(onCancel: () => onCancel(i)),
                     ],
                   ),
                 ),

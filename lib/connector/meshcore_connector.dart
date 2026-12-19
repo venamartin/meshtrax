@@ -1163,6 +1163,48 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     return _contactsView!;
   }
 
+  List<List<Contact>>? _keyClashes;
+  Object? _keyClashesStamp;
+
+  /// Contacts on the radio whose keys start with the same six bytes. The
+  /// radio sends a text to the first one it holds with the six it is given
+  /// (CMD_SEND_TXT_MSG), and names who a message or an answer came from by
+  /// those six only, which this app gives to the first it lists.
+  List<List<Contact>> get keyClashes {
+    final stamp = (_contacts.revision, _selfPublicKey);
+    if (_keyClashesStamp != stamp) {
+      final byStart = <String, List<Contact>>{};
+      for (final contact in contacts) {
+        byStart
+            .putIfAbsent(contact.publicKeyHex.substring(0, 12), () => [])
+            .add(contact);
+      }
+      _keyClashes = List.unmodifiable([
+        for (final group in byStart.values)
+          if (group.length > 1) List<Contact>.unmodifiable(group),
+      ]);
+      _keyClashesStamp = stamp;
+    }
+    return _keyClashes!;
+  }
+
+  /// The others on the radio whose keys start as [contact]'s does.
+  List<Contact> keyClashWith(Contact contact) => [
+    for (final group in keyClashes)
+      if (group.contains(contact)) ...group.where((c) => c != contact),
+  ];
+
+  /// When this phone last sent each of [contacts] a message, by key; one
+  /// never sent one is left out.
+  Future<Map<String, DateTime>> lastSentTo(Iterable<Contact> contacts) async {
+    final sent = await _messageStore.lastSentUs(
+      contacts.map((c) => c.publicKeyHex),
+    );
+    return sent.map(
+      (key, us) => MapEntry(key, DateTime.fromMicrosecondsSinceEpoch(us)),
+    );
+  }
+
   List<Contact> get allContacts {
     final stamp = contactsStamp;
     if (_allContactsViewStamp != stamp) {
