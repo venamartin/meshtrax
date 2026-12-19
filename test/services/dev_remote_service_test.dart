@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/services/app_debug_log_service.dart';
 import 'package:meshtrax/services/dev_remote_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
@@ -123,6 +124,17 @@ void main() {
       expect(log!['tag'], 'PathGraph');
       expect(log['m'], 'way to A: direct');
       expect(log['l'], 'info');
+
+      // The app's debug log too, on or off: the DM tries live there.
+      AppDebugLogService().info('Try 1 of 4 to A: A277', tag: 'AckHash');
+      final dbg = await d.next((l) => l['k'] == 'dbg');
+      expect(dbg!['tag'], 'AckHash');
+      expect(dbg['m'], 'Try 1 of 4 to A: A277');
+
+      c.devMessageTap!({'channel': 2, 'from': 'B', 'out': false, 'text': 'hi'});
+      final msg = await d.next((l) => l['k'] == 'msg');
+      expect(msg!['channel'], 2);
+      expect(msg['text'], 'hi');
 
       d.say({'cmd': 'raw', 'id': 7, 'f': '0700'});
       final reply = await d.next((l) => l['k'] == 'reply');

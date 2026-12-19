@@ -69,6 +69,10 @@ class AppDebugLogService extends ChangeNotifier {
   List<AppDebugLogEntry> get entries => List.unmodifiable(_entries);
   bool get enabled => _enabled;
 
+  /// The remote bench's ear for this log (dev builds only,
+  /// DevRemoteService): every line, whether the log is on or off.
+  static void Function(String level, String tag, String message)? tap;
+
   /// Entries at [minLevel] or more severe — the level filter authority, so
   /// the screen never re-implements severity ordering.
   List<AppDebugLogEntry> entriesAtOrAbove(AppDebugLogLevel minLevel) {
@@ -155,6 +159,7 @@ class AppDebugLogService extends ChangeNotifier {
     AppDebugLogLevel level = AppDebugLogLevel.info,
     bool noNotify = false,
   }) {
+    tap?.call(level.name, tag, message);
     if (!_enabled && !kDebugMode) return;
     if (!_enabled) {
       // In debug mode, still print to console but don't store entries.

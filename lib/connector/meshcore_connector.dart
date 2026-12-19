@@ -5541,6 +5541,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// frame as it is written to the radio.
   void Function(Uint8List frame)? devFrameTap;
 
+  /// The remote bench's ear for messages (dev builds only): every DM and
+  /// channel message as it is stored, sent or received, with its text.
+  void Function(Map<String, Object?> message)? devMessageTap;
+
   Future<void> sendFrame(
     Uint8List data, {
     String? channelSendQueueId,
@@ -15511,6 +15515,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     Message message, {
     bool leftover = false,
   }) async {
+    devMessageTap?.call({
+      'dm': pubKeyHex,
+      'out': message.isOutgoing,
+      'text': message.text,
+    });
     // Rewrite only BROKEN sender clocks; ordering is arrival-based, so an
     // old-but-plausible time is display truth, not a sorting hazard.
     Message processedMessage = message;
@@ -16641,6 +16650,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     bool leftover = false,
     DateTime? receivedAt,
   }) async {
+    devMessageTap?.call({
+      'channel': channelIndex,
+      'from': message.senderName,
+      'out': message.isOutgoing,
+      'text': message.text,
+    });
     final sw = Stopwatch()..start();
     final ingested = await _ingestChannelMessageInner(
       channelIndex,
