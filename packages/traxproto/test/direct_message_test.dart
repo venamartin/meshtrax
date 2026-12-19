@@ -118,6 +118,65 @@ void main() {
     expect(back.codeBytes, 3);
   });
 
+  // Owner, 2026-12-17: the MeshTrax ACK sent back for a standard DM names
+  // that DM by the time it carries (dm-rules.md, section 4, "It names the
+  // DM"): the radio keeps back which try it got, so its ACK code cannot be
+  // rebuilt. A new field, 13, 32 bits.
+  test('the standard DM an ACK answers, by its time: field 13, 32 bits', () {
+    final ack = DirectAck(tryNumber: 7, dmTime: 0x12345678);
+    expect(ack.encode(), _hex('1007' '6D78563412'));
+    final back = DirectAck.decode(ack.encode())!;
+    expect(back.number, 0, reason: 'number 0: the answer to a standard DM');
+    expect(back.tryNumber, 7);
+    expect(back.dmTime, 0x12345678);
+    expect(DirectAck.decode(ackBytes)!.dmTime, 0, reason: 'not sent: none');
+    expect(DirectAck(dmTime: -2).encode(), _hex('6DFEFFFFFF'),
+        reason: 'a time below zero is written as 32 bits');
+  });
+
+  // Owner, 2026-12-18: no packet goes out twice as the same bytes. An ACK
+  // sent again is marked a copy, a new field, 14: older versions skip it.
+  test('an ACK sent again is marked a copy: field 14, and its bytes differ',
+      () {
+    final first = DirectAck(number: 300, tryNumber: 2);
+    final again = DirectAck(number: 300, tryNumber: 2, copy: 1);
+    expect(again.encode(), [...first.encode(), 0x70, 0x01]);
+    expect(DirectAck.decode(again.encode())!.copy, 1);
+    expect(DirectAck.decode(first.encode())!.copy, 0, reason: 'not sent');
+  });
+
+  // 1.12.1 to 1.15.0 know no field 13 in an ACK, and step over a 32-bit
+  // field they do not know (as 'a field this code does not know is
+  // stepped over' shows for field 15): the rest of the ACK reads the same.
+  test('an ACK naming a standard DM reads as before, the time aside', () {
+    final named = Uint8List.fromList([...ackBytes, ..._hex('6D10F70E6B')]);
+    final back = DirectAck.decode(named)!;
+    expect(back.dmTime, 0x6B0EF710);
+    expect(back.number, 5);
+    expect(back.tryNumber, 1);
+    expect(back.triesArrived, 3);
+    expect(back.hears, _hex('A27785'));
+    expect(back.codeBytes, 3);
+    // Field 15 in its place, which this code does not know either: stepped
+    // over the same way.
+    final unknown = Uint8List.fromList([...ackBytes, ..._hex('7D10F70E6B')]);
+    expect(DirectAck.decode(unknown)!.codeBytes, 3);
+    expect(DirectAck.decode(unknown)!.dmTime, 0);
+  });
+
+  // The one reader of the layout of `hears` and `heard_by`, for Pathfinder
+  // and the log alike (review, 2026-12-17).
+  test('the repeaters a list names: each its code and its level', () {
+    expect(repeaterLevels(_hex('A27785BEEF00AA'), 0), hasLength(2),
+        reason: 'a code cut short is no repeater');
+    final r = repeaterLevels(_hex('A27785BEEF00'), 0);
+    expect(r[0].code, _hex('A277'));
+    expect(r[0].level, 5);
+    expect(r[1].code, _hex('BEEF'));
+    expect(r[1].level, isNull, reason: 'a level byte of 0: not known');
+    expect(repeaterLevels(_hex('A2771060'), 3).single.level, 96 - 128);
+  });
+
   test('nothing set is no bytes, and no bytes is nothing set', () {
     expect(DirectMessage().encode(), isEmpty);
     expect(DirectAck().encode(), isEmpty);

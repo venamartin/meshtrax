@@ -5626,7 +5626,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fehlgeschlagen · zum erneuten Senden tippen';
 
   @override
-  String get chat_resendingByFlood => 'Wird erneut geflutet';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Was Pathfinder macht';
@@ -11355,4 +11355,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get voice_failed => 'Die Aufnahme wurde abgebrochen';
+
+  @override
+  String get repair_settingsTitle => 'Anderen beim Rest helfen';
+
+  @override
+  String get repair_settingsHint =>
+      'Fehlt jemandem ein Teil eines Fotos, einer Sprachnachricht oder eines TREX, das Sie erhalten haben, kann Ihr Handy ihn senden. Das Handy, das der Person am nächsten ist, sendet zuerst.';
+
+  @override
+  String get repair_offerTitle => 'Anderen beim Rest helfen?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Fotos, Sprachnachrichten und TREX reisen in kleinen Stücken über das Mesh. Manchmal geht ein Stück verloren, und wem es fehlt, tippt auf „Rest anfordern“.\n\nJemand in $channel hat gerade danach gefragt, und Ihr Handy hat die fehlenden Stücke.\n\nSchalten Sie dies ein, kann Ihr Handy diese Stücke für die Person senden. Das Handy, das ihr am nächsten ist, sendet zuerst, sodass meist nur eines sendet.\n\nDas braucht ab und zu etwas Sendezeit Ihres Funkgeräts. Sie können es jederzeit in den Einstellungen ändern.';
+  }
+
+  @override
+  String get repair_notNow => 'Nicht jetzt';
+
+  @override
+  String get repair_turnOn => 'Einschalten';
 }

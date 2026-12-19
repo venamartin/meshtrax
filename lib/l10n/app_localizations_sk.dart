@@ -5609,7 +5609,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_statusFailedShort => 'Zlyhalo · klepnutím odošlete znova';
 
   @override
-  String get chat_resendingByFlood => 'Opätovné odosielanie záplavou';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Čo robí Pathfinder';
@@ -11342,4 +11342,25 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get voice_failed => 'Nahrávanie sa zastavilo';
+
+  @override
+  String get repair_settingsTitle => 'Pomáhať ostatným získať zvyšok';
+
+  @override
+  String get repair_settingsHint =>
+      'Keď niekomu chýba časť fotky, hlasovej správy alebo TREX, ktoré máte, váš telefón mu ju môže poslať. Ako prvý posiela telefón najbližšie k tej osobe.';
+
+  @override
+  String get repair_offerTitle => 'Pomáhať ostatným získať zvyšok?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Fotky, hlasové správy a TREX putujú cez sieť po malých kúskoch. Niekedy sa kúsok stratí a ten, komu chýba, ťukne na Vyžiadať zvyšok.\n\nNiekto v $channel práve o to požiadal a váš telefón má kúsky, ktoré mu chýbajú.\n\nZapnite to a váš telefón mu bude môcť tieto kúsky poslať. Ako prvý posiela telefón najbližšie k tej osobe, takže zvyčajne posiela len jeden.\n\nObčas to zaberie trochu vysielacieho času vášho rádia. Kedykoľvek to môžete zmeniť v Nastaveniach.';
+  }
+
+  @override
+  String get repair_notNow => 'Teraz nie';
+
+  @override
+  String get repair_turnOn => 'Zapnúť';
 }

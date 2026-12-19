@@ -63,13 +63,12 @@ void main() {
     graph.observeRepeaterHeard('A277');
     expect(graph.selfAdvice(), DiscoverReason.noProvenStart);
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)]);
     expect(graph.selfAdvice(), isNull);
   });
 
-  test('my only proven repeater failed twice since its proof: the same '
-      'doubt, until it proves itself', () {
+  test('the one in use failed twice since its proof: it is in doubt, until '
+      'it proves itself', () {
     corridors();
     graph.reportSendResult(path([...a277, ...beef]), false,
         contactPubkey: bobPk);
@@ -77,31 +76,33 @@ void main() {
         reason: 'one failure moves no start (owner, 2026-12-12)');
     graph.reportSendResult(path([...a277, ...beef]), false,
         contactPubkey: bobPk);
-    expect(graph.selfAdvice(), DiscoverReason.noProvenStart);
-    graph.observeOwnEcho(path(a277), 2);
-    expect(graph.selfAdvice(), isNull);
-  });
-
-  test('a doorstep not heard passing on a packet sent twice, until it '
-      'proves itself', () {
-    corridors();
-    graph.reportSendResult(path([...a277, ...beef]), false,
-        contactPubkey: bobPk, hopsHeard: 0);
     expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
-    // A proof ends the doubt.
     graph.observeOwnEcho(path(a277), 2);
     expect(graph.selfAdvice(), isNull);
   });
 
-  test('a silent doorstep is a doubt for ten minutes', () {
+  test('one silent try is no doubt; a proof after it leaves none', () {
     corridors();
     graph.reportSendResult(path([...a277, ...beef]), false,
         contactPubkey: bobPk, hopsHeard: 0);
+    expect(graph.selfAdvice(), isNull);
+    graph.observeOwnEcho(path(a277), 2);
+    expect(graph.selfAdvice(), isNull);
+  });
+
+  test('the one in use is a doubt once it is silent: ten minutes neither '
+      'heard nor proved', () {
+    corridors();
+    graph.reportSendResult(path([...a277, ...beef]), false,
+        contactPubkey: bobPk, hopsHeard: 0);
+    expect(graph.selfAdvice(), isNull);
     advance(9 * minute);
-    expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
+    expect(graph.selfAdvice(), isNull);
+    graph.observeRepeaterHeard('A277');
     advance(2 * minute);
-    expect(graph.selfAdvice(), isNull,
-        reason: 'the doubt is over, and one silence moves no start');
+    expect(graph.selfAdvice(), isNull, reason: 'heard two minutes ago');
+    advance(11 * minute);
+    expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
   });
 
   test('a whole ladder unanswered with no echo, for ten minutes', () {
@@ -112,8 +113,11 @@ void main() {
     expect(graph.selfAdvice(), isNull, reason: 'somebody echoed it');
     graph.reportLadderEnded(bobPk, delivered: false, echoHeard: false);
     expect(graph.selfAdvice(), DiscoverReason.ladderUnanswered);
-    advance(11 * minute);
-    expect(graph.selfAdvice(), isNull);
+    advance(10 * minute);
+    graph.observeRepeaterHeard('A277');
+    advance(minute);
+    expect(graph.selfAdvice(), isNull,
+        reason: 'the ladder ended 11 minutes ago, and A277 is not silent');
   });
 
   test('a repeater proving it hears me ends the unanswered ladder\x27s doubt',
@@ -122,8 +126,7 @@ void main() {
     graph.reportLadderEnded(bobPk, delivered: false, echoHeard: false);
     expect(graph.selfAdvice(), DiscoverReason.ladderUnanswered);
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)]);
     expect(graph.selfAdvice(), isNull);
   });
 }

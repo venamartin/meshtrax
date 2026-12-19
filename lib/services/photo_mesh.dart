@@ -299,6 +299,14 @@ class PhotoMesh {
       connector,
       layout: photoLayout,
       requestKind: ChannelRequestKind.photoPackets,
+      name: 'photo',
+      // As a photo's own packets go ([photoGapFor]).
+      gapFor: (packets, {required zeroHop}) => photoGapForPackets(
+        packets,
+        zeroHop: zeroHop,
+        airtime: _dtp.airtime,
+        shared: photoRulesApply(connector.currentFreqHz),
+      ),
       rules: () => rules,
       newReassembler: _newReassembler,
       onReceiving: _showReceiving,

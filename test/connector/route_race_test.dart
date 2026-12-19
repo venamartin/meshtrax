@@ -180,10 +180,11 @@ void main() {
     c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
     bob = c.contacts.firstWhere((x) => x.name == 'Bob');
     credited = [];
-    c.onSendAttemptResult = (_, selection, delivered, _, _) => credited.add((
-          route: selection.useFlood ? 'flood' : _hex(selection.pathBytes),
-          delivered: delivered,
-        ));
+    c.onSendAttemptResult =
+        (_, selection, delivered, _, _, {bool? showsEnd, number, tryNumber}) => credited.add((
+              route: selection.useFlood ? 'flood' : _hex(selection.pathBytes),
+              delivered: delivered,
+            ));
   });
 
   tearDown(() => retry.dispose());
@@ -191,7 +192,7 @@ void main() {
   test('a route his radio names while the reply waits carries it, and gets '
       'the delivery', () async {
     var routes = [_planned];
-    c.graphRouteCandidates = (_) => routes;
+    c.graphRouteCandidates = (_, {oneChanceFor}) => routes;
     // His DM just came in: the reply waits for the air to clear.
     c.handleFrameForTest(_dm(bobKey, 'hello'));
     unawaited(c.sendMessage(bob, 're: test'));
@@ -234,7 +235,7 @@ void main() {
 
   test('with no route learned in the wait, the ladder\'s route goes and is '
       'credited, written once', () async {
-    c.graphRouteCandidates = (_) => [_planned];
+    c.graphRouteCandidates = (_, {oneChanceFor}) => [_planned];
     unawaited(c.sendMessage(bob, 're: test'));
     await until(() => c.dms.isNotEmpty);
 
@@ -256,7 +257,7 @@ void main() {
     });
 
     test('is cleared for a flood the ladder chose', () async {
-      c.graphRouteCandidates = (_) => const [];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => const [];
       expect(listed().pathLength, -1, reason: 'the list shows no route');
       unawaited(c.sendMessage(listed(), 're: test'));
       await until(() => c.dms.isNotEmpty);

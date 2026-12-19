@@ -9,6 +9,7 @@ import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../models/contact.dart';
 import '../utils/app_logger.dart';
+import 'app_debug_log_service.dart';
 
 /// The remote bench, a developer's tool: a TCP port on this device that
 /// tells a listener everything the radio says and the app sends, with the
@@ -33,6 +34,9 @@ import '../utils/app_logger.dart';
 /// out  {"t":MS,"n":COUNT,"k":"rx","f":"HEX"}     a frame from the radio
 /// out  {"t":MS,"n":COUNT,"k":"tx","f":"HEX"}     a frame to the radio
 /// out  {"t":MS,"n":COUNT,"k":"log","l":"info","tag":"..","m":".."}
+/// out  {"t":MS,"n":COUNT,"k":"dbg","l":"info","tag":"..","m":".."}  the debug log
+/// out  {"t":MS,"n":COUNT,"k":"msg","dm":"KEY12","name":"..","out":false,"text":".."}
+///      or "channel":INDEX,"from":"..": a DM or channel message stored
 /// out  {"k":"reply","id":1,"ok":true}
 /// ```
 ///
@@ -90,6 +94,18 @@ class DevRemoteService {
     connector.devFrameTap = (f) => _tell({'k': 'tx', 'f': _hex(f)});
     AppLogger.tap = (level, tag, message) =>
         _tell({'k': 'log', 'l': level, 'tag': tag, 'm': message});
+    // The app's debug log too: the DM tries, ACKs and waits live there.
+    AppDebugLogService.tap = (level, tag, message) =>
+        _tell({'k': 'dbg', 'l': level, 'tag': tag, 'm': message});
+    connector.devMessageTap = (m) {
+      final key = m['dm'] as String?;
+      _tell({
+        'k': 'msg',
+        ...m,
+        if (key != null) 'dm': key.substring(0, 12),
+        if (key != null) 'name': _contact(key)?.name,
+      });
+    };
     if (keepFile) await _openFile();
     await _bind();
     _bindTimer = Timer.periodic(const Duration(seconds: 20), (_) => _bind());
@@ -101,6 +117,8 @@ class DevRemoteService {
     await _rx?.cancel();
     connector.devFrameTap = null;
     AppLogger.tap = null;
+    AppDebugLogService.tap = null;
+    connector.devMessageTap = null;
     for (final c in _clients.toList()) {
       c.close();
     }

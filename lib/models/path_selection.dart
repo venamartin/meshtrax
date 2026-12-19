@@ -1,9 +1,6 @@
 import 'dart:typed_data';
 
-import '../helpers/path_helper.dart';
 import 'contact.dart';
-
-const int recentAttemptDiversityWindow = 2;
 
 /// Pathfinder's second and later routes below this delivery estimate are
 /// not tried; its best route always is. Low on purpose: a route Pathfinder
@@ -123,12 +120,21 @@ PathSelection resolvePathSelection(
   );
 }
 
+/// How many floods close a Pathfinder ladder of [budget] tries: two, one
+/// with three tries or fewer, none with one (dm-rules.md, section 2, "The
+/// ladder"). Floods cost the whole mesh a transmission each.
+int ladderFloods(int budget) => budget >= 4
+    ? 2
+    : budget >= 2
+        ? 1
+        : 0;
+
 /// The attempt ladder for one message, decided once when it is sent.
 ///
 /// With Pathfinder ([graphRoutes] non-null) the ladder is Pathfinder's
-/// routes, best first and never repeated, then floods: two close the
-/// ladder (one at a budget of 2, none at 1) and an unfilled route slot
-/// floods. The best route is tried whatever its score: a link only
+/// routes, best first and never repeated, then floods: [ladderFloods]
+/// close the ladder, and a route slot with no route of its own takes the
+/// best route again. The best route is tried whatever its score: a link only
 /// overheard, never sent on, scores low until a send proves it, so a cutoff
 /// on the best route would keep Pathfinder from ever learning (field
 /// 2026-10-14: a 3-hop route at 14% was never tried). Later routes must
@@ -152,13 +158,10 @@ PathSelection resolvePathSelection(
 /// often two radios sending at once, not a broken route, so Pathfinder's
 /// first choice gets two tries before another route or a flood, when it
 /// is a route likely to work ([repeatMinDelivery]; a weaker one keeps the
-/// ladder above). Back to back when the next route ends at the same
-/// repeater (the contact has not moved); around the next route when that
-/// one ends elsewhere (the repeater that heard their latest packet goes
-/// second). A likely route to a repeater not tried yet comes before
-/// another way to one that was, and, once a route elsewhere was tried,
-/// before the best route's second try. With five tries: best, best, next,
-/// flood, flood; with three: best, best, flood.
+/// ladder above). The routes after it go in Pathfinder's order, which is
+/// the chooser's (dm-rules.md, section 2, "The ladder"): where a route ends
+/// puts none ahead of the best route's second try. With five tries: best,
+/// best, next, flood, flood; with three: best, best, flood.
 List<PathSelection> planAttempts(
   Contact contact, {
   required int radioWidth,
@@ -202,80 +205,33 @@ List<PathSelection> planAttempts(
       routes.add(g);
     }
   } else {
-    String lastHop(PathSelection s) => s.hopCount == 0
-        ? 'direct'
-        : PathHelper.lastHopHex(s.pathBytes, stride: s.hashSize) ?? 'direct';
     final timesTried = <String, int>{};
     for (final t in tried) {
       if (!t.useFlood) timesTried[key(t)] = (timesTried[key(t)] ?? 0) + 1;
     }
-    final distinct = <PathSelection>[];
-    final keys = <String>{};
-    for (final g in graphRoutes) {
-      if (keys.add(key(g))) distinct.add(g);
-    }
     final bestLeft = (2 - (timesTried[key(best)] ?? 0)).clamp(0, 2);
+    final keys = {key(best)};
     final others = <PathSelection>[];
-    for (final g in distinct.skip(1)) {
-      if (timesTried.containsKey(key(g))) continue;
+    for (final g in graphRoutes.skip(1)) {
+      if (timesTried.containsKey(key(g)) || !keys.add(key(g))) continue;
       // With nothing else left, the next route is tried whatever its score.
       final needsScore = bestLeft > 0 || others.isNotEmpty;
       if (needsScore && (g.estDelivery ?? 1) < minDelivery) continue;
       others.add(g);
     }
-    // The repeaters routes end at, tried or planned so far.
-    final ends = {
-      lastHop(best),
-      for (final t in tried)
-        if (!t.useFlood) lastHop(t),
-    };
-    // Where the contact is has come into question once a route to another
-    // repeater was tried, or ranks second (their latest packet was heard
-    // there): that one goes between the best route's two tries, once.
-    final triedElsewhere = ends.length > 1;
-    final second = !triedElsewhere &&
-            others.isNotEmpty &&
-            !ends.contains(lastHop(others.first))
-        ? others.removeAt(0)
-        : null;
-    if (second != null) ends.add(lastHop(second));
-    // A likely route to a repeater not tried yet is worth more than a
-    // repeat or another way to a repeater already tried: what is known to
-    // reach them is used before a flood. Anything less waits behind the
-    // best route's second try (simulator's scripted set, 2026-11-24: an
-    // 82% route lost its second try to a 16% second route to the other
-    // repeater, and the message with it; and a 61% route to a third
-    // repeater lost its turn to the best route's repeat, so a flood
-    // delivered what that route would have).
-    final fresh = [
-      for (final g in others)
-        if ((g.estDelivery ?? 1) >= repeatMinDelivery && ends.add(lastHop(g)))
-          g,
-    ];
-    final elsewhere = second != null || triedElsewhere;
-    routes = [
-      if (bestLeft == 2) best,
-      ?second,
-      // Back to back while nothing says they are elsewhere.
-      if (bestLeft >= 1 && !elsewhere) best,
-      ...fresh,
-      if (bestLeft >= 1 && elsewhere) best,
-      ...others.where((g) => !fresh.contains(g)),
-    ];
+    routes = [for (var i = 0; i < bestLeft; i++) best, ...others];
   }
 
-  // Floods cost the whole mesh a transmission each: with three tries and
-  // the best route tried twice, one closes the ladder.
-  final floodCount = (floods ??
-          (budget <= 2
-              ? budget - 1
-              : twice && budget == 3
-                  ? 1
-                  : 2))
-      .clamp(0, budget);
+  final floodCount = (floods ?? ladderFloods(budget)).clamp(0, budget);
   final slots = budget - floodCount;
+  // A route slot with no route of its own takes the best route again: a
+  // miss is most often a collision, and a flood costs the whole mesh. Only
+  // the closing floods flood, or every try when no route is known
+  // (simulator, 2026-12-17: one route known, try 2 of 4 flooded; first
+  // tries on a route arrived 70-78% of the time).
   return [
-    ...routes.take(slots),
-    for (var i = routes.length.clamp(0, slots); i < budget; i++) flood,
+    for (var i = 0; i < slots; i++)
+      i < routes.length ? routes[i] : (best ?? flood),
+    for (var i = slots; i < budget; i++) flood,
   ];
 }

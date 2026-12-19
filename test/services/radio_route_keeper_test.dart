@@ -7,6 +7,7 @@ import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/path_selection.dart';
 import 'package:meshtrax/services/path_graph/radio_route_keeper.dart';
+import 'package:path_graph/path_graph.dart' show StartState;
 
 // The radio ACKs a direct DM on the route it stores for the sender, before
 // the app hears of the DM. The keeper holds Pathfinder's best there and,
@@ -22,9 +23,9 @@ PathSelection _route(List<int> bytes) => PathSelection(
       estDelivery: 0.5,
     );
 
-final _pf1 = _route([0xA1, 0xA1]);
-final _pf2 = _route([0xB2, 0xB2, 0xC3, 0xC3]);
-final _pf3 = _route([0xD4, 0xD4]);
+final _pf1 = _route([0xBE, 0xEF]);
+final _pf2 = _route([0xAD, 0x77, 0xA2, 0x77]);
+final _pf3 = _route([0x5B, 0x98]);
 
 Contact _contact({
   String name = 'CAROL',
@@ -60,6 +61,8 @@ class _Radio {
   void Function()? onSearch;
   bool placePending = false;
   final unprovenStarts = <String>{};
+  // Pathfinder's start in use: A277, in no doubt and not silent.
+  StartState state = (inUse: 'A277', inDoubt: false, silent: false);
 
   late final keeper = RadioRouteKeeper(
     contacts: () => contacts,
@@ -84,13 +87,14 @@ class _Radio {
       writes.add('${contact.name}:${_name(route)}');
     },
     placePending: () => placePending,
-    storedStartUnproven: (contact) =>
+    storedRouteUnfit: (contact) =>
         contact.pathLength > 0 &&
         unprovenStarts.contains(contact.path
             .sublist(0, 2)
             .map((b) => b.toRadixString(16).padLeft(2, '0'))
             .join()
             .toUpperCase()),
+    startState: () => state,
   );
 
   String _name(PathSelection r) => r.useFlood
@@ -168,8 +172,11 @@ void main() {
       final radio = _Radio([_contact(stored: _pf1)])..budget = 3;
       final carol = radio.contacts.first;
       radio.copy(async, carol);
-      radio.copy(async, carol); // budget 3: one route, then floods
-      expect(radio.writes, ['CAROL:flood']);
+      // Budget 3: two routes, then one flood (dm-rules.md:157), where five
+      // tries go on to PF3.
+      radio.copy(async, carol);
+      radio.copy(async, carol);
+      expect(radio.writes, ['CAROL:PF2', 'CAROL:flood']);
     });
   });
 
@@ -457,6 +464,43 @@ void main() {
       radio.keeper.scheduleSync();
       async.elapse(RadioRouteKeeper.syncDelay);
       expect(radio.writes, ['CAROL:flood']);
+    });
+  });
+
+  // Plan, KS-1 and KS-2 (dm-rules.md section 1, "Doubt"): the stored routes
+  // that follow Pathfinder's best are not rewritten for a silence alone.
+  // They move with the start. The routes are the real mesh's: A277→AA77,
+  // and AA77→F5EE.
+  group('the start in use', () {
+    final viaA277 = _route([0xA2, 0x77, 0xAA, 0x77]);
+    final viaAa77 = _route([0xAA, 0x77, 0xF5, 0xEE]);
+
+    test('KS-1: silent, a stored route is not rewritten, though Pathfinder '
+        'would flood', () {
+      fakeAsync((async) {
+        final radio = _Radio([_contact(stored: viaA277)])
+          ..routes = []
+          ..state = (inUse: 'A277', inDoubt: true, silent: true);
+        radio.recent = {radio.contacts.first.publicKeyHex};
+        radio.keeper.scheduleSync();
+        async.elapse(RadioRouteKeeper.syncDelay);
+        expect(radio.writes, isEmpty);
+        expect(radio.contacts.first.path, viaA277.pathBytes);
+      });
+    });
+
+    test("KS-2: once the start moves, the stored route follows Pathfinder's "
+        'best', () {
+      fakeAsync((async) {
+        final radio = _Radio([_contact(stored: viaA277)])
+          ..routes = [viaAa77]
+          ..state = (inUse: 'AA77', inDoubt: false, silent: false);
+        radio.recent = {radio.contacts.first.publicKeyHex};
+        radio.keeper.scheduleSync();
+        async.elapse(RadioRouteKeeper.syncDelay);
+        expect(radio.writes, hasLength(1));
+        expect(radio.contacts.first.path, viaAa77.pathBytes);
+      });
     });
   });
 }

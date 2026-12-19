@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Prejeto · {secs} s",
   "chat_statusFailed": "Ni uspelo po {attempts} {attempts, plural, one{poskusu} two{poskusih} few{poskusih} other{poskusih}} · tapnite za ponovno pošiljanje",
   "chat_statusFailedShort": "Ni uspelo · tapnite za ponovno pošiljanje",
-  "chat_resendingByFlood": "Ponovno pošiljanje poplavno",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Uči se poti iz vsega, kar radio sliši, in ko pošljete zasebno sporočilo, najprej poskusi najboljše. Jantarna ikona poti označuje sporočilo, poslano po poti Pathfinderja.",
   "map_routeAndTrace": "Pot in sledenje",
@@ -3979,5 +3978,11 @@
   "repeater_guestPasswordHelperRoom": "Člani se s tem geslom prijavijo in objavljajo",
   "settings_gpsSleepTrax": "TRAX ga pusti vklopljenega, dokler ne izstopite",
   "myLocation_locateNow": "Določi zdaj",
-  "myLocation_locateFailed": "GPS se ni zbudil"
+  "myLocation_locateFailed": "GPS se ni zbudil",
+  "repair_settingsTitle": "Pomoč drugim pri prejemu preostanka",
+  "repair_settingsHint": "Ko nekomu manjka del fotografije, glasovnega sporočila ali TREX, ki ste ga prejeli, mu ga lahko pošlje vaš telefon. Prvi pošlje telefon, ki je tej osebi najbližje.",
+  "repair_offerTitle": "Želite pomagati drugim pri prejemu preostanka?",
+  "repair_offerBody": "Fotografije, glasovna sporočila in TREX potujejo prek omrežja v majhnih kosih. Včasih se kos izgubi in kdor ga pogreša, tapne Zahtevaj preostanek.\n\nNekdo v {channel} je pravkar prosil zanj in vaš telefon ima kose, ki mu manjkajo.\n\nVklopite to in vaš telefon mu bo lahko poslal te kose. Prvi pošlje telefon, ki je tej osebi najbližje, zato običajno pošlje le eden.\n\nTo občasno porabi malo oddajnega časa vašega radia. To lahko kadar koli spremenite v Nastavitvah.",
+  "repair_notNow": "Ne zdaj",
+  "repair_turnOn": "Vklopi"
 }

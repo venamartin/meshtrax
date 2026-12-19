@@ -22,6 +22,8 @@ class DtpHeader {
   final int total;
 
   /// How many times the packet went before this copy: 0 the first time.
+  /// 8 to 15 is an answer to an ask, by its number
+  /// ([DtpLayout.firstAnswerNumber]).
   final int retry;
 
   const DtpHeader({
@@ -33,6 +35,10 @@ class DtpHeader {
   });
 
   bool get isParity => index == total;
+
+  /// Whether this copy answers an ask ([DtpLayout.isAnswerNumber]), by the
+  /// sender or by another phone that holds the packet.
+  bool get isAnswer => DtpLayout.isAnswerNumber(retry);
 
   /// Where the packet's body starts.
   int get bodyOffset => DtpLayout.headerBytes;
@@ -68,8 +74,10 @@ int? senderPrefixFromKey(List<int>? publicKey) {
 ///                             sender identity with channel data, so it is
 ///                             in EVERY packet (packet 0 may be lost).
 ///   3    1     retry<<4       how many times the packet went before this
-///                             copy, 0 the first time. The low 4 bits are 0,
-///                             as in every MeshTrax packet.
+///                             copy, 0 the first time, up to 7; 8 to 15 an
+///                             answer to an ask, by the number the ask
+///                             names. The low 4 bits are 0, as in every
+///                             MeshTrax packet.
 ///   4    1     id             uint8, per transfer
 ///   5    1     idx<<4 | total idx 0..15, total 1..15.
 ///                             idx == total  =>  the repair packet.
@@ -155,6 +163,20 @@ class DtpLayout {
   /// Bytes of the sender public key repeated in every packet.
   static const int senderPrefixBytes = 2;
 
+  /// The highest retry count a sender's own copies of a packet use: 0 to 7.
+  static const int lastOwnCopy = 7;
+
+  /// The retry counts 8 to 15 are answers to asks: the asker names one
+  /// ([DtpRequest.answerNumber]), and every phone that answers it sends the
+  /// packets with it, so their copies are one packet to the repeaters.
+  static const int firstAnswerNumber = 8;
+  static const int lastAnswerNumber = 15;
+
+  /// Whether [retry] is an answer's number rather than a copy of the
+  /// sender's own.
+  static bool isAnswerNumber(int retry) =>
+      retry >= firstAnswerNumber && retry <= lastAnswerNumber;
+
   /// A packet's first byte: [version] of [kind].
   int get firstByte => version << 4 | kind;
 
@@ -194,28 +216,40 @@ class DtpLayout {
       }
     }
 
-    Uint8List header(int index) => Uint8List.fromList(<int>[
-      firstByte,
-      (senderPrefix >> 8) & 0xFF,
-      senderPrefix & 0xFF,
-      0, // retry: the first send
-      id & 0xFF,
-      ((index & 0x0F) << 4) | (total & 0x0F),
-    ]);
+    Uint8List one(int index, Uint8List body) => packet(
+      senderPrefix: senderPrefix,
+      id: id,
+      index: index,
+      total: total,
+      body: body,
+    );
 
     return <Uint8List>[
-      for (var i = 0; i < total; i++)
-        (BytesBuilder()
-              ..add(header(i))
-              ..add(bodies[i]))
-            .toBytes(),
-      if (parity)
-        (BytesBuilder()
-              ..add(header(total))
-              ..add(parityBody(bodies)))
-            .toBytes(),
+      for (var i = 0; i < total; i++) one(i, bodies[i]),
+      if (parity) one(total, parityBody(bodies)),
     ];
   }
+
+  /// Packet [index] of transfer [id] of [total] data packets, with [body]
+  /// after its header and its retry count at [retry]: byte for byte as
+  /// [build] makes it, so a phone that holds the packet's body can send
+  /// the sender's packet ([index] == [total] for the repair packet).
+  Uint8List packet({
+    required int senderPrefix,
+    required int id,
+    required int index,
+    required int total,
+    required Uint8List body,
+    int retry = 0,
+  }) => Uint8List.fromList(<int>[
+    firstByte,
+    (senderPrefix >> 8) & 0xFF,
+    senderPrefix & 0xFF,
+    retry.clamp(0, 15) << 4,
+    id & 0xFF,
+    ((index & 0x0F) << 4) | (total & 0x0F),
+    ...body,
+  ]);
 
   /// `[len_xor] + XOR(bodies zero-padded to [bodyBytes])`.
   static Uint8List parityBody(Iterable<Uint8List> bodies) {

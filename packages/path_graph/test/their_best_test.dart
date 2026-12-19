@@ -10,8 +10,8 @@ const selfPk = 'ab' 'ab' 'ab';
 const bobPk = 'b0' 'b0' 'b0';
 
 const a277 = [0xA2, 0x77];
-const r1312 = [0x13, 0x12];
-const c0de = [0xC0, 0xDE];
+const r5b98 = [0x5B, 0x98];
+const f477 = [0xF4, 0x77];
 const f5ee = [0xF5, 0xEE];
 
 // Owner, 2026-12-01: "the most important thing to know from whomever sends
@@ -52,71 +52,76 @@ void main() {
   }
 
   test('a route ends at the repeater they hear best, then their next', () {
-    corridor([...a277, ...r1312], 30);
-    corridor([...a277, ...c0de], 30);
-    graph.observeContactHears(bobPk, '1312', snr: 9);
-    graph.observeContactHears(bobPk, 'C0DE', snr: 2);
+    corridor([...a277, ...r5b98], 30);
+    corridor([...a277, ...f477], 30);
+    graph.observeContactHears(bobPk, '5B98', snr: 9);
+    graph.observeContactHears(bobPk, 'F477', snr: 2);
 
-    graph.observeContactBest(bobPk, ['C0DE', '1312']);
+    graph.observeContactBest(bobPk, ['F477', '5B98']);
     final routes = graph.findRoutes(bobPk);
-    expect(endOf(routes.best), c0de, reason: 'their list says C0DE first');
-    expect(endOf(routes.alternatives.first), r1312);
+    expect(endOf(routes.best), f477, reason: 'their list says F477 first');
+    expect(endOf(routes.alternatives.first), r5b98);
 
-    graph.observeContactBest(bobPk, ['1312', 'C0DE']);
-    expect(endOf(graph.findPath(bobPk)), r1312);
+    graph.observeContactBest(bobPk, ['5B98', 'F477']);
+    expect(endOf(graph.findPath(bobPk)), r5b98);
   });
 
-  test('a list older than half an hour orders nothing', () {
-    corridor([...a277, ...r1312], 30);
-    corridor([...a277, ...c0de], 30);
-    graph.observeContactHears(bobPk, '1312', snr: 9);
-    graph.observeContactHears(bobPk, 'C0DE', snr: 2);
+  // Owner, 2026-12-15: it leads until they send a newer one; no clock ends
+  // its lead (dm-rules.md, "Where a route may end").
+  test('a list older than half an hour still orders the ends', () {
+    corridor([...a277, ...r5b98], 30);
+    corridor([...a277, ...f477], 30);
+    graph.observeContactHears(bobPk, '5B98', snr: 9);
+    graph.observeContactHears(bobPk, 'F477', snr: 2);
     final unordered = endOf(graph.findPath(bobPk));
-    final other = unordered[0] == 0x13 ? 'C0DE' : '1312';
+    final other = unordered[0] == 0x5B ? 'F477' : '5B98';
 
     graph.observeContactBest(bobPk, [other]);
-    expect(endOf(graph.findPath(bobPk)), isNot(unordered));
+    final ordered = endOf(graph.findPath(bobPk));
+    expect(ordered, isNot(unordered));
     nowMillis += 31 * 60 * 1000;
-    // Still proven ends, as before; only the order is gone.
+    // A277 proves again, so the start is not silent.
     for (var i = 0; i < 4; i++) {
       graph.reportSendResult(path(a277), true);
     }
-    expect(endOf(graph.findPath(bobPk)), unordered);
+    expect(endOf(graph.findPath(bobPk)), ordered);
   });
 
   group('two chances', () {
     setUp(() {
-      corridor([...a277, ...r1312], 30);
-      graph.observeContactHears(bobPk, '1312', snr: 9);
+      corridor([...a277, ...r5b98], 30);
+      graph.observeContactHears(bobPk, '5B98', snr: 9);
       graph.observeContactHears(bobPk, 'F5EE', snr: 5);
     });
 
-    test('a way past another repeater they hear goes first, rated with '
-        'both chances', () {
+    // Simulator, 2026-12-17 (E1): on busy air a longer way to pick up a
+    // second chance arrived less often, and later.
+    test('a way past another repeater they hear goes no longer than the '
+        'way it would replace', () {
       corridor([...a277, ...f5ee], 30);
-      corridor([...f5ee, ...r1312], 30);
-      final direct = graph.findPath(bobPk) as RouteResult;
-      graph.observeContactBest(bobPk, ['1312', 'F5EE']);
-      final twice = graph.findPath(bobPk) as RouteResult;
-      expect(twice.pathBytes, [...a277, ...f5ee, ...r1312]);
-      expect(twice.estDelivery, greaterThan(direct.estDelivery),
-          reason: 'heard at F5EE, or else carried on and heard at 1312');
+      corridor([...f5ee, ...r5b98], 30);
+      graph.observeContactBest(bobPk, ['5B98', 'F5EE']);
+      final once = graph.findPath(bobPk) as RouteResult;
+      expect(once.pathBytes, [...a277, ...r5b98],
+          reason: 'A277,F5EE,5B98 is a repeater longer');
     });
 
     test('not when the way to the other one is much less likely to arrive',
         () {
       corridor([...a277, ...f5ee], 1);
-      corridor([...f5ee, ...r1312], 1);
-      graph.observeContactBest(bobPk, ['1312', 'F5EE']);
+      corridor([...f5ee, ...r5b98], 1);
+      graph.observeContactBest(bobPk, ['5B98', 'F5EE']);
       expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-          [...a277, ...r1312]);
+          [...a277, ...r5b98]);
     });
 
     test('not without their list', () {
       corridor([...a277, ...f5ee], 30);
-      corridor([...f5ee, ...r1312], 30);
+      corridor([...f5ee, ...r5b98], 30);
       final route = graph.findPath(bobPk) as RouteResult;
-      expect(route.pathBytes.length, 4, reason: 'A277 and 1312, no detour');
+      expect(route.pathBytes.length, 4,
+          reason: 'their newest word names F5EE alone, a list of one: '
+              'A277,F5EE, no detour by another of theirs');
     });
   });
 }

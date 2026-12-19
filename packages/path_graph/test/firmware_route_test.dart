@@ -96,6 +96,7 @@ void main() {
     learnFirmwareRoute();
     deliverOnLonger();
     nowMillis += const Duration(minutes: 11).inMilliseconds;
+    graph.observeRepeaterHeard('A277'); // still heard: it is not silent
     expect(best(), longer);
   });
 

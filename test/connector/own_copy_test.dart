@@ -18,7 +18,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // The radio logs every packet it hears, so it logs its first repeater
 // passing on a routed DM this radio just sent. The app reads that copy with
 // the radio's key and knows the DM left the repeater; not heard, it has the
-// radio send the same packet once more (field 2026-11-24). Keys as in
+// radio send it once more (field 2026-11-24), as a new packet under a number
+// of its own (owner, 2026-12-18: no packet twice). Keys as in
 // test/helpers/passing_copy_test.dart: this radio is B, the contact A.
 Uint8List _hex(String s) => Uint8List.fromList([
   for (var i = 0; i < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16),
@@ -137,7 +138,7 @@ void main() {
         appSettingsService: settings,
         appDebugLogService: log,
       );
-    c.graphRouteCandidates = (_) => [toA];
+    c.graphRouteCandidates = (_, {oneChanceFor}) => [toA];
     c.handleFrameForTest(_deviceInfo());
     c.handleFrameForTest(_selfInfo());
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -148,7 +149,7 @@ void main() {
     await c.preparePassingCopiesForTest();
     a = c.contacts.firstWhere((x) => x.name == 'A');
     proved = [];
-    c.onOwnCopyPassedOn = (contact, selection) => proved.add(
+    c.onOwnCopyPassedOn = (contact, selection, {bool? counts, number, tryNumber}) => proved.add(
         '${contact.name} ${selection.pathBytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join().toUpperCase()}');
   });
 
@@ -213,8 +214,8 @@ void main() {
     expect(c.dms, hasLength(1));
   });
 
-  test('BEEF is not heard passing it on: the radio is handed the same DM once '
-      'more', () async {
+  test('BEEF is not heard passing it on: the radio is handed the DM once '
+      'more, under a number of its own', () async {
     c.handleFrameForTest(heardBeef);
     unawaited(c.sendMessage(a, 'hello A'));
     await until(() => c.dms.isNotEmpty);
@@ -222,7 +223,13 @@ void main() {
 
     await until(() => c.dms.length > 1);
     expect(c.dms, hasLength(2));
-    expect(c.dms[1], c.dms[0], reason: 'the same number, time and text');
+    expect(c.dms[0][2], 0);
+    expect(c.dms[1][2], 4,
+        reason: 'above 3: the radio carries it in a tail byte, a new packet');
+    expect(c.dms[1][2] & 3, c.dms[0][2] & 3, reason: 'the same try');
+    expect([c.dms[1][0], c.dms[1][1], ...c.dms[1].sublist(3)],
+        [c.dms[0][0], c.dms[0][1], ...c.dms[0].sublist(3)],
+        reason: 'the same time and text');
     expect(proved, isEmpty);
   });
 

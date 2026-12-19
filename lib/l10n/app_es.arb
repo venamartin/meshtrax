@@ -2187,7 +2187,6 @@
   "chat_statusDeliveredShort": "Recibido · {secs} s",
   "chat_statusFailed": "Falló tras {attempts} {attempts, plural, =1{intento} other{intentos}} · toca para reenviar",
   "chat_statusFailedShort": "Falló · toca para reenviar",
-  "chat_resendingByFlood": "Reenviando por inundación",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Aprende rutas de todo lo que oye la radio y prueba primero las mejores cuando envías un mensaje directo. Un icono de ruta ámbar marca un mensaje enviado por una ruta de Pathfinder.",
   "map_routeAndTrace": "Ruta y rastreo",
@@ -4007,5 +4006,11 @@
   "repeater_guestPasswordHelperRoom": "Los miembros inician sesión y publican con esta contraseña",
   "settings_gpsSleepTrax": "TRAX lo mantiene encendido hasta que salgas",
   "myLocation_locateNow": "Localizar ahora",
-  "myLocation_locateFailed": "El GPS no se despertó"
+  "myLocation_locateFailed": "El GPS no se despertó",
+  "repair_settingsTitle": "Ayudar a otros a recibir el resto",
+  "repair_settingsHint": "Cuando a alguien le falta parte de una foto, nota de voz o TREX que recibiste, tu teléfono puede enviársela. Envía primero el teléfono más cercano a esa persona.",
+  "repair_offerTitle": "¿Ayudar a otros a recibir el resto?",
+  "repair_offerBody": "Las fotos, las notas de voz y los TREX viajan por la red mesh en trozos pequeños. A veces se pierde un trozo, y quien no lo tiene toca Pedir el resto.\n\nAlguien en {channel} acaba de pedirlo, y tu teléfono tiene los trozos que le faltan.\n\nActiva esto y tu teléfono podrá enviarle esos trozos. Envía primero el teléfono más cercano a esa persona, así que normalmente solo envía uno.\n\nDe vez en cuando usa un poco del tiempo de tu radio. Puedes cambiarlo cuando quieras en Configuración.",
+  "repair_notNow": "Ahora no",
+  "repair_turnOn": "Activar"
 }

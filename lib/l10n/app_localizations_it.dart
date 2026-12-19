@@ -5631,7 +5631,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get chat_statusFailedShort => 'Fallito · tocca per reinviare';
 
   @override
-  String get chat_resendingByFlood => 'Reinvio in inondazione';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Cosa fa Pathfinder';
@@ -11343,4 +11343,25 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get voice_failed => 'La registrazione si è interrotta';
+
+  @override
+  String get repair_settingsTitle => 'Aiuta gli altri a ricevere il resto';
+
+  @override
+  String get repair_settingsHint =>
+      'Quando a qualcuno manca una parte di una foto, di un messaggio vocale o di un TREX che hai ricevuto, il tuo telefono può inviargliela. Invia per primo il telefono più vicino a quella persona.';
+
+  @override
+  String get repair_offerTitle => 'Aiutare gli altri a ricevere il resto?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Foto, messaggi vocali e TREX viaggiano sulla rete mesh in piccoli pezzi. A volte un pezzo si perde e chi non lo ha tocca Chiedi il resto.\n\nQualcuno su $channel lo ha appena chiesto, e il tuo telefono ha i pezzi che gli mancano.\n\nAttiva questa opzione e il tuo telefono potrà inviargli quei pezzi. Invia per primo il telefono più vicino a quella persona, quindi di solito ne invia solo uno.\n\nOgni tanto usa un po\' del tempo della tua radio. Puoi cambiarlo quando vuoi nelle Impostazioni.';
+  }
+
+  @override
+  String get repair_notNow => 'Non ora';
+
+  @override
+  String get repair_turnOn => 'Attiva';
 }

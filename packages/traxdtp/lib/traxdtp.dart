@@ -11,6 +11,8 @@
 /// - [DtpSent]: the sender's record of a transfer, and what it answers.
 /// - [DtpRules]: the times, and when and what a receiver asks.
 /// - [DtpRequest]: the body of an ask.
+/// - [DtpRepairer]: answering another phone's ask in its sender's place,
+///   with the area's [DtpRepairBudget].
 /// - [DtpIdAllocator]: a sender's ids.
 library;
 
@@ -18,6 +20,7 @@ export 'src/ids.dart';
 export 'src/layout.dart';
 export 'src/packets.dart';
 export 'src/reassembler.dart';
+export 'src/repair.dart';
 export 'src/request.dart';
 export 'src/rules.dart';
 export 'src/sent.dart';

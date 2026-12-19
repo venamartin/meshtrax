@@ -48,7 +48,7 @@ void main() {
   /// A packet reached me with [hop] as its last repeater, from a repeater
   /// that is no way to Bob: a link heard one way is a link both ways.
   void heardLast(List<int> hop) => graph.observePath(
-      path([0x90, 0x09, ...hop]), 2, const ObservationOrigin.anonymous());
+      path([0x87, 0x00, ...hop]), 2, const ObservationOrigin.anonymous());
 
   void failed(List<int> route) =>
       graph.reportSendResult(path(route), false, contactPubkey: bobPk);
@@ -74,25 +74,25 @@ void main() {
 
   const a277 = [0xA2, 0x77];
   const beef = [0xBE, 0xEF];
-  const r1312 = [0x13, 0x12];
+  const r5b98 = [0x5B, 0x98];
 
   group('failures since the last proof', () {
     test('failed sends from my only doorstep are held against it, and it '
         'still starts the route', () {
-      provenCorridor([...a277, ...r1312]);
+      provenCorridor([...a277, ...r5b98]);
       expect(firstHop(), 'a277');
 
-      failed([...a277, ...r1312]);
-      failed([...a277, ...r1312]);
+      failed([...a277, ...r5b98]);
+      failed([...a277, ...r5b98]);
       expect(graph.egressCandidates().single.failedSinceProof, 2);
       expect(firstHop(), 'a277', reason: 'last of one is first');
       expect(graph.doorstepHold(graph.egressCandidates().single), isNull);
     });
 
     test('any proof resets the count', () {
-      provenCorridor([...a277, ...r1312]);
-      failed([...a277, ...r1312]);
-      failed([...a277, ...r1312]);
+      provenCorridor([...a277, ...r5b98]);
+      failed([...a277, ...r5b98]);
+      failed([...a277, ...r5b98]);
       expect(graph.egressCandidates().single.failedSinceProof, 2);
 
       echo(a277); // the flood's echo: it still hears me
@@ -100,29 +100,29 @@ void main() {
       expect(firstHop(), 'a277');
     });
 
-    test('another proven doorstep takes over', () {
+    test('another proven doorstep takes over only when it proved itself '
+        'after the one in use last did', () {
       for (var i = 0; i < 4; i++) {
         echo(a277);
       }
       echo(beef);
-      // Bob's doorstep 1312 is off A277 and off BEEF alike, and a send
+      // Bob's doorstep 5B98 is off A277 and off BEEF alike, and a send
       // was delivered through it.
-      bobVia(r1312);
-      graph.reportSendResult(path([...a277, ...r1312]), true,
+      bobVia(r5b98);
+      nowMillis += 1000;
+      graph.reportSendResult(path([...a277, ...r5b98]), true,
           contactPubkey: bobPk);
-      corridor(beef, r1312);
-      expect(firstHop(), 'a277', reason: 'the heavier doorstep starts');
+      corridor(beef, r5b98);
+      expect(firstHop(), 'a277', reason: 'the one in use starts');
 
       // One failure moves nothing: a repeater that hears me often passes
       // a send on unheard (owner, 2026-12-12: "It happens a lot").
-      failed([...a277, ...r1312]);
+      failed([...a277, ...r5b98]);
       expect(firstHop(), 'a277');
-      // A second in a row, and A277 starts a route only where BEEF cannot.
-      failed([...a277, ...r1312]);
-      expect(firstHop(), 'beef');
-
-      echo(a277);
-      expect(firstHop(), 'a277', reason: 'a proof gives it its place back');
+      // A second in a row puts A277 in doubt, but BEEF's echo came before
+      // A277's delivery: it has not proved itself since, and starts nothing.
+      failed([...a277, ...r5b98]);
+      expect(firstHop(), 'a277');
     });
   });
 
@@ -130,10 +130,15 @@ void main() {
     test('a doorstep I stop hearing stops starting routes: one packet from '
         'another repeater is enough', () {
       echo(a277);
+      nowMillis += 1000;
       echo(beef);
-      bobVia(r1312);
-      corridor(beef, r1312);
+      bobVia(r5b98);
+      corridor(beef, r5b98);
       expect(firstHop(), 'beef');
+      // A277 heard a minute later: BEEF goes silent first, so nobody takes
+      // the start from A277 while it is silent (DM rules, In doubt).
+      nowMillis += minute;
+      heardLast(a277);
 
       nowMillis += 40 * minute;
       heardLast(a277);
@@ -150,8 +155,8 @@ void main() {
     test('a proof keeps a doorstep alive even when I never hear it', () {
       echo(a277);
       echo(beef);
-      bobVia(r1312);
-      corridor(beef, r1312);
+      bobVia(r5b98);
+      corridor(beef, r5b98);
 
       nowMillis += 40 * minute;
       echo(beef); // it echoed my send; its own transmissions I never hear
@@ -165,8 +170,8 @@ void main() {
     test('my only doorstep is never left behind: the clock is my own '
         'hearing', () {
       echo(beef);
-      bobVia(r1312);
-      corridor(beef, r1312);
+      bobVia(r5b98);
+      corridor(beef, r5b98);
 
       nowMillis += 3 * 60 * minute;
       for (var i = 0; i < 3; i++) {
@@ -176,14 +181,14 @@ void main() {
       expect(firstHop(), 'beef');
     });
 
-    test('a quiet mesh excludes nothing', () {
+    test('a quiet mesh: both silent, neither starts a route', () {
       echo(a277);
       echo(beef);
-      bobVia(r1312);
-      corridor(beef, r1312);
+      bobVia(r5b98);
+      corridor(beef, r5b98);
 
       nowMillis += 3 * 60 * minute;
-      expect(firstHop(), 'beef');
+      expect(firstHop(), isNull);
     });
   });
 
@@ -198,29 +203,30 @@ void main() {
       expect(graph.startsRoutesNow('A277'), isTrue);
       expect(graph.startsRoutesNow('a277'), isTrue);
       expect(graph.startsRoutesNow('BEEF'), isFalse, reason: 'heard, not proved');
-      expect(graph.startsRoutesNow('1312'), isFalse);
+      expect(graph.startsRoutesNow('5B98'), isFalse);
 
-      // Nothing heard for a while: only the proven one.
+      // Nothing heard or proved for ten minutes: it is silent, and starts
+      // nothing.
       nowMillis += 11 * minute;
-      expect(graph.startsRoutesNow('A277'), isTrue);
+      expect(graph.startsRoutesNow('A277'), isFalse);
       expect(graph.startsRoutesNow('BEEF'), isFalse);
     });
 
-    test('not while another that proved it hears me is heard and not it, '
-        'and again once it is heard', () {
+    test('silent, it lost the start to one that proved itself since; '
+        'hearing it again gives the start no way back', () {
       echo(a277);
       expect(graph.startsRoutesNow('A277'), isTrue);
       nowMillis += 11 * minute;
       echo(beef);
       expect(graph.startsRoutesNow('A277'), isFalse);
       heardLast(a277);
-      expect(graph.startsRoutesNow('A277'), isTrue);
+      expect(graph.startsRoutesNow('A277'), isFalse);
     });
 
     test('failed sends do not stop it', () {
-      provenCorridor([...a277, ...r1312]);
-      failed([...a277, ...r1312]);
-      failed([...a277, ...r1312]);
+      provenCorridor([...a277, ...r5b98]);
+      failed([...a277, ...r5b98]);
+      failed([...a277, ...r5b98]);
       expect(graph.startsRoutesNow('A277'), isTrue);
     });
   });

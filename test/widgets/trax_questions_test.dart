@@ -113,7 +113,7 @@ class _SwitchingRadio extends _Radio {
     Duration timeout = const Duration(seconds: 3),
   }) async => true;
   @override
-  Future<void> sendSelfAdvert({bool flood = true}) async {}
+  Future<void> sendSelfAdvert({bool flood = true, bool trax = false}) async {}
   @override
   Future<void> refreshRadioSettings() async {}
 }

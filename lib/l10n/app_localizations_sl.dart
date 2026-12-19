@@ -5617,7 +5617,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ni uspelo · tapnite za ponovno pošiljanje';
 
   @override
-  String get chat_resendingByFlood => 'Ponovno pošiljanje poplavno';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Kaj počne Pathfinder';
@@ -11359,4 +11359,26 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get voice_failed => 'Snemanje se je ustavilo';
+
+  @override
+  String get repair_settingsTitle => 'Pomoč drugim pri prejemu preostanka';
+
+  @override
+  String get repair_settingsHint =>
+      'Ko nekomu manjka del fotografije, glasovnega sporočila ali TREX, ki ste ga prejeli, mu ga lahko pošlje vaš telefon. Prvi pošlje telefon, ki je tej osebi najbližje.';
+
+  @override
+  String get repair_offerTitle =>
+      'Želite pomagati drugim pri prejemu preostanka?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Fotografije, glasovna sporočila in TREX potujejo prek omrežja v majhnih kosih. Včasih se kos izgubi in kdor ga pogreša, tapne Zahtevaj preostanek.\n\nNekdo v $channel je pravkar prosil zanj in vaš telefon ima kose, ki mu manjkajo.\n\nVklopite to in vaš telefon mu bo lahko poslal te kose. Prvi pošlje telefon, ki je tej osebi najbližje, zato običajno pošlje le eden.\n\nTo občasno porabi malo oddajnega časa vašega radia. To lahko kadar koli spremenite v Nastavitvah.';
+  }
+
+  @override
+  String get repair_notNow => 'Ne zdaj';
+
+  @override
+  String get repair_turnOn => 'Vklopi';
 }

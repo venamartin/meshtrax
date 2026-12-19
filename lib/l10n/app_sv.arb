@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Mottaget · {secs} s",
   "chat_statusFailed": "Misslyckades efter {attempts} {attempts, plural, =1{försök} other{försök}} · tryck för att skicka igen",
   "chat_statusFailedShort": "Misslyckades · tryck för att skicka igen",
-  "chat_resendingByFlood": "Skickar igen som översvämning",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Lär sig rutter från allt radion hör och provar de bästa först när du skickar ett DM. En bärnstensfärgad sökvägsikon markerar ett meddelande som skickats via en Pathfinder-rutt.",
   "map_routeAndTrace": "Rutt och spårning",
@@ -3979,5 +3978,11 @@
   "repeater_guestPasswordHelperRoom": "Medlemmar loggar in och skriver med det här lösenordet",
   "settings_gpsSleepTrax": "TRAX håller den på tills du lämnar",
   "myLocation_locateNow": "Hitta position nu",
-  "myLocation_locateFailed": "GPS:en vaknade inte"
+  "myLocation_locateFailed": "GPS:en vaknade inte",
+  "repair_settingsTitle": "Hjälp andra att få resten",
+  "repair_settingsHint": "När någon saknar en del av ett foto, röstmeddelande eller TREX som du har fått kan din telefon skicka den till dem. Telefonen närmast dem skickar först.",
+  "repair_offerTitle": "Hjälpa andra att få resten?",
+  "repair_offerBody": "Foton, röstmeddelanden och TREX färdas över nätet i små bitar. Ibland försvinner en bit, och den som saknar den trycker på Be om resten.\n\nNågon i {channel} bad nyss om det, och din telefon har bitarna de saknar.\n\nSlå på det här så kan din telefon skicka de bitarna åt dem. Telefonen närmast dem skickar först, så oftast skickar bara en.\n\nDet tar lite av radions sändningstid då och då. Du kan ändra det när som helst i Inställningar.",
+  "repair_notNow": "Inte nu",
+  "repair_turnOn": "Slå på"
 }

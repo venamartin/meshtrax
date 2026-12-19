@@ -9382,11 +9382,11 @@ abstract class AppLocalizations {
   /// **'Failed · tap to resend'**
   String get chat_statusFailedShort;
 
-  /// No description provided for @chat_resendingByFlood.
+  /// No description provided for @chat_resending.
   ///
   /// In en, this message translates to:
-  /// **'Resending by flood'**
-  String get chat_resendingByFlood;
+  /// **'Resending'**
+  String get chat_resending;
 
   /// No description provided for @pathfinderHelp_title.
   ///
@@ -18706,6 +18706,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The recording stopped'**
   String get voice_failed;
+
+  /// Switch in App settings, Messaging: local repair, off by default. This phone sends the packets another phone asked for of a photo, voice note or TREX it holds, in the sender's place.
+  ///
+  /// In en, this message translates to:
+  /// **'Help others get the rest'**
+  String get repair_settingsTitle;
+
+  /// No description provided for @repair_settingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone is missing part of a photo, voice note or TREX you got, your phone can send it to them. The phone closest to them goes first.'**
+  String get repair_settingsHint;
+
+  /// Title of the one-time question shown the first time another phone asks for packets this phone could have sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Help others get the rest?'**
+  String get repair_offerTitle;
+
+  /// Body of the one-time question. {channel} is the channel's name. The button names Ask for the rest as it is translated (photo_askForRest).
+  ///
+  /// In en, this message translates to:
+  /// **'Photos, voice notes and TREX travel over the mesh in small pieces. Sometimes a piece gets lost, and the person missing it taps Ask for the rest.\n\nSomeone on {channel} just asked, and your phone has the pieces they\'re missing.\n\nTurn this on and your phone can send those pieces for them. The phone closest to them goes first, so usually only one phone sends.\n\nIt uses a little of your radio\'s time now and then. You can change this any time in Settings.'**
+  String repair_offerBody(String channel);
+
+  /// No description provided for @repair_notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get repair_notNow;
+
+  /// No description provided for @repair_turnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get repair_turnOn;
 }
 
 class _AppLocalizationsDelegate

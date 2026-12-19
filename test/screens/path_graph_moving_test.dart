@@ -59,8 +59,7 @@ void main() {
         ..ingestNode('C882', name: 'WHITE_WHALE');
       // C882 answered a Discover: it hears me, a row in Direct repeaters.
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'C882', uplinkSnr: 11, rxSnr: 12)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'C882', uplinkSnr: 11, rxSnr: 12)]);
     });
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;

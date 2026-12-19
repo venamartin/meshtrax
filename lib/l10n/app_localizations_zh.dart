@@ -5237,7 +5237,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_statusFailedShort => '失败 · 点按重新发送';
 
   @override
-  String get chat_resendingByFlood => '正在通过泛洪重新发送';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder 的作用';
@@ -10686,4 +10686,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voice_failed => '录音已停止';
+
+  @override
+  String get repair_settingsTitle => '帮助他人收到其余部分';
+
+  @override
+  String get repair_settingsHint =>
+      '当有人缺少您收到的照片、语音消息或 TREX 的一部分时，您的手机可以发给他们。离他们最近的手机先发送。';
+
+  @override
+  String get repair_offerTitle => '帮助他人收到其余部分？';
+
+  @override
+  String repair_offerBody(String channel) {
+    return '照片、语音消息和 TREX 会分成小块在网络中传输。有时某一块会丢失，缺少它的人会点“请求补发”。\n\n$channel 中刚有人请求，而您的手机有他们缺少的部分。\n\n开启后，您的手机可以替他们发送这些部分。离他们最近的手机先发送，所以通常只有一部手机发送。\n\n这偶尔会占用您电台的一点发送时间。您可以随时在设置中更改。';
+  }
+
+  @override
+  String get repair_notNow => '以后再说';
+
+  @override
+  String get repair_turnOn => '开启';
 }

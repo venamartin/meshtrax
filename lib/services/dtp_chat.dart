@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:traxdtp/traxdtp.dart';
-import 'package:traxpix/traxpix.dart' show kPhotoPacketAirBytes;
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
@@ -16,12 +15,7 @@ import 'photo_mesh.dart' show PhotoMesh, PhotoSendException;
 import 'photo_repeats.dart';
 import 'sender_names.dart';
 import 'photo_rules.dart'
-    show
-        notePhotoSent,
-        photoGapRepeaters,
-        photoPacketGap,
-        photoPacketGapFlood,
-        photoRulesApply;
+    show notePhotoSent, photoGapRepeaters, photoRulesApply;
 
 /// Where a transfer of mine being sent is: waiting its turn (packet 0),
 /// "Packet 2 of 5", or failed and why.
@@ -168,6 +162,7 @@ class DtpChat {
       connector,
       layout: layout,
       requestKind: requestKind,
+      name: name,
       rules: _rules,
       newReassembler: (prefix) => DtpReassembler(
         layout: layout,
@@ -292,9 +287,6 @@ class DtpChat {
     }
     connector.waitForRepeats(row, waiting: true);
     final zeroHop = connector.isNearbyOnlyChannel(channel.index);
-    final airtime = Duration(
-      milliseconds: connector.estimatePacketAirtimeMs(kPhotoPacketAirBytes),
-    );
     final repeats = zeroHop
         ? null
         : PhotoRepeats(
@@ -313,9 +305,7 @@ class DtpChat {
           id: id,
           packets: packets,
           hasRepair: true,
-          gap: zeroHop
-              ? photoPacketGap(airtime)
-              : photoPacketGapFlood(airtime, packets: packets.length),
+          gap: dtp.gap(packets.length, zeroHop: zeroHop),
           zeroHop: zeroHop,
           onPacket: onPacket,
           onCopy: repeats == null

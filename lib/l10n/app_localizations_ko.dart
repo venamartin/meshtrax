@@ -5368,7 +5368,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_statusFailedShort => '실패 · 탭하여 다시 보내기';
 
   @override
-  String get chat_resendingByFlood => '플러드로 다시 보내는 중';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder가 하는 일';
@@ -10880,4 +10880,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voice_failed => '녹음이 중단되었습니다';
+
+  @override
+  String get repair_settingsTitle => '다른 사람이 나머지를 받도록 돕기';
+
+  @override
+  String get repair_settingsHint =>
+      '받은 사진, 음성 메시지 또는 TREX의 일부가 다른 사람에게 빠져 있으면 이 휴대폰이 보내 줄 수 있습니다. 그 사람과 가장 가까운 휴대폰이 먼저 보냅니다.';
+
+  @override
+  String get repair_offerTitle => '다른 사람이 나머지를 받도록 도울까요?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return '사진, 음성 메시지, TREX는 작은 조각으로 나뉘어 메시를 통해 전달됩니다. 가끔 조각이 사라지면, 빠진 사람이 나머지 요청을 누릅니다.\n\n$channel에서 방금 누군가 요청했고, 이 휴대폰에 그 사람에게 빠진 조각이 있습니다.\n\n이 기능을 켜면 이 휴대폰이 대신 그 조각을 보낼 수 있습니다. 그 사람과 가장 가까운 휴대폰이 먼저 보내므로 보통 한 대만 보냅니다.\n\n가끔 무전기의 전송 시간을 조금 사용합니다. 설정에서 언제든지 바꿀 수 있습니다.';
+  }
+
+  @override
+  String get repair_notNow => '나중에';
+
+  @override
+  String get repair_turnOn => '켜기';
 }

@@ -123,9 +123,22 @@ Duration photoGapFor(
   required bool repairPacket,
   required int Function(int bytes) airtimeMs,
   bool shared = false,
+}) => photoGapForPackets(
+  imageDataChunkCount(payloadBytes) + (repairPacket ? 1 : 0),
+  zeroHop: zeroHop,
+  airtime: Duration(milliseconds: airtimeMs(kPhotoPacketAirBytes)),
+  shared: shared,
+);
+
+/// As [photoGapFor], for a transfer of [packets] packets, the repair packet
+/// counted, at [airtime] a full packet: what a phone answering an ask in
+/// its sender's place leaves between them too.
+Duration photoGapForPackets(
+  int packets, {
+  required bool zeroHop,
+  required Duration airtime,
+  bool shared = false,
 }) {
-  final airtime = Duration(milliseconds: airtimeMs(kPhotoPacketAirBytes));
-  final packets = imageDataChunkCount(payloadBytes) + (repairPacket ? 1 : 0);
   final gap = zeroHop
       ? photoPacketGap(airtime)
       : photoPacketGapFlood(airtime, packets: packets);

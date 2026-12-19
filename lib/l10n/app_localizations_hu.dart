@@ -5625,7 +5625,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Sikertelen · koppintson az újraküldéshez';
 
   @override
-  String get chat_resendingByFlood => 'Újraküldés elárasztással';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Mit csinál a Pathfinder?';
@@ -11326,4 +11326,25 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get voice_failed => 'A felvétel leállt';
+
+  @override
+  String get repair_settingsTitle => 'Segítség másoknak a hiányzó részekkel';
+
+  @override
+  String get repair_settingsHint =>
+      'Ha valakinek hiányzik egy része egy Ön által megkapott fotónak, hangüzenetnek vagy TREX-nek, a telefonja elküldheti neki. A hozzá legközelebbi telefon küld először.';
+
+  @override
+  String get repair_offerTitle => 'Segít másoknak a hiányzó részekkel?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'A fotók, a hangüzenetek és a TREX-ek kis darabokban utaznak a hálózaton. Néha egy darab elveszik, és akinek hiányzik, megérinti A többi kérése gombot.\n\nValaki a(z) $channel csatornán épp kérte, és az Ön telefonján megvannak a hiányzó darabok.\n\nHa bekapcsolja, a telefonja elküldheti neki ezeket a darabokat. A hozzá legközelebbi telefon küld először, így általában csak egy telefon küld.\n\nEz időnként a rádió adásidejének egy kis részét használja. Bármikor módosíthatja a Beállításokban.';
+  }
+
+  @override
+  String get repair_notNow => 'Most nem';
+
+  @override
+  String get repair_turnOn => 'Bekapcsolás';
 }

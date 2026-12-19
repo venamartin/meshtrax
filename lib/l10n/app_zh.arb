@@ -2164,7 +2164,6 @@
   "chat_statusDeliveredShort": "已收到 · {secs} 秒",
   "chat_statusFailed": "尝试 {attempts} {attempts, plural, =1{次} other{次}}后失败 · 点按重新发送",
   "chat_statusFailedShort": "失败 · 点按重新发送",
-  "chat_resendingByFlood": "正在通过泛洪重新发送",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "从电台听到的所有内容中学习路由，发私信时优先尝试最佳路由。琥珀色路径图标表示该消息经 Pathfinder 路由发送。",
   "map_routeAndTrace": "路由与追踪",
@@ -3984,5 +3983,11 @@
   "repeater_guestPasswordHelperRoom": "成员用此密码登录并发帖",
   "settings_gpsSleepTrax": "TRAX 会让它保持开启，直到你退出",
   "myLocation_locateNow": "立即定位",
-  "myLocation_locateFailed": "GPS 未能唤醒"
+  "myLocation_locateFailed": "GPS 未能唤醒",
+  "repair_settingsTitle": "帮助他人收到其余部分",
+  "repair_settingsHint": "当有人缺少您收到的照片、语音消息或 TREX 的一部分时，您的手机可以发给他们。离他们最近的手机先发送。",
+  "repair_offerTitle": "帮助他人收到其余部分？",
+  "repair_offerBody": "照片、语音消息和 TREX 会分成小块在网络中传输。有时某一块会丢失，缺少它的人会点“请求补发”。\n\n{channel} 中刚有人请求，而您的手机有他们缺少的部分。\n\n开启后，您的手机可以替他们发送这些部分。离他们最近的手机先发送，所以通常只有一部手机发送。\n\n这偶尔会占用您电台的一点发送时间。您可以随时在设置中更改。",
+  "repair_notNow": "以后再说",
+  "repair_turnOn": "开启"
 }

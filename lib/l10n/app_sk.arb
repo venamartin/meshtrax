@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Prijaté · {secs} s",
   "chat_statusFailed": "Zlyhalo po {attempts} {attempts, plural, one{pokuse} few{pokusoch} many{pokusu} other{pokusoch}} · klepnutím odošlete znova",
   "chat_statusFailedShort": "Zlyhalo · klepnutím odošlete znova",
-  "chat_resendingByFlood": "Opätovné odosielanie záplavou",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Učí sa trasy zo všetkého, čo rádio počuje, a pri odosielaní DM najprv skúša tie najlepšie. Jantárová ikona cesty označuje správu odoslanú trasou Pathfindera.",
   "map_routeAndTrace": "Trasa a sledovanie",
@@ -3979,5 +3978,11 @@
   "repeater_guestPasswordHelperRoom": "Členovia sa týmto heslom prihlasujú a prispievajú",
   "settings_gpsSleepTrax": "TRAX ho nechá zapnutý, kým neodídete",
   "myLocation_locateNow": "Určiť polohu teraz",
-  "myLocation_locateFailed": "GPS sa nezobudil"
+  "myLocation_locateFailed": "GPS sa nezobudil",
+  "repair_settingsTitle": "Pomáhať ostatným získať zvyšok",
+  "repair_settingsHint": "Keď niekomu chýba časť fotky, hlasovej správy alebo TREX, ktoré máte, váš telefón mu ju môže poslať. Ako prvý posiela telefón najbližšie k tej osobe.",
+  "repair_offerTitle": "Pomáhať ostatným získať zvyšok?",
+  "repair_offerBody": "Fotky, hlasové správy a TREX putujú cez sieť po malých kúskoch. Niekedy sa kúsok stratí a ten, komu chýba, ťukne na Vyžiadať zvyšok.\n\nNiekto v {channel} práve o to požiadal a váš telefón má kúsky, ktoré mu chýbajú.\n\nZapnite to a váš telefón mu bude môcť tieto kúsky poslať. Ako prvý posiela telefón najbližšie k tej osobe, takže zvyčajne posiela len jeden.\n\nObčas to zaberie trochu vysielacieho času vášho rádia. Kedykoľvek to môžete zmeniť v Nastaveniach.",
+  "repair_notNow": "Teraz nie",
+  "repair_turnOn": "Zapnúť"
 }

@@ -172,7 +172,7 @@ void main() {
         retryService: MessageRetryService(),
         appSettingsService: settings,
       );
-    if (pathfinder) c.graphRouteCandidates = (_) => routes;
+    if (pathfinder) c.graphRouteCandidates = (_, {oneChanceFor}) => routes;
     c.handleFrameForTest(_deviceInfo(clientRepeat: clientRepeat));
     c.handleFrameForTest(_selfInfo(extraAcks: radioExtraAcks));
     // SELF_INFO loads this radio's cached contacts, which replaces the list:
@@ -206,6 +206,12 @@ void main() {
   List<int> secondAck(List<int> route, [List<int>? hash]) => [
     cmdSendRawPacket, 0, 0x2A, 0x40 | route.length ~/ 2, ...route, 0x13,
     ...(hash ?? ackHash),
+  ];
+
+  /// The second ACK by flood: a plain ACK (a flooded MULTIPART goes
+  /// nowhere), up to its random last byte.
+  List<int> floodAck([List<int>? hash]) => [
+    cmdSendRawPacket, 1, 0x0D, 0x40, ...(hash ?? ackHash),
   ];
 
   test('the radio is set to one ACK and the app sends the second, on '
@@ -253,7 +259,7 @@ void main() {
     var routes = [viaBeef, viaAd77];
     var best = -128;
     var told = 0;
-    c.graphRouteCandidates = (_) => routes;
+    c.graphRouteCandidates = (_, {oneChanceFor}) => routes;
     c.onFloodCopyOpened = (contact, path, width, snr, heard) {
       told++;
       if (snr <= best) return;
@@ -272,8 +278,12 @@ void main() {
         reason: 'it ends at A277, which heard them on the copy heard best');
   });
 
-  test('a DM that came by flood, with no route to the repeater that heard '
-      'it: the second ACK on Pathfinder\'s best route', () async {
+  // DM rules, section 3, the second ACK of a standard DM that came by
+  // flood: with no route to the repeater that heard the sender on the copy
+  // heard best, it floods, rather than end at another repeater of theirs,
+  // and never rides the route stored in the radio (reading Qe).
+  test('SA-2: a DM that came by flood, with no route to the repeater that '
+      'heard it: the second ACK floods', () async {
     final elsewhere = PathSelection(
       pathBytes: _hex('BEEF1000'),
       hopCount: 2,
@@ -281,9 +291,38 @@ void main() {
       useFlood: false,
     );
     await connect(routes: [elsewhere]);
+    c.handleFrameForTest(_rxLog(dmFlood)); // heard first by A277
+    final sent = await acks(1);
+    expect(sent.single.sublist(0, 9), floodAck(),
+        reason: 'BEEF,1000 ends at 1000, not A277');
+  });
+
+  test('SA-1: a DM that came by flood, and Pathfinder knows no route to '
+      'them: the second ACK floods, never on the route the radio stores',
+      () async {
+    await connect(routes: const []);
     c.handleFrameForTest(_rxLog(dmFlood));
     final sent = await acks(1);
-    expect(sent.single.sublist(0, 14), secondAck(elsewhere.pathBytes));
+    expect(sent.single.sublist(0, 9), floodAck(),
+        reason: 'not BEEF,AD77,A277, the route the radio holds');
+  });
+
+  // DM rules, section 1, Two chances: an ACK always has two chances, a
+  // radio counts an ACK of mine from any copy on its way; so for a contact
+  // not known to run MeshTrax too.
+  test('SA-3: the second ACK asks Pathfinder for its routes with two '
+      'chances', () async {
+    await connect(routes: [pf1, pf2]);
+    // Whether a route was rated with one chance: none is.
+    final asked = <bool>[];
+    c.graphRouteCandidates = (_, {oneChanceFor}) {
+      asked.add(oneChanceFor != null);
+      return [pf1, pf2];
+    };
+    c.handleFrameForTest(_rxLog(dmLastCopy));
+    await acks(1);
+    expect(asked, isNotEmpty);
+    expect(asked, everyElement(isFalse));
   });
 
   // #407 took out the app's own path packet after a flood (it told the
@@ -320,7 +359,7 @@ void main() {
     await connect(routes: [pf1]);
     // Pathfinder's ranking, which changes once it knows of the sighting.
     var routes = [pf1];
-    c.graphRouteCandidates = (_) => routes;
+    c.graphRouteCandidates = (_, {oneChanceFor}) => routes;
     final opened = <({String contact, List<int> path, int width, int snr})>[];
     c.onFloodCopyOpened = (contact, path, width, snr, heard) {
       opened.add((contact: contact, path: path, width: width, snr: snr));
@@ -530,7 +569,7 @@ void main() {
     // zero-hop route, as the firmware made them; the radio keeps holding
     // PF1 for the radio's own ACKs.
     final pf3 = PathSelection(
-      pathBytes: _hex('77AA'),
+      pathBytes: _hex('AA77'),
       hopCount: 1,
       hashSize: 2,
       useFlood: false,

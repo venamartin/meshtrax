@@ -5631,7 +5631,7 @@ class AppLocalizationsBg extends AppLocalizations {
       'Неуспешно · докоснете, за да изпратите отново';
 
   @override
-  String get chat_resendingByFlood => 'Повторно изпращане до цялата мрежа';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Какво прави Pathfinder';
@@ -11329,4 +11329,25 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get voice_failed => 'Записът спря';
+
+  @override
+  String get repair_settingsTitle => 'Помощ на другите за останалото';
+
+  @override
+  String get repair_settingsHint =>
+      'Когато на някого липсва част от снимка, гласово съобщение или TREX, които сте получили, телефонът ви може да му я изпрати. Първи изпраща телефонът, който е най-близо до него.';
+
+  @override
+  String get repair_offerTitle => 'Да помагате ли на другите за останалото?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Снимките, гласовите съобщения и TREX пътуват по мрежата на малки части. Понякога част се губи и този, на когото липсва, докосва „Поискай останалото“.\n\nНякой в $channel току-що поиска, а телефонът ви има частите, които му липсват.\n\nВключете това и телефонът ви ще може да му изпраща тези части. Първи изпраща телефонът, който е най-близо до него, така че обикновено изпраща само един.\n\nОт време на време това отнема малко ефирно време на радиото ви. Можете да го промените по всяко време в Настройки.';
+  }
+
+  @override
+  String get repair_notNow => 'Не сега';
+
+  @override
+  String get repair_turnOn => 'Включи';
 }

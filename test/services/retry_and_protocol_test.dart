@@ -109,10 +109,12 @@ class _Harness {
         calculateTimeout: (_, _, {contact}) => timeoutMs,
         getSelfPublicKey: () => selfKey,
         onFloodDelivered: (c) => floodDeliveries.add(c.publicKeyHex),
-        graphRoutes: graphRoutes == null ? null : (_) => graphRoutes,
-        onAttemptResult: (_, selection, delivered, _, _) => attempts
+        graphRoutes: graphRoutes == null
+            ? null
+            : (_, {bool Function(int)? oneChanceFor}) => graphRoutes,
+        onAttemptResult: (_, selection, delivered, _, _, {code, wire}) => attempts
             .add((bytes: selection.pathBytes.join(","), delivered: delivered)),
-        onArrivedAfterAll: (_, selection, _) =>
+        onArrivedAfterAll: (_, selection, _, {code, wire}) =>
             takenBack.add(selection.pathBytes.join(",")),
       ),
     );

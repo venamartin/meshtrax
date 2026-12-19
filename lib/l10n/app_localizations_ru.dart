@@ -5658,7 +5658,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не доставлено · нажмите, чтобы повторить';
 
   @override
-  String get chat_resendingByFlood => 'Повторная отправка рассылкой';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Что делает Pathfinder';
@@ -11397,4 +11397,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get voice_failed => 'Запись прервалась';
+
+  @override
+  String get repair_settingsTitle => 'Помогать другим получить остальное';
+
+  @override
+  String get repair_settingsHint =>
+      'Если кому-то не хватает части фото, голосового сообщения или TREX, которые вы получили, ваш телефон может её отправить. Первым отправляет телефон, ближайший к этому человеку.';
+
+  @override
+  String get repair_offerTitle => 'Помогать другим получить остальное?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Фото, голосовые сообщения и TREX идут по сети небольшими частями. Иногда часть теряется, и тот, кому её не хватает, нажимает «Запросить остальное».\n\nКто-то в $channel только что запросил, и у вашего телефона есть недостающие части.\n\nВключите это, и ваш телефон сможет отправить ему эти части. Первым отправляет телефон, ближайший к этому человеку, поэтому обычно отправляет только один.\n\nИногда это занимает немного эфирного времени вашего радио. Изменить это можно в любой момент в Настройках.';
+  }
+
+  @override
+  String get repair_notNow => 'Не сейчас';
+
+  @override
+  String get repair_turnOn => 'Включить';
 }

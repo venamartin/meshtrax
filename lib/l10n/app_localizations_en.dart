@@ -5530,7 +5530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chat_statusFailedShort => 'Failed · tap to resend';
 
   @override
-  String get chat_resendingByFlood => 'Resending by flood';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'What Pathfinder does';
@@ -11189,4 +11189,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voice_failed => 'The recording stopped';
+
+  @override
+  String get repair_settingsTitle => 'Help others get the rest';
+
+  @override
+  String get repair_settingsHint =>
+      'When someone is missing part of a photo, voice note or TREX you got, your phone can send it to them. The phone closest to them goes first.';
+
+  @override
+  String get repair_offerTitle => 'Help others get the rest?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Photos, voice notes and TREX travel over the mesh in small pieces. Sometimes a piece gets lost, and the person missing it taps Ask for the rest.\n\nSomeone on $channel just asked, and your phone has the pieces they\'re missing.\n\nTurn this on and your phone can send those pieces for them. The phone closest to them goes first, so usually only one phone sends.\n\nIt uses a little of your radio\'s time now and then. You can change this any time in Settings.';
+  }
+
+  @override
+  String get repair_notNow => 'Not now';
+
+  @override
+  String get repair_turnOn => 'Turn on';
 }

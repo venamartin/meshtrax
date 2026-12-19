@@ -2887,7 +2887,7 @@
     }
   },
   "chat_statusFailedShort": "Failed · tap to resend",
-  "chat_resendingByFlood": "Resending by flood",
+  "chat_resending": "Resending",
   "pathfinderHelp_title": "What Pathfinder does",
   "pathfinderHelp_what": "Your radio remembers one route to each contact. When a message on that route fails, MeshTrax floods the whole mesh instead. Pathfinder listens to everything the radio hears: repeater announcements, channel chatter, other people's messages. From that it builds a map of which repeaters hear each other, which ones hear you, and which ones hear each of your contacts.",
   "pathfinderHelp_how": "When you send a message, Pathfinder tries its best route first, then its next best, and floods only as a last resort. An amber path icon marks a message that went out on a Pathfinder route.",
@@ -5093,5 +5093,14 @@
   "voice_again": "Record again",
   "voice_nothingHeard": "No speech was heard",
   "voice_noMicrophone": "MeshTrax may not use the microphone. Allow it in the phone's settings.",
-  "voice_failed": "The recording stopped"
+  "voice_failed": "The recording stopped",
+  "repair_settingsTitle": "Help others get the rest",
+  "@repair_settingsTitle": {"description": "Switch in App settings, Messaging: local repair, off by default. This phone sends the packets another phone asked for of a photo, voice note or TREX it holds, in the sender's place."},
+  "repair_settingsHint": "When someone is missing part of a photo, voice note or TREX you got, your phone can send it to them. The phone closest to them goes first.",
+  "repair_offerTitle": "Help others get the rest?",
+  "@repair_offerTitle": {"description": "Title of the one-time question shown the first time another phone asks for packets this phone could have sent."},
+  "repair_offerBody": "Photos, voice notes and TREX travel over the mesh in small pieces. Sometimes a piece gets lost, and the person missing it taps Ask for the rest.\n\nSomeone on {channel} just asked, and your phone has the pieces they're missing.\n\nTurn this on and your phone can send those pieces for them. The phone closest to them goes first, so usually only one phone sends.\n\nIt uses a little of your radio's time now and then. You can change this any time in Settings.",
+  "@repair_offerBody": {"description": "Body of the one-time question. {channel} is the channel's name. The button names Ask for the rest as it is translated (photo_askForRest).", "placeholders": {"channel": {"type": "String"}}},
+  "repair_notNow": "Not now",
+  "repair_turnOn": "Turn on"
 }

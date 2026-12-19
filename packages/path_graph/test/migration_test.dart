@@ -47,8 +47,7 @@ void main() {
 
     // And the new columns are writable — this is what crashed before.
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 8)]);
     await graph.flush();
     expect(graph.egressCandidates().single.uplinkSnr, 9);
 
@@ -68,7 +67,7 @@ void main() {
     // A277 is a hub: heard through it three times, at my doorstep once.
     for (var i = 0; i < 3; i++) {
       first.observePath(
-          Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2,
+          Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), 2,
           const ObservationOrigin.anonymous(),
           messageId: 'm$i');
     }
@@ -115,7 +114,7 @@ void main() {
         measured_snr REAL,
         PRIMARY KEY (from_hash, to_hash))''');
     await v2.customStatement(
-        "INSERT INTO graph_edges VALUES ('A277', '1312', 4, 5, 9.0, 1000, "
+        "INSERT INTO graph_edges VALUES ('A277', '88A9', 4, 5, 9.0, 1000, "
         "9, 'observed', 0.9, 6.0, -3.5)");
     // v2 contact_ingress: uplink/downlink present, hub counters not yet.
     await v2.customStatement('DROP TABLE IF EXISTS contact_ingress');
@@ -137,7 +136,7 @@ void main() {
         '9.0, 7.0)');
     // A node only an import ever knew becomes an ordinary observed node.
     await v2.customStatement(
-        "INSERT INTO graph_nodes (hash_bytes, source) VALUES ('1312', 'imported')");
+        "INSERT INTO graph_nodes (hash_bytes, source) VALUES ('88A9', 'imported')");
     await v2.customStatement('PRAGMA user_version = 2');
     await v2.close();
 
@@ -152,20 +151,20 @@ void main() {
     expect(egress.repeaterHash, 'A277');
     expect(egress.uplinkSnr, 9.0);
 
-    final e = graph.snapshot().edges[('A277', '1312')]!;
+    final e = graph.snapshot().edges[('A277', '88A9')]!;
     expect(e.s, 4, reason: 'local evidence rides through the rebuild');
     expect(e.n, 5);
     expect(e.trafficWeight, 1.0,
         reason: 'nine sightings in a month, faded as they came');
     expect(e.obsCount, 9);
     expect(e.measuredSnr, -3.5);
-    expect(graph.snapshot().nodes['1312']!.source, NodeSource.observed,
+    expect(graph.snapshot().nodes['88A9']!.source, NodeSource.observed,
         reason: 'imported nodes are plain observed nodes now');
 
     // The rebuilt table is writable.
-    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), true);
+    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), true);
     await graph.flush();
-    expect(graph.snapshot().edges[('A277', '1312')]!.s, 5);
+    expect(graph.snapshot().edges[('A277', '88A9')]!.s, 5);
 
     await graph.dispose();
     dir.deleteSync(recursive: true);
@@ -266,8 +265,7 @@ void main() {
     await graph.init();
     graph.setRadioIdentity('me', 2);
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 8)]);
     await graph.flush();
     expect(graph.egressCandidates().single.uplinkSnr, 9);
     await graph.dispose();
@@ -317,7 +315,8 @@ void main() {
     graph.setRadioIdentity('me', 2);
     expect(graph.egressCandidates().single.failedSinceProof, 0);
 
-    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), false);
+    graph.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x5B, 0x98]), false,
+        hopsHeard: 0);
     await graph.flush();
     await graph.dispose();
 
@@ -352,30 +351,30 @@ void main() {
       // Named: v10 wipes unnamed codes heard only once.
       await db.customStatement(
           'INSERT INTO graph_nodes (hash_bytes, source, name) '
-          "VALUES ('C882', 'advert', 'WHITE_WHALE')");
+          "VALUES ('0D95', 'advert', 'WHITE_WHALE')");
       await db.customStatement(
           'INSERT INTO graph_edges (from_hash, to_hash, traffic_weight, '
-          "last_observed, obs_count, source) VALUES ('C882', '9105', 1, "
+          "last_observed, obs_count, source) VALUES ('0D95', 'DAE5', 1, "
           "$seen, 1, 'observed')");
     });
 
     final graph = PathGraph(NativeDatabase(file),
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await graph.init();
-    expect(graph.snapshot().edges[('C882', '9105')]!.firstObserved, isNull,
+    expect(graph.snapshot().edges[('0D95', 'DAE5')]!.firstObserved, isNull,
         reason: 'a link from before v9 reads as old');
-    graph.observePath(Uint8List.fromList([0xC8, 0x82, 0x41, 0xB1]), 2,
+    graph.observePath(Uint8List.fromList([0x0D, 0x95, 0x66, 0x6F]), 2,
         const ObservationOrigin.anonymous());
-    graph.setMovingOverride('C882', MovingOverride.moves);
+    graph.setMovingOverride('0D95', MovingOverride.moves);
     await graph.flush();
     await graph.dispose();
 
     final reopened = PathGraph(NativeDatabase(file),
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await reopened.init();
-    expect(reopened.snapshot().edges[('C882', '41B1')]!.firstObserved,
+    expect(reopened.snapshot().edges[('0D95', '666F')]!.firstObserved,
         isNotNull);
-    expect(reopened.movingStatus('C882')!.reason, MovingReason.manual);
+    expect(reopened.movingStatus('0D95')!.reason, MovingReason.manual);
     await reopened.dispose();
     file.parent.deleteSync(recursive: true);
   });
@@ -475,13 +474,13 @@ void main() {
       await db.customStatement(
           'INSERT INTO graph_nodes (hash_bytes, source, moving_override) '
           "VALUES ('BEEF', 'observed', 'staysPut'), "
-          "('C882', 'observed', 'moves')");
+          "('0D95', 'observed', 'moves')");
     });
 
     final graph = PathGraph(NativeDatabase(file),
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await graph.init();
-    expect(graph.movingRepeaters().keys, ['C882'],
+    expect(graph.movingRepeaters().keys, ['0D95'],
         reason: "only the user's word survives");
     final nodes = graph.snapshot().nodes;
     expect(nodes['A98E']!.movedAt, isNull);
@@ -510,11 +509,13 @@ void main() {
       await db.customStatement(
           'INSERT INTO graph_nodes (hash_bytes, source, name) VALUES '
           "('A277', 'advert', 'INTERLAKEN')");
+      // 0041, B107, 0F3B and D6ED are junk on purpose: no repeater on the
+      // owner's mesh has them. The other codes and links are his mesh's.
       await db.customStatement(
           'INSERT INTO graph_nodes (hash_bytes, source) VALUES '
-          "('0041', 'observed'), ('B107', 'observed'), ('1312', 'observed'), "
-          "('0F3B', 'observed'), ('D6ED', 'observed'), ('9C50', 'observed'), "
-          "('BEEF', 'observed'), ('E4CB', 'observed')");
+          "('0041', 'observed'), ('B107', 'observed'), ('88A9', 'observed'), "
+          "('0F3B', 'observed'), ('D6ED', 'observed'), ('AD77', 'observed'), "
+          "('BEEF', 'observed'), ('AA77', 'observed')");
       // A junk run ending at a real repeater, and a doorstep it left.
       await link(db, '0041', 'B107', first: t0, last: t0);
       await link(db, 'B107', 'A277', first: t0 + 5 * s, last: t0 + 5 * s);
@@ -525,17 +526,17 @@ void main() {
       // Junk from before first sightings were kept: one sighting each.
       await link(db, '0F3B', 'D6ED', last: t0 - 9 * h);
       // A real repeater nobody named, heard two hours apart.
-      await link(db, 'A277', '1312', first: t0, last: t0);
-      await link(db, '1312', 'A277', first: t0 + 2 * h, last: t0 + 2 * h);
+      await link(db, 'A277', '88A9', first: t0, last: t0);
+      await link(db, '88A9', 'A277', first: t0 + 2 * h, last: t0 + 2 * h);
       // Heard twice before first sightings were kept: span unknown.
-      await link(db, '9C50', 'A277', last: t0, count: 2);
+      await link(db, 'AD77', 'A277', last: t0, count: 2);
       // Proven to hear me, or measured by a trace: never junk.
       await link(db, 'BEEF', 'A277', first: t0, last: t0);
       await db.customStatement(
           'INSERT INTO contact_ingress (owner_pubkey, repeater_hash, weight, '
           "last_seen, evidence, proven_at, proven_count) VALUES ('me', "
           "'BEEF', 3.0, $t0, 'proven', $t0, 1)");
-      await link(db, 'E4CB', 'A277',
+      await link(db, 'AA77', 'A277',
           first: t0, last: t0, extra: ', measured_snr');
     });
 
@@ -544,13 +545,13 @@ void main() {
     await graph.init();
     final snap = graph.snapshot();
     expect(snap.nodes.keys,
-        unorderedEquals(['A277', '1312', '9C50', 'BEEF', 'E4CB']));
+        unorderedEquals(['A277', '88A9', 'AD77', 'BEEF', 'AA77']));
     expect(snap.edges.keys, unorderedEquals([
-      ('A277', '1312'),
-      ('1312', 'A277'),
-      ('9C50', 'A277'),
+      ('A277', '88A9'),
+      ('88A9', 'A277'),
+      ('AD77', 'A277'),
       ('BEEF', 'A277'),
-      ('E4CB', 'A277'),
+      ('AA77', 'A277'),
     ]));
     final rows = [
       for (final r in graph.saveSession()['ingress'] as List)
@@ -558,6 +559,49 @@ void main() {
     ];
     expect(rows, ['BEEF'], reason: 'the junk doorstep went with its code');
     await graph.dispose();
+    file.parent.deleteSync(recursive: true);
+  });
+
+  // v14 drops flood_proven_at: an echo enters no record (dm-rules.md, "Its
+  // record"). A file an older build wrote, with the column filled, keeps
+  // its rows.
+  test('v13 to v14: flood_proven_at goes, and the rows that had it stay',
+      () async {
+    final t = DateTime.utc(2026, 12, 1, 9).millisecondsSinceEpoch;
+    final file = await atVersion(13, (db) async {
+      await db.customStatement(
+          'ALTER TABLE contact_ingress ADD COLUMN flood_proven_at INTEGER');
+      await db.customStatement(
+          'INSERT INTO contact_ingress (owner_pubkey, repeater_hash, weight, '
+          'last_seen, evidence, proven_at, uplink_snr, final_count, '
+          'proven_count, flood_proven_at, last_heard_at) VALUES '
+          "('e0e0e0', 'A277', 6.0, $t, 'proven', $t, 8.0, 1, 2, $t, $t)");
+      await db.customStatement(
+          'INSERT INTO contact_ingress (owner_pubkey, repeater_hash, weight, '
+          'last_seen, evidence, final_count, last_heard_at) VALUES '
+          "('a0a0a0', 'AA77', 9.0, $t, 'inferred', 3, $t)");
+    });
+
+    final graph = PathGraph(NativeDatabase(file),
+        now: () => DateTime.fromMillisecondsSinceEpoch(t + 3600 * 1000),
+        config: const PathGraphConfig(newCodeConfirmMinutes: 0));
+    await graph.init();
+    graph.setRadioIdentity('e0e0e0', 2);
+    expect(graph.egressCandidates().single.repeaterHash, 'A277');
+    expect(graph.egressCandidates().single.provenCount, 2);
+    expect(graph.ingressCandidates('a0a0a0').single.showings, 3);
+    await graph.dispose();
+
+    final db = PathGraphDatabase(NativeDatabase(file));
+    final columns = [
+      for (final r
+          in await db.customSelect('PRAGMA table_info(contact_ingress)').get())
+        r.read<String>('name'),
+    ];
+    final rows = await db.customSelect('SELECT * FROM contact_ingress').get();
+    await db.close();
+    expect(columns, isNot(contains('flood_proven_at')));
+    expect(rows, hasLength(2));
     file.parent.deleteSync(recursive: true);
   });
 }

@@ -5571,7 +5571,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Misslyckades · tryck för att skicka igen';
 
   @override
-  String get chat_resendingByFlood => 'Skickar igen som översvämning';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Vad Pathfinder gör';
@@ -11242,4 +11242,25 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get voice_failed => 'Inspelningen stoppades';
+
+  @override
+  String get repair_settingsTitle => 'Hjälp andra att få resten';
+
+  @override
+  String get repair_settingsHint =>
+      'När någon saknar en del av ett foto, röstmeddelande eller TREX som du har fått kan din telefon skicka den till dem. Telefonen närmast dem skickar först.';
+
+  @override
+  String get repair_offerTitle => 'Hjälpa andra att få resten?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Foton, röstmeddelanden och TREX färdas över nätet i små bitar. Ibland försvinner en bit, och den som saknar den trycker på Be om resten.\n\nNågon i $channel bad nyss om det, och din telefon har bitarna de saknar.\n\nSlå på det här så kan din telefon skicka de bitarna åt dem. Telefonen närmast dem skickar först, så oftast skickar bara en.\n\nDet tar lite av radions sändningstid då och då. Du kan ändra det när som helst i Inställningar.';
+  }
+
+  @override
+  String get repair_notNow => 'Inte nu';
+
+  @override
+  String get repair_turnOn => 'Slå på';
 }

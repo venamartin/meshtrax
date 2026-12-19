@@ -5593,7 +5593,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chat_statusFailedShort => 'Mislukt · tik om opnieuw te sturen';
 
   @override
-  String get chat_resendingByFlood => 'Opnieuw verzenden via flood';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Wat Pathfinder doet';
@@ -11288,4 +11288,25 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get voice_failed => 'De opname is gestopt';
+
+  @override
+  String get repair_settingsTitle => 'Anderen helpen de rest te krijgen';
+
+  @override
+  String get repair_settingsHint =>
+      'Mist iemand een deel van een foto, spraakbericht of TREX die je hebt ontvangen, dan kan je telefoon het sturen. De telefoon die het dichtst bij die persoon is, stuurt eerst.';
+
+  @override
+  String get repair_offerTitle => 'Anderen helpen de rest te krijgen?';
+
+  @override
+  String repair_offerBody(String channel) {
+    return 'Foto\'s, spraakberichten en TREX gaan in kleine stukjes over de mesh. Soms raakt een stukje kwijt, en wie het mist tikt op Rest opvragen.\n\nIemand in $channel vroeg er net om, en je telefoon heeft de stukjes die ontbreken.\n\nZet dit aan en je telefoon kan die stukjes voor diegene sturen. De telefoon die het dichtst bij die persoon is, stuurt eerst, dus meestal stuurt er maar één.\n\nHet kost af en toe een beetje zendtijd van je radio. Je kunt dit altijd wijzigen in Instellingen.';
+  }
+
+  @override
+  String get repair_notNow => 'Niet nu';
+
+  @override
+  String get repair_turnOn => 'Aanzetten';
 }

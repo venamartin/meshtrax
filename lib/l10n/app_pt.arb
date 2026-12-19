@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Recebido · {secs} s",
   "chat_statusFailed": "Falhou após {attempts} {attempts, plural, =1{tentativa} other{tentativas}} · toque para reenviar",
   "chat_statusFailedShort": "Falhou · toque para reenviar",
-  "chat_resendingByFlood": "Reenviando por inundação",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Aprende rotas com tudo o que o rádio ouve e tenta primeiro as melhores quando você envia uma DM. Um ícone de caminho âmbar marca uma mensagem enviada por uma rota do Pathfinder.",
   "map_routeAndTrace": "Rota e rastreamento",
@@ -3979,5 +3978,11 @@
   "repeater_guestPasswordHelperRoom": "Os membros entram e publicam com esta senha",
   "settings_gpsSleepTrax": "O TRAX o mantém ligado até você sair",
   "myLocation_locateNow": "Localizar agora",
-  "myLocation_locateFailed": "O GPS não despertou"
+  "myLocation_locateFailed": "O GPS não despertou",
+  "repair_settingsTitle": "Ajudar outros a receber o resto",
+  "repair_settingsHint": "Quando falta a alguém parte de uma foto, mensagem de voz ou TREX que você recebeu, seu celular pode enviá-la. O celular mais próximo dessa pessoa envia primeiro.",
+  "repair_offerTitle": "Ajudar outros a receber o resto?",
+  "repair_offerBody": "Fotos, mensagens de voz e TREX viajam pela rede mesh em pequenos pedaços. Às vezes um pedaço se perde, e quem está sem ele toca em Pedir o resto.\n\nAlguém em {channel} acabou de pedir, e seu celular tem os pedaços que faltam.\n\nLigue isto e seu celular poderá enviar esses pedaços para essa pessoa. O celular mais próximo dela envia primeiro, então normalmente só um envia.\n\nDe vez em quando isso usa um pouco do tempo do seu rádio. Você pode mudar isso a qualquer momento em Configurações.",
+  "repair_notNow": "Agora não",
+  "repair_turnOn": "Ligar"
 }
