@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:traxvoice_litert/traxvoice_litert.dart';
 
 import '../utils/app_logger.dart';
+import 'voice_audio_session.dart';
 
 /// Why a note didn't play.
 enum VoicePlayRefused {
@@ -25,14 +26,30 @@ enum VoicePlayRefused {
 /// ([decodeVoiceNote], in a worker that frees Mimi's decoder straight
 /// after), into a WAV file in the temporary folder that just_audio plays.
 /// The last note's file is kept, so playing it again needs no decoding.
+///
+/// A note takes the phone's audio as it starts and gives it back when it
+/// ends, stops or fails ([VoiceAudioSession]); going straight on to another
+/// note keeps it.
 class VoicePlayer {
   VoicePlayer({
     AudioPlayer Function()? player,
     Future<Directory> Function()? folder,
     Future<Float32List> Function(String dir, List<Uint8List?> bodies)? decode,
-  }) : _make = player ?? AudioPlayer.new,
+    VoiceAudioSession? session,
+  }) : _make = player ?? _justAudio,
        _folder = folder ?? getTemporaryDirectory,
-       _decode = decode ?? decodeVoiceNote;
+       _decode = decode ?? decodeVoiceNote,
+       _session = session ?? VoiceAudioSession.shared {
+    // just_audio pauses for good when headphones go: the note asked for
+    // ends, even one still decoding, which would play on the loudspeaker
+    _unplugged = _session.unplugged.listen((_) {
+      if (playing.value != null) unawaited(stop());
+    });
+  }
+
+  // the player takes the phone's audio itself, so it can give it back
+  static AudioPlayer _justAudio() =>
+      AudioPlayer(handleAudioSessionActivation: false);
 
   /// The one that plays notes, made when the first plays.
   static VoicePlayer get shared => _shared ??= VoicePlayer();
@@ -42,6 +59,7 @@ class VoicePlayer {
   final Future<Directory> Function() _folder;
   final Future<Float32List> Function(String dir, List<Uint8List?> bodies)
   _decode;
+  final VoiceAudioSession _session;
 
   /// The note in the WAV file: its row and its packets ([_keyOf]).
   String? _decoded;
@@ -52,16 +70,43 @@ class VoicePlayer {
   // made when the first note plays
   AudioPlayer? _audio;
   StreamSubscription<PlayerState>? _state;
+  late final StreamSubscription<void> _unplugged;
+
+  /// The row whose note the player was last told to play.
+  String? _started;
 
   AudioPlayer get _player {
     if (_audio case final made?) return made;
     final made = _audio = _make();
     _state = made.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed) {
-        playing.value = null;
+      // just_audio reports a failure by going idle; every stop of ours
+      // clears _started first
+      final failed =
+          s.processingState == ProcessingState.idle && _started != null;
+      if (failed) appLogger.warn('Voice note $_started failed', tag: 'Voice');
+      if (s.processingState == ProcessingState.completed || failed) {
+        unawaited(_ended());
       }
     });
     return made;
+  }
+
+  /// The note started last ended: it gives the phone's audio back. When
+  /// another was asked for meanwhile, that one has it.
+  Future<void> _ended() async {
+    final id = _started;
+    if (id == null || playing.value != id) return;
+    _started = null;
+    playing.value = null;
+    // just_audio stays playing at the end, and a call ending would play it
+    // again
+    await _audio?.stop();
+    if (playing.value == null) await _session.giveBack();
+  }
+
+  /// Gives the phone's audio back unless another note was asked for.
+  Future<void> _letGo() async {
+    if (playing.value == null) await _session.giveBack();
   }
 
   /// The chat row whose note is being decoded or played; null when none.
@@ -80,9 +125,18 @@ class VoicePlayer {
     List<Uint8List?> bodies, {
     required String dir,
   }) async {
-    await stop();
-    if (!voiceNotePlayable(bodies)) return VoicePlayRefused.newer;
+    _started = null;
+    if (!voiceNotePlayable(bodies)) {
+      playing.value = null;
+      await _audio?.stop();
+      await _letGo();
+      return VoicePlayRefused.newer;
+    }
+    // before the stop: the note before, still asking for the phone's audio
+    // or just ended, sees this one coming and keeps the audio for it, so
+    // music doesn't come back while this decodes
     playing.value = id;
+    await _audio?.stop();
     final before = _last;
     final mine = Completer<void>();
     _last = mine.future;
@@ -94,6 +148,7 @@ class VoicePlayer {
       if (_decoded != key || !file.existsSync()) {
         if (!voiceHasRoom()) {
           playing.value = null;
+          await _letGo();
           return VoicePlayRefused.memory;
         }
         decoding.value = true;
@@ -112,11 +167,28 @@ class VoicePlayer {
       }
       if (playing.value != id) return null;
       await _player.setFilePath(file.path);
+      if (playing.value != id) return null;
+      if (!await _session.take()) {
+        await _audio?.stop();
+        appLogger.warn(
+          'Voice note $id not played: the phone kept its audio',
+          tag: 'Voice',
+        );
+        if (playing.value == id) playing.value = null;
+        return VoicePlayRefused.failed;
+      }
+      // stopped while the phone's audio was asked for
+      if (playing.value != id) {
+        await _letGo();
+        return null;
+      }
+      _started = id;
       unawaited(_player.play());
       return null;
     } on Object catch (e) {
       appLogger.warn('Voice note $id not played: $e', tag: 'Voice');
       if (playing.value == id) playing.value = null;
+      await _letGo();
       return VoicePlayRefused.failed;
     } finally {
       mine.complete();
@@ -133,13 +205,25 @@ class VoicePlayer {
       _audio?.positionStream ?? const Stream.empty();
   Duration? get duration => _audio?.duration;
 
-  Future<void> stop() async {
+  /// Stops the note playing, or the one asked for, and gives the phone's
+  /// audio back; [forRecording], a recording starting keeps it
+  /// ([VoiceAudioSession.handOver]). Done once that is.
+  Future<void> stop({bool forRecording = false}) async {
     playing.value = null;
+    _started = null;
+    // queued now: a note still asking for the audio lets go behind it
+    final handed = forRecording ? _session.handOver() : null;
     await _audio?.stop();
+    await (handed ?? _letGo());
   }
 
   Future<void> dispose() async {
     await _state?.cancel();
+    await _unplugged.cancel();
+    playing.value = null;
+    _started = null;
+    await _audio?.stop();
+    await _session.giveBack();
     playing.dispose();
     decoding.dispose();
     await _audio?.dispose();

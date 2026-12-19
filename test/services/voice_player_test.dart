@@ -4,15 +4,25 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:meshtrax/services/voice_audio_session.dart';
 import 'package:meshtrax/services/voice_player.dart';
 import 'package:traxvoice/traxvoice.dart';
 
-/// A player that plays nothing, and counts the files it was given.
+/// A player that plays nothing, and counts the files it was given, its
+/// plays and its stops. A test says when a note ends ([states]).
 class _Audio implements AudioPlayer {
   final files = <String>[];
+  final states = StreamController<PlayerState>.broadcast();
+  var plays = 0;
+  var stops = 0;
+
+  /// Holds a stop until completed, when set.
+  Completer<void>? stopGate;
+
+  void end() => states.add(PlayerState(true, ProcessingState.completed));
 
   @override
-  Stream<PlayerState> get playerStateStream => const Stream.empty();
+  Stream<PlayerState> get playerStateStream => states.stream;
   @override
   Future<Duration?> setFilePath(
     String filePath, {
@@ -25,9 +35,13 @@ class _Audio implements AudioPlayer {
   }
 
   @override
-  Future<void> play() async {}
+  Future<void> play() async => plays++;
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async {
+    await stopGate?.future;
+    stops++;
+  }
+
   @override
   Future<void> dispose() async {}
   @override
@@ -72,13 +86,43 @@ void main() {
     late int most;
     late VoicePlayer player;
 
+    /// The phone's audio asked for (true) and given back (false), in order.
+    late List<bool> phone;
+
+    /// Whether the phone gives its audio when asked: not during a call.
+    late bool gives;
+
+    /// Holds the phone's answer until completed, when set.
+    Completer<void>? answer;
+
+    /// Completes when the phone is first asked for its audio.
+    late Completer<void> asked;
+    late StreamController<void> unplugged;
+    late VoiceAudioSession session;
+
     setUp(() {
       tmp = Directory.systemTemp.createTempSync('voiceplay');
       audio = _Audio();
       decodes = [];
       running = 0;
       most = 0;
+      phone = [];
+      gives = true;
+      answer = null;
+      asked = Completer();
+      unplugged = StreamController<void>.broadcast();
+      session = VoiceAudioSession(
+        platform: (active) async {
+          phone.add(active);
+          if (active && !asked.isCompleted) asked.complete();
+          await answer?.future;
+          return !active || gives;
+        },
+        interruptions: const Stream.empty(),
+        unplugged: unplugged.stream,
+      );
       player = VoicePlayer(
+        session: session,
         player: () => audio,
         folder: () async => tmp,
         decode: (dir, bodies) {
@@ -138,5 +182,195 @@ void main() {
         expect(player.playing.value, 'b');
       },
     );
+
+    // Owner, 2026-12-13: music a note paused must play on after it, and a
+    // call must not find MeshTrax holding the phone's audio.
+    group("the phone's audio", () {
+      test(
+        'a note takes it as it starts and gives it back when it ends',
+        () async {
+          final going = player.play('row', _note(60), dir: '/none');
+          await decoded();
+          expect(await going, isNull);
+          expect(phone, [true]);
+          expect(audio.plays, 1);
+          audio.end();
+          await pumpEventQueue();
+          expect(phone, [true, false]);
+          expect(player.playing.value, isNull);
+          expect(
+            audio.stops,
+            greaterThan(0),
+            reason: 'just_audio stays playing at the end otherwise',
+          );
+        },
+      );
+
+      test('Stop gives it back', () async {
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        await going;
+        await player.stop();
+        expect(phone, [true, false]);
+        expect(player.playing.value, isNull);
+      });
+
+      test('played again after it ended, a note takes it again', () async {
+        final a = _note(60);
+        final going = player.play('row', a, dir: '/none');
+        await decoded();
+        await going;
+        audio.end();
+        await pumpEventQueue();
+        await player.play('row', a, dir: '/none');
+        expect(phone, [true, false, true]);
+        expect(audio.plays, 2);
+      });
+
+      test('going straight on to another note keeps it, so music stays '
+          'paused while the next decodes', () async {
+        final first = player.play('a', _note(60), dir: '/none');
+        await decoded();
+        await first;
+        final second = player.play('b', _note(60, 9), dir: '/none');
+        await pumpEventQueue();
+        expect(phone, [true], reason: 'b is decoding');
+        await decoded();
+        await second;
+        expect(phone, [true, true]);
+        expect(player.playing.value, 'b');
+      });
+
+      test("a late end of the note before gives back nothing of the next "
+          "one's", () async {
+        final first = player.play('a', _note(60), dir: '/none');
+        await decoded();
+        await first;
+        final second = player.play('b', _note(60, 9), dir: '/none');
+        await pumpEventQueue();
+        audio.end();
+        await pumpEventQueue();
+        expect(player.playing.value, 'b');
+        expect(phone, [true]);
+        await decoded();
+        await second;
+        expect(phone, [true, true]);
+      });
+
+      test('during a call the phone keeps its audio: the note does not play, '
+          'and the refused request is cleared', () async {
+        gives = false;
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        expect(await going, VoicePlayRefused.failed);
+        expect(audio.plays, 0);
+        expect(audio.stops, 1, reason: 'the player lets the file go');
+        expect(phone, [true, false]);
+        expect(player.playing.value, isNull);
+      });
+
+      // just_audio 0.10 reports a failure by going idle, not as an error
+      test('a note the player gives up on ends and gives it back', () async {
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        await going;
+        audio.states.add(PlayerState(true, ProcessingState.idle));
+        await pumpEventQueue();
+        expect(player.playing.value, isNull);
+        expect(phone, [true, false]);
+      });
+
+      test('Stop while the phone is asked for its audio: the note does not '
+          'play, and the audio goes back', () async {
+        answer = Completer();
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        // the WAV is written to the disk first
+        await asked.future;
+        expect(phone, [true], reason: 'asking');
+        final stopping = player.stop();
+        answer!.complete();
+        expect(await going, isNull);
+        await stopping;
+        expect(audio.plays, 0);
+        expect(player.playing.value, isNull);
+        expect(phone, [true, false]);
+      });
+
+      test('a recording starting as a note plays keeps the audio, and gives '
+          'it back after', () async {
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        await going;
+        await player.stop(forRecording: true);
+        expect(phone, [true], reason: 'music stays paused for the take');
+        await session.afterRecording();
+        expect(phone, [true, false]);
+      });
+
+      test('headphones going end the note and give it back', () async {
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        await going;
+        unplugged.add(null);
+        await pumpEventQueue();
+        expect(player.playing.value, isNull);
+        expect(phone, [true, false]);
+      });
+
+      test("headphones going while the next note decodes: it doesn't play on "
+          'the loudspeaker', () async {
+        final first = player.play('a', _note(60), dir: '/none');
+        await decoded();
+        await first;
+        final second = player.play('b', _note(60, 9), dir: '/none');
+        await pumpEventQueue();
+        unplugged.add(null);
+        await pumpEventQueue();
+        await decoded();
+        expect(await second, isNull);
+        expect(audio.plays, 1, reason: 'only a played');
+        expect(player.playing.value, isNull);
+        expect(phone, [true, false]);
+      });
+
+      test('a note that just ended keeps the audio for the next one asked '
+          'for', () async {
+        final first = player.play('a', _note(60), dir: '/none');
+        await decoded();
+        await first;
+        audio.stopGate = Completer();
+        audio.end();
+        await pumpEventQueue();
+        final second = player.play('b', _note(60, 9), dir: '/none');
+        await pumpEventQueue();
+        audio.stopGate!.complete();
+        await pumpEventQueue();
+        expect(phone, [true], reason: 'b is decoding: music stays paused');
+        await decoded();
+        await second;
+        expect(phone, [true, true]);
+      });
+
+      test('a recording starting while a note asks for the audio still gets '
+          "the note's hold", () async {
+        answer = Completer();
+        final going = player.play('row', _note(60), dir: '/none');
+        await decoded();
+        await asked.future;
+        final stopping = player.stop(forRecording: true);
+        answer!.complete();
+        await going;
+        await stopping;
+        expect(phone, [true], reason: 'handed over, not given back');
+        await session.afterRecording();
+        expect(phone, [true, false]);
+      });
+
+      test('a note it never took gives nothing back', () async {
+        await player.stop();
+        expect(phone, isEmpty);
+      });
+    });
   });
 }
