@@ -333,4 +333,22 @@ void main() {
     expect(loaded.status, MessageStatus.delivered);
     expect(loaded.retryCount, 1);
   });
+
+  test('lastSentUs: the newest sent to each, never a received one', () async {
+    const contactC = 'cc33cc33cc33cc33cc33cc33cc33cc33';
+    await store.upsertMessage(contactA, msg('first', id: 'a1', outgoing: true));
+    final first = (await store.lastSentUs([contactA]))[contactA]!;
+    await store.upsertMessage(
+      contactA,
+      msg('second', id: 'a2', outgoing: true),
+    );
+    final second = (await store.lastSentUs([contactA]))[contactA]!;
+    await store.upsertMessage(contactA, msg('reply', id: 'a3'));
+    await store.upsertMessage(contactB, msg('only in', id: 'b1'));
+
+    final sent = await store.lastSentUs([contactA, contactB, contactC]);
+
+    expect(second, greaterThan(first));
+    expect(sent, {contactA: second});
+  });
 }
