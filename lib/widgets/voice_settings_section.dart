@@ -3,6 +3,7 @@ import 'package:traxvoice/traxvoice.dart' show voiceFrame;
 import 'package:traxvoice_litert/traxvoice_litert.dart'
     show voiceTypicalFramesPerPacket;
 
+import '../l10n/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../screens/model_licences_screen.dart';
 import '../services/voice_model_downloads.dart';
@@ -80,9 +81,14 @@ class VoiceSettingsSection extends StatelessWidget {
                 leading: const Icon(Icons.graphic_eq),
                 title: Text(l10n.voice_quality),
                 subtitle: Text(
-                  l10n.voice_qualityPerPacket(
-                    _seconds(voiceTypicalFramesPerPacket[settings.codebooks]!),
-                  ),
+                  [
+                    l10n.voice_qualityPerPacket(
+                      _seconds(
+                        voiceTypicalFramesPerPacket[settings.codebooks]!,
+                      ),
+                    ),
+                    if (settings.codebooks > 2) l10n.voice_qualityDrops,
+                  ].join('\n'),
                 ),
               ),
               Padding(
@@ -90,18 +96,11 @@ class VoiceSettingsSection extends StatelessWidget {
                 child: SegmentedButton<int>(
                   showSelectedIcon: false,
                   segments: [
-                    ButtonSegment(
-                      value: 2,
-                      label: Text(l10n.voice_qualityStandard),
-                    ),
-                    ButtonSegment(
-                      value: 3,
-                      label: Text(l10n.voice_qualityClearer),
-                    ),
-                    ButtonSegment(
-                      value: 4,
-                      label: Text(l10n.voice_qualityClearest),
-                    ),
+                    for (final n in const [2, 3, 4])
+                      ButtonSegment(
+                        value: n,
+                        label: Text(qualityName(l10n, n)),
+                      ),
                   ],
                   selected: {settings.codebooks},
                   onSelectionChanged: (s) => settings.codebooks = s.single,
@@ -113,6 +112,14 @@ class VoiceSettingsSection extends StatelessWidget {
       },
     );
   }
+
+  /// Low, Medium or High: the name of [codebooks] 2, 3 or 4.
+  static String qualityName(AppLocalizations l10n, int codebooks) =>
+      switch (codebooks) {
+        2 => l10n.voice_qualityLow,
+        3 => l10n.voice_qualityMedium,
+        _ => l10n.voice_qualityHigh,
+      };
 
   static String _seconds(int frames) =>
       (voiceFrame.inMilliseconds * frames / 1000).toStringAsFixed(1);

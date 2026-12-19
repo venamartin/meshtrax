@@ -96,7 +96,6 @@ import '../widgets/water_route_parts.dart';
 import '../widgets/quick_switch_bar.dart';
 import 'chat_screen.dart';
 import 'chats_screen.dart';
-import '../widgets/repeater_login_dialog.dart';
 import '../widgets/repeater_ping_dialog.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/routing_dialog.dart';
@@ -2663,28 +2662,8 @@ class _MapScreenState extends State<MapScreen> {
       ? (marker.isPublicChannel ? Colors.orange : Colors.purple)
       : Colors.blue;
 
-  void _showRepeaterLogin(BuildContext context, Contact repeater) {
-    showDialog(
-      context: context,
-      builder: (context) => RepeaterLoginDialog(
-        repeater: repeater,
-        onLogin: (password, isAdmin, role) {
-          // Navigate to repeater hub screen after successful login
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RepeaterHubScreen(
-                repeater: repeater,
-                password: password,
-                isAdmin: isAdmin,
-                role: role,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  void _showRepeaterLogin(BuildContext context, Contact repeater) =>
+      RepeaterHubScreen.open(context, repeater);
 
   void _showRoomLogin(BuildContext context, Contact room) {
     showDialog(

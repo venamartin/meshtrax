@@ -654,6 +654,56 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeaters_title => 'リピーターの管理';
 
   @override
+  String repeaters_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeaters_countOf(int shown, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$shown of $_temp0';
+  }
+
+  @override
+  String get repeaters_deleteTitle => 'Delete repeaters';
+
+  @override
+  String get repeaters_olderThan => 'Older than';
+
+  @override
+  String get repeaters_anyAge => 'Any age';
+
+  @override
+  String repeaters_age(int hours, int days) {
+    return '$hours h ($days days)';
+  }
+
+  @override
+  String get repeaters_favoritesKept => 'Favorites are kept.';
+
+  @override
+  String repeaters_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count repeaters',
+      one: 'Deleted 1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nav_contacts => '連絡先';
 
   @override
@@ -1714,6 +1764,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_presets => 'プリセット';
+
+  @override
+  String get settings_presetSaveAs => 'Save as preset';
+
+  @override
+  String get settings_presetName => 'Name';
+
+  @override
+  String get settings_presetNameTaken => 'A preset has that name';
+
+  @override
+  String get settings_presetDelete => 'Delete preset';
 
   @override
   String get settings_frequency => '周波数 (MHz)';
@@ -3228,6 +3290,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get login_savePassword => 'パスワードを保存する';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle => 'パスワードは、このデバイスに安全に保存されます。';
 
   @override
@@ -3244,6 +3315,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String login_attempt(int current, int max) {
     return '試行回数：$current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3432,6 +3514,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => 'このリピーターの名前';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => '管理者パスワード';
@@ -5332,7 +5423,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_statusFailedShort => '失敗 · タップで再送信';
 
   @override
-  String get chat_resendingByFlood => 'フラッドで再送信中';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinderのしくみ';
@@ -7741,17 +7832,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pathfinder_meshTitle => '別のメッシュですか？';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '接続後に聞こえた$heard台のリピーターのうち$unknown台は、Pathfinderの地図「$graph」にないものです。この地域用に新しい地図を始めますか？元の地図は残り、Pathfinderの画面で戻せます。';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return '接続後に聞こえたリピーターの大半は、Pathfinderの地図「$graph」ではなく「$other」にあります。そちらに切り替えますか？';
   }
-
-  @override
-  String get pathfinder_meshNew => '新しい地図';
 
   @override
   String get pathfinder_meshSwitch => '切り替える';
@@ -10668,13 +10751,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get voice_quality => '音質';
 
   @override
-  String get voice_qualityStandard => '標準';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => '高音質';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => '最高音質';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10784,6 +10870,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voice_full => 'メッセージがいっぱいです';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

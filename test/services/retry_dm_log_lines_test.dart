@@ -76,7 +76,7 @@ void main() {
       calculateTimeout: (_, _, {contact}) => _timeoutMs,
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
-      graphRoutes: (_) => routes,
+      graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
       debugLogService: log,
     ));
     svc.setMaxRetries(5);

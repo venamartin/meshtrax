@@ -78,8 +78,7 @@ void main() {
     graph.observeOwnEcho(path(a277), 2);
     graph.observeOwnEcho(path(beef), 2);
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'BEEF', uplinkSnr: 11)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'BEEF', uplinkSnr: 11)]);
     expect(graph.placesHere()['BEEF']!.uplinkSnr, 11);
     expect(firstHop(), 'BEEF');
   });

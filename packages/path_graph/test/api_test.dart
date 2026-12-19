@@ -133,8 +133,7 @@ void main() {
     // Proven, SNR-measured evidence raises it — the estimate tracks
     // the evidence, not the hop count.
     g.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: 8, rxSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: 8, rxSnr: 8)]);
     final proven = g.findPathToRepeater('AA77') as RouteResult;
     expect(proven.egressProven, isTrue);
     expect(proven.estDelivery, greaterThan(0.6),
@@ -143,8 +142,7 @@ void main() {
     // The level scales the tally rather than replacing it: more proofs
     // at the same level raise the estimate (2026-10-14).
     g.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: 8, rxSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: 8, rxSnr: 8)]);
     final twice = g.findPathToRepeater('AA77') as RouteResult;
     expect(twice.estDelivery, greaterThan(proven.estDelivery));
     await g.dispose();
@@ -159,8 +157,7 @@ void main() {
       'answer came in', () {
     graph.setRadioIdentity('ab' * 32, 2);
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: -0.5, rxSnr: 1)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: -0.5, rxSnr: 1)]);
     final mine = graph.egressCandidates().single;
     expect(mine.proven, isTrue);
     expect(mine.heard, isTrue);

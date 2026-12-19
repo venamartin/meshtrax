@@ -55,6 +55,7 @@ import '../widgets/radio_ask_sheet.dart';
 import '../widgets/reaction_picker_sheet.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/keyboard_swipe_hold.dart';
 import '../widgets/mention_composer.dart';
 import '../widgets/clear_chat_dialog.dart';
 import '../widgets/message_actions.dart';
@@ -1327,8 +1328,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       child: NotificationListener<SizeChangedLayoutNotification>(
       key: _listAreaKey,
       onNotification: _onRowResized,
-      child: ScrollablePositionedList.builder(
+      child: KeyboardSwipeHold(
+        builder: (context, physics) => ScrollablePositionedList.builder(
         reverse: true, // List grows from bottom up
+        physics: physics,
         itemScrollController: _itemScrollController,
         itemPositionsListener: _itemPositionsListener,
         initialScrollIndex: _initialScrollIndex,
@@ -1510,6 +1513,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             ),
           );
         },
+      ),
       ),
     ),
     ),
@@ -2771,17 +2775,18 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   Future<void> _retryMessage(Message message) async {
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     final contact = _resolveContact(connector);
-    // The failed bubble is replaced by the new send, which starts with a
-    // flood — unless the user pinned a route, which outranks the heuristic.
+    // The failed bubble is replaced by the new send, on the usual ladder:
+    // a flood for every try sent four floods in a row to a contact Pathfinder
+    // had routes to (owner, 2026-12-18: no new floods).
     final override = contact.pathOverride;
     await connector.deleteMessage(message);
-    await connector.sendMessage(contact, message.text, floodFirst: true);
+    await connector.sendMessage(contact, message.text);
     if (!mounted) return;
     showDismissibleSnackBar(
       context,
       content: Text(override != null && override >= 0
           ? context.l10n.chat_resendingByRoute
-          : context.l10n.chat_resendingByFlood),
+          : context.l10n.chat_resending),
     );
   }
 

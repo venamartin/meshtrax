@@ -42,13 +42,13 @@ class _Rig {
       calculateTimeout: (_, _, {contact}) => _timeoutMs,
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
-      graphRoutes: (_) => graph.isEmpty ? [_g1, _g2, _g3] : graph,
+      graphRoutes: (_, {bool Function(int)? oneChanceFor}) => graph.isEmpty ? [_g1, _g2, _g3] : graph,
       onAttemptStarted: (_, sel, _) => routes.add(sel),
-      onAttemptResult: (_, sel, delivered, _, _) => reported.add((
+      onAttemptResult: (_, sel, delivered, _, _, {code, wire}) => reported.add((
         route: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
         delivered: delivered,
       )),
-      onArrivedAfterAll: (_, sel, _) => takenBack.add(_hex(sel.pathBytes)),
+      onArrivedAfterAll: (_, sel, _, {code, wire}) => takenBack.add(_hex(sel.pathBytes)),
       onFloodAttemptEnded: (_, {required delivered}) {
         if (delivered) floodsDelivered++;
       },

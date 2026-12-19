@@ -99,8 +99,8 @@ Future<void> showSelectTextDialog(BuildContext context, String text) {
 }
 
 /// Copy path: the hops [sender]'s message came by, from [hexPath] (from
-/// [PathHelper.formatPathHex]), as one line short enough to send back:
-/// "Ann → me, 2 hops: A277 › BEEF".
+/// [PathHelper.formatPathHex]), as one line short enough to send back even
+/// for a long path: "Ann to me, 2 hops:A277,BEEF".
 MessageAction copyPathAction(
   BuildContext context,
   String sender,
@@ -110,13 +110,7 @@ MessageAction copyPathAction(
   final hops = PathHelper.hopsIn(hexPath);
   return MessageAction(Icons.route, l10n.chat_copyPath, () {
     Clipboard.setData(
-      ClipboardData(
-        text: l10n.chat_pathCopyLine(
-          sender,
-          hops,
-          PathHelper.arrowHops(hexPath),
-        ),
-      ),
+      ClipboardData(text: l10n.chat_pathCopyLine(sender, hops, hexPath)),
     );
     showDismissibleSnackBar(context, content: Text(l10n.chat_pathCopied(hops)));
   });

@@ -26,6 +26,12 @@ class GraphNodes extends Table {
   IntColumn get autoMovingAt => integer().nullable()();
   IntColumn get autoRidesWithMeAt => integer().nullable()();
 
+  /// The listening clock (graph_meta `listened_ms`) when this repeater was
+  /// last seen: on any packet's path, on a path a packet gives, or by its
+  /// own transmission. Unseen for [PathGraphConfig.offlineAfterHours] of
+  /// listening, it is offline (dm-rules.md, "Offline repeaters").
+  IntColumn get seenListened => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {hashBytes};
 }
@@ -96,22 +102,44 @@ class ContactIngress extends Table {
   /// rows, "times it reached them" on a contact's.
   IntColumn get provenCount => integer().withDefault(const Constant(0))();
 
-  /// Self rows: arrival millis of the last echo of my own flood through
-  /// this repeater. Only repeaters that once forwarded my floods are
-  /// marked down when another one echoes instead; one that refuses
-  /// floods but carries my direct sends never echoes to recover.
-  IntColumn get floodProvenAt => integer().nullable()();
-
   /// Arrival millis of the last time this row was HEARD (its hop carried
   /// the owner's packet to me). A proof refreshes lastSeen but says
   /// nothing about hearing; the heard list ages from this.
   IntColumn get lastHeardAt => integer().nullable()();
 
-  /// Self rows: direct sends that started at this repeater and got no
-  /// ACK since it last proved it hears me. Any proof resets it. At the
-  /// gate it stops starting routes (the failed one-hop route was the one
-  /// shape nothing could mark down, field 2026-10-17).
+  /// Self rows: failed tries started at this repeater since it last proved
+  /// it hears me; any proof resets it. A contact's end in use: their
+  /// packets since it last showed that other repeaters heard first and it
+  /// heard on none of their copies. Two put it in doubt (dm-rules.md,
+  /// "Doubt" and "Where a route may end").
   IntColumn get failedSinceProof => integer().withDefault(const Constant(0))();
+
+  /// Self rows: the record (dm-rules.md, "Its record"), packets of mine it
+  /// carried and packets of mine not heard passed on.
+  RealColumn get carried => real().withDefault(const Constant(0))();
+  RealColumn get notHeard => real().withDefault(const Constant(0))();
+
+  /// A contact's rows: how often it showed it is theirs, and when it last
+  /// did.
+  IntColumn get showings => integer().withDefault(const Constant(0))();
+  IntColumn get shownAt => integer().nullable()();
+
+  /// The outgoing repeater in use (self rows), or a contact's end in use.
+  /// Null on a row from before the record, which is read from what the
+  /// row already holds the first time its owner is used.
+  BoolColumn get inUse => boolean().nullable()();
+
+  /// The order its last proof (self rows) or showing (a contact's) was
+  /// filed in, so two in one millisecond keep their order across app
+  /// starts (dm-rules.md, "How another repeater takes the start"). 0 on a
+  /// row last proved or shown before the order was kept.
+  IntColumn get filed => integer().withDefault(const Constant(0))();
+
+  /// A contact's rows: the place in their newest list, the repeaters their
+  /// phone said it hears best, the best first; null when that list does not
+  /// name it (dm-rules.md, "Where a route may end"). The level it gave is
+  /// [uplinkSnr].
+  IntColumn get listRank => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {ownerPubkey, repeaterHash};

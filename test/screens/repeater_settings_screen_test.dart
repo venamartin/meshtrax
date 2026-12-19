@@ -42,7 +42,7 @@ const _adverts = {
 };
 
 /// Long enough for every read on open that gets an answer.
-const _read = Duration(seconds: 3);
+const _read = Duration(seconds: 4);
 
 Future<FakeCliNode> _open(
   WidgetTester tester,
@@ -53,7 +53,11 @@ Future<FakeCliNode> _open(
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final radio = FakeCliNode(node.publicKey, answers);
+  // Read on open, last; an answer of its own replaces the empty one.
+  final radio = FakeCliNode(node.publicKey, {
+    'get owner.info': '> ',
+    ...answers,
+  });
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -147,6 +151,7 @@ void main() {
       'get allow.read.only',
       'get advert.interval',
       'get flood.advert.interval',
+      'get owner.info',
     ]);
     final guest = _switch(tester, 'Guest Access');
     expect(guest.value, isFalse);
@@ -176,6 +181,7 @@ void main() {
       'get repeat',
       'get advert.interval',
       'get flood.advert.interval',
+      'get owner.info',
     ]);
     final forwarding = _switch(tester, 'Packet Forwarding');
     expect(forwarding.value, isFalse);
@@ -272,6 +278,7 @@ void main() {
         'get allow.read.only',
         'get advert.interval',
         'get flood.advert.interval',
+        'get owner.info',
       ]);
       final forwarding = _switch(tester, 'Packet Forwarding');
       expect(forwarding.value, isFalse);
@@ -429,6 +436,7 @@ void main() {
       'get repeat',
       'get advert.interval',
       'get flood.advert.interval',
+      'get owner.info',
       'get radio',
       'get tx',
     ]);
@@ -664,6 +672,7 @@ void main() {
       'get allow.read.only',
       'get advert.interval',
       'get flood.advert.interval',
+      'get owner.info',
       'set name Summit Room',
     ]);
     expect(_snackBarText(tester), 'Settings saved successfully');
@@ -809,6 +818,7 @@ void main() {
       'get repeat',
       'get advert.interval',
       'get flood.advert.interval',
+      'get owner.info',
       'get radio',
       'get tx',
     ];
@@ -821,6 +831,70 @@ void main() {
     expect(radio.sent, [...reads, 'set name Ridge Repeater']);
     expect(_snackBarText(tester), 'Settings saved successfully');
     expect(_snackBarColor(tester), Colors.green);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  TextField ownerInfo(WidgetTester tester) =>
+      tester.widget<TextField>(find.widgetWithText(TextField, 'Owner info'));
+
+  // The owner, 2026-12-16: firmware 1.12 keeps a line about the owner.
+  testWidgets('owner info is read on open, its line breaks as "|", and a save '
+      'sends an edit and a clearing', (tester) async {
+    final radio = await _open(tester, _repeater, {
+      'get repeat': '> on',
+      ..._adverts,
+      'get owner.info': '> Ann K6XYZ|ann@example.com',
+      'set owner.info Ann K6XYZ|Ch 5': 'OK',
+      'set owner.info ': 'OK',
+    });
+    await tester.pump();
+    expect(ownerInfo(tester).enabled, isFalse, reason: 'not read yet');
+    await tester.pump(_read);
+    expect(ownerInfo(tester).enabled, isTrue);
+    expect(ownerInfo(tester).controller!.text, 'Ann K6XYZ\nann@example.com');
+    await _letSnackBarsGo(tester);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Owner info'),
+      'Ann K6XYZ\nCh 5',
+    );
+    await tester.pump();
+    await _save(tester);
+    expect(radio.sent.last, 'set owner.info Ann K6XYZ|Ch 5');
+    expect(_snackBarText(tester), 'Settings saved successfully');
+    await _letSnackBarsGo(tester);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Owner info'), '');
+    await tester.pump();
+    await _save(tester);
+    expect(radio.sent.last, 'set owner.info ');
+    expect(_snackBarText(tester), 'Settings saved successfully');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('firmware before 1.12 has no owner info: the field is off, says '
+      'why, and a save leaves it out', (tester) async {
+    final radio = await _open(tester, _repeater, {
+      'get repeat': '> on',
+      ..._adverts,
+      'get owner.info': '??: owner.info',
+      'set name Ridge Repeater': 'OK',
+    });
+    await tester.pump(_read);
+    expect(ownerInfo(tester).enabled, isFalse);
+    expect(find.text('Needs firmware 1.12 or later'), findsOneWidget);
+    expect(ownerInfo(tester).controller!.text, isEmpty);
+    expect(find.text('Error refreshing Basic Settings'), findsNothing);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Repeater Name'),
+      'Ridge Repeater',
+    );
+    await tester.pump();
+    await _save(tester);
+    expect(radio.sent.where((c) => c.startsWith('set ')), [
+      'set name Ridge Repeater',
+    ]);
     await tester.pumpWidget(const SizedBox());
   });
 }

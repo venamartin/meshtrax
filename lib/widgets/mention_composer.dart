@@ -127,6 +127,7 @@ class MentionsPanel extends StatelessWidget {
           type: MaterialType.transparency,
           child: ListView.separated(
             shrinkWrap: true,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
             padding: EdgeInsets.zero,
             itemCount: itemCount,
             separatorBuilder: (context, index) => const Divider(height: 1),

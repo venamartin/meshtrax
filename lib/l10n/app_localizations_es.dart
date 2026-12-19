@@ -683,6 +683,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String get repeaters_title => 'Gestionar repetidores';
 
   @override
+  String repeaters_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeaters_countOf(int shown, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$shown of $_temp0';
+  }
+
+  @override
+  String get repeaters_deleteTitle => 'Delete repeaters';
+
+  @override
+  String get repeaters_olderThan => 'Older than';
+
+  @override
+  String get repeaters_anyAge => 'Any age';
+
+  @override
+  String repeaters_age(int hours, int days) {
+    return '$hours h ($days days)';
+  }
+
+  @override
+  String get repeaters_favoritesKept => 'Favorites are kept.';
+
+  @override
+  String repeaters_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count repeaters',
+      one: 'Deleted 1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nav_contacts => 'Contactos';
 
   @override
@@ -1802,6 +1852,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settings_presets => 'Preajustes';
+
+  @override
+  String get settings_presetSaveAs => 'Save as preset';
+
+  @override
+  String get settings_presetName => 'Name';
+
+  @override
+  String get settings_presetNameTaken => 'A preset has that name';
+
+  @override
+  String get settings_presetDelete => 'Delete preset';
 
   @override
   String get settings_frequency => 'Frecuencia (MHz)';
@@ -3363,6 +3425,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get login_savePassword => 'Guardar contraseña';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle =>
       'La contraseña se almacenará de forma segura en este dispositivo.';
 
@@ -3381,6 +3452,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String login_attempt(int current, int max) {
     return 'Intentar $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3574,6 +3656,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get repeater_repeaterNameHelper =>
       'Mostrar nombre para este repetidor';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => 'Contraseña de Administrador';
@@ -5595,7 +5686,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chat_statusFailedShort => 'Falló · toca para reenviar';
 
   @override
-  String get chat_resendingByFlood => 'Reenviando por inundación';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Qué hace Pathfinder';
@@ -8107,17 +8198,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pathfinder_meshTitle => '¿Otra red mesh?';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '$unknown de $heard repetidores oídos desde la conexión son nuevos para el mapa de Pathfinder «$graph». ¿Empezar un mapa nuevo para esta zona? El anterior se conserva y puedes volver a él en la pantalla de Pathfinder.';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return 'La mayoría de los repetidores oídos desde la conexión están en el mapa de Pathfinder «$other», no en «$graph». ¿Cambiar a ese mapa?';
   }
-
-  @override
-  String get pathfinder_meshNew => 'Mapa nuevo';
 
   @override
   String get pathfinder_meshSwitch => 'Cambiar';
@@ -11131,13 +11214,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get voice_quality => 'Calidad de sonido';
 
   @override
-  String get voice_qualityStandard => 'Estándar';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => 'Alta';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => 'Máxima';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11253,6 +11339,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voice_full => 'La nota está llena';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

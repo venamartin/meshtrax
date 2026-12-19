@@ -45,4 +45,22 @@ void main() {
     expect(c.pathOverrideHashSize, isNull);
     expect(c.overrideHashSize(2), 2);
   });
+
+  test('the route reads 1 hop, not 1 hops', () {
+    Contact route(int hops, {int? forced}) => Contact(
+      publicKey: key,
+      name: 'Hilltop',
+      type: 2,
+      pathLength: hops,
+      path: Uint8List(hops),
+      pathHashSize: 1,
+      pathOverride: forced,
+      lastSeen: DateTime(2026, 12, 16),
+    );
+
+    expect(route(1).pathLabel, '1 hop');
+    expect(route(3).pathLabel, '3 hops');
+    expect(route(0, forced: 1).pathLabel, '1 hop (forced)');
+    expect(route(0, forced: 2).pathLabel, '2 hops (forced)');
+  });
 }

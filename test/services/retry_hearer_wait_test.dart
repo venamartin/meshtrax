@@ -46,15 +46,17 @@ void main() {
     expect(discovers, 2);
   });
 
-  test('an ask straight away keeps the same clock', () {
-    svc.askWhoHearsMe();
+  test('an ask straight away keeps the same clock, and says whether it '
+      'asked', () {
+    expect(svc.askWhoHearsMe(), isTrue);
     expect(discovers, 1);
     othersWait = true;
     svc.noteRepeaterHeard();
-    svc.askWhoHearsMe();
-    expect(discovers, 1, reason: 'asked under a minute ago');
+    expect(svc.askWhoHearsMe(), isFalse,
+        reason: 'held: asked under a minute ago');
+    expect(discovers, 1);
     now = now.add(MessageRetryService.askPace);
-    svc.askWhoHearsMe();
+    expect(svc.askWhoHearsMe(), isTrue);
     expect(discovers, 2);
   });
 

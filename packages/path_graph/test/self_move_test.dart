@@ -44,87 +44,56 @@ void main() {
 
   test('hearing a proven doorstep neither feeds nor refreshes "hears me"', () {
     echo([0xA2, 0x77]);
-    final proven = egress('A277')!.weight;
+    final provenAt = egress('A277')!.provenAt;
 
     nowMillis += 90 * minute;
     graph.observePath(
-        path([0x13, 0x12, 0xA2, 0x77]), 2, const ObservationOrigin.anonymous());
+        path([0x5B, 0x98, 0xA2, 0x77]), 2, const ObservationOrigin.anonymous());
 
     final after = egress('A277')!;
-    expect(after.weight, lessThan(proven * 0.75),
-        reason: 'ages from the last proof, 90 minutes ago');
+    expect(after.provenAt, provenAt);
     expect(after.finalCount, 1, reason: 'the hearing is still counted');
   });
 
-  test('my doorstep weight is capped', () {
-    for (var i = 0; i < 50; i++) {
-      echo([0xA2, 0x77]);
+  // An echo is outside every record (dm-rules.md, "Its record"): a flood
+  // goes to every repeater, so one that did not echo it has not shown that
+  // it missed it.
+  test("after a quiet hour, echoes elsewhere leave every repeater's record "
+      'as it was', () {
+    void passedOn(List<int> hop, int times) {
+      for (var i = 0; i < times; i++) {
+        graph.observePassedOn(path([...hop, 0xAA, 0x77]), 2, counts: true);
+      }
     }
-    expect(egress('A277')!.weight, lessThanOrEqualTo(12));
-  });
 
-  test(
-      'doorsteps that echo the same sends are never slashed, whatever the '
-      'echo order', () {
-    // Sends 20 minutes apart: every echo but the first finds the others
-    // stale, and A277's always arrives first.
-    for (var i = 0; i < 6; i++) {
-      nowMillis += 20 * minute;
-      echo([0xA2, 0x77]);
-      nowMillis += 20 * 1000;
-      echo([0xAD, 0x77]);
-    }
-    expect(egress('A277')!.weight, closeTo(12, 0.5));
-    expect(egress('AD77')!.weight, closeTo(12, 0.5));
-  });
-
-  test(
-      'after a quiet hour a send slashes only the doorstep that stayed '
-      'silent, once', () {
-    for (var i = 0; i < 4; i++) {
-      echo([0xA2, 0x77]);
-      echo([0xAD, 0x77]);
-      echo([0x5B, 0x98]);
-    }
+    passedOn([0xAD, 0x77], 4);
+    passedOn([0x5B, 0x98], 2);
     nowMillis += 60 * minute;
-    echo([0xA2, 0x77]); // opens the epoch: AD77 and 5B98 are stale
-    nowMillis += 30 * 1000;
-    echo([0xBE, 0xEF]); // same epoch: no second slash
-    nowMillis += 30 * 1000;
-    echo([0xAD, 0x77]); // echoed this send too: slash undone
-
-    expect(egress('A277')!.weight, closeTo(12, 0.1));
-    expect(egress('AD77')!.weight, closeTo(12, 0.01));
-    expect(egress('BEEF')!.weight, closeTo(3, 0.01));
-    // 5B98: 12 × 0.5, aged an hour from its last proof.
-    expect(egress('5B98')!.weight, lessThan(5));
-  });
-
-  test('a delivered direct send slashes nobody: it only tried one doorstep',
-      () {
     echo([0xA2, 0x77]);
+    nowMillis += 30 * 1000;
+    echo([0xBE, 0xEF]);
+    nowMillis += 30 * 1000;
     echo([0xAD, 0x77]);
-    nowMillis += 30 * minute;
-    graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), true,
-        contactPubkey: bobPk);
-    expect(egress('AD77')!.weight, greaterThan(2.5),
-        reason: '3 aged half an hour from its proof, not halved');
-  });
 
+    expect(egress('AD77')?.carried, 4);
+    expect(egress('AD77')?.notHeard, 0);
+    expect(egress('5B98')?.carried, 2);
+    expect(egress('5B98')?.notHeard, 0);
+  });
   test('a proven repeater I keep hearing stays in the routes-back list', () {
     // Review finding: proof weight is slashed and no longer fed by
     // hearing, so it must not rank the heard list.
     graph.observePath(
-        path([0x13, 0x12, 0xBE, 0xEF]), 2, const ObservationOrigin.anonymous());
+        path([0x41, 0xB1, 0xBE, 0xEF]), 2, const ObservationOrigin.anonymous());
     graph.observeTrace(['BEEF'], [5.0]);
     nowMillis += 16 * minute;
     for (var i = 0; i < 10; i++) {
-      graph.observePath(path([0x13, 0x12, 0xBE, 0xEF]), 2,
+      graph.observePath(path([0x41, 0xB1, 0xBE, 0xEF]), 2,
           const ObservationOrigin.anonymous());
       echo([0xA2, 0x77]);
       nowMillis += 3 * minute;
     }
-    expect(graph.findReturnPathFromRepeater('1312'), isA<RouteResult>());
+    expect(graph.findReturnPathFromRepeater('41B1'), isA<RouteResult>());
   });
 
   test('moving away hands the route to the doorstep that hears me now', () {
@@ -172,74 +141,65 @@ void main() {
     expect(graph.egressCandidates().first.repeaterHash, '8802');
   });
 
-  test('a doorstep that never echoed my floods is not marked down by echoes '
-      'elsewhere', () {
-    // B carries my direct sends but refuses unscoped floods.
-    graph.reportSendResult(path([0xBE, 0xEF]), true, contactPubkey: bobPk);
-    final before = egress('BEEF')!.weight;
-
-    nowMillis += 20 * minute;
-    echo([0xA2, 0x77]);
-    nowMillis += 20 * minute;
-    echo([0xA2, 0x77]);
-
-    // 40 minutes of half-life alone leave about 0.86 of it; the supersede
-    // would halve it on top.
-    expect(egress('BEEF')!.weight, greaterThan(before * 0.8),
-        reason: 'only half-life ages it; its silence on floods is no evidence');
-  });
-
-  test('a doorstep proven only by a PATH reply is marked down like one that '
-      'echoed', () {
-    // Field 2026-10-17: the reply to my flood named BEEF as its first hop,
-    // but the echo itself went unheard, so BEEF stayed immune to every
-    // later supersede and kept starting routes 40 km from home.
+  test('a doorstep proven by a PATH reply keeps its record when another '
+      'echoes', () {
+    // Field 2026-10-17: the reply to my flood named BEEF as its first hop.
+    // A277's echo after it says nothing of BEEF (dm-rules.md, "Its
+    // record").
     graph.reportSendResult(path([0xBE, 0xEF, 0x10, 0x00]), true,
         contactPubkey: bobPk, tally: false);
-    final before = egress('BEEF')!.weight;
+    for (var i = 0; i < 3; i++) {
+      graph.observePassedOn(path([0xBE, 0xEF, 0x10, 0x00]), 2, counts: true);
+    }
+    expect(egress('BEEF')!.carried, 3);
 
     nowMillis += 20 * minute;
     echo([0xA2, 0x77]);
 
-    expect(egress('BEEF')!.weight, lessThan(before * 0.75));
+    expect(egress('BEEF')!.carried, 3);
+    expect(egress('BEEF')!.notHeard, 0);
   });
 
-  test('a doorstep that once echoed my floods is still marked down', () {
+  test('a doorstep that once echoed my floods keeps its record when another '
+      'echoes', () {
     echo([0xBE, 0xEF]);
-    final before = egress('BEEF')!.weight;
+    for (var i = 0; i < 3; i++) {
+      graph.observePassedOn(path([0xBE, 0xEF, 0x10, 0x00]), 2, counts: true);
+    }
+    expect(egress('BEEF')!.carried, 3);
 
     nowMillis += 20 * minute;
     echo([0xA2, 0x77]);
 
-    expect(egress('BEEF')!.weight, lessThan(before * 0.75));
+    expect(egress('BEEF')!.carried, 3);
+    expect(egress('BEEF')!.notHeard, 0);
   });
 
-  test("the first proof starts from the proof weight, not the hearing tally",
-      () {
+  test('the first proof keeps the hearing tally', () {
     for (var i = 0; i < 12; i++) {
-      graph.observePath(path([0x13, 0x12, 0xBE, 0xEF]), 2,
+      graph.observePath(path([0x5B, 0x98, 0xBE, 0xEF]), 2,
           const ObservationOrigin.anonymous(),
           messageId: 'heard$i');
     }
     graph.reportSendResult(path([0xBE, 0xEF]), true, contactPubkey: bobPk);
 
     final b = egress('BEEF')!;
-    expect(b.weight, 3, reason: 'one proof');
+    expect(b.proven, isTrue);
     expect(b.finalCount, 12, reason: 'the hearing tally is kept');
   });
 
   test('a proof does not make a repeater look freshly heard', () {
-    // Both hear 1312's packets reach me: BEEF two hours ago, AD77 just now.
-    graph.observePath(path([0x13, 0x12, 0xBE, 0xEF]), 2,
+    // Both hear 41B1's packets reach me: BEEF two hours ago, AD77 just now.
+    graph.observePath(path([0x41, 0xB1, 0xBE, 0xEF]), 2,
         const ObservationOrigin.anonymous());
     nowMillis += 115 * minute;
-    graph.observePath(path([0x13, 0x12, 0xAD, 0x77]), 2,
+    graph.observePath(path([0x41, 0xB1, 0xAD, 0x77]), 2,
         const ObservationOrigin.anonymous());
     // Then BEEF proves it hears ME, which says nothing about hearing it.
     nowMillis += 5 * minute;
     graph.reportSendResult(path([0xBE, 0xEF]), true, contactPubkey: bobPk);
 
-    final back = graph.findReturnPathFromRepeater('1312') as RouteResult;
+    final back = graph.findReturnPathFromRepeater('41B1') as RouteResult;
     final last = back.pathBytes.sublist(back.pathBytes.length - 2);
     expect(last, [0xAD, 0x77],
         reason: 'the way home ends at the repeater I heard most recently');

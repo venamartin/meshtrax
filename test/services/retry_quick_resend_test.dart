@@ -7,8 +7,9 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 
-// The quick resend of a flood nobody passed on (#384, _park) sends the same
-// packet again, and that copy may wait for quiet air like any other. The
+// The quick resend of a flood nobody passed on (#384, _park) sends it again
+// as a new packet of the same try (owner, 2026-12-18: no packet twice), and
+// that copy may wait for quiet air like any other. The
 // attempt waits for it (as a routed attempt's second copy does since #407),
 // and a DM that failed or was delivered never sends another copy, nor comes
 // back to life (regression audit, 2026-11-27).
@@ -56,7 +57,7 @@ class _Rig {
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
       estimateAirtime: (_) => _airtimeMs,
-      graphRoutes: (_) => const [], // Pathfinder knows nothing: every try floods
+      graphRoutes: (_, {bool Function(int)? oneChanceFor}) => const [], // Pathfinder knows nothing: every try floods
     ));
     svc.setMaxRetries(budget);
   }
@@ -91,8 +92,8 @@ void main() {
   final echoWait = Duration(
       milliseconds: TimeoutHelper.echoWaitMs(_airtimeMs, _timeoutMs) + 1);
 
-  test('a quick resend that waits 12 s for quiet air goes out, and the next '
-      'try waits for its ACK', () {
+  test('a quick resend, a new packet, that waits 12 s for quiet air goes out, '
+      'and the next try waits for its ACK', () {
     fakeAsync((async) {
       final r = _Rig(async,
           budget: 3,
@@ -107,7 +108,10 @@ void main() {
       async.elapse(const Duration(seconds: 13)); // past the first ACK wait
       expect(r.dropped, isEmpty);
       expect(r.sends, hasLength(2));
-      expect(r.sends[1].attempt, 0, reason: 'the same packet once more');
+      expect(r.sends[1].attempt, 4,
+          reason: 'once more as a new packet, under a number of its own');
+      expect(r.sends[1].attempt & 3, r.sends[0].attempt & 3,
+          reason: 'the same try');
       r.sentLast(); // SENT for the copy: its ACK wait starts now
       r.passedOn();
       async.elapse(const Duration(seconds: 19));

@@ -44,7 +44,7 @@ void main() {
                 .toUpperCase(),
             uplinkSnr: 8,
             rxSnr: 8)
-      ], failureEpisode: false);
+      ]);
 
   /// A link a → b, seen in that direction only.
   void link(List<int> a, List<int> b) => graph.observePath(
@@ -136,17 +136,23 @@ void main() {
     graph.setMovingOverride('C882', MovingOverride.withMe);
 
     nowMillis += 20 * minute;
+    graph.observeRepeaterHeard('C882'); // in my car: heard all along
     link(whale, r1312);
     bobVia(r1312);
     expect(route(), 'c882,1312', reason: 'it is in my car: it hears me');
 
     nowMillis += 20 * minute;
+    graph.observeRepeaterHeard('C882');
     bobVia(r1312);
     expect(route(), isNull, reason: 'its link to 1312 is 20 minutes old');
   });
 
-  test("a contact's doorstep on a moving repeater counts from the last sighting",
-      () {
+  // dm-rules.md, "What decides nothing": how long ago a contact was last
+  // heard lowers nothing; only news from them moves an end. The hold on a
+  // moving repeater is for starting a route (L44); its links still count
+  // only while fresh.
+  test("a contact's end on a moving repeater stays; its link counts while "
+      'fresh', () {
     proveMine(a277);
     link(a277, whale);
     bobVia(whale);
@@ -155,11 +161,12 @@ void main() {
 
     nowMillis += 20 * minute;
     proveMine(a277);
-    link(a277, whale);
-    expect(route(), isNull, reason: 'Bob was last heard through it 20 min ago');
+    expect(route(), isNull, reason: 'the link to it was heard 20 min ago');
 
-    bobVia(whale);
-    expect(route(), 'a277,c882');
+    link(a277, whale);
+    expect(route(), 'a277,c882',
+        reason: 'Bob was last heard through it 20 min ago: that lowers '
+            'nothing');
   });
 
   test('watching-only tags change nothing', () async {

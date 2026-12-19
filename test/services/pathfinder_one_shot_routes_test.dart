@@ -115,16 +115,20 @@ void main() {
             s.useFlood ? 'flood' : '${s.source!.name} ${_hex(s.pathBytes)}'
         ];
 
-    test('Pathfinder on: its routes best first, then floods', () {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
-      expect(kinds(c.planRequestAttempts(_repeater(), 4)),
-          ['graph a27710aa', 'graph ad7710aa', 'flood', 'flood']);
-      expect(kinds(c.planRequestAttempts(_repeater(), 3)),
-          ['graph a27710aa', 'flood', 'flood']);
+    // Owner, 2026-12-18: logins to AA77 went A277, then Pathfinder's longer
+    // ways (38 s) before the flood that got in in 3 s.
+    test('a repeater: its route, the same route once more, then a flood, '
+        'never Pathfinder\'s longer ways', () {
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
+      expect(kinds(c.planRequestAttempts(_repeater(), 5)),
+          ['graph a27710aa', 'graph a27710aa', 'flood']);
+      expect(kinds(c.planRequestAttempts(_repeater(), 2)),
+          ['graph a27710aa', 'flood']);
+      expect(kinds(c.planRequestAttempts(_repeater(), 1)), ['graph a27710aa']);
     });
 
     test('Pathfinder knows nothing: every try floods', () {
-      c.graphRouteCandidates = (_) => [];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [];
       expect(kinds(c.planRequestAttempts(_repeater(), 3)),
           ['flood', 'flood', 'flood']);
     });
@@ -134,22 +138,20 @@ void main() {
     test('Pathfinder off or unable to route: the radio\'s route, then floods',
         () {
       expect(kinds(c.planRequestAttempts(_repeater(), 3)),
-          ['firmware be41', 'flood', 'flood']);
-      expect(kinds(c.planRequestAttempts(_repeater(), 4)),
-          ['firmware be41', 'firmware be41', 'flood', 'flood']);
-      c.graphRouteCandidates = (_) => null;
+          ['firmware be41', 'firmware be41', 'flood']);
+      c.graphRouteCandidates = (_, {oneChanceFor}) => null;
       expect(kinds(c.planRequestAttempts(_repeater(), 2)),
           ['firmware be41', 'flood']);
     });
 
     test('flood only: every try floods, whatever the routes', () {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       expect(kinds(c.planRequestAttempts(_repeater(), 3, floodOnly: true)),
           ['flood', 'flood', 'flood']);
     });
 
     test('a user override wins over Pathfinder', () {
-      c.graphRouteCandidates = (_) => [_g1];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1];
       expect(kinds(c.planRequestAttempts(_repeater(override: -1), 2)),
           ['flood', 'flood']);
     });
@@ -168,7 +170,7 @@ void main() {
 
   test('a login tries Pathfinder\'s route first, then floods', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       final room = _repeater(type: advTypeRoom);
       ServerLoginService(c).login(room, 'pw', maxAttempts: 2);
       async.flushMicrotasks();
@@ -178,12 +180,11 @@ void main() {
     });
   });
 
-  // Owner, 2026-11-08: the login dialog's five attempts follow Pathfinder,
-  // and a route waits what a DM on that route waits. Before, the second
-  // attempt already flooded.
-  test('a login follows Pathfinder\'s plan, each route timed by its hops', () {
+  // Owner, 2026-11-08: a route waits what a DM on that route waits. Owner,
+  // 2026-12-18: a repeater's or a room's route twice, then floods.
+  test('a login: its route twice, each timed by its hops, then floods', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1, _g2];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1, _g2];
       final room = _repeater(type: advTypeRoom);
       final onRoute = Duration(
         milliseconds:
@@ -198,19 +199,21 @@ void main() {
       expect(c.log, ['route a27710aa', 'login']);
       async.elapse(const Duration(milliseconds: 2));
       async.flushMicrotasks();
-      expect(c.log, ['route a27710aa', 'login', 'route ad7710aa', 'login']);
+      expect(c.log, ['route a27710aa', 'login', 'login']);
 
       async.elapse(const Duration(seconds: 300));
       async.flushMicrotasks();
       expect(c.log.where((e) => e == 'login'), hasLength(5));
-      expect(c.log.skip(4).where((e) => e.startsWith('route')), isEmpty,
-          reason: 'the last three attempts flood');
+      expect(c.log.where((e) => e.startsWith('route')), ['route a27710aa'],
+          reason: 'never another of Pathfinder\'s ways');
+      expect(c.log.sublist(0, 4), ['route a27710aa', 'login', 'login', 'reset'],
+          reason: 'the third attempt floods');
     });
   });
 
   test('a repeater command steps from Pathfinder\'s route to a flood', () {
     fakeAsync((async) {
-      c.graphRouteCandidates = (_) => [_g1];
+      c.graphRouteCandidates = (_, {oneChanceFor}) => [_g1];
       final service = RepeaterCommandService(c);
       service
           .sendCommand(_repeater(), 'get tx', retries: 2)

@@ -129,6 +129,9 @@ Uint8List _contactFrame(Uint8List pubKey, String name, int type) {
   return w.toBytes();
 }
 
+String _hexOf(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
 Uint8List _rxLog(Uint8List packet) =>
     Uint8List.fromList([pushCodeLogRxData, 0x30, 0xEC, ...packet]);
 
@@ -306,5 +309,34 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(await c.loadMessagesFor(a), isEmpty);
     expect(c.rawPackets, isEmpty);
+  });
+
+  // Review, 2026-12-17: every ACK this radio sends is listened for, the
+  // stand-in the app sends for the radio included (DM rules, section 3,
+  // "Not heard passed on"). Owner, 2026-12-18: no packet twice. A standard
+  // ACK cannot be made a new packet, so it goes once.
+  test('the stand-in, its first repeater BEEF heard here and not heard '
+      'passing it on: its ACK goes once, and is not heard', () async {
+    await connect();
+    final notPassedOn = <String>[];
+    c.onAckNotPassedOn = (_, route) => notPassedOn.add(_hexOf(route.pathBytes));
+    // A flood BEEF passed on: this radio hears BEEF.
+    c.handleFrameForTest(Uint8List.fromList([
+      pushCodeLogRxData, 0x30, 0xEC, (payloadTypeGRPDATA << 2) | 0x01, 0x41,
+      0xBE, 0xEF, ...List.filled(24, 0x07),
+    ]));
+    c.handleFrameForTest(_rxLog(dmFromAd77));
+    final standIn = await rawPackets(2);
+    expect(standIn, hasLength(2), reason: 'MULTIPART, then the ACK');
+    for (var i = 0; i < 100 && c.rawPackets.length < 3; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await Future<void>.delayed(const Duration(seconds: 4));
+
+    expect(c.rawPackets, standIn,
+        reason: 'a standard ACK sent again would be the same bytes');
+    // The stand-in; and the MeshTrax ACK this phone sends back for the
+    // standard DM, on the same route (section 4, "Its way").
+    expect(notPassedOn, ['beefad77a277', 'beefad77a277']);
   });
 }

@@ -26,7 +26,7 @@ void main() {
 
   test('confirmed traffic writes contact ingress from path[0] as a guess',
       () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     final ingress = graph.ingressCandidates(bobPk);
     expect(ingress.single.repeaterHash, 'A277');
@@ -36,10 +36,10 @@ void main() {
   });
 
   test('a delivered send proves its last hop reaches the contact', () {
-    graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true,
+    graph.reportSendResult(path([0xA2, 0x77, 0x88, 0xA9]), true,
         contactPubkey: bobPk);
     final ingress = graph.ingressCandidates(bobPk).single;
-    expect(ingress.repeaterHash, '1312');
+    expect(ingress.repeaterHash, '88A9');
     expect(ingress.tier, EvidenceTier.proven);
     expect(ingress.proven, isTrue);
     expect(graph.egressCandidates().single.proven, isTrue);
@@ -47,11 +47,11 @@ void main() {
 
   test('a heard-only doorstep of mine never starts a route: it floods until '
       'one proves itself', () {
-    // Heard Bob through A277 and heard 1312 last: Bob's end is good
-    // (A277 heard him), mine is a guess (I hear 1312; does it hear me?).
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    // Heard Bob through A277 and heard 5B98 last: Bob's end is good
+    // (A277 heard him), mine is a guess (I hear 5B98; does it hear me?).
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
+    graph.observePath(path([0x5B, 0x98, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous());
     // Heard this minute, it is still a guess, and a guess starts nothing
     // (owner, 2026-12-12: "Why on earth would I try and send a message
@@ -64,50 +64,46 @@ void main() {
         FloodReason.noProvenEndpoint);
     expect(graph.findAlternatives(bobPk), isEmpty);
 
-    // One flood exchange proves my end (A277 hears me) and his (1312
-    // reached him). A repeater a send was delivered through ends a route
-    // before one that only heard him: A277 also heard Bob, and the shared
-    // doorstep alone is the next try.
-    graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true,
+    // One flood exchange proves my end (A277 hears me) and shows 5B98 (it
+    // reached him). A277 heard Bob first, so it is the end in use; 5B98's
+    // showing has an equal share and does not take it (dm-rules.md, "Where
+    // a route may end"). A277 alone is the best, 5B98 the next try.
+    graph.reportSendResult(path([0xA2, 0x77, 0x5B, 0x98]), true,
         contactPubkey: bobPk);
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
     final routes = graph.findRoutes(bobPk);
     final route = routes.best as RouteResult;
-    expect(route.pathBytes, [0xA2, 0x77, 0x13, 0x12]);
+    expect(route.pathBytes, [0xA2, 0x77]);
     expect(route.egressProven, isTrue);
-    expect(route.ingressProven, isTrue);
-    final next = routes.alternatives.first;
-    expect(next.pathBytes, [0xA2, 0x77]);
-    expect(next.ingressProven, isFalse, reason: 'A277 heard Bob, no delivery yet');
-    expect(next.hopProbabilities, isEmpty);
+    expect(routes.alternatives.first.pathBytes, [0xA2, 0x77, 0x5B, 0x98]);
   });
 
   test('a heard-from contact doorstep ends a route once mine is proven',
       () {
     graph.reportSendResult(path([0xA2, 0x77]), true); // A277 hears me
-    // Bob's message came 1312 -> A277 -> me: 1312 heard Bob.
-    graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
+    // Bob's message came 88A9 -> A277 -> me: 88A9 heard Bob.
+    graph.observePath(path([0x88, 0xA9, 0xA2, 0x77]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
 
     final bobs = graph.ingressCandidates(bobPk).single;
-    expect(bobs.repeaterHash, '1312');
+    expect(bobs.repeaterHash, '88A9');
     expect(bobs.heard, isTrue);
     expect(bobs.proven, isFalse);
 
     final route = graph.findPath(bobPk);
     expect(route, isA<RouteResult>(),
         reason: 'a repeater that hears a handheld reaches it');
-    expect((route as RouteResult).pathBytes, [0xA2, 0x77, 0x13, 0x12]);
+    expect((route as RouteResult).pathBytes, [0xA2, 0x77, 0x88, 0xA9]);
     expect(route.egressProven, isTrue);
     expect(route.ingressProven, isFalse);
   });
 
   test('a channel sender with a unique name is a packet of theirs', () {
     graph.ingestContact(bobPk, 'Bob');
-    graph.observeChannelSender('Bob', path([0xA2, 0x77, 0x13, 0x12]), 2);
+    graph.observeChannelSender('Bob', path([0xA2, 0x77, 0x88, 0xA9]), 2);
     final bobs = graph.ingressCandidates(bobPk).single;
     expect(bobs.repeaterHash, 'A277');
     expect(bobs.weight, 3.0, reason: 'as a DM from them weighs');
@@ -131,8 +127,8 @@ void main() {
   // Owner, 2026-11-29: "A name match is pretty darn good information."
   // Field, same day: a contact came in on a private channel through a new
   // repeater, and three DM tries still went to the old one.
-  test('a channel message through a new repeater: the next try after the '
-      'record fails goes there', () {
+  test('a channel message through a new repeater: one failed try moves no '
+      'end', () {
     graph.ingestContact(bobPk, 'Bob');
     graph.reportSendResult(path([0xA2, 0x77]), true);
     for (var i = 0; i < 20; i++) {
@@ -159,19 +155,20 @@ void main() {
     // (2026-11-21: newest first sent stay-at-home contacts astray).
     expect((graph.findPath(bobPk) as RouteResult).pathBytes,
         [0xA2, 0x77, 0xAA, 0x77]);
-    // But the record failing once is enough: the next try goes to the
-    // repeater that heard their latest packet.
+    // A try with no ACK moves no end: their ACK comes back on their own
+    // route, not on mine (dm-rules.md, "Where a route may end").
     graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), false,
         contactPubkey: bobPk);
     expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [0xA2, 0x77, 0xA3, 0x77]);
+        [0xA2, 0x77, 0xAA, 0x77]);
   });
 
-  // Owner, 2026-12-01: their own packets no longer overrule a repeater a
-  // send was delivered through; the one that heard them is what a message
-  // tries next.
-  test('two channel messages in a row that their old repeater missed: it '
-      'still leads, and the new one is the next try', () {
+  // A channel post matched by a name only they use is a showing (owner,
+  // 2026-12-16). Two of their packets heard first by A377, and by AA77 on
+  // none of their copies, put AA77 in doubt; it showed before A377 last
+  // did, so it is tried after it.
+  test('two channel messages in a row that their old repeater missed: the '
+      'new one leads, and the old one is the next try', () {
     graph.ingestContact(bobPk, 'Bob');
     graph.reportSendResult(path([0xA2, 0x77]), true);
     for (var i = 0; i < 20; i++) {
@@ -191,8 +188,8 @@ void main() {
           messageId: id);
     }
     final routes = graph.findRoutes(bobPk);
-    expect((routes.best as RouteResult).pathBytes, [0xA2, 0x77, 0xAA, 0x77]);
-    expect(routes.alternatives.first.pathBytes, [0xA2, 0x77, 0xA3, 0x77]);
+    expect((routes.best as RouteResult).pathBytes, [0xA2, 0x77, 0xA3, 0x77]);
+    expect(routes.alternatives.first.pathBytes, [0xA2, 0x77, 0xAA, 0x77]);
   });
 
   test('a channel message with no repeater says nothing: a name is not a '
@@ -287,7 +284,7 @@ void main() {
   });
 
   test('a decrypted DM credits the sender\'s doorstep, confirmed', () {
-    graph.observeContactSender(bobPk, path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observeContactSender(bobPk, path([0xA2, 0x77, 0x88, 0xA9]), 2,
         confirmed: true);
     final bobs = graph.ingressCandidates(bobPk).single;
     expect(bobs.repeaterHash, 'A277');
@@ -308,89 +305,105 @@ void main() {
     expect(graph.counters.droppedNarrow, narrow + 1);
   });
 
-  test('every sighting slashes the other doorsteps: a move buries the old',
-      () {
+  test('two packets heard first elsewhere put the end in use in doubt: a '
+      'move takes over', () {
     for (var i = 0; i < 3; i++) {
-      graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+      graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
           const ObservationOrigin.pubkeyConfirmed(bobPk));
     }
-    expect(graph.ingressCandidates(bobPk).single.weight, 9.0);
+    expect(graph.ingressCandidates(bobPk).single.showings, 3);
 
-    for (var i = 0; i < 3; i++) {
-      graph.observePath(path([0x5C, 0xBB, 0x13, 0x12]), 2,
+    graph.observePath(path([0x5C, 0xBB, 0x5B, 0x98]), 2,
+        const ObservationOrigin.pubkeyConfirmed(bobPk));
+    expect(graph.endInUse(bobPk), 'A277', reason: 'one is no doubt');
+    for (var i = 0; i < 2; i++) {
+      graph.observePath(path([0x5C, 0xBB, 0x5B, 0x98]), 2,
           const ObservationOrigin.pubkeyConfirmed(bobPk));
     }
+    expect(graph.endInUse(bobPk), '5CBB');
     final ranked = graph.ingressCandidates(bobPk);
-    expect(ranked.first.repeaterHash, '5CBB');
-    expect(ranked.first.weight, 9.0);
+    expect(ranked.first.repeaterHash, '5CBB', reason: 'the end in use first');
+    expect(ranked.first.showings, 3);
     expect(ranked.last.repeaterHash, 'A277');
-    expect(ranked.last.weight, closeTo(1.125, 1e-9), reason: '9 × 0.5³');
+    expect(ranked.last.showings, 3, reason: 'nothing is taken from it');
   });
 
-  test('a first hop far from a doorstep halves it like any other: nothing '
-      'is erased', () {
+  test('a first hop far from the end in use is one showing like any other: '
+      'nothing is erased', () {
     // The list used to be wiped here. A far doorstep now comes last in the
     // route order instead (doorstep_ladder_test), and keeps its record.
     graph.ingestNode('A277', lat: 36.97, lon: -121.73); // Watsonville
     graph.ingestNode('5CBB', lat: 37.77, lon: -122.42); // San Francisco
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     graph.observePath(Uint8List(0), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk)); // heard direct too
     expect(graph.ingressCandidates(bobPk), hasLength(2));
 
-    graph.observePath(path([0x5C, 0xBB, 0x13, 0x12]), 2,
+    graph.observePath(path([0x5C, 0xBB, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     final byHash = {
-      for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c.weight
+      for (final c in graph.ingressCandidates(bobPk))
+        c.repeaterHash: c.showings
     };
-    expect(byHash['5CBB'], 3.0);
-    expect(byHash['A277'], closeTo(1.5, 1e-9),
-        reason: 'halved, as by any sighting, and still there');
+    expect(byHash['5CBB'], 1);
+    expect(byHash['A277'], 1, reason: 'still there, nothing taken');
+    // The packet heard with no repeater was heard first by no other
+    // repeater: one packet elsewhere, no doubt.
+    expect(graph.endInUse(bobPk), 'A277');
   });
 
-  test('without positions a far move is only a slash', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+  test('without positions a far move is one showing', () {
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    graph.observePath(path([0x5C, 0xBB, 0x13, 0x12]), 2,
+    graph.observePath(path([0x5C, 0xBB, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
+    expect(graph.endInUse(bobPk), 'A277');
     final byHash = {
-      for (final c in graph.ingressCandidates(bobPk)) c.repeaterHash: c.weight
+      for (final c in graph.ingressCandidates(bobPk))
+        c.repeaterHash: c.showings
     };
-    expect(byHash, {'5CBB': 3.0, 'A277': 1.5});
+    expect(byHash, {'5CBB': 1, 'A277': 1});
   });
 
   // Owner, 2026-11-28: "I may not talk with my brother whose doorstep is
   // AA77 for a week, but it doesn't mean that his doorstep disappeared."
-  // It faded in 12 hours.
+  // It faded in 12 hours. Owner, 2026-12-16: nothing fades; only the
+  // 30-day clean-up deletes a row, whole.
   test("a contact's doorstep is still there after weeks of silence", () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
+    final share = graph.ingressCandidates(bobPk).single.share;
     const day = 24 * 60 * 60 * 1000;
     nowMillis += 7 * day;
     final afterAWeek = graph.ingressCandidates(bobPk).single;
     expect(afterAWeek.repeaterHash, 'A277');
-    expect(afterAWeek.weight, greaterThan(2.5), reason: 'of 3 when heard');
+    expect(afterAWeek.share, closeTo(2 / 3, 1e-9),
+        reason: 'one showing, from an even start');
+    expect(afterAWeek.share, share);
     nowMillis += 21 * day;
-    expect(graph.ingressCandidates(bobPk).single.weight, greaterThan(1.4));
+    expect(graph.ingressCandidates(bobPk).single.share, share);
+    // A year on, 31 days of it listening: the 30 days count only then.
     nowMillis += 365 * day;
+    for (var i = 0; i < 31 * 144; i++) {
+      nowMillis += 10 * 60 * 1000;
+      graph.ingestNode('F5EE');
+    }
+    graph.sweepStale();
     expect(graph.ingressCandidates(bobPk), isEmpty,
-        reason: 'not for ever');
+        reason: 'unseen for over 30 days: the clean-up deletes it, whole');
   });
 
   test('hearing them somewhere else still moves them at once', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk), messageId: 'one');
     nowMillis += 7 * 24 * 60 * 60 * 1000;
     for (final id in ['two', 'three', 'four']) {
-      graph.observePath(path([0x5C, 0xBB, 0x13, 0x12]), 2,
+      graph.observePath(path([0x5C, 0xBB, 0x5B, 0x98]), 2,
           const ObservationOrigin.pubkeyConfirmed(bobPk), messageId: id);
     }
     final rows = graph.ingressCandidates(bobPk);
     expect(rows.first.repeaterHash, '5CBB');
-    expect(rows.first.weight,
-        greaterThan(10 * rows.firstWhere((c) => c.repeaterHash == 'A277').weight),
-        reason: 'each sighting elsewhere halves the old doorstep');
   });
 
   test('allowInferredEndpoints restores the guess, flagged', () async {
@@ -409,9 +422,9 @@ void main() {
   });
 
   test('uniqueName attribution weighs less than pubkey-confirmed', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    graph.observePath(path([0x24, 0x9F, 0x13, 0x12]), 2,
+    graph.observePath(path([0xFA, 0x57, 0x88, 0xA9]), 2,
         const ObservationOrigin.uniqueName(bobPk));
     final ingress = graph.ingressCandidates(bobPk);
     expect(ingress.first.repeaterHash, 'A277');
@@ -419,22 +432,22 @@ void main() {
   });
 
   test('anonymous traffic never writes ingress, still counts edges', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous());
     expect(graph.ingressCandidates(bobPk), isEmpty);
     expect(graph.snapshot().edges.length, 1);
   });
 
   test('self last-hop tally: final position votes, hub gets demoted', () {
-    // 1312 is the doorstep: mostly final. A277 is the hub: penultimate.
+    // 88A9 is the doorstep: mostly final. A277 is the hub: penultimate.
     for (var i = 0; i < 5; i++) {
-      graph.observePath(path([0x5C, 0xBB, 0xA2, 0x77, 0x13, 0x12]), 2,
+      graph.observePath(path([0x5C, 0xBB, 0xA2, 0x77, 0x88, 0xA9]), 2,
           const ObservationOrigin.anonymous());
     }
     graph.observePath(path([0x5C, 0xBB, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous()); // A277 final once
     final egress = graph.egressCandidates();
-    expect(egress.first.repeaterHash, '1312');
+    expect(egress.first.repeaterHash, '88A9');
     final hub = egress.firstWhere((c) => c.repeaterHash == 'A277');
     expect(hub.weight, lessThan(egress.first.weight),
         reason: 'penultimate-heavy hub demoted');
@@ -538,10 +551,10 @@ void main() {
   });
 
   test('the level I heard the last hop at is kept as its downlink', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous(), rxSnr: 5.0);
     expect(graph.egressCandidates().single.downlinkSnr, 5.0);
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous(), rxSnr: 0.0);
     expect(graph.egressCandidates().single.downlinkSnr, closeTo(3.0, 1e-9));
   });
@@ -549,8 +562,7 @@ void main() {
   test('doorstep confidence: a measured weak link ranks below a good tally',
       () {
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -12)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -12)]);
     for (var i = 0; i < 5; i++) {
       graph.reportSendResult(path([0xA2, 0x77]), true);
     }
@@ -565,25 +577,22 @@ void main() {
   // Field 2026-10-17: +11.6 dB measured at home kept the home repeater
   // ranked first 40 km away through two halvings.
   group('a measured level belongs to where it was measured', () {
-    Candidate mine(double weight,
-            {double? up, double? down, int provenAgoMinutes = 0}) =>
-        Candidate('A277', weight, EvidenceTier.proven,
-            uplinkSnr: up,
-            downlinkSnr: down,
-            proven: true,
-            provenAt: nowMillis - provenAgoMinutes * 60 * 1000,
-            isSelf: true);
     double tallyOnly(double w) => w / (w + 2);
 
-    test('it fades with the age of the last proof', () {
-      final fresh = graph.doorstepConfidence(mine(12, up: 11.6));
-      final stale =
-          graph.doorstepConfidence(mine(12, up: 11.6, provenAgoMinutes: 180));
-      expect(fresh, greaterThan(stale));
-      expect(stale, lessThan(tallyOnly(12) * 0.3 + 0.7 * 0.125 + 0.01),
-          reason: 'after four half-lives the level is nearly gone');
-      expect(stale, greaterThanOrEqualTo(tallyOnly(12) * 0.3),
-          reason: 'the tally share never fades here');
+    // Owner, 2026-12-15: a dB reading is one packet of the record, and the
+    // share never fades (dm-rules.md, "Its record").
+    test('it does not fade with the age of the last proof', () {
+      graph.observeDiscoverResults(
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 11.6)]);
+      Candidate home() => graph
+          .egressCandidates()
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      final fresh = graph.doorstepConfidence(home());
+      nowMillis += 180 * 60 * 1000;
+      // Proved somewhere else since.
+      graph.observeOwnEcho(path([0x10, 0x00]), 2);
+      expect(graph.doorstepConfidence(home()), closeTo(fresh, 1e-9));
+      expect(fresh, closeTo(home().share, 1e-9));
     });
 
     // Owner's review, 2026-11-28. A proof is old by the newest proof among
@@ -592,16 +601,13 @@ void main() {
     test('a quiet mesh ages nothing: the only doorstep, proven hours ago',
         () {
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)]);
       final fresh = graph.doorstepConfidence(graph.egressCandidates().single);
       nowMillis += 2 * 60 * 60 * 1000;
       final later = graph.egressCandidates().single;
-      expect(graph.doorstepConfidence(later),
-          greaterThan(tallyOnly(later.weight)),
-          reason: 'its level still counts: nothing has proven it stale');
-      expect(graph.doorstepConfidence(later), lessThanOrEqualTo(fresh),
-          reason: 'only its tally has faded');
+      expect(graph.doorstepConfidence(later), closeTo(later.share, 1e-9),
+          reason: 'a self row is rated by its share');
+      expect(graph.doorstepConfidence(later), closeTo(fresh, 1e-9));
     });
 
     // Audit, 2026-11-28: the clock took "last seen" for a doorstep never
@@ -610,8 +616,7 @@ void main() {
     test('hearing a repeater that never proved it hears me ages nothing',
         () {
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 10.4)]);
       nowMillis += 2 * 60 * 60 * 1000;
       Candidate home() => graph
           .egressCandidates()
@@ -622,26 +627,27 @@ void main() {
       expect(graph.egressCandidates().map((c) => c.repeaterHash),
           contains('1000'), reason: 'the other repeater is a row of mine');
       expect(graph.doorstepConfidence(home()), closeTo(before, 1e-9));
-      expect(graph.doorstepConfidence(home()),
-          greaterThan(tallyOnly(home().weight)));
+      expect(graph.doorstepConfidence(home()), closeTo(home().share, 1e-9),
+          reason: 'a self row is rated by its share');
     });
 
-    // A contact's doorstep levels age by the clock, as before 2026-11-28
-    // (three other clocks were tried for them and each failed review; see
-    // Candidate.withNewestProof). What these pin is what a sighting must
-    // NOT do to a level that is still fresh.
-    test('a level a contact reported a day ago counts for nothing', () {
+    // Their newest list leads, and its levels do not fade (dm-rules.md,
+    // "Where a route may end"; "What decides nothing": how long ago a
+    // contact was last heard lowers nothing). What these pin is what a
+    // sighting must NOT do to a level they gave.
+    test('a level a contact reported a day ago counts in full', () {
       for (var i = 0; i < 40; i++) {
         graph.observeContactHears(bobPk, 'A277', snr: 10);
         nowMillis += 60 * 1000;
       }
-      nowMillis += 24 * 60 * 60 * 1000;
-      final home = graph
+      graph.observeContactBest(bobPk, ['A277']);
+      Candidate home() => graph
           .ingressCandidates(bobPk)
           .firstWhere((c) => c.repeaterHash == 'A277');
-      expect(graph.doorstepConfidence(home),
-          closeTo(0.3 * tallyOnly(home.weight), 1e-3),
-          reason: 'only the tally share is left');
+      final fresh = graph.doorstepConfidence(home());
+      expect(fresh, greaterThan(0.9));
+      nowMillis += 24 * 60 * 60 * 1000;
+      expect(graph.doorstepConfidence(home()), closeTo(fresh, 1e-9));
     });
 
     test('a routed packet of theirs by another repeater, or hearing them '
@@ -681,34 +687,42 @@ void main() {
     });
 
     // Field 2026-10-17: +11.6 dB measured at home kept the home doorstep
-
     // first 40 km away.
-    test('proven somewhere this doorstep did not answer, its level is old',
-        () {
+    // An echo proves 1000 and leaves every other record alone (dm-rules.md,
+    // "Its record"). The start moves only because A277, unheard for 40
+    // minutes, is silent: in doubt, and 1000 proved since.
+    test('proven somewhere this doorstep did not answer, its record is '
+        'unchanged', () {
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 11.6)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 11.6)]);
       nowMillis += 40 * 60 * 1000;
       // An echo of a flood of mine, 40 km on: 1000 heard it, A277 did not.
       graph.observeOwnEcho(path([0x10, 0x00]), 2);
       final rows = {
         for (final c in graph.egressCandidates()) c.repeaterHash: c
       };
-      final home = graph.doorstepConfidence(rows['A277']!);
-      expect(home, lessThan(tallyOnly(rows['A277']!.weight)),
-          reason: 'the level measured at home counts for little here');
-      expect(graph.doorstepConfidence(rows['1000']!), greaterThan(home),
-          reason: 'the doorstep proven here, once, starts the route');
+      expect(rows['A277']!.share, closeTo(2 / 3, 1e-9),
+          reason: 'one dB reading at +11.6, carried in full');
+      expect(graph.startState().inUse, '1000');
     });
 
+    // How loud a repeater is heard never rates an outgoing repeater; an end
+    // their list does not name is rated by its share (dm-rules.md).
     test('my doorstep ranks on how it hears me, never on how I hear it', () {
-      expect(graph.doorstepConfidence(mine(3, down: 10.0)),
-          closeTo(tallyOnly(3), 1e-9),
-          reason: 'a downlink level alone leaves a self row tally-only');
-      final theirs = Candidate('BEEF', 3, EvidenceTier.proven,
-          downlinkSnr: 10.0, proven: true, provenAt: nowMillis);
-      expect(graph.doorstepConfidence(theirs), greaterThan(tallyOnly(3)),
-          reason: "a contact's doorstep still falls back by reciprocity");
+      graph.observeRepeaterHeard('A277', rxSnr: 10);
+      graph.observeOwnEcho(path([0xA2, 0x77]), 2);
+      final home = graph
+          .egressCandidates()
+          .firstWhere((c) => c.repeaterHash == 'A277');
+      expect(graph.doorstepConfidence(home), closeTo(home.share, 1e-9),
+          reason: 'its share, whatever its downlink');
+      graph.observePath(path([0xBE, 0xEF, 0xA2, 0x77]), 2,
+          const ObservationOrigin.pubkeyConfirmed(bobPk), rxSnr: 10);
+      final theirs = graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'BEEF');
+      expect(graph.doorstepConfidence(theirs), closeTo(theirs.share, 1e-9),
+          reason: 'not on their list: its share');
     });
   });
 
@@ -737,68 +751,66 @@ void main() {
   });
 
   test('delivered send upgrades first hop to proven egress', () {
-    graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true);
+    graph.reportSendResult(path([0xA2, 0x77, 0x88, 0xA9]), true);
     final egress = graph.egressCandidates();
     expect(egress.single.repeaterHash, 'A277');
     expect(egress.single.tier, EvidenceTier.proven);
   });
 
-  test('discover: proactive refresh never slashes; failure episode does',
+  // A Discover's answers prove who answered, and leave every other
+  // record alone (dm-rules.md, "Its record").
+  test('discover: neither a proactive refresh nor a failure episode slashes',
       () {
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
-        failureEpisode: false);
-    final before = graph.egressCandidates().single.weight;
-
-    // Proactive again: adds, no slash.
-    graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: '1312', uplinkSnr: 8)],
-        failureEpisode: false);
-    expect(graph.egressCandidates().length, 2);
-
-    // Failure episode: pre-existing entries slashed (floored), fresh
-    // responder seeded on top.
-    graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: '249F', uplinkSnr: 8)],
-        failureEpisode: true);
-    final a277 = graph
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)]);
+    Candidate a277() => graph
         .egressCandidates()
         .firstWhere((c) => c.repeaterHash == 'A277');
-    expect(a277.weight, lessThan(before));
-    expect(graph.egressCandidates().first.repeaterHash, '249F');
+    expect(a277().carried, 1);
+
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: '5B98', uplinkSnr: 8)]);
+    expect(graph.egressCandidates().length, 2);
+
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: '4273', uplinkSnr: 8)]);
+    expect(a277().carried, 1);
+    expect(a277().notHeard, 0);
+    expect(graph.egressCandidates().first.repeaterHash, 'A277',
+        reason: 'the one in use: an equal share took nothing from it');
   });
 
   test('discover stores measured dB both ways and it outranks a tally', () {
     // A weak-but-familiar doorstep vs a freshly measured strong one.
     for (var i = 0; i < 6; i++) {
-      graph.observePath(path([0x24, 0x9F, 0x13, 0x12]), 2,
+      graph.observePath(path([0xFA, 0x57, 0x88, 0xA9]), 2,
           const ObservationOrigin.anonymous());
     }
     graph.observeDiscoverResults([
       const DiscoverResponse(
-          repeaterHash: '1312', uplinkSnr: -15, rxSnr: -14), // weak link
+          repeaterHash: '88A9', uplinkSnr: -15, rxSnr: -14), // weak link
       const DiscoverResponse(
           repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 8), // strong link
-    ], failureEpisode: false);
+    ]);
 
     final byHash = {
       for (final c in graph.egressCandidates()) c.repeaterHash: c
     };
     expect(byHash['A277']!.uplinkSnr, 9);
     expect(byHash['A277']!.downlinkSnr, 8);
-    expect(byHash['1312']!.uplinkSnr, -15);
+    expect(byHash['88A9']!.uplinkSnr, -15);
 
-    // The strong measured link must win the first hop even though 1312
+    // The strong measured link must win the first hop even though 88A9
     // has more accumulated tally weight.
-    graph.observePath(path([0xA2, 0x77, 0x5C, 0xBB]), 2,
+    graph.observePath(path([0xA2, 0x77, 0xEC, 0x34]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
-    graph.observePath(path([0x5C, 0xBB, 0xA2, 0x77]), 2,
+    graph.observePath(path([0xEC, 0x34, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
-    graph.observePath(path([0x13, 0x12, 0x5C, 0xBB]), 2,
+    graph.observePath(path([0x88, 0xA9, 0xEC, 0x34]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
-    graph.observePath(path([0x5C, 0xBB, 0x13, 0x12]), 2,
+    graph.observePath(path([0xEC, 0x34, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
-    final route = graph.findPathToRepeater('5CBB');
+    final route = graph.findPathToRepeater('EC34');
     expect(route, isA<RouteResult>());
     expect((route as RouteResult).pathBytes.sublist(0, 2), [0xA2, 0x77],
         reason: 'measured strong uplink beats a bigger tally');
@@ -806,44 +818,30 @@ void main() {
 
   test('empty discover result is no information', () {
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 8)]);
     final before = graph.egressCandidates().single.weight;
-    graph.observeDiscoverResults(const [], failureEpisode: true);
+    graph.observeDiscoverResults(const []);
     expect(graph.egressCandidates().single.weight, before);
   });
 
-  test('egress ages faster than ingress, but survives a coffee break', () {
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+  test('egress survives a coffee break', () {
+    graph.observePath(path([0xA2, 0x77, 0x5B, 0x98]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
-    final egress0 = graph.egressCandidates().single.weight;
-    final ingress0 = graph.ingressCandidates(bobPk).single.weight;
 
     nowMillis += 30 * 60 * 1000; // half an hour away from the bench
     expect(graph.egressCandidates(), isNotEmpty,
         reason: 'evidence must not evaporate between test runs');
-    final egressFade =
-        graph.egressCandidates().single.weight / egress0;
-    final ingressFade =
-        graph.ingressCandidates(bobPk).single.weight / ingress0;
-    expect(egressFade, lessThan(ingressFade),
-        reason: 'my doorstep ages faster than theirs');
-
-    nowMillis += 6 * 60 * 60 * 1000; // long idle
-    expect(graph.egressCandidates(), isEmpty,
-        reason: 'an inferred last-hop guess does expire eventually');
   });
 
   test('proven egress outlives an inferred guess', () {
-    graph.observePath(path([0x24, 0x9F, 0x13, 0x12]), 2,
-        const ObservationOrigin.anonymous()); // inferred 1312
-    graph.reportSendResult(path([0xA2, 0x77, 0x5C, 0xBB]), true); // proven A277
+    graph.observePath(path([0x42, 0x73, 0x5B, 0x98]), 2,
+        const ObservationOrigin.anonymous()); // inferred 5B98
+    graph.reportSendResult(path([0xA2, 0x77, 0xAA, 0x77]), true); // proven A277
 
     nowMillis += 4 * 60 * 60 * 1000;
     final survivors =
         graph.egressCandidates().map((c) => c.repeaterHash).toList();
     expect(survivors, contains('A277'));
-    expect(survivors, isNot(contains('1312')));
   });
 
   test('resolveName: unique → uniqueName, duplicate → anonymous', () {
@@ -861,7 +859,7 @@ void main() {
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await first.init();
     first.setRadioIdentity(selfPk, 2);
-    first.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    first.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk));
     first.ingestContact(bobPk, 'Bob');
     await first.flush();
@@ -878,10 +876,10 @@ void main() {
 
   test('provenCount counts every proof and the display tallies are exposed',
       () {
-    graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true,
+    graph.reportSendResult(path([0xA2, 0x77, 0x88, 0xA9]), true,
         contactPubkey: bobPk);
     nowMillis += 1000;
-    graph.reportSendResult(path([0xA2, 0x77, 0x13, 0x12]), true,
+    graph.reportSendResult(path([0xA2, 0x77, 0x88, 0xA9]), true,
         contactPubkey: bobPk);
     var mine = graph.egressCandidates().single;
     expect(mine.provenCount, 2);
@@ -892,8 +890,7 @@ void main() {
 
     nowMillis += 1000;
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 7)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 7)]);
     mine = graph.egressCandidates().single;
     expect(mine.provenCount, 3);
 
@@ -906,5 +903,32 @@ void main() {
     expect(beef.provenCount, 0);
     expect(beef.finalCount, 1);
     expect(beef.provenAt, isNull);
+  });
+
+  // dm-rules.md, "What decides nothing": how a repeater is heard rates an
+  // incoming repeater, never an outgoing one. A route back to this radio
+  // ends at one it hears (review, 2026-12-16).
+  test('a route back to this radio ends at the one it hears most, not at '
+      'the one with the better record', () {
+    for (final to in [
+      [0xA2, 0x77],
+      [0xAA, 0x77],
+    ]) {
+      for (var i = 0; i < 30; i++) {
+        graph.observePath(path([0x10, 0x00, ...to]), 2,
+            const ObservationOrigin.anonymous(),
+            lastHopHeard: false, messageId: 'link$to$i');
+      }
+    }
+    // A277 heard ten times, never proved; AA77 heard once, and it answered
+    // a Discover.
+    for (var i = 0; i < 10; i++) {
+      graph.observeRepeaterHeard('A277', rxSnr: 10);
+    }
+    graph.observeRepeaterHeard('AA77', rxSnr: -10);
+    graph.observeDiscoverResults(
+        [const DiscoverResponse(repeaterHash: 'AA77', uplinkSnr: 8)]);
+    expect((graph.findReturnPathFromRepeater('1000') as RouteResult).pathBytes,
+        [0x10, 0x00, 0xA2, 0x77]);
   });
 }

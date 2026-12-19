@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -13,7 +15,6 @@ import '../widgets/contact_copy_tiles.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/contact_tile.dart';
 import '../widgets/list_filter_widget.dart';
-import '../widgets/repeater_login_dialog.dart';
 import '../helpers/path_helper.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../utils/contact_search.dart';
@@ -69,27 +70,11 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
     setState(() => heardWithin = value);
   }
 
-  void _manageRepeater(BuildContext context, MeshCoreConnector connector, Contact contact) {
-    showDialog(
-      context: context,
-      builder: (context) => RepeaterLoginDialog(
-        repeater: contact,
-        onLogin: (password, isAdmin, role) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RepeaterHubScreen(
-                repeater: contact,
-                password: password,
-                isAdmin: isAdmin,
-                role: role,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  void _manageRepeater(
+    BuildContext context,
+    MeshCoreConnector connector,
+    Contact contact,
+  ) => RepeaterHubScreen.open(context, contact);
 
   /// The long-press menu: the repeater at its top, what can be done with
   /// it, and Delete last, after a divider in red. Telemetry shows when a
@@ -413,6 +398,24 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
                     ],
                   ),
                 ),
+              if (repeaters.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      filtered.length == repeaters.length
+                          ? context.l10n.repeaters_count(repeaters.length)
+                          : context.l10n.repeaters_countOf(
+                              filtered.length,
+                              repeaters.length,
+                            ),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
@@ -501,57 +504,101 @@ class _RepeatersScreenState extends State<RepeatersScreen> {
     );
   }
 
-  void _deleteRepeaters(BuildContext context, MeshCoreConnector connector) {
-    showDialog(
+  /// Asks how old (owner, 2026-12-16: "in multiples of 48 hrs") and
+  /// deletes the repeaters last heard before that.
+  Future<void> _deleteRepeaters(
+    BuildContext context,
+    MeshCoreConnector connector,
+  ) async {
+    final steps = await showDialog<int>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.l10n.common_delete),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+      builder: (_) => const _DeleteRepeatersDialog(),
+    );
+    if (steps == null || !context.mounted) return;
+    final maxAge = _DeleteRepeatersDialog.maxAge(steps);
+    final count = connector.repeatersToRemove(maxAge: maxAge).length;
+    unawaited(connector.removeRepeaters(maxAge: maxAge));
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.repeaters_deleted(count)),
+    );
+  }
+}
+
+/// The age for Delete in 48-hour steps, the default advert interval being
+/// 47 hours: one step a missed advert. Pops the steps picked.
+class _DeleteRepeatersDialog extends StatefulWidget {
+  const _DeleteRepeatersDialog();
+
+  /// Step 0 is any age.
+  static Duration? maxAge(int steps) =>
+      steps == 0 ? null : Duration(hours: 48 * steps);
+
+  @override
+  State<_DeleteRepeatersDialog> createState() => _DeleteRepeatersDialogState();
+}
+
+class _DeleteRepeatersDialogState extends State<_DeleteRepeatersDialog> {
+  static const _maxSteps = 15;
+
+  int _steps = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final connector = context.watch<MeshCoreConnector>();
+    final repeaters = [
+      for (final c in connector.allContacts)
+        if (c.type == advTypeRepeater) c,
+    ];
+    final count = connector
+        .repeatersToRemove(maxAge: _DeleteRepeatersDialog.maxAge(_steps))
+        .length;
+    final age = _steps == 0
+        ? l10n.repeaters_anyAge
+        : l10n.repeaters_age(48 * _steps, 2 * _steps);
+    final colorScheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(l10n.repeaters_deleteTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              ListTile(
-                title: const Text('Older than 1 day'),
-                onTap: () {
-                  Navigator.pop(context);
-                  connector.removeRepeaters(maxAge: const Duration(days: 1));
-                  showDismissibleSnackBar(context, content: const Text('Deleted repeaters older than 1 day.'));
-                },
-              ),
-              ListTile(
-                title: const Text('Older than 7 days'),
-                onTap: () {
-                  Navigator.pop(context);
-                  connector.removeRepeaters(maxAge: const Duration(days: 7));
-                  showDismissibleSnackBar(context, content: const Text('Deleted repeaters older than 7 days.'));
-                },
-              ),
-              ListTile(
-                title: const Text('Older than 30 days'),
-                onTap: () {
-                  Navigator.pop(context);
-                  connector.removeRepeaters(maxAge: const Duration(days: 30));
-                  showDismissibleSnackBar(context, content: const Text('Deleted repeaters older than 30 days.'));
-                },
-              ),
-              ListTile(
-                title: const Text('All Repeaters', style: TextStyle(color: Colors.red)),
-                onTap: () {
-                  Navigator.pop(context);
-                  connector.removeRepeaters();
-                  showDismissibleSnackBar(context, content: const Text('Deleted all repeaters.'));
-                },
-              ),
+              Expanded(child: Text(l10n.repeaters_olderThan)),
+              Text(age),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.common_cancel),
+          Slider(
+            value: _steps.toDouble(),
+            max: _maxSteps.toDouble(),
+            divisions: _maxSteps,
+            label: age,
+            onChanged: (v) => setState(() => _steps = v.round()),
+          ),
+          Text(l10n.repeaters_countOf(count, repeaters.length)),
+          if (repeaters.any((c) => c.isFavorite))
+            Text(
+              l10n.repeaters_favoritesKept,
+              style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-          ],
-        );
-      },
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: colorScheme.error,
+            foregroundColor: colorScheme.onError,
+          ),
+          onPressed: count == 0 ? null : () => Navigator.pop(context, _steps),
+          child: Text(l10n.common_delete),
+        ),
+      ],
     );
   }
 }

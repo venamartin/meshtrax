@@ -3,7 +3,11 @@ import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:provider/provider.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
+import '../connector/meshcore_connector.dart';
 import '../services/app_settings_service.dart';
+import '../services/storage_service.dart';
+import '../widgets/repeater_login_dialog.dart';
+import '../widgets/routing_dialog.dart';
 import 'repeater_status_screen.dart';
 import 'repeater_cli_screen.dart';
 import 'repeater_regions_screen.dart';
@@ -14,7 +18,7 @@ import 'telemetry_screen.dart';
 import 'neighbors_screen.dart';
 import '../widgets/room_announcement_dialog.dart';
 
-class RepeaterHubScreen extends StatelessWidget {
+class RepeaterHubScreen extends StatefulWidget {
   final Contact repeater;
   final String password;
   final bool isAdmin;
@@ -23,13 +27,173 @@ class RepeaterHubScreen extends StatelessWidget {
   /// did not say.
   final int? role;
 
+  /// The page opened before a login (Auto login): it logs in behind it with
+  /// [password] and shows how that goes. A repeater keeps an admin login
+  /// across restarts (firmware 1.9 and later) and a guest or read-only one
+  /// until it restarts, so its tools work at once; the login shows it can
+  /// be reached, puts this radio back on its list if it was dropped, and a
+  /// flooded one teaches the radio a route.
+  final bool checkLogin;
+
   const RepeaterHubScreen({
     super.key,
     required this.repeater,
     required this.password,
     required this.isAdmin,
     this.role,
+    this.checkLogin = false,
   });
+
+  /// Opens [repeater]'s page: at once, logging in behind it, when it logs
+  /// in by itself and an earlier login gave its role; else after the login
+  /// popup. [before] runs just before the page opens.
+  static Future<void> open(
+    BuildContext context,
+    Contact repeater, {
+    VoidCallback? before,
+  }) async {
+    final navigator = Navigator.of(context);
+    final storage = StorageService();
+    final key = repeater.publicKeyHex;
+    final password = await storage.getRepeaterPassword(key);
+    final auto = await storage.getRepeaterAutoLogin(key);
+    final role = await storage.getRepeaterRole(key);
+    void push(String password, bool isAdmin, int? role, {bool check = false}) {
+      before?.call();
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => RepeaterHubScreen(
+            repeater: repeater,
+            password: password,
+            isAdmin: isAdmin,
+            role: role,
+            checkLogin: check,
+          ),
+        ),
+      );
+    }
+
+    if (password != null && auto && role != null) {
+      push(password, role == LoginRole.admin, role, check: true);
+      return;
+    }
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => RepeaterLoginDialog(repeater: repeater, onLogin: push),
+    );
+  }
+
+  @override
+  State<RepeaterHubScreen> createState() => _RepeaterHubScreenState();
+}
+
+class _RepeaterHubScreenState extends State<RepeaterHubScreen> {
+  Contact get repeater => widget.repeater;
+  late String password = widget.password;
+  late bool isAdmin = widget.isAdmin;
+  late int? role = widget.role;
+
+  /// The login behind the page: its attempt while it runs; [_answered] null
+  /// until it ends, then whether the repeater answered.
+  int _attempt = 0;
+  bool? _answered;
+
+  /// Counts the logins: one overtaken by a later one is dropped.
+  int _run = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.checkLogin) _check();
+  }
+
+  Future<void> _check() async {
+    final connector = context.read<MeshCoreConnector>();
+    final run = ++_run;
+    _attempt = 1;
+    _answered = null;
+    final outcome = await ServerLoginService(connector).login(
+      repeater,
+      password,
+      maxAttempts: RepeaterLoginDialog.maxAttempts,
+      tag: 'RepeaterAutoLogin',
+      onAttempt: (attempt) {
+        if (mounted && run == _run) setState(() => _attempt = attempt);
+      },
+      cancelled: () => !mounted || run != _run,
+    );
+    if (!mounted || run != _run) return;
+    if (outcome.success != true) {
+      setState(() => _answered = false);
+      return;
+    }
+    final given = await RepeaterLoginDialog.loggedIn(
+      connector,
+      repeater,
+      outcome,
+    );
+    if (!mounted || run != _run) return;
+    setState(() {
+      _answered = true;
+      role = given;
+      isAdmin = given == LoginRole.admin;
+    });
+  }
+
+  /// The login popup, to log in again or change Auto login.
+  void _logIn() => showDialog<void>(
+    context: context,
+    builder: (_) => RepeaterLoginDialog(
+      repeater: repeater,
+      runAutoLogin: false,
+      onLogin: (password, isAdmin, role) {
+        if (!mounted) return;
+        setState(() {
+          _run++;
+          _answered = true;
+          this.password = password;
+          this.isAdmin = isAdmin;
+          this.role = role;
+        });
+      },
+    ),
+  );
+
+  /// How the login behind the page goes, under the route.
+  Widget _loginLine(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final answered = _answered;
+    final (Widget icon, String text, Color color) = switch (answered) {
+      null => (
+        const SizedBox.square(
+          dimension: 14,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        l10n.repeater_loggingIn(_attempt, RepeaterLoginDialog.maxAttempts),
+        scheme.onSurfaceVariant,
+      ),
+      true => (
+        Icon(Icons.check_circle, size: 16, color: Colors.green[600]),
+        l10n.repeater_loggedIn,
+        scheme.onSurfaceVariant,
+      ),
+      false => (
+        Icon(Icons.error_outline, size: 16, color: scheme.error),
+        l10n.repeater_noAnswer,
+        scheme.error,
+      ),
+    };
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        icon,
+        const SizedBox(width: 6),
+        Text(text, style: TextStyle(fontSize: 14, color: color)),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +202,14 @@ class RepeaterHubScreen extends StatelessWidget {
     final chemistry = settingsService.batteryChemistryForRepeater(
       repeater.publicKeyHex,
     );
+    // As the radio holds it now: a login or Routing can change it.
+    final live = context.select<MeshCoreConnector, Contact>(
+      (c) => c.contacts.firstWhere(
+        (x) => x.publicKeyHex == repeater.publicKeyHex,
+        orElse: () => repeater,
+      ),
+    );
+    final route = live.pathLabel;
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -68,6 +240,14 @@ class RepeaterHubScreen extends StatelessWidget {
           ],
         ),
         centerTitle: false,
+        actions: [
+          if (repeater.type == advTypeRepeater)
+            IconButton(
+              icon: const Icon(Icons.key),
+              tooltip: l10n.login_login,
+              onPressed: _logIn,
+            ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -108,9 +288,13 @@ class RepeaterHubScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      repeater.pathLabel,
+                      route,
                       style: TextStyle(fontSize: 14, color: Colors.grey[600]),
                     ),
+                    if (widget.checkLogin || _answered != null) ...[
+                      const SizedBox(height: 6),
+                      _loginLine(context),
+                    ],
                     if (repeater.hasLocation) ...[
                       const SizedBox(height: 4),
                       Row(
@@ -132,6 +316,29 @@ class RepeaterHubScreen extends StatelessWidget {
                         ],
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              RoutingDialog.show(context, contact: live),
+                          icon: const Icon(RoutingIcon.icon),
+                          label: Text(l10n.routing_title),
+                        ),
+                        if (_answered == false)
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              _check();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l10n.common_retry),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),

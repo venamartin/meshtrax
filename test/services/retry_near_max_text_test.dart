@@ -41,7 +41,7 @@ void main() {
           calculateTimeout: (_, _, {contact}) => _timeoutMs,
           getSelfPublicKey: () => selfKey,
           pathHashByteWidth: () => 2,
-          graphRoutes: pathfinder ? (_) => const [] : null,
+          graphRoutes: pathfinder ? (_, {bool Function(int)? oneChanceFor}) => const [] : null,
         ))
         ..setMaxRetries(5);
       svc.sendMessageWithRetry(contact: bob, text: text);

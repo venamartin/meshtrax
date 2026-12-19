@@ -55,7 +55,7 @@ void main() {
             getSelfPublicKey: () =>
                 Uint8List.fromList(List.generate(32, (i) => 0x42 + i)),
             pathHashByteWidth: () => 2,
-            graphRoutes: (_) => routes,
+            graphRoutes: (_, {bool Function(int)? oneChanceFor}) => routes,
           ),
         )
         ..setMaxRetries(3);

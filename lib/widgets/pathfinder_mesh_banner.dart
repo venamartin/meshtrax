@@ -6,9 +6,8 @@ import '../services/path_graph/path_graph_service.dart';
 import 'routing_dialog.dart';
 
 /// Above the chats list when most repeaters heard since connecting are new
-/// to the open Pathfinder graph: another mesh on the same preset
-/// ([PathGraphService.meshSuggestion]). Offers a new graph, or the graph
-/// that knows those repeaters.
+/// to the open Pathfinder graph and another graph of the preset knows them
+/// ([PathGraphService.meshSuggestion]). Offers to switch to that one.
 class PathfinderMeshBanner extends StatelessWidget {
   const PathfinderMeshBanner({super.key});
 
@@ -19,7 +18,6 @@ class PathfinderMeshBanner extends StatelessWidget {
     if (service == null || suggestion == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final other = suggestion.other;
     return Material(
       color: scheme.secondaryContainer,
       child: Padding(
@@ -43,11 +41,8 @@ class PathfinderMeshBanner extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              other == null
-                  ? l10n.pathfinder_meshNewBody(suggestion.unknown,
-                      suggestion.heard, suggestion.current.label)
-                  : l10n.pathfinder_meshSwitchBody(
-                      other.label, suggestion.current.label),
+              l10n.pathfinder_meshSwitchBody(
+                  suggestion.other.label, suggestion.current.label),
               style: TextStyle(color: scheme.onSecondaryContainer),
             ),
             Row(
@@ -58,19 +53,8 @@ class PathfinderMeshBanner extends StatelessWidget {
                   child: Text(l10n.pathfinder_meshKeep),
                 ),
                 TextButton(
-                  onPressed: () async {
-                    if (other != null) {
-                      await service.acceptMeshSuggestion();
-                      return;
-                    }
-                    final name = await showGraphNameDialog(context);
-                    if (name != null) {
-                      await service.acceptMeshSuggestion(name: name);
-                    }
-                  },
-                  child: Text(other == null
-                      ? l10n.pathfinder_meshNew
-                      : l10n.pathfinder_meshSwitch),
+                  onPressed: service.acceptMeshSuggestion,
+                  child: Text(l10n.pathfinder_meshSwitch),
                 ),
               ],
             ),
