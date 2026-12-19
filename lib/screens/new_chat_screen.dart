@@ -21,6 +21,7 @@ import '../widgets/room_login_dialog.dart';
 import '../widgets/chat_avatar.dart';
 import '../models/chat_icon.dart';
 import '../widgets/thing_sheet.dart';
+import '../widgets/key_clash.dart';
 import '../services/app_settings_service.dart';
 
 class NewChatScreen extends StatefulWidget {
@@ -77,6 +78,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
           },
           if (!contact.isActive) l10n.listFilter_discovered,
         ],
+        warning: keyClashWarning(context, contact),
       ),
     );
   }
@@ -576,6 +578,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 ),
               ),
               const Divider(height: 1),
+              KeyClashStrip(clashes: connector.keyClashes),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
