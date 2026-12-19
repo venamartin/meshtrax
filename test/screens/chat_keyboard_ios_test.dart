@@ -16,7 +16,6 @@ import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/screens/channel_chat_screen.dart';
-import 'package:meshtrax/screens/channel_message_path_screen.dart';
 import 'package:meshtrax/screens/chat_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/chat_text_scale_service.dart';
@@ -165,24 +164,15 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
-  testWidgets('iOS: a tap on a channel\'s messages closes the keyboard', (
+  // As in iMessage and WhatsApp: a tap leaves the keyboard, a swipe closes it.
+  testWidgets('iOS: a tap on the messages leaves the keyboard up', (
     tester,
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     final focus = await _open(tester);
     await _tapMessageArea(tester);
-    expect(focus.hasFocus, isFalse);
-    expect(tester.testTextInput.isVisible, isFalse);
-    debugDefaultTargetPlatformOverride = null;
-  });
-
-  testWidgets('iOS: a tap on a DM\'s messages closes the keyboard', (
-    tester,
-  ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    final focus = await _open(tester, dm: true);
-    await _tapMessageArea(tester);
-    expect(focus.hasFocus, isFalse);
+    expect(focus.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -202,25 +192,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('iOS: a tap on a bubble still opens its path', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    await _open(tester);
-    await tester.tap(find.text('post 0'));
-    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
-    await _settle(tester);
-    expect(find.byType(ChannelMessagePathScreen), findsOneWidget);
-    debugDefaultTargetPlatformOverride = null;
-  });
-
-  testWidgets('Android: a tap leaves the keyboard up', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final focus = await _open(tester);
-    await _tapMessageArea(tester);
-    expect(focus.hasFocus, isTrue);
-    expect(tester.testTextInput.isVisible, isTrue);
-    debugDefaultTargetPlatformOverride = null;
-  });
 
   testWidgets('Android: a swipe leaves the keyboard up', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;

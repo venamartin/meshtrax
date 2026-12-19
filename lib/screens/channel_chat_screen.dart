@@ -1256,12 +1256,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
             ),
             _buildActiveSos(),
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTap: defaultTargetPlatform == TargetPlatform.iOS
-                    ? () => FocusManager.instance.primaryFocus?.unfocus()
-                    : null,
-                child: Consumer<MeshCoreConnector>(
+              child: Consumer<MeshCoreConnector>(
                 builder: (context, connector, child) {
                   final messages =
                       _visibleMessages(context.watch<AppSettingsService>());
@@ -1350,7 +1345,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                     ],
                   );
                 },
-              ),
               ),
             ),
             PhotoReceivingStrip(channel: widget.channel),
