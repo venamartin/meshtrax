@@ -193,6 +193,31 @@ void main() {
     }
   }
 
+  testWidgets('iOS: the swipe that closes the keyboard leaves the messages '
+      'where they are, and the next one scrolls', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final focus = await _open(tester, count: 40);
+    final newest = find.text('post 39');
+    final before = tester.getTopLeft(newest);
+    await tester.fling(
+      find.byType(ScrollablePositionedList),
+      const Offset(0, 300),
+      2000,
+    );
+    await _settle(tester);
+    expect(focus.hasFocus, isFalse);
+    expect(tester.getTopLeft(newest), before);
+
+    await tester.fling(
+      find.byType(ScrollablePositionedList),
+      const Offset(0, 300),
+      2000,
+    );
+    await _settle(tester);
+    expect(newest, findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('Android: a swipe leaves the keyboard up', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final focus = await _open(tester, count: 40);

@@ -55,6 +55,7 @@ import '../widgets/radio_ask_sheet.dart';
 import '../widgets/reaction_picker_sheet.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/gif_picker.dart';
+import '../widgets/keyboard_swipe_hold.dart';
 import '../widgets/mention_composer.dart';
 import '../widgets/clear_chat_dialog.dart';
 import '../widgets/message_actions.dart';
@@ -1327,12 +1328,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       child: NotificationListener<SizeChangedLayoutNotification>(
       key: _listAreaKey,
       onNotification: _onRowResized,
-      child: ScrollablePositionedList.builder(
+      child: KeyboardSwipeHold(
+        builder: (context, physics) => ScrollablePositionedList.builder(
         reverse: true, // List grows from bottom up
-        // A swipe closes the keyboard on iOS, a short chat's too.
-        physics: defaultTargetPlatform == TargetPlatform.iOS
-            ? const AlwaysScrollableScrollPhysics()
-            : null,
+        physics: physics,
         itemScrollController: _itemScrollController,
         itemPositionsListener: _itemPositionsListener,
         initialScrollIndex: _initialScrollIndex,
@@ -1514,6 +1513,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             ),
           );
         },
+      ),
       ),
     ),
     ),
