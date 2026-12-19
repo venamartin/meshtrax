@@ -258,4 +258,80 @@ void main() {
     s.tap(room);
     expect(s.ownPath, [0xA2, 0x77, 0x3F, 0x77]);
   });
+
+  // dm-rules.md, section 1, "Offline repeaters": "It starts no route,
+  // carries none and ends none, a DM's, an ACK's or a trace's, until it is
+  // seen again ... A trace to an offline repeater goes only by a way picked
+  // by hand." The links are the real mesh's: A277→AD77→AA77, and
+  // A277→F5EE→AA77.
+  group('a repeater offline: unseen for 3 days of listening', () {
+    final mountain = _repeater(0xAD, 0x77, 'Mountain');
+    final far = _repeater(0xAA, 0x77, 'Far Ridge');
+    late PathGraph offline;
+    var nowMs = 0;
+
+    setUp(() async {
+      nowMs = DateTime.utc(2026, 12, 16, 9).millisecondsSinceEpoch;
+      offline = PathGraph(NativeDatabase.memory(),
+          now: () => DateTime.fromMillisecondsSinceEpoch(nowMs),
+          config: const PathGraphConfig(newCodeConfirmMinutes: 0));
+      await offline.init();
+      offline.setRadioIdentity('ab' * 32, 2);
+      for (var i = 0; i < 30; i++) {
+        offline.observePath(
+            Uint8List.fromList([0xA2, 0x77, 0xAD, 0x77, 0xAA, 0x77]), 2,
+            const ObservationOrigin.anonymous(),
+            messageId: 'ad77-$i', lastHopHeard: false);
+      }
+      for (var i = 0; i < 4; i++) {
+        offline.observePath(
+            Uint8List.fromList([0xA2, 0x77, 0xF5, 0xEE, 0xAA, 0x77]), 2,
+            const ObservationOrigin.anonymous(),
+            messageId: 'f5ee-$i', lastHopHeard: false);
+      }
+      offline.observeOwnEcho(Uint8List.fromList([0xA2, 0x77]), 2);
+      // 72 hours of listening, AD77 never seen.
+      for (var t = 0; t < 72 * 60; t += 5) {
+        nowMs += 5 * 60 * 1000;
+        for (final code in const [
+          [0xA2, 0x77],
+          [0xF5, 0xEE],
+          [0xAA, 0x77],
+        ]) {
+          offline.observePath(Uint8List.fromList(code), 2,
+              const ObservationOrigin.anonymous());
+        }
+      }
+    });
+
+    tearDown(() => offline.dispose());
+
+    PathTraceSession session() =>
+        PathTraceSession(radioWidth: 2, graphOf: () => offline);
+
+    test('tapped, it gets no way of Pathfinder\'s: the way is picked by '
+        'hand, and goes as tapped', () {
+      final s = session();
+      s.tap(mountain);
+      expect(s.plan, isNull);
+      expect(s.ownWay, isTrue);
+      expect(s.ownPath, [0xAD, 0x77]);
+      expect(s.ready, isTrue);
+    });
+
+    test("Pathfinder's way to another repeater goes round it", () {
+      final s = session();
+      s.tap(far);
+      expect(s.plan!.outHops, ['A277', 'F5EE', 'AA77']);
+    });
+
+    test('a way picked by hand through it is kept', () {
+      final s = session();
+      s.chooseOwnWay();
+      s.tap(hill);
+      s.tap(mountain);
+      s.tap(far);
+      expect(s.ownPath, [0xA2, 0x77, 0xAD, 0x77, 0xAA, 0x77]);
+    });
+  });
 }

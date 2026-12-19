@@ -5608,7 +5608,7 @@ class AppLocalizationsBg extends AppLocalizations {
       'Неуспешно · докоснете, за да изпратите отново';
 
   @override
-  String get chat_resendingByFlood => 'Повторно изпращане до цялата мрежа';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Какво прави Pathfinder';

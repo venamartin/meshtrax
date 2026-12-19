@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Ontvangen · {secs} s",
   "chat_statusFailed": "Mislukt na {attempts} {attempts, plural, =1{poging} other{pogingen}} · tik om opnieuw te sturen",
   "chat_statusFailedShort": "Mislukt · tik om opnieuw te sturen",
-  "chat_resendingByFlood": "Opnieuw verzenden via flood",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Leert routes uit alles wat de radio hoort en probeert de beste eerst als je een DM stuurt. Een amberkleurig padpictogram markeert een bericht dat via een Pathfinder-route is verzonden.",
   "map_routeAndTrace": "Route & traceren",

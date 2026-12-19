@@ -2197,7 +2197,6 @@
   "chat_statusDeliveredShort": "受信済み · {secs}秒",
   "chat_statusFailed": "{attempts}{attempts, plural, =1{回} other{回}}試して失敗 · タップで再送信",
   "chat_statusFailedShort": "失敗 · タップで再送信",
-  "chat_resendingByFlood": "フラッドで再送信中",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "無線機が受信したすべての情報からルートを学習し、DMを送るときに最良のルートから試します。琥珀色の経路アイコンは、Pathfinderのルートで送信したメッセージを示します。",
   "map_routeAndTrace": "ルートと追跡",

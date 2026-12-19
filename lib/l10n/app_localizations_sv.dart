@@ -5548,7 +5548,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Misslyckades · tryck för att skicka igen';
 
   @override
-  String get chat_resendingByFlood => 'Skickar igen som översvämning';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Vad Pathfinder gör';

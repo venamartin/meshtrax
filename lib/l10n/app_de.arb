@@ -2187,7 +2187,6 @@
   "chat_statusDeliveredShort": "Empfangen · {secs} s",
   "chat_statusFailed": "Fehlgeschlagen nach {attempts} {attempts, plural, =1{Versuch} other{Versuchen}} · zum erneuten Senden tippen",
   "chat_statusFailedShort": "Fehlgeschlagen · zum erneuten Senden tippen",
-  "chat_resendingByFlood": "Wird erneut geflutet",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Lernt Routen aus allem, was das Funkgerät hört, und probiert beim Senden einer DM zuerst die besten. Ein bernsteinfarbenes Pfadsymbol kennzeichnet eine Nachricht, die über eine Pathfinder-Route gesendet wurde.",
   "map_routeAndTrace": "Route & Verfolgung",

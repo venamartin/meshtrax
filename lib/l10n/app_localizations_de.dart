@@ -5603,7 +5603,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Fehlgeschlagen · zum erneuten Senden tippen';
 
   @override
-  String get chat_resendingByFlood => 'Wird erneut geflutet';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Was Pathfinder macht';

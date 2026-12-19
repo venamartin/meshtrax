@@ -5635,7 +5635,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не доставлено · нажмите, чтобы повторить';
 
   @override
-  String get chat_resendingByFlood => 'Повторная отправка рассылкой';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Что делает Pathfinder';

@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Recebido · {secs} s",
   "chat_statusFailed": "Falhou após {attempts} {attempts, plural, =1{tentativa} other{tentativas}} · toque para reenviar",
   "chat_statusFailedShort": "Falhou · toque para reenviar",
-  "chat_resendingByFlood": "Reenviando por inundação",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Aprende rotas com tudo o que o rádio ouve e tenta primeiro as melhores quando você envia uma DM. Um ícone de caminho âmbar marca uma mensagem enviada por uma rota do Pathfinder.",
   "map_routeAndTrace": "Rota e rastreamento",

@@ -5570,7 +5570,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chat_statusFailedShort => 'Mislukt · tik om opnieuw te sturen';
 
   @override
-  String get chat_resendingByFlood => 'Opnieuw verzenden via flood';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Wat Pathfinder doet';

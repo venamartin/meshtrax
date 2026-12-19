@@ -2187,7 +2187,6 @@
   "chat_statusDeliveredShort": "Recibido · {secs} s",
   "chat_statusFailed": "Falló tras {attempts} {attempts, plural, =1{intento} other{intentos}} · toca para reenviar",
   "chat_statusFailedShort": "Falló · toca para reenviar",
-  "chat_resendingByFlood": "Reenviando por inundación",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Aprende rutas de todo lo que oye la radio y prueba primero las mejores cuando envías un mensaje directo. Un icono de ruta ámbar marca un mensaje enviado por una ruta de Pathfinder.",
   "map_routeAndTrace": "Ruta y rastreo",

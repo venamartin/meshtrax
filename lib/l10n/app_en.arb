@@ -2877,7 +2877,7 @@
     }
   },
   "chat_statusFailedShort": "Failed · tap to resend",
-  "chat_resendingByFlood": "Resending by flood",
+  "chat_resending": "Resending",
   "pathfinderHelp_title": "What Pathfinder does",
   "pathfinderHelp_what": "Your radio remembers one route to each contact. When a message on that route fails, MeshTrax floods the whole mesh instead. Pathfinder listens to everything the radio hears: repeater announcements, channel chatter, other people's messages. From that it builds a map of which repeaters hear each other, which ones hear you, and which ones hear each of your contacts.",
   "pathfinderHelp_how": "When you send a message, Pathfinder tries its best route first, then its next best, and floods only as a last resort. An amber path icon marks a message that went out on a Pathfinder route.",

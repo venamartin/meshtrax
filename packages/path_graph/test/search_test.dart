@@ -37,34 +37,34 @@ void main() {
         const ObservationOrigin.anonymous(), lastHopHeard: false);
   }
 
-  /// Doorsteps: A277 hears me, 1312 hears Bob. Single-hop paths so no
+  /// Doorsteps: A277 hears me, 88A9 hears Bob. Single-hop paths so no
   /// edges are created as a side effect.
   void anchor() {
     graph.reportSendResult(path([0xA2, 0x77]), true); // proven egress A277
     // Payload-embedded path (e.g. path-return): ingress only, the last
     // hop was not heard over RF.
-    graph.observePath(path([0x13, 0x12]), 2,
+    graph.observePath(path([0x88, 0xA9]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk), lastHopHeard: false);
   }
 
   test('routes my doorstep -> their doorstep over a seen corridor', () {
     anchor();
-    link([0xA2, 0x77], [0x13, 0x12]);
+    link([0xA2, 0x77], [0x88, 0xA9]);
     final result = graph.findPath(bobPk);
     expect(result, isA<RouteResult>());
     final route = result as RouteResult;
-    expect(route.pathBytes, [0xA2, 0x77, 0x13, 0x12]);
+    expect(route.pathBytes, [0xA2, 0x77, 0x88, 0xA9]);
     expect(route.estDelivery, inExclusiveRange(0, 1.0001));
   });
 
   test('a corridor seen only in the outbound direction routes', () {
     anchor();
-    // Only A277 -> 1312 observed; reverse never — that is the direction
+    // Only A277 -> 88A9 observed; reverse never — that is the direction
     // my packet will travel.
-    graph.observePath(path([0xA2, 0x77, 0x13, 0x12]), 2,
+    graph.observePath(path([0xA2, 0x77, 0x88, 0xA9]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
     final result = graph.findPath(bobPk);
-    expect((result as RouteResult).pathBytes, [0xA2, 0x77, 0x13, 0x12]);
+    expect((result as RouteResult).pathBytes, [0xA2, 0x77, 0x88, 0xA9]);
   });
 
   // Owner, 2026-11-28: "A to B heard many times we have to presume B to
@@ -73,10 +73,10 @@ void main() {
     anchor();
     expect((graph.findPath(bobPk) as FloodResult).reason,
         FloodReason.noCorridor);
-    graph.observePath(path([0x13, 0x12, 0xA2, 0x77]), 2,
+    graph.observePath(path([0x88, 0xA9, 0xA2, 0x77]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
     expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [0xA2, 0x77, 0x13, 0x12]);
+        [0xA2, 0x77, 0x88, 0xA9]);
   });
 
   test('no candidates floods with noEvidence', () {
@@ -86,7 +86,7 @@ void main() {
 
   test('shared doorstep yields a single-hop path', () {
     graph.reportSendResult(path([0xA2, 0x77]), true);
-    graph.observePath(path([0xA2, 0x77, 0x5C, 0xBB]), 2,
+    graph.observePath(path([0xA2, 0x77, 0xEC, 0x34]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk)); // A277 hears Bob too
     final result = graph.findPath(bobPk);
     expect(result, isA<RouteResult>());
@@ -95,11 +95,11 @@ void main() {
 
   test('loud dead-end loses to quieter candidate with a real route', () {
     anchor();
-    // 5CBB is a much louder egress candidate — but routes nowhere.
+    // EC34 is a much louder egress candidate — but routes nowhere.
     for (var i = 0; i < 10; i++) {
-      graph.reportSendResult(path([0x5C, 0xBB]), true);
+      graph.reportSendResult(path([0xEC, 0x34]), true);
     }
-    link([0xA2, 0x77], [0x13, 0x12]); // quiet A277 has the route
+    link([0xA2, 0x77], [0x88, 0xA9]); // quiet A277 has the route
     final result = graph.findPath(bobPk);
     expect(result, isA<RouteResult>());
     expect((result as RouteResult).pathBytes.sublist(0, 2), [0xA2, 0x77]);
@@ -108,7 +108,7 @@ void main() {
   test('a strong doorstep with a longer corridor beats a weak one with a short corridor',
       () async {
     // A277 hears me well (proven five times); 1000 heard me once. Bob is
-    // heard through 1312. 1000 links to 1312 directly; A277 needs 5CBB.
+    // heard through 41B1. 1000 links to 41B1 directly; A277 needs BEEF.
     Future<PathGraph> build(double doorstepWeight,
         {bool measureWeak = false}) async {
       final g = PathGraph(NativeDatabase.memory(),
@@ -122,10 +122,9 @@ void main() {
       g.reportSendResult(path([0x10, 0x00]), true);
       if (measureWeak) {
         g.observeDiscoverResults(
-            [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -12)],
-            failureEpisode: false);
+            [const DiscoverResponse(repeaterHash: '1000', uplinkSnr: -12)]);
       }
-      g.observePath(path([0x13, 0x12]), 2,
+      g.observePath(path([0x41, 0xB1]), 2,
           const ObservationOrigin.pubkeyConfirmed(bobPk), lastHopHeard: false);
       // Each link heard ten times: rated 50%.
       void both(List<int> a, List<int> b) {
@@ -137,22 +136,23 @@ void main() {
         }
       }
 
-      both([0x10, 0x00], [0x13, 0x12]);
-      both([0xA2, 0x77], [0x5C, 0xBB]);
-      both([0x5C, 0xBB], [0x13, 0x12]);
+      both([0x10, 0x00], [0x41, 0xB1]);
+      both([0xA2, 0x77], [0xBE, 0xEF]);
+      both([0xBE, 0xEF], [0x41, 0xB1]);
       return g;
     }
 
     final strong = await build(3);
     expect((strong.findPath(bobPk) as RouteResult).pathBytes,
-        [0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12],
+        [0xA2, 0x77, 0xBE, 0xEF, 0x41, 0xB1],
         reason: 'start at the repeater that hears me best');
     await strong.dispose();
 
     final flat = await build(1);
     expect((flat.findPath(bobPk) as RouteResult).pathBytes,
-        [0x10, 0x00, 0x13, 0x12],
-        reason: 'at weight 1 the shorter corridor wins — the field bug');
+        [0xA2, 0x77, 0xBE, 0xEF, 0x41, 0xB1],
+        reason: 'A277 is in use and starts every route it has: 1000 proved '
+            'itself after it with no better share');
     await flat.dispose();
 
     final measured = await build(1, measureWeak: true);
@@ -181,11 +181,11 @@ void main() {
     }
 
     both([0xA2, 0x77], [0xBE, 0xEF], 200);
-    both([0xBE, 0xEF], [0x13, 0x12], 200);
-    both([0xA2, 0x77], [0x5C, 0xBB], 200);
-    both([0x5C, 0xBB], [0x13, 0x12], 2);
+    both([0xBE, 0xEF], [0x88, 0xA9], 200);
+    both([0xA2, 0x77], [0xEC, 0x34], 200);
+    both([0xEC, 0x34], [0x88, 0xA9], 2);
     final route = graph.findPath(bobPk) as RouteResult;
-    expect(route.pathBytes, [0xA2, 0x77, 0xBE, 0xEF, 0x13, 0x12]);
+    expect(route.pathBytes, [0xA2, 0x77, 0xBE, 0xEF, 0x88, 0xA9]);
     expect(route.hopProbabilities, everyElement(greaterThan(0.9)));
   });
 
@@ -202,24 +202,24 @@ void main() {
     }
 
     // Through BEEF: never heard going out, constantly coming in.
-    heard([0x13, 0x12], [0xBE, 0xEF], 300);
+    heard([0x88, 0xA9], [0xBE, 0xEF], 300);
     heard([0xBE, 0xEF], [0xA2, 0x77], 300);
-    // Through 5CBB: heard a few times going out, never coming in.
-    heard([0xA2, 0x77], [0x5C, 0xBB], 6);
-    heard([0x5C, 0xBB], [0x13, 0x12], 6);
+    // Through EC34: heard a few times going out, never coming in.
+    heard([0xA2, 0x77], [0xEC, 0x34], 6);
+    heard([0xEC, 0x34], [0x88, 0xA9], 6);
     final route = graph.findPath(bobPk) as RouteResult;
-    expect(route.pathBytes, [0xA2, 0x77, 0xBE, 0xEF, 0x13, 0x12]);
+    expect(route.pathBytes, [0xA2, 0x77, 0xBE, 0xEF, 0x88, 0xA9]);
     expect(route.hopProbabilities, everyElement(greaterThan(0.9)));
   });
 
   test('multi-hop route through the trunk', () {
     anchor();
-    link([0xA2, 0x77], [0x5C, 0xBB]);
-    link([0x5C, 0xBB], [0x13, 0x12]);
+    link([0xA2, 0x77], [0xEC, 0x34]);
+    link([0xEC, 0x34], [0x88, 0xA9]);
     final result = graph.findPath(bobPk);
     expect(result, isA<RouteResult>());
     expect((result as RouteResult).pathBytes,
-        [0xA2, 0x77, 0x5C, 0xBB, 0x13, 0x12]);
+        [0xA2, 0x77, 0xEC, 0x34, 0x88, 0xA9]);
   });
 
   test('findPathToRepeater: doorstep target is single hop, trunk is multi',
@@ -228,9 +228,9 @@ void main() {
     expect((graph.findPathToRepeater('A277') as RouteResult).pathBytes,
         [0xA2, 0x77]);
 
-    link([0xA2, 0x77], [0x5C, 0xBB]);
-    expect((graph.findPathToRepeater('5CBB') as RouteResult).pathBytes,
-        [0xA2, 0x77, 0x5C, 0xBB]);
+    link([0xA2, 0x77], [0xEC, 0x34]);
+    expect((graph.findPathToRepeater('EC34') as RouteResult).pathBytes,
+        [0xA2, 0x77, 0xEC, 0x34]);
 
     expect(graph.findPathToRepeater('F857'), isA<FloodResult>());
   });
@@ -245,12 +245,12 @@ void main() {
     await tiny.init();
     tiny.setRadioIdentity(selfPk, 2);
     tiny.reportSendResult(path([0xA2, 0x77]), true);
-    tiny.observePath(path([0x13, 0x12]), 2,
+    tiny.observePath(path([0x88, 0xA9]), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk), lastHopHeard: false);
-    // 3-hop corridor: A277 - 5CBB - 1312.
+    // 3-hop corridor: A277 - EC34 - 88A9.
     for (final pair in [
-      ([0xA2, 0x77], [0x5C, 0xBB]),
-      ([0x5C, 0xBB], [0x13, 0x12])
+      ([0xA2, 0x77], [0xEC, 0x34]),
+      ([0xEC, 0x34], [0x88, 0xA9])
     ]) {
       tiny.observePath(path([...pair.$1, ...pair.$2]), 2,
           const ObservationOrigin.anonymous(), lastHopHeard: false);

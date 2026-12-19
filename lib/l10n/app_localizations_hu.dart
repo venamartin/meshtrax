@@ -5602,7 +5602,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Sikertelen · koppintson az újraküldéshez';
 
   @override
-  String get chat_resendingByFlood => 'Újraküldés elárasztással';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Mit csinál a Pathfinder?';

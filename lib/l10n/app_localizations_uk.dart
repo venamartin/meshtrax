@@ -5641,7 +5641,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Не доставлено · торкніться, щоб надіслати знову';
 
   @override
-  String get chat_resendingByFlood => 'Повторне надсилання на всю мережу';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Що робить Pathfinder';

@@ -2197,7 +2197,6 @@
   "chat_statusDeliveredShort": "Odebrano · {secs} s",
   "chat_statusFailed": "Niepowodzenie po {attempts} {attempts, plural, one{próbie} few{próbach} many{próbach} other{próbach}} · stuknij, by wysłać ponownie",
   "chat_statusFailedShort": "Niepowodzenie · stuknij, by wysłać ponownie",
-  "chat_resendingByFlood": "Ponowne wysyłanie zalewem",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Uczy się tras ze wszystkiego, co słyszy radio, i przy wysyłaniu DM najpierw próbuje najlepszych. Bursztynowa ikona ścieżki oznacza wiadomość wysłaną trasą Pathfindera.",
   "map_routeAndTrace": "Trasa i śledzenie",

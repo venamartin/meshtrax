@@ -5345,7 +5345,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_statusFailedShort => '실패 · 탭하여 다시 보내기';
 
   @override
-  String get chat_resendingByFlood => '플러드로 다시 보내는 중';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder가 하는 일';

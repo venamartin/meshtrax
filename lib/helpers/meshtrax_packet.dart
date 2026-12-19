@@ -15,6 +15,14 @@ const int dataTypeMeshTraxAck = 0x0176;
 /// one is never seen: not opened, no copy heard, nothing for Pathfinder.
 const int heardPacketMaxBytes = 173;
 
+/// Whether a repeater's copy of a packet of mine of [packetBytes] can reach
+/// the app at all ([heardPacketMaxBytes]): a routed packet's copy from its
+/// first repeater is one code of [hopBytes] shorter (Mesh.cpp
+/// removeSelfFromPath), a flood's echo one longer. One that cannot is not
+/// listened for: its silence says nothing.
+bool ownCopyCanBeHeard(int packetBytes, int hopBytes, {required bool flood}) =>
+    packetBytes + (flood ? hopBytes : -hopBytes) <= heardPacketMaxBytes;
+
 const int _routeTransportFlood = 0x00;
 const int _routeFlood = 0x01;
 const int _routeDirect = 0x02;

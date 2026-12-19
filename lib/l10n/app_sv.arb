@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Mottaget · {secs} s",
   "chat_statusFailed": "Misslyckades efter {attempts} {attempts, plural, =1{försök} other{försök}} · tryck för att skicka igen",
   "chat_statusFailedShort": "Misslyckades · tryck för att skicka igen",
-  "chat_resendingByFlood": "Skickar igen som översvämning",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Lär sig rutter från allt radion hör och provar de bästa först när du skickar ett DM. En bärnstensfärgad sökvägsikon markerar ett meddelande som skickats via en Pathfinder-rutt.",
   "map_routeAndTrace": "Rutt och spårning",

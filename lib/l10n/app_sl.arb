@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Prejeto · {secs} s",
   "chat_statusFailed": "Ni uspelo po {attempts} {attempts, plural, one{poskusu} two{poskusih} few{poskusih} other{poskusih}} · tapnite za ponovno pošiljanje",
   "chat_statusFailedShort": "Ni uspelo · tapnite za ponovno pošiljanje",
-  "chat_resendingByFlood": "Ponovno pošiljanje poplavno",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Uči se poti iz vsega, kar radio sliši, in ko pošljete zasebno sporočilo, najprej poskusi najboljše. Jantarna ikona poti označuje sporočilo, poslano po poti Pathfinderja.",
   "map_routeAndTrace": "Pot in sledenje",

@@ -1551,7 +1551,6 @@
   "chat_statusDeliveredShort": "Получено · {secs} с",
   "chat_statusFailed": "Не доставлено после {attempts} {attempts, plural, one{попытки} few{попыток} many{попыток} other{попыток}} · нажмите, чтобы повторить",
   "chat_statusFailedShort": "Не доставлено · нажмите, чтобы повторить",
-  "chat_resendingByFlood": "Повторная отправка рассылкой",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Изучает маршруты по всему, что слышит радио, и при отправке ЛС сначала пробует лучшие из них. Янтарный значок маршрута отмечает сообщение, отправленное по маршруту Pathfinder.",
   "map_routeAndTrace": "Маршрут и трассировка",

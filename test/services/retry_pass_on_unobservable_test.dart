@@ -74,9 +74,9 @@ void main() {
         getSelfPublicKey: () => selfKey,
         pathHashByteWidth: () => 2,
         estimateAirtime: (_) => _airtimeMs,
-        graphRoutes: (_) => [_far],
+        graphRoutes: (_, {bool Function(int)? oneChanceFor}) => [_far],
         hearsPassOnBy: (_, _) => true, // A277 was heard a minute ago
-        onAttemptResult: (_, sel, delivered, _, hopsHeard) =>
+        onAttemptResult: (_, sel, delivered, _, hopsHeard, {code, wire}) =>
             reported.add((delivered: delivered, hopsHeard: hopsHeard)),
       ));
       svc.setMaxRetries(5);

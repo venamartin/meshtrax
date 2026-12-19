@@ -39,18 +39,59 @@ class IngressEntry {
   /// Every proof in the sending direction, all owners.
   int provenCount = 0;
 
-  /// Self rows: last echo of my flood through this hop. Null = it never
-  /// showed it forwards my floods, so a flood echo elsewhere says
-  /// nothing against it.
-  int? floodProvenAt;
-
   /// Last time this row was heard (not proven); null on rows from before
   /// the clocks were split, which fall back to [lastSeen].
   int? lastHeardAt;
 
-  /// Self rows: direct sends that started here and got no ACK since the
-  /// last proof. Any proof resets it.
+  /// Self rows: failed tries started here since the last proof; any proof
+  /// resets it. A contact's end: since it last showed, their packets that
+  /// other repeaters heard first and it, while in use, heard on none of
+  /// their copies, and tries of mine to it that got no ACK past their
+  /// first repeater.
   int failedSinceProof = 0;
+
+  /// Self rows: when the first of [failedSinceProof] came; null with none.
+  /// Only a proof since then may take its place while it is in doubt
+  /// ([InUse.settle]). A contact's end has none: the packets of theirs
+  /// that put it in doubt are themselves the showings that move it. Memory
+  /// only: after a restart, any proof since its last does.
+  int? failedSince;
+
+  /// Self rows: the record (dm-rules.md, "Its record"), the packets of mine
+  /// started here that it carried, and those not heard passed on. A dB
+  /// reading is one packet, split between the two.
+  double carried = 0;
+  double notHeard = 0;
+
+  /// Its share of the record, from an even start. No clock decides it.
+  double get share => (carried + 1) / (carried + notHeard + 2);
+
+  /// A contact's row: how often it showed it is theirs, and when it last
+  /// did (dm-rules.md, "Where a route may end"). A showing ends its doubt.
+  int showings = 0;
+  int? shownAt;
+
+  /// A contact's row: its share of [all], all their showings, from an even
+  /// start. No clock decides it.
+  double endShare(int all) => (showings + 1) / (all + 2);
+
+  /// The outgoing repeater in use, or a contact's end in use.
+  bool inUse = false;
+
+  /// Read from a database or checkpoint from before the record: its
+  /// record, showings and use are read from what it holds the first time
+  /// its owner is used ([EvidenceStore._settle]).
+  bool fromBefore = false;
+
+  /// The order its last proof or showing was filed in, kept with the row:
+  /// of two in one millisecond, the one filed later came after. 0 on a row
+  /// last proved or shown before the order was kept.
+  int filed = 0;
+
+  /// A contact's row: its place in their newest list, the repeaters their
+  /// phone said it hears best, the best first; null when that list does not
+  /// name it. [uplinkSnr] is the level it gave.
+  int? listRank;
 }
 
 class Candidate {
@@ -64,9 +105,15 @@ class Candidate {
       this.provenCount = 0,
       this.provenAt,
       this.lastSeen = 0,
+      this.lastHeardAt,
       this.isSelf = false,
       this.failedSinceProof = 0,
-      this.newestProofAt});
+      this.carried = 0,
+      this.notHeard = 0,
+      this.showings = 0,
+      this.inUse = false,
+      this.listed = false,
+      this.share = 0.5});
   final String repeaterHash;
   final double weight;
   final EvidenceTier tier;
@@ -88,6 +135,9 @@ class Candidate {
   final int? provenAt;
   final int lastSeen;
 
+  /// When this radio last heard it transmit; null when never.
+  final int? lastHeardAt;
+
   /// Proven in the sending direction (see [IngressEntry.provenAt]).
   final bool proven;
 
@@ -98,82 +148,37 @@ class Candidate {
   /// cannot hear me.
   final bool heard;
 
-  /// Measured link to this candidate when Discover has run.
+  /// My own: the levels measured both ways (a Discover answer, a trace).
+  /// A contact's: [uplinkSnr] is the level their phone last gave it, which
+  /// rates it only while their newest list names it ([listed]).
   final double? uplinkSnr;
   final double? downlinkSnr;
 
-  /// The newest proof ([provenAt]) among my own doorsteps: the clock a
-  /// measured level of one of them ages by
-  /// ([PathFinder.candidateConfidence]). Null on a contact's doorstep.
-  /// A doorstep only heard does not move it: hearing a repeater says
-  /// nothing of where the radio was proven (audit, 2026-11-28: one such
-  /// packet took a measured doorstep from 54% to 21%). Null when none of
-  /// them is proven, and on a candidate made by hand: it ages by the clock.
-  final int? newestProofAt;
+  /// A contact's: named by their newest list.
+  final bool listed;
 
-  Candidate _newestAt(int at) => Candidate(repeaterHash, weight, tier,
-      uplinkSnr: uplinkSnr,
-      downlinkSnr: downlinkSnr,
-      proven: proven,
-      heard: heard,
-      finalCount: finalCount,
-      penultimateCount: penultimateCount,
-      provenCount: provenCount,
-      provenAt: provenAt,
-      lastSeen: lastSeen,
-      isSelf: isSelf,
-      failedSinceProof: failedSinceProof,
-      newestProofAt: at);
+  /// My own: its record ([IngressEntry.carried]).
+  final double carried;
+  final double notHeard;
 
-  /// [rows], my own doorsteps, each told the newest proof among them: the
-  /// newest time one of them proved it hears me.
-  ///
-  /// Not used for a contact's doorsteps: their levels age by the clock, as
-  /// they did before 2026-11-28. Three clocks were tried for them in two
-  /// days (newest proof; newest proof or sighting; newest proof or flood)
-  /// and an independent review found each wrong: a level reported at home
-  /// never aged, or one packet by another repeater aged it, or a flood
-  /// heard by the very doorstep aged it, and the last was lost at a
-  /// restart. The owner approved this clock for my own doorsteps; what a
-  /// contact's should be is his to decide.
-  static List<Candidate> withNewestProof(List<Candidate> rows) {
-    int? newest;
-    for (final c in rows) {
-      final at = c.provenAt;
-      if (at != null && (newest == null || at > newest)) newest = at;
-    }
-    if (newest == null) return rows;
-    return [for (final c in rows) c._newestAt(newest)];
-  }
+  /// A contact's: how often it showed it is theirs.
+  final int showings;
 
-  /// The same candidate with the level measured where I am now (the
-  /// place row's), in place of whatever was measured anywhere.
-  Candidate withUplink(double? snr) => Candidate(repeaterHash, weight, tier,
-      uplinkSnr: snr,
-      downlinkSnr: downlinkSnr,
-      proven: proven,
-      heard: heard,
-      finalCount: finalCount,
-      penultimateCount: penultimateCount,
-      provenCount: provenCount,
-      provenAt: provenAt,
-      lastSeen: lastSeen,
-      isSelf: isSelf,
-      failedSinceProof: failedSinceProof,
-      newestProofAt: newestProofAt);
+  /// The outgoing repeater in use, or a contact's end in use.
+  final bool inUse;
 
-  /// The level in the direction a send travels. For one of my doorsteps
-  /// only the uplink counts (how it heard me: a trace or a Discover
-  /// answer); how loud I hear it says nothing about that, and a strong
-  /// downlink kept a home repeater ranked first 40 km away (field
-  /// 2026-10-17). A contact's doorstep falls back to the downlink by
-  /// reciprocity. Null = tally-only candidate.
-  double? get sendingSnr => isSelf ? uplinkSnr : (uplinkSnr ?? downlinkSnr);
+  /// My own: the share of its record; on a route back to this radio
+  /// ([EvidenceStore.heardCandidatesFor]), how often it was heard lately.
+  /// A contact's: its showings' share of all theirs, (showings + 1) / (all
+  /// their showings + 2). The search rates it by this when their newest
+  /// list does not name it (PathFinder's confidence).
+  final double share;
 }
 
-/// Weighted "who hears them" (contacts) and "who hears me" (self rows,
-/// keyed by radio pubkey) lists, with decay, hub demotion, and the
-/// discover supersede/slash discipline.
+/// "Who hears them" (contacts, keyed by their pubkey) and "who hears me"
+/// (a radio's own rows, keyed by [ownRows]): each row's record or
+/// showings, the one in use, their newest list, and a weight that tallies
+/// sightings for display.
 class EvidenceStore {
   EvidenceStore(this._db, this.config, {this.hashWidthBytes = 2});
 
@@ -181,17 +186,53 @@ class EvidenceStore {
   PathGraphConfig config;
   final int hashWidthBytes;
 
+  /// The owner of the connected radio's own rows ([ownRows]).
+  String? self;
+
+  /// The owner a radio's own rows are kept under: its key behind a mark no
+  /// contact's key has. Two radios on one preset share one graph, and each
+  /// may be the other's contact: its outgoing repeaters, its record and
+  /// the one in use stay apart from its rows as a contact (dm-rules.md,
+  /// "Where a route may start": "Each radio keeps track of its own
+  /// outgoing repeaters").
+  static String ownRows(String radioPubkey) => '$_ownMark$radioPubkey';
+  static const _ownMark = 'radio:';
+
+  /// Whether [owner]'s rows are a radio's own ([ownRows]).
+  static bool isOwnRows(String owner) => owner.startsWith(_ownMark);
+
+  /// [radioPubkey]'s radio is connected. Rows from before the update under
+  /// its key, which then held a radio's own rows and its rows as another
+  /// radio's contact alike, become its own rows, unless they were read as
+  /// its rows as a contact first ([_settle]): a row is counted in one place
+  /// only. On a phone with one radio, that radio connects before anything
+  /// reads it as a contact.
+  void adoptOwnRows(String radioPubkey) {
+    if (!_unsettled.remove(radioPubkey)) return;
+    final own = ownRows(radioPubkey);
+    final rows = _byOwner.remove(radioPubkey) ?? const {};
+    for (final MapEntry(key: hash, value: e) in rows.entries) {
+      entries.remove((radioPubkey, hash));
+      _deleted.add((radioPubkey, hash));
+      if (entries.containsKey((own, hash))) continue;
+      entries[(own, hash)] = e;
+      (_byOwner[own] ??= {})[hash] = e;
+      _dirty.add((own, hash));
+    }
+    if (rows.isNotEmpty) _unsettled.add(own);
+  }
+
   /// (ownerPubkey, repeaterHash) → entry.
   final Map<(String, String), IngressEntry> entries = {};
+
+  /// The same rows by owner, then repeater.
+  final Map<String, Map<String, IngressEntry>> _byOwner = {};
   final Set<(String, String)> _dirty = {};
   final Set<(String, String)> _deleted = {};
 
   /// Contact mirror (isolation invariant: fed only by ingestContact).
   final Map<String, ({String name, int lastRefreshed})> knownContacts = {};
   final Set<String> _dirtyContacts = {};
-
-  final Map<String, int> _lastSlashMillis = {};
-  final Map<String, int> _lastSelfSupersedeMillis = {};
 
   /// When a key-confirmed packet of a contact last reached me through a
   /// repeater. Memory only.
@@ -234,41 +275,190 @@ class EvidenceStore {
     return filled.length >= slices;
   }
 
-  /// A direct send to [contactPubkey] that ended at [repeaterHash] got no
-  /// ACK: one more failure against that doorstep for this pair.
-  void recordFailedIngress(String contactPubkey, String repeaterHash) {
-    final e = entries[(contactPubkey, repeaterHash)];
+  /// A try of mine started at [repeaterHash] failed: no ACK and no pass-on
+  /// heard ([IngressEntry.failedSinceProof]).
+  void recordFailed(String selfPubkey, String repeaterHash,
+      {required int at}) {
+    final e = _row(selfPubkey, repeaterHash);
     if (e == null) return;
+    if (e.failedSinceProof == 0) e.failedSince = at;
     e.failedSinceProof++;
+    _dirty.add((selfPubkey, repeaterHash));
+  }
+
+  /// [contactPubkey]'s end [repeaterHash] has missed [missed] packets of
+  /// theirs, or tries of mine, since it last showed
+  /// ([IngressEntry.failedSinceProof]).
+  void setMissed(String contactPubkey, String repeaterHash, int missed) {
+    final e = _row(contactPubkey, repeaterHash);
+    if (e == null || e.failedSinceProof == missed) return;
+    e.failedSinceProof = missed;
     _dirty.add((contactPubkey, repeaterHash));
   }
 
-  /// A direct send that started at [repeaterHash] got no ACK.
-  void recordFailedEgress(String selfPubkey, String repeaterHash) {
-    final e = entries[(selfPubkey, repeaterHash)];
+  /// A packet of mine started at [repeaterHash] enters its record: the
+  /// part [carried] of it as carried, the rest as not heard passed on.
+  void count(String selfPubkey, String repeaterHash, double carried) {
+    final e = _row(selfPubkey, repeaterHash);
     if (e == null) return;
-    e.failedSinceProof++;
+    e
+      ..carried += carried
+      ..notHeard += 1 - carried;
     _dirty.add((selfPubkey, repeaterHash));
   }
 
-  /// One failure held against [repeaterHash] since its last proof is
-  /// taken back.
-  void takeBackFailedEgress(String selfPubkey, String repeaterHash) {
-    final e = entries[(selfPubkey, repeaterHash)];
-    if (e == null || e.failedSinceProof == 0) return;
-    e.failedSinceProof--;
+  /// The part of a packet a dB reading of [repeaterHash] hearing me counts
+  /// as carried: in full at [PathGraphConfig.snrFullQualityDb] and up, in
+  /// step with the level down to none at [PathGraphConfig.snrZeroQualityDb].
+  /// A reading with no level counts in full.
+  double carriedPart(double? snr) =>
+      snr == null ? 1.0 : Estimator(config).snrQuality(snr);
+
+  /// A packet of mine started at [repeaterHash], counted as not heard
+  /// passed on, is taken back out of its record, and with [failedTry] its
+  /// failed try too: it arrived after all, or its pass-on was heard late.
+  void takeBack(String selfPubkey, String repeaterHash,
+      {required bool failedTry}) {
+    final e = _row(selfPubkey, repeaterHash);
+    if (e == null) return;
+    e.notHeard = math.max(0, e.notHeard - 1);
+    if (failedTry) e.failedSinceProof = math.max(0, e.failedSinceProof - 1);
+    if (e.failedSinceProof == 0) e.failedSince = null;
     _dirty.add((selfPubkey, repeaterHash));
   }
 
-  /// Weights before this epoch's supersede, so a doorstep that echoes
-  /// the same send a moment later gets its slash back.
-  final Map<(String, String), double> _slashedThisEpoch = {};
+  /// [repeaterHash] showed it is [contactPubkey]'s: it heard a packet of
+  /// theirs first, or a send of mine showed which copy they opened.
+  void recordShowing(String contactPubkey, String repeaterHash, int arrival) {
+    final e = _row(contactPubkey, repeaterHash);
+    if (e == null) return;
+    e
+      ..showings += 1
+      ..shownAt = arrival
+      ..filed = ++_filed
+      ..failedSinceProof = 0
+      ..failedSince = null;
+    _dirty.add((contactPubkey, repeaterHash));
+  }
+
+  /// Proofs and showings in the order they were filed; it goes on from the
+  /// largest kept with the rows.
+  int _filed = 0;
+
+  /// By owner, the repeater in use: this radio's outgoing repeater in use,
+  /// or a contact's end in use.
+  final Map<String, String> _inUse = {};
+
+  String? inUseOf(String owner) {
+    _settle(owner);
+    return _inUse[owner];
+  }
+
+  void setInUse(String owner, String? repeaterHash) {
+    final was = inUseOf(owner);
+    if (was == repeaterHash) return;
+    if (was != null) {
+      entries[(owner, was)]?.inUse = false;
+      _dirty.add((owner, was));
+    }
+    final e = repeaterHash == null ? null : entries[(owner, repeaterHash)];
+    if (e == null) {
+      _inUse.remove(owner);
+      return;
+    }
+    e.inUse = true;
+    _inUse[owner] = repeaterHash!;
+    _dirty.add((owner, repeaterHash));
+  }
+
+  /// [owner]'s rows by repeater, DIRECT left out.
+  Map<String, IngressEntry> rowsOf(String owner) {
+    _settle(owner);
+    return {
+      for (final MapEntry(key: hash, value: e)
+          in (_byOwner[owner] ?? const {}).entries)
+        if (hash != directHash) hash: e,
+    };
+  }
+
+  IngressEntry? _row(String owner, String repeaterHash) {
+    _settle(owner);
+    return entries[(owner, repeaterHash)];
+  }
+
+  /// The first time [owner]'s rows are used, reads the record, the
+  /// showings and the one in use of its rows from before them out of what
+  /// the rows hold (dm-rules.md, "At the update, and on a new radio"). A
+  /// radio's own ([ownRows], [adoptOwnRows]): each proof counted is one
+  /// packet, read as a dB reading at the row's level, and the failures since
+  /// its last proof are not heard; the one that proved itself last is in
+  /// use, so no record is compared with one built elsewhere. A contact's:
+  /// each time it was counted first on a packet of theirs is a showing, and
+  /// the one that showed last is in use. Nothing a row held is dropped: no
+  /// newest list of theirs is known then ([IngressEntry.listRank]), so a
+  /// level an older build blended from their lists rates nothing, and a row
+  /// that never showed ends no route ([PathGraph]'s ends), until their next
+  /// list names it.
+  void _settle(String owner) {
+    if (!_unsettled.remove(owner)) return;
+    final isSelf = isOwnRows(owner);
+    for (final MapEntry(key: hash, value: e)
+        in (_byOwner[owner] ?? const {}).entries) {
+      if (!e.fromBefore) continue;
+      e.fromBefore = false;
+      _dirty.add((owner, hash));
+      if (hash == directHash) continue;
+      if (isSelf) {
+        final part = carriedPart(e.uplinkSnr);
+        e
+          ..carried = e.provenCount * part
+          ..notHeard = e.provenCount * (1 - part) + e.failedSinceProof;
+      } else {
+        e
+          ..showings = e.finalCount
+          ..shownAt = e.finalCount > 0 ? e.lastHeardAt ?? e.lastSeen : null
+          ..failedSinceProof = 0;
+      }
+    }
+    if (!_inUse.containsKey(owner)) {
+      setInUse(owner, _last(owner, isSelf ? (e) => e.provenAt : _shownAt));
+    }
+  }
+
+  static int? _shownAt(IngressEntry e) => e.shownAt;
+
+  /// [owner]'s row that proved itself last by [at] (a radio's: its last
+  /// proof; a contact's: its last showing), of equal times the one filed
+  /// later; null when none has.
+  String? _last(String owner, int? Function(IngressEntry e) at) {
+    String? last;
+    IngressEntry? lastRow;
+    for (final MapEntry(key: hash, value: e)
+        in (_byOwner[owner] ?? const {}).entries) {
+      final t = at(e);
+      if (hash == directHash || t == null) continue;
+      if (lastRow == null ||
+          t > at(lastRow)! ||
+          (t == at(lastRow) && e.filed > lastRow.filed)) {
+        last = hash;
+        lastRow = e;
+      }
+    }
+    return last;
+  }
+
+  /// Owners with rows from before the record ([IngressEntry.fromBefore]).
+  final Set<String> _unsettled = {};
 
   IngressEntry _upsert(String owner, String hash, EvidenceTier tier,
       double increment, int arrival) {
+    _settle(owner);
     final key = (owner, hash);
-    final entry = entries.putIfAbsent(
-        key, () => IngressEntry(weight: 0, lastSeen: arrival, tier: tier));
+    final entry = entries.putIfAbsent(key, () {
+      final e = IngressEntry(weight: 0, lastSeen: arrival, tier: tier);
+      (_byOwner[owner] ??= {})[hash] = e;
+      return e;
+    });
     entry.weight += increment;
     entry.lastSeen = arrival;
     // Tier only upgrades (proven never demoted back to inferred by a tally).
@@ -293,20 +483,20 @@ class EvidenceStore {
   /// Doorsteps proven for the RETURN direction: repeaters that were
   /// heard carrying the owner's own packets (a contact's first hop, or
   /// the last hop before this radio). A guess for sending, proof for
-  /// receiving.
+  /// receiving. Mine are incoming repeaters here, rated by how often this
+  /// radio heard them lately, not by their record: hearing rates an
+  /// incoming repeater, never an outgoing one (dm-rules.md, "What decides
+  /// nothing").
   List<Candidate> heardCandidatesFor(String owner, int now,
       {required bool isSelf}) {
+    final rows = rowsOf(owner);
+    final showings = rows.values.fold(0, (n, e) => n + e.showings);
     final out = <Candidate>[];
-    for (final entry in entries.entries) {
-      if (entry.key.$1 != owner) continue;
-      final e = entry.value;
-      if (e.finalCount == 0 || entry.key.$2 == directHash) continue;
-      // My rows: ranked by how often I hear them, not by the weight that
-      // ranks them as hearing ME — proof and supersede move that one.
-      final w = _decayedWeight(owner, e, now, isSelf,
-          sinceHeard: true, base: isSelf ? e.finalCount.toDouble() : null);
+    for (final MapEntry(key: hash, value: e) in rows.entries) {
+      if (e.finalCount == 0) continue;
+      final w = isSelf ? _heardLately(e, now) : e.weight;
       if (w > 0.05) {
-        out.add(Candidate(entry.key.$2, w, e.tier,
+        out.add(Candidate(hash, w, e.tier,
             uplinkSnr: e.uplinkSnr,
             downlinkSnr: e.downlinkSnr,
             proven: true,
@@ -316,50 +506,57 @@ class EvidenceStore {
             provenCount: e.provenCount,
             provenAt: e.provenAt,
             lastSeen: e.lastHeardAt ?? e.lastSeen,
-            isSelf: isSelf));
+            isSelf: isSelf,
+            listed: e.listRank != null,
+            share: isSelf ? w / (w + 2) : e.endShare(showings)));
       }
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return isSelf ? Candidate.withNewestProof(out) : out;
-  }
-
-  /// A fresh sighting of the contact through one repeater makes every
-  /// other doorstep of theirs less likely to be where they are now:
-  /// multiply the rest (DIRECT included) by [factor]. Proof markers and
-  /// tallies stay; only the ranking weight moves.
-  void supersedeContact(String owner,
-      {required String except, required double factor}) {
-    for (final entry in entries.entries) {
-      if (entry.key.$1 != owner || entry.key.$2 == except) continue;
-      entry.value.weight *= factor;
-      _dirty.add(entry.key);
-    }
+    return out;
   }
 
   /// Proven contact ingress: the last hop of a send that was delivered
   /// (ACKed) or of a path-discovery out_path — a repeater that reached
-  /// them, in the direction that matters.
-  /// A delivery to them just came back through [repeaterHash] (their
-  /// flooded ACK): its failed-delivery count starts again. Tier and
-  /// weight are untouched; this is the gate's reset, not a proof.
-  void clearContactFailures(String contactPubkey, String repeaterHash) {
-    final e = entries[(contactPubkey, repeaterHash)];
-    if (e == null || e.failedSinceProof == 0) return;
-    e.failedSinceProof = 0;
-    _dirty.add((contactPubkey, repeaterHash));
+  /// them, in the direction that matters, or one their phone says it hears.
+  IngressEntry recordProvenIngress(
+          String contactPubkey, String repeaterHash, int arrival) =>
+      _upsert(contactPubkey, repeaterHash, EvidenceTier.proven, 3.0, arrival)
+        ..provenAt = arrival
+        ..provenCount += 1;
+
+  /// [contactPubkey]'s phone said it hears [repeaterHash], at [snr] dB when
+  /// it gave a level: their newest word on it, which no older one blends
+  /// into (dm-rules.md, "Where a route may end": "at the level it said").
+  void recordTheyHear(String contactPubkey, String repeaterHash, int arrival,
+          double? snr) =>
+      recordProvenIngress(contactPubkey, repeaterHash, arrival).uplinkSnr = snr;
+
+  /// [contactPubkey]'s newest list, [codes], the best first: it replaces
+  /// the one before. Each code it names is theirs, as their phone saying
+  /// it hears it makes it, and is seen now; a row is made for it if none
+  /// was. Its proof is counted once, by [recordTheyHear]. A row it does not
+  /// name leaves the list: the level an older list gave it rates nothing,
+  /// and one that never showed ends no route (dm-rules.md, "Where a route
+  /// may end").
+  void setTheirList(String contactPubkey, List<String> codes, int arrival) {
+    for (final code in codes) {
+      _upsert(contactPubkey, code, EvidenceTier.proven, 0, arrival).provenAt =
+          arrival;
+    }
+    for (final MapEntry(key: hash, value: e) in rowsOf(contactPubkey).entries) {
+      final rank = codes.indexOf(hash);
+      e.listRank = rank < 0 ? null : rank;
+      _dirty.add((contactPubkey, hash));
+    }
   }
 
-  /// [sendingSnr]: the level, in dB, at which they hear the repeater,
-  /// when they said.
-  void recordProvenIngress(
-      String contactPubkey, String repeaterHash, int arrival,
-      {double? sendingSnr}) {
-    final e =
-        _upsert(contactPubkey, repeaterHash, EvidenceTier.proven, 3.0, arrival)
-          ..provenAt = arrival
-          ..provenCount += 1
-          ..failedSinceProof = 0;
-    if (sendingSnr != null) e.uplinkSnr = _blend(e.uplinkSnr, sendingSnr);
+  /// [contactPubkey]'s newest list, the best first.
+  List<String> theirList(String contactPubkey) {
+    final listed = [
+      for (final MapEntry(key: hash, value: e) in rowsOf(contactPubkey).entries)
+        if (e.listRank case final rank?) (rank, hash)
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, hash) in listed) hash];
   }
 
   /// EWMA so repeat measurements refine rather than overwrite.
@@ -367,11 +564,10 @@ class EvidenceStore {
       old == null ? fresh : old * 0.6 + fresh * 0.4;
 
   /// Self last-hop prior: final hop of a received path (inferred tier).
-  /// [downlinkSnr] is the level I heard that hop at — the reverse of
-  /// what a send needs, but the only strength measurement a heard-only
-  /// doorstep ever gets (ranking falls back to it).
-  /// A row already proven gains no weight from being heard: its weight
-  /// ranks it as a repeater that hears ME, which hearing it cannot show.
+  /// [downlinkSnr] is the level I heard that hop at — the reverse of what
+  /// a send needs. A row already proven gains no weight from being heard:
+  /// its weight tallies proofs that it hears ME, which hearing it cannot
+  /// show.
   void recordLastHop(String selfPubkey, String repeaterHash, int arrival,
       {double? downlinkSnr}) {
     final proven = entries[(selfPubkey, repeaterHash)]?.proven ?? false;
@@ -407,27 +603,16 @@ class EvidenceStore {
     }
   }
 
-  /// Proven egress upgrade (delivered send or trace through this first
-  /// hop). A trace also measures the link: [uplinkSnr] is how the hop
-  /// heard ME, [downlinkSnr] how I heard it. [supersede]: an echo of my
-  /// flood — every doorstep had the same chance to echo it, so the
-  /// silent ones count against (a direct send or trace only ever tries
-  /// one). [floodProven]: the hop forwarded a flood of mine, learned
-  /// from a PATH reply rather than its echo; it marks the row as one whose
-  /// silence on later floods counts, without superseding anyone now
-  /// (field 2026-10-17: rows proven only by PATH replies were immune to
-  /// every later supersede and held routes 40 km from home).
+  /// Proven egress upgrade (an echo, a delivered send or a trace through
+  /// this first hop). A trace also measures the link: [uplinkSnr] is how
+  /// the hop heard ME, [downlinkSnr] how I heard it. It leaves every other
+  /// row alone: a flood goes to every repeater, so one that did not echo it
+  /// has not shown that it missed it (dm-rules.md, "Its record").
   void recordProvenEgress(String selfPubkey, String repeaterHash, int arrival,
-      {double? uplinkSnr,
-      double? downlinkSnr,
-      bool supersede = false,
-      bool floodProven = false}) {
-    _undoSlash((selfPubkey, repeaterHash), arrival);
+      {double? uplinkSnr, double? downlinkSnr}) {
     final e = _proveSelf(selfPubkey, repeaterHash, 3.0, arrival);
-    if (supersede || floodProven) e.floodProvenAt = arrival;
     if (uplinkSnr != null) e.uplinkSnr = _blend(e.uplinkSnr, uplinkSnr);
     if (downlinkSnr != null) e.downlinkSnr = _blend(e.downlinkSnr, downlinkSnr);
-    if (supersede) _supersedeStaleSelf(selfPubkey, arrival);
   }
 
   /// A proof that this hop hears me. The first proof starts from the
@@ -444,7 +629,9 @@ class EvidenceStore {
         _upsert(selfPubkey, repeaterHash, EvidenceTier.proven, weight, arrival)
           ..provenAt = arrival
           ..provenCount += 1
-          ..failedSinceProof = 0;
+          ..failedSinceProof = 0
+          ..failedSince = null
+          ..filed = ++_filed;
     if (firstProof) e.weight = weight;
     _capSelf(e);
     return e;
@@ -454,78 +641,20 @@ class EvidenceStore {
     if (e.weight > config.selfWeightCap) e.weight = config.selfWeightCap;
   }
 
-  bool _inSelfEpoch(String selfPubkey, int arrival) {
-    final last = _lastSelfSupersedeMillis[selfPubkey];
-    return last != null &&
-        arrival - last < config.slashEpochMinutes * 60 * 1000;
-  }
-
-  /// A doorstep of mine just proved it hears me: every other proven one
-  /// that has not proved anything for [PathGraphConfig.selfProofStaleMinutes]
-  /// is less likely to hear me where I am now. Once per slash epoch, so
-  /// the several echoes of one send count as one event; a doorstep that
-  /// proves inside the same epoch is restored ([_undoSlash]).
-  void _supersedeStaleSelf(String selfPubkey, int arrival) {
-    if (_inSelfEpoch(selfPubkey, arrival)) return;
-    _lastSelfSupersedeMillis[selfPubkey] = arrival;
-    _slashedThisEpoch.removeWhere((k, _) => k.$1 == selfPubkey);
-    final staleMs = config.selfProofStaleMinutes * 60 * 1000;
-    for (final entry in entries.entries) {
-      if (entry.key.$1 != selfPubkey) continue;
-      final e = entry.value;
-      final provenAt = e.provenAt;
-      if (provenAt == null || arrival - provenAt <= staleMs) continue;
-      // Never echoed a flood of mine: its silence now is no evidence.
-      if (e.floodProvenAt == null) continue;
-      _slashedThisEpoch[entry.key] = e.weight;
-      e.weight =
-          math.min(e.weight, config.selfWeightCap) * config.selfSupersedeFactor;
-      _dirty.add(entry.key);
-    }
-  }
-
-  void _undoSlash((String, String) key, int arrival) {
-    final before = _slashedThisEpoch.remove(key);
-    final e = entries[key];
-    if (before == null || e == null || !_inSelfEpoch(key.$1, arrival)) return;
-    e.weight = before;
-  }
-
-  /// Discover results: proven refresh always; supersede/slash only in a
-  /// failure episode, epoch-limited and floored, never on empty results.
-  void applyDiscover(String selfPubkey,
-      List<({String hash, double? snr, double? rxSnr})> responses, int arrival,
-      {required bool failureEpisode}) {
-    if (responses.isEmpty) return; // empty probe = no information
-
-    if (failureEpisode) {
-      final last = _lastSlashMillis[selfPubkey];
-      final epochMs = config.slashEpochMinutes * 60 * 1000;
-      if (last == null || arrival - last >= epochMs) {
-        _lastSlashMillis[selfPubkey] = arrival;
-        for (final entry in entries.entries) {
-          if (entry.key.$1 != selfPubkey) continue;
-          final e = entry.value;
-          final factor = e.tier == EvidenceTier.inferred
-              ? config.slashFactorInferred
-              : config.slashFactorProven;
-          e.weight *= factor;
-          _dirty.add(entry.key);
-        }
-      }
-    }
-
+  /// Discover results: each answer proves its repeater, and its level is
+  /// one packet of its record. An empty probe is no information.
+  void applyDiscover(
+      String selfPubkey,
+      List<({String hash, double? snr, double? rxSnr})> responses,
+      int arrival) {
     for (final r in responses) {
-      // Uplink SNR ranks responders: weight 3 at full quality, 1 at zero.
-      final quality = r.snr == null
-          ? 0.5
-          : ((r.snr! - config.snrZeroQualityDb) /
-                  (config.snrFullQualityDb - config.snrZeroQualityDb))
-              .clamp(0.0, 1.0);
-      _undoSlash((selfPubkey, r.hash), arrival);
-      // It answered: it heard us.
+      // Its weight, a tally: 3 at full quality, 1 at zero.
+      final quality =
+          r.snr == null ? 0.5 : Estimator(config).snrQuality(r.snr!);
+      // It answered: it heard us, and its level is one packet of its record.
       final entry =
           _proveSelf(selfPubkey, r.hash, 1.0 + 2.0 * quality, arrival);
+      count(selfPubkey, r.hash, carriedPart(r.snr));
       // Keep the measured dB, both directions — a Discover exchange is
       // the best-measured link we ever get (fresh, bidirectional, and
       // it's the first hop).
@@ -534,86 +663,64 @@ class EvidenceStore {
         entry.downlinkSnr = _blend(entry.downlinkSnr, r.rxSnr!);
       }
     }
-    _supersedeStaleSelf(selfPubkey, arrival);
   }
 
-  /// [sinceProof]: age a proven row of mine from its last proof, not
-  /// from the last time I heard it — the clock for ranking it as a
-  /// repeater that hears me. Hearing still refreshes the heard list.
-  /// [base] replaces the stored weight.
-  double _decayedWeight(String owner, IngressEntry e, int now, bool isSelf,
-      {bool sinceProof = false, bool sinceHeard = false, double? base}) {
-    // Proven egress (Discover, delivered send, trace) is a measurement,
-    // not a guess — it outlives an inferred last-hop tally.
-    final provenBoost = (isSelf && e.tier != EvidenceTier.inferred)
-        ? config.egressProvenDecayFactor
-        : 1.0;
-    final halfLifeMs = isSelf
-        ? config.egressHalfLifeMinutes * provenBoost * 60 * 1000
-        : config.ingressHalfLifeHours * 60 * 60 * 1000;
-    // Rows saved before the cap existed are capped on read.
-    final raw = base ?? e.weight;
-    final weight = isSelf ? math.min(raw, config.selfWeightCap) : raw;
-    final since = sinceProof
-        ? (e.provenAt ?? e.lastSeen)
-        : sinceHeard
-            ? (e.lastHeardAt ?? e.lastSeen)
-            : e.lastSeen;
-    final dt = now - since;
-    if (dt <= 0) return weight;
-    return weight * math.pow(0.5, dt / halfLifeMs);
+  /// How well a row of mine stands as one this radio hears lately, for a
+  /// route back to it ([heardCandidatesFor]): how often I heard it, fading
+  /// since I last did, slower once it proved it hears me
+  /// ([PathGraphConfig.egressHalfLifeMinutes]).
+  double _heardLately(IngressEntry e, int now) {
+    final halfLifeMs = config.egressHalfLifeMinutes *
+        (e.tier == EvidenceTier.inferred ? 1 : config.egressProvenDecayFactor) *
+        60 *
+        1000;
+    final heard = math.min(e.finalCount.toDouble(), config.selfWeightCap);
+    final dt = now - (e.lastHeardAt ?? e.lastSeen);
+    return dt <= 0 ? heard : heard * math.pow(0.5, dt / halfLifeMs);
   }
 
-  /// Ranked candidates for an owner. Self rows get fast decay and the
-  /// hub demotion (penultimate ≫ final, vetoed by proven tier).
-  /// [provenOnly] keeps rows proven in the sending direction.
-  /// A self row heard since [heardSince], or proven and heard (or proven)
-  /// since [provenHeardSince], is kept however little weight it has left:
-  /// weight ranks my repeaters, it does not decide which may start a route
-  /// (field, 2026-12-12: a repeater heard at +12 dB 47 times an hour, last
-  /// proven 26 hours before, had faded out, and every DM went first by a
-  /// repeater that never heard this radio).
-  List<Candidate> candidatesFor(String owner, int now,
-      {required bool isSelf,
-      bool provenOnly = false,
-      int? heardSince,
-      int? provenHeardSince}) {
+  /// Every row of an owner, heaviest first: no clock takes one out or
+  /// lowers it, only the 30-day clean-up deletes it (dm-rules.md, "Its
+  /// record"; field, 2026-12-12: a repeater heard at +12 dB 47 times an
+  /// hour, last proven 26 hours before, had faded out of this list). The
+  /// weight is a tally for display; a self row only heard is demoted when
+  /// it is heard second-to-last far more often than last (a hub).
+  List<Candidate> candidatesFor(String owner, {required bool isSelf}) {
+    _settle(owner);
+    final rows = (_byOwner[owner] ?? const <String, IngressEntry>{}).entries;
+    final showings = rows.fold(0, (n, row) => n + row.value.showings);
     final out = <Candidate>[];
-    for (final entry in entries.entries) {
-      if (entry.key.$1 != owner) continue;
-      final e = entry.value;
-      if (provenOnly && !e.proven) continue;
-      var w =
-          _decayedWeight(owner, e, now, isSelf, sinceProof: isSelf && e.proven);
+    for (final MapEntry(key: hash, value: e) in rows) {
+      // Rows saved before the cap existed are capped on read.
+      var w = isSelf ? math.min(e.weight, config.selfWeightCap) : e.weight;
       if (isSelf && e.tier == EvidenceTier.inferred) {
         final appearances = e.finalCount + e.penultimateCount;
         if (appearances > 0) {
           w *= (e.finalCount / appearances); // hub signature demotion
         }
       }
-      final heardAt = e.lastHeardAt ?? 0;
-      final lately = isSelf &&
-          ((heardSince != null && heardAt >= heardSince) ||
-              (provenHeardSince != null &&
-                  e.proven &&
-                  math.max(heardAt, e.provenAt ?? 0) >= provenHeardSince));
-      if (w > 0.05 || lately) {
-        out.add(Candidate(entry.key.$2, w, e.tier,
-            uplinkSnr: e.uplinkSnr,
-            downlinkSnr: e.downlinkSnr,
-            proven: e.proven,
-            heard: e.finalCount > 0,
-            finalCount: e.finalCount,
-            penultimateCount: e.penultimateCount,
-            provenCount: e.provenCount,
-            provenAt: e.provenAt,
-            lastSeen: e.lastSeen,
-            isSelf: isSelf,
-            failedSinceProof: e.failedSinceProof));
-      }
+      out.add(Candidate(hash, w, e.tier,
+          uplinkSnr: e.uplinkSnr,
+          downlinkSnr: e.downlinkSnr,
+          proven: e.proven,
+          heard: e.finalCount > 0,
+          finalCount: e.finalCount,
+          penultimateCount: e.penultimateCount,
+          provenCount: e.provenCount,
+          provenAt: e.provenAt,
+          lastSeen: e.lastSeen,
+          lastHeardAt: e.lastHeardAt,
+          isSelf: isSelf,
+          failedSinceProof: e.failedSinceProof,
+          carried: e.carried,
+          notHeard: e.notHeard,
+          showings: e.showings,
+          inUse: e.inUse,
+          listed: e.listRank != null,
+          share: isSelf ? e.share : e.endShare(showings)));
     }
     out.sort((a, b) => b.weight.compareTo(a.weight));
-    return isSelf ? Candidate.withNewestProof(out) : out;
+    return out;
   }
 
   /// Fresh direct-reception evidence for this contact? With
@@ -643,11 +750,21 @@ class EvidenceStore {
   void endDirect(String contactPubkey) => _directThisRun.remove(contactPubkey);
 
   /// Retention removal. The row leaves memory now and the database on
-  /// the next flush.
+  /// the next flush. When it was in use, a contact's end in use becomes
+  /// the one that showed last, as at the update; a radio is left with
+  /// none, and asks with a Discover (dm-rules.md, "At the update, and on a
+  /// new radio").
   void removeEntry((String, String) key) {
-    if (entries.remove(key) == null) return;
+    final (owner, hash) = key;
+    final e = entries.remove(key);
+    if (e == null) return;
+    _byOwner[owner]?.remove(hash);
+    if (_byOwner[owner]?.isEmpty ?? false) _byOwner.remove(owner);
     _dirty.remove(key);
     _deleted.add(key);
+    if (!e.inUse) return;
+    _inUse.remove(owner);
+    if (!isOwnRows(owner)) setInUse(owner, _last(owner, _shownAt));
   }
 
   void ingestContact(String pubkey, String name, int arrival) {
@@ -677,18 +794,27 @@ class EvidenceStore {
   /// Session restore: drop everything, in memory and on disk.
   Future<void> clear() async {
     entries.clear();
+    _byOwner.clear();
     knownContacts.clear();
     _dirty.clear();
     _deleted.clear();
     _dirtyContacts.clear();
-    _lastSlashMillis.clear();
-    _lastSelfSupersedeMillis.clear();
-    _slashedThisEpoch.clear();
     _directThisRun.clear();
     _selfProofTimes.clear();
+    _inUse.clear();
+    _unsettled.clear();
     lastNewSelfRowAt = null;
     await _db.delete(_db.contactIngress).go();
     await _db.delete(_db.knownContacts).go();
+  }
+
+  /// Session restore: [ingress] and [contacts] in place of what was
+  /// cleared.
+  void restore(Map<(String, String), IngressEntry> ingress,
+      Map<String, ({String name, int lastRefreshed})> contacts) {
+    entries.addAll(ingress);
+    knownContacts.addAll(contacts);
+    _index();
   }
 
   void markAllDirty() {
@@ -726,9 +852,6 @@ class EvidenceStore {
         if ((ghost.provenAt ?? 0) > (target.provenAt ?? 0)) {
           target.provenAt = ghost.provenAt;
         }
-        if ((ghost.floodProvenAt ?? 0) > (target.floodProvenAt ?? 0)) {
-          target.floodProvenAt = ghost.floodProvenAt;
-        }
         if ((ghost.lastHeardAt ?? 0) > (target.lastHeardAt ?? 0)) {
           target.lastHeardAt = ghost.lastHeardAt;
         }
@@ -736,9 +859,21 @@ class EvidenceStore {
             math.max(target.failedSinceProof, ghost.failedSinceProof);
         if (ghost.lastSeen > target.lastSeen) target.lastSeen = ghost.lastSeen;
         if (ghost.tier.index > target.tier.index) target.tier = ghost.tier;
+        target
+          ..carried += ghost.carried
+          ..notHeard += ghost.notHeard
+          ..showings += ghost.showings
+          ..inUse = target.inUse || ghost.inUse
+          ..fromBefore = target.fromBefore || ghost.fromBefore
+          ..filed = math.max(target.filed, ghost.filed)
+          ..listRank ??= ghost.listRank;
+        if ((ghost.shownAt ?? 0) > (target.shownAt ?? 0)) {
+          target.shownAt = ghost.shownAt;
+        }
       }
       _dirty.add(bucket);
     }
+    _index();
     for (final pk in knownContacts.keys
         .where((k) => k != k.toLowerCase())
         .toList()) {
@@ -767,13 +902,35 @@ class EvidenceStore {
         ..finalCount = row.finalCount
         ..penultimateCount = row.penultimateCount
         ..provenCount = row.provenCount
-        ..floodProvenAt = row.floodProvenAt
         ..lastHeardAt = row.lastHeardAt
-        ..failedSinceProof = row.failedSinceProof;
+        ..failedSinceProof = row.failedSinceProof
+        ..carried = row.carried
+        ..notHeard = row.notHeard
+        ..showings = row.showings
+        ..shownAt = row.shownAt
+        ..inUse = row.inUse ?? false
+        ..fromBefore = row.inUse == null
+        ..filed = row.filed
+        ..listRank = row.listRank;
     }
+    _index();
     for (final row in await _db.select(_db.knownContacts).get()) {
       knownContacts[row.contactPubkey] =
           (name: row.name, lastRefreshed: row.lastRefreshed);
+    }
+  }
+
+  /// [_byOwner], [_inUse], [_unsettled] and the filing order from the rows,
+  /// after they were loaded, restored or folded.
+  void _index() {
+    _byOwner.clear();
+    _inUse.clear();
+    _unsettled.clear();
+    for (final MapEntry(key: (owner, hash), value: e) in entries.entries) {
+      (_byOwner[owner] ??= {})[hash] = e;
+      if (e.inUse) _inUse[owner] = hash;
+      if (e.fromBefore) _unsettled.add(owner);
+      _filed = math.max(_filed, e.filed);
     }
   }
 
@@ -812,9 +969,15 @@ class EvidenceStore {
             finalCount: Value(e.finalCount),
             penultimateCount: Value(e.penultimateCount),
             provenCount: Value(e.provenCount),
-            floodProvenAt: Value(e.floodProvenAt),
             lastHeardAt: Value(e.lastHeardAt),
             failedSinceProof: Value(e.failedSinceProof),
+            carried: Value(e.carried),
+            notHeard: Value(e.notHeard),
+            showings: Value(e.showings),
+            shownAt: Value(e.shownAt),
+            inUse: Value(e.fromBefore ? null : e.inUse),
+            filed: Value(e.filed),
+            listRank: Value(e.listRank),
           ),
           mode: InsertMode.insertOrReplace,
         );

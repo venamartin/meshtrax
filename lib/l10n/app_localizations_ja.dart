@@ -5332,7 +5332,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chat_statusFailedShort => '失敗 · タップで再送信';
 
   @override
-  String get chat_resendingByFlood => 'フラッドで再送信中';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinderのしくみ';

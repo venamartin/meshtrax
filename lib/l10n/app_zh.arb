@@ -2164,7 +2164,6 @@
   "chat_statusDeliveredShort": "已收到 · {secs} 秒",
   "chat_statusFailed": "尝试 {attempts} {attempts, plural, =1{次} other{次}}后失败 · 点按重新发送",
   "chat_statusFailedShort": "失败 · 点按重新发送",
-  "chat_resendingByFlood": "正在通过泛洪重新发送",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "从电台听到的所有内容中学习路由，发私信时优先尝试最佳路由。琥珀色路径图标表示该消息经 Pathfinder 路由发送。",
   "map_routeAndTrace": "路由与追踪",

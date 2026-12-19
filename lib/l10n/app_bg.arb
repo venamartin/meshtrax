@@ -2159,7 +2159,6 @@
   "chat_statusDeliveredShort": "Получено · {secs} с",
   "chat_statusFailed": "Неуспешно след {attempts} {attempts, plural, one{опит} other{опита}} · докоснете, за да изпратите отново",
   "chat_statusFailedShort": "Неуспешно · докоснете, за да изпратите отново",
-  "chat_resendingByFlood": "Повторно изпращане до цялата мрежа",
   "settings_pathGraph": "Pathfinder",
   "settings_pathGraphSubtitle": "Научава маршрути от всичко, което радиото чува, и при изпращане на лично съобщение първо опитва най-добрите. Кехлибарена икона на път отбелязва съобщение, изпратено по маршрут на Pathfinder.",
   "map_routeAndTrace": "Маршрут и трасиране",

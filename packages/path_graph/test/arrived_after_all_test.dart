@@ -46,7 +46,8 @@ void main() {
   test('the failure is taken back and the send is a delivery', () {
     final before = rating('A277', 'AD77');
     graph.reportSendResult(route, false, contactPubkey: bobPk);
-    expect(rating('A277', 'AD77'), lessThan(before));
+    expect(rating('A277', 'AD77'), before,
+        reason: 'at its timeout no try is held against a link');
     expect(mine().failedSinceProof, 1);
 
     graph.reportArrivedAfterAll(route, contactPubkey: bobPk);
@@ -64,13 +65,32 @@ void main() {
     expect(theirs.proven, isTrue);
   });
 
-  test('a failure of another send stays', () {
+  test('a try their next DM names shows its end only when it shows which '
+      'copy they opened: a MeshTrax try never does', () {
+    int beefShowings() =>
+        graph
+            .ingressCandidates(bobPk)
+            .where((c) => c.repeaterHash == 'BEEF')
+            .firstOrNull
+            ?.showings ??
+        0;
     graph.reportSendResult(route, false, contactPubkey: bobPk);
+    graph.reportArrivedAfterAll(route, contactPubkey: bobPk, showsEnd: false);
+    expect(beefShowings(), 0, reason: 'their phone opens any copy it hears');
     graph.reportSendResult(route, false, contactPubkey: bobPk);
     graph.reportArrivedAfterAll(route, contactPubkey: bobPk);
-    // Each failed send left a third on each of the two links (and a third
-    // at their end): one third is taken back.
-    expect(link('A277', 'AD77').failuresAt(nowMillis, 24), closeTo(1 / 3, 1e-9));
+    expect(beefShowings(), 1,
+        reason: 'only their radio opens a one-chance standard DM, from the '
+            'last copy');
+  });
+
+  test('two failures held nothing against a link, so a take-back leaves '
+      'nothing', () {
+    graph.reportSendResult(route, false, contactPubkey: bobPk);
+    graph.reportSendResult(route, false, contactPubkey: bobPk);
+    expect(link('A277', 'AD77').failuresAt(nowMillis, 24), 0);
+    graph.reportArrivedAfterAll(route, contactPubkey: bobPk);
+    expect(link('A277', 'AD77').failuresAt(nowMillis, 24), 0);
     expect(link('A277', 'AD77').s, 1);
   });
 
@@ -78,6 +98,9 @@ void main() {
     // Heard as far as AD77: A277>AD77 carried it, AD77>BEEF was in doubt.
     graph.reportSendResult(route, false, contactPubkey: bobPk, hopsHeard: 2);
     expect(link('A277', 'AD77').s, 1);
+    expect(link('AD77', 'BEEF').failuresAt(nowMillis, 24), 0,
+        reason: 'heard passed on with no ACK, it is not known: nothing is '
+            'charged');
     graph.reportArrivedAfterAll(route, contactPubkey: bobPk, hopsHeard: 2);
     expect(link('A277', 'AD77').s, 1);
     expect(link('AD77', 'BEEF').s, 1);

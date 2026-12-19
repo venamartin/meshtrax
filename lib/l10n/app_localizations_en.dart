@@ -5507,7 +5507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chat_statusFailedShort => 'Failed · tap to resend';
 
   @override
-  String get chat_resendingByFlood => 'Resending by flood';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'What Pathfinder does';
