@@ -218,6 +218,29 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('iOS: a swipe up scrolls and keeps the keyboard', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final focus = await _open(tester, count: 40);
+    final list = find.byType(ScrollablePositionedList);
+    await tester.fling(list, const Offset(0, 300), 2000);
+    await _settle(tester);
+    await tester.fling(list, const Offset(0, 300), 2000);
+    await _settle(tester);
+    expect(find.text('post 39'), findsNothing);
+    await tester.showKeyboard(
+      find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == 'Type a message...',
+      ),
+    );
+    await _settle(tester);
+
+    await tester.fling(list, const Offset(0, -300), 2000);
+    await _settle(tester);
+    expect(focus.hasFocus, isTrue);
+    expect(find.text('post 39'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('Android: a swipe leaves the keyboard up', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final focus = await _open(tester, count: 40);
