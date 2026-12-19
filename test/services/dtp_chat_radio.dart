@@ -217,6 +217,18 @@ class ChatRadio extends MeshCoreConnector {
   @override
   Future<void> failOwnSend(String messageId) async {}
 
+  /// The rows taken away by their packet hash ([removePhotoLine]).
+  final removed = <String>[];
+
+  @override
+  Future<void> removePhotoLine({
+    required int channelIndex,
+    required String packetHash,
+  }) async {
+    removed.add(packetHash);
+    filed.removeWhere((f) => f.hash == packetHash);
+  }
+
   @override
   Future<void> markOwnSent(String messageId) async => markedSent.add(messageId);
 

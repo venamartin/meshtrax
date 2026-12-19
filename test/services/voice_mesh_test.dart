@@ -200,6 +200,48 @@ void main() {
     expect(radio.filed, hasLength(1), reason: 'no second row');
   });
 
+  test('a note filed incomplete can be cancelled: its row and what came go, '
+      'and the rest is ignored', () async {
+    mesh.dispose();
+    mesh = VoiceMesh(
+      radio,
+      notes: VoiceStore(folder: () async => dir),
+      rules: () => DtpRules(
+        window: const Duration(milliseconds: 100),
+        askWithin: const Duration(hours: 24),
+        keepFor: const Duration(hours: 24, minutes: 20),
+        askSilence: const Duration(minutes: 3),
+        askRest: const Duration(minutes: 2),
+        askWaitLeast: const Duration(milliseconds: 10),
+        askWaitMost: const Duration(milliseconds: 20),
+        askGather: const Duration(milliseconds: 50),
+        askRounds: 6,
+      ),
+    )..start();
+    radio.cardReads = mesh.notes.load;
+    final bodies = note(16);
+    final packets = voiceLayout.build(
+      bodies: bodies,
+      senderPrefix: 0x1234,
+      id: 80,
+    );
+    hear([packets[0], packets[2]]);
+    await until(() => VoiceMesh.receiving.value.isNotEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    await mesh.sweep();
+    await until(() => radio.filed.isNotEmpty);
+    final row = radio.filed.single;
+    await mesh.cancel(mesh.incompleteOf(row.id)!);
+    expect(radio.removed, [row.hash]);
+    expect(await mesh.notes.load(row.id), isNull, reason: 'what came goes');
+    expect(mesh.incompleteOf(row.id), isNull);
+    hear([packets[1], packets[3]]);
+    await pumpEventQueue();
+    await mesh.sweep();
+    expect(radio.filed, isEmpty, reason: 'the rest starts nothing');
+    expect(VoiceMesh.receiving.value, isEmpty);
+  });
+
   test('the store keeps a lost packet as nothing', () async {
     final bodies = note(20);
     final store = VoiceStore(folder: () async => dir);

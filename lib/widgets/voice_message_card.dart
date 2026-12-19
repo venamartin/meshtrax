@@ -186,7 +186,8 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
     );
   }
 
-  /// Ask for the rest of one filed incomplete, while it can be asked for.
+  /// Ask for the rest of one filed incomplete, while it can be asked for,
+  /// and the X that cancels it.
   Widget _askForRest() => ListenableBuilder(
     listenable: _mesh.changed,
     builder: (context, _) {
@@ -194,13 +195,19 @@ class _VoiceMessageCardState extends State<VoiceMessageCard> {
       if (i == null) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: DtpAsk(
-          canAsk: i.canAsk,
-          askableAt: i.askableAt,
-          asking: i.asking,
-          othersAsked: i.othersAsked,
-          asked: i.asked,
-          onAsk: () => _mesh.askForRest(i),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DtpAsk(
+              canAsk: i.canAsk,
+              askableAt: i.askableAt,
+              asking: i.asking,
+              othersAsked: i.othersAsked,
+              asked: i.asked,
+              onAsk: () => _mesh.askForRest(i),
+            ),
+            DtpCancel(onCancel: () => _mesh.cancel(i)),
+          ],
         ),
       );
     },
@@ -359,7 +366,7 @@ class VoiceReceivingStrip extends StatelessWidget {
       lostText: (i) =>
           l10n.voice_incomingLost(i.senderName, i.received, i.total),
       onAsk: mesh.askForRest,
-      onDismiss: mesh.dismiss,
+      onCancel: mesh.cancel,
     );
   }
 }

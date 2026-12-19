@@ -72,6 +72,14 @@ void main() {
     expect(find.text('Ask for the rest'), findsOneWidget);
   });
 
+  // Owner, 2026-12-15: "Some people don't want to get the photo and just
+  // want to cancel it."
+  testWidgets('one coming in has the X that cancels it, from its first '
+      'packet, with nothing to ask for yet', (tester) async {
+    await show(tester, line());
+    expect(find.byTooltip('Cancel'), findsOneWidget);
+  });
+
   // Martin, 2026-12-07: "When waiting for a photo or a Trex to arrive (the
   // person receiving) it is hard to know when you have the option to
   // request lost packets."
@@ -206,6 +214,14 @@ void main() {
       // A card: what it is, then its id and packets, not the line as text.
       expect(find.text('Photo incomplete'), findsOneWidget);
       expect(find.textContaining('of 4 packets'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PhotoIncompleteCard),
+          matching: find.byTooltip('Cancel'),
+        ),
+        findsOneWidget,
+        reason: 'the X beside Ask for the rest',
+      );
     });
 
     testWidgets('an older line of that sender and number offers nothing', (
@@ -213,6 +229,7 @@ void main() {
     ) async {
       await showBoth(tester, message('photo-incomplete:beef:58:1'));
       expect(find.text('Ask for the rest'), findsNothing);
+      expect(find.byTooltip('Cancel'), findsNothing);
       // The line as it was written, without its camera.
       expect(find.textContaining('📷'), findsNothing);
     });

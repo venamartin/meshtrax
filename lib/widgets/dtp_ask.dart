@@ -95,7 +95,7 @@ class _DtpAskState extends State<DtpAsk> {
     }
     if (!waiting) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.only(left: 8),
       child: Text(
         widget.asking
             ? l10n.photo_asking
@@ -122,4 +122,21 @@ class _DtpAskState extends State<DtpAsk> {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
+}
+
+/// The X beside [DtpAsk]: cancels a photo, TREX or voice note coming in or
+/// incomplete, for those who don't want it (owner, 2026-12-15): it goes,
+/// what came of it is deleted, and later packets of it are ignored.
+class DtpCancel extends StatelessWidget {
+  const DtpCancel({super.key, required this.onCancel});
+
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.common_cancel,
+    visualDensity: VisualDensity.compact,
+    icon: const Icon(Icons.close, size: 20),
+    onPressed: onCancel,
+  );
 }
