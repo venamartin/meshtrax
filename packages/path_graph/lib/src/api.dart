@@ -2079,8 +2079,8 @@ class PathGraph {
     final now = _arrivalMillis;
     final self = _evidence.self;
     if (self == null) return const PathResult.flood(FloodReason.noEvidence);
-    final mine =
-        _freshRows(_evidence.heardCandidatesFor(self, now, isSelf: true), now);
+    final mine = _regularlyHeard(
+        _freshRows(_evidence.heardCandidatesFor(self, now, isSelf: true), now));
     if (mine.isEmpty) return const PathResult.flood(FloodReason.noEvidence);
     final route = PathFinder(estimator.config, estimator).search(
       egress: [_selfTarget(repeaterHash)],
@@ -2106,8 +2106,8 @@ class PathGraph {
     if (self == null) return const [];
     return _divergentRoutes(
       egress: [_selfTarget(repeaterHash)],
-      ingress:
-          _freshRows(_evidence.heardCandidatesFor(self, now, isSelf: true), now),
+      ingress: _regularlyHeard(
+          _freshRows(_evidence.heardCandidatesFor(self, now, isSelf: true), now)),
       count: count,
       now: now,
     );
@@ -2603,6 +2603,25 @@ class PathGraph {
             !_staleMoving(c, now) && !offline.contains(c.repeaterHash))
         .toList();
   }
+
+  /// Of the repeaters this radio hears [rows], the ones it hears
+  /// regularly: at least [_regularShare] of the one it hears most. A way
+  /// back from a repeater ends at one of them, never at one caught now
+  /// and then at the edge of reception (owner, 2026-12-18: a trace to
+  /// AA77 planned "AA77 straight to me" on a -3 dB link heard 4,741
+  /// times, while A277 was heard 165,991 times at +12 dB and AA77 -> A277
+  /// 11,656 times; it never answered).
+  static List<Candidate> _regularlyHeard(List<Candidate> rows) {
+    if (rows.isEmpty) return rows;
+    final top = rows.map((c) => c.weight).reduce(math.max);
+    return [
+      for (final c in rows)
+        if (c.weight >= top * _regularShare) c,
+    ];
+  }
+
+  /// [_regularlyHeard]'s share of the most heard repeater.
+  static const double _regularShare = 0.1;
 
   RouteResult _toResult(RouteFound route) => RouteResult(
         _hopsToBytes(route.hops),

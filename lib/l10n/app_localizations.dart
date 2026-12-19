@@ -8164,6 +8164,36 @@ abstract class AppLocalizations {
   /// **'The same way back: no way back is known yet.'**
   String get pathTrace_backIsGuess;
 
+  /// Read out for the number of a row picking one of Pathfinder's up to three ways out or back for a trace
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder\'s way {n}'**
+  String pathTrace_pathfinderWay(int n);
+
+  /// Beside one of Pathfinder's ways out or back in a trace: how likely Pathfinder rates a packet getting through by it, as Pathfinder's own screen says it
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% likely'**
+  String pathTrace_likely(int percent);
+
+  /// Under a trace that came back: which of Pathfinder's ways out it went by
+  ///
+  /// In en, this message translates to:
+  /// **'Out by way {n} of {count}'**
+  String pathTrace_outByWay(int n, int count);
+
+  /// Under a trace that came back: which of Pathfinder's ways back it came by
+  ///
+  /// In en, this message translates to:
+  /// **'Back by way {n} of {count}'**
+  String pathTrace_backByWay(int n, int count);
+
+  /// Button under a trace's answer: back to the list of Pathfinder's ways out and back, to pick others
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways'**
+  String get pathTrace_otherWays;
+
   /// No description provided for @pathTrace_trace.
   ///
   /// In en, this message translates to:

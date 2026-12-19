@@ -112,6 +112,24 @@ void main() {
       expect(back.pathBytes, [0x5C, 0xBB]);
     });
 
+    // Owner, 2026-12-18: a trace to AA77 came back "AA77 straight to me"
+    // on a -3 dB link heard now and then, while A277 was heard all day;
+    // it never answered. The way back ends at a repeater heard regularly.
+    test('a repeater heard only now and then is no way back', () {
+      for (var i = 0; i < 30; i++) {
+        hearViaA277();
+      }
+      graph.observePath(path([0x5C, 0xBB]), 2,
+          const ObservationOrigin.anonymous());
+      final back = graph.findReturnPathFromRepeater('5CBB') as RouteResult;
+      expect(back.pathBytes, [0x5C, 0xBB, 0x13, 0x12, 0xA2, 0x77]);
+      expect(
+          graph
+              .findReturnAlternativesFromRepeater('5CBB')
+              .map((r) => r.pathBytes.toList()),
+          isNot(contains([0x5C, 0xBB])));
+    });
+
     test('alternatives back are distinct and start at the repeater', () {
       hearViaA277();
       graph.observePath(path([0x5C, 0xBB]), 2,

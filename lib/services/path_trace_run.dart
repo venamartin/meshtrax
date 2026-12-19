@@ -241,6 +241,13 @@ class PathTraceRun extends ChangeNotifier {
       tag = _random.nextInt(0xFFFFFFFF);
     }
     _tags[tag] = (tryNumber: _tryNumber, at: clock(), way: next);
+    // Every try's whole way, out and back, answered or not: a trace that
+    // never answers says which way it went (owner, 2026-12-18).
+    appLogger.info(
+      'Try $_tryNumber of ${ways.length}: '
+      '${PathHelper.formatPathHex(next.path, stride: next.width)}',
+      tag: 'Trace',
+    );
     _awaitingSent = tag;
     onTag?.call(tag);
     _wait = Timer(unansweredSendWait, _next);
