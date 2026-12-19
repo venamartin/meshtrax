@@ -34,8 +34,8 @@ final bPrivateExport = _hex(
 );
 final secret =
     _hex('6AE94F988F1088625142CA4FC203441B0FCB04CFAB09C1519DE71CA518911707');
-// A day ago: a DM's own time stands while it is under 30 days old, so a
-// fixed date fails once it ages past that (2026-12-18).
+// A day ago: a claim over 30 days old is taken as a wrong clock and
+// shown at its arrival (sanitizeSenderTimestamp).
 final sentAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
 const said = 'Are you at the trailhead yet?';
 // B's stored route back to A.
