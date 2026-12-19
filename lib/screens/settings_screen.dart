@@ -22,6 +22,7 @@ import '../models/radio_settings.dart';
 import '../services/app_debug_log_service.dart';
 import '../services/app_settings_service.dart';
 import '../services/battery_sleep_service.dart';
+import '../services/custom_radio_presets.dart';
 import '../services/dev_remote_service_web.dart'
     if (dart.library.io) '../services/dev_remote_service.dart';
 import '../services/notification_service.dart';
@@ -2075,6 +2076,62 @@ void showPrivacySettings(BuildContext context, MeshCoreConnector connector) {
   );
 }
 
+/// The name for a preset of the user's: none of [taken] (lower case).
+class _PresetNameDialog extends StatefulWidget {
+  final Set<String> taken;
+
+  const _PresetNameDialog({required this.taken});
+
+  @override
+  State<_PresetNameDialog> createState() => _PresetNameDialogState();
+}
+
+class _PresetNameDialogState extends State<_PresetNameDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final name = _name.text.trim();
+    final taken = widget.taken.contains(name.toLowerCase());
+    void save() {
+      if (name.isNotEmpty && !taken) Navigator.pop(context, name);
+    }
+
+    return AlertDialog(
+      title: Text(l10n.settings_presetSaveAs),
+      content: TextField(
+        controller: _name,
+        autofocus: true,
+        maxLength: 32,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          labelText: l10n.settings_presetName,
+          errorText: taken ? l10n.settings_presetNameTaken : null,
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => save(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(
+          onPressed: name.isEmpty || taken ? null : save,
+          child: Text(l10n.common_save),
+        ),
+      ],
+    );
+  }
+}
+
 class _RadioSettingsDialog extends StatefulWidget {
   final MeshCoreConnector connector;
 
@@ -2094,6 +2151,19 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
   // only the max is reported by the device.
   static const _minTxPower = -9;
   bool _clientRepeat = false;
+
+  /// The user's own presets ([CustomRadioPresets]), first in [_choices].
+  List<(String, RadioSettings)> _custom = CustomRadioPresets.load();
+
+  /// The presets to pick from: the user's, then MeshCore's but the
+  /// Off-Grid ones, which the repeat switch stands for.
+  List<(String, RadioSettings)> get _choices => [
+    ..._custom,
+    for (final p in RadioSettings.presets)
+      if (!p.$1.startsWith('Off-Grid ')) p,
+  ];
+
+  /// An index of [_choices].
   int? _selectedPresetIndex;
   _RadioSettingsSnapshot? _lastNonRepeatSnapshot;
   List<({int lowerKhz, int upperKhz})>? _allowedRepeat;
@@ -2187,9 +2257,47 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
     setState(() {
       _applyPresetState(index);
     });
-    _logRadioSettingsState(
-      'Applied preset ${RadioSettings.presets[index].$1} (#$index)',
+    _logRadioSettingsState('Applied preset ${_choices[index].$1} (#$index)');
+  }
+
+  /// Names the values shown, without repeat, as a preset of the user's.
+  Future<void> _saveAsPreset() async {
+    final values = _lastNonRepeatSnapshot ?? _currentSnapshot();
+    final taken = {for (final (n, _) in RadioSettings.presets) n.toLowerCase()}
+      ..addAll(_custom.map((p) => p.$1.toLowerCase()));
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => _PresetNameDialog(taken: taken),
     );
+    if (name == null || !mounted) return;
+    final saved = await CustomRadioPresets.save([
+      ..._custom,
+      (
+        name,
+        RadioSettings(
+          frequencyMHz: values.frequencyMHz,
+          bandwidth: values.bandwidth,
+          spreadingFactor: values.spreadingFactor,
+          codingRate: values.codingRate,
+          txPowerDbm: values.txPowerDbm,
+        ),
+      ),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _custom = saved;
+      _syncPresetSelection();
+    });
+  }
+
+  /// Forgets the user's preset at [index]; the values shown stay.
+  Future<void> _deletePreset(int index) async {
+    final saved = await CustomRadioPresets.save([..._custom]..removeAt(index));
+    if (!mounted) return;
+    setState(() {
+      _custom = saved;
+      _syncPresetSelection();
+    });
   }
 
   int? _findMatchingPresetIndex() {
@@ -2197,8 +2305,9 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
   }
 
   int? _findMatchingPresetIndexForSnapshot(_RadioSettingsSnapshot snapshot) {
-    for (final i in _visiblePresetIndexes()) {
-      final preset = RadioSettings.presets[i].$2;
+    final choices = _choices;
+    for (var i = 0; i < choices.length; i++) {
+      final preset = choices[i].$2;
       if (preset.frequencyHz == snapshot.frequencyHz &&
           preset.bandwidth == snapshot.bandwidth &&
           preset.spreadingFactor == snapshot.spreadingFactor &&
@@ -2208,15 +2317,6 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
       }
     }
     return null;
-  }
-
-  Iterable<int> _visiblePresetIndexes() sync* {
-    for (var i = 0; i < RadioSettings.presets.length; i++) {
-      if (_isOffGridPresetIndex(i)) {
-        continue;
-      }
-      yield i;
-    }
   }
 
   _RadioSettingsSnapshot _currentSnapshot() {
@@ -2229,11 +2329,6 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
       codingRate: _codingRate,
       txPowerDbm: txPowerDbm,
     );
-  }
-
-  bool _isOffGridPresetIndex(int? index) {
-    if (index == null) return false;
-    return RadioSettings.presets[index].$1.startsWith('Off-Grid ');
   }
 
   double _offGridFrequencyForBaseFrequency(double baseFrequencyMHz) =>
@@ -2261,13 +2356,10 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
     );
   }
 
-  _RadioSettingsSnapshot _nonRepeatSnapshotForCurrentSelection() {
-    final current = _currentSnapshot();
-    if (!_isOffGridPresetIndex(_selectedPresetIndex)) {
-      return current;
-    }
-    return _fallbackNonRepeatSnapshot(current.frequencyMHz);
-  }
+  // An Off-Grid preset is never among the choices, so the values shown
+  // are the ones without repeat.
+  _RadioSettingsSnapshot _nonRepeatSnapshotForCurrentSelection() =>
+      _currentSnapshot();
 
   _RadioSettingsSnapshot? _sessionRememberedNonRepeatSnapshot() {
     final snapshot = widget.connector.rememberedNonRepeatRadioState;
@@ -2277,8 +2369,7 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
 
   _RadioSettingsSnapshot _inferNonRepeatSnapshotForRepeatEnabled() {
     final current = _currentSnapshot();
-    for (final i in _visiblePresetIndexes()) {
-      final preset = RadioSettings.presets[i].$2;
+    for (final (_, preset) in _choices) {
       final offGridFreqHz =
           (_offGridFrequencyForBaseFrequency(preset.frequencyMHz) * 1000)
               .round();
@@ -2308,7 +2399,7 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
   }
 
   void _applyPresetState(int index) {
-    final preset = RadioSettings.presets[index].$2;
+    final preset = _choices[index].$2;
     final baseSnapshot = _RadioSettingsSnapshot(
       frequencyMHz: preset.frequencyMHz,
       bandwidth: preset.bandwidth,
@@ -2513,7 +2604,7 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
     if (index == null) {
       return 'custom';
     }
-    return '${RadioSettings.presets[index].$1} (#$index)';
+    return '${_choices[index].$1} (#$index)';
   }
 
   String _formatSnapshot(_RadioSettingsSnapshot? snapshot) {
@@ -2546,33 +2637,72 @@ class _RadioSettingsDialogState extends State<_RadioSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final choices = _choices;
+    final selected = _selectedPresetIndex;
+    final mine = selected != null && selected < _custom.length;
     return AlertDialog(
       title: Text(l10n.settings_radioSettings),
       content: SingleChildScrollView(
+        // Room for the Presets label, which sits on the field's top edge.
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DropdownButtonFormField<int>(
-              key: ValueKey<int?>(_selectedPresetIndex),
-              initialValue: _selectedPresetIndex,
-              decoration: InputDecoration(
-                labelText: l10n.settings_presets,
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final i in _visiblePresetIndexes())
-                  DropdownMenuItem(
-                    value: i,
-                    child: Text(RadioSettings.presets[i].$1),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    key: ValueKey((_custom.length, selected)),
+                    initialValue: selected,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.settings_presets,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (var i = 0; i < choices.length; i++) ...[
+                        // A line under the user's own presets.
+                        if (i > 0 && i == _custom.length)
+                          const DropdownMenuItem(
+                            enabled: false,
+                            value: -1,
+                            child: Divider(),
+                          ),
+                        DropdownMenuItem(
+                          value: i,
+                          child: Text(
+                            choices[i].$1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
+                    onChanged: (index) {
+                      if (index != null) {
+                        _applyPreset(index);
+                      }
+                    },
+                  ),
+                ),
+                if (mine)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: l10n.settings_presetDelete,
+                    onPressed: () => _deletePreset(selected),
                   ),
               ],
-              onChanged: (index) {
-                if (index != null) {
-                  _applyPreset(index);
-                }
-              },
             ),
+            // Values that are no preset yet can become one.
+            if (selected == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: OutlinedButton.icon(
+                  onPressed: _saveAsPreset,
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                  label: Text(l10n.settings_presetSaveAs),
+                ),
+              ),
             const SizedBox(height: 16),
             TextField(
               controller: _frequencyController,
