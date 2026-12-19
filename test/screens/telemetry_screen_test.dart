@@ -7,15 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:traxmap/traxmap.dart';
+import 'package:traxroute/traxroute.dart';
+import 'package:latlong2/latlong.dart' as ll;
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/models/contact.dart';
+import 'package:meshtrax/models/map_focus.dart';
 import 'package:meshtrax/models/path_selection.dart';
+import 'package:meshtrax/screens/map_screen.dart';
 import 'package:meshtrax/screens/telemetry_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/path_graph/path_graph_service.dart';
+import 'package:meshtrax/services/routing_service.dart';
+import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/widgets/structured_message_card.dart';
 
@@ -23,6 +30,7 @@ import '../helpers/map_fakes.dart';
 
 // A telemetry reply as the owner chose on 2026-12-08: the battery as a level,
 // then flat tiles per channel, the GPS reading as its position (no map).
+// Owner, 2026-12-18: "This location needs to be clickable to go to the map."
 class _Radio extends MeshCoreConnector {
   _Radio(this.lpp, {this.loginWorks = true});
   final List<int> lpp;
@@ -30,8 +38,12 @@ class _Radio extends MeshCoreConnector {
   final sent = <int>[];
   final _frames = StreamController<Uint8List>.broadcast();
 
+  /// False ends the channel download the map starts, which this radio never
+  /// answers.
+  bool connected = true;
+
   @override
-  bool get isConnected => true;
+  bool get isConnected => connected;
   @override
   Stream<Uint8List> get receivedFrames => _frames.stream;
   @override
@@ -99,6 +111,8 @@ const _battery = [1, 116, 0x01, 0x9F];
 const _temperature = [1, 103, 0x01, 0x90];
 const _gps = [1, 136, 0x05, 0xA3, 0x96, 0xED, 0x6C, 0xF5, 0x00, 0x11, 0x8A];
 const _noFix = [1, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// A made-up place: 47.5, 8.25 at 500 m.
+const _elsewhere = [1, 136, 0x07, 0x3F, 0x78, 0x01, 0x42, 0x44, 0, 0xC3, 0x50];
 // Channel 2: 64 % humidity, 1012.3 hPa, 830 lux.
 const _sensor = [2, 104, 128, 2, 115, 0x27, 0x8B, 2, 101, 0x03, 0x3E];
 
@@ -120,6 +134,12 @@ void main() {
     String? loginPassword,
     bool settle = true,
   }) async {
+    final maps = MapPacksService(
+      manager: PackManager(Directory('${tmp.path}/packs')),
+      downloader: _NoDownloads(),
+      cacheDir: tmp,
+      styles: StyleRegistry(MemoryStyles()),
+    );
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -127,12 +147,14 @@ void main() {
             value: radio ?? _Radio(lpp),
           ),
           ChangeNotifierProvider(create: (_) => AppSettingsService()),
+          ChangeNotifierProvider<MapPacksService>.value(value: maps),
+          ChangeNotifierProvider(create: (_) => UiViewStateService()),
+          ChangeNotifierProvider(create: (_) => PathGraphService()),
           ChangeNotifierProvider(
-            create: (_) => MapPacksService(
-              manager: PackManager(Directory('${tmp.path}/packs')),
-              downloader: _NoDownloads(),
-              cacheDir: tmp,
-              styles: StyleRegistry(MemoryStyles()),
+            create: (_) => RoutingService(
+              maps: maps,
+              store: RoutingStore(Directory('${tmp.path}/routing')),
+              engine: null,
             ),
           ),
         ],
@@ -225,5 +247,60 @@ void main() {
     expect(find.text('—'), findsOneWidget);
     expect(find.text('Altitude'), findsNothing);
     expect(find.textContaining('latitude'), findsNothing);
+    // Nowhere to show: no map icon, and a tap opens nothing.
+    expect(find.byIcon(Icons.map_outlined), findsNothing);
+    await tester.tap(find.text('—'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MapScreen), findsNothing);
+  });
+
+  /// The radio, and the map opened from its position: the radio goes, so
+  /// the channel download the map started gives up.
+  Future<void> leave(WidgetTester tester, _Radio radio) async {
+    radio.connected = false;
+    await tester.pump(const Duration(seconds: 3));
+  }
+
+  testWidgets('a tap on the position shows it on the map, named for the '
+      'radio, over this screen', (tester) async {
+    final radio = _Radio([..._battery, ..._elsewhere]);
+    await open(tester, const [], radio: radio);
+    expect(find.byIcon(Icons.map_outlined), findsOneWidget);
+
+    await tester.tap(find.text('47.500000, 8.250000'));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final map = tester.widget<MapScreen>(find.byType(MapScreen));
+    final focus = map.focus! as MapFocusPoint;
+    expect(focus.position, const ll.LatLng(47.5, 8.25));
+    expect(focus.label, 'GWQ');
+    expect(focus.sos, isFalse);
+    expect(map.overScreen, isTrue);
+
+    // The pin's sheet, then the map: Telemetry again.
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((route) => route.isFirst);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(MapScreen), findsNothing);
+    expect(find.text('47.500000, 8.250000'), findsOneWidget);
+    await leave(tester, radio);
+  });
+
+  testWidgets('the map icon opens it too', (tester) async {
+    final radio = _Radio([..._battery, ..._elsewhere]);
+    await open(tester, const [], radio: radio);
+
+    await tester.tap(find.byIcon(Icons.map_outlined));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.byType(MapScreen), findsOneWidget);
+    await leave(tester, radio);
   });
 }
