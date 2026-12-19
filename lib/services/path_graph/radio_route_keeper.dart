@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:path_graph/path_graph.dart' show StartState;
 
 import '../../connector/meshcore_protocol.dart';
 import '../../helpers/path_helper.dart';
@@ -38,15 +39,22 @@ class RadioRouteKeeper {
     required this.withRouteLock,
     required this.writeRoute,
     this.placePending,
-    this.storedStartUnproven,
+    this.storedRouteUnfit,
+    this.startState,
   });
 
-  /// Whether the route the radio holds for a contact starts at a repeater
-  /// that never proved it hears this radio: an older build wrote such
-  /// routes, and the radio's own ACKs ride them (rule audit, 2026-12-12).
-  /// Such a contact is checked though it is neither a favourite nor one
-  /// chatted with lately.
-  final bool Function(Contact)? storedStartUnproven;
+  /// Pathfinder's start in use. While it is silent, a stored route that
+  /// follows Pathfinder's best is not rewritten: it moves with the start
+  /// (dm-rules.md, "Doubt"). A step down after a lost ACK still goes.
+  final StartState Function()? startState;
+
+  /// Whether the route the radio holds for a contact may not stay: it starts
+  /// at a repeater that may not start a route (an older build wrote such
+  /// routes, and the radio's own ACKs ride them; rule audit, 2026-12-12), or
+  /// a repeater on it is offline (dm-rules.md, "Offline repeaters"). Such
+  /// a contact is checked though it is neither a favourite nor one chatted
+  /// with lately.
+  final bool Function(Contact)? storedRouteUnfit;
 
   /// Whether the area the radio is in is still to come: its GPS is on and
   /// Pathfinder has not learned the place yet, which takes a minute or two
@@ -246,7 +254,7 @@ class RadioRouteKeeper {
         if (!contact.isFavorite &&
             !recent.contains(key) &&
             !_episodes.containsKey(key) &&
-            !(storedStartUnproven?.call(contact) ?? false)) {
+            !(storedRouteUnfit?.call(contact) ?? false)) {
           continue;
         }
         final last = _lastWrite[key];
@@ -273,7 +281,12 @@ class RadioRouteKeeper {
   Future<void> _apply(String key, {bool inCooldown = false}) async {
     try {
       await withRouteLock(() async {
-        if (_disposed || _holdOff.containsKey(key)) return;
+        if (_disposed ||
+            _holdOff.containsKey(key) ||
+            (!_episodes.containsKey(key) &&
+                (startState?.call().silent ?? false))) {
+          return;
+        }
         final contact = contacts()
             .where((c) => _key(c.publicKeyHex) == key)
             .firstOrNull;

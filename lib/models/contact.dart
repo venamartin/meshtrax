@@ -104,12 +104,14 @@ class Contact {
       // but the only stride a model can see is pathHashSize, which
       // describes the *device* path and defaults to 1. A 2-byte-hash
       // override then counted double (a 2-hop path read "4 hops").
-      return '$pathOverride hops (forced)';
+      return '${_hops(pathOverride!)} (forced)';
     }
     if (pathLength < 0) return 'Flood';
     if (pathLength == 0) return 'Direct';
-    return '$pathLength hops';
+    return _hops(pathLength);
   }
+
+  static String _hops(int n) => n == 1 ? '1 hop' : '$n hops';
 
   bool get hasLocation {
     const double epsilon = 1e-6;

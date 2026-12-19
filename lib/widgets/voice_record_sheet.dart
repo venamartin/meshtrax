@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:traxvoice/traxvoice.dart' show voiceLength;
+import 'package:traxvoice/traxvoice.dart' show VoiceMeta, voiceLength;
 import 'package:traxvoice_litert/traxvoice_litert.dart' show VoiceProgress;
 
 import '../helpers/snack_bar_builder.dart';
@@ -21,6 +21,7 @@ import 'dtp_chat_widgets.dart' show mustWaitForRepeaters;
 import 'experimental_title.dart';
 import 'thing_sheet.dart';
 import 'voice_message_card.dart' show getVoiceNotes;
+import 'voice_settings_section.dart' show VoiceSettingsSection;
 
 /// The tray's Voice note: checks the radio, the voice model and the wait
 /// between photos (voice notes share the air with photos and TREX), then
@@ -123,6 +124,9 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
   bool _full = false;
   List<Uint8List> _bodies = const [];
 
+  /// The codebooks the note was started at; it may end with fewer.
+  int _asked = 4;
+
   /// The draft's id while it plays.
   late final String _draft = 'draft-${identityHashCode(this)}';
 
@@ -156,14 +160,17 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
     setState(() {
       _step = _Step.starting;
       _full = false;
+      _asked = settings.codebooks;
     });
     // a note playing would be recorded with it; its decoder, if still
-    // loaded, holds Mimi's turn until it is done
-    await VoicePlayer.shared.stop();
+    // loaded, holds Mimi's turn until it is done. The take keeps the phone's
+    // audio the note had, so music it paused doesn't come back into the
+    // microphone
+    await VoicePlayer.shared.stop(forRecording: true);
     try {
       final refused = await _recorder.start(
         dir: widget.dir,
-        codebooks: settings.codebooks,
+        codebooks: _asked,
         maxPackets: widget.maxPackets,
         filter: settings.noiseFilter,
       );
@@ -300,6 +307,14 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
                   style: theme.textTheme.titleMedium,
                 ),
                 if (_full) Text(l10n.voice_full, style: quiet),
+                if (VoiceMeta.read(_bodies.first[0]).codebooks case final n
+                    when n < _asked)
+                  Text(
+                    l10n.voice_droppedTo(
+                      VoiceSettingsSection.qualityName(l10n, n),
+                    ),
+                    style: quiet,
+                  ),
                 if (widget.waits &&
                     photoGapRepeaters(_bodies.length + 1) > Duration.zero)
                   Text(

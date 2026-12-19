@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 
 import 'db/database.dart';
+import 'listening.dart';
 
 /// Node metadata precedence: signed advert > anonymous observation.
 enum NodeSource { observed, advert }
@@ -22,7 +23,7 @@ enum MovingOverride {
 class NodeState {
   NodeState({required this.source, this.name, this.role, this.lat, this.lon,
       this.lastHeard, this.pubkey, this.movedAt, this.movingOverride,
-      this.autoMovingAt, this.autoRidesWithMeAt});
+      this.autoMovingAt, this.autoRidesWithMeAt, this.seenListened});
 
   NodeSource source;
   String? name;
@@ -41,6 +42,9 @@ class NodeState {
   /// traffic looked like a moving repeater, and like one riding with me.
   int? autoMovingAt;
   int? autoRidesWithMeAt;
+
+  /// The listening clock when it was last seen ([GraphStore.listening]).
+  int? seenListened;
 }
 
 /// One direction of one link, as this radio observed it. Nothing here
@@ -144,7 +148,8 @@ class GraphStore {
   GraphStore(this._db,
       {this.hashWidthBytes = 2,
       this.failureHalfLifeHours = 24,
-      this.trafficHalfLifeHours = 48});
+      this.trafficHalfLifeHours = 48,
+      required this.listening});
 
   final PathGraphDatabase _db;
   final int hashWidthBytes;
@@ -159,6 +164,10 @@ class GraphStore {
 
   final Map<String, NodeState> nodes = {};
   final Map<(String, String), EdgeState> edges = {};
+
+  /// How long this radio has listened: a repeater is stamped with it when
+  /// it is seen ([heard]), and when it is first known.
+  final Listening listening;
 
   /// Called on every counted sighting of a link; [created] when the graph
   /// never had it.
@@ -179,15 +188,17 @@ class GraphStore {
   NodeState nodeFor(String hash, NodeSource source) {
     return nodes.putIfAbsent(hash, () {
       _dirtyNodes.add(hash);
-      return NodeState(source: source);
+      return NodeState(source: source, seenListened: listening.ms);
     });
   }
 
-  /// [hash] was heard at [arrival]: minted if new, and saved either way.
+  /// [hash] was seen at [arrival]: minted if new, and saved either way.
   /// A time that only moved in memory read as weeks old after a restart
   /// and the node cap evicted repeaters in daily use (field 2026-10-22).
   void heard(String hash, NodeSource source, int arrival) {
-    nodeFor(hash, source).lastHeard = arrival;
+    nodeFor(hash, source)
+      ..lastHeard = arrival
+      ..seenListened = listening.at(arrival);
     _dirtyNodes.add(hash);
   }
 
@@ -337,7 +348,8 @@ class GraphStore {
           ..movedAt = _newer(target.movedAt, ghost.movedAt)
           ..autoMovingAt = _newer(target.autoMovingAt, ghost.autoMovingAt)
           ..autoRidesWithMeAt =
-              _newer(target.autoRidesWithMeAt, ghost.autoRidesWithMeAt);
+              _newer(target.autoRidesWithMeAt, ghost.autoRidesWithMeAt)
+          ..seenListened = _newer(target.seenListened, ghost.seenListened);
       }
       _dirtyNodes.add(bucket);
     }
@@ -402,6 +414,7 @@ class GraphStore {
             .firstOrNull,
         autoMovingAt: row.autoMovingAt,
         autoRidesWithMeAt: row.autoRidesWithMeAt,
+        seenListened: row.seenListened,
       );
     }
     for (final row in await _db.select(_db.graphEdges).get()) {
@@ -464,6 +477,7 @@ class GraphStore {
             movingOverride: Value(n.movingOverride?.name),
             autoMovingAt: Value(n.autoMovingAt),
             autoRidesWithMeAt: Value(n.autoRidesWithMeAt),
+            seenListened: Value(n.seenListened),
           ),
           mode: InsertMode.insertOrReplace,
         );

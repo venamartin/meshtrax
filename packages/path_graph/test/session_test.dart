@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:path_graph/path_graph.dart';
+import 'package:path_graph/src/evidence.dart' show EvidenceStore;
 import 'package:test/test.dart';
 
 const selfPk = 'ab' 'ab' 'ab';
@@ -17,14 +18,13 @@ Future<PathGraph> populated() async {
   g.setRadioIdentity(selfPk, 2);
   g.ingestContact(bobPk, 'Bob');
   g.ingestNode('A277', name: 'Alpha', lat: 36.97, lon: -121.73);
-  g.observePath(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), 2,
+  g.observePath(Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), 2,
       const ObservationOrigin.pubkeyConfirmed(bobPk));
-  g.observeTrace(['A277', '1312', 'A277'], [9.0, 6.5, -4.0]);
-  g.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), true,
+  g.observeTrace(['A277', '88A9', 'A277'], [9.0, 6.5, -4.0]);
+  g.reportSendResult(Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]), true,
       contactPubkey: bobPk);
   g.observeDiscoverResults(
-      [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 7)],
-      failureEpisode: false);
+      [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 9, rxSnr: 7)]);
   return g;
 }
 
@@ -50,16 +50,16 @@ void main() {
     expect(restored.snapshot().edges.length, before.edges.length);
 
     // Local evidence, verbatim.
-    final edge = restored.snapshot().edges[('A277', '1312')]!;
-    expect(edge.s, before.edges[('A277', '1312')]!.s);
-    expect(edge.n, before.edges[('A277', '1312')]!.n);
-    expect(edge.failWeight, before.edges[('A277', '1312')]!.failWeight);
-    expect(edge.lastFailed, before.edges[('A277', '1312')]!.lastFailed);
+    final edge = restored.snapshot().edges[('A277', '88A9')]!;
+    expect(edge.s, before.edges[('A277', '88A9')]!.s);
+    expect(edge.n, before.edges[('A277', '88A9')]!.n);
+    expect(edge.failWeight, before.edges[('A277', '88A9')]!.failWeight);
+    expect(edge.lastFailed, before.edges[('A277', '88A9')]!.lastFailed);
     expect(edge.measuredSnr, 6.5);
-    expect(edge.obsCount, before.edges[('A277', '1312')]!.obsCount);
+    expect(edge.obsCount, before.edges[('A277', '88A9')]!.obsCount);
 
     // Send-direction proof survives: the doorstep A277 was proven by a
-    // delivered send, and so was Bob's ingress at 1312.
+    // delivered send, and so was Bob's ingress at 88A9.
     expect(
         restored
             .egressCandidates()
@@ -69,7 +69,7 @@ void main() {
     expect(
         restored
             .ingressCandidates(bobPk)
-            .singleWhere((c) => c.repeaterHash == '1312')
+            .singleWhere((c) => c.repeaterHash == '88A9')
             .proven,
         isTrue);
 
@@ -118,12 +118,12 @@ void main() {
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await target.init();
     target.setRadioIdentity(selfPk, 2);
-    target.observePath(Uint8List.fromList([0xDE, 0xAD, 0xBE, 0xEF]), 2,
+    target.observePath(Uint8List.fromList([0xDE, 0xAD, 0xC3, 0x8F]), 2,
         const ObservationOrigin.anonymous());
-    expect(target.snapshot().edges.containsKey(('DEAD', 'BEEF')), isTrue);
+    expect(target.snapshot().edges.containsKey(('DEAD', 'C38F')), isTrue);
 
     await target.loadSession(doc);
-    expect(target.snapshot().edges.containsKey(('DEAD', 'BEEF')), isFalse,
+    expect(target.snapshot().edges.containsKey(('DEAD', 'C38F')), isFalse,
         reason: 'a checkpoint restore is not a merge');
 
     // And the replacement reached the database, not just memory.
@@ -148,7 +148,7 @@ void main() {
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await second.init();
     second.setRadioIdentity(selfPk, 2);
-    expect(second.snapshot().edges[('A277', '1312')]!.measuredSnr, 6.5);
+    expect(second.snapshot().edges[('A277', '88A9')]!.measuredSnr, 6.5);
     expect(second.egressCandidates(), isNotEmpty);
     await second.dispose();
   });
@@ -160,20 +160,23 @@ void main() {
     final source = await populated();
     final doc = source.saveSession();
     await source.dispose();
+    // The radio's own rows are kept under their own owner (dm-rules.md,
+    // "Where a route may start": each radio keeps track of its own).
+    final ownRows = EvidenceStore.ownRows(selfPk);
 
     final bucketWeight = ((doc['ingress'] as List).cast<Map>().singleWhere(
-            (r) => r['owner'] == selfPk && r['repeater'] == 'A277'))['weight']
+            (r) => r['owner'] == ownRows && r['repeater'] == 'A277'))['weight']
         as num;
     (doc['nodes'] as List).add({'hash': 'A27782', 'source': 'observed'});
     final bucketEdge = (doc['edges'] as List).cast<Map>().singleWhere(
-        (e) => e['from'] == 'A277' && e['to'] == '1312');
+        (e) => e['from'] == 'A277' && e['to'] == '88A9');
     final day = 24 * 3600 * 1000;
     bucketEdge['fail_weight'] = 1.0;
     bucketEdge['last_failed'] = 20 * day;
     // Six failures from ten days before the bucket's: nearly gone.
     (doc['edges'] as List).add({
       'from': 'A27782',
-      'to': '1312',
+      'to': '88A9',
       'source': 'observed',
       's': 1,
       'n': 7,
@@ -183,7 +186,7 @@ void main() {
       'obs_count': 3,
     });
     (doc['ingress'] as List).add({
-      'owner': selfPk,
+      'owner': ownRows,
       'repeater': 'A27782',
       'weight': 2.0,
       'last_seen': DateTime.now().millisecondsSinceEpoch,
@@ -199,7 +202,7 @@ void main() {
     expect(snap.nodes.keys.where((k) => k.length > 4), isEmpty);
     expect(snap.edges.keys.where((k) => k.$1.length > 4 || k.$2.length > 4),
         isEmpty);
-    final merged = snap.edges[('A277', '1312')]!;
+    final merged = snap.edges[('A277', '88A9')]!;
     expect(merged.n, greaterThanOrEqualTo(2), reason: 'ghost counters folded');
     expect(merged.measuredSnr, 6.5, reason: 'bucket row keeps its own SNR');
     expect(merged.lastFailed, 20 * day);
@@ -257,7 +260,8 @@ void main() {
       () async {
     final source = await populated();
     source.reportSendResult(
-        Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]), false);
+        Uint8List.fromList([0xA2, 0x77, 0x5B, 0x98]), false,
+        hopsHeard: 0);
     expect(source.egressCandidates().first.failedSinceProof, 1);
     final doc = source.saveSession();
     await source.dispose();
@@ -283,10 +287,10 @@ void main() {
   test('failures ride the session; an old checkpoint fades them from the '
       'last sighting', () async {
     final source = await populated();
-    final path = Uint8List.fromList([0xA2, 0x77, 0x13, 0x12]);
+    final path = Uint8List.fromList([0xA2, 0x77, 0x88, 0xA9]);
     source.reportSendResult(path, false);
     source.reportSendResult(path, false);
-    final live = source.snapshot().edges[('A277', '1312')]!;
+    final live = source.snapshot().edges[('A277', '88A9')]!;
     // Fading starts at once: a fraction of a millisecond passes before this.
     // Each lost on this link or at their end: half a failure a send.
     expect(live.failWeight, closeTo(1, 1e-6));
@@ -303,7 +307,7 @@ void main() {
         config: const PathGraphConfig(newCodeConfirmMinutes: 0));
     await old.init();
     await old.loadSession(doc);
-    final edge = old.snapshot().edges[('A277', '1312')]!;
+    final edge = old.snapshot().edges[('A277', '88A9')]!;
     expect(edge.failWeight, closeTo(2, 1e-6));
     expect(edge.lastFailed, live.lastObserved);
     await old.dispose();

@@ -659,6 +659,17 @@ int txtMsgPacketBytes(int textBytes, {int hops = 0}) {
   return 2 + hops + 2 + 2 + cipherBytes;
 }
 
+/// A standard DM's size on the air as the radio builds it, for try number
+/// [attempt] on a route of [routeBytes]: a number above 3 hides in two more
+/// bytes after the text (BaseChatMesh::composeMsgPacket), and a packet under
+/// a flood scope carries four bytes of transport codes.
+int standardDmPacketBytes(int textBytes,
+        {required int attempt,
+        int routeBytes = 0,
+        bool transportCodes = false}) =>
+    txtMsgPacketBytes(textBytes + (attempt > 3 ? 2 : 0), hops: routeBytes) +
+    (transportCodes ? 4 : 0);
+
 // Build CMD_SEND_TXT_MSG frame (companion_radio format)
 // Format: [cmd][txt_type][attempt][timestamp x4][pub_key_prefix x6][text...]\0
 Uint8List buildSendTextMsgFrame(

@@ -21,7 +21,7 @@ const minute = 60 * 1000;
 
 const a277 = [0xA2, 0x77];
 const beef = [0xBE, 0xEF];
-const r1312 = [0x13, 0x12];
+const r5b98 = [0x5B, 0x98];
 const aa77 = [0xAA, 0x77];
 
 void main() {
@@ -45,13 +45,13 @@ void main() {
   /// I heard [hop]; nothing says it hears me.
   void heard(String hop) => graph.observeRepeaterHeard(hop);
 
-  /// Bob's doorstep is 1312, one link from each of [starts].
+  /// Bob's doorstep is 5B98, one link from each of [starts].
   void bobBehind(List<List<int>> starts) {
-    graph.observePath(path(r1312), 2,
+    graph.observePath(path(r5b98), 2,
         const ObservationOrigin.pubkeyConfirmed(bobPk),
         lastHopHeard: false);
     for (final start in starts) {
-      graph.observePath(path([...start, ...r1312]), 2,
+      graph.observePath(path([...start, ...r5b98]), 2,
           const ObservationOrigin.anonymous(),
           lastHopHeard: false);
     }
@@ -109,7 +109,7 @@ void main() {
     test('their packet came by it: still no route starts there', () {
       heard('A277');
       bobBehind([a277]);
-      graph.observeTheirWay(bobPk, path([...r1312, ...a277]), 2, snr: 8);
+      graph.observeTheirWay(bobPk, path([...r5b98, ...a277]), 2, snr: 8);
       expect(graph.findPath(bobPk), isA<FloodResult>());
     });
 
@@ -119,7 +119,7 @@ void main() {
       heard('AA77');
       heard('A277');
       bobBehind([aa77, a277]);
-      graph.observeTheirWay(bobPk, path([...r1312, ...a277]), 2, snr: 8);
+      graph.observeTheirWay(bobPk, path([...r5b98, ...a277]), 2, snr: 8);
       expect(firstHop(), 'AA77');
     });
 
@@ -136,7 +136,7 @@ void main() {
       heard('AA77');
       bobBehind([aa77]);
       for (var i = 0; i < 2; i++) {
-        graph.reportSendResult(path([...aa77, ...r1312]), false,
+        graph.reportSendResult(path([...aa77, ...r5b98]), false,
             contactPubkey: bobPk, stride: 2, hopsHeard: 0);
       }
       expect(firstHop(), 'AA77');
@@ -144,47 +144,25 @@ void main() {
 
     // Rule audit, 2026-12-12: A277 heard a moment ago counted as "a start
     // heard now", so AA77, proven and not heard for 15 minutes, was held
-    // back and the DM flooded.
-    test('heard now, it holds back no repeater that proved it hears this '
-        'radio', () {
+    // back and the DM flooded. Now AA77 is silent after ten minutes neither
+    // heard nor proved, and a silent repeater starts nothing (dm-rules.md,
+    // "Silent"); hearing A277 lets nothing in.
+    test('silent for 15 minutes, the one that proved it hears this radio '
+        'starts nothing, and one heard now never does: it floods', () {
       echo(aa77);
       bobBehind([aa77, a277]);
       nowMillis += 15 * minute;
       heard('A277');
-      expect(firstHop(), 'AA77');
+      expect(graph.findPath(bobPk), isA<FloodResult>());
     });
 
-    test('the flood says why: the one that proved it hears this radio has no '
-        'way to them', () {
+    test('the one that proved it hears this radio is silent, and the one '
+        'heard never proved: it floods', () {
       echo(aa77);
       nowMillis += 11 * minute;
       heard('A277');
       bobBehind([a277]);
-      final result = graph.findPath(bobPk);
-      expect((result as FloodResult).reason, FloodReason.noCorridor);
-    });
-  });
-
-  group('another start proved itself', () {
-    test('how long ago another repeater that may start a route proved it '
-        'hears this radio, never the one named', () {
-      echo(aa77);
-      heard('A277');
-      nowMillis += 20 * 1000;
-      expect(graph.otherStartProvedAgo('A277'),
-          const Duration(seconds: 20));
-      expect(graph.otherStartProvedAgo('AA77'), isNull,
-          reason: 'A277 only heard: it proved nothing');
-    });
-
-    test('one silent twice since its proof is not counted; once, it is', () {
-      echo(aa77);
-      void silent() => graph.reportSendResult(path([...aa77, ...r1312]), false,
-          contactPubkey: bobPk, stride: 2, hopsHeard: 0);
-      silent();
-      expect(graph.otherStartProvedAgo('A277'), isNotNull);
-      silent();
-      expect(graph.otherStartProvedAgo('A277'), isNull);
+      expect(graph.findPath(bobPk), isA<FloodResult>());
     });
   });
 
@@ -215,17 +193,20 @@ void main() {
       nowMillis += 11 * minute;
       echo(beef);
       expect(graph.startsRoutesNow('A277'), isFalse);
-      graph.observePassedOn(path([...a277, ...r1312]), 2);
+      // It proved itself after BEEF took the start, with a better share
+      // (2/3 against 1/2): it takes the start back.
+      graph.observePassedOn(path([...a277, ...r5b98]), 2);
       expect(graph.startsRoutesNow('A277'), isTrue);
     });
   });
 
   group('no repeater heard', () {
-    test('every proven repeater may start, and none only heard', () {
+    test('a proven repeater silent for an hour starts nothing, and one only '
+        'heard never does', () {
       echo(a277);
       heard('BEEF');
       nowMillis += 60 * minute;
-      expect(graph.startsRoutesNow('A277'), isTrue);
+      expect(graph.startsRoutesNow('A277'), isFalse);
       expect(graph.startsRoutesNow('BEEF'), isFalse);
     });
 
@@ -239,15 +220,15 @@ void main() {
   });
 
   group('the order starts are tried in', () {
-    test('proven and heard in the last two minutes, before proven and heard '
-        'longer ago, however heavy', () {
+    test('the one in use first: a later proof with an equal share takes '
+        'nothing, however lately heard', () {
       for (var i = 0; i < 4; i++) {
         echo(a277);
       }
       bobBehind([a277, beef]);
       nowMillis += 5 * minute;
       echo(beef);
-      expect(firstHop(), 'BEEF');
+      expect(firstHop(), 'A277');
     });
 
     test('one that failed a send since its last proof, last, and still '
@@ -260,7 +241,7 @@ void main() {
       }
       bobBehind([a277, beef]);
       expect(firstHop(), 'BEEF');
-      graph.reportSendResult(path([...beef, ...r1312]), false);
+      graph.reportSendResult(path([...beef, ...r5b98]), false);
       expect(firstHop(), 'BEEF');
     });
 

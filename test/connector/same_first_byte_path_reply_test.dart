@@ -103,7 +103,7 @@ void main() {
     await settings.setPathGraphEnabled(true);
     final c = _Connector()
       ..initialize(retryService: MessageRetryService(), appSettingsService: settings);
-    c.graphRouteCandidates = (_) => const [];
+    c.graphRouteCandidates = (_, {oneChanceFor}) => const [];
 
     final opener = PassingCopyOpener(privateKey: bPrivateExport, selfKey: bPub);
     // A contact X whose key starts with this radio's first byte (1 in 256).

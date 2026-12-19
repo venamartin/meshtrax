@@ -646,6 +646,56 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeaters_title => '管理转发节点';
 
   @override
+  String repeaters_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String repeaters_countOf(int shown, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters',
+      one: '1 repeater',
+    );
+    return '$shown of $_temp0';
+  }
+
+  @override
+  String get repeaters_deleteTitle => 'Delete repeaters';
+
+  @override
+  String get repeaters_olderThan => 'Older than';
+
+  @override
+  String get repeaters_anyAge => 'Any age';
+
+  @override
+  String repeaters_age(int hours, int days) {
+    return '$hours h ($days days)';
+  }
+
+  @override
+  String get repeaters_favoritesKept => 'Favorites are kept.';
+
+  @override
+  String repeaters_deleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Deleted $count repeaters',
+      one: 'Deleted 1 repeater',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get nav_contacts => '联系人';
 
   @override
@@ -1695,6 +1745,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_presets => '预设';
+
+  @override
+  String get settings_presetSaveAs => 'Save as preset';
+
+  @override
+  String get settings_presetName => 'Name';
+
+  @override
+  String get settings_presetNameTaken => 'A preset has that name';
+
+  @override
+  String get settings_presetDelete => 'Delete preset';
 
   @override
   String get settings_frequency => '频率 (MHz)';
@@ -3191,6 +3253,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get login_savePassword => '保存密码';
 
   @override
+  String get login_autoLogin => 'Auto login';
+
+  @override
+  String get login_autoLoggingIn => 'Logging in with the saved password…';
+
+  @override
+  String get login_cancelAutoLogin => 'Cancel auto login';
+
+  @override
   String get login_savePasswordSubtitle => '密码将安全地存储在此设备上';
 
   @override
@@ -3206,6 +3277,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String login_attempt(int current, int max) {
     return '尝试 $current/$max';
   }
+
+  @override
+  String repeater_loggingIn(int current, int max) {
+    return 'Logging in… $current/$max';
+  }
+
+  @override
+  String get repeater_loggedIn => 'Logged in';
+
+  @override
+  String get repeater_noAnswer => 'No answer';
 
   @override
   String login_failed(String error) {
@@ -3390,6 +3472,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get repeater_repeaterNameHelper => '此转发节点的显示名称';
+
+  @override
+  String get repeater_ownerInfo => 'Owner info';
+
+  @override
+  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+
+  @override
+  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
 
   @override
   String get repeater_adminPassword => '管理员密码';
@@ -4456,6 +4547,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pathTrace_backIsGuess => '原路返回：尚不知道回程路线。';
 
   @override
+  String pathTrace_pathfinderWay(int n) {
+    return 'Pathfinder\'s way $n';
+  }
+
+  @override
+  String pathTrace_likely(int percent) {
+    return '$percent% likely';
+  }
+
+  @override
+  String pathTrace_outByWay(int n, int count) {
+    return 'Out by way $n of $count';
+  }
+
+  @override
+  String pathTrace_backByWay(int n, int count) {
+    return 'Back by way $n of $count';
+  }
+
+  @override
+  String get pathTrace_otherWays => 'Other ways';
+
+  @override
   String get pathTrace_trace => '追踪';
 
   @override
@@ -5214,7 +5328,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_statusFailedShort => '失败 · 点按重新发送';
 
   @override
-  String get chat_resendingByFlood => '正在通过泛洪重新发送';
+  String get chat_resending => 'Resending';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder 的作用';
@@ -7604,17 +7718,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pathfinder_meshTitle => '换了一个网络？';
 
   @override
-  String pathfinder_meshNewBody(int unknown, int heard, String graph) {
-    return '连接后听到的 $heard 个转发节点中，有 $unknown 个是 Pathfinder 地图“$graph”里没有的。要为这个地区新建一张地图吗？原来的地图会保留，可以在 Pathfinder 页面切换回去。';
-  }
-
-  @override
   String pathfinder_meshSwitchBody(String other, String graph) {
     return '连接后听到的转发节点大多在 Pathfinder 地图“$other”里，而不是“$graph”。要切换过去吗？';
   }
-
-  @override
-  String get pathfinder_meshNew => '新建地图';
 
   @override
   String get pathfinder_meshSwitch => '切换';
@@ -10509,13 +10615,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voice_quality => '音质';
 
   @override
-  String get voice_qualityStandard => '标准';
+  String get voice_qualityLow => 'Low';
 
   @override
-  String get voice_qualityClearer => '较清晰';
+  String get voice_qualityMedium => 'Medium';
 
   @override
-  String get voice_qualityClearest => '最清晰';
+  String get voice_qualityHigh => 'High';
+
+  @override
+  String get voice_qualityDrops => 'A longer note drops lower to fit';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10625,6 +10734,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voice_full => '消息已录满';
+
+  @override
+  String voice_droppedTo(String quality) {
+    return '$quality quality, so it fits';
+  }
 
   @override
   String voice_ready(String length, int packets) {

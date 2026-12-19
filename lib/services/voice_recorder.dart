@@ -5,6 +5,7 @@ import 'package:record/record.dart';
 import 'package:traxvoice_litert/traxvoice_litert.dart';
 
 import '../utils/app_logger.dart';
+import 'voice_audio_session.dart';
 
 /// Why a recording didn't start.
 enum VoiceRecordRefused {
@@ -20,13 +21,33 @@ enum VoiceRecordRefused {
 /// comes. The recording stops by itself when the note's packets are full,
 /// or after [longest]; the note's packet bodies then wait in [done].
 class VoiceRecorder {
-  VoiceRecorder({AudioRecorder? mic}) : _mic = mic ?? AudioRecorder();
+  VoiceRecorder({
+    AudioRecorder? mic,
+    VoiceAudioSession? session,
+    Future<VoiceRecording> Function({
+      required String dir,
+      required int codebooks,
+      required int maxPackets,
+      required bool filter,
+    })?
+    coding,
+  }) : _mic = mic ?? AudioRecorder(),
+       _session = session ?? VoiceAudioSession.shared,
+       _coding = coding ?? VoiceRecording.start;
 
   /// The longest a recording runs, pauses included, if nothing stopped it
   /// before.
   static const longest = Duration(minutes: 5);
 
   final AudioRecorder _mic;
+  final VoiceAudioSession _session;
+  final Future<VoiceRecording> Function({
+    required String dir,
+    required int codebooks,
+    required int maxPackets,
+    required bool filter,
+  })
+  _coding;
   VoiceRecording? _recording;
   StreamSubscription<Uint8List>? _audio;
   StreamSubscription<VoiceProgress>? _said;
@@ -62,15 +83,22 @@ class VoiceRecorder {
     if (_recording != null || _starting) throw StateError('already recording');
     final run = ++_run;
     _starting = true;
+    var began = false;
     try {
       if (!await _mic.hasPermission()) return VoiceRecordRefused.microphone;
       if (!voiceHasRoom()) return VoiceRecordRefused.memory;
-      final r = await VoiceRecording.start(
+      final r = await _coding(
         dir: dir,
         codebooks: codebooks,
         maxPackets: maxPackets,
         filter: filter,
       );
+      if (run != _run) {
+        r.cancel();
+        return null;
+      }
+      // a note giving the phone's audio back mustn't land on the take
+      await _session.settled;
       if (run != _run) {
         r.cancel();
         return null;
@@ -110,9 +138,12 @@ class VoiceRecorder {
       );
       _audio = audio.listen(r.add);
       _longest = Timer(longest, () => unawaited(stop()));
+      began = true;
       return null;
     } finally {
       _starting = false;
+      // a take that didn't start gives back what a note handed it
+      if (!began) await _session.afterRecording();
     }
   }
 
@@ -133,6 +164,7 @@ class VoiceRecorder {
     } on Object catch (e) {
       appLogger.warn('Microphone did not stop cleanly: $e', tag: 'Voice');
     }
+    await _session.afterRecording();
     try {
       done.complete(await r.finish());
     } on Object catch (e) {
@@ -155,6 +187,7 @@ class VoiceRecorder {
     if (_done case final done? when !done.isCompleted) done.complete(const []);
     _end();
     await _quietly(_mic.cancel);
+    await _session.afterRecording();
   }
 
   void _end() {

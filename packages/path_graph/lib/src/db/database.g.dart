@@ -75,6 +75,12 @@ class $GraphNodesTable extends GraphNodes
   late final GeneratedColumn<int> autoRidesWithMeAt = GeneratedColumn<int>(
       'auto_rides_with_me_at', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _seenListenedMeta =
+      const VerificationMeta('seenListened');
+  @override
+  late final GeneratedColumn<int> seenListened = GeneratedColumn<int>(
+      'seen_listened', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         hashBytes,
@@ -88,7 +94,8 @@ class $GraphNodesTable extends GraphNodes
         movedAt,
         movingOverride,
         autoMovingAt,
-        autoRidesWithMeAt
+        autoRidesWithMeAt,
+        seenListened
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -158,6 +165,12 @@ class $GraphNodesTable extends GraphNodes
           autoRidesWithMeAt.isAcceptableOrUnknown(
               data['auto_rides_with_me_at']!, _autoRidesWithMeAtMeta));
     }
+    if (data.containsKey('seen_listened')) {
+      context.handle(
+          _seenListenedMeta,
+          seenListened.isAcceptableOrUnknown(
+              data['seen_listened']!, _seenListenedMeta));
+    }
     return context;
   }
 
@@ -191,6 +204,8 @@ class $GraphNodesTable extends GraphNodes
           .read(DriftSqlType.int, data['${effectivePrefix}auto_moving_at']),
       autoRidesWithMeAt: attachedDatabase.typeMapping.read(
           DriftSqlType.int, data['${effectivePrefix}auto_rides_with_me_at']),
+      seenListened: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}seen_listened']),
     );
   }
 
@@ -224,6 +239,12 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
   final String? movingOverride;
   final int? autoMovingAt;
   final int? autoRidesWithMeAt;
+
+  /// The listening clock (graph_meta `listened_ms`) when this repeater was
+  /// last seen: on any packet's path, on a path a packet gives, or by its
+  /// own transmission. Unseen for [PathGraphConfig.offlineAfterHours] of
+  /// listening, it is offline (dm-rules.md, "Offline repeaters").
+  final int? seenListened;
   const GraphNode(
       {required this.hashBytes,
       this.name,
@@ -236,7 +257,8 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
       this.movedAt,
       this.movingOverride,
       this.autoMovingAt,
-      this.autoRidesWithMeAt});
+      this.autoRidesWithMeAt,
+      this.seenListened});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -272,6 +294,9 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
     if (!nullToAbsent || autoRidesWithMeAt != null) {
       map['auto_rides_with_me_at'] = Variable<int>(autoRidesWithMeAt);
     }
+    if (!nullToAbsent || seenListened != null) {
+      map['seen_listened'] = Variable<int>(seenListened);
+    }
     return map;
   }
 
@@ -300,6 +325,9 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
       autoRidesWithMeAt: autoRidesWithMeAt == null && nullToAbsent
           ? const Value.absent()
           : Value(autoRidesWithMeAt),
+      seenListened: seenListened == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seenListened),
     );
   }
 
@@ -319,6 +347,7 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
       movingOverride: serializer.fromJson<String?>(json['movingOverride']),
       autoMovingAt: serializer.fromJson<int?>(json['autoMovingAt']),
       autoRidesWithMeAt: serializer.fromJson<int?>(json['autoRidesWithMeAt']),
+      seenListened: serializer.fromJson<int?>(json['seenListened']),
     );
   }
   @override
@@ -337,6 +366,7 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
       'movingOverride': serializer.toJson<String?>(movingOverride),
       'autoMovingAt': serializer.toJson<int?>(autoMovingAt),
       'autoRidesWithMeAt': serializer.toJson<int?>(autoRidesWithMeAt),
+      'seenListened': serializer.toJson<int?>(seenListened),
     };
   }
 
@@ -352,7 +382,8 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
           Value<int?> movedAt = const Value.absent(),
           Value<String?> movingOverride = const Value.absent(),
           Value<int?> autoMovingAt = const Value.absent(),
-          Value<int?> autoRidesWithMeAt = const Value.absent()}) =>
+          Value<int?> autoRidesWithMeAt = const Value.absent(),
+          Value<int?> seenListened = const Value.absent()}) =>
       GraphNode(
         hashBytes: hashBytes ?? this.hashBytes,
         name: name.present ? name.value : this.name,
@@ -370,6 +401,8 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
         autoRidesWithMeAt: autoRidesWithMeAt.present
             ? autoRidesWithMeAt.value
             : this.autoRidesWithMeAt,
+        seenListened:
+            seenListened.present ? seenListened.value : this.seenListened,
       );
   GraphNode copyWithCompanion(GraphNodesCompanion data) {
     return GraphNode(
@@ -391,6 +424,9 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
       autoRidesWithMeAt: data.autoRidesWithMeAt.present
           ? data.autoRidesWithMeAt.value
           : this.autoRidesWithMeAt,
+      seenListened: data.seenListened.present
+          ? data.seenListened.value
+          : this.seenListened,
     );
   }
 
@@ -408,14 +444,27 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
           ..write('movedAt: $movedAt, ')
           ..write('movingOverride: $movingOverride, ')
           ..write('autoMovingAt: $autoMovingAt, ')
-          ..write('autoRidesWithMeAt: $autoRidesWithMeAt')
+          ..write('autoRidesWithMeAt: $autoRidesWithMeAt, ')
+          ..write('seenListened: $seenListened')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(hashBytes, name, role, lat, lon, lastHeard,
-      source, pubkey, movedAt, movingOverride, autoMovingAt, autoRidesWithMeAt);
+  int get hashCode => Object.hash(
+      hashBytes,
+      name,
+      role,
+      lat,
+      lon,
+      lastHeard,
+      source,
+      pubkey,
+      movedAt,
+      movingOverride,
+      autoMovingAt,
+      autoRidesWithMeAt,
+      seenListened);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -431,7 +480,8 @@ class GraphNode extends DataClass implements Insertable<GraphNode> {
           other.movedAt == this.movedAt &&
           other.movingOverride == this.movingOverride &&
           other.autoMovingAt == this.autoMovingAt &&
-          other.autoRidesWithMeAt == this.autoRidesWithMeAt);
+          other.autoRidesWithMeAt == this.autoRidesWithMeAt &&
+          other.seenListened == this.seenListened);
 }
 
 class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
@@ -447,6 +497,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
   final Value<String?> movingOverride;
   final Value<int?> autoMovingAt;
   final Value<int?> autoRidesWithMeAt;
+  final Value<int?> seenListened;
   final Value<int> rowid;
   const GraphNodesCompanion({
     this.hashBytes = const Value.absent(),
@@ -461,6 +512,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
     this.movingOverride = const Value.absent(),
     this.autoMovingAt = const Value.absent(),
     this.autoRidesWithMeAt = const Value.absent(),
+    this.seenListened = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GraphNodesCompanion.insert({
@@ -476,6 +528,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
     this.movingOverride = const Value.absent(),
     this.autoMovingAt = const Value.absent(),
     this.autoRidesWithMeAt = const Value.absent(),
+    this.seenListened = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : hashBytes = Value(hashBytes),
         source = Value(source);
@@ -492,6 +545,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
     Expression<String>? movingOverride,
     Expression<int>? autoMovingAt,
     Expression<int>? autoRidesWithMeAt,
+    Expression<int>? seenListened,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -507,6 +561,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
       if (movingOverride != null) 'moving_override': movingOverride,
       if (autoMovingAt != null) 'auto_moving_at': autoMovingAt,
       if (autoRidesWithMeAt != null) 'auto_rides_with_me_at': autoRidesWithMeAt,
+      if (seenListened != null) 'seen_listened': seenListened,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -524,6 +579,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
       Value<String?>? movingOverride,
       Value<int?>? autoMovingAt,
       Value<int?>? autoRidesWithMeAt,
+      Value<int?>? seenListened,
       Value<int>? rowid}) {
     return GraphNodesCompanion(
       hashBytes: hashBytes ?? this.hashBytes,
@@ -538,6 +594,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
       movingOverride: movingOverride ?? this.movingOverride,
       autoMovingAt: autoMovingAt ?? this.autoMovingAt,
       autoRidesWithMeAt: autoRidesWithMeAt ?? this.autoRidesWithMeAt,
+      seenListened: seenListened ?? this.seenListened,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -581,6 +638,9 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
     if (autoRidesWithMeAt.present) {
       map['auto_rides_with_me_at'] = Variable<int>(autoRidesWithMeAt.value);
     }
+    if (seenListened.present) {
+      map['seen_listened'] = Variable<int>(seenListened.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -602,6 +662,7 @@ class GraphNodesCompanion extends UpdateCompanion<GraphNode> {
           ..write('movingOverride: $movingOverride, ')
           ..write('autoMovingAt: $autoMovingAt, ')
           ..write('autoRidesWithMeAt: $autoRidesWithMeAt, ')
+          ..write('seenListened: $seenListened, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1309,12 +1370,6 @@ class $ContactIngressTable extends ContactIngress
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
-  static const VerificationMeta _floodProvenAtMeta =
-      const VerificationMeta('floodProvenAt');
-  @override
-  late final GeneratedColumn<int> floodProvenAt = GeneratedColumn<int>(
-      'flood_proven_at', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _lastHeardAtMeta =
       const VerificationMeta('lastHeardAt');
   @override
@@ -1329,6 +1384,57 @@ class $ContactIngressTable extends ContactIngress
       type: DriftSqlType.int,
       requiredDuringInsert: false,
       defaultValue: const Constant(0));
+  static const VerificationMeta _carriedMeta =
+      const VerificationMeta('carried');
+  @override
+  late final GeneratedColumn<double> carried = GeneratedColumn<double>(
+      'carried', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _notHeardMeta =
+      const VerificationMeta('notHeard');
+  @override
+  late final GeneratedColumn<double> notHeard = GeneratedColumn<double>(
+      'not_heard', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _showingsMeta =
+      const VerificationMeta('showings');
+  @override
+  late final GeneratedColumn<int> showings = GeneratedColumn<int>(
+      'showings', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _shownAtMeta =
+      const VerificationMeta('shownAt');
+  @override
+  late final GeneratedColumn<int> shownAt = GeneratedColumn<int>(
+      'shown_at', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _inUseMeta = const VerificationMeta('inUse');
+  @override
+  late final GeneratedColumn<bool> inUse = GeneratedColumn<bool>(
+      'in_use', aliasedName, true,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("in_use" IN (0, 1))'));
+  static const VerificationMeta _filedMeta = const VerificationMeta('filed');
+  @override
+  late final GeneratedColumn<int> filed = GeneratedColumn<int>(
+      'filed', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _listRankMeta =
+      const VerificationMeta('listRank');
+  @override
+  late final GeneratedColumn<int> listRank = GeneratedColumn<int>(
+      'list_rank', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         ownerPubkey,
@@ -1342,9 +1448,15 @@ class $ContactIngressTable extends ContactIngress
         finalCount,
         penultimateCount,
         provenCount,
-        floodProvenAt,
         lastHeardAt,
-        failedSinceProof
+        failedSinceProof,
+        carried,
+        notHeard,
+        showings,
+        shownAt,
+        inUse,
+        filed,
+        listRank
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1422,12 +1534,6 @@ class $ContactIngressTable extends ContactIngress
           provenCount.isAcceptableOrUnknown(
               data['proven_count']!, _provenCountMeta));
     }
-    if (data.containsKey('flood_proven_at')) {
-      context.handle(
-          _floodProvenAtMeta,
-          floodProvenAt.isAcceptableOrUnknown(
-              data['flood_proven_at']!, _floodProvenAtMeta));
-    }
     if (data.containsKey('last_heard_at')) {
       context.handle(
           _lastHeardAtMeta,
@@ -1439,6 +1545,34 @@ class $ContactIngressTable extends ContactIngress
           _failedSinceProofMeta,
           failedSinceProof.isAcceptableOrUnknown(
               data['failed_since_proof']!, _failedSinceProofMeta));
+    }
+    if (data.containsKey('carried')) {
+      context.handle(_carriedMeta,
+          carried.isAcceptableOrUnknown(data['carried']!, _carriedMeta));
+    }
+    if (data.containsKey('not_heard')) {
+      context.handle(_notHeardMeta,
+          notHeard.isAcceptableOrUnknown(data['not_heard']!, _notHeardMeta));
+    }
+    if (data.containsKey('showings')) {
+      context.handle(_showingsMeta,
+          showings.isAcceptableOrUnknown(data['showings']!, _showingsMeta));
+    }
+    if (data.containsKey('shown_at')) {
+      context.handle(_shownAtMeta,
+          shownAt.isAcceptableOrUnknown(data['shown_at']!, _shownAtMeta));
+    }
+    if (data.containsKey('in_use')) {
+      context.handle(
+          _inUseMeta, inUse.isAcceptableOrUnknown(data['in_use']!, _inUseMeta));
+    }
+    if (data.containsKey('filed')) {
+      context.handle(
+          _filedMeta, filed.isAcceptableOrUnknown(data['filed']!, _filedMeta));
+    }
+    if (data.containsKey('list_rank')) {
+      context.handle(_listRankMeta,
+          listRank.isAcceptableOrUnknown(data['list_rank']!, _listRankMeta));
     }
     return context;
   }
@@ -1471,12 +1605,24 @@ class $ContactIngressTable extends ContactIngress
           .read(DriftSqlType.int, data['${effectivePrefix}penultimate_count'])!,
       provenCount: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}proven_count'])!,
-      floodProvenAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}flood_proven_at']),
       lastHeardAt: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}last_heard_at']),
       failedSinceProof: attachedDatabase.typeMapping.read(
           DriftSqlType.int, data['${effectivePrefix}failed_since_proof'])!,
+      carried: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}carried'])!,
+      notHeard: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}not_heard'])!,
+      showings: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}showings'])!,
+      shownAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}shown_at']),
+      inUse: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}in_use']),
+      filed: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}filed'])!,
+      listRank: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}list_rank']),
     );
   }
 
@@ -1515,22 +1661,44 @@ class ContactIngressData extends DataClass
   /// rows, "times it reached them" on a contact's.
   final int provenCount;
 
-  /// Self rows: arrival millis of the last echo of my own flood through
-  /// this repeater. Only repeaters that once forwarded my floods are
-  /// marked down when another one echoes instead; one that refuses
-  /// floods but carries my direct sends never echoes to recover.
-  final int? floodProvenAt;
-
   /// Arrival millis of the last time this row was HEARD (its hop carried
   /// the owner's packet to me). A proof refreshes lastSeen but says
   /// nothing about hearing; the heard list ages from this.
   final int? lastHeardAt;
 
-  /// Self rows: direct sends that started at this repeater and got no
-  /// ACK since it last proved it hears me. Any proof resets it. At the
-  /// gate it stops starting routes (the failed one-hop route was the one
-  /// shape nothing could mark down, field 2026-10-17).
+  /// Self rows: failed tries started at this repeater since it last proved
+  /// it hears me; any proof resets it. A contact's end in use: their
+  /// packets since it last showed that other repeaters heard first and it
+  /// heard on none of their copies. Two put it in doubt (dm-rules.md,
+  /// "Doubt" and "Where a route may end").
   final int failedSinceProof;
+
+  /// Self rows: the record (dm-rules.md, "Its record"), packets of mine it
+  /// carried and packets of mine not heard passed on.
+  final double carried;
+  final double notHeard;
+
+  /// A contact's rows: how often it showed it is theirs, and when it last
+  /// did.
+  final int showings;
+  final int? shownAt;
+
+  /// The outgoing repeater in use (self rows), or a contact's end in use.
+  /// Null on a row from before the record, which is read from what the
+  /// row already holds the first time its owner is used.
+  final bool? inUse;
+
+  /// The order its last proof (self rows) or showing (a contact's) was
+  /// filed in, so two in one millisecond keep their order across app
+  /// starts (dm-rules.md, "How another repeater takes the start"). 0 on a
+  /// row last proved or shown before the order was kept.
+  final int filed;
+
+  /// A contact's rows: the place in their newest list, the repeaters their
+  /// phone said it hears best, the best first; null when that list does not
+  /// name it (dm-rules.md, "Where a route may end"). The level it gave is
+  /// [uplinkSnr].
+  final int? listRank;
   const ContactIngressData(
       {required this.ownerPubkey,
       required this.repeaterHash,
@@ -1543,9 +1711,15 @@ class ContactIngressData extends DataClass
       required this.finalCount,
       required this.penultimateCount,
       required this.provenCount,
-      this.floodProvenAt,
       this.lastHeardAt,
-      required this.failedSinceProof});
+      required this.failedSinceProof,
+      required this.carried,
+      required this.notHeard,
+      required this.showings,
+      this.shownAt,
+      this.inUse,
+      required this.filed,
+      this.listRank});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1566,13 +1740,23 @@ class ContactIngressData extends DataClass
     map['final_count'] = Variable<int>(finalCount);
     map['penultimate_count'] = Variable<int>(penultimateCount);
     map['proven_count'] = Variable<int>(provenCount);
-    if (!nullToAbsent || floodProvenAt != null) {
-      map['flood_proven_at'] = Variable<int>(floodProvenAt);
-    }
     if (!nullToAbsent || lastHeardAt != null) {
       map['last_heard_at'] = Variable<int>(lastHeardAt);
     }
     map['failed_since_proof'] = Variable<int>(failedSinceProof);
+    map['carried'] = Variable<double>(carried);
+    map['not_heard'] = Variable<double>(notHeard);
+    map['showings'] = Variable<int>(showings);
+    if (!nullToAbsent || shownAt != null) {
+      map['shown_at'] = Variable<int>(shownAt);
+    }
+    if (!nullToAbsent || inUse != null) {
+      map['in_use'] = Variable<bool>(inUse);
+    }
+    map['filed'] = Variable<int>(filed);
+    if (!nullToAbsent || listRank != null) {
+      map['list_rank'] = Variable<int>(listRank);
+    }
     return map;
   }
 
@@ -1595,13 +1779,22 @@ class ContactIngressData extends DataClass
       finalCount: Value(finalCount),
       penultimateCount: Value(penultimateCount),
       provenCount: Value(provenCount),
-      floodProvenAt: floodProvenAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(floodProvenAt),
       lastHeardAt: lastHeardAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastHeardAt),
       failedSinceProof: Value(failedSinceProof),
+      carried: Value(carried),
+      notHeard: Value(notHeard),
+      showings: Value(showings),
+      shownAt: shownAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shownAt),
+      inUse:
+          inUse == null && nullToAbsent ? const Value.absent() : Value(inUse),
+      filed: Value(filed),
+      listRank: listRank == null && nullToAbsent
+          ? const Value.absent()
+          : Value(listRank),
     );
   }
 
@@ -1620,9 +1813,15 @@ class ContactIngressData extends DataClass
       finalCount: serializer.fromJson<int>(json['finalCount']),
       penultimateCount: serializer.fromJson<int>(json['penultimateCount']),
       provenCount: serializer.fromJson<int>(json['provenCount']),
-      floodProvenAt: serializer.fromJson<int?>(json['floodProvenAt']),
       lastHeardAt: serializer.fromJson<int?>(json['lastHeardAt']),
       failedSinceProof: serializer.fromJson<int>(json['failedSinceProof']),
+      carried: serializer.fromJson<double>(json['carried']),
+      notHeard: serializer.fromJson<double>(json['notHeard']),
+      showings: serializer.fromJson<int>(json['showings']),
+      shownAt: serializer.fromJson<int?>(json['shownAt']),
+      inUse: serializer.fromJson<bool?>(json['inUse']),
+      filed: serializer.fromJson<int>(json['filed']),
+      listRank: serializer.fromJson<int?>(json['listRank']),
     );
   }
   @override
@@ -1640,9 +1839,15 @@ class ContactIngressData extends DataClass
       'finalCount': serializer.toJson<int>(finalCount),
       'penultimateCount': serializer.toJson<int>(penultimateCount),
       'provenCount': serializer.toJson<int>(provenCount),
-      'floodProvenAt': serializer.toJson<int?>(floodProvenAt),
       'lastHeardAt': serializer.toJson<int?>(lastHeardAt),
       'failedSinceProof': serializer.toJson<int>(failedSinceProof),
+      'carried': serializer.toJson<double>(carried),
+      'notHeard': serializer.toJson<double>(notHeard),
+      'showings': serializer.toJson<int>(showings),
+      'shownAt': serializer.toJson<int?>(shownAt),
+      'inUse': serializer.toJson<bool?>(inUse),
+      'filed': serializer.toJson<int>(filed),
+      'listRank': serializer.toJson<int?>(listRank),
     };
   }
 
@@ -1658,9 +1863,15 @@ class ContactIngressData extends DataClass
           int? finalCount,
           int? penultimateCount,
           int? provenCount,
-          Value<int?> floodProvenAt = const Value.absent(),
           Value<int?> lastHeardAt = const Value.absent(),
-          int? failedSinceProof}) =>
+          int? failedSinceProof,
+          double? carried,
+          double? notHeard,
+          int? showings,
+          Value<int?> shownAt = const Value.absent(),
+          Value<bool?> inUse = const Value.absent(),
+          int? filed,
+          Value<int?> listRank = const Value.absent()}) =>
       ContactIngressData(
         ownerPubkey: ownerPubkey ?? this.ownerPubkey,
         repeaterHash: repeaterHash ?? this.repeaterHash,
@@ -1673,10 +1884,15 @@ class ContactIngressData extends DataClass
         finalCount: finalCount ?? this.finalCount,
         penultimateCount: penultimateCount ?? this.penultimateCount,
         provenCount: provenCount ?? this.provenCount,
-        floodProvenAt:
-            floodProvenAt.present ? floodProvenAt.value : this.floodProvenAt,
         lastHeardAt: lastHeardAt.present ? lastHeardAt.value : this.lastHeardAt,
         failedSinceProof: failedSinceProof ?? this.failedSinceProof,
+        carried: carried ?? this.carried,
+        notHeard: notHeard ?? this.notHeard,
+        showings: showings ?? this.showings,
+        shownAt: shownAt.present ? shownAt.value : this.shownAt,
+        inUse: inUse.present ? inUse.value : this.inUse,
+        filed: filed ?? this.filed,
+        listRank: listRank.present ? listRank.value : this.listRank,
       );
   ContactIngressData copyWithCompanion(ContactIngressCompanion data) {
     return ContactIngressData(
@@ -1699,14 +1915,18 @@ class ContactIngressData extends DataClass
           : this.penultimateCount,
       provenCount:
           data.provenCount.present ? data.provenCount.value : this.provenCount,
-      floodProvenAt: data.floodProvenAt.present
-          ? data.floodProvenAt.value
-          : this.floodProvenAt,
       lastHeardAt:
           data.lastHeardAt.present ? data.lastHeardAt.value : this.lastHeardAt,
       failedSinceProof: data.failedSinceProof.present
           ? data.failedSinceProof.value
           : this.failedSinceProof,
+      carried: data.carried.present ? data.carried.value : this.carried,
+      notHeard: data.notHeard.present ? data.notHeard.value : this.notHeard,
+      showings: data.showings.present ? data.showings.value : this.showings,
+      shownAt: data.shownAt.present ? data.shownAt.value : this.shownAt,
+      inUse: data.inUse.present ? data.inUse.value : this.inUse,
+      filed: data.filed.present ? data.filed.value : this.filed,
+      listRank: data.listRank.present ? data.listRank.value : this.listRank,
     );
   }
 
@@ -1724,9 +1944,15 @@ class ContactIngressData extends DataClass
           ..write('finalCount: $finalCount, ')
           ..write('penultimateCount: $penultimateCount, ')
           ..write('provenCount: $provenCount, ')
-          ..write('floodProvenAt: $floodProvenAt, ')
           ..write('lastHeardAt: $lastHeardAt, ')
-          ..write('failedSinceProof: $failedSinceProof')
+          ..write('failedSinceProof: $failedSinceProof, ')
+          ..write('carried: $carried, ')
+          ..write('notHeard: $notHeard, ')
+          ..write('showings: $showings, ')
+          ..write('shownAt: $shownAt, ')
+          ..write('inUse: $inUse, ')
+          ..write('filed: $filed, ')
+          ..write('listRank: $listRank')
           ..write(')'))
         .toString();
   }
@@ -1744,9 +1970,15 @@ class ContactIngressData extends DataClass
       finalCount,
       penultimateCount,
       provenCount,
-      floodProvenAt,
       lastHeardAt,
-      failedSinceProof);
+      failedSinceProof,
+      carried,
+      notHeard,
+      showings,
+      shownAt,
+      inUse,
+      filed,
+      listRank);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1762,9 +1994,15 @@ class ContactIngressData extends DataClass
           other.finalCount == this.finalCount &&
           other.penultimateCount == this.penultimateCount &&
           other.provenCount == this.provenCount &&
-          other.floodProvenAt == this.floodProvenAt &&
           other.lastHeardAt == this.lastHeardAt &&
-          other.failedSinceProof == this.failedSinceProof);
+          other.failedSinceProof == this.failedSinceProof &&
+          other.carried == this.carried &&
+          other.notHeard == this.notHeard &&
+          other.showings == this.showings &&
+          other.shownAt == this.shownAt &&
+          other.inUse == this.inUse &&
+          other.filed == this.filed &&
+          other.listRank == this.listRank);
 }
 
 class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
@@ -1779,9 +2017,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
   final Value<int> finalCount;
   final Value<int> penultimateCount;
   final Value<int> provenCount;
-  final Value<int?> floodProvenAt;
   final Value<int?> lastHeardAt;
   final Value<int> failedSinceProof;
+  final Value<double> carried;
+  final Value<double> notHeard;
+  final Value<int> showings;
+  final Value<int?> shownAt;
+  final Value<bool?> inUse;
+  final Value<int> filed;
+  final Value<int?> listRank;
   final Value<int> rowid;
   const ContactIngressCompanion({
     this.ownerPubkey = const Value.absent(),
@@ -1795,9 +2039,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
     this.finalCount = const Value.absent(),
     this.penultimateCount = const Value.absent(),
     this.provenCount = const Value.absent(),
-    this.floodProvenAt = const Value.absent(),
     this.lastHeardAt = const Value.absent(),
     this.failedSinceProof = const Value.absent(),
+    this.carried = const Value.absent(),
+    this.notHeard = const Value.absent(),
+    this.showings = const Value.absent(),
+    this.shownAt = const Value.absent(),
+    this.inUse = const Value.absent(),
+    this.filed = const Value.absent(),
+    this.listRank = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ContactIngressCompanion.insert({
@@ -1812,9 +2062,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
     this.finalCount = const Value.absent(),
     this.penultimateCount = const Value.absent(),
     this.provenCount = const Value.absent(),
-    this.floodProvenAt = const Value.absent(),
     this.lastHeardAt = const Value.absent(),
     this.failedSinceProof = const Value.absent(),
+    this.carried = const Value.absent(),
+    this.notHeard = const Value.absent(),
+    this.showings = const Value.absent(),
+    this.shownAt = const Value.absent(),
+    this.inUse = const Value.absent(),
+    this.filed = const Value.absent(),
+    this.listRank = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : ownerPubkey = Value(ownerPubkey),
         repeaterHash = Value(repeaterHash),
@@ -1833,9 +2089,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
     Expression<int>? finalCount,
     Expression<int>? penultimateCount,
     Expression<int>? provenCount,
-    Expression<int>? floodProvenAt,
     Expression<int>? lastHeardAt,
     Expression<int>? failedSinceProof,
+    Expression<double>? carried,
+    Expression<double>? notHeard,
+    Expression<int>? showings,
+    Expression<int>? shownAt,
+    Expression<bool>? inUse,
+    Expression<int>? filed,
+    Expression<int>? listRank,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1850,9 +2112,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
       if (finalCount != null) 'final_count': finalCount,
       if (penultimateCount != null) 'penultimate_count': penultimateCount,
       if (provenCount != null) 'proven_count': provenCount,
-      if (floodProvenAt != null) 'flood_proven_at': floodProvenAt,
       if (lastHeardAt != null) 'last_heard_at': lastHeardAt,
       if (failedSinceProof != null) 'failed_since_proof': failedSinceProof,
+      if (carried != null) 'carried': carried,
+      if (notHeard != null) 'not_heard': notHeard,
+      if (showings != null) 'showings': showings,
+      if (shownAt != null) 'shown_at': shownAt,
+      if (inUse != null) 'in_use': inUse,
+      if (filed != null) 'filed': filed,
+      if (listRank != null) 'list_rank': listRank,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1869,9 +2137,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
       Value<int>? finalCount,
       Value<int>? penultimateCount,
       Value<int>? provenCount,
-      Value<int?>? floodProvenAt,
       Value<int?>? lastHeardAt,
       Value<int>? failedSinceProof,
+      Value<double>? carried,
+      Value<double>? notHeard,
+      Value<int>? showings,
+      Value<int?>? shownAt,
+      Value<bool?>? inUse,
+      Value<int>? filed,
+      Value<int?>? listRank,
       Value<int>? rowid}) {
     return ContactIngressCompanion(
       ownerPubkey: ownerPubkey ?? this.ownerPubkey,
@@ -1885,9 +2159,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
       finalCount: finalCount ?? this.finalCount,
       penultimateCount: penultimateCount ?? this.penultimateCount,
       provenCount: provenCount ?? this.provenCount,
-      floodProvenAt: floodProvenAt ?? this.floodProvenAt,
       lastHeardAt: lastHeardAt ?? this.lastHeardAt,
       failedSinceProof: failedSinceProof ?? this.failedSinceProof,
+      carried: carried ?? this.carried,
+      notHeard: notHeard ?? this.notHeard,
+      showings: showings ?? this.showings,
+      shownAt: shownAt ?? this.shownAt,
+      inUse: inUse ?? this.inUse,
+      filed: filed ?? this.filed,
+      listRank: listRank ?? this.listRank,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1928,14 +2208,32 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
     if (provenCount.present) {
       map['proven_count'] = Variable<int>(provenCount.value);
     }
-    if (floodProvenAt.present) {
-      map['flood_proven_at'] = Variable<int>(floodProvenAt.value);
-    }
     if (lastHeardAt.present) {
       map['last_heard_at'] = Variable<int>(lastHeardAt.value);
     }
     if (failedSinceProof.present) {
       map['failed_since_proof'] = Variable<int>(failedSinceProof.value);
+    }
+    if (carried.present) {
+      map['carried'] = Variable<double>(carried.value);
+    }
+    if (notHeard.present) {
+      map['not_heard'] = Variable<double>(notHeard.value);
+    }
+    if (showings.present) {
+      map['showings'] = Variable<int>(showings.value);
+    }
+    if (shownAt.present) {
+      map['shown_at'] = Variable<int>(shownAt.value);
+    }
+    if (inUse.present) {
+      map['in_use'] = Variable<bool>(inUse.value);
+    }
+    if (filed.present) {
+      map['filed'] = Variable<int>(filed.value);
+    }
+    if (listRank.present) {
+      map['list_rank'] = Variable<int>(listRank.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1957,9 +2255,15 @@ class ContactIngressCompanion extends UpdateCompanion<ContactIngressData> {
           ..write('finalCount: $finalCount, ')
           ..write('penultimateCount: $penultimateCount, ')
           ..write('provenCount: $provenCount, ')
-          ..write('floodProvenAt: $floodProvenAt, ')
           ..write('lastHeardAt: $lastHeardAt, ')
           ..write('failedSinceProof: $failedSinceProof, ')
+          ..write('carried: $carried, ')
+          ..write('notHeard: $notHeard, ')
+          ..write('showings: $showings, ')
+          ..write('shownAt: $shownAt, ')
+          ..write('inUse: $inUse, ')
+          ..write('filed: $filed, ')
+          ..write('listRank: $listRank, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2932,6 +3236,7 @@ typedef $$GraphNodesTableCreateCompanionBuilder = GraphNodesCompanion Function({
   Value<String?> movingOverride,
   Value<int?> autoMovingAt,
   Value<int?> autoRidesWithMeAt,
+  Value<int?> seenListened,
   Value<int> rowid,
 });
 typedef $$GraphNodesTableUpdateCompanionBuilder = GraphNodesCompanion Function({
@@ -2947,6 +3252,7 @@ typedef $$GraphNodesTableUpdateCompanionBuilder = GraphNodesCompanion Function({
   Value<String?> movingOverride,
   Value<int?> autoMovingAt,
   Value<int?> autoRidesWithMeAt,
+  Value<int?> seenListened,
   Value<int> rowid,
 });
 
@@ -2996,6 +3302,9 @@ class $$GraphNodesTableFilterComposer
   ColumnFilters<int> get autoRidesWithMeAt => $composableBuilder(
       column: $table.autoRidesWithMeAt,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get seenListened => $composableBuilder(
+      column: $table.seenListened, builder: (column) => ColumnFilters(column));
 }
 
 class $$GraphNodesTableOrderingComposer
@@ -3045,6 +3354,10 @@ class $$GraphNodesTableOrderingComposer
   ColumnOrderings<int> get autoRidesWithMeAt => $composableBuilder(
       column: $table.autoRidesWithMeAt,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get seenListened => $composableBuilder(
+      column: $table.seenListened,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$GraphNodesTableAnnotationComposer
@@ -3091,6 +3404,9 @@ class $$GraphNodesTableAnnotationComposer
 
   GeneratedColumn<int> get autoRidesWithMeAt => $composableBuilder(
       column: $table.autoRidesWithMeAt, builder: (column) => column);
+
+  GeneratedColumn<int> get seenListened => $composableBuilder(
+      column: $table.seenListened, builder: (column) => column);
 }
 
 class $$GraphNodesTableTableManager extends RootTableManager<
@@ -3131,6 +3447,7 @@ class $$GraphNodesTableTableManager extends RootTableManager<
             Value<String?> movingOverride = const Value.absent(),
             Value<int?> autoMovingAt = const Value.absent(),
             Value<int?> autoRidesWithMeAt = const Value.absent(),
+            Value<int?> seenListened = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               GraphNodesCompanion(
@@ -3146,6 +3463,7 @@ class $$GraphNodesTableTableManager extends RootTableManager<
             movingOverride: movingOverride,
             autoMovingAt: autoMovingAt,
             autoRidesWithMeAt: autoRidesWithMeAt,
+            seenListened: seenListened,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -3161,6 +3479,7 @@ class $$GraphNodesTableTableManager extends RootTableManager<
             Value<String?> movingOverride = const Value.absent(),
             Value<int?> autoMovingAt = const Value.absent(),
             Value<int?> autoRidesWithMeAt = const Value.absent(),
+            Value<int?> seenListened = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               GraphNodesCompanion.insert(
@@ -3176,6 +3495,7 @@ class $$GraphNodesTableTableManager extends RootTableManager<
             movingOverride: movingOverride,
             autoMovingAt: autoMovingAt,
             autoRidesWithMeAt: autoRidesWithMeAt,
+            seenListened: seenListened,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -3500,9 +3820,15 @@ typedef $$ContactIngressTableCreateCompanionBuilder = ContactIngressCompanion
   Value<int> finalCount,
   Value<int> penultimateCount,
   Value<int> provenCount,
-  Value<int?> floodProvenAt,
   Value<int?> lastHeardAt,
   Value<int> failedSinceProof,
+  Value<double> carried,
+  Value<double> notHeard,
+  Value<int> showings,
+  Value<int?> shownAt,
+  Value<bool?> inUse,
+  Value<int> filed,
+  Value<int?> listRank,
   Value<int> rowid,
 });
 typedef $$ContactIngressTableUpdateCompanionBuilder = ContactIngressCompanion
@@ -3518,9 +3844,15 @@ typedef $$ContactIngressTableUpdateCompanionBuilder = ContactIngressCompanion
   Value<int> finalCount,
   Value<int> penultimateCount,
   Value<int> provenCount,
-  Value<int?> floodProvenAt,
   Value<int?> lastHeardAt,
   Value<int> failedSinceProof,
+  Value<double> carried,
+  Value<double> notHeard,
+  Value<int> showings,
+  Value<int?> shownAt,
+  Value<bool?> inUse,
+  Value<int> filed,
+  Value<int?> listRank,
   Value<int> rowid,
 });
 
@@ -3567,15 +3899,33 @@ class $$ContactIngressTableFilterComposer
   ColumnFilters<int> get provenCount => $composableBuilder(
       column: $table.provenCount, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get floodProvenAt => $composableBuilder(
-      column: $table.floodProvenAt, builder: (column) => ColumnFilters(column));
-
   ColumnFilters<int> get lastHeardAt => $composableBuilder(
       column: $table.lastHeardAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get failedSinceProof => $composableBuilder(
       column: $table.failedSinceProof,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get carried => $composableBuilder(
+      column: $table.carried, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get notHeard => $composableBuilder(
+      column: $table.notHeard, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get showings => $composableBuilder(
+      column: $table.showings, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get shownAt => $composableBuilder(
+      column: $table.shownAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get inUse => $composableBuilder(
+      column: $table.inUse, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get filed => $composableBuilder(
+      column: $table.filed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get listRank => $composableBuilder(
+      column: $table.listRank, builder: (column) => ColumnFilters(column));
 }
 
 class $$ContactIngressTableOrderingComposer
@@ -3622,16 +3972,33 @@ class $$ContactIngressTableOrderingComposer
   ColumnOrderings<int> get provenCount => $composableBuilder(
       column: $table.provenCount, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get floodProvenAt => $composableBuilder(
-      column: $table.floodProvenAt,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<int> get lastHeardAt => $composableBuilder(
       column: $table.lastHeardAt, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<int> get failedSinceProof => $composableBuilder(
       column: $table.failedSinceProof,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get carried => $composableBuilder(
+      column: $table.carried, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get notHeard => $composableBuilder(
+      column: $table.notHeard, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get showings => $composableBuilder(
+      column: $table.showings, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get shownAt => $composableBuilder(
+      column: $table.shownAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get inUse => $composableBuilder(
+      column: $table.inUse, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get filed => $composableBuilder(
+      column: $table.filed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get listRank => $composableBuilder(
+      column: $table.listRank, builder: (column) => ColumnOrderings(column));
 }
 
 class $$ContactIngressTableAnnotationComposer
@@ -3676,14 +4043,32 @@ class $$ContactIngressTableAnnotationComposer
   GeneratedColumn<int> get provenCount => $composableBuilder(
       column: $table.provenCount, builder: (column) => column);
 
-  GeneratedColumn<int> get floodProvenAt => $composableBuilder(
-      column: $table.floodProvenAt, builder: (column) => column);
-
   GeneratedColumn<int> get lastHeardAt => $composableBuilder(
       column: $table.lastHeardAt, builder: (column) => column);
 
   GeneratedColumn<int> get failedSinceProof => $composableBuilder(
       column: $table.failedSinceProof, builder: (column) => column);
+
+  GeneratedColumn<double> get carried =>
+      $composableBuilder(column: $table.carried, builder: (column) => column);
+
+  GeneratedColumn<double> get notHeard =>
+      $composableBuilder(column: $table.notHeard, builder: (column) => column);
+
+  GeneratedColumn<int> get showings =>
+      $composableBuilder(column: $table.showings, builder: (column) => column);
+
+  GeneratedColumn<int> get shownAt =>
+      $composableBuilder(column: $table.shownAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get inUse =>
+      $composableBuilder(column: $table.inUse, builder: (column) => column);
+
+  GeneratedColumn<int> get filed =>
+      $composableBuilder(column: $table.filed, builder: (column) => column);
+
+  GeneratedColumn<int> get listRank =>
+      $composableBuilder(column: $table.listRank, builder: (column) => column);
 }
 
 class $$ContactIngressTableTableManager extends RootTableManager<
@@ -3725,9 +4110,15 @@ class $$ContactIngressTableTableManager extends RootTableManager<
             Value<int> finalCount = const Value.absent(),
             Value<int> penultimateCount = const Value.absent(),
             Value<int> provenCount = const Value.absent(),
-            Value<int?> floodProvenAt = const Value.absent(),
             Value<int?> lastHeardAt = const Value.absent(),
             Value<int> failedSinceProof = const Value.absent(),
+            Value<double> carried = const Value.absent(),
+            Value<double> notHeard = const Value.absent(),
+            Value<int> showings = const Value.absent(),
+            Value<int?> shownAt = const Value.absent(),
+            Value<bool?> inUse = const Value.absent(),
+            Value<int> filed = const Value.absent(),
+            Value<int?> listRank = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ContactIngressCompanion(
@@ -3742,9 +4133,15 @@ class $$ContactIngressTableTableManager extends RootTableManager<
             finalCount: finalCount,
             penultimateCount: penultimateCount,
             provenCount: provenCount,
-            floodProvenAt: floodProvenAt,
             lastHeardAt: lastHeardAt,
             failedSinceProof: failedSinceProof,
+            carried: carried,
+            notHeard: notHeard,
+            showings: showings,
+            shownAt: shownAt,
+            inUse: inUse,
+            filed: filed,
+            listRank: listRank,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -3759,9 +4156,15 @@ class $$ContactIngressTableTableManager extends RootTableManager<
             Value<int> finalCount = const Value.absent(),
             Value<int> penultimateCount = const Value.absent(),
             Value<int> provenCount = const Value.absent(),
-            Value<int?> floodProvenAt = const Value.absent(),
             Value<int?> lastHeardAt = const Value.absent(),
             Value<int> failedSinceProof = const Value.absent(),
+            Value<double> carried = const Value.absent(),
+            Value<double> notHeard = const Value.absent(),
+            Value<int> showings = const Value.absent(),
+            Value<int?> shownAt = const Value.absent(),
+            Value<bool?> inUse = const Value.absent(),
+            Value<int> filed = const Value.absent(),
+            Value<int?> listRank = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ContactIngressCompanion.insert(
@@ -3776,9 +4179,15 @@ class $$ContactIngressTableTableManager extends RootTableManager<
             finalCount: finalCount,
             penultimateCount: penultimateCount,
             provenCount: provenCount,
-            floodProvenAt: floodProvenAt,
             lastHeardAt: lastHeardAt,
             failedSinceProof: failedSinceProof,
+            carried: carried,
+            notHeard: notHeard,
+            showings: showings,
+            shownAt: shownAt,
+            inUse: inUse,
+            filed: filed,
+            listRank: listRank,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

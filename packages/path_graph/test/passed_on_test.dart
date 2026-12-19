@@ -95,8 +95,8 @@ void main() {
       expect(firstHop(), 'A277');
     });
 
-    test('the links up to the last hop heard carried it; the rest are in '
-        'question', () {
+    test('a try heard passed on with no ACK is not known: nothing is held '
+        'against a link at its timeout', () {
       final clean = estimate();
       missed(2);
       final carried = estimate();
@@ -104,44 +104,58 @@ void main() {
           reason: 'A277 to AA77 carried it');
 
       missed(1);
-      expect(estimate(), lessThan(carried),
-          reason: 'past A277 nobody was heard: that link may have failed');
+      expect(estimate(), greaterThanOrEqualTo(carried),
+          reason: 'whether it arrived is not known: their ACK, late, or '
+              'their next DM settles it');
     });
   });
 
   group('listened for and not heard, the same packet sent twice', () {
-    test('a doubt about my doorstep alone, which one Discover settles', () {
-      final clean = estimate();
+    test('one silent try moves nothing: no doubt, no link tried, no end '
+        'moved', () {
+      final showings = graph
+          .ingressCandidates(bobPk)
+          .firstWhere((c) => c.repeaterHash == 'AA77')
+          .showings;
+      final end = graph.endInUse(bobPk);
       missed(0);
-      expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
+      expect(graph.selfAdvice(), isNull);
       expect(mine('A277').failedSinceProof, 1);
-      expect(firstHop(), 'A277', reason: 'one doubt drops nothing');
-      expect(estimate(), clean, reason: 'no link was tried');
-      final theirs = graph.ingressCandidates(bobPk)
-          .firstWhere((c) => c.repeaterHash == 'AA77');
-      graph.reportFloodDelivered(bobPk);
-      expect(theirs.failedSinceProof, 0,
-          reason: 'the packet never reached their repeater');
+      expect(firstHop(), 'A277', reason: 'one silent try drops nothing');
+      expect(
+          graph.snapshot().edges[('A277', 'AA77')]!.failuresAt(nowMillis, 24),
+          0,
+          reason: 'no link was tried');
+      expect(mine('A277').notHeard, 1);
+      expect(
+          graph
+              .ingressCandidates(bobPk)
+              .firstWhere((c) => c.repeaterHash == 'AA77')
+              .showings,
+          showings);
+      expect(graph.endInUse(bobPk), end);
     });
 
     test('its Discover answer ends the doubt', () {
       missed(0);
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 12)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 12)]);
       expect(graph.selfAdvice(), isNull);
       expect(mine('A277').failedSinceProof, 0);
     });
 
-    test('another repeater that hears me starts the routes after two misses '
-        'in a row, until the doorstep proves itself again', () {
-      // Bob is reachable from BEEF too.
+    // Simulator, 2026-12-17: a proof from before the misses says nothing
+    // of now; with none since, a Discover settles the doubt.
+    test('two misses in a row put the doorstep in doubt; a repeater proved '
+        'before them takes nothing, and the doorstep\'s answer keeps it', () {
+      for (var i = 0; i < 5; i++) {
+        graph.observeOwnEcho(path(a277), 2);
+      }
+      // Bob is reachable from BEEF too, which proved itself after A277.
+      nowMillis += 1000;
       for (var i = 0; i < 5; i++) {
         graph.reportSendResult(path([...beef, ...aa77]), true,
             contactPubkey: bobPk);
-      }
-      for (var i = 0; i < 5; i++) {
-        graph.observeOwnEcho(path(a277), 2);
       }
       expect(firstHop(), 'A277');
 
@@ -150,20 +164,28 @@ void main() {
       missed(0);
       expect(firstHop(), 'A277', reason: 'one miss moves nothing');
       missed(0);
-      expect(firstHop(), 'BEEF',
-          reason: 'one not silent twice since its proof goes first');
+      expect(graph.startState().inDoubt, isTrue);
+      expect(graph.startState().inUse, 'A277',
+          reason: "BEEF's proof came before the misses");
 
       nowMillis += 2000;
       graph.observeDiscoverResults(
-          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 12)],
-          failureEpisode: false);
+          [const DiscoverResponse(repeaterHash: 'A277', uplinkSnr: 12)]);
+      expect(graph.startState().inDoubt, isFalse);
       expect(firstHop(), 'A277');
     });
 
-    test('a doubt is over after ten minutes', () {
+    test('a doubt is not over after ten minutes: hearing the doorstep ends '
+        'no doubt, only a proof does', () {
       missed(0);
-      nowMillis += 11 * minute;
-      expect(graph.selfAdvice(), isNot(DiscoverReason.doorstepSilent));
+      missed(0);
+      for (var i = 0; i < 11; i++) {
+        nowMillis += minute;
+        graph.observeRepeaterHeard('A277');
+      }
+      expect(graph.startState().inDoubt, isTrue);
+      expect(graph.startState().silent, isFalse);
+      expect(graph.selfAdvice(), DiscoverReason.doorstepSilent);
     });
   });
 

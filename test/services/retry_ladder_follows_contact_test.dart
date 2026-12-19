@@ -42,8 +42,8 @@ class _Rig {
       calculateTimeout: (_, _, {contact}) => _timeoutMs,
       getSelfPublicKey: () => selfKey,
       pathHashByteWidth: () => 2,
-      graphRoutes: graph == null ? null : (_) => graph,
-      onAttemptResult: (_, sel, delivered, _, _) => reported.add((
+      graphRoutes: graph == null ? null : (_, {bool Function(int)? oneChanceFor}) => graph,
+      onAttemptResult: (_, sel, delivered, _, _, {code, wire}) => reported.add((
         bytes: sel.useFlood ? 'flood' : _hex(sel.pathBytes),
         delivered: delivered,
       )),

@@ -258,7 +258,7 @@ class PathHelper {
       hexPath.replaceAll(',', ',\u200B');
 
   /// [hexPath] from [formatPathHex] with arrows between hops, as a card's
-  /// footer and Copy path show it ("A277 › BEEF").
+  /// footer shows it ("A277 › BEEF").
   static String arrowHops(String hexPath) => hexPath.replaceAll(',', ' › ');
 
   /// How many hops [hexPath] from [formatPathHex] has.

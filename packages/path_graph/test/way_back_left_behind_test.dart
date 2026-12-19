@@ -49,8 +49,7 @@ void main() {
   /// a route out exists.
   void f5eeHearsMe() {
     graph.observeDiscoverResults(
-        [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)],
-        failureEpisode: false);
+        [const DiscoverResponse(repeaterHash: 'F5EE', uplinkSnr: 8)]);
     graph.observePath(path([...f5ee, ...beef]), 2,
         const ObservationOrigin.anonymous(), lastHopHeard: false);
   }
@@ -99,12 +98,16 @@ void main() {
     expect(graph.findPath(bobPk), isA<RouteResult>());
   });
 
-  test('a quiet radio has not moved: with no repeater heard it is routed',
-      () {
+  // A277, unheard for 11 minutes, is silent and starts nothing
+  // (dm-rules.md, Silent): the flood is not for their way back.
+  test('a quiet radio has not moved: with no repeater heard it is no way '
+      'back left behind', () {
     deliveredViaA277();
     advance(11 * minute);
-    expect((graph.findPath(bobPk) as RouteResult).pathBytes,
-        [...a277, ...beef]);
+    final result = graph.findPath(bobPk);
+    expect(result, isA<FloodResult>());
+    expect((result as FloodResult).reason,
+        isNot(FloodReason.wayBackLeftBehind));
   });
 
   test('nothing known of their way back: unknown is not moved', () {

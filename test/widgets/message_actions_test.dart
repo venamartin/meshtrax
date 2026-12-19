@@ -92,8 +92,8 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
   for (final (path, hops, line) in [
-    ('A277,BEEF', '2 hops', 'Ann → me, 2 hops: A277 › BEEF'),
-    ('A277', '1 hop', 'Ann → me, 1 hop: A277'),
+    ('A277,BEEF', '2 hops', 'Ann to me, 2 hops:A277,BEEF'),
+    ('A277', '1 hop', 'Ann to me, 1 hop:A277'),
   ]) {
     testWidgets('Copy path copies one line to send back: $hops', (
       tester,

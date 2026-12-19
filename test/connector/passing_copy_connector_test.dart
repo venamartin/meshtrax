@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
+import 'package:meshtrax/helpers/passing_copy.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/models/message.dart';
 import 'package:meshtrax/storage/app_database.dart';
@@ -31,6 +32,24 @@ final roomFromAd77 = _hex(
   '0A41BEEFE7C3BAF83AF36DB76A1C352D65DAD2E4D40135C72967AF4E0916A707DDA7F31DC5FA8F49',
 );
 const dmTimestamp = 1795046400;
+// B and A's shared secret, as in test/helpers/passing_copy_test.dart.
+final secretBA = _hex('6AE94F988F1088625142CA4FC203441B0FCB04CFAB09C1519DE71CA518911707');
+
+/// [dmFromAd77] sealed again with another send time: its own is now more
+/// than 30 days old, and the app shows such a claim at its arrival
+/// (sanitizeSenderTimestamp).
+Uint8List _dmFromAd77SentAt(int secs) {
+  final plain = PassingCopyOpener.macThenDecrypt(
+    secretBA,
+    dmFromAd77.sublist(6),
+  )!;
+  ByteData.sublistView(plain).setUint32(0, secs, Endian.little);
+  return Uint8List.fromList([
+    ...dmFromAd77.sublist(0, 6),
+    ...PassingCopyOpener.encryptThenMac(secretBA, plain),
+  ]);
+}
+
 // B's stored route back to A.
 final routeBack = _hex('BEEFAD77A277');
 
@@ -109,6 +128,9 @@ Uint8List _contactFrame(Uint8List pubKey, String name, int type) {
   w.add(Uint8List(8));
   return w.toBytes();
 }
+
+String _hexOf(List<int> bytes) =>
+    bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
 Uint8List _rxLog(Uint8List packet) =>
     Uint8List.fromList([pushCodeLogRxData, 0x30, 0xEC, ...packet]);
@@ -194,7 +216,6 @@ void main() {
     expect(messageHooks, 0);
     expect(m.text, 'hello B');
     expect(m.isOutgoing, isFalse);
-    expect(m.timestamp.millisecondsSinceEpoch, dmTimestamp * 1000);
     expect(m.passingCopyHopsLeft, 'BEEF');
 
     // As BaseChatMesh::sendAckTo: the extra MULTIPART ACK, then the ACK,
@@ -208,6 +229,16 @@ void main() {
     expect(acks[1].sublist(0, 15), [
       cmdSendRawPacket, 0, 0x0E, 0x43, ...routeBack, ..._hex('1FEE94EB00'),
     ]);
+  });
+
+  test("an opened DM keeps its sender's time", () async {
+    await connect();
+    final sentAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
+    c.handleFrameForTest(_rxLog(_dmFromAd77SentAt(sentAt)));
+
+    final m = (await rows()).single;
+    expect(m.text, 'hello B');
+    expect(m.timestamp.millisecondsSinceEpoch, sentAt * 1000);
   });
 
   test("the radio's own copy of it later is the same message", () async {
@@ -278,5 +309,34 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(await c.loadMessagesFor(a), isEmpty);
     expect(c.rawPackets, isEmpty);
+  });
+
+  // Review, 2026-12-17: every ACK this radio sends is listened for, the
+  // stand-in the app sends for the radio included (DM rules, section 3,
+  // "Not heard passed on"). Owner, 2026-12-18: no packet twice. A standard
+  // ACK cannot be made a new packet, so it goes once.
+  test('the stand-in, its first repeater BEEF heard here and not heard '
+      'passing it on: its ACK goes once, and is not heard', () async {
+    await connect();
+    final notPassedOn = <String>[];
+    c.onAckNotPassedOn = (_, route) => notPassedOn.add(_hexOf(route.pathBytes));
+    // A flood BEEF passed on: this radio hears BEEF.
+    c.handleFrameForTest(Uint8List.fromList([
+      pushCodeLogRxData, 0x30, 0xEC, (payloadTypeGRPDATA << 2) | 0x01, 0x41,
+      0xBE, 0xEF, ...List.filled(24, 0x07),
+    ]));
+    c.handleFrameForTest(_rxLog(dmFromAd77));
+    final standIn = await rawPackets(2);
+    expect(standIn, hasLength(2), reason: 'MULTIPART, then the ACK');
+    for (var i = 0; i < 100 && c.rawPackets.length < 3; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await Future<void>.delayed(const Duration(seconds: 4));
+
+    expect(c.rawPackets, standIn,
+        reason: 'a standard ACK sent again would be the same bytes');
+    // The stand-in; and the MeshTrax ACK this phone sends back for the
+    // standard DM, on the same route (section 4, "Its way").
+    expect(notPassedOn, ['beefad77a277', 'beefad77a277']);
   });
 }
