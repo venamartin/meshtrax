@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:path_provider/path_provider.dart';
 import 'package:traxmap/traxmap.dart';
 
+import '../storage/app_data_dir.dart';
 import '../utils/app_logger.dart';
 import '../utils/platform_info.dart';
 
@@ -166,7 +167,7 @@ class MapStorage extends ChangeNotifier {
     Future<bool> Function()? downloadsBusy,
   }) async {
     support ??= await getApplicationSupportDirectory();
-    documents ??= await getApplicationDocumentsDirectory();
+    documents ??= await AppDataDir.get();
     cache ??= await getApplicationCacheDirectory();
     cardFolder ??= PlatformInfo.isAndroid ? _cardFolder : () async => null;
     freeBytes ??= _freeBytesOf;

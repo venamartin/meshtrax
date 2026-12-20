@@ -2851,6 +2851,12 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_sendGif => 'Odoslať GIF';
 
   @override
+  String get chat_tapToLoadGif => 'Tap to load GIF';
+
+  @override
+  String get chat_tapToLoadPreview => 'Tap to load preview';
+
+  @override
   String get chat_reply => 'Odpovedať';
 
   @override

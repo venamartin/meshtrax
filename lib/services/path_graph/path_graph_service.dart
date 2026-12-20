@@ -8,7 +8,6 @@ import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_graph/path_graph.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:traxproto/traxproto.dart' show repeaterLevels;
 
 import '../../connector/meshcore_connector.dart';
@@ -17,6 +16,7 @@ import '../../helpers/path_helper.dart';
 import '../../models/contact.dart';
 import '../../models/path_selection.dart';
 import '../../models/radio_settings.dart';
+import '../../storage/app_data_dir.dart';
 import '../../storage/prefs_manager.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/platform_info.dart';
@@ -255,7 +255,14 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         await _adoptLegacyFile(name, mesh);
       }
       graph = PathGraph(
-          database ?? _openDatabase?.call(name!) ?? driftDatabase(name: name!),
+          database ??
+              _openDatabase?.call(name!) ??
+              driftDatabase(
+                name: name!,
+                native: const DriftNativeOptions(
+                  databaseDirectory: AppDataDir.get,
+                ),
+              ),
           now: _clock,
           mesh: mesh);
       await graph.init();
@@ -444,7 +451,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   /// the one it was learned on for anybody with one radio and one mesh.
   Future<void> _adoptLegacyFile(String name, MeshId? mesh) async {
     if (PlatformInfo.isWeb || name == legacyDatabaseName) return;
-    final dir = (await getApplicationDocumentsDirectory()).path;
+    final dir = (await AppDataDir.get()).path;
     final sep = Platform.pathSeparator;
     final target = File('$dir$sep$name.sqlite');
     final legacy = File('$dir$sep$legacyDatabaseName.sqlite');
@@ -581,7 +588,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   static Future<String> _filePathOf(GraphEntry entry) async =>
-      '${(await getApplicationDocumentsDirectory()).path}'
+      '${(await AppDataDir.get()).path}'
       '${Platform.pathSeparator}${entry.databaseName}.sqlite';
 
   /// The answer to [meshSuggestion]: switch to the graph that knows these

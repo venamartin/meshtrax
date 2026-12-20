@@ -2,11 +2,16 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 class GifMessage extends StatefulWidget {
   final String url;
   final Color backgroundColor;
   final Color fallbackTextColor;
   final double maxSize;
+
+  /// Load on a tap, not at once ([PreviewTrust]).
+  final bool askFirst;
 
   const GifMessage({
     super.key,
@@ -14,6 +19,7 @@ class GifMessage extends StatefulWidget {
     required this.backgroundColor,
     required this.fallbackTextColor,
     this.maxSize = 200,
+    this.askFirst = false,
   });
 
   @override
@@ -21,6 +27,10 @@ class GifMessage extends StatefulWidget {
 }
 
 class _GifMessageState extends State<GifMessage> {
+  /// GIFs the user tapped to load this run: one coming back into view, or
+  /// sent again, shows at once (it is in the image cache by then).
+  static final _tapped = <String>{};
+
   ImageStream? _imageStream;
   ImageStreamListener? _listener;
   ui.Image? _image;
@@ -28,10 +38,12 @@ class _GifMessageState extends State<GifMessage> {
   bool _isLoading = true;
   bool _isPaused = false;
 
+  bool get _waiting => widget.askFirst && !_tapped.contains(widget.url);
+
   @override
   void initState() {
     super.initState();
-    _resolveImage();
+    if (!_waiting) _resolveImage();
   }
 
   @override
@@ -39,12 +51,20 @@ class _GifMessageState extends State<GifMessage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
       _unsubscribe();
+      _imageStream = null;
       _image = null;
       _error = null;
       _isLoading = true;
       _isPaused = false;
+      if (!_waiting) _resolveImage();
+    } else if (_imageStream == null && !_waiting) {
       _resolveImage();
     }
+  }
+
+  void _load() {
+    _tapped.add(widget.url);
+    _resolveImage();
   }
 
   @override
@@ -118,8 +138,43 @@ class _GifMessageState extends State<GifMessage> {
     }
   }
 
+  /// Flat, the size of its words: what a tap loads.
+  Widget _tapToLoad(BuildContext context) {
+    final small = widget.maxSize < 120;
+    return GestureDetector(
+      onTap: _load,
+      child: Container(
+        color: widget.fallbackTextColor.withValues(alpha: 0.08),
+        padding: small
+            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.gif_box_outlined,
+              size: small ? 16 : 24,
+              color: widget.fallbackTextColor,
+            ),
+            SizedBox(width: small ? 4 : 8),
+            Flexible(
+              child: Text(
+                context.l10n.chat_tapToLoadGif,
+                style: TextStyle(
+                  fontSize: small ? 11 : 13,
+                  color: widget.fallbackTextColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_waiting) return _tapToLoad(context);
     // Calculate display size based on image aspect ratio
     // Use 4:3 placeholder aspect ratio during loading to minimize layout shifts
     double displayWidth = widget.maxSize;

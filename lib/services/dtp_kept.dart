@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
+import '../storage/app_data_dir.dart';
 
 /// The packets a phone keeps across a restart for one kind of transfer (a
 /// photo, a TREX), in one file beside its chats, by radio: the incomplete
@@ -22,7 +22,7 @@ class DtpKept {
   static Future<DtpKept> load(String name) async {
     File? file;
     try {
-      final docs = (await getApplicationDocumentsDirectory()).path;
+      final docs = (await AppDataDir.get()).path;
       file = File('$docs/$name');
       _paths.add(file.path);
       if (file.existsSync()) {

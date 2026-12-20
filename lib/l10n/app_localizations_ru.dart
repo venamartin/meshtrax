@@ -2877,6 +2877,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chat_sendGif => 'Отправить GIF';
 
   @override
+  String get chat_tapToLoadGif => 'Tap to load GIF';
+
+  @override
+  String get chat_tapToLoadPreview => 'Tap to load preview';
+
+  @override
   String get chat_reply => 'Ответить';
 
   @override
