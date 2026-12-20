@@ -700,8 +700,10 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count przekaźnika',
+      many: '$count przekaźników',
+      few: '$count przekaźniki',
+      one: '1 przekaźnik',
     );
     return '$_temp0';
   }
@@ -711,36 +713,40 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count przekaźnika',
+      many: '$count przekaźników',
+      few: '$count przekaźników',
+      one: '1 przekaźnika',
     );
-    return '$shown of $_temp0';
+    return '$shown z $_temp0';
   }
 
   @override
-  String get repeaters_deleteTitle => 'Delete repeaters';
+  String get repeaters_deleteTitle => 'Usuń przekaźniki';
 
   @override
-  String get repeaters_olderThan => 'Older than';
+  String get repeaters_olderThan => 'Starsze niż';
 
   @override
-  String get repeaters_anyAge => 'Any age';
+  String get repeaters_anyAge => 'Dowolny wiek';
 
   @override
   String repeaters_age(int hours, int days) {
-    return '$hours h ($days days)';
+    return '$hours godz. ($days dni)';
   }
 
   @override
-  String get repeaters_favoritesKept => 'Favorites are kept.';
+  String get repeaters_favoritesKept => 'Ulubione zostaną zachowane.';
 
   @override
   String repeaters_deleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count repeaters',
-      one: 'Deleted 1 repeater',
+      other: 'Usunięto $count przekaźnika',
+      many: 'Usunięto $count przekaźników',
+      few: 'Usunięto $count przekaźniki',
+      one: 'Usunięto 1 przekaźnik',
     );
     return '$_temp0';
   }
@@ -1869,16 +1875,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settings_presets => 'Presety';
 
   @override
-  String get settings_presetSaveAs => 'Save as preset';
+  String get settings_presetSaveAs => 'Zapisz jako preset';
 
   @override
-  String get settings_presetName => 'Name';
+  String get settings_presetName => 'Nazwa';
 
   @override
-  String get settings_presetNameTaken => 'A preset has that name';
+  String get settings_presetNameTaken => 'Preset o tej nazwie już istnieje';
 
   @override
-  String get settings_presetDelete => 'Delete preset';
+  String get settings_presetDelete => 'Usuń preset';
 
   @override
   String get settings_frequency => 'Częstotliwość (MHz)';
@@ -3457,13 +3463,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get login_savePassword => 'Zapisz hasło';
 
   @override
-  String get login_autoLogin => 'Auto login';
+  String get login_autoLogin => 'Automatyczne logowanie';
 
   @override
-  String get login_autoLoggingIn => 'Logging in with the saved password…';
+  String get login_autoLoggingIn => 'Logowanie zapisanym hasłem…';
 
   @override
-  String get login_cancelAutoLogin => 'Cancel auto login';
+  String get login_cancelAutoLogin => 'Anuluj automatyczne logowanie';
 
   @override
   String get login_savePasswordSubtitle =>
@@ -3487,14 +3493,14 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String repeater_loggingIn(int current, int max) {
-    return 'Logging in… $current/$max';
+    return 'Logowanie… $current/$max';
   }
 
   @override
-  String get repeater_loggedIn => 'Logged in';
+  String get repeater_loggedIn => 'Zalogowano';
 
   @override
-  String get repeater_noAnswer => 'No answer';
+  String get repeater_noAnswer => 'Brak odpowiedzi';
 
   @override
   String login_failed(String error) {
@@ -3690,13 +3696,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get repeater_repeaterNameHelper => 'Wyświetl nazwę tego przekaźnika';
 
   @override
-  String get repeater_ownerInfo => 'Owner info';
+  String get repeater_ownerInfo => 'Dane właściciela';
 
   @override
-  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+  String get repeater_ownerInfoHelper =>
+      'Kto go prowadzi i jak się z nim skontaktować';
 
   @override
-  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
+  String get repeater_ownerInfoUnsupported =>
+      'Wymaga oprogramowania 1.12 lub nowszego';
 
   @override
   String get repeater_adminPassword => 'Hasło Administracyjne';
@@ -4873,26 +4881,26 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String pathTrace_pathfinderWay(int n) {
-    return 'Pathfinder\'s way $n';
+    return 'Trasa $n Pathfindera';
   }
 
   @override
   String pathTrace_likely(int percent) {
-    return '$percent% likely';
+    return '$percent% szans';
   }
 
   @override
   String pathTrace_outByWay(int n, int count) {
-    return 'Out by way $n of $count';
+    return 'Tam trasą $n z $count';
   }
 
   @override
   String pathTrace_backByWay(int n, int count) {
-    return 'Back by way $n of $count';
+    return 'Z powrotem trasą $n z $count';
   }
 
   @override
-  String get pathTrace_otherWays => 'Other ways';
+  String get pathTrace_otherWays => 'Inne trasy';
 
   @override
   String get pathTrace_trace => 'Śledź';
@@ -5743,7 +5751,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Niepowodzenie · stuknij, by wysłać ponownie';
 
   @override
-  String get chat_resending => 'Resending';
+  String get chat_resending => 'Ponowne wysyłanie';
 
   @override
   String get pathfinderHelp_title => 'Co robi Pathfinder';
@@ -11322,16 +11330,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get voice_quality => 'Jakość dźwięku';
 
   @override
-  String get voice_qualityLow => 'Low';
+  String get voice_qualityLow => 'Niska';
 
   @override
-  String get voice_qualityMedium => 'Medium';
+  String get voice_qualityMedium => 'Średnia';
 
   @override
-  String get voice_qualityHigh => 'High';
+  String get voice_qualityHigh => 'Wysoka';
 
   @override
-  String get voice_qualityDrops => 'A longer note drops lower to fit';
+  String get voice_qualityDrops =>
+      'Dłuższa wiadomość dostaje niższą jakość, żeby się zmieściła';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11451,7 +11460,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String voice_droppedTo(String quality) {
-    return '$quality quality, so it fits';
+    return '$quality jakość, żeby się zmieściła';
   }
 
   @override
@@ -11519,34 +11528,41 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String keyClash_strip(int count) {
-    return '$count contacts on the radio share a key start';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kontaktu w radiu ma ten sam początek klucza',
+      many: '$count kontaktów w radiu ma ten sam początek klucza',
+      few: '$count kontakty w radiu mają ten sam początek klucza',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get keyClash_title => 'Key clash on the radio';
+  String get keyClash_title => 'Konflikt kluczy w radiu';
 
   @override
   String get keyClash_risk =>
-      'Standard DMs may go to the wrong one or show in the wrong chat';
+      'Standardowe DM mogą trafić do niewłaściwego kontaktu lub pojawić się w niewłaściwym czacie';
 
   @override
   String keyClash_messaged(String when) {
-    return 'Messaged $when';
+    return 'Ostatnio wysłano: $when';
   }
 
   @override
-  String get keyClash_neverMessaged => 'Never messaged';
+  String get keyClash_neverMessaged => 'Nigdy nie wysłano wiadomości';
 
   @override
-  String get keyClash_removeOthers => 'Remove the others from the radio';
+  String get keyClash_removeOthers => 'Usuń pozostałe z radia';
 
   @override
   String keyClash_removeConfirm(String names) {
-    return 'Remove $names from the radio? Your chats with them are deleted too.';
+    return 'Usunąć $names z radia? Twoje czaty z nimi też zostaną usunięte.';
   }
 
   @override
   String keyClash_with(String names) {
-    return 'Key clash with $names';
+    return 'Konflikt klucza z $names';
   }
 }

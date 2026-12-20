@@ -695,33 +695,33 @@ class AppLocalizationsNl extends AppLocalizations {
       other: '$count repeaters',
       one: '1 repeater',
     );
-    return '$shown of $_temp0';
+    return '$shown van $_temp0';
   }
 
   @override
-  String get repeaters_deleteTitle => 'Delete repeaters';
+  String get repeaters_deleteTitle => 'Repeaters verwijderen';
 
   @override
-  String get repeaters_olderThan => 'Older than';
+  String get repeaters_olderThan => 'Ouder dan';
 
   @override
-  String get repeaters_anyAge => 'Any age';
+  String get repeaters_anyAge => 'Ongeacht leeftijd';
 
   @override
   String repeaters_age(int hours, int days) {
-    return '$hours h ($days days)';
+    return '$hours u ($days dagen)';
   }
 
   @override
-  String get repeaters_favoritesKept => 'Favorites are kept.';
+  String get repeaters_favoritesKept => 'Favorieten blijven bewaard.';
 
   @override
   String repeaters_deleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count repeaters',
-      one: 'Deleted 1 repeater',
+      other: '$count repeaters verwijderd',
+      one: '1 repeater verwijderd',
     );
     return '$_temp0';
   }
@@ -1843,16 +1843,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settings_presets => 'Presets';
 
   @override
-  String get settings_presetSaveAs => 'Save as preset';
+  String get settings_presetSaveAs => 'Opslaan als preset';
 
   @override
-  String get settings_presetName => 'Name';
+  String get settings_presetName => 'Naam';
 
   @override
-  String get settings_presetNameTaken => 'A preset has that name';
+  String get settings_presetNameTaken => 'Er is al een preset met die naam';
 
   @override
-  String get settings_presetDelete => 'Delete preset';
+  String get settings_presetDelete => 'Preset verwijderen';
 
   @override
   String get settings_frequency => 'Frequentie (MHz)';
@@ -3408,13 +3408,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get login_savePassword => 'Wachtwoord opslaan';
 
   @override
-  String get login_autoLogin => 'Auto login';
+  String get login_autoLogin => 'Automatisch inloggen';
 
   @override
-  String get login_autoLoggingIn => 'Logging in with the saved password…';
+  String get login_autoLoggingIn => 'Inloggen met het opgeslagen wachtwoord…';
 
   @override
-  String get login_cancelAutoLogin => 'Cancel auto login';
+  String get login_cancelAutoLogin => 'Automatisch inloggen annuleren';
 
   @override
   String get login_savePasswordSubtitle =>
@@ -3438,14 +3438,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String repeater_loggingIn(int current, int max) {
-    return 'Logging in… $current/$max';
+    return 'Inloggen… $current/$max';
   }
 
   @override
-  String get repeater_loggedIn => 'Logged in';
+  String get repeater_loggedIn => 'Ingelogd';
 
   @override
-  String get repeater_noAnswer => 'No answer';
+  String get repeater_noAnswer => 'Geen antwoord';
 
   @override
   String login_failed(String error) {
@@ -3640,13 +3640,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get repeater_repeaterNameHelper => 'Weergavenaam voor deze repeater';
 
   @override
-  String get repeater_ownerInfo => 'Owner info';
+  String get repeater_ownerInfo => 'Eigenaarsgegevens';
 
   @override
-  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+  String get repeater_ownerInfoHelper =>
+      'Wie hem beheert en hoe je die bereikt';
 
   @override
-  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
+  String get repeater_ownerInfoUnsupported =>
+      'Vereist firmware 1.12 of nieuwer';
 
   @override
   String get repeater_adminPassword => 'Admin wachtwoord';
@@ -4827,26 +4829,26 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String pathTrace_pathfinderWay(int n) {
-    return 'Pathfinder\'s way $n';
+    return 'Pathfinder-route $n';
   }
 
   @override
   String pathTrace_likely(int percent) {
-    return '$percent% likely';
+    return '$percent% kans';
   }
 
   @override
   String pathTrace_outByWay(int n, int count) {
-    return 'Out by way $n of $count';
+    return 'Heen via route $n van $count';
   }
 
   @override
   String pathTrace_backByWay(int n, int count) {
-    return 'Back by way $n of $count';
+    return 'Terug via route $n van $count';
   }
 
   @override
-  String get pathTrace_otherWays => 'Other ways';
+  String get pathTrace_otherWays => 'Andere routes';
 
   @override
   String get pathTrace_trace => 'Traceren';
@@ -5684,7 +5686,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chat_statusFailedShort => 'Mislukt · tik om opnieuw te sturen';
 
   @override
-  String get chat_resending => 'Resending';
+  String get chat_resending => 'Opnieuw verzenden';
 
   @override
   String get pathfinderHelp_title => 'Wat Pathfinder doet';
@@ -11211,16 +11213,17 @@ class AppLocalizationsNl extends AppLocalizations {
   String get voice_quality => 'Geluidskwaliteit';
 
   @override
-  String get voice_qualityLow => 'Low';
+  String get voice_qualityLow => 'Laag';
 
   @override
-  String get voice_qualityMedium => 'Medium';
+  String get voice_qualityMedium => 'Gemiddeld';
 
   @override
-  String get voice_qualityHigh => 'High';
+  String get voice_qualityHigh => 'Hoog';
 
   @override
-  String get voice_qualityDrops => 'A longer note drops lower to fit';
+  String get voice_qualityDrops =>
+      'Een langer bericht gaat omlaag in kwaliteit om te passen';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11337,7 +11340,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String voice_droppedTo(String quality) {
-    return '$quality quality, so it fits';
+    return 'Kwaliteit: $quality, zodat het past';
   }
 
   @override
@@ -11403,34 +11406,34 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String keyClash_strip(int count) {
-    return '$count contacts on the radio share a key start';
+    return '$count contacten op de radio hebben hetzelfde sleutelbegin';
   }
 
   @override
-  String get keyClash_title => 'Key clash on the radio';
+  String get keyClash_title => 'Sleutelconflict op de radio';
 
   @override
   String get keyClash_risk =>
-      'Standard DMs may go to the wrong one or show in the wrong chat';
+      'Standaard-DM\'s kunnen bij het verkeerde contact aankomen of in de verkeerde chat verschijnen';
 
   @override
   String keyClash_messaged(String when) {
-    return 'Messaged $when';
+    return 'Laatste bericht gestuurd: $when';
   }
 
   @override
-  String get keyClash_neverMessaged => 'Never messaged';
+  String get keyClash_neverMessaged => 'Nooit een bericht gestuurd';
 
   @override
-  String get keyClash_removeOthers => 'Remove the others from the radio';
+  String get keyClash_removeOthers => 'De rest van de radio verwijderen';
 
   @override
   String keyClash_removeConfirm(String names) {
-    return 'Remove $names from the radio? Your chats with them are deleted too.';
+    return '$names van de radio verwijderen? Je chats met hen worden ook verwijderd.';
   }
 
   @override
   String keyClash_with(String names) {
-    return 'Key clash with $names';
+    return 'Sleutelconflict met $names';
   }
 }

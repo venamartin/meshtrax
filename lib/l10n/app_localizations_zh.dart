@@ -650,8 +650,8 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count 个转发节点',
+      one: '1 个转发节点',
     );
     return '$_temp0';
   }
@@ -661,36 +661,36 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count 个转发节点',
+      one: '1 个转发节点',
     );
-    return '$shown of $_temp0';
+    return '$_temp0中的 $shown 个';
   }
 
   @override
-  String get repeaters_deleteTitle => 'Delete repeaters';
+  String get repeaters_deleteTitle => '删除转发节点';
 
   @override
-  String get repeaters_olderThan => 'Older than';
+  String get repeaters_olderThan => '超过';
 
   @override
-  String get repeaters_anyAge => 'Any age';
+  String get repeaters_anyAge => '不限';
 
   @override
   String repeaters_age(int hours, int days) {
-    return '$hours h ($days days)';
+    return '$hours 小时（$days 天）';
   }
 
   @override
-  String get repeaters_favoritesKept => 'Favorites are kept.';
+  String get repeaters_favoritesKept => '收藏的转发节点会保留。';
 
   @override
   String repeaters_deleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count repeaters',
-      one: 'Deleted 1 repeater',
+      other: '已删除 $count 个转发节点',
+      one: '已删除 1 个转发节点',
     );
     return '$_temp0';
   }
@@ -1747,16 +1747,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings_presets => '预设';
 
   @override
-  String get settings_presetSaveAs => 'Save as preset';
+  String get settings_presetSaveAs => '另存为预设';
 
   @override
-  String get settings_presetName => 'Name';
+  String get settings_presetName => '名称';
 
   @override
-  String get settings_presetNameTaken => 'A preset has that name';
+  String get settings_presetNameTaken => '已有同名预设';
 
   @override
-  String get settings_presetDelete => 'Delete preset';
+  String get settings_presetDelete => '删除预设';
 
   @override
   String get settings_frequency => '频率 (MHz)';
@@ -3253,13 +3253,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get login_savePassword => '保存密码';
 
   @override
-  String get login_autoLogin => 'Auto login';
+  String get login_autoLogin => '自动登录';
 
   @override
-  String get login_autoLoggingIn => 'Logging in with the saved password…';
+  String get login_autoLoggingIn => '正在用已保存的密码登录…';
 
   @override
-  String get login_cancelAutoLogin => 'Cancel auto login';
+  String get login_cancelAutoLogin => '取消自动登录';
 
   @override
   String get login_savePasswordSubtitle => '密码将安全地存储在此设备上';
@@ -3280,14 +3280,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String repeater_loggingIn(int current, int max) {
-    return 'Logging in… $current/$max';
+    return '正在登录… $current/$max';
   }
 
   @override
-  String get repeater_loggedIn => 'Logged in';
+  String get repeater_loggedIn => '已登录';
 
   @override
-  String get repeater_noAnswer => 'No answer';
+  String get repeater_noAnswer => '无应答';
 
   @override
   String login_failed(String error) {
@@ -3474,13 +3474,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_repeaterNameHelper => '此转发节点的显示名称';
 
   @override
-  String get repeater_ownerInfo => 'Owner info';
+  String get repeater_ownerInfo => '所有者信息';
 
   @override
-  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+  String get repeater_ownerInfoHelper => '由谁运营，以及如何联系对方';
 
   @override
-  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
+  String get repeater_ownerInfoUnsupported => '需要 1.12 或更新版本的固件';
 
   @override
   String get repeater_adminPassword => '管理员密码';
@@ -4548,26 +4548,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String pathTrace_pathfinderWay(int n) {
-    return 'Pathfinder\'s way $n';
+    return 'Pathfinder 路线 $n';
   }
 
   @override
   String pathTrace_likely(int percent) {
-    return '$percent% likely';
+    return '可能性 $percent%';
   }
 
   @override
   String pathTrace_outByWay(int n, int count) {
-    return 'Out by way $n of $count';
+    return '去程：第 $n 条路线（共 $count 条）';
   }
 
   @override
   String pathTrace_backByWay(int n, int count) {
-    return 'Back by way $n of $count';
+    return '回程：第 $n 条路线（共 $count 条）';
   }
 
   @override
-  String get pathTrace_otherWays => 'Other ways';
+  String get pathTrace_otherWays => '其他路线';
 
   @override
   String get pathTrace_trace => '追踪';
@@ -5328,7 +5328,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_statusFailedShort => '失败 · 点按重新发送';
 
   @override
-  String get chat_resending => 'Resending';
+  String get chat_resending => '正在重新发送';
 
   @override
   String get pathfinderHelp_title => 'Pathfinder 的作用';
@@ -10615,16 +10615,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voice_quality => '音质';
 
   @override
-  String get voice_qualityLow => 'Low';
+  String get voice_qualityLow => '低';
 
   @override
-  String get voice_qualityMedium => 'Medium';
+  String get voice_qualityMedium => '中';
 
   @override
-  String get voice_qualityHigh => 'High';
+  String get voice_qualityHigh => '高';
 
   @override
-  String get voice_qualityDrops => 'A longer note drops lower to fit';
+  String get voice_qualityDrops => '较长的消息会降低音质以便容纳';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -10737,7 +10737,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String voice_droppedTo(String quality) {
-    return '$quality quality, so it fits';
+    return '音质：$quality，以便容纳';
   }
 
   @override
@@ -10801,34 +10801,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String keyClash_strip(int count) {
-    return '$count contacts on the radio share a key start';
+    return '电台上有 $count 个联系人的公钥开头相同';
   }
 
   @override
-  String get keyClash_title => 'Key clash on the radio';
+  String get keyClash_title => '电台上的公钥冲突';
 
   @override
-  String get keyClash_risk =>
-      'Standard DMs may go to the wrong one or show in the wrong chat';
+  String get keyClash_risk => '标准私信可能发给错误的联系人，或显示在错误的聊天中';
 
   @override
   String keyClash_messaged(String when) {
-    return 'Messaged $when';
+    return '上次发消息：$when';
   }
 
   @override
-  String get keyClash_neverMessaged => 'Never messaged';
+  String get keyClash_neverMessaged => '从未发过消息';
 
   @override
-  String get keyClash_removeOthers => 'Remove the others from the radio';
+  String get keyClash_removeOthers => '从电台移除其他联系人';
 
   @override
   String keyClash_removeConfirm(String names) {
-    return 'Remove $names from the radio? Your chats with them are deleted too.';
+    return '要从电台移除 $names 吗？与他们的聊天也会被删除。';
   }
 
   @override
   String keyClash_with(String names) {
-    return 'Key clash with $names';
+    return '与 $names 公钥冲突';
   }
 }

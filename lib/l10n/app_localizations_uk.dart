@@ -716,8 +716,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count ретранслятора',
+      many: '$count ретрансляторів',
+      few: '$count ретранслятори',
+      one: '$count ретранслятор',
     );
     return '$_temp0';
   }
@@ -727,36 +729,48 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count repeaters',
-      one: '1 repeater',
+      other: '$count ретранслятора',
+      many: '$count ретрансляторів',
+      few: '$count ретрансляторів',
+      one: '$count ретранслятора',
     );
-    return '$shown of $_temp0';
+    return '$shown з $_temp0';
   }
 
   @override
-  String get repeaters_deleteTitle => 'Delete repeaters';
+  String get repeaters_deleteTitle => 'Видалити ретранслятори';
 
   @override
-  String get repeaters_olderThan => 'Older than';
+  String get repeaters_olderThan => 'Старші за';
 
   @override
-  String get repeaters_anyAge => 'Any age';
+  String get repeaters_anyAge => 'Будь-якої давності';
 
   @override
   String repeaters_age(int hours, int days) {
-    return '$hours h ($days days)';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days дня',
+      many: '$days днів',
+      few: '$days дні',
+      one: '$days день',
+    );
+    return '$hours год ($_temp0)';
   }
 
   @override
-  String get repeaters_favoritesKept => 'Favorites are kept.';
+  String get repeaters_favoritesKept => 'Улюблені залишаються.';
 
   @override
   String repeaters_deleted(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Deleted $count repeaters',
-      one: 'Deleted 1 repeater',
+      other: 'Видалено $count ретранслятора',
+      many: 'Видалено $count ретрансляторів',
+      few: 'Видалено $count ретранслятори',
+      one: 'Видалено $count ретранслятор',
     );
     return '$_temp0';
   }
@@ -1878,16 +1892,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settings_presets => 'Попередні налаштування';
 
   @override
-  String get settings_presetSaveAs => 'Save as preset';
+  String get settings_presetSaveAs => 'Зберегти як пресет';
 
   @override
-  String get settings_presetName => 'Name';
+  String get settings_presetName => 'Назва';
 
   @override
-  String get settings_presetNameTaken => 'A preset has that name';
+  String get settings_presetNameTaken => 'Пресет із такою назвою вже є';
 
   @override
-  String get settings_presetDelete => 'Delete preset';
+  String get settings_presetDelete => 'Видалити пресет';
 
   @override
   String get settings_frequency => 'Частота (МГц)';
@@ -3455,13 +3469,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get login_savePassword => 'Зберегти пароль';
 
   @override
-  String get login_autoLogin => 'Auto login';
+  String get login_autoLogin => 'Автовхід';
 
   @override
-  String get login_autoLoggingIn => 'Logging in with the saved password…';
+  String get login_autoLoggingIn => 'Вхід зі збереженим паролем…';
 
   @override
-  String get login_cancelAutoLogin => 'Cancel auto login';
+  String get login_cancelAutoLogin => 'Скасувати автовхід';
 
   @override
   String get login_savePasswordSubtitle =>
@@ -3485,14 +3499,14 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String repeater_loggingIn(int current, int max) {
-    return 'Logging in… $current/$max';
+    return 'Вхід… $current/$max';
   }
 
   @override
-  String get repeater_loggedIn => 'Logged in';
+  String get repeater_loggedIn => 'Вхід виконано';
 
   @override
-  String get repeater_noAnswer => 'No answer';
+  String get repeater_noAnswer => 'Немає відповіді';
 
   @override
   String login_failed(String error) {
@@ -3689,13 +3703,15 @@ class AppLocalizationsUk extends AppLocalizations {
       'Показати ім\'я цього ретранслятора';
 
   @override
-  String get repeater_ownerInfo => 'Owner info';
+  String get repeater_ownerInfo => 'Відомості про власника';
 
   @override
-  String get repeater_ownerInfoHelper => 'Who runs it and how to reach them';
+  String get repeater_ownerInfoHelper =>
+      'Хто його обслуговує і як із ним зв\'язатися';
 
   @override
-  String get repeater_ownerInfoUnsupported => 'Needs firmware 1.12 or later';
+  String get repeater_ownerInfoUnsupported =>
+      'Потрібна прошивка 1.12 або новіша';
 
   @override
   String get repeater_adminPassword => 'Пароль адміністратора';
@@ -4884,26 +4900,26 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String pathTrace_pathfinderWay(int n) {
-    return 'Pathfinder\'s way $n';
+    return 'Шлях $n від Pathfinder';
   }
 
   @override
   String pathTrace_likely(int percent) {
-    return '$percent% likely';
+    return 'Імовірність $percent%';
   }
 
   @override
   String pathTrace_outByWay(int n, int count) {
-    return 'Out by way $n of $count';
+    return 'Туди шляхом $n з $count';
   }
 
   @override
   String pathTrace_backByWay(int n, int count) {
-    return 'Back by way $n of $count';
+    return 'Назад шляхом $n з $count';
   }
 
   @override
-  String get pathTrace_otherWays => 'Other ways';
+  String get pathTrace_otherWays => 'Інші шляхи';
 
   @override
   String get pathTrace_trace => 'Трасувати';
@@ -5755,7 +5771,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Не доставлено · торкніться, щоб надіслати знову';
 
   @override
-  String get chat_resending => 'Resending';
+  String get chat_resending => 'Повторне надсилання';
 
   @override
   String get pathfinderHelp_title => 'Що робить Pathfinder';
@@ -11326,16 +11342,17 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voice_quality => 'Якість звуку';
 
   @override
-  String get voice_qualityLow => 'Low';
+  String get voice_qualityLow => 'Низька';
 
   @override
-  String get voice_qualityMedium => 'Medium';
+  String get voice_qualityMedium => 'Середня';
 
   @override
-  String get voice_qualityHigh => 'High';
+  String get voice_qualityHigh => 'Висока';
 
   @override
-  String get voice_qualityDrops => 'A longer note drops lower to fit';
+  String get voice_qualityDrops =>
+      'Довше повідомлення переходить на нижчу якість, щоб уміститися';
 
   @override
   String voice_qualityPerPacket(String seconds) {
@@ -11456,7 +11473,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String voice_droppedTo(String quality) {
-    return '$quality quality, so it fits';
+    return '$quality якість, щоб уміститися';
   }
 
   @override
@@ -11524,34 +11541,42 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String keyClash_strip(int count) {
-    return '$count contacts on the radio share a key start';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count контакту',
+      many: '$count контактів',
+      few: '$count контакти',
+      one: '$count контакт',
+    );
+    return 'На радіо $_temp0 з однаковим початком ключа';
   }
 
   @override
-  String get keyClash_title => 'Key clash on the radio';
+  String get keyClash_title => 'Конфлікт ключів на радіо';
 
   @override
   String get keyClash_risk =>
-      'Standard DMs may go to the wrong one or show in the wrong chat';
+      'Стандартні особисті повідомлення можуть потрапити не тому контакту або з\'явитися не в тому чаті';
 
   @override
   String keyClash_messaged(String when) {
-    return 'Messaged $when';
+    return 'Ви писали: $when';
   }
 
   @override
-  String get keyClash_neverMessaged => 'Never messaged';
+  String get keyClash_neverMessaged => 'Ви не писали';
 
   @override
-  String get keyClash_removeOthers => 'Remove the others from the radio';
+  String get keyClash_removeOthers => 'Видалити інші з радіо';
 
   @override
   String keyClash_removeConfirm(String names) {
-    return 'Remove $names from the radio? Your chats with them are deleted too.';
+    return 'Видалити $names з радіо? Ваші чати з ними теж буде видалено.';
   }
 
   @override
   String keyClash_with(String names) {
-    return 'Key clash with $names';
+    return 'Конфлікт ключа з $names';
   }
 }

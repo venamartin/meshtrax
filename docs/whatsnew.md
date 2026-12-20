@@ -2,6 +2,25 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.16.0
+
+- Direct messages: a message starts only at a repeater that has proved it hears your radio and ends at one the contact hears now; a contact's phone names only the repeaters it hears now, so a move shows within about 2 minutes. A resend always goes as a new packet, so repeaters pass it on. A message waiting for a repeater asks again once a minute and goes as soon as one hears you.
+- Everything your phone sends waits its turn for quiet air, about 3 seconds, what someone is waiting for first.
+- Repeater and room logins go on their route, then the same route again, then a flood. Retry no longer floods first.
+- Contacts: when contacts on your radio share the start of their key, MeshTrax warns you and removes the others on a tap: a direct message could otherwise go to the wrong one.
+- Chats: an X beside Ask for the rest cancels a photo, TREX or voice note you don't want, and while a TREX or voice note sends, its row shows each packet's own repeats.
+- Help others get the rest (opt-in): a phone that holds a photo, voice note or TREX can answer another phone's Ask for the rest, the nearest first.
+- Trace: pick which of Pathfinder's ways a there-and-back trace goes out and comes back by.
+- Repeaters: delete by age, in 48-hour steps, with counts; automatic login, and the owner's info.
+- Radio: your own radio presets, and the Presets label no longer cut off. Node Settings rows in a clearer order.
+- Telemetry: a tap on a location shows it on the map.
+- Voice notes: High quality by default, dropping lower to fit; a note or a recording gives your phone's audio back when it ends.
+- Search: a town on a border shows once, in the state or province it is in; addresses with the number after the street, Montreal's in English, and short street words.
+- YouTube: a Short shows its cover, trimmed, and videos are sharper.
+- Maps: what is downloaded is known before any map has drawn.
+- iPhone: a swipe down on a chat's messages closes the keyboard.
+- Every new text is in all 18 languages.
+
 ## 1.15.0
 
 - Voice notes (experimental; Android, iPhone and Mac): record a short message and send it on a channel in a few radio packets, as a photo goes: about 7 seconds of speech in each, up to 5 packets. Turn them on in Settings, which downloads the voice models. Linux and Windows show a voice note and say to play it on your phone. A note that lost packets still plays what came.
