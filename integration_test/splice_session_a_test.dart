@@ -86,7 +86,7 @@ void main() {
   const skipRoomB = only == 'A12' || only == 'DM' || only == 'PAIR' || !useRooms;
   // ONLY=DM: two DMs to the chat contact named DM_CONTACT (name prefix,
   // case-blind), on the normal ladder, with a dump before and after.
-  const dmContactName = String.fromEnvironment('DM_CONTACT', defaultValue: 'RedTail1');
+  const dmContactName = String.fromEnvironment('DM_CONTACT', defaultValue: 'Bob');
   // ONLY=REPLY: how long DMs from DM_CONTACT are answered, in seconds.
   const replyFor = int.fromEnvironment('REPLY_FOR', defaultValue: 600);
   // NO_USB_POSTER=1: A3 never opens the COM14 radio; it logs in and waits a
