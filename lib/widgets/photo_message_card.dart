@@ -599,11 +599,19 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
       );
     }
     _wake();
+    PhotoStore.instance.addListener(_onStore);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  /// The picture shows the moment it's made, whoever made it: the automatic
+  /// rebuild queued ahead of this screen's own, say (owner, 2026-12-20).
+  void _onStore() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    PhotoStore.instance.removeListener(_onStore);
     _fadeTimer?.cancel();
     _zoom.dispose();
     _enlarged?.dispose();
@@ -704,9 +712,11 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     setState(() => _enlarging = true);
     final store = PhotoStore.instance;
     final preview = widget.previewPng;
+    bool wanted() => mounted;
     final result = preview != null
-        ? await store.enlargePng(preview)
-        : await store.enlarge(widget.messageId!);
+        ? await store.enlargePng(preview, wanted: wanted)
+        : await store.enlarge(widget.messageId!, wanted: wanted);
+    if (!mounted) return;
     final rgb = result.rgb;
     final image = rgb == null ? null : await rgbToImage(rgb, side: 2048);
     if (!mounted) {
@@ -809,9 +819,8 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
       ..scaleByDouble(scale, scale, 1, 1);
   }
 
-  Widget _status(BuildContext context) {
+  Widget _status(BuildContext context, RebuildOutcome? problem) {
     final l10n = context.l10n;
-    final problem = _problem;
     const quiet = TextStyle(color: Colors.white70);
     if (problem == null) {
       return Column(
@@ -869,7 +878,11 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     final padding = MediaQuery.paddingOf(context);
     final messageId = widget.messageId;
     final preview = widget.previewPng;
-    final file = messageId == null
+    // A flagged photo never shows, even if a picture of it is left.
+    final flagged =
+        messageId != null &&
+        PhotoStore.instance.recordFor(messageId)?.flagged == true;
+    final file = messageId == null || flagged
         ? null
         : PhotoStore.instance.imageFor(messageId);
     final shown = file != null || preview != null;
@@ -892,7 +905,12 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
           children: [
             Positioned.fill(
               child: !shown
-                  ? Center(child: _status(context))
+                  ? Center(
+                      child: _status(
+                        context,
+                        flagged ? RebuildOutcome.flagged : _problem,
+                      ),
+                    )
                   : LayoutBuilder(
                       builder: (context, constraints) {
                         final subject = _subject;
