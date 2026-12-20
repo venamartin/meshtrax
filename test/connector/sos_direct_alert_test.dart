@@ -137,4 +137,28 @@ void main() {
     expect(alert.body, 'Lost');
     expect(alert.payload, ann.publicKeyHex);
   });
+
+  test('a second SOS from them within 10 minutes comes quietly', () async {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await receive('SOS: Lost\n36.460000, -116.870000', now - 20);
+    await receive('SOS: Lost\n36.461000, -116.870000', now - 10);
+    expect(shown.map((n) => n.channelId), [
+      'meshtrax_sos_morse',
+      'meshtrax_messages',
+    ]);
+    expect(shown.last.title, 'SOS from Ann');
+    expect(shown.last.silent, isTrue);
+    expect(shown.last.id, shown.first.id, reason: 'it replaces the first');
+  });
+
+  test('after their cancel, their next SOS sounds', () async {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await receive('SOS: Lost\n36.460000, -116.870000', now - 30);
+    await receive('SOS cancelled', now - 20);
+    await receive('SOS: Stuck\n36.461000, -116.870000', now - 10);
+    expect(
+      shown.where((n) => n.title == 'SOS from Ann').map((n) => n.channelId),
+      ['meshtrax_sos_morse', 'meshtrax_sos_morse'],
+    );
+  });
 }

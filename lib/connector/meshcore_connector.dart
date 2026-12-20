@@ -10695,15 +10695,30 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             _appSettingsService != null) {
           final settings = _appSettingsService!.settings;
           final sos = StructuredMessage.parse(incoming.text);
+          final sender = contact?.name ?? 'Unknown';
+          if (contact?.type == advTypeChat &&
+              SosMessage.isCancel(incoming.text)) {
+            _sosAlarmDue(
+              incoming.senderKeyHex,
+              sender,
+              anyName: false,
+              cancel: true,
+            );
+          }
           if (settings.notificationsEnabled) {
             // An SOS always alerts, whatever the message switch says.
             if (contact?.type == advTypeChat && sos is SosMessage) {
               _notificationService.showSosNotification(
                 chatKey: incoming.senderKeyHex,
-                senderName: contact?.name ?? 'Unknown',
+                senderName: sender,
                 where: '',
                 text: sos.text,
                 payload: incoming.senderKeyHex,
+                quiet: !_sosAlarmDue(
+                  incoming.senderKeyHex,
+                  sender,
+                  anyName: false,
+                ),
               );
             } else if (contact?.type == advTypeChat &&
                 settings.notifyOnNewMessage &&
@@ -11159,6 +11174,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         where: label,
         sos: message,
         text: structured.text,
+        anyName: !(channel?.isPrivate ?? false),
       );
       return;
     }
@@ -11180,12 +11196,47 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Wired by the app to its view state.
   bool Function(String chatId, String messageId)? isPinDismissed;
 
+  /// At most one loud SOS alert per chat in this time; the others there
+  /// come as quiet updates. In a private channel, a direct message or a
+  /// room the limit is per sender in the chat, so each sender's first
+  /// alert is loud, and so is their first after a cancel.
+  static const _sosAlarmGap = Duration(minutes: 10);
+
+  /// When the last loud SOS alert went, by chat, or by chat and sender.
+  final Map<String, DateTime> _sosAlarmAt = {};
+
+  /// Whether an SOS alert from [sender] in [chatKey] sounds the alarm under
+  /// [_sosAlarmGap]; one that does starts the gap again. [anyName]: Public
+  /// and hashtag channels, counted per chat; others per sender in the chat.
+  /// [cancel]: that sender's cancel, which ends their gap where it is
+  /// counted per sender (and sounds nothing).
+  bool _sosAlarmDue(
+    String chatKey,
+    String sender, {
+    required bool anyName,
+    bool cancel = false,
+  }) {
+    final key = anyName ? chatKey : '$chatKey\n$sender';
+    if (cancel) {
+      if (!anyName) _sosAlarmAt.remove(key);
+      return false;
+    }
+    final now = DateTime.now();
+    final last = _sosAlarmAt[key];
+    if (last != null && now.difference(last) < _sosAlarmGap) return false;
+    _sosAlarmAt[key] = now;
+    return true;
+  }
+
+  /// [anyName]: a channel whose key is public or comes from its name
+  /// (Public, hashtag channels).
   void _notifySos({
     required int channelIndex,
     required String chatKey,
     required String where,
     required ChannelMessage sos,
     required String text,
+    required bool anyName,
     bool cancelled = false,
   }) {
     _notificationService.showSosNotification(
@@ -11195,6 +11246,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       text: text,
       payload: 'mention:$channelIndex:${sos.messageId}',
       cancelled: cancelled,
+      quiet: !cancelled &&
+          !_sosAlarmDue(chatKey, sos.senderName, anyName: anyName),
     );
   }
 
@@ -11228,6 +11281,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       where: channel.displayName,
       sos: card,
       text: text,
+      anyName: !channel.isPrivate,
       cancelled: cancelled,
     );
   }
@@ -11409,10 +11463,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// After the first full sync: the radio's private key, so the app can open
   /// the routed DMs and room posts the firmware drops while they still have
   /// hops to go (see PassingCopy), and the default flood scope for the ACKs
-  /// it then sends. A radio built without key export leaves this off.
+  /// it then sends. A radio built without key export leaves this off, and
+  /// so does a TCP connection: the key is read over Bluetooth and USB only.
   Future<void> _preparePassingCopies() async {
     final self = _selfPublicKey;
     if (self == null || _passingCopyOpener != null) return;
+    if (activeTransport == MeshCoreTransportType.tcp) {
+      appLogger.info(
+        'Passing copies off for this TCP connection: the radio key is read '
+        'over Bluetooth and USB only',
+        tag: 'Connector',
+      );
+      return;
+    }
     final key = await exportPrivateKey();
     if (key == null || !isConnected || !listEquals(_selfPublicKey, self)) {
       return;
@@ -16467,15 +16530,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         ChannelMessage.parseReply(message.text)?.actualMessage ?? message.text;
     final structured = StructuredMessage.parse(replyBody);
     final author = _resolveContactSenderName(message, room, true);
+    final sender = author != null && author.isNotEmpty ? author : room.name;
+    if (SosMessage.isCancel(replyBody)) {
+      _sosAlarmDue(room.publicKeyHex, sender, anyName: false, cancel: true);
+    }
 
     // An SOS always alerts, through the room's mute and the switch.
     if (structured is SosMessage) {
       _notificationService.showSosNotification(
         chatKey: room.publicKeyHex,
-        senderName: author != null && author.isNotEmpty ? author : room.name,
+        senderName: sender,
         where: room.name,
         text: structured.text,
         payload: message.senderKeyHex,
+        quiet: !_sosAlarmDue(room.publicKeyHex, sender, anyName: false),
       );
       return;
     }
@@ -17005,7 +17073,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     if (!processedMessage.isOutgoing &&
         SosMessage.isCancel(processedMessage.text)) {
-      await _closeSosCards(channel, processedMessage);
+      await _closeSosCards(
+        channel,
+        processedMessage,
+        arrived: receivedAt ?? DateTime.now(),
+      );
     }
     notifyListeners();
     return (isNew: true, repliesToMine: repliesToMine);
@@ -17035,28 +17107,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// What [incoming], an SOS from [card]'s sender, is to that card. By the
   /// sender's own clock, which is the same clock for all of its messages:
   /// the times the chat shows are re-stamped where a clock looks broken,
-  /// one message and not the next, and so cannot order them. [cancelSecs]:
-  /// the wire time of that sender's latest cancel, when [card] is closed.
+  /// one message and not the next, and so cannot order them.
   @visibleForTesting
-  static SosCopy sosCopyOf(
-    ChannelMessage card,
-    ChannelMessage incoming, {
-    int? cancelSecs,
-  }) {
+  static SosCopy sosCopyOf(ChannelMessage card, ChannelMessage incoming) {
     final secs = wireTimestampMs(incoming) ~/ 1000;
     final first = wireTimestampMs(card) ~/ 1000;
     if (secs == first || card.sentWireSecs.contains(secs)) {
       return SosCopy.relayed;
     }
+    // The card closed when a cancel arrived, so this arrived after it: not
+    // a copy of one held, it is a new SOS that alerts, whatever its time.
+    if (card.sosCancelledAt != null) return SosCopy.apart;
     final window = _sosMergeWindow.inSeconds;
     if (secs < first - window) return SosCopy.apart;
-    if (card.sosCancelledAt != null) {
-      // Sent before the cancel: a late copy. After it, a new SOS; with no
-      // cancel to compare, it is shown rather than lost.
-      return cancelSecs != null && secs <= cancelSecs
-          ? SosCopy.older
-          : SosCopy.apart;
-    }
     final latest = card.sentWireSecs.fold(first, math.max);
     if (secs - latest > window) return SosCopy.apart;
     return secs > latest ? SosCopy.newer : SosCopy.older;
@@ -17076,17 +17139,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     );
     final card = _newestSosFrom(rows, incoming.senderName);
     if (card == null) return false;
-    int? cancelSecs;
-    for (final m in rows) {
-      if (m.isOutgoing ||
-          m.senderName != incoming.senderName ||
-          !SosMessage.isCancel(m.text)) {
-        continue;
-      }
-      final secs = wireTimestampMs(m) ~/ 1000;
-      if (cancelSecs == null || secs > cancelSecs) cancelSecs = secs;
-    }
-    final kind = sosCopyOf(card, incoming, cancelSecs: cancelSecs);
+    final kind = sosCopyOf(card, incoming);
     if (kind == SosCopy.apart) return false;
     if (kind == SosCopy.relayed) {
       await _mergeChannelRepeat(idKey, card, incoming);
@@ -17114,23 +17167,70 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     return true;
   }
 
-  /// [cancel] ("SOS cancelled") closes every open SOS card of its sender
-  /// here sent before it (by the sender's clock), as of the cancel's time.
-  Future<void> _closeSosCards(Channel channel, ChannelMessage cancel) async {
+  /// How far ahead of its arrival an SOS or a cancel counts: the minute
+  /// [sanitizeSenderTimestamp] grants any sender's clock.
+  static const _sosClockAhead = Duration(minutes: 1);
+
+  /// The time [m] counts at: its sender's stamp, but no more than a minute
+  /// after its arrival. [arrived] defaults to its shown time, which is its
+  /// arrival wherever the stamp ran further ahead.
+  static int _sosCountedSecs(ChannelMessage m, {DateTime? arrived}) =>
+      math.min(
+        wireTimestampMs(m),
+        (arrived ?? m.timestamp).add(_sosClockAhead).millisecondsSinceEpoch,
+      ) ~/
+      1000;
+
+  /// The open SOS cards of [cancel]'s sender among [rows] (in arrival
+  /// order) that it closes: those that arrived before it and count at or
+  /// before it, [cancel] having arrived at [arrived].
+  @visibleForTesting
+  static List<ChannelMessage> sosCardsClosedBy(
+    List<ChannelMessage> rows,
+    ChannelMessage cancel, {
+    required DateTime arrived,
+  }) {
+    final cancelSecs = _sosCountedSecs(cancel, arrived: arrived);
+    final at = rows.indexWhere((m) => m.messageId == cancel.messageId);
+    return [
+      for (final m in at < 0 ? rows : rows.take(at))
+        if (!m.isOutgoing &&
+            m.senderName == cancel.senderName &&
+            m.sosCancelledAt == null &&
+            _sosCountedSecs(m) <= cancelSecs &&
+            StructuredMessage.parse(m.text) is SosMessage)
+          m,
+    ];
+  }
+
+  /// [cancel] ("SOS cancelled"), heard at [arrived], closes the SOS cards of
+  /// its sender here that [sosCardsClosedBy] names, as of the cancel's time.
+  Future<void> _closeSosCards(
+    Channel channel,
+    ChannelMessage cancel, {
+    required DateTime arrived,
+  }) async {
+    final aheadSecs =
+        (wireTimestampMs(cancel) - arrived.millisecondsSinceEpoch) ~/ 1000;
+    if (aheadSecs > _sosClockAhead.inSeconds) {
+      appLogger.info(
+        'SOS cancel from ${cancel.senderName}: its time is $aheadSecs s '
+        'ahead of its arrival, so it counts a minute after its arrival',
+        tag: 'Connector',
+      );
+    }
+    _sosAlarmDue(
+      channel.idKey,
+      cancel.senderName,
+      anyName: !channel.isPrivate,
+      cancel: true,
+    );
     final rows = await _channelMessageStore.loadChannelMessagesArrivedSince(
       channel.idKey,
       _reactionWindowStart(),
     );
-    final cancelSecs = wireTimestampMs(cancel) ~/ 1000;
-    for (final m in rows) {
-      if (m.isOutgoing ||
-          m.senderName != cancel.senderName ||
-          m.sosCancelledAt != null ||
-          wireTimestampMs(m) ~/ 1000 > cancelSecs) {
-        continue;
-      }
-      final sos = StructuredMessage.parse(m.text);
-      if (sos is! SosMessage) continue;
+    for (final m in sosCardsClosedBy(rows, cancel, arrived: arrived)) {
+      final sos = StructuredMessage.parse(m.text) as SosMessage;
       await _channelMessageStore.updatePayload(
         channel.idKey,
         m.messageId,
@@ -18624,6 +18724,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   static const Duration _maxAdvertClockSkew = Duration(minutes: 5);
 
+  /// The newest advert time heard per contact key. With the radio's record
+  /// of the contact ([Contact.lastAdvertSecs]), whichever is newer, an
+  /// advert older than it is ignored, as the firmware ignores one no newer
+  /// than its record. One of the same time is another copy of that advert,
+  /// through other repeaters: only its path is news.
+  final Map<String, int> _newestAdvertSecs = {};
+
   /// An advert heard live can't be older (or newer) than mesh transit time,
   /// so a timestamp outside [_maxAdvertClockSkew] means the sender's clock is
   /// wrong: use the receive time instead and flag the correction.
@@ -18697,17 +18804,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final shared = _isSharedAdvertRoute(routeType, path.length);
     _lastSharedAdvert = shared ? (key: contactKeyHex, secs: timestamp) : null;
 
-    // Update our own location if the companion sends its advert, but ignore it as a contact
-    if (listEquals(publicKey, _selfPublicKey)) {
-      if (!shared && hasLocation && hasValidLocation(latitude, longitude)) {
-        if (_selfLatitude != latitude || _selfLongitude != longitude) {
-          _selfLatitude = latitude;
-          _selfLongitude = longitude;
-          notifyListeners();
-        }
-      }
-      return;
-    }
+    // This radio's own advert is no contact, and its position comes from
+    // SELF_INFO and the radio's telemetry only.
+    if (listEquals(publicKey, _selfPublicKey)) return;
 
     // Check if this is a new contact
     final isNewContact = !_knownContactKeys.contains(contactKeyHex);
@@ -18716,6 +18815,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         (!isNewContact ||
             _discoveredContacts.any((c) => c.publicKeyHex == contactKeyHex))) {
       return;
+    }
+
+    final existingIndex = _contacts.indexWhere(
+      (c) => c.publicKeyHex == contactKeyHex,
+    );
+    var copy = false;
+    if (!shared) {
+      final newest = [
+        _newestAdvertSecs[contactKeyHex],
+        if (existingIndex >= 0) _contacts[existingIndex].lastAdvertSecs,
+      ].nonNulls.fold<int?>(null, (a, b) => math.max(a ?? b, b));
+      if (newest != null && timestamp < newest) {
+        appLogger.info(
+          'Advert from $contactKeyHex ignored: its time $timestamp is older '
+          'than the last one from that key, $newest',
+          tag: 'Connector',
+        );
+        return;
+      }
+      copy = timestamp == newest;
+      _newestAdvertSecs[contactKeyHex] = timestamp;
     }
 
     final hopCount = PathHelper.pathLenHops(pathLenRaw);
@@ -18758,28 +18878,36 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       return;
     }
 
-    final existingIndex = _contacts.indexWhere(
-      (c) => c.publicKeyHex == contactKeyHex,
-    );
-
     if (existingIndex >= 0) {
       final existing = _contacts[existingIndex];
       final mergedLastMessageAt = existing.lastMessageAt.isAfter(DateTime.now())
           ? DateTime.now()
           : existing.lastMessageAt;
+      // Position, name and the time last seen come from a new advert whose
+      // time is within [_maxAdvertClockSkew] of ours; any other brings its
+      // path only.
+      final fresh = !copy && !advertTime.corrected;
+      if (!copy && advertTime.corrected) {
+        appLogger.info(
+          'Advert from ${existing.name} has a time off ours by more than '
+          '${_maxAdvertClockSkew.inMinutes} min: its position and name are '
+          'not taken',
+          tag: 'Connector',
+        );
+      }
 
       // The firmware's route (path/pathLength) is untouched: an advert only
       // tells us how the contact reaches us.
       _contacts[existingIndex] = existing.copyWith(
-        latitude: hasLocation ? latitude : existing.latitude,
-        longitude: hasLocation ? longitude : existing.longitude,
-        name: hasName ? name : existing.name,
+        latitude: fresh && hasLocation ? latitude : existing.latitude,
+        longitude: fresh && hasLocation ? longitude : existing.longitude,
+        name: fresh && hasName ? name : existing.name,
         inboundPath: path,
         inboundHopCount: hopCount,
         inboundPathHashSize: hashSize,
         lastMessageAt: mergedLastMessageAt,
-        lastSeen: advertTime.time,
-        clockCorrected: advertTime.corrected,
+        lastSeen: fresh ? advertTime.time : existing.lastSeen,
+        clockCorrected: fresh ? false : existing.clockCorrected,
         pathOverride: existing.pathOverride, // Preserve user's path choice
         pathOverrideBytes: existing.pathOverrideBytes,
         pathOverrideHashSize: existing.pathOverrideHashSize,

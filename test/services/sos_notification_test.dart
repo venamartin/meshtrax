@@ -141,6 +141,33 @@ void main() {
     expect(shade.keeps(id), isFalse);
   });
 
+  test('an SOS alert while the alarm rests is quiet, on the chat\'s own '
+      'category, never the alarm', () {
+    final channel = NotificationService.sosQuietAndroidDetails(
+      l10n,
+      inChannel: true,
+      gotIt: true,
+    );
+    final plain = NotificationService.channelAndroidDetails(l10n);
+    expect(channel.channelId, plain.channelId);
+    expect(channel.channelName, plain.channelName);
+    expect(channel.importance, plain.importance, reason: 'made the same');
+    expect(channel.priority, Priority.defaultPriority);
+    expect(channel.silent, isTrue);
+    expect(channel.channelBypassDnd, isFalse);
+    expect(channel.audioAttributesUsage, AudioAttributesUsage.notification);
+    expect(channel.category, isNull);
+    expect(channel.actions!.single.id, NotificationService.sosGotItAction);
+
+    final direct = NotificationService.sosQuietAndroidDetails(
+      l10n,
+      inChannel: false,
+    );
+    expect(direct.channelId, 'meshtrax_messages');
+    expect(direct.silent, isTrue);
+    expect(direct.actions, isNull);
+  });
+
   test('channel messages keep their own category', () {
     final plain = NotificationService.channelAndroidDetails(l10n);
     expect(plain.channelId, 'meshtrax_channels');

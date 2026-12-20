@@ -497,6 +497,36 @@ class NotificationService {
     );
   }
 
+  /// An SOS alert while the alarm is resting in its chat: on the chat's
+  /// own message category ([inChannel]: a channel's, else a direct
+  /// message's), as that category is made elsewhere, at normal priority and
+  /// without sound.
+  @visibleForTesting
+  static AndroidNotificationDetails sosQuietAndroidDetails(
+    AppLocalizations l10n, {
+    required bool inChannel,
+    bool gotIt = false,
+  }) => AndroidNotificationDetails(
+    inChannel ? 'meshtrax_channels' : 'meshtrax_messages',
+    inChannel
+        ? l10n.appSettings_channelMessageNotifications
+        : l10n.appSettings_messageNotifications,
+    importance: Importance.max,
+    priority: Priority.defaultPriority,
+    silent: true,
+    visibility: NotificationVisibility.public,
+    actions: gotIt
+        ? [
+            AndroidNotificationAction(
+              sosGotItAction,
+              l10n.sos_gotIt,
+              showsUserInterface: true,
+              cancelNotification: false,
+            ),
+          ]
+        : null,
+  );
+
   /// What the SOS category may do on this phone, for the settings row.
   Future<SosAlertState> sosAlertState() async {
     if (!Platform.isAndroid) return SosAlertState.unknown;
@@ -688,7 +718,9 @@ class NotificationService {
   /// (never batched behind other messages), one notification per sender
   /// and chat, replaced as the SOS updates. [where] names the chat, empty
   /// for a direct message. [payload] opens it, as a message's would:
-  /// `mention:{channel}:{messageId}` lands on the card.
+  /// `mention:{channel}:{messageId}` lands on the card. [quiet]: no alarm,
+  /// on the chat's message category without sound
+  /// ([sosQuietAndroidDetails]).
   Future<void> showSosNotification({
     required String chatKey,
     required String senderName,
@@ -696,6 +728,7 @@ class NotificationService {
     required String text,
     required String payload,
     bool cancelled = false,
+    bool quiet = false,
   }) async {
     final l10n = _l10n;
     final title = cancelled
@@ -709,21 +742,26 @@ class NotificationService {
     // A cancelled SOS has no Got it left to wait for.
     if (cancelled) _kept.remove(id);
     // Got it answers in a channel; a direct message or a room has none.
-    final gotIt = !cancelled && payload.startsWith('mention:');
+    final inChannel = payload.startsWith('mention:');
+    final gotIt = !cancelled && inChannel;
+    final alarm = !cancelled && !quiet;
+    final android = quiet && !cancelled
+        ? sosQuietAndroidDetails(l10n, inChannel: inChannel, gotIt: gotIt)
+        : sosAndroidDetails(l10n, silent: cancelled, gotIt: gotIt);
     debugOnShow?.call(
       ShownNotification(
-        channelId: sosChannelId,
+        channelId: android.channelId,
         id: id,
         title: title,
         body: body,
         payload: payload,
-        silent: cancelled,
+        silent: !alarm,
         gotIt: gotIt,
       ),
     );
     if (cancelled) {
       _stopSosTone();
-    } else {
+    } else if (alarm) {
       _playTone(sos: true);
     }
     if (!await _canShow()) return;
@@ -733,12 +771,12 @@ class NotificationService {
         title: title,
         body: body,
         notificationDetails: NotificationDetails(
-          android: sosAndroidDetails(l10n, silent: cancelled, gotIt: gotIt),
-          iOS: DarwinNotificationDetails(presentSound: !cancelled),
-          macOS: DarwinNotificationDetails(presentSound: !cancelled),
+          android: android,
+          iOS: DarwinNotificationDetails(presentSound: alarm),
+          macOS: DarwinNotificationDetails(presentSound: alarm),
           linux: linuxDetails(
             l10n,
-            urgency: cancelled ? null : LinuxNotificationUrgency.critical,
+            urgency: alarm ? LinuxNotificationUrgency.critical : null,
             actions: gotIt
                 ? [
                     LinuxNotificationAction(

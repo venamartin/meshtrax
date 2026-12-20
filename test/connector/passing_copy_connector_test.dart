@@ -54,13 +54,21 @@ Uint8List _dmFromAd77SentAt(int secs) {
 final routeBack = _hex('BEEFAD77A277');
 
 class _Connector extends MeshCoreConnector {
-  _Connector({this.keyExport = true});
+  _Connector({
+    this.keyExport = true,
+    this.transport = MeshCoreTransportType.bluetooth,
+  });
 
   final bool keyExport;
+  final MeshCoreTransportType transport;
   final sent = <Uint8List>[];
+  var keyAsked = 0;
 
   @override
   bool get isConnected => true;
+
+  @override
+  MeshCoreTransportType get activeTransport => transport;
 
   @override
   Future<void> sendFrame(
@@ -72,8 +80,10 @@ class _Connector extends MeshCoreConnector {
   }
 
   @override
-  Future<Uint8List?> exportPrivateKey() async =>
-      keyExport ? bPrivateExport : null;
+  Future<Uint8List?> exportPrivateKey() async {
+    keyAsked++;
+    return keyExport ? bPrivateExport : null;
+  }
 
   @override
   Future<({String name, Uint8List key})?> getDefaultFloodScope() async => null;
@@ -155,8 +165,9 @@ void main() {
     bool keyExport = true,
     int verCode = 14,
     int type = advTypeChat,
+    MeshCoreTransportType transport = MeshCoreTransportType.bluetooth,
   }) async {
-    c = _Connector(keyExport: keyExport);
+    c = _Connector(keyExport: keyExport, transport: transport);
     c.handleFrameForTest(_deviceInfo(verCode));
     c.handleFrameForTest(_selfInfo(bPub));
     await c.getContacts();
@@ -299,6 +310,28 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(await c.loadMessagesFor(a), isEmpty);
     expect(c.rawPackets, isEmpty);
+  });
+
+  test('over TCP the key is not asked for, and nothing is opened', () async {
+    await connect(transport: MeshCoreTransportType.tcp);
+    expect(c.keyAsked, 0);
+    c.handleFrameForTest(_rxLog(dmFromAd77));
+
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(await c.loadMessagesFor(a), isEmpty);
+    expect(c.rawPackets, isEmpty);
+  });
+
+  test('over USB and Bluetooth the key is asked for', () async {
+    for (final transport in [
+      MeshCoreTransportType.usb,
+      MeshCoreTransportType.bluetooth,
+    ]) {
+      await connect(transport: transport);
+      expect(c.keyAsked, 1, reason: '$transport');
+      c.dispose();
+    }
+    await connect();
   });
 
   test('a copy with no hops left is the radio\'s to open', () async {

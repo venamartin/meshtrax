@@ -14,6 +14,7 @@ import 'package:meshtrax/services/notification_service.dart';
 import 'package:meshtrax/services/sos_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/utils/app_logger.dart';
 import 'package:meshtrax/widgets/pinned_messages_bar.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:pointycastle/export.dart';
@@ -41,6 +42,9 @@ class _Connector extends MeshCoreConnector {
 
 final _psk = Uint8List.fromList(List.generate(16, (i) => 0x30 + i));
 
+/// A hashtag channel, keyed by its name.
+final _hikePsk = Channel.derivePskFromHashtag('#hike');
+
 Uint8List _selfInfo() {
   final w = BytesBuilder();
   w.add([respCodeSelfInfo, advTypeChat, 20, 22]);
@@ -59,14 +63,16 @@ Uint8List _selfInfo() {
   return w.toBytes();
 }
 
-Uint8List _channelInfo() => Uint8List.fromList([
-  respCodeChannelInfo,
-  ...buildSetChannelFrame(1, '#trip', _psk).sublist(1),
-]);
+Uint8List _channelInfo({int index = 1, String name = '#trip', Uint8List? psk}) =>
+    Uint8List.fromList([
+      respCodeChannelInfo,
+      ...buildSetChannelFrame(index, name, psk ?? _psk).sublist(1),
+    ]);
 
 /// The radio's log of a flood copy one repeater passed on, sealed with the
 /// channel key as the firmware seals it.
-Uint8List _heardCopy(int secs, String sender, String text) {
+Uint8List _heardCopy(int secs, String sender, String text, {Uint8List? psk}) {
+  final key = psk ?? _psk;
   final plain = BytesBuilder()
     ..add((ByteData(4)..setUint32(0, secs, Endian.little)).buffer.asUint8List())
     ..addByte(0)
@@ -75,18 +81,18 @@ Uint8List _heardCopy(int secs, String sender, String text) {
   final bytes = plain.toBytes();
   final padded = Uint8List((bytes.length + 15) ~/ 16 * 16)
     ..setRange(0, bytes.length, bytes);
-  final cipher = ECBBlockCipher(AESEngine())..init(true, KeyParameter(_psk));
+  final cipher = ECBBlockCipher(AESEngine())..init(true, KeyParameter(key));
   final sealed = Uint8List(padded.length);
   for (var i = 0; i < padded.length; i += 16) {
     cipher.processBlock(padded, i, sealed, i);
   }
-  final key32 = Uint8List(32)..setRange(0, 16, _psk);
+  final key32 = Uint8List(32)..setRange(0, 16, key);
   final mac = crypto.Hmac(crypto.sha256, key32).convert(sealed).bytes;
   return Uint8List.fromList([
     pushCodeLogRxData, 0x14, 0xA0,
     (0x05 << 2) | 0x01, // group text, flood
     1, 0xAB, // one hop, through repeater AB
-    crypto.sha256.convert(_psk).bytes[0],
+    crypto.sha256.convert(key).bytes[0],
     mac[0], mac[1],
     ...sealed,
   ]);
@@ -131,16 +137,40 @@ void main() {
 
   tearDown(() => NotificationService.debugOnShow = null);
 
-  Future<void> hear(int secs, String sender, String text) async {
-    c.handleFrameForTest(_heardCopy(secs, sender, text));
+  Future<void> hear(
+    int secs,
+    String sender,
+    String text, {
+    Uint8List? psk,
+  }) async {
+    c.handleFrameForTest(_heardCopy(secs, sender, text, psk: psk));
     await pumpEventQueue(times: 200);
   }
 
   Future<List<ChannelMessage>> rows() => c.loadChannelMessagesFor(channel);
 
-  List<ShownNotification> sosAlerts() => shown
+  /// Every SOS notification: the alarm, and the quiet ones after it.
+  List<ShownNotification> sosAlerts() =>
+      shown.where((n) => n.title.startsWith('SOS ')).toList();
+
+  List<ShownNotification> alarms() => shown
       .where((n) => n.channelId == NotificationService.sosChannelId)
+      .where((n) => !n.silent)
       .toList();
+
+  Future<Channel> hike() async {
+    c.handleFrameForTest(_channelInfo(index: 2, name: '#hike', psk: _hikePsk));
+    await pumpEventQueue(times: 200);
+    return c.channels.firstWhere((ch) => ch.index == 2);
+  }
+
+  /// The log's lines from here on.
+  List<String> logLines() {
+    final lines = <String>[];
+    AppLogger.tap = (level, tag, message) => lines.add(message);
+    addTearDown(() => AppLogger.tap = null);
+    return lines;
+  }
 
   List<PinnedEntry> pins(List<ChannelMessage> rows, {Set<String>? dismissed}) =>
       PinnedMessagesBar.compute(
@@ -261,8 +291,8 @@ void main() {
             sentWireSecs: heard,
             sosCancelledAt: cancel == null ? null : DateTime.now(),
           );
-      SosCopy kind(ChannelMessage card, int secs, {int? cancelSecs}) =>
-          MeshCoreConnector.sosCopyOf(card, at(secs), cancelSecs: cancelSecs);
+      SosCopy kind(ChannelMessage card, int secs) =>
+          MeshCoreConnector.sosCopyOf(card, at(secs));
 
       test('a copy, a newer repeat, a late older one', () {
         final card = at(1000, heard: [1120]);
@@ -279,15 +309,11 @@ void main() {
         expect(kind(card, 1000 - 30 * 60 - 1), SosCopy.apart);
       });
 
-      test('after a cancel: older than it a late copy, else a new SOS', () {
+      test('after a cancel: a copy of one held, else a new SOS', () {
         final card = at(1000, heard: [1120], cancel: 1200);
-        expect(kind(card, 1150, cancelSecs: 1200), SosCopy.older);
-        expect(kind(card, 1201, cancelSecs: 1200), SosCopy.apart);
-        expect(
-          kind(card, 1150),
-          SosCopy.apart,
-          reason: 'no cancel to compare: shown, not lost',
-        );
+        expect(kind(card, 1120), SosCopy.relayed);
+        expect(kind(card, 1150), SosCopy.apart);
+        expect(kind(card, 1201), SosCopy.apart);
       });
     });
 
@@ -418,6 +444,159 @@ void main() {
       expect(pins(list).single.id, list.last.messageId);
       expect(sosAlerts().last.silent, isFalse);
       expect(sosAlerts().last.title, 'SOS from Ann');
+    });
+
+    test('from a clock running fast counts a minute after it arrived, closes '
+        'the card, and the log says so', () async {
+      final lines = logLines();
+      // Ann's clock runs 5 minutes fast.
+      await hear(now + 300, 'Ann', _sos('Broken leg', 36.46));
+      await hear(now + 360, 'Ann', SosMessage.cancelText);
+      var list = await rows();
+      expect(
+        list.singleWhere((m) => m.text.startsWith('SOS:')).sosCancelledAt,
+        isNotNull,
+      );
+      expect(pins(list), isEmpty);
+      expect(sosAlerts().last.title, 'SOS cancelled by Ann');
+      expect(lines, anyElement(allOf(contains('Ann'), contains('ahead'))));
+
+      await hear(now + 420, 'Ann', _sos('Broken leg', 36.47));
+      list = await rows();
+      final card = list.singleWhere(
+        (m) => m.text == _sos('Broken leg', 36.47),
+      );
+      expect(card.sosCancelledAt, isNull);
+      expect(pins(list).single.id, card.messageId);
+      expect(sosAlerts().last.title, 'SOS from Ann');
+    });
+
+    test('a repeat arriving after it, sent before it by its clock, is a new '
+        'card that alerts', () async {
+      await hear(now - 100, 'Ann', _sos('Broken leg', 36.46));
+      await hear(now + 50, 'Ann', SosMessage.cancelText);
+      expect((await rows()).first.sosCancelledAt, isNotNull);
+
+      await hear(now - 10, 'Ann', _sos('Broken leg', 36.47));
+      final list = await rows();
+      expect(list, hasLength(3));
+      final card = list.singleWhere(
+        (m) => m.text == _sos('Broken leg', 36.47),
+      );
+      expect(card.sosCancelledAt, isNull);
+      expect(pins(list).single.id, card.messageId);
+      expect(sosAlerts().last.title, 'SOS from Ann');
+    });
+
+    test('closes only the cards that arrived before it, sent before it',
+        () {
+      ChannelMessage row(String sender, String text, int secs) =>
+          ChannelMessage(
+            senderName: sender,
+            text: text,
+            timestamp: DateTime.fromMillisecondsSinceEpoch(secs * 1000),
+            isOutgoing: false,
+            channelIndex: 1,
+          );
+      final first = row('Ann', _sos('Lost', 36.46), now - 100);
+      final other = row('Bob', _sos('Stuck', 36.5), now - 90);
+      final later = row('Ann', _sos('Lost', 36.48), now + 30);
+      final cancel = row('Ann', SosMessage.cancelText, now - 5);
+      final after = row('Ann', _sos('Lost', 36.47), now - 10);
+      final arrived = DateTime.fromMillisecondsSinceEpoch(now * 1000);
+      expect(
+        MeshCoreConnector.sosCardsClosedBy(
+          [first, other, later, cancel, after],
+          cancel,
+          arrived: arrived,
+        ),
+        [first],
+      );
+
+      // A clock 5 minutes fast: both show at their arrival, and count no
+      // more than a minute after it.
+      ChannelMessage fast(String text, int secs) => ChannelMessage(
+        senderName: 'Cy',
+        text: text,
+        timestamp: arrived,
+        isOutgoing: false,
+        channelIndex: 1,
+        messageId: '${secs * 1000}_1_${text.hashCode}',
+      );
+      final card = fast(_sos('Cold', 36.6), now + 300);
+      final cy = fast(SosMessage.cancelText, now + 360);
+      expect(
+        MeshCoreConnector.sosCardsClosedBy([card, cy], cy, arrived: arrived),
+        [card],
+      );
+    });
+  });
+
+  group('the alarm', () {
+    test('sounds once per 10 minutes on a hashtag channel, whoever sends; '
+        'later ones there come quietly', () async {
+      final open = await hike();
+      expect(open.isPrivate, isFalse);
+      await hear(now - 50, 'Ann', _sos('Broken leg', 36.46), psk: _hikePsk);
+      await hear(now - 40, 'Bob', _sos('Lost', 36.47), psk: _hikePsk);
+      await hear(now - 30, 'Cy', _sos('Stuck', 36.48), psk: _hikePsk);
+      expect(alarms().map((n) => n.title), ['SOS from Ann']);
+      final quiet = sosAlerts().where(
+        (n) => n.channelId != NotificationService.sosChannelId,
+      );
+      expect(quiet.map((n) => n.title), ['SOS from Bob', 'SOS from Cy']);
+      for (final n in quiet) {
+        expect(n.channelId, 'meshtrax_channels');
+        expect(n.silent, isTrue);
+        expect(n.gotIt, isTrue, reason: 'still answered from the shade');
+      }
+
+      await hear(now - 20, 'Dee', _sos('Cold', 36.5));
+      expect(
+        alarms().map((n) => n.title),
+        ['SOS from Ann', 'SOS from Dee'],
+        reason: 'the limit is per chat',
+      );
+    });
+
+    test('in a private channel sounds for each sender\'s first; their '
+        'repeat within 10 minutes comes quietly', () async {
+      expect(channel.isPrivate, isTrue);
+      await hear(now - 100, 'Ann', _sos('Broken leg', 36.460));
+      await hear(now - 90, 'Bob', _sos('Lost', 36.50));
+      await hear(now - 80, 'Ann', _sos('Broken leg', 36.461));
+      expect(alarms().map((n) => n.title), ['SOS from Ann', 'SOS from Bob']);
+      final repeat = sosAlerts().last;
+      expect(repeat.title, 'SOS from Ann');
+      expect(repeat.channelId, 'meshtrax_channels');
+      expect(repeat.silent, isTrue);
+      expect(
+        repeat.id,
+        NotificationService.sosNotificationId(channel.idKey, 'Ann'),
+        reason: 'it replaces the alarm in the shade',
+      );
+    });
+
+    test('a cancel lets its sender\'s next SOS sound in a private channel, '
+        'but not on a hashtag channel', () async {
+      await hear(now - 100, 'Ann', _sos('Broken leg', 36.46));
+      await hear(now - 90, 'Ann', SosMessage.cancelText);
+      await hear(now - 80, 'Ann', _sos('Lost', 36.47));
+      expect(alarms().map((n) => n.title), ['SOS from Ann', 'SOS from Ann']);
+
+      await hike();
+      shown.clear();
+      await hear(now - 70, 'Bob', _sos('Stuck', 36.5), psk: _hikePsk);
+      await hear(now - 60, 'Bob', SosMessage.cancelText, psk: _hikePsk);
+      await hear(now - 50, 'Cy', _sos('Cold', 36.6), psk: _hikePsk);
+      await hear(now - 40, 'Bob', _sos('Stuck', 36.51), psk: _hikePsk);
+      expect(alarms().map((n) => n.title), ['SOS from Bob']);
+      expect(
+        sosAlerts()
+            .where((n) => n.channelId == 'meshtrax_channels')
+            .map((n) => n.title),
+        ['SOS from Cy', 'SOS from Bob'],
+      );
     });
   });
 
