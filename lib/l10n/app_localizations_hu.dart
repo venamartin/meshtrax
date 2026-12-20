@@ -2834,6 +2834,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chat_sendGif => 'Küldj GIF-ot';
 
   @override
+  String get chat_tapToLoadGif => 'Tap to load GIF';
+
+  @override
+  String get chat_tapToLoadPreview => 'Tap to load preview';
+
+  @override
   String get chat_reply => 'Válasz';
 
   @override

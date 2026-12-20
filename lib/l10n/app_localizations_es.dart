@@ -2834,6 +2834,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chat_sendGif => 'Enviar GIF';
 
   @override
+  String get chat_tapToLoadGif => 'Tap to load GIF';
+
+  @override
+  String get chat_tapToLoadPreview => 'Tap to load preview';
+
+  @override
   String get chat_reply => 'Responder';
 
   @override

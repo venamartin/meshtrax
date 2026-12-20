@@ -4775,6 +4775,18 @@ abstract class AppLocalizations {
   /// **'Send GIF'**
   String get chat_sendGif;
 
+  /// In a chat bubble, in place of a GIF on a Public or hashtag channel, or from someone who isn't a saved contact. A tap loads it from Giphy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load GIF'**
+  String get chat_tapToLoadGif;
+
+  /// In a chat bubble, above a YouTube link on a Public or hashtag channel, or from someone who isn't a saved contact, in place of the video's picture. A tap loads it from YouTube.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load preview'**
+  String get chat_tapToLoadPreview;
+
   /// No description provided for @chat_reply.
   ///
   /// In en, this message translates to:

@@ -72,6 +72,23 @@ void main() {
     expect(MapsLink.parse('geo:47,181'), isNull);
   });
 
+  test('a link with a malformed % escape is not a maps link', () {
+    for (final url in [
+      'geo:0,0?q=%',
+      'geo:1,1?q=%zz',
+      'geo:1,1?q=%FF',
+      'geo:1,1?q=47.07,15.43(%E2%82)',
+      'https://www.google.com/maps?q=%FF',
+      'https://www.google.com/maps?q=47.0707,15.4395&query=%FF',
+      'https://maps.apple.com/?q=%FF&ll=1,1',
+      'https://maps.apple.com/?name=%C3&ll=1,1',
+      'https://www.google.com/maps/place/%FF/@1,1',
+      'https://www.google.com/maps/place/%E2%82/@1,1',
+    ]) {
+      expect(MapsLink.parse(url), isNull, reason: url);
+    }
+  });
+
   test('findAll pulls links out of share text', () {
     final links = MapsLink.findAll(
       'Check out Hauptplatz\nhttps://maps.app.goo.gl/AbCd and geo:1,2',

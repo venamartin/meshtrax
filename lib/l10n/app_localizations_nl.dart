@@ -2816,6 +2816,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chat_sendGif => 'GIF verzenden';
 
   @override
+  String get chat_tapToLoadGif => 'Tap to load GIF';
+
+  @override
+  String get chat_tapToLoadPreview => 'Tap to load preview';
+
+  @override
   String get chat_reply => 'Reageren';
 
   @override

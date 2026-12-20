@@ -45,8 +45,19 @@ class MapsLink {
   }
 
   /// Coordinates carried inside [url], or null when the link has none (a
-  /// short link, or a search for a place name).
+  /// short link, or a search for a place name). A link with a malformed %
+  /// escape is not a maps link.
   static MapsLinkResult? parse(String url) {
+    try {
+      return _parse(url);
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  static MapsLinkResult? _parse(String url) {
     final trimmed = url.trim();
     if (trimmed.toLowerCase().startsWith('geo:')) return _parseGeo(trimmed);
     final withScheme =

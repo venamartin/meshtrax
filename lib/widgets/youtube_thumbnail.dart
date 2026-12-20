@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers/link_handler.dart';
 import '../helpers/youtube_link.dart';
+import '../l10n/l10n.dart';
 import '../utils/app_logger.dart';
 
 /// A YouTube link's picture with a play mark, and the video's short link
@@ -21,9 +22,13 @@ class YouTubeThumbnail extends StatefulWidget {
     required this.style,
     this.trailing = const [],
     this.textInset = 0,
+    this.askFirst = false,
   });
 
   final YouTubeLink link;
+
+  /// Load the picture on a tap, not at once ([PreviewTrust]).
+  final bool askFirst;
 
   /// The message text's style.
   final TextStyle style;
@@ -63,8 +68,12 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   /// ordinary video is wide.
   static final _shapes = <String, double>{};
 
+  /// Videos whose picture the user tapped to load this run.
+  static final _tapped = <String>{};
+
   YouTubeLink get _link => widget.link;
   String get _key => '${_link.videoId} ${_link.isShort}';
+  bool get _waiting => widget.askFirst && !_tapped.contains(_key);
 
   int _step = 0;
   ImageStream? _stream;
@@ -79,8 +88,7 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_stream == null && _picture == null) _load(_found[_key] ?? 0);
-    _loadShape();
+    _start();
   }
 
   @override
@@ -90,9 +98,22 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
         old.link.isShort != _link.isShort) {
       _stop();
       _stopShape();
-      _load(_found[_key] ?? 0);
-      _loadShape();
+      _start();
+    } else if (old.askFirst && !widget.askFirst) {
+      _start();
     }
+  }
+
+  /// Asks for the picture, and a Short's shape, unless it waits for a tap.
+  void _start() {
+    if (_waiting) return;
+    if (_stream == null && _picture == null) _load(_found[_key] ?? 0);
+    _loadShape();
+  }
+
+  void _tapToLoad() {
+    _tapped.add(_key);
+    setState(_start);
   }
 
   @override
@@ -260,6 +281,38 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     ),
   );
 
+  /// Flat, above the link: what a tap loads.
+  Widget _waitingForTap(BuildContext context) {
+    final color = (widget.style.color ?? DefaultTextStyle.of(context).style.color)
+        ?.withValues(alpha: 0.7);
+    return Padding(
+      padding: EdgeInsets.only(top: _link.otherText.isEmpty ? 0 : 6),
+      child: GestureDetector(
+        onTap: _tapToLoad,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            color: color?.withValues(alpha: 0.08),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.smart_display_outlined, color: color),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    context.l10n.chat_tapToLoadPreview,
+                    style: TextStyle(fontSize: 13, color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The link alone at the message's size, while the picture loads or when
@@ -268,6 +321,13 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
       padding: EdgeInsets.symmetric(vertical: widget.textInset / 2),
       child: _linkLine(context, widget.style),
     );
+    if (_waiting) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_waitingForTap(context), alone],
+      );
+    }
     final picture = _picture;
     if (picture == null) return alone;
     final w = picture.image.width, h = picture.image.height;
