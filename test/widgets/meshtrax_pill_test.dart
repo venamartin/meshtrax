@@ -26,7 +26,7 @@ void main() {
       );
 
   testWidgets('a short name has the word beside it', (tester) async {
-    await tester.pumpWidget(row('Redtail', 300));
+    await tester.pumpWidget(row('Kestrel', 300));
     expect(tester.getSemantics(find.text('MeshTrax')), isNotNull);
     expect(find.text('MT').hitTestable(), findsNothing);
     expect(find.text('MeshTrax').hitTestable(), findsOneWidget);

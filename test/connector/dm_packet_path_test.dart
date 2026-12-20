@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // An incoming DM's path line shows the repeaters its own packet passed,
 // read from the radio's raw log; the radio decrypts DMs itself and reports
 // only the hop count. It used to show our stored route to the sender when
-// the hop counts happened to match (owner, 2026-10-25: RedTail1's "Yup"
+// the hop counts happened to match (owner, 2026-10-25: a contact's "Yup"
 // read "via A277,AA77", our route in our order).
 class _Connector extends MeshCoreConnector {
   @override
