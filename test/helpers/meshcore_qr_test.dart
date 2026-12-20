@@ -94,6 +94,31 @@ void main() {
     });
   });
 
+  group('a malformed % escape', () {
+    final secret = 'ab' * 16;
+
+    test('is not a channel code', () {
+      for (final data in [
+        'meshcore://channel/add?name=%FF&secret=$secret',
+        'meshcore://channel/add?name=%E2%82&secret=$secret',
+        'meshcore://channel/add?name=Hike&secret=$secret&region_scope=%FF',
+      ]) {
+        expect(MeshCoreQr.isChannelQr(data), isFalse, reason: data);
+        expect(MeshCoreQr.parseChannelQr(data), isNull, reason: data);
+      }
+      // A good code still reads.
+      final good = MeshCoreQr.parseChannelQr(
+        MeshCoreQr.encodeChannel('Hike 🥾', secret),
+      )!;
+      expect(good.name, 'Hike 🥾');
+      expect(good.pskHex, secret);
+    });
+
+    test('is not a contact code', () {
+      final data = 'meshcore://contact/add?name=%FF&public_key=${'cd' * 32}';
+      expect(MeshCoreQr.isContactQr(data), isFalse);
+    });
+  });
 
   group('parseContactText', () {
     final key = 'F00DFACE' * 8;

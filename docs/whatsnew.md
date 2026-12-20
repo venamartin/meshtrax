@@ -2,6 +2,11 @@
 
 Newest first. Unfamiliar words are explained in the [glossary](glossary.md).
 
+## 1.16.1
+
+- TRAX and channel posts go out while the map follows you with the speed panel up.
+- Stability fixes.
+
 ## 1.16.0
 
 - Direct messages: a message starts only at a repeater that has proved it hears your radio and ends at one the contact hears now; a contact's phone names only the repeaters it hears now, so a move shows within about 2 minutes. A resend always goes as a new packet, so repeaters pass it on. A message waiting for a repeater asks again once a minute and goes as soon as one hears you.

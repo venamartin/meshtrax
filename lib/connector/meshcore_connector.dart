@@ -2689,16 +2689,24 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _air.done(turn);
   }
 
+  @visibleForTesting
+  Air? airOfForTest(Uint8List data) => _airOf(data);
+
   /// Where [data] takes its turn on the air; null when it does not go on
   /// the mesh's air from here.
   Air? _airOf(Uint8List data) {
     if (data.isEmpty || _straightOut[data] == true) return null;
     switch (data[0]) {
       case cmdSendTxtMsg:
+      case cmdSendTelemetryReq:
+        // With no contact key it asks this radio for its own GPS and
+        // sensors: the radio answers itself and nothing goes on the air.
+        // Polled every 3 s while the map follows, it must not take a turn
+        // or count as a packet of this phone's.
+        return data.length > 4 ? Air.waiting : null;
       case cmdSendLogin:
       case cmdSendStatusReq:
       case cmdSendTracePath:
-      case cmdSendTelemetryReq:
       case cmdSendBinaryReq:
       case cmdSendPathDiscoveryReq:
       case cmdSendControlData:
