@@ -348,9 +348,11 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
               const Divider(height: 1),
               ListTile(
                 title: Text(l10n.repeaterRegions_own),
-                subtitle: Text(c.ownRegion ?? l10n.regions_none),
+                subtitle: Text(
+                  c.ownRegionRead ? c.ownRegion ?? l10n.regions_none : '…',
+                ),
                 trailing: const Icon(Icons.chevron_right),
-                enabled: !c.busy,
+                enabled: !c.busy && c.ownRegionRead,
                 onTap: _pickOwnRegion,
               ),
               Padding(

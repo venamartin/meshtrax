@@ -27,6 +27,9 @@ class RepeaterRegionsController extends ChangeNotifier {
   /// tell the asker's (`region default`).
   String? ownRegion;
 
+  /// [ownRegion] has been read; the list shows before it is.
+  bool ownRegionRead = false;
+
   /// A change is on its way to the repeater.
   bool busy = false;
 
@@ -34,6 +37,8 @@ class RepeaterRegionsController extends ChangeNotifier {
   RepeaterRegionsProblem? problem;
   String? refusal;
 
+  /// Reads the region list first and shows it, then the repeater's own
+  /// region. The name lists are asked only when the list was cut.
   Future<void> load() async {
     // A reload after a change keeps the list on screen.
     if (status != RepeaterRegionsStatus.ready) {
@@ -41,6 +46,39 @@ class RepeaterRegionsController extends ChangeNotifier {
       notifyListeners();
     }
     try {
+      if (!await _readRegions()) return;
+      status = RepeaterRegionsStatus.ready;
+      notifyListeners();
+      ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
+      ownRegionRead = true;
+    } catch (_) {
+      status = RepeaterRegionsStatus.noAnswer;
+    }
+    notifyListeners();
+  }
+
+  /// After a change only the list is read again: none of them touches the
+  /// repeater's own region but [setOwnRegion], whose reply names it.
+  Future<void> _reload() async {
+    try {
+      await _readRegions();
+    } catch (_) {
+      status = RepeaterRegionsStatus.noAnswer;
+    }
+    notifyListeners();
+  }
+
+  /// `region`, and the name lists only when its reply was cut. False when
+  /// the repeater is too old for this screen.
+  Future<bool> _readRegions() async {
+    String tree;
+    try {
+      tree = await _send('region');
+    } catch (_) {
+      // Before v1.12 a repeater never answers `region` over the mesh.
+      tree = '';
+    }
+    if (tree.trim().isEmpty || RepeaterCommandService.isRefusal(tree)) {
       final allowed = await _send('region list allowed');
       // The list is names joined by commas, and the first may start with
       // "err" or "unknown" ("errigal"); a name never holds a space, and each
@@ -49,30 +87,24 @@ class RepeaterRegionsController extends ChangeNotifier {
           RepeaterCommandService.isRefusal(allowed)) {
         status = RepeaterRegionsStatus.tooOld;
         notifyListeners();
-        return;
+        return false;
       }
-      final tree = await _send('region');
-      final denied = tree.length >= RepeaterRegions.cutLength
-          ? await _send('region list denied')
-          : null;
-      regions = RepeaterRegions.parse(
-        tree: tree,
-        allowed: allowed,
-        denied: denied,
-      );
-      ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
-      status = RepeaterRegionsStatus.ready;
-    } catch (_) {
-      status = RepeaterRegionsStatus.noAnswer;
+      throw StateError('no region list');
     }
-    notifyListeners();
+    final cut = tree.length >= RepeaterRegions.cutLength;
+    regions = RepeaterRegions.parse(
+      tree: tree,
+      allowed: cut ? await _send('region list allowed') : null,
+      denied: cut ? await _send('region list denied') : null,
+    );
+    return true;
   }
 
   /// Repeat messages in [name], or with no region when [name] is null.
   Future<bool> setRepeats(String? name, bool on) => _change(
     ['region ${on ? 'allowf' : 'denyf'} ${name ?? '*'}'],
     reload: false,
-    onDone: () {
+    onDone: (_) {
       regions = RepeaterRegions(
         noRegionRepeats: name == null ? on : regions.noRegionRepeats,
         regions: [
@@ -103,10 +135,12 @@ class RepeaterRegionsController extends ChangeNotifier {
   ]);
 
   /// The repeater's own region; null for none. `region default` saves
-  /// itself, and turns repeating on for that region.
+  /// itself, turns repeating on for that region and makes it when it's new;
+  /// its reply names the region.
   Future<bool> setOwnRegion(String? name) => _change(
     ['region default ${name ?? '<null>'}'],
     save: false,
+    onDone: (reply) => ownRegion = RepeaterRegions.parseDefault(reply),
   );
 
   /// Runs [commands] in order, stopping at the first refusal, then
@@ -115,7 +149,7 @@ class RepeaterRegionsController extends ChangeNotifier {
     List<String> commands, {
     bool reload = true,
     bool save = true,
-    VoidCallback? onDone,
+    void Function(String lastReply)? onDone,
   }) async {
     if (busy) return false;
     busy = true;
@@ -124,8 +158,9 @@ class RepeaterRegionsController extends ChangeNotifier {
     notifyListeners();
     try {
       var done = 0;
+      var last = '';
       for (final command in commands) {
-        final reply = await _send(command);
+        final reply = last = await _send(command);
         if (RepeaterCommandService.isRefusal(reply)) {
           problem = reply.contains('not empty')
               ? RepeaterRegionsProblem.hasChildren
@@ -143,7 +178,7 @@ class RepeaterRegionsController extends ChangeNotifier {
         }
       }
       if (problem != null) return false;
-      onDone?.call();
+      onDone?.call(last);
       return true;
     } catch (_) {
       problem = RepeaterRegionsProblem.noAnswer;
@@ -151,7 +186,7 @@ class RepeaterRegionsController extends ChangeNotifier {
     } finally {
       busy = false;
       if (reload && problem != RepeaterRegionsProblem.noAnswer) {
-        await load();
+        await _reload();
       } else {
         notifyListeners();
       }

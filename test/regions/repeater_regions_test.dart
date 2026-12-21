@@ -27,8 +27,12 @@ class _FakeRepeater {
   final regions = <_Region>[];
   bool noRegionRepeats = true;
   String? own;
+  /// Before v1.12: `region` over the mesh gets no reply, the lists `Err - ??`.
   bool tooOld = false;
   bool silent = false;
+
+  /// Held until completed, to see what shows before it.
+  Completer<void>? holdDefault;
   final sent = <String>[];
 
   static String _cut(String s) => s.length > 159 ? s.substring(0, 159) : s;
@@ -71,6 +75,7 @@ class _FakeRepeater {
     if (silent) throw TimeoutException('no reply');
     final p = command.split(' ');
     if (command == 'region') {
+      if (tooOld) throw TimeoutException('no reply');
       final out = StringBuffer('*^${noRegionRepeats ? ' F' : ''}\n');
       _tree(out, null, 1);
       return _cut(out.toString());
@@ -81,7 +86,10 @@ class _FakeRepeater {
       case 'save':
         return 'OK';
       case 'default':
-        if (p.length == 2) return ' default scope is ${own ?? '<null>'}';
+        if (p.length == 2) {
+          await holdDefault?.future;
+          return ' default scope is ${own ?? '<null>'}';
+        }
         if (p[2] == '<null>') {
           own = null;
           return ' default scope is now <null>';
@@ -203,7 +211,35 @@ void main() {
       expect(_names(c), ['bayarea', 'sf', 'la']);
       expect(_region(c, 'sf').repeats, isFalse);
       expect(c.ownRegion, 'bayarea');
-      expect(repeater.sent, ['region list allowed', 'region', 'region default']);
+      expect(repeater.sent, ['region', 'region default']);
+    });
+
+    test('the list shows before its own region comes', () async {
+      repeater.holdDefault = Completer();
+      final loading = c.load();
+      await pumpEventQueue();
+      expect(c.status, RepeaterRegionsStatus.ready);
+      expect(_names(c), ['bayarea', 'sf', 'la']);
+      expect(c.ownRegionRead, isFalse);
+      repeater.holdDefault!.complete();
+      await loading;
+      expect(c.ownRegionRead, isTrue);
+      expect(c.ownRegion, 'bayarea');
+    });
+
+    test('a list too long for one reply is filled in from the name lists',
+        () async {
+      repeater.regions.addAll([
+        for (var i = 0; i < 20; i++) _Region('region$i', null),
+      ]);
+      await c.load();
+      expect(repeater.sent, [
+        'region',
+        'region list allowed',
+        'region list denied',
+        'region default',
+      ]);
+      expect(_region(c, 'sf').repeats, isFalse);
     });
 
     test('a repeater too old for region lists', () async {
@@ -251,8 +287,9 @@ void main() {
       await c.load();
       repeater.sent.clear();
       expect(await c.add(['marin', '#oakland']), isTrue);
-      expect(repeater.sent.take(3),
-          ['region put marin', 'region put oakland', 'region save']);
+      expect(repeater.sent,
+          ['region put marin', 'region put oakland', 'region save', 'region'],
+          reason: 'its own region is not read again');
       expect(_region(c, 'marin').parent, isNull);
       expect(_region(c, 'oakland').repeats, isTrue);
     });
@@ -308,8 +345,8 @@ void main() {
       await c.load();
       repeater.sent.clear();
       expect(await c.setOwnRegion('la'), isTrue);
-      expect(repeater.sent.first, 'region default la');
-      expect(repeater.sent, isNot(contains('region save')));
+      expect(repeater.sent, ['region default la', 'region'],
+          reason: 'the reply names it: no save, no second read');
       expect(c.ownRegion, 'la');
       expect(await c.setOwnRegion(null), isTrue);
       expect(c.ownRegion, isNull);
