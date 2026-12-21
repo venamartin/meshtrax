@@ -141,31 +141,28 @@ void main() {
     expect(shade.keeps(id), isFalse);
   });
 
-  test('an SOS alert while the alarm rests is quiet, on the chat\'s own '
-      'category, never the alarm', () {
-    final channel = NotificationService.sosQuietAndroidDetails(
-      l10n,
-      inChannel: true,
-      gotIt: true,
-    );
-    final plain = NotificationService.channelAndroidDetails(l10n);
-    expect(channel.channelId, plain.channelId);
-    expect(channel.channelName, plain.channelName);
-    expect(channel.importance, plain.importance, reason: 'made the same');
-    expect(channel.priority, Priority.defaultPriority);
-    expect(channel.silent, isTrue);
-    expect(channel.channelBypassDnd, isFalse);
-    expect(channel.audioAttributesUsage, AudioAttributesUsage.notification);
-    expect(channel.category, isNull);
-    expect(channel.actions!.single.id, NotificationService.sosGotItAction);
-
-    final direct = NotificationService.sosQuietAndroidDetails(
-      l10n,
-      inChannel: false,
-    );
-    expect(direct.channelId, 'meshtrax_messages');
-    expect(direct.silent, isTrue);
-    expect(direct.actions, isNull);
+  test('an SOS alert while the alarm rests is silent, on the SOS category',
+      () async {
+    final shown = <ShownNotification>[];
+    NotificationService.debugOnShow = shown.add;
+    addTearDown(() => NotificationService.debugOnShow = null);
+    final shade = NotificationService()..setLocale(const Locale('en'));
+    for (final payload in ['mention:1:abc', 'ab12']) {
+      await shade.showSosNotification(
+        chatKey: 'trip',
+        senderName: 'Ann',
+        where: 'trip',
+        text: 'Broken leg',
+        payload: payload,
+        quiet: true,
+      );
+    }
+    for (final n in shown) {
+      expect(n.channelId, NotificationService.sosChannelId);
+      expect(n.silent, isTrue);
+      expect(n.title, 'SOS from Ann');
+    }
+    expect(shown.map((n) => n.gotIt), [true, false]);
   });
 
   test('channel messages keep their own category', () {

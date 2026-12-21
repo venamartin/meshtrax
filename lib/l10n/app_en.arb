@@ -5173,5 +5173,7 @@
   "keyClash_removeConfirm": "Remove {names} from the radio? Your chats with them are deleted too.",
   "@keyClash_removeConfirm": {"placeholders": {"names": {"type": "String"}}},
   "keyClash_with": "Key clash with {names}",
-  "@keyClash_with": {"description": "In red on a contact's own sheet: the contacts its key starts the same as.", "placeholders": {"names": {"type": "String"}}}
+  "@keyClash_with": {"description": "In red on a contact's own sheet: the contacts its key starts the same as.", "placeholders": {"names": {"type": "String"}}},
+  "backup_keyBluetoothOrUsbOnly": "The identity key is backed up over Bluetooth or USB only.",
+  "@backup_keyBluetoothOrUsbOnly": {"description": "In the dialog after a backup made over a TCP (Wi-Fi) connection, which saved no identity key."}
 }

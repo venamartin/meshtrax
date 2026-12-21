@@ -18928,6 +18928,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key clash with {names}'**
   String keyClash_with(String names);
+
+  /// In the dialog after a backup made over a TCP (Wi-Fi) connection, which saved no identity key.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity key is backed up over Bluetooth or USB only.'**
+  String get backup_keyBluetoothOrUsbOnly;
 }
 
 class _AppLocalizationsDelegate

@@ -10836,4 +10836,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String keyClash_with(String names) {
     return '与 $names 公钥冲突';
   }
+
+  @override
+  String get backup_keyBluetoothOrUsbOnly =>
+      'The identity key is backed up over Bluetooth or USB only.';
 }

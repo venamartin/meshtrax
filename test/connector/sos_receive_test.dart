@@ -541,13 +541,10 @@ void main() {
       await hear(now - 40, 'Bob', _sos('Lost', 36.47), psk: _hikePsk);
       await hear(now - 30, 'Cy', _sos('Stuck', 36.48), psk: _hikePsk);
       expect(alarms().map((n) => n.title), ['SOS from Ann']);
-      final quiet = sosAlerts().where(
-        (n) => n.channelId != NotificationService.sosChannelId,
-      );
+      final quiet = sosAlerts().where((n) => n.silent);
       expect(quiet.map((n) => n.title), ['SOS from Bob', 'SOS from Cy']);
       for (final n in quiet) {
-        expect(n.channelId, 'meshtrax_channels');
-        expect(n.silent, isTrue);
+        expect(n.channelId, NotificationService.sosChannelId);
         expect(n.gotIt, isTrue, reason: 'still answered from the shade');
       }
 
@@ -568,7 +565,7 @@ void main() {
       expect(alarms().map((n) => n.title), ['SOS from Ann', 'SOS from Bob']);
       final repeat = sosAlerts().last;
       expect(repeat.title, 'SOS from Ann');
-      expect(repeat.channelId, 'meshtrax_channels');
+      expect(repeat.channelId, NotificationService.sosChannelId);
       expect(repeat.silent, isTrue);
       expect(
         repeat.id,
@@ -593,7 +590,7 @@ void main() {
       expect(alarms().map((n) => n.title), ['SOS from Bob']);
       expect(
         sosAlerts()
-            .where((n) => n.channelId == 'meshtrax_channels')
+            .where((n) => n.silent && n.title.startsWith('SOS from'))
             .map((n) => n.title),
         ['SOS from Cy', 'SOS from Bob'],
       );

@@ -16531,8 +16531,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final structured = StructuredMessage.parse(replyBody);
     final author = _resolveContactSenderName(message, room, true);
     final sender = author != null && author.isNotEmpty ? author : room.name;
+    // Members are told apart by their key, named or not.
+    final authorKey = pubKeyToHex(message.fourByteRoomContactKey);
     if (SosMessage.isCancel(replyBody)) {
-      _sosAlarmDue(room.publicKeyHex, sender, anyName: false, cancel: true);
+      _sosAlarmDue(room.publicKeyHex, authorKey, anyName: false, cancel: true);
     }
 
     // An SOS always alerts, through the room's mute and the switch.
@@ -16543,7 +16545,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         where: room.name,
         text: structured.text,
         payload: message.senderKeyHex,
-        quiet: !_sosAlarmDue(room.publicKeyHex, sender, anyName: false),
+        quiet: !_sosAlarmDue(room.publicKeyHex, authorKey, anyName: false),
       );
       return;
     }
@@ -18379,7 +18381,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     await _settleBeforeBackup();
     bool has(RadioSetting s) =>
         firmwareSupports(s, _firmwareVerCode, _firmwareVersion);
-    final privateKey = await exportPrivateKey();
+    // The identity key is read over Bluetooth and USB only.
+    final privateKey = activeTransport == MeshCoreTransportType.tcp
+        ? null
+        : await exportPrivateKey();
     final tuning = await getTuningParams();
     final hasAutoAdd = has(RadioSetting.autoAdd) && await _refreshAutoAddConfig();
     ({String name, Uint8List key})? floodScope;
@@ -18726,9 +18731,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   /// The newest advert time heard per contact key. With the radio's record
   /// of the contact ([Contact.lastAdvertSecs]), whichever is newer, an
-  /// advert older than it is ignored, as the firmware ignores one no newer
-  /// than its record. One of the same time is another copy of that advert,
-  /// through other repeaters: only its path is news.
+  /// advert no newer than it brings only its path: one of the same time is
+  /// another copy of that advert, through other repeaters, and an older one
+  /// is not taken, as the firmware does not take one.
   final Map<String, int> _newestAdvertSecs = {};
 
   /// An advert heard live can't be older (or newer) than mesh transit time,
@@ -18820,23 +18825,25 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final existingIndex = _contacts.indexWhere(
       (c) => c.publicKeyHex == contactKeyHex,
     );
-    var copy = false;
-    if (!shared) {
-      final newest = [
-        _newestAdvertSecs[contactKeyHex],
-        if (existingIndex >= 0) _contacts[existingIndex].lastAdvertSecs,
-      ].nonNulls.fold<int?>(null, (a, b) => math.max(a ?? b, b));
-      if (newest != null && timestamp < newest) {
-        appLogger.info(
-          'Advert from $contactKeyHex ignored: its time $timestamp is older '
-          'than the last one from that key, $newest',
-          tag: 'Connector',
-        );
-        return;
-      }
-      copy = timestamp == newest;
-      _newestAdvertSecs[contactKeyHex] = timestamp;
+    // A record of 0 is a contact no advert has reached yet.
+    final newest = shared
+        ? null
+        : [
+            _newestAdvertSecs[contactKeyHex],
+            if (existingIndex >= 0) _contacts[existingIndex].lastAdvertSecs,
+          ].nonNulls.where((secs) => secs > 0).fold<int?>(
+            null,
+            (a, b) => math.max(a ?? b, b),
+          );
+    final pathOnly = newest != null && timestamp <= newest;
+    if (newest != null && timestamp < newest) {
+      appLogger.info(
+        'Advert from $contactKeyHex older than the last from that key '
+        '($timestamp < $newest): only its path is taken',
+        tag: 'Connector',
+      );
     }
+    if (!shared && !pathOnly) _newestAdvertSecs[contactKeyHex] = timestamp;
 
     final hopCount = PathHelper.pathLenHops(pathLenRaw);
     final hashSize = PathHelper.pathLenWidth(pathLenRaw);
@@ -18850,10 +18857,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     if (isNewContact) {
+      final heard = pathOnly
+          ? _discoveredContacts
+              .where((c) => c.publicKeyHex == contactKeyHex)
+              .firstOrNull
+          : null;
       final newContact = Contact(
         rawPacket: rawPacket,
         publicKey: publicKey,
-        name: name,
+        name: heard?.name ?? name,
         type: type,
         pathLength: -1,
         pathHashSize: hashSize,
@@ -18861,10 +18873,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         inboundPath: path,
         inboundHopCount: shared ? null : hopCount,
         inboundPathHashSize: shared ? null : hashSize,
-        latitude: latitude,
-        longitude: longitude,
-        lastSeen: advertTime.time,
-        clockCorrected: advertTime.corrected,
+        latitude: heard != null ? heard.latitude : latitude,
+        longitude: heard != null ? heard.longitude : longitude,
+        lastSeen: heard?.lastSeen ?? advertTime.time,
+        clockCorrected: heard?.clockCorrected ?? advertTime.corrected,
       );
       // The radio logs a packet before it decides, so this can only be a heard
       // row. A node it saves comes back as key-only ADVERT, fetched from there;
@@ -18883,15 +18895,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final mergedLastMessageAt = existing.lastMessageAt.isAfter(DateTime.now())
           ? DateTime.now()
           : existing.lastMessageAt;
-      // Position, name and the time last seen come from a new advert whose
-      // time is within [_maxAdvertClockSkew] of ours; any other brings its
-      // path only.
-      final fresh = !copy && !advertTime.corrected;
-      if (!copy && advertTime.corrected) {
+      // Position, name and the time last seen come from a newer advert.
+      // With no earlier one on record to compare, only from one whose time
+      // is within [_maxAdvertClockSkew] of ours.
+      final unchecked = newest == null && advertTime.corrected;
+      final fresh = !pathOnly && !unchecked;
+      if (unchecked) {
         appLogger.info(
           'Advert from ${existing.name} has a time off ours by more than '
-          '${_maxAdvertClockSkew.inMinutes} min: its position and name are '
-          'not taken',
+          '${_maxAdvertClockSkew.inMinutes} min and none on record: its '
+          'position and name are not taken',
           tag: 'Connector',
         );
       }
@@ -18907,7 +18920,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         inboundPathHashSize: hashSize,
         lastMessageAt: mergedLastMessageAt,
         lastSeen: fresh ? advertTime.time : existing.lastSeen,
-        clockCorrected: fresh ? false : existing.clockCorrected,
+        clockCorrected:
+            fresh ? advertTime.corrected : existing.clockCorrected,
         pathOverride: existing.pathOverride, // Preserve user's path choice
         pathOverrideBytes: existing.pathOverrideBytes,
         pathOverrideHashSize: existing.pathOverrideHashSize,

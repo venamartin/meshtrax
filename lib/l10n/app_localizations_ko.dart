@@ -11030,4 +11030,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String keyClash_with(String names) {
     return '키 충돌: $names';
   }
+
+  @override
+  String get backup_keyBluetoothOrUsbOnly =>
+      'The identity key is backed up over Bluetooth or USB only.';
 }

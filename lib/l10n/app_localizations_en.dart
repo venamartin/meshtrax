@@ -11340,4 +11340,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Key clash with $names';
   }
+
+  @override
+  String get backup_keyBluetoothOrUsbOnly =>
+      'The identity key is backed up over Bluetooth or USB only.';
 }

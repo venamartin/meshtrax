@@ -10995,4 +10995,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String keyClash_with(String names) {
     return '$namesと鍵が衝突しています';
   }
+
+  @override
+  String get backup_keyBluetoothOrUsbOnly =>
+      'The identity key is backed up over Bluetooth or USB only.';
 }
