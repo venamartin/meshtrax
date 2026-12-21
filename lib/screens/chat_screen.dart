@@ -23,7 +23,6 @@ import '../widgets/share_contact_dialog.dart';
 import '../widgets/message_status_icon.dart';
 import '../helpers/gif_helper.dart';
 import '../helpers/path_helper.dart';
-import '../helpers/preview_trust.dart';
 import '../helpers/markdown_helper.dart';
 import '../widgets/message_text.dart';
 import '../models/channel_message.dart';
@@ -1396,20 +1395,6 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                 facts: facts,
                 senderName: senderName,
                 isRoomServer: isRoom,
-                askFirst: PreviewTrust.askFirstInChat(
-                  connector,
-                  own: _isOwnPost(message, connector),
-                  author: isRoom ? roomAuthor : resolvedContact,
-                ),
-                quoteAskFirst: replyTarget != null &&
-                    PreviewTrust.askFirstInChat(
-                      connector,
-                      own: _isOwnPost(replyTarget, connector),
-                      author: _resolveContactFrom4Bytes(
-                        connector,
-                        replyTarget.fourByteRoomContactKey,
-                      ),
-                    ),
                 replyInfo: replyInfo,
                 replyTarget: replyTarget,
                 replyTargetIsSelf:
@@ -2870,11 +2855,6 @@ class _MessageBubble extends StatelessWidget {
   final void Function(Message message, String emoji)? onRetryReaction;
   final double textScale;
 
-  /// Its GIF or YouTube picture, and the GIF its quote shows, load on a tap
-  /// ([PreviewTrust]).
-  final bool askFirst;
-  final bool quoteAskFirst;
-
   const _MessageBubble({
     required this.message,
     required this.facts,
@@ -2891,8 +2871,6 @@ class _MessageBubble extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.onRetryReaction,
-    this.askFirst = false,
-    this.quoteAskFirst = false,
   });
 
   @override
@@ -3153,7 +3131,6 @@ class _MessageBubble extends StatelessWidget {
                                 child: renderGifs ? GifMessage(
                                   url:
                                       'https://media.giphy.com/media/$gifId/giphy.gif',
-                                  askFirst: askFirst,
                                   backgroundColor: Colors.transparent,
                                   fallbackTextColor: textColor.withValues(
                                     alpha: 0.7,
@@ -3254,7 +3231,6 @@ class _MessageBubble extends StatelessWidget {
                               ),
                               textInset: 8,
                               trailing: lineEnd,
-                              askFirst: askFirst,
                             ),
                         ],
                         // Held by the radio past a failed read: it stands
@@ -3593,7 +3569,6 @@ class _MessageBubble extends StatelessWidget {
         child: renderGifs
             ? GifMessage(
                 url: 'https://media.giphy.com/media/$gifId/giphy.gif',
-                askFirst: quoteAskFirst,
                 backgroundColor: colorScheme.surfaceContainerHighest,
                 fallbackTextColor: snippetColor,
                 maxSize: 80,

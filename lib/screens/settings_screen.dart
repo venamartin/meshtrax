@@ -1744,21 +1744,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       content: Text('Backup saved to: $savedPath'),
     );
     final notSaved = backup.notSaved;
-    final overTcp = backup.privateKeyHex == null &&
-        connector.activeTransport == MeshCoreTransportType.tcp;
-    final noKey = !overTcp && connector.privateKeyExportDisabled;
-    if (overTcp || noKey || notSaved.isNotEmpty) {
+    if (connector.privateKeyExportDisabled || notSaved.isNotEmpty) {
+      final noKey = connector.privateKeyExportDisabled;
       final firmware = backup.firmwareVersion ?? 'unknown version';
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
-            overTcp || noKey
-                ? 'Backup saved without identity key'
-                : 'Backup saved',
+            noKey ? 'Backup saved without identity key' : 'Backup saved',
           ),
           content: Text([
-            if (overTcp) context.l10n.backup_keyBluetoothOrUsbOnly,
             if (noKey)
               'This radio\'s firmware does not allow exporting its identity '
                   'key. Restoring this backup will set up a radio with a new '

@@ -63,13 +63,7 @@ class _Radio extends MeshCoreConnector {
   }
 }
 
-// A private channel, posts from a saved contact: their pictures load at
-// once.
-final _channel = Channel(
-  index: 1,
-  name: 'Trip',
-  psk: Uint8List.fromList(List.generate(16, (i) => 0x10 + i)),
-);
+final _channel = Channel(index: 1, name: '#trip', psk: Uint8List(16));
 final _eightHops = Uint8List.fromList([
   0xF2, 0x1F, 0x8B, 0x18, 0x98, 0xED, 0xA9, 0x8B, //
   0x61, 0xB5, 0x41, 0xB1, 0xBE, 0xEF, 0xA2, 0x77,
@@ -116,16 +110,6 @@ Future<void> _youTube(WidgetTester tester) async {
   await _cache(tester, short.shapeUrl, 270, 480);
   await _cache(tester, YouTubeLink.find(_video)!.pictureUrls.first, 1280, 720);
 }
-
-final _surf = Contact(
-  publicKey: Uint8List.fromList(List.generate(32, (i) => 0x60 + i)),
-  name: 'SURF WB',
-  type: advTypeChat,
-  pathLength: 8,
-  path: _eightHops,
-  pathHashSize: 2,
-  lastSeen: _at,
-);
 
 ChannelMessage _post(String id, String text) => ChannelMessage(
   senderName: 'SURF WB',
@@ -281,7 +265,6 @@ void main() {
     await open(
       tester,
       _Radio(
-        saved: [_surf],
         rows: [
           _post('a', 'g:squareGif001'),
           _post('b', 'g:tallGif00001'),
@@ -308,7 +291,6 @@ void main() {
     await open(
       tester,
       _Radio(
-        saved: [_surf],
         rows: [
           _post('s', _short),
           _post('v', 'Before Saturday $_video'),
@@ -337,10 +319,7 @@ void main() {
     await _cache(tester, smallLink.shapeUrl, 270, 480);
     await open(
       tester,
-      _Radio(
-        saved: [_surf],
-        rows: [_post('s', _short), _post('t', _smallShort)],
-      ),
+      _Radio(rows: [_post('s', _short), _post('t', _smallShort)]),
       ChannelChatScreen(channel: _channel),
       textScale: 0.5,
     );

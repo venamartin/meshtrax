@@ -2712,12 +2712,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chat_sendGif => 'GIF 보내기';
 
   @override
-  String get chat_tapToLoadGif => 'Tap to load GIF';
-
-  @override
-  String get chat_tapToLoadPreview => 'Tap to load preview';
-
-  @override
   String get chat_reply => '답변';
 
   @override
@@ -10561,6 +10555,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '채팅의 YouTube 링크에 이미지를 표시합니다(YouTube에서 가져옴)';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => '기상경보';
 
   @override
@@ -11030,8 +11031,4 @@ class AppLocalizationsKo extends AppLocalizations {
   String keyClash_with(String names) {
     return '키 충돌: $names';
   }
-
-  @override
-  String get backup_keyBluetoothOrUsbOnly =>
-      'The identity key is backed up over Bluetooth or USB only.';
 }

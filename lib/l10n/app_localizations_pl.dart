@@ -2870,12 +2870,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get chat_sendGif => 'Wyślij GIF';
 
   @override
-  String get chat_tapToLoadGif => 'Tap to load GIF';
-
-  @override
-  String get chat_tapToLoadPreview => 'Tap to load preview';
-
-  @override
   String get chat_reply => 'Odpowiedz';
 
   @override
@@ -11079,6 +11073,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pokazuje obraz dla linków do YouTube w czatach, pobrany z YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Ostrzeżenie pogodowe';
 
   @override
@@ -11571,8 +11572,4 @@ class AppLocalizationsPl extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt klucza z $names';
   }
-
-  @override
-  String get backup_keyBluetoothOrUsbOnly =>
-      'The identity key is backed up over Bluetooth or USB only.';
 }

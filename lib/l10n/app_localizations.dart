@@ -4775,18 +4775,6 @@ abstract class AppLocalizations {
   /// **'Send GIF'**
   String get chat_sendGif;
 
-  /// In a chat bubble, in place of a GIF on a Public or hashtag channel, or from someone who isn't a saved contact. A tap loads it from Giphy.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to load GIF'**
-  String get chat_tapToLoadGif;
-
-  /// In a chat bubble, above a YouTube link on a Public or hashtag channel, or from someone who isn't a saved contact, in place of the video's picture. A tap loads it from YouTube.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to load preview'**
-  String get chat_tapToLoadPreview;
-
   /// No description provided for @chat_reply.
   ///
   /// In en, this message translates to:
@@ -18221,6 +18209,18 @@ abstract class AppLocalizations {
   /// **'Show a picture for YouTube links in chats, fetched from YouTube'**
   String get appSettings_youTubeThumbnailsSubtitle;
 
+  /// Switch in App settings, Messaging, under Inline GIFs (shown only while that is on): GIFs in chats play by themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play GIFs'**
+  String get appSettings_autoPlayGifs;
+
+  /// Under the switch Auto-play GIFs: when it is off, a GIF in a chat stands still on its first frame, and a tap plays it.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: a GIF shows its first picture until you tap it'**
+  String get appSettings_autoPlayGifsSubtitle;
+
   /// Small capitals over a weather warning card's headline (wx=...W): act now, e.g. a tornado warning.
   ///
   /// In en, this message translates to:
@@ -18928,12 +18928,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key clash with {names}'**
   String keyClash_with(String names);
-
-  /// In the dialog after a backup made over a TCP (Wi-Fi) connection, which saved no identity key.
-  ///
-  /// In en, this message translates to:
-  /// **'The identity key is backed up over Bluetooth or USB only.'**
-  String get backup_keyBluetoothOrUsbOnly;
 }
 
 class _AppLocalizationsDelegate

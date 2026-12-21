@@ -2809,12 +2809,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chat_sendGif => 'Skicka GIF';
 
   @override
-  String get chat_tapToLoadGif => 'Tap to load GIF';
-
-  @override
-  String get chat_tapToLoadPreview => 'Tap to load preview';
-
-  @override
   String get chat_reply => 'Svara';
 
   @override
@@ -10917,6 +10911,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Visar en bild för YouTube-länkar i chattar, hämtad från YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Vädervarning';
 
   @override
@@ -11397,8 +11398,4 @@ class AppLocalizationsSv extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Nyckelkonflikt med $names';
   }
-
-  @override
-  String get backup_keyBluetoothOrUsbOnly =>
-      'The identity key is backed up over Bluetooth or USB only.';
 }

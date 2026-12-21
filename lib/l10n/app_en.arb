@@ -1391,10 +1391,6 @@
   "chat_selectText": "Select text",
   "chat_messageDeleted": "Message deleted",
   "chat_sendGif": "Send GIF",
-  "chat_tapToLoadGif": "Tap to load GIF",
-  "@chat_tapToLoadGif": {"description": "In a chat bubble, in place of a GIF on a Public or hashtag channel, or from someone who isn't a saved contact. A tap loads it from Giphy."},
-  "chat_tapToLoadPreview": "Tap to load preview",
-  "@chat_tapToLoadPreview": {"description": "In a chat bubble, above a YouTube link on a Public or hashtag channel, or from someone who isn't a saved contact, in place of the video's picture. A tap loads it from YouTube."},
   "chat_reply": "Reply",
   "chat_newMessages": "NEW MESSAGES",
   "chat_addReaction": "Add Reaction",
@@ -4986,6 +4982,10 @@
   "@appSettings_youTubeThumbnails": {"description": "Switch in App settings, Messaging: show a thumbnail picture for YouTube video links in chat messages."},
   "appSettings_youTubeThumbnailsSubtitle": "Show a picture for YouTube links in chats, fetched from YouTube",
   "@appSettings_youTubeThumbnailsSubtitle": {"description": "Under the switch YouTube thumbnails. Says the picture is fetched from YouTube's servers (privacy)."},
+  "appSettings_autoPlayGifs": "Auto-play GIFs",
+  "@appSettings_autoPlayGifs": {"description": "Switch in App settings, Messaging, under Inline GIFs (shown only while that is on): GIFs in chats play by themselves."},
+  "appSettings_autoPlayGifsSubtitle": "Off: a GIF shows its first picture until you tap it",
+  "@appSettings_autoPlayGifsSubtitle": {"description": "Under the switch Auto-play GIFs: when it is off, a GIF in a chat stands still on its first frame, and a tap plays it."},
   "alert_warning": "Weather warning",
   "@alert_warning": {"description": "Small capitals over a weather warning card's headline (wx=...W): act now, e.g. a tornado warning."},
   "alert_watch": "Weather watch",
@@ -5173,7 +5173,5 @@
   "keyClash_removeConfirm": "Remove {names} from the radio? Your chats with them are deleted too.",
   "@keyClash_removeConfirm": {"placeholders": {"names": {"type": "String"}}},
   "keyClash_with": "Key clash with {names}",
-  "@keyClash_with": {"description": "In red on a contact's own sheet: the contacts its key starts the same as.", "placeholders": {"names": {"type": "String"}}},
-  "backup_keyBluetoothOrUsbOnly": "The identity key is backed up over Bluetooth or USB only.",
-  "@backup_keyBluetoothOrUsbOnly": {"description": "In the dialog after a backup made over a TCP (Wi-Fi) connection, which saved no identity key."}
+  "@keyClash_with": {"description": "In red on a contact's own sheet: the contacts its key starts the same as.", "placeholders": {"names": {"type": "String"}}}
 }

@@ -20,7 +20,6 @@ import '../helpers/markdown_helper.dart';
 import '../helpers/message_facts.dart';
 import '../helpers/mention_helper.dart';
 import '../helpers/path_helper.dart';
-import '../helpers/preview_trust.dart';
 import '../services/photo_mesh.dart';
 import '../services/trex_mesh.dart';
 import '../services/voice_mesh.dart';
@@ -1617,14 +1616,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     )
         ? facts.youTube
         : null;
-    final askFirst = context.select<MeshCoreConnector, bool>(
-      (c) => PreviewTrust.askFirstOnChannel(
-        c,
-        widget.channel,
-        own: isOutgoing,
-        senderName: message.senderName,
-      ),
-    );
     final structured = facts.structured;
     // A card hides the text around it: the mentions it was sent with go
     // above it. A reply's quote already names who it is for.
@@ -1808,12 +1799,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                       ],
                       if (message.replyToSenderName != null) ...[
                         WrapsToBubble(
-                          child: _buildReplyPreview(
-                            context,
-                            message,
-                            textScale,
-                            askFirst: askFirst,
-                          ),
+                          child: _buildReplyPreview(context, message, textScale),
                         ),
                       ],
                       if (structured != null) ...[
@@ -1968,7 +1954,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                             ),
                             textInset: 8,
                             trailing: lineEnd,
-                            askFirst: askFirst,
                           ),
                         if (gifId != null) ...[
                           const SizedBox(height: 8),
@@ -1979,7 +1964,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 child: renderGifs ? GifMessage(
                                   url:
                                       'https://media.giphy.com/media/$gifId/giphy.gif',
-                                  askFirst: askFirst,
                                   backgroundColor: Colors.transparent,
                                   fallbackTextColor: isOutgoing
                                       ? Theme.of(context)
@@ -2365,14 +2349,11 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         children: [status, HeardEar(message.messageId)],
       );
 
-  /// [askFirst]: the reply's own preview loads on a tap, so a GIF it quotes
-  /// does too, as the quote can be the words the reply carries.
   Widget _buildReplyPreview(
     BuildContext context,
     ChannelMessage message,
-    double textScale, {
-    required bool askFirst,
-  }) {
+    double textScale,
+  ) {
     final connector = context.read<MeshCoreConnector>();
     final renderGifs =
         context.select<UiViewStateService, bool>((s) => s.renderGifs);
@@ -2391,13 +2372,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         borderRadius: BorderRadius.circular(4),
         child: renderGifs ? GifMessage(
           url: 'https://media.giphy.com/media/$gifId/giphy.gif',
-          askFirst: askFirst ||
-              PreviewTrust.askFirstOnChannel(
-                connector,
-                widget.channel,
-                own: isOwnNode,
-                senderName: message.replyToSenderName,
-              ),
           backgroundColor: colorScheme.surfaceContainerHighest,
           fallbackTextColor: previewTextColor,
           maxSize: 80,

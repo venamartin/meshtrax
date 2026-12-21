@@ -2851,12 +2851,6 @@ class AppLocalizationsSk extends AppLocalizations {
   String get chat_sendGif => 'Odoslať GIF';
 
   @override
-  String get chat_tapToLoadGif => 'Tap to load GIF';
-
-  @override
-  String get chat_tapToLoadPreview => 'Tap to load preview';
-
-  @override
   String get chat_reply => 'Odpovedať';
 
   @override
@@ -11027,6 +11021,13 @@ class AppLocalizationsSk extends AppLocalizations {
       'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Meteorologická výstraha';
 
   @override
@@ -11518,8 +11519,4 @@ class AppLocalizationsSk extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt kľúča s $names';
   }
-
-  @override
-  String get backup_keyBluetoothOrUsbOnly =>
-      'The identity key is backed up over Bluetooth or USB only.';
 }

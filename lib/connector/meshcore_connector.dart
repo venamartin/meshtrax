@@ -11463,19 +11463,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// After the first full sync: the radio's private key, so the app can open
   /// the routed DMs and room posts the firmware drops while they still have
   /// hops to go (see PassingCopy), and the default flood scope for the ACKs
-  /// it then sends. A radio built without key export leaves this off, and
-  /// so does a TCP connection: the key is read over Bluetooth and USB only.
+  /// it then sends. A radio built without key export leaves this off.
   Future<void> _preparePassingCopies() async {
     final self = _selfPublicKey;
     if (self == null || _passingCopyOpener != null) return;
-    if (activeTransport == MeshCoreTransportType.tcp) {
-      appLogger.info(
-        'Passing copies off for this TCP connection: the radio key is read '
-        'over Bluetooth and USB only',
-        tag: 'Connector',
-      );
-      return;
-    }
     final key = await exportPrivateKey();
     if (key == null || !isConnected || !listEquals(_selfPublicKey, self)) {
       return;
@@ -18381,10 +18372,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     await _settleBeforeBackup();
     bool has(RadioSetting s) =>
         firmwareSupports(s, _firmwareVerCode, _firmwareVersion);
-    // The identity key is read over Bluetooth and USB only.
-    final privateKey = activeTransport == MeshCoreTransportType.tcp
-        ? null
-        : await exportPrivateKey();
+    final privateKey = await exportPrivateKey();
     final tuning = await getTuningParams();
     final hasAutoAdd = has(RadioSetting.autoAdd) && await _refreshAutoAddConfig();
     ({String name, Uint8List key})? floodScope;

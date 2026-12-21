@@ -1,8 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../l10n/l10n.dart';
+import '../services/ui_view_state_service.dart';
 
 class GifMessage extends StatefulWidget {
   final String url;
@@ -10,16 +11,12 @@ class GifMessage extends StatefulWidget {
   final Color fallbackTextColor;
   final double maxSize;
 
-  /// Load on a tap, not at once ([PreviewTrust]).
-  final bool askFirst;
-
   const GifMessage({
     super.key,
     required this.url,
     required this.backgroundColor,
     required this.fallbackTextColor,
     this.maxSize = 200,
-    this.askFirst = false,
   });
 
   @override
@@ -27,23 +24,19 @@ class GifMessage extends StatefulWidget {
 }
 
 class _GifMessageState extends State<GifMessage> {
-  /// GIFs the user tapped to load this run: one coming back into view, or
-  /// sent again, shows at once (it is in the image cache by then).
-  static final _tapped = <String>{};
-
   ImageStream? _imageStream;
   ImageStreamListener? _listener;
+  ImageStreamCompleterHandle? _keepAlive;
   ui.Image? _image;
   Object? _error;
   bool _isLoading = true;
   bool _isPaused = false;
 
-  bool get _waiting => widget.askFirst && !_tapped.contains(widget.url);
-
   @override
   void initState() {
     super.initState();
-    if (!_waiting) _resolveImage();
+    _isPaused = !context.read<UiViewStateService>().autoPlayGifs;
+    _resolveImage();
   }
 
   @override
@@ -51,20 +44,12 @@ class _GifMessageState extends State<GifMessage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
       _unsubscribe();
-      _imageStream = null;
       _image = null;
       _error = null;
       _isLoading = true;
-      _isPaused = false;
-      if (!_waiting) _resolveImage();
-    } else if (_imageStream == null && !_waiting) {
+      _isPaused = !context.read<UiViewStateService>().autoPlayGifs;
       _resolveImage();
     }
-  }
-
-  void _load() {
-    _tapped.add(widget.url);
-    _resolveImage();
   }
 
   @override
@@ -83,13 +68,15 @@ class _GifMessageState extends State<GifMessage> {
     _imageStream = stream;
     _listener = ImageStreamListener(
       (imageInfo, _) {
-        if (_isPaused) {
+        if (_isPaused && _image != null) {
           return;
         }
         setState(() {
           _image = imageInfo.image;
           _isLoading = false;
         });
+        // Not playing yet: the first frame stays until a tap.
+        if (_isPaused) _stopListening();
       },
       onError: (error, _) {
         setState(() {
@@ -112,6 +99,15 @@ class _GifMessageState extends State<GifMessage> {
     if (_imageStream != null && _listener != null) {
       _imageStream!.removeListener(_listener!);
     }
+    _keepAlive?.dispose();
+    _keepAlive = null;
+  }
+
+  /// Paused: no more frames, but the GIF is kept for a tap even when the
+  /// image cache lets it go.
+  void _stopListening() {
+    _keepAlive ??= _imageStream!.completer?.keepAlive();
+    _imageStream!.removeListener(_listener!);
   }
 
   void _togglePause() {
@@ -132,36 +128,16 @@ class _GifMessageState extends State<GifMessage> {
       return;
     }
     if (_isPaused) {
-      _imageStream!.removeListener(_listener!);
+      _stopListening();
     } else {
       _imageStream!.addListener(_listener!);
+      _keepAlive?.dispose();
+      _keepAlive = null;
     }
-  }
-
-  /// A flat button the size of its words: a tap loads the GIF.
-  Widget _tapToLoad(BuildContext context) {
-    final small = widget.maxSize < 120;
-    final color = widget.fallbackTextColor;
-    return TextButton.icon(
-      onPressed: _load,
-      icon: Icon(Icons.gif_box_outlined, size: small ? 16 : 24),
-      label: Text(
-        context.l10n.chat_tapToLoadGif,
-        style: TextStyle(fontSize: small ? 11 : 13),
-      ),
-      style: TextButton.styleFrom(
-        foregroundColor: color,
-        backgroundColor: color.withValues(alpha: 0.08),
-        minimumSize: const Size(0, 48),
-        padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_waiting) return _tapToLoad(context);
     // Calculate display size based on image aspect ratio
     // Use 4:3 placeholder aspect ratio during loading to minimize layout shifts
     double displayWidth = widget.maxSize;
@@ -233,7 +209,11 @@ class _GifMessageState extends State<GifMessage> {
               Container(
                 color: Colors.black.withValues(alpha: 0.2),
                 child: const Center(
-                  child: Icon(Icons.pause, color: Colors.white70, size: 28),
+                  child: Icon(
+                    Icons.play_arrow,
+                    color: Colors.white70,
+                    size: 28,
+                  ),
                 ),
               ),
           ],

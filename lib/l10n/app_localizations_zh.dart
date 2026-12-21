@@ -2681,12 +2681,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chat_sendGif => '发送 GIF';
 
   @override
-  String get chat_tapToLoadGif => 'Tap to load GIF';
-
-  @override
-  String get chat_tapToLoadPreview => 'Tap to load preview';
-
-  @override
   String get chat_reply => '回复';
 
   @override
@@ -10367,6 +10361,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => '天气警报';
 
   @override
@@ -10836,8 +10837,4 @@ class AppLocalizationsZh extends AppLocalizations {
   String keyClash_with(String names) {
     return '与 $names 公钥冲突';
   }
-
-  @override
-  String get backup_keyBluetoothOrUsbOnly =>
-      'The identity key is backed up over Bluetooth or USB only.';
 }
