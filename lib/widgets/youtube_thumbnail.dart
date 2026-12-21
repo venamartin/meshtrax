@@ -281,32 +281,26 @@ class _YouTubeThumbnailState extends State<YouTubeThumbnail> {
     ),
   );
 
-  /// Flat, above the link: what a tap loads.
+  /// A flat button above the link: a tap loads the picture.
   Widget _waitingForTap(BuildContext context) {
     final color = (widget.style.color ?? DefaultTextStyle.of(context).style.color)
         ?.withValues(alpha: 0.7);
     return Padding(
       padding: EdgeInsets.only(top: _link.otherText.isEmpty ? 0 : 6),
-      child: GestureDetector(
-        onTap: _tapToLoad,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            color: color?.withValues(alpha: 0.08),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.smart_display_outlined, color: color),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    context.l10n.chat_tapToLoadPreview,
-                    style: TextStyle(fontSize: 13, color: color),
-                  ),
-                ),
-              ],
-            ),
+      child: TextButton.icon(
+        onPressed: _tapToLoad,
+        icon: const Icon(Icons.smart_display_outlined),
+        label: Text(
+          context.l10n.chat_tapToLoadPreview,
+          style: const TextStyle(fontSize: 13),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          backgroundColor: color?.withValues(alpha: 0.08),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
       ),

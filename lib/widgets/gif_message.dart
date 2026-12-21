@@ -138,36 +138,23 @@ class _GifMessageState extends State<GifMessage> {
     }
   }
 
-  /// Flat, the size of its words: what a tap loads.
+  /// A flat button the size of its words: a tap loads the GIF.
   Widget _tapToLoad(BuildContext context) {
     final small = widget.maxSize < 120;
-    return GestureDetector(
-      onTap: _load,
-      child: Container(
-        color: widget.fallbackTextColor.withValues(alpha: 0.08),
-        padding: small
-            ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
-            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.gif_box_outlined,
-              size: small ? 16 : 24,
-              color: widget.fallbackTextColor,
-            ),
-            SizedBox(width: small ? 4 : 8),
-            Flexible(
-              child: Text(
-                context.l10n.chat_tapToLoadGif,
-                style: TextStyle(
-                  fontSize: small ? 11 : 13,
-                  color: widget.fallbackTextColor,
-                ),
-              ),
-            ),
-          ],
-        ),
+    final color = widget.fallbackTextColor;
+    return TextButton.icon(
+      onPressed: _load,
+      icon: Icon(Icons.gif_box_outlined, size: small ? 16 : 24),
+      label: Text(
+        context.l10n.chat_tapToLoadGif,
+        style: TextStyle(fontSize: small ? 11 : 13),
+      ),
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        backgroundColor: color.withValues(alpha: 0.08),
+        minimumSize: const Size(0, 48),
+        padding: EdgeInsets.symmetric(horizontal: small ? 8 : 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }
