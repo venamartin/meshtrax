@@ -27,6 +27,10 @@ class _Connector extends MeshCoreConnector {
     bool expectsGenericAck = false,
   }) async {
     sent.add(data);
+    // A radio built without key export refuses the key read at once.
+    if (data[0] == cmdExportPrivateKey) {
+      scheduleMicrotask(() => handleFrameForTest([respCodeDisabled]));
+    }
     final reply = removeReply;
     if (data[0] == cmdRemoveContact && reply != null) {
       scheduleMicrotask(
