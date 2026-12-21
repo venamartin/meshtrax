@@ -231,6 +231,50 @@ void main() {
     expect(find.text('Tap to load preview'), findsNothing);
   });
 
+  testWidgets('each tap-to-load is a flat button at least 48 tall, in a '
+      'bubble and in a quote', (tester) async {
+    await open(
+      tester,
+      _Radio(
+        rows: [
+          _post(_public, 'g', 'g:tileGif00001'),
+          _post(_public, 'y', 'https://youtu.be/TileVideo01'),
+          ChannelMessage(
+            senderName: 'Bo',
+            text: 'Ha',
+            timestamp: _at,
+            isOutgoing: false,
+            status: ChannelMessageStatus.sent,
+            channelIndex: _public.index,
+            messageId: 'r',
+            replyToSenderName: 'Ana',
+            replyToText: 'g:quotedGif001',
+          ),
+        ],
+      ),
+      ChannelChatScreen(channel: _public),
+    );
+
+    for (final (label, count) in [
+      ('Tap to load GIF', 2),
+      ('Tap to load preview', 1),
+    ]) {
+      final buttons = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(TextButton),
+      );
+      expect(buttons, findsNWidgets(count), reason: label);
+      for (final button in buttons.evaluate()) {
+        final found = find.byWidget(button.widget);
+        expect(tester.getSize(found).height, greaterThanOrEqualTo(48));
+        final material = tester.widget<Material>(
+          find.descendant(of: found, matching: find.byType(Material)).first,
+        );
+        expect(material.elevation, 0, reason: '$label: flat');
+      }
+    }
+  });
+
   testWidgets('my own GIF on Public loads at once', (tester) async {
     await open(
       tester,
