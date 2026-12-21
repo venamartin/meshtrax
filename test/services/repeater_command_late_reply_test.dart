@@ -11,11 +11,10 @@ import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// What a repeater does with a command (simple_repeater MyMesh.cpp,
-// onPeerDataRecv): one stamped with the same second as the one before is
-// taken for a retry, so it runs nothing and sends no reply; a retry stamped
-// later runs again. A reply to the first try can come after the second try
-// is on its way.
+// Each try of a command goes with a new stamp from the radio (companion
+// MyMesh.cpp), so the repeater runs every try it hears (simple_repeater
+// MyMesh.cpp, onPeerDataRecv). A reply to the first try can come after the
+// second try is on its way, and it is the real answer.
 
 const _f = [0xBE, 0x41];
 
@@ -56,9 +55,6 @@ List<Uint8List> _commands(_Connector c) => [
     if (f[0] == cmdSendTxtMsg) f,
 ];
 
-int _stamp(Uint8List frame) =>
-    ByteData.sublistView(frame, 3, 7).getUint32(0, Endian.little);
-
 String _text(Uint8List frame) =>
     utf8.decode(frame.sublist(13, frame.length - 1));
 
@@ -89,20 +85,6 @@ void main() {
     c.frames.clear();
   });
 
-  test('each command to a node is stamped later than the one before', () {
-    final key = Uint8List.fromList(List.generate(32, (i) => i));
-    final first = nextCliTimestamp(key, nowSeconds: 1000);
-    expect(nextCliTimestamp(key, nowSeconds: 1000), first + 1);
-    expect(nextCliTimestamp(key, nowSeconds: 999), first + 2);
-    expect(nextCliTimestamp(key, nowSeconds: 2000), 2000);
-    final other = Uint8List.fromList(List.generate(32, (i) => 100 + i));
-    expect(
-      nextCliTimestamp(other, nowSeconds: 1000),
-      1000,
-      reason: 'each node keeps its own',
-    );
-  });
-
   test('a late reply to the first try answers the command', () {
     fakeAsync((async) {
       final service = RepeaterCommandService(c);
@@ -116,17 +98,37 @@ void main() {
       }
       final sent = _commands(c);
       expect(sent, hasLength(2), reason: 'the second try is out');
-      expect(
-        _stamp(sent[1]),
-        greaterThan(_stamp(sent[0])),
-        reason: 'a retry the repeater runs, not one it ignores',
-      );
       final firstToken = _text(sent[0]).substring(0, 3);
       service.handleResponse(_repeater(), '${firstToken}OK');
       async.flushMicrotasks();
       expect(reply, 'OK');
       async.elapse(const Duration(seconds: 120));
       expect(_commands(c), hasLength(2), reason: 'no third try');
+    });
+  });
+
+  test('a reply that comes as the next try starts stops that try', () {
+    fakeAsync((async) {
+      c.writeDelay = const Duration(seconds: 1);
+      final service = RepeaterCommandService(c);
+      String? reply;
+      service
+          // Two tries: the second floods, so the radio's route is reset first.
+          .sendCommand(_repeater(), 'region remove marin', retries: 2)
+          .then((r) => reply = r);
+      async.flushMicrotasks();
+      async.elapse(const Duration(seconds: 1));
+      final token = _text(_commands(c).single).substring(0, 3);
+      final framesAfterFirst = c.frames.length;
+      while (c.frames.length == framesAfterFirst) {
+        async.elapse(const Duration(milliseconds: 100));
+      }
+      // The route is being reset for the second try; its packet is not out.
+      expect(_commands(c), hasLength(1));
+      service.handleResponse(_repeater(), '${token}OK');
+      async.elapse(const Duration(seconds: 5));
+      expect(reply, 'OK');
+      expect(_commands(c), hasLength(1), reason: 'the second try never went');
     });
   });
 

@@ -1543,7 +1543,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
     try {
       final selection = connector.planRequestAttempts(repeater, 1).first;
-      final timestampSeconds = nextCliTimestamp(repeater.publicKey);
+      final timestampSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       connector.trackRepeaterAck(
         contact: repeater,
         selection: selection,

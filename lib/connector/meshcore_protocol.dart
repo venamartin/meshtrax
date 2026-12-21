@@ -1091,22 +1091,6 @@ int calculateMessageTimeout({
   }
 }
 
-final Map<String, int> _lastCliTimestamps = {};
-
-/// A timestamp for a CLI command to [nodePubKey], newer than the last one
-/// sent there. A node takes a command stamped with the same second as the
-/// one before for a retry of it, and runs nothing and sends no reply
-/// (simple_repeater MyMesh.cpp, onPeerDataRecv); two commands a second
-/// apart on a short path can share a second.
-int nextCliTimestamp(Uint8List nodePubKey, {int? nowSeconds}) {
-  final key = String.fromCharCodes(nodePubKey.sublist(0, 6));
-  final now = nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  final last = _lastCliTimestamps[key];
-  final next = last != null && last >= now ? last + 1 : now;
-  _lastCliTimestamps[key] = next;
-  return next;
-}
-
 // Build CLI command text message frame (companion_radio format)
 // Format: [cmd][txt_type][attempt][timestamp x4][pub_key_prefix x6][text...]\0
 // [txtType] is txtTypeCliData for repeaters, rooms and sensors, and
@@ -1118,7 +1102,8 @@ Uint8List buildSendCliCommandFrame(
   int? timestampSeconds,
   int txtType = txtTypeCliData,
 }) {
-  final timestamp = timestampSeconds ?? nextCliTimestamp(repeaterPubKey);
+  final timestamp =
+      timestampSeconds ?? (DateTime.now().millisecondsSinceEpoch ~/ 1000);
   final writer = BufferWriter();
   writer.writeByte(cmdSendTxtMsg);
   writer.writeByte(txtType);

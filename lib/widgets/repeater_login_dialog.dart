@@ -54,6 +54,7 @@ class RepeaterLoginDialog extends StatefulWidget {
           buildSendCliCommandFrame(
             repeater.publicKey,
             'clock sync',
+            timestampSeconds: DateTime.now().millisecondsSinceEpoch ~/ 1000,
           ),
         );
       } catch (e) {

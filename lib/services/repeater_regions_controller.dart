@@ -40,21 +40,34 @@ class RepeaterRegionsController extends ChangeNotifier {
   /// Reads the region list first and shows it, then the repeater's own
   /// region. The name lists are asked only when the list was cut.
   Future<void> load() async {
+    if (busy) return;
+    // Nothing can be changed while it reads: the repeater takes one command
+    // at a time.
+    busy = true;
+    problem = null;
+    refusal = null;
+    ownRegionRead = false;
     // A reload after a change keeps the list on screen.
     if (status != RepeaterRegionsStatus.ready) {
       status = RepeaterRegionsStatus.loading;
-      notifyListeners();
     }
+    notifyListeners();
     try {
       if (!await _readRegions()) return;
       status = RepeaterRegionsStatus.ready;
       notifyListeners();
-      ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
-      ownRegionRead = true;
+      try {
+        ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
+        ownRegionRead = true;
+      } catch (_) {
+        // The list was read; only its own region stays unknown.
+      }
     } catch (_) {
       status = RepeaterRegionsStatus.noAnswer;
+    } finally {
+      busy = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   /// After a change only the list is read again: none of them touches the
@@ -65,7 +78,6 @@ class RepeaterRegionsController extends ChangeNotifier {
     } catch (_) {
       status = RepeaterRegionsStatus.noAnswer;
     }
-    notifyListeners();
   }
 
   /// `region`, and the name lists only when its reply was cut. False when
@@ -198,12 +210,24 @@ class RepeaterRegionsController extends ChangeNotifier {
       problem = RepeaterRegionsProblem.noAnswer;
       return false;
     } finally {
-      busy = false;
       if (reload && problem != RepeaterRegionsProblem.noAnswer) {
         await _reload();
-      } else {
-        notifyListeners();
       }
+      busy = false;
+      notifyListeners();
     }
+  }
+
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

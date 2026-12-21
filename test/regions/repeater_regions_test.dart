@@ -32,9 +32,12 @@ class _FakeRepeater {
   /// Before v1.15: a put leaves a new region not repeating, its reply "OK".
   bool oldPut = false;
   bool silent = false;
+  /// `region default` gets no reply.
+  bool silentDefault = false;
 
   /// Held until completed, to see what shows before it.
   Completer<void>? holdDefault;
+  Completer<void>? holdTree;
   final sent = <String>[];
 
   static String _cut(String s) => s.length > 159 ? s.substring(0, 159) : s;
@@ -77,6 +80,7 @@ class _FakeRepeater {
     if (silent) throw TimeoutException('no reply');
     final p = command.split(' ');
     if (command == 'region') {
+      await holdTree?.future;
       if (tooOld) throw TimeoutException('no reply');
       final out = StringBuffer('*^${noRegionRepeats ? ' F' : ''}\n');
       _tree(out, null, 1);
@@ -90,6 +94,7 @@ class _FakeRepeater {
       case 'default':
         if (p.length == 2) {
           await holdDefault?.future;
+          if (silentDefault) throw TimeoutException('no reply');
           return ' default scope is ${own ?? '<null>'}';
         }
         if (p[2] == '<null>') {
@@ -226,6 +231,53 @@ void main() {
       await loading;
       expect(c.ownRegionRead, isTrue);
       expect(c.ownRegion, 'bayarea');
+    });
+
+    test('nothing can be changed until its own region is in', () async {
+      repeater.holdDefault = Completer();
+      final loading = c.load();
+      await pumpEventQueue();
+      expect(c.busy, isTrue);
+      final sentSoFar = repeater.sent.length;
+      expect(await c.setRepeats('la', false), isFalse);
+      await c.load();
+      expect(repeater.sent, hasLength(sentSoFar),
+          reason: 'neither the change nor a second read went out');
+      repeater.holdDefault!.complete();
+      await loading;
+      expect(c.busy, isFalse);
+      expect(await c.setRepeats('la', false), isTrue);
+    });
+
+    test('its own region not answering keeps the list', () async {
+      repeater.silentDefault = true;
+      await c.load();
+      expect(c.status, RepeaterRegionsStatus.ready);
+      expect(_names(c), ['bayarea', 'sf', 'la']);
+      expect(c.ownRegionRead, isFalse);
+      expect(c.busy, isFalse);
+    });
+
+    test('nothing can be changed while it reads again after a change',
+        () async {
+      await c.load();
+      repeater.holdTree = Completer();
+      final adding = c.add(['marin']);
+      await pumpEventQueue();
+      expect(repeater.sent.last, 'region');
+      expect(c.busy, isTrue, reason: 'still reading the list again');
+      repeater.holdTree!.complete();
+      await adding;
+      expect(c.busy, isFalse);
+    });
+
+    test('a refresh clears the last problem', () async {
+      await c.load();
+      expect(await c.add(['full']), isFalse);
+      expect(c.problem, RepeaterRegionsProblem.refused);
+      await c.load();
+      expect(c.problem, isNull);
+      expect(c.refusal, isNull);
     });
 
     test('a list too long for one reply is filled in from the name lists',

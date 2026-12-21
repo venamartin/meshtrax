@@ -1652,11 +1652,14 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
           if (isAdmin)
             TextButton(
               onPressed: () async {
+                final timestampSeconds =
+                    DateTime.now().millisecondsSinceEpoch ~/ 1000;
                 try {
                   await connector.sendFrame(
                     buildSendCliCommandFrame(
                       _resolveContact(connector).publicKey,
                       'clock sync',
+                      timestampSeconds: timestampSeconds,
                     ),
                   );
                 } catch (_) {}

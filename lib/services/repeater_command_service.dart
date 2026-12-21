@@ -161,7 +161,7 @@ class RepeaterCommandService {
       _lateByPrefix[prefix] = lateReply;
       tokens.add(prefix);
       final framedCommand = '$prefix$command';
-      final timestampSeconds = nextCliTimestamp(repeater.publicKey);
+      final timestampSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       _connector.trackRepeaterAck(
         contact: repeater,
         selection: selection,
@@ -184,8 +184,9 @@ class RepeaterCommandService {
       );
       final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
       final timeoutSeconds = (timeoutMs / 1000).ceil();
-      await _connector.sendOnRoute(
-          repeater, selection, () => _connector.sendFrame(frame));
+      await _connector.sendOnRoute(repeater, selection, () async {
+        if (!lateReply.isCompleted) await _connector.sendFrame(frame);
+      });
       _commandTimeouts[commandId]?.cancel();
       _commandTimeouts[commandId] = Timer(
         Duration(milliseconds: timeoutMs),
