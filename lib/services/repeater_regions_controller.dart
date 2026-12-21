@@ -116,7 +116,7 @@ class RepeaterRegionsController extends ChangeNotifier {
     },
   );
 
-  /// Adds [names]. The firmware repeats a new region straight away.
+  /// Adds [names], repeating.
   Future<bool> add(List<String> names) => _change([
     for (final name in names) 'region put ${RegionHelper.normalize(name)}',
   ]);
@@ -160,7 +160,21 @@ class RepeaterRegionsController extends ChangeNotifier {
       var done = 0;
       var last = '';
       for (final command in commands) {
-        final reply = last = await _send(command);
+        var reply = last = await _send(command);
+        // A remove whose first reply was lost ran; its retry finds nothing.
+        if (command.startsWith('region remove ') &&
+            reply.contains('not found')) {
+          reply = 'OK';
+        }
+        // Before repeater 1.15 a put left the region not repeating, and its
+        // reply was a bare "OK".
+        if (command.startsWith('region put ') &&
+            !RepeaterCommandService.isRefusal(reply) &&
+            !reply.contains('flood allowed')) {
+          reply = last = await _send(
+            'region allowf ${command.substring('region put '.length)}',
+          );
+        }
         if (RepeaterCommandService.isRefusal(reply)) {
           problem = reply.contains('not empty')
               ? RepeaterRegionsProblem.hasChildren

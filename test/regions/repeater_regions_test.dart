@@ -29,6 +29,8 @@ class _FakeRepeater {
   String? own;
   /// Before v1.12: `region` over the mesh gets no reply, the lists `Err - ??`.
   bool tooOld = false;
+  /// Before v1.15: a put leaves a new region not repeating, its reply "OK".
+  bool oldPut = false;
   bool silent = false;
 
   /// Held until completed, to see what shows before it.
@@ -120,13 +122,12 @@ class _FakeRepeater {
         final existing = regions.where((r) => r.name == p[2]).firstOrNull;
         if (existing != null) {
           if (parent == existing.name) return 'Err - unable to put';
-          existing
-            ..parent = parent
-            ..repeats = true;
+          existing.parent = parent;
+          if (!oldPut) existing.repeats = true;
         } else {
-          regions.add(_Region(p[2], parent));
+          regions.add(_Region(p[2], parent, repeats: !oldPut));
         }
-        return 'OK - (flood allowed)';
+        return oldPut ? 'OK' : 'OK - (flood allowed)';
       case 'remove':
         final r = regions.where((r) => r.name == p[2]).firstOrNull;
         if (r == null) return 'Err - not found';
@@ -292,6 +293,31 @@ void main() {
           reason: 'its own region is not read again');
       expect(_region(c, 'marin').parent, isNull);
       expect(_region(c, 'oakland').repeats, isTrue);
+    });
+
+    test('before repeater 1.15 an added region is then set repeating',
+        () async {
+      repeater.oldPut = true;
+      await c.load();
+      repeater.sent.clear();
+      expect(await c.add(['marin']), isTrue);
+      expect(repeater.sent, [
+        'region put marin',
+        'region allowf marin',
+        'region save',
+        'region',
+      ]);
+      expect(_region(c, 'marin').repeats, isTrue);
+    });
+
+    test('a remove the repeater already did counts as done', () async {
+      await c.load();
+      repeater.regions.removeWhere((r) => r.name == 'la');
+      repeater.sent.clear();
+      expect(await c.remove('la'), isTrue,
+          reason: 'its first reply was lost; the retry finds nothing');
+      expect(c.problem, isNull);
+      expect(repeater.sent.take(2), ['region remove la', 'region save']);
     });
 
     test('removing a region first moves the ones under it to the top',
