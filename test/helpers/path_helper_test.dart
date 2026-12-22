@@ -54,6 +54,8 @@ void main() {
       expect(PathHelper.encodePathLen(2, 2), 0x42);
       expect(PathHelper.encodePathLen(4, 1), 0x04);
       expect(PathHelper.encodePathLen(-1, 2), 0xFF);
+      // Review, 2026-12-22: 64 hops masked to 0, a direct route.
+      expect(PathHelper.encodePathLen(64, 1), 0xFF);
       for (var width = 1; width <= 3; width++) {
         for (var hops = 0; hops <= 63; hops++) {
           final b = PathHelper.encodePathLen(hops, width);
@@ -77,9 +79,9 @@ void main() {
     });
 
     test('editor limits follow the width', () {
-      expect(PathHelper.maxHops(1), 64);
+      expect(PathHelper.maxHops(1), 63, reason: 'six bits of hop count');
       expect(PathHelper.maxHops(2), 32);
-      expect(PathHelper.maxPathInputChars(1), 191);
+      expect(PathHelper.maxPathInputChars(1), 188);
       expect(PathHelper.maxPathInputChars(2), 159);
     });
   });

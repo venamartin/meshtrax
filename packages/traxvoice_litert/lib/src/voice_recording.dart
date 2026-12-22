@@ -93,8 +93,10 @@ class VoiceRecording {
       switch (message['type']) {
         case 'ready':
           ready.complete(message['port'] as SendPort);
-        case 'progress':
-          recording?._progress.add((
+        // A cancel ends the recording while the worker still sends the
+        // progress of the audio queued ahead of it.
+        case 'progress' when recording?._progress.isClosed == false:
+          recording!._progress.add((
             speech: Duration(microseconds: message['speech'] as int),
             left: Duration(microseconds: message['left'] as int),
             packets: message['packets'] as int,

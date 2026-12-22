@@ -37,6 +37,7 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   bool? _trexPhotos;
   int? _trexZoom;
   TrexStore? _trexStore;
+  late final UiViewStateService _uiViewState;
 
   /// The Trex whose sheet is open, and that sheet.
   String? _openedTrex;
@@ -46,12 +47,20 @@ class _NoRadioMapScreenState extends State<NoRadioMapScreen> {
   void initState() {
     super.initState();
     _trexStore = context.read<TrexStore?>()?..addListener(_onTrexShow);
+    _uiViewState = context.read<UiViewStateService>();
   }
 
   @override
   void dispose() {
     _trexStore?.removeListener(_onTrexShow);
+    // Left within a second of the last move: where it was still opens next.
+    if (_saveCamera?.isActive ?? false) {
+      if (_controller.camera case final camera?) {
+        _uiViewState.setMapCamera(camera);
+      }
+    }
     _saveCamera?.cancel();
+    _controller.dispose();
     super.dispose();
   }
 
