@@ -199,7 +199,15 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   // A reply whose original is not loaded yet, waiting for an older page.
   String? _pendingReplyId;
   bool _olderPageInFlight = false;
+
+  /// The rows last come were a page of older ones: none of them is new, and
+  /// none moves the reader.
+  bool _olderPage = false;
   bool _addingContactBack = false;
+
+  /// Failed DMs being sent again: a second tap before the bubble goes sends
+  /// nothing more.
+  final _retrying = <String>{};
   // The original a tapped quote jumped to, tinted for a moment: when it is
   // already on screen the list barely moves.
   String? _flashedMessageId;
@@ -341,6 +349,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
         .watchConversation(widget.contact, limit: _watchLimit)
         .listen((messages) {
       if (!mounted) return;
+      _olderPage = _olderPageInFlight;
       _olderPageInFlight = false;
       if (_pendingReplyId != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -359,8 +368,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             // setting only decides whether the list opens scrolled to it.
             _firstUnreadMessage = _findOldestUnreadAnchor(messages, unread);
             if (settings.jumpToOldestUnread && _firstUnreadMessage != null) {
-              final idx =
-                  messages.reversed.toList().indexOf(_firstUnreadMessage!);
+              // A row number in the list, which leaves hidden rows out.
+              final idx = _visibleMessages(
+                context.read<AppSettingsService>().isContactBlocked(
+                  widget.contact.publicKeyHex,
+                ),
+              ).reversed.toList().indexOf(_firstUnreadMessage!);
               if (idx != -1) {
                 _initialScrollIndex = idx;
                 _anchoredAboveNewest = true;
@@ -370,7 +383,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
           }
         }
       });
-      if (_pendingReplyId == null) _keepReaderInPlace();
+      if (_pendingReplyId == null && !_olderPage) _keepReaderInPlace();
     });
   }
 
@@ -577,8 +590,9 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     // If item 0 is in the visible positions, the user is at the bottom.
     _atBottom.value = positions.any((p) => p.index == 0);
 
-    final itemCount = _messages.length;
-    if (maxIndex >= itemCount - 5) {
+    // The rows the list shows: hidden ones (a blocked contact's) never
+    // reach the end the list reports.
+    if (maxIndex >= _shown.length - 5) {
       _loadOlderMessages();
     }
   }
@@ -676,6 +690,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   }
 
   void _openReplyTarget(int index, String messageId) {
+    // A search still running for another quote ends here, with its window.
+    _pendingReplyId = null;
+    _replySearchFrom = null;
+    // Off the newest: a page that lands now must not follow the newest
+    // row back down and cancel this jump.
+    _atBottom.value = false;
     _flashTimer?.cancel();
     setState(() => _flashedMessageId = messageId);
     _flashTimer = Timer(const Duration(seconds: 2), () {
@@ -684,25 +704,53 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     _scrollToIndex(index);
   }
 
+  /// How far back a quote's original is looked for: five pages. One that
+  /// is not there at all (from before this phone joined, or a chat cleared)
+  /// paged through the whole history.
+  static const _replySearchRows = 1000;
+
+  /// The window before a quote's search paged back: put back when the
+  /// original is not found.
+  int? _replySearchFrom;
+
   /// A quote whose original is not among the loaded posts: pages back until
-  /// it is, and says so once the history runs out.
+  /// it is, and says so once the history or the search runs out.
   void _findOlderReplyTarget(String replyId) {
     // A page on its way: its arrival retries.
     if (_olderPageInFlight) {
       _pendingReplyId = replyId;
       return;
     }
-    if (_messages.length < _watchLimit) {
-      _pendingReplyId = null;
-      showDismissibleSnackBar(
-        context,
-        content: Text(context.l10n.chat_originalMessageNotFound),
-        duration: const Duration(seconds: 2),
-      );
+    final from = _replySearchFrom ??= _watchLimit;
+    if (_messages.length < _watchLimit ||
+        _watchLimit - from >= _replySearchRows) {
+      _replyNotFound();
       return;
     }
     _pendingReplyId = replyId;
     _loadOlderMessages();
+  }
+
+  void _replyNotFound() {
+    _pendingReplyId = null;
+    final from = _replySearchFrom;
+    _replySearchFrom = null;
+    // Put back only under a reader still among the rows shown before: one
+    // who scrolled up meanwhile keeps what they are reading.
+    final shownUpTo = _itemPositionsListener.itemPositions.value.fold(
+      0,
+      (top, p) => p.index > top ? p.index : top,
+    );
+    // The scroll listener asks for a page within 5 rows of the end.
+    if (from != null && from < _watchLimit && shownUpTo < from - 5) {
+      _watchLimit = from;
+      _subscribeMessages(context.read<MeshCoreConnector>());
+    }
+    showDismissibleSnackBar(
+      context,
+      content: Text(context.l10n.chat_originalMessageNotFound),
+      duration: const Duration(seconds: 2),
+    );
   }
 
   void _retryPendingReply() {
@@ -719,6 +767,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     final reply = index == -1 ? null : MessageFacts.of(reversed[index].text).reply;
     if (reply == null) {
       _pendingReplyId = null;
+      _replySearchFrom = null;
       return;
     }
     final target = _findReplyTargetIndex(reversed, index, reply, connector);
@@ -727,6 +776,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       return;
     }
     _pendingReplyId = null;
+    _replySearchFrom = null;
     _openReplyTarget(target, reversed[target].messageId);
   }
 
@@ -1307,8 +1357,10 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     final grew = currentMessageCount > _previousMessageCount;
     // Auto-scroll if: the user is already at the bottom, OR they just sent
     // the newest message (so their own send always scrolls into view).
-    // A page loaded to find a quote's original is not a new row to follow.
+    // A page of older rows, one loaded to find a quote's original too, is
+    // not a new row to follow: it would cancel a jump to that original.
     if (_pendingReplyId == null &&
+        !_olderPage &&
         ((_atBottom.value && (newRow || grew)) || justSent) &&
         _itemScrollController.isAttached) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2262,22 +2314,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     _lastTextSendAt = now;
 
     final contact = _resolveContact(connector);
-    // Opened from a notification, after the radio overwrote this contact: the
-    // radio can only send to one it holds.
-    if (connector.wasDroppedByRadio(contact)) {
-      if (_addingContactBack) return;
-      _addingContactBack = true;
-      final added = await connector.importDiscoveredContact(contact);
-      _addingContactBack = false;
-      if (!mounted) return;
-      if (!added) {
-        showDismissibleSnackBar(
-          context,
-          content: Text(context.l10n.contacts_contactImportFailed),
-        );
-        return;
-      }
-    }
+    if (!await _onTheRadio(connector, contact) || !mounted) return;
     final maxBytes = _isRoom ? maxRoomMessageBytes() : maxContactMessageBytes();
 
     final fitsMeshTrax = _fitsMeshTrax(connector);
@@ -2481,7 +2518,8 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     final showRemoteCli =
         contact.type == advTypeChat && connector.supportsCompanionCli;
     bool remoteCliAllowed = contact.remoteCliAllowed;
-    showDialog(
+    // Saved however it closes: Close, a tap outside or Back.
+    showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -2541,24 +2579,23 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                unawaited(saveTelemetryGrants(
-                  connector,
-                  contact,
-                  before: telemetryBefore,
-                  after: telemetry,
-                  remoteCli: showRemoteCli &&
-                          remoteCliAllowed != contact.remoteCliAllowed
-                      ? remoteCliAllowed
-                      : null,
-                ));
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(context),
               child: Text(context.l10n.common_close),
             ),
           ],
         ),
       ),
+    ).whenComplete(
+      () => unawaited(saveTelemetryGrants(
+        connector,
+        contact,
+        before: telemetryBefore,
+        after: telemetry,
+        remoteCli:
+            showRemoteCli && remoteCliAllowed != contact.remoteCliAllowed
+            ? remoteCliAllowed
+            : null,
+      )),
     );
   }
 
@@ -2772,6 +2809,25 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     );
   }
 
+  /// Opened from a notification, after the radio overwrote this contact:
+  /// the radio can only send to one it holds, so it is added back first.
+  /// False when it could not be, or is being already.
+  Future<bool> _onTheRadio(MeshCoreConnector connector, Contact contact) async {
+    if (!connector.wasDroppedByRadio(contact)) return true;
+    if (_addingContactBack) return false;
+    _addingContactBack = true;
+    final added = await connector.importDiscoveredContact(contact);
+    _addingContactBack = false;
+    if (!mounted) return false;
+    if (!added) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.contacts_contactImportFailed),
+      );
+    }
+    return added;
+  }
+
   Future<void> _retryMessage(Message message) async {
     final connector = Provider.of<MeshCoreConnector>(context, listen: false);
     final contact = _resolveContact(connector);
@@ -2779,8 +2835,36 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     // a flood for every try sent four floods in a row to a contact Pathfinder
     // had routes to (owner, 2026-12-18: no new floods).
     final override = contact.pathOverride;
-    await connector.deleteMessage(message);
-    await connector.sendMessage(contact, message.text);
+    // Away from the radio the send would go nowhere, and the failed DM is
+    // all that is left of the text: it stays until the radio is back.
+    if (!connector.isConnected) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.chat_notConnected),
+      );
+      return;
+    }
+    // Kept after a retry that went: its bubble goes when the list next
+    // comes, and a tap before then would send it twice.
+    if (!_retrying.add(message.messageId)) return;
+    try {
+      if (!await _onTheRadio(connector, contact)) {
+        _retrying.remove(message.messageId);
+        return;
+      }
+      // Sent first, and the failed row deleted only while the link is still
+      // up: a drop in between leaves two rows, never none.
+      await connector.sendMessage(contact, message.text);
+      if (connector.isConnected) {
+        await connector.deleteMessage(message);
+      } else {
+        // Kept, so it can be tried again once the radio is back.
+        _retrying.remove(message.messageId);
+      }
+    } catch (_) {
+      _retrying.remove(message.messageId);
+      rethrow;
+    }
     if (!mounted) return;
     showDismissibleSnackBar(
       context,
