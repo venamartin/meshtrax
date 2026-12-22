@@ -182,7 +182,14 @@ class ChannelMessagePathScreen extends StatelessWidget {
                   _formatHopCount(PathHelper.getHopCount(variants[i], stride: message.pathHashSize), l10n),
                 ),
               ),
-              subtitle: Text(PathHelper.wrapBetweenHops(message.displayPathVariants[i])),
+              subtitle: Text(
+                PathHelper.wrapBetweenHops(
+                  PathHelper.formatPathHex(
+                    variants[i],
+                    stride: message.pathHashSize,
+                  ),
+                ),
+              ),
               trailing: const Icon(Icons.map_outlined, size: 20),
               onTap: () => _openPathMap(
                 context,
@@ -378,7 +385,7 @@ class _ChannelMessagePathMapScreenState
                 (widget.message.isOutgoing && widget.channelMessage);
         final pathStartsAtSelf = widget.message.isOutgoing ? !isReversed : isReversed;
         
-        final selectedIndex = PathResolver.indexForPath(selectedPath, observedPaths);
+        final selectedIndex = PathResolver.indexForPath(selectedPathTmp, observedPaths);
         final startLocation = pathStartsAtSelf && (connector.selfLatitude != null && connector.selfLongitude != null)
             ? LatLng(connector.selfLatitude!, connector.selfLongitude!)
             : null;

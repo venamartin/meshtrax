@@ -398,6 +398,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           }
         });
         if (pendingJump == null) _keepReaderInPlace();
+        // Every row of a full window from a blocked sender: there's no list
+        // to scroll up, so the next older page comes by itself.
+        if (messages.length >= _watchLimit &&
+            _visibleMessages(context.read<AppSettingsService>()).isEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _loadOlderMessages();
+          });
+        }
       });
     });
   }
@@ -525,7 +533,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     // If item 0 is in the visible positions, the user is at the bottom.
     _atBottom.value = positions.any((p) => p.index == 0);
 
-    final itemCount = _messages.length;
+    final itemCount = _shown.length;
     if (maxIndex >= itemCount - 5) {
       _loadOlderMessages();
     }

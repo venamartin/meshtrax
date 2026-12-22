@@ -72,29 +72,39 @@ class ChannelMessageStore {
     );
   }
 
-  /// The arrival stamp a write should carry: whatever the row already has, or
-  /// a fresh one if this is the first time we have seen the message.
+  /// What a rewrite keeps of the row: its arrival stamp (a fresh one if
+  /// this is the first time we have seen the message), and whether it
+  /// counts toward unread, as decided when it came (a blocked sender's
+  /// doesn't).
   ///
-  /// Preserving it is the whole point. `upsertMessage` writes with
+  /// Preserving them is the whole point. `upsertMessage` writes with
   /// InsertMode.insertOrReplace, which SQLite implements as delete-then-insert
   /// — so anything derived from the row id would change on every status
   /// update, and a message would jump to the bottom of the chat each time it
   /// went pending -> sent -> delivered.
-  Future<int> _arrivalStampFor(String idKey, String messageId) async {
-    if (publicKeyHex.isEmpty) return ArrivalClock.next();
+  Future<({int receivedAtUs, bool? unreadEligible})> _keptFor(
+    String idKey,
+    String messageId,
+  ) async {
+    if (publicKeyHex.isEmpty) {
+      return (receivedAtUs: ArrivalClock.next(), unreadEligible: null);
+    }
+    final rows = _db.channelMessageRows;
     final existing =
-        await (_db.selectOnly(_db.channelMessageRows)
-              ..addColumns([_db.channelMessageRows.receivedAtUs])
+        await (_db.selectOnly(rows)
+              ..addColumns([rows.receivedAtUs, rows.unreadEligible])
               ..where(
-                _db.channelMessageRows.nodeScope.equals(publicKeyHex) &
-                    _db.channelMessageRows.channelIdKey.equals(idKey) &
-                    _db.channelMessageRows.messageId.equals(messageId),
+                rows.nodeScope.equals(publicKeyHex) &
+                    rows.channelIdKey.equals(idKey) &
+                    rows.messageId.equals(messageId),
               )
               ..limit(1))
-            .map((r) => r.read(_db.channelMessageRows.receivedAtUs))
             .getSingleOrNull();
-    if (existing != null && existing > 0) return existing;
-    return ArrivalClock.next();
+    final at = existing?.read(rows.receivedAtUs);
+    return (
+      receivedAtUs: at != null && at > 0 ? at : ArrivalClock.next(),
+      unreadEligible: existing?.read(rows.unreadEligible),
+    );
   }
 
   // --- Phase 3d: the database is the only message state ------------------
@@ -921,11 +931,13 @@ class ChannelMessageStore {
   /// forward; no read-modify-write of a whole conversation.
   Future<void> upsertMessage(String idKey, ChannelMessage msg) async {
     if (publicKeyHex.isEmpty) return;
+    final kept = await _keptFor(idKey, msg.messageId);
     await _db.into(_db.channelMessageRows).insert(
           _toRow(
             idKey,
             msg,
-            receivedAtUs: await _arrivalStampFor(idKey, msg.messageId),
+            receivedAtUs: kept.receivedAtUs,
+            unreadEligible: kept.unreadEligible,
           ),
           mode: InsertMode.insertOrReplace,
         );
@@ -943,7 +955,7 @@ class ChannelMessageStore {
     // One query for the whole batch rather than one per message: these are
     // rewrites of rows we already hold (reaction updates, repeat merges), and
     // every one of them must keep the arrival time it was first given.
-    final known = await _arrivalStampsFor(idKey);
+    final known = await _keptForAll(idKey);
     await _db.batch((b) {
       b.insertAll(
         _db.channelMessageRows,
@@ -952,7 +964,9 @@ class ChannelMessageStore {
             _toRow(
               idKey,
               msg,
-              receivedAtUs: known[msg.messageId] ?? ArrivalClock.next(),
+              receivedAtUs:
+                  known[msg.messageId]?.receivedAtUs ?? ArrivalClock.next(),
+              unreadEligible: known[msg.messageId]?.unreadEligible,
             ),
         ],
         mode: InsertMode.insertOrReplace,
@@ -961,24 +975,33 @@ class ChannelMessageStore {
   }
 
   /// Arrival stamps already on record for a channel, by messageId.
-  Future<Map<String, int>> _arrivalStampsFor(String idKey) async {
+  /// [_keptFor] for every row of the channel, by message id.
+  Future<Map<String, ({int? receivedAtUs, bool? unreadEligible})>> _keptForAll(
+    String idKey,
+  ) async {
     if (publicKeyHex.isEmpty) return const {};
+    final table = _db.channelMessageRows;
     final rows =
-        await (_db.selectOnly(_db.channelMessageRows)
+        await (_db.selectOnly(table)
               ..addColumns([
-                _db.channelMessageRows.messageId,
-                _db.channelMessageRows.receivedAtUs,
+                table.messageId,
+                table.receivedAtUs,
+                table.unreadEligible,
               ])
               ..where(
-                _db.channelMessageRows.nodeScope.equals(publicKeyHex) &
-                    _db.channelMessageRows.channelIdKey.equals(idKey),
+                table.nodeScope.equals(publicKeyHex) &
+                    table.channelIdKey.equals(idKey),
               ))
             .get();
     return {
       for (final r in rows)
-        if ((r.read(_db.channelMessageRows.receivedAtUs) ?? 0) > 0)
-          r.read(_db.channelMessageRows.messageId)!:
-              r.read(_db.channelMessageRows.receivedAtUs)!,
+        r.read(table.messageId)!: (
+          receivedAtUs: switch (r.read(table.receivedAtUs)) {
+            final at? when at > 0 => at,
+            _ => null,
+          },
+          unreadEligible: r.read(table.unreadEligible),
+        ),
     };
   }
 
@@ -1027,6 +1050,32 @@ class ChannelMessageStore {
                 (r) => OrderingTerm.asc(r.receivedAtUs),
                 (r) => OrderingTerm.asc(r.id),
               ]))
+            .get();
+    return _decodeRows(rows);
+  }
+
+  /// [senderName]'s newest [limit] rows in [idKey], newest first: where a
+  /// reaction that names its target's sender looks past the recent window.
+  Future<List<ChannelMessage>> loadChannelMessagesFrom(
+    String idKey,
+    String senderName, {
+    int limit = 500,
+  }) async {
+    if (publicKeyHex.isEmpty) return [];
+    await _importLegacyIdentityBlob(idKey);
+    final rows =
+        await (_db.select(_db.channelMessageRows)
+              ..where(
+                (r) =>
+                    r.nodeScope.equals(publicKeyHex) &
+                    r.channelIdKey.equals(idKey) &
+                    r.senderName.equals(senderName),
+              )
+              ..orderBy([
+                (r) => OrderingTerm.desc(r.timestampMs),
+                (r) => OrderingTerm.desc(r.receivedAtUs),
+              ])
+              ..limit(limit))
             .get();
     return _decodeRows(rows);
   }

@@ -17107,52 +17107,52 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (_processedChannelReactions[idKey]!.contains(reactionIdentifier)) {
         return _notNew;
       }
-      final sw = Stopwatch()..start();
-      final rows = await _channelMessageStore.loadChannelMessagesArrivedSince(
-        idKey,
-        _reactionWindowStart(),
-      );
-      var applied = await _processReaction(
-        idKey,
-        rows,
-        reactionInfo,
-        reactorName,
-      );
-      // A reaction to an older message (field 2026-11-17: a 🍻 to a post
-      // from 86 hours before). It names the target's sender, so that
-      // sender's messages are searched over the whole channel.
-      final named = reactionInfo.targetSender;
-      if (!applied && named != null) {
-        final older = [
-          for (final found in await _channelMessageStore.searchChannelMessages(
-            idKey,
-            named,
-          ))
-            if (found.message.senderName == named) found.message,
-        ];
-        applied = await _processReaction(
+      // Another copy of one searched for and stored (it matched nothing):
+      // merged by its packet hash below, not searched again.
+      final copyHash = sanitizedMessage.packetHash;
+      final searched = copyHash != null &&
+          await _channelMessageStore.findByPacketHash(idKey, copyHash) != null;
+      if (!searched) {
+        final sw = Stopwatch()..start();
+        final rows = await _channelMessageStore.loadChannelMessagesArrivedSince(
           idKey,
-          older,
+          _reactionWindowStart(),
+        );
+        var applied = await _processReaction(
+          idKey,
+          rows,
           reactionInfo,
           reactorName,
         );
-      }
-      appLogger.perf('channel reaction over ${rows.length} rows', sw);
-      if (applied || reactionInfo.format == ReactionFormat.open) {
-        // Unmatched r: text is unambiguously a reaction — drop it. A
-        // MeshCore One-shaped message whose hash matches nothing we hold
-        // could be a genuine two-line message, so fall through and show it.
-        _processedChannelReactions[idKey]!.add(reactionIdentifier);
-        notifyListeners();
-        return _notNew;
-      }
-      if (!sanitizedMessage.isOutgoing) {
-        unawaited(_logParkedChannelReaction(
-          channel,
-          sanitizedMessage,
-          reactionInfo,
-          rows,
-        ));
+        // A reaction to an older message (field 2026-11-17: a 🍻 to a post
+        // from 86 hours before). It names the target's sender, so that
+        // sender's newest messages are searched.
+        final named = reactionInfo.targetSender;
+        if (!applied && named != null) {
+          applied = await _processReaction(
+            idKey,
+            await _channelMessageStore.loadChannelMessagesFrom(idKey, named),
+            reactionInfo,
+            reactorName,
+          );
+        }
+        appLogger.perf('channel reaction over ${rows.length} rows', sw);
+        if (applied || reactionInfo.format == ReactionFormat.open) {
+          // Unmatched r: text is unambiguously a reaction — drop it. A
+          // MeshCore One-shaped message whose hash matches nothing we hold
+          // could be a genuine two-line message, so fall through and show it.
+          _processedChannelReactions[idKey]!.add(reactionIdentifier);
+          notifyListeners();
+          return _notNew;
+        }
+        if (!sanitizedMessage.isOutgoing) {
+          unawaited(_logParkedChannelReaction(
+            channel,
+            sanitizedMessage,
+            reactionInfo,
+            rows,
+          ));
+        }
       }
     }
 
@@ -17573,6 +17573,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     _channelMessageTimers[existing.messageId]?.cancel();
     _channelMessageTimers.remove(existing.messageId);
+    // A retry with a new stamp can be what a parked reaction was hashed
+    // against: one stored before it came lands now.
+    if (!_channelWireSecsCandidates(existing).contains(incomingSecs) &&
+        ReactionHelper.parseMeshCoreOneReaction(existing.text) == null) {
+      final merged = await _channelMessageStore.findByMessageId(
+        idKey,
+        existing.messageId,
+      );
+      if (merged != null) await _resolveChannelOrphansFor(idKey, merged);
+    }
     notifyListeners();
   }
 
