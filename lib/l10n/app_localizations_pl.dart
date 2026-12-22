@@ -7312,6 +7312,11 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Dodać $name do kontaktów?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Jesteś już w $name';
   }

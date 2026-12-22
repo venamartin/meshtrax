@@ -2527,6 +2527,7 @@
   "pinned_dismiss": "닫기",
   "tray_gif": "GIF",
   "link_joinChannelBody": "{name} 채널에 참여할까요?",
+  "link_addContactBody": "{name}을(를) 연락처에 추가할까요?",
   "link_alreadyJoined": "이미 {name}에 참여 중입니다",
   "link_channelJoined": "{name}에 참여했습니다",
   "map_pickPositionHint": "지도를 탭해 위치를 선택하세요",

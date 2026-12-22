@@ -2489,6 +2489,7 @@
   "pinned_dismiss": "Zavrieť",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Pripojiť sa ku kanálu {name}?",
+  "link_addContactBody": "Pridať {name} do kontaktov?",
   "link_alreadyJoined": "Už ste v {name}",
   "link_channelJoined": "Pripojené k {name}",
   "map_pickPositionHint": "Klepnutím na mapu vyberte polohu",

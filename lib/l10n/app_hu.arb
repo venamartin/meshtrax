@@ -2527,6 +2527,7 @@
   "pinned_dismiss": "Elvetés",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Csatlakozik ehhez a csatornához: {name}?",
+  "link_addContactBody": "Hozzáadja a névjegyeihez: {name}?",
   "link_alreadyJoined": "Már tagja ennek a csatornának: {name}",
   "link_channelJoined": "Csatlakozott: {name}",
   "map_pickPositionHint": "Koppintson a térképre egy pozíció kiválasztásához",

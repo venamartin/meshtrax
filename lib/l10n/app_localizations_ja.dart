@@ -6928,6 +6928,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '$nameを連絡先に追加しますか？';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'すでに$nameに参加しています';
   }

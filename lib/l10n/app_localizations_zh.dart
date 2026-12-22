@@ -6793,6 +6793,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '将 $name 添加到联系人？';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return '您已在 $name 中';
   }

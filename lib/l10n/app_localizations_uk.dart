@@ -7325,6 +7325,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Додати $name до контактів?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Ви вже в каналі $name';
   }

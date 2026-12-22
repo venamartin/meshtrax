@@ -6950,6 +6950,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '$name을(를) 연락처에 추가할까요?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return '이미 $name에 참여 중입니다';
   }

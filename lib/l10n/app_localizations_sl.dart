@@ -7274,6 +7274,11 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Želite dodati $name med stike?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Že ste v $name';
   }

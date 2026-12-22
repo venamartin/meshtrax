@@ -7264,6 +7264,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Hozzáadja a névjegyeihez: $name?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Már tagja ennek a csatornának: $name';
   }

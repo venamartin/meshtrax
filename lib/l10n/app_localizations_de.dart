@@ -7272,6 +7272,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '$name zu Ihren Kontakten hinzufügen?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Sie sind bereits in $name';
   }

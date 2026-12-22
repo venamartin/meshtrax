@@ -105,7 +105,11 @@ void main() {
   }
 
   group('a tapped #tag', () {
-    Future<_Radio> tap(WidgetTester tester, String tag) async {
+    Future<_Radio> tap(
+      WidgetTester tester,
+      String tag, {
+      List<Channel> channels = const [],
+    }) async {
       final radio = await pump(
         tester,
         Scaffold(
@@ -117,6 +121,7 @@ void main() {
           ),
         ),
       );
+      radio.channelList = channels;
       await tester.tap(find.text('tag'));
       await tester.pumpAndSettle();
       return radio;
@@ -141,6 +146,20 @@ void main() {
       await tester.tap(add);
       await tester.pumpAndSettle();
       expect(radio.added, [('#BayArea', _key('#BayArea'))]);
+    });
+
+    // Review, 2026-12-22: on a full radio it overwrote the channel in slot
+    // 1, and that channel's secret was gone.
+    testWidgets('a full radio says so and keeps every channel', (tester) async {
+      final radio = await tap(
+        tester,
+        '#hiking',
+        channels: [for (var i = 0; i < 8; i++) _channel(i, '#c$i')],
+      );
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(radio.added, isEmpty);
+      expect(find.text('No available channel slots.'), findsOneWidget);
     });
 
     testWidgets('a lowercase tag: no Keep capitals', (tester) async {

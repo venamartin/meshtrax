@@ -2527,6 +2527,7 @@
   "pinned_dismiss": "閉じる",
   "tray_gif": "GIF",
   "link_joinChannelBody": "チャンネル{name}に参加しますか？",
+  "link_addContactBody": "{name}を連絡先に追加しますか？",
   "link_alreadyJoined": "すでに{name}に参加しています",
   "link_channelJoined": "{name}に参加しました",
   "map_pickPositionHint": "地図をタップして位置を選んでください",

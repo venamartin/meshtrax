@@ -133,9 +133,11 @@ class BufferWriter {
   void writeString(String string) =>
       writeBytes(Uint8List.fromList(utf8.encode(string)));
 
+  /// [string] in at most [maxLength] - 1 bytes and a 0, cut between
+  /// characters: a name from a link can be any length.
   void writeCString(String string, int maxLength) {
     final bytes = Uint8List(maxLength);
-    final encoded = utf8.encode(string);
+    final encoded = utf8.encode(cutUtf8(string, maxLength - 1));
     for (var i = 0; i < maxLength - 1 && i < encoded.length; i++) {
       bytes[i] = encoded[i];
     }

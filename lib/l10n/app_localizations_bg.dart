@@ -7265,6 +7265,11 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Да добавите ли $name към контактите си?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Вече сте в $name';
   }

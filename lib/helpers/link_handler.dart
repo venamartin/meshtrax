@@ -94,16 +94,18 @@ class LinkHandler {
     if (name == null) return;
     if (!context.mounted) return;
 
-    int nextIndex = 1;
-    for (int i = 1; i < connector.maxChannels; i++) {
-      if (!connector.channels.any((c) => c.index == i)) {
-        nextIndex = i;
-        break;
-      }
+    // A full radio says so: no channel it holds is written over.
+    final slot = ChannelJoinHelper.nextFreeSlot(connector);
+    if (slot == null) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.channels_noAvailableChannelSlots),
+        backgroundColor: Colors.red,
+      );
+      return;
     }
-
     final psk = Channel.derivePskFromHashtag(name.substring(1));
-    connector.setChannel(nextIndex, name, psk);
+    connector.setChannel(slot, name, psk);
 
     showDismissibleSnackBar(
       context,
@@ -167,7 +169,7 @@ class LinkHandler {
     if (url.startsWith('meshcore://channel/add')) {
       await ChannelJoinHelper.joinFromLink(context, url);
     } else {
-      ContactImportHelper.importFromScannedData(context, url);
+      await ContactImportHelper.importFromLink(context, url);
     }
   }
 
@@ -180,7 +182,7 @@ class LinkHandler {
       return;
     }
     if (url.contains('?public_key=') || url.contains('&public_key=')) {
-      ContactImportHelper.importFromScannedData(context, url);
+      await ContactImportHelper.importFromLink(context, url);
       return;
     }
 
