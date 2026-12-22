@@ -945,6 +945,20 @@ void main() {
       expect(geo.position, const LatLng(47.0707, 15.4395));
     });
 
+    test('a maps link with a malformed % escape is plain text', () {
+      for (final text in [
+        'geo:1,1?q=%zz',
+        'geo:0,0?q=%',
+        'https://www.google.com/maps?q=%FF',
+        'https://maps.apple.com/?q=%FF&ll=1,1',
+        'https://www.google.com/maps/place/%FF/@1,1',
+        'Location: Hut | geo:1,1?q=%zz',
+        'Hut\nhttps://www.google.com/maps/place/%FF/@1,1',
+      ]) {
+        expect(StructuredMessage.parse(text), isNull, reason: text);
+      }
+    });
+
     test('a short link carries no position: plain text, or just a link', () {
       expect(StructuredMessage.parse('https://maps.app.goo.gl/AbCdEf'), isNull);
       expect(StructuredMessage.parse('Hut\ngoo.gl/maps/AbCdEf'), isNull);
