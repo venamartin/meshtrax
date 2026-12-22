@@ -31,6 +31,9 @@ class _Radio extends MeshCoreConnector {
 
   final List<Channel> list;
   bool connected = true;
+
+  /// When set, every new message waits here until it is let go.
+  Completer<void>? gate;
   double? lat = 36.460000, lon = -116.870000;
   int viewers = 0;
   int _next = 0;
@@ -68,6 +71,8 @@ class _Radio extends MeshCoreConnector {
     ChannelMessage? replyTarget,
   }) async {
     if (!connected) return null;
+    final hold = gate;
+    if (hold != null) await hold.future;
     sent.add((channel.idKey, text));
     return 'row${_next++}';
   }
@@ -515,6 +520,198 @@ void main() {
       ]);
       expect(sos.current!.channelIdKey, _other.idKey);
     }, channels: [_public, _trip, _other]);
+  });
+
+  // Review, 2026-12-22: a new SOS in another chat dropped the old one's
+  // cancel when the radio could not take it at once.
+  group('an SOS that replaces one in another chat', () {
+    const sosText = 'SOS: Broken leg\n36.460000, -116.870000';
+
+    test('with the radio away: the old one\'s cancel goes when it is back', () {
+      onClock((async, sos, radio) {
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        radio.connected = false;
+        sos.start(_other, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        expect(sos.current!.channelIdKey, _other.idKey);
+
+        radio.connected = true;
+        async.elapse(const Duration(seconds: 6));
+        expect(radio.sent, [
+          (_trip.idKey, sosText),
+          (_trip.idKey, 'SOS cancelled'),
+          (_other.idKey, sosText),
+        ]);
+        expect(radio.cancelled, [(_trip.idKey, 'row0')]);
+      }, channels: [_public, _trip, _other]);
+    });
+
+    test('the old one\'s cancel is kept across a restart', () {
+      fakeAsync((async) {
+        final radio = _Radio([_public, _trip, _other]);
+        DateTime now() => start.add(async.elapsed);
+        final first = SosService(radio, now: now);
+        first.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        radio.connected = false;
+        first.start(_other, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        // The app closed.
+        first.dispose();
+        async.flushMicrotasks();
+        radio.sent.clear();
+
+        final again = SosService(radio, now: now);
+        again.restore();
+        radio.connected = true;
+        async.elapse(const Duration(seconds: 6));
+        expect(radio.sent, [
+          (_trip.idKey, 'SOS cancelled'),
+          (_other.idKey, sosText),
+        ]);
+        expect(radio.cancelled, [(_trip.idKey, 'row0')]);
+        again.dispose();
+        async.flushMicrotasks();
+      });
+    });
+
+    test('cancelling the new one while the old one\'s waits: both go', () {
+      onClock((async, sos, radio) {
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        sos.start(_other, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        radio.connected = false;
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        sos.cancel();
+        async.flushMicrotasks();
+        radio.connected = true;
+        async.elapse(const Duration(seconds: 6));
+        expect(radio.cancelled, [
+          (_trip.idKey, 'row0'),
+          (_other.idKey, 'row2'),
+        ]);
+        expect(sos.current, isNull, reason: 'the last never went');
+      }, channels: [_public, _trip, _other]);
+    });
+
+    test('one still being sent when replaced is taken back, and the new one '
+        'goes as itself', () {
+      onClock((async, sos, radio) {
+        final hold = radio.gate = Completer<void>();
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        sos.start(_other, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        radio.gate = null;
+        hold.complete();
+        async.elapse(const Duration(seconds: 6));
+
+        expect(radio.sent, [
+          (_trip.idKey, sosText),
+          (_trip.idKey, 'SOS cancelled'),
+          (_other.idKey, sosText),
+        ]);
+        expect(sos.current!.messageId, 'row2', reason: 'its own row');
+        expect(radio.cancelled, [(_trip.idKey, 'row0')]);
+      }, channels: [_public, _trip, _other]);
+    });
+
+    // A cancel still going out when the SOS is started again there (sent
+    // by mistake): the new one stays, and the cancel goes once.
+    test('a cancel still going out leaves the SOS started again', () {
+      onClock((async, sos, radio) {
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        final hold = radio.gate = Completer<void>();
+        sos.cancel();
+        async.flushMicrotasks();
+        // A moment later, as on a phone.
+        async.elapse(const Duration(seconds: 1));
+        sos.start(_trip, _request(alsoPublic: false));
+        async.flushMicrotasks();
+        radio.gate = null;
+        hold.complete();
+        async.elapse(const Duration(seconds: 6));
+
+        expect(radio.sent, [
+          (_trip.idKey, sosText),
+          (_trip.idKey, 'SOS cancelled'),
+          (_trip.idKey, sosText),
+        ]);
+        expect(radio.cancelled, [(_trip.idKey, 'row0')]);
+        expect(sos.current!.messageId, 'row2');
+        expect(sos.current!.phase, SosPhase.active);
+      }, channels: [_public, _trip, _other]);
+    });
+  });
+
+  // A cancel owed to Public that lands after a new SOS there greys the new
+  // one on every phone that hears both.
+  test('an SOS in Public waits for a cancel owed there that is going out', () {
+    onClock((async, sos, radio) {
+      sos.start(_trip, _request());
+      async.flushMicrotasks();
+      radio.connected = false;
+      sos.start(_other, _request(alsoPublic: false));
+      async.flushMicrotasks();
+      radio.connected = true;
+      final hold = radio.gate = Completer<void>();
+      async.elapse(const Duration(seconds: 6));
+      sos.sendOnce(_public, _request());
+      async.flushMicrotasks();
+      radio.gate = null;
+      hold.complete();
+      async.elapse(const Duration(seconds: 2));
+
+      final inPublic = [
+        for (final (chat, text) in radio.sent)
+          if (chat == _public.idKey) text.split('\n').first,
+      ];
+      expect(inPublic, ['SOS: Broken leg', 'SOS cancelled', 'SOS: Broken leg']);
+    }, channels: [_public, _trip, _other]);
+  });
+
+  // Review, 2026-12-22: a cancel waited for good for a chat that was gone.
+  test('a cancel to a chat that is gone is done there', () {
+    final channels = [_public, _trip];
+    onClock((async, sos, radio) {
+      sos.start(_trip, _request());
+      async.flushMicrotasks();
+      channels.remove(_public);
+      radio.markChannelsVerifiedForTest();
+      sos.cancel();
+      async.flushMicrotasks();
+      expect(radio.sent.last, (_trip.idKey, 'SOS cancelled'));
+      expect(sos.current, isNull);
+    }, channels: channels);
+  });
+
+  // Right after a connect the radio's channels are not read yet: a chat
+  // not in the list then is not gone.
+  test('a cancel waits for the radio\'s channels to be read', () {
+    final channels = [_public, _trip];
+    onClock((async, sos, radio) {
+      sos.start(_trip, _request(alsoPublic: false));
+      async.flushMicrotasks();
+      radio.connected = false;
+      sos.cancel();
+      async.flushMicrotasks();
+
+      final kept = List.of(channels);
+      channels.clear();
+      radio.connected = true;
+      async.elapse(const Duration(seconds: 6));
+      expect(radio.sent.last.$2, isNot('SOS cancelled'));
+      expect(sos.current!.phase, SosPhase.cancelling);
+
+      channels.addAll(kept);
+      async.elapse(const Duration(seconds: 6));
+      expect(radio.sent.last, (_trip.idKey, 'SOS cancelled'));
+      expect(sos.current, isNull);
+    }, channels: channels);
   });
 
   /// An SOS an earlier run of the app left, last sent at [lastSent].
