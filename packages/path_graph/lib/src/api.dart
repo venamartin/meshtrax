@@ -358,7 +358,9 @@ class PathGraph {
     final days = await (_db.select(_db.graphMeta)
           ..where((t) => t.key.equals(_listeningDaysKey)))
         .getSingleOrNull();
-    if (days != null) _restoreListeningDays(jsonDecode(days.value));
+    if (days != null) {
+      _setListeningDays(_listeningDaysOf(jsonDecode(days.value)));
+    }
   }
 
   static const _listenedMsKey = 'listened_ms';
@@ -367,14 +369,14 @@ class PathGraph {
   List<List<int>> get _listeningDaysJson =>
       [for (final (mark, listened) in _store.listening.days) [mark, listened]];
 
-  void _restoreListeningDays(Object? json) {
-    _store.listening.days
-      ..clear()
-      ..addAll([
+  static List<(int, int)> _listeningDaysOf(Object? json) => [
         for (final day in (json as List? ?? const []).cast<List>())
           ((day[0] as num).toInt(), (day[1] as num).toInt()),
-      ]);
-  }
+      ];
+
+  void _setListeningDays(List<(int, int)> days) => _store.listening.days
+    ..clear()
+    ..addAll(days);
 
   /// At the update, or from a backup without it: the listening clock starts
   /// at 0, and each repeater as last seen the time from its last sighting
@@ -404,6 +406,9 @@ class PathGraph {
   // app is a gap too.
   static const _listenedUntilKey = 'listened_until';
   static const _deafGapMillis = 60 * 60 * 1000;
+  // Longer, and the clock was wrong, not the radio away: no link's sightings
+  // are held that long.
+  static const _maxDeafGapMillis = 365 * 24 * 60 * 60 * 1000;
   bool _listening = false;
   int? _listenedUntil;
   bool _listenedDirty = false;
@@ -415,8 +420,11 @@ class PathGraph {
     if (listening == _listening) return;
     final now = _arrivalMillis;
     final until = _listenedUntil;
-    if (listening && until != null && now - until >= _deafGapMillis) {
-      _store.unfade(now - until, config.trafficHalfLifeHours);
+    if (listening &&
+        until != null &&
+        now - until >= _deafGapMillis &&
+        now - until <= _maxDeafGapMillis) {
+      _store.unfade(now - until, config.trafficHalfLifeHours, now);
     }
     _listening = listening;
     _listenedUntil = now;
@@ -428,44 +436,84 @@ class PathGraph {
     final listening = _store.listening;
     if (listening.dirty) {
       listening.dirty = false;
-      await _db.into(_db.graphMeta).insertOnConflictUpdate(
-          GraphMetaCompanion.insert(
-              key: _listenedMsKey, value: '${listening.ms}'));
-      await _db.into(_db.graphMeta).insertOnConflictUpdate(
-          GraphMetaCompanion.insert(
-              key: _listeningDaysKey, value: jsonEncode(_listeningDaysJson)));
+      try {
+        await _db.into(_db.graphMeta).insertOnConflictUpdate(
+            GraphMetaCompanion.insert(
+                key: _listenedMsKey, value: '${listening.ms}'));
+        await _db.into(_db.graphMeta).insertOnConflictUpdate(
+            GraphMetaCompanion.insert(
+                key: _listeningDaysKey,
+                value: jsonEncode(_listeningDaysJson)));
+      } catch (_) {
+        listening.dirty = true;
+        rethrow;
+      }
     }
     if (_listening) _listenedUntil = _arrivalMillis;
     final until = _listenedUntil;
     if (until == null || !(_listening || _listenedDirty)) return;
     _listenedDirty = false;
-    await _db.into(_db.graphMeta).insertOnConflictUpdate(
-        GraphMetaCompanion.insert(key: _listenedUntilKey, value: '$until'));
+    try {
+      await _db.into(_db.graphMeta).insertOnConflictUpdate(
+          GraphMetaCompanion.insert(key: _listenedUntilKey, value: '$until'));
+    } catch (_) {
+      _listenedDirty = true;
+      rethrow;
+    }
   }
 
+  /// Disposed: no save is scheduled again.
+  bool _disposed = false;
+
   Future<void> dispose() async {
+    _disposed = true;
     _flushTimer?.cancel();
     await flush();
     await _db.close();
   }
 
-  /// Persists dirty state now (also runs on a debounce after writes).
+  /// The save running now, if one is.
+  Future<void>? _flushing;
+
+  /// Persists dirty state now (also runs on a debounce after writes). One
+  /// at a time: a save that started earlier ends first, so this one writes
+  /// what is dirty after it, what it failed to write too, and its own
+  /// error is the caller's.
   Future<void> flush() async {
     _flushTimer?.cancel();
     _flushTimer = null;
-    await _store.flush();
-    await _evidence.flush();
-    await _places.flush();
-    await _flushListened();
+    final before = _flushing;
+    late final Future<void> run;
+    run = () async {
+      if (before != null) {
+        // Its error went to its own caller.
+        await before.catchError((Object _) {});
+      }
+      await _store.flush();
+      await _evidence.flush();
+      await _places.flush();
+      await _flushListened();
+    }();
+    _flushing = run;
+    try {
+      await run;
+    } finally {
+      if (identical(_flushing, run)) _flushing = null;
+    }
   }
 
+  /// A save on the debounce failed (the disk is full, say): what it held is
+  /// kept, and goes with the next one, tried again on the debounce.
+  void Function(Object error)? onFlushError;
+
   void _scheduleFlush() {
+    if (_disposed) return;
     _flushTimer ??= Timer(_flushDelay, () {
       _flushTimer = null;
-      _store.flush();
-      _evidence.flush();
-      _places.flush();
-      _flushListened();
+      unawaited(flush().catchError((Object e) {
+        onFlushError?.call(e);
+        _scheduleFlush();
+      }));
     });
   }
 
@@ -1233,7 +1281,8 @@ class PathGraph {
   /// update that never showed, proved only by an older list or by a
   /// delivery that did not show which copy they opened. None of them ends
   /// a route while it is [offline], their newest list's included
-  /// (dm-rules.md, "Offline repeaters").
+  /// (dm-rules.md, "Offline repeaters"), nor one their newest list gives
+  /// -18 dB or less, which rates it 0 ([PathFinder.confidence]).
   ///
   /// A repeater that heard them may end a route though nothing says they
   /// hear it: their weak signal reached it, so its strong one reaches them
@@ -1248,12 +1297,15 @@ class PathGraph {
   List<Candidate> _ends(
       String contactPubkey, List<Candidate> rows, Set<String> offline) {
     final byHash = {for (final c in rows) c.repeaterHash: c};
+    final finder = PathFinder(estimator.config, estimator);
     final ends = [
       for (final hash in {
         ..._evidence.theirList(contactPubkey),
         ..._endOrder(contactPubkey),
       })
-        if (byHash[hash] case final c? when !offline.contains(hash)) c,
+        if (byHash[hash] case final c?
+            when !offline.contains(hash) && finder.confidence(c) > 0)
+          c,
     ];
     bool inDoubt(Candidate c) => c.failedSinceProof >= config.endDoubtPackets;
     return [...ends.where((c) => !inDoubt(c)), ...ends.where(inDoubt)];
@@ -1989,6 +2041,9 @@ class PathGraph {
         for (final node in _store.nodes.values)
           if (node.pubkey case final key?) key.toLowerCase(),
       ];
+
+  /// [hash]'s name, when known: [snapshot] without copying the graph.
+  String? nodeName(String hash) => _store.nodes[hash]?.name;
 
   /// Read-only view of the working set for UI/debug rendering.
   ({Map<String, NodeState> nodes, Map<(String, String), EdgeState> edges})
@@ -2765,9 +2820,10 @@ class PathGraph {
   /// when it heard it in the last [PathGraphConfig.hearsBestMinutes] and,
   /// once any repeater was heard in the last
   /// [PathGraphConfig.heardNowMinutes], rule 2's test of where this radio
-  /// is, only when it heard that one in those minutes too. One heard no
-  /// better than [PathGraphConfig.snrZeroQualityDb], which a link is rated
-  /// useless at, is left off. Hearing alone decides: the repeaters that hear
+  /// is, only when it heard that one in those minutes too. One whose level,
+  /// in whole dB as the packet carries it, is no better than
+  /// [PathGraphConfig.snrZeroQualityDb] (-17.6 reads -18), which the other
+  /// phone rates useless, is left off. Hearing alone decides: the repeaters that hear
   /// this radio go in no packet.
   List<Candidate> hearsBest(int max) {
     final now = _arrivalMillis;
@@ -2791,8 +2847,9 @@ class PathGraph {
     return ([
       for (final c in recent)
         if ((!anyLately || c.lastHeardAt! >= lately) &&
+            // As the list carries it, in whole dB.
             (c.downlinkSnr == null ||
-                c.downlinkSnr! > config.snrZeroQualityDb))
+                c.downlinkSnr!.round() > config.snrZeroQualityDb))
           c,
     ]..sort((a, b) => (b.downlinkSnr ?? -99).compareTo(a.downlinkSnr ?? -99)))
         .take(max)
@@ -3091,6 +3148,15 @@ class PathGraph {
     final edges = <(String, String), EdgeState>{};
     final ingress = <(String, String), IngressEntry>{};
     final contacts = <String, ({String name, int lastRefreshed})>{};
+    final Map<(String, String, String), PlaceRow> places;
+    final List<(int, int)> listeningDays;
+    final int? listenedMs;
+    final DateTime? savedAt;
+    final String? selfPubkey;
+    final int selfStride;
+    final int observationsApplied;
+    final int droppedNarrow;
+    final int linksHeld;
     try {
       for (final raw in (document['nodes'] as List?) ?? const []) {
         final n = raw as Map;
@@ -3179,6 +3245,20 @@ class PathGraph {
           lastRefreshed: (c['last_refreshed'] as num).toInt(),
         );
       }
+      places = PlaceStore.parse(document['places']);
+      listenedMs = (document[_listenedMsKey] as num?)?.toInt();
+      listeningDays = _listeningDaysOf(document[_listeningDaysKey]);
+      savedAt = DateTime.tryParse(document['saved_at'] as String? ?? '');
+      final self = (document['self'] as Map?) ?? const {};
+      selfPubkey = self['pubkey'] as String?;
+      selfStride = (self['stride'] as num?)?.toInt() ?? 2;
+      final counters = (document['counters'] as Map?) ?? const {};
+      observationsApplied =
+          (counters['observations_applied'] as num?)?.toInt() ?? 0;
+      droppedNarrow = (counters['dropped_narrow'] as num?)?.toInt() ??
+          (counters['dropped_1byte'] as num?)?.toInt() ??
+          0;
+      linksHeld = (counters['links_held'] as num?)?.toInt() ?? 0;
     } on TypeError catch (e) {
       throw FormatException('bad row in checkpoint: $e');
     } on ArgumentError catch (e) {
@@ -3200,14 +3280,12 @@ class PathGraph {
     // One saved without the listening clock is read as at the update, as
     // last fed when it was saved (else when it last heard a repeater): the
     // time since is no listening.
-    if ((document[_listenedMsKey] as num?)?.toInt() case final ms?) {
+    if (listenedMs case final ms?) {
       _store.listening
         ..ms = ms
         ..dirty = true;
-      _restoreListeningDays(document[_listeningDaysKey]);
+      _setListeningDays(listeningDays);
     } else {
-      final savedAt =
-          DateTime.tryParse(document['saved_at'] as String? ?? '');
       final lastHeard = nodes.values
           .map((n) => n.lastHeard)
           .nonNulls
@@ -3220,21 +3298,15 @@ class PathGraph {
     // The live radio's identity wins: a checkpoint from another radio,
     // or saved at another stride, must not become it. Without a radio
     // (bench, offline) the checkpoint's is all there is.
-    final self = (document['self'] as Map?) ?? const {};
-    final pubkey = self['pubkey'] as String?;
-    if (pubkey != null && _selfPubkey == null) {
-      setRadioIdentity(pubkey, (self['stride'] as num?)?.toInt() ?? 2);
+    if (selfPubkey != null && _selfPubkey == null) {
+      setRadioIdentity(selfPubkey, selfStride);
     }
-    final counters = (document['counters'] as Map?) ?? const {};
-    _observationsApplied =
-        (counters['observations_applied'] as num?)?.toInt() ?? 0;
-    _droppedNarrow = (counters['dropped_narrow'] as num?)?.toInt() ??
-        (counters['dropped_1byte'] as num?)?.toInt() ??
-        0;
-    _linksHeld = (counters['links_held'] as num?)?.toInt() ?? 0;
+    _observationsApplied = observationsApplied;
+    _droppedNarrow = droppedNarrow;
+    _linksHeld = linksHeld;
     // A checkpoint saved without its areas restores none: the file is
     // the whole of what the graph then knows.
-    _places.replaceAll(document['places']);
+    _places.replaceAll(places);
 
     _store.markAllDirty();
     _evidence.markAllDirty();
