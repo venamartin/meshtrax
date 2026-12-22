@@ -13,9 +13,16 @@ enum RepeaterRegionsProblem { noAnswer, hasChildren, refused }
 /// commands. [send] runs one CLI command and returns the reply, throwing
 /// when the repeater doesn't answer.
 class RepeaterRegionsController extends ChangeNotifier {
-  RepeaterRegionsController(this._send);
+  RepeaterRegionsController(
+    this._send, {
+    Future<String> Function(String command)? sendOnce,
+  }) : _sendOnce = sendOnce ?? _send;
 
   final Future<String> Function(String command) _send;
+
+  /// [_send] with one try, for the question that only tells a repeater too
+  /// old for this screen from a silent one.
+  final Future<String> Function(String command) _sendOnce;
 
   RepeaterRegionsStatus status = RepeaterRegionsStatus.loading;
   RepeaterRegions regions = const RepeaterRegions(
@@ -29,6 +36,9 @@ class RepeaterRegionsController extends ChangeNotifier {
 
   /// [ownRegion] has been read; the list shows before it is.
   bool ownRegionRead = false;
+
+  /// The repeater didn't answer when asked for [ownRegion].
+  bool ownRegionFailed = false;
 
   /// A change is on its way to the repeater.
   bool busy = false;
@@ -47,6 +57,7 @@ class RepeaterRegionsController extends ChangeNotifier {
     problem = null;
     refusal = null;
     ownRegionRead = false;
+    ownRegionFailed = false;
     // A reload after a change keeps the list on screen.
     if (status != RepeaterRegionsStatus.ready) {
       status = RepeaterRegionsStatus.loading;
@@ -56,17 +67,33 @@ class RepeaterRegionsController extends ChangeNotifier {
       if (!await _readRegions()) return;
       status = RepeaterRegionsStatus.ready;
       notifyListeners();
-      try {
-        ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
-        ownRegionRead = true;
-      } catch (_) {
-        // The list was read; only its own region stays unknown.
-      }
+      await _readOwnRegion();
     } catch (_) {
       status = RepeaterRegionsStatus.noAnswer;
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  /// Asks for the repeater's own region again, after it didn't answer.
+  Future<void> readOwnRegion() async {
+    if (busy) return;
+    busy = true;
+    ownRegionFailed = false;
+    notifyListeners();
+    await _readOwnRegion();
+    busy = false;
+    notifyListeners();
+  }
+
+  /// The list was read; a failure here leaves only its own region unknown.
+  Future<void> _readOwnRegion() async {
+    try {
+      ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
+      ownRegionRead = true;
+    } catch (_) {
+      ownRegionFailed = true;
     }
   }
 
@@ -91,7 +118,7 @@ class RepeaterRegionsController extends ChangeNotifier {
       tree = '';
     }
     if (tree.trim().isEmpty || RepeaterCommandService.isRefusal(tree)) {
-      final allowed = await _send('region list allowed');
+      final allowed = await _sendOnce('region list allowed');
       // The list is names joined by commas, and the first may start with
       // "err" or "unknown" ("errigal"); a name never holds a space, and each
       // refusal here does ("Err - ??", "Unknown command").
