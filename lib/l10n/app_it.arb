@@ -2289,6 +2289,7 @@
   "offlineMaps_findMaps": "Trova mappe",
   "offlineMaps_deleteTitle": "Eliminare {name}?",
   "offlineMaps_deleteBody": "Libera {size}. Potrai scaricarlo di nuovo più tardi.",
+  "offlineMaps_deleteOtherBody": "Libera {size}. Non è nel catalogo delle mappe, quindi non si può scaricare di nuovo.",
   "offlineMaps_deleted": "Eliminato: {name}",
   "offlineMaps_bytesProgress": "{done} di {total}",
   "offlineMaps_kindMap": "Mappa",

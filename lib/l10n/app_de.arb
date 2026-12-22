@@ -2317,6 +2317,7 @@
   "offlineMaps_findMaps": "Karten finden",
   "offlineMaps_deleteTitle": "{name} löschen?",
   "offlineMaps_deleteBody": "Dadurch werden {size} frei. Sie können sie später erneut herunterladen.",
+  "offlineMaps_deleteOtherBody": "Dadurch werden {size} frei. Diese Datei ist nicht im Kartenkatalog und kann daher nicht erneut heruntergeladen werden.",
   "offlineMaps_deleted": "{name} gelöscht",
   "offlineMaps_bytesProgress": "{done} von {total}",
   "offlineMaps_kindMap": "Karte",

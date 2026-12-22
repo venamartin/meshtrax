@@ -1681,6 +1681,7 @@
   "offlineMaps_findMaps": "Найти карты",
   "offlineMaps_deleteTitle": "Удалить {name}?",
   "offlineMaps_deleteBody": "Освободится {size}. Позже можно скачать снова.",
+  "offlineMaps_deleteOtherBody": "Освободится {size}. Его нет в каталоге карт, поэтому скачать его снова нельзя.",
   "offlineMaps_deleted": "Удалено: {name}",
   "offlineMaps_bytesProgress": "{done} из {total}",
   "offlineMaps_kindMap": "Карта",

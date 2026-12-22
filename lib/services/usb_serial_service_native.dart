@@ -287,6 +287,11 @@ class UsbSerialService {
           opened = true;
           break;
         } catch (error, stackTrace) {
+          // Its native port is freed, not left for a retry to pile up.
+          if (identical(_serial, serial)) _serial = null;
+          try {
+            await serial.dispose();
+          } catch (_) {}
           _debugLogService?.warn(
             'Failed to open $candidate: $error\n$stackTrace',
             tag: 'USB Serial',
@@ -414,7 +419,8 @@ class UsbSerialService {
       _serial = null;
       try {
         serial?.setDTR(false);
-        await serial?.close();
+        // Closed and its native port freed.
+        await serial?.dispose();
       } catch (_) {
         // Ignore errors while closing.
       }
@@ -452,14 +458,8 @@ class UsbSerialService {
     );
   }
 
+  // The port is closed and freed by disconnect().
   void dispose() {
-    if (_useDesktopFlSerial) {
-      final serial = _serial;
-      try {
-        serial?.setDTR(false);
-        unawaited(serial?.close());
-      } catch (_) {}
-    }
     unawaited(disconnect().whenComplete(_closeFrameController));
   }
 

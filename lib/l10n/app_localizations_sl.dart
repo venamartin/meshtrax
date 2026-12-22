@@ -6446,6 +6446,11 @@ class AppLocalizationsSl extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'S tem sprostite $size. Ni v katalogu zemljevidov, zato ga ni mogoče znova prenesti.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name izbrisano';
   }

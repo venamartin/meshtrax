@@ -6151,6 +6151,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return '$size가 확보됩니다. 지도 카탈로그에 없으므로 다시 다운로드할 수 없습니다.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name 삭제됨';
   }

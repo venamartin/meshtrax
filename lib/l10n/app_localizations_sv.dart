@@ -6380,6 +6380,11 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Det frigör $size. Den finns inte i kartkatalogen, så den kan inte laddas ned igen.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name borttagen';
   }

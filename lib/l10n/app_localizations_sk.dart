@@ -6440,6 +6440,11 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Uvoľní sa $size. Nie je v katalógu máp, preto ho nemožno znova stiahnuť.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name odstránené';
   }

@@ -6438,6 +6438,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Ezzel $size szabadul fel. Nincs benne a térképkatalógusban, ezért nem tölthető le újra.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name törölve';
   }

@@ -2327,6 +2327,7 @@
   "offlineMaps_findMaps": "地図を探す",
   "offlineMaps_deleteTitle": "{name}を削除しますか？",
   "offlineMaps_deleteBody": "{size}の空きができます。後でもう一度ダウンロードできます。",
+  "offlineMaps_deleteOtherBody": "{size}が空きます。地図カタログにないため、再ダウンロードできません。",
   "offlineMaps_deleted": "{name}を削除しました",
   "offlineMaps_bytesProgress": "{done} / {total}",
   "offlineMaps_kindMap": "地図",

@@ -6405,6 +6405,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Dit maakt $size vrij. Het staat niet in de kaartcatalogus, dus je kunt het niet opnieuw downloaden.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name verwijderd';
   }

@@ -2327,6 +2327,7 @@
   "offlineMaps_findMaps": "Térképek keresése",
   "offlineMaps_deleteTitle": "Törli: {name}?",
   "offlineMaps_deleteBody": "Ez {size} helyet szabadít fel. Később újra letöltheti.",
+  "offlineMaps_deleteOtherBody": "Ezzel {size} szabadul fel. Nincs benne a térképkatalógusban, ezért nem tölthető le újra.",
   "offlineMaps_deleted": "{name} törölve",
   "offlineMaps_bytesProgress": "{done} / {total}",
   "offlineMaps_kindMap": "Térkép",

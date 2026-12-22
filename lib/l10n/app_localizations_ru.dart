@@ -6488,6 +6488,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Освободится $size. Его нет в каталоге карт, поэтому скачать его снова нельзя.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return 'Удалено: $name';
   }
