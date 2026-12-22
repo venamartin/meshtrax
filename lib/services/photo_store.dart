@@ -11,6 +11,7 @@ import 'package:traxmap/traxmap.dart';
 import 'package:traxpix/traxpix.dart' show PhotoPosition, litBox;
 import 'package:traxpix_litert/traxpix_litert.dart';
 
+import '../storage/app_data_dir.dart';
 import '../storage/prefs_manager.dart';
 import '../utils/app_logger.dart';
 import 'map_storage.dart';
@@ -158,7 +159,7 @@ class PhotoStore extends ChangeNotifier {
   Future<void> load() => _loading ??= _load();
 
   Future<void> _load() async {
-    final docs = (await getApplicationDocumentsDirectory()).path;
+    final docs = (await AppDataDir.get()).path;
     final cache = '${(await getApplicationCacheDirectory()).path}/photos';
     _dir = '$docs/photos';
     // The model may be on the SD card; the photos stay on the phone.

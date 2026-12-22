@@ -11038,6 +11038,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Affiche une image pour les liens YouTube dans les discussions, chargée depuis YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Avertissement météo';
 
   @override

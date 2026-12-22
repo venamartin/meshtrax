@@ -101,7 +101,8 @@ void main() {
     );
   });
 
-  test('a message and an SOS sound their tones; a cancel sounds none', () async {
+  test('a message and an SOS sound their tones; a cancel or a quiet SOS '
+      'sounds none', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     final tones = <String>[];
     NotificationService.debugOnTone = tones.add;
@@ -131,6 +132,16 @@ void main() {
       cancelled: true,
     );
     expect(tones, isEmpty);
+
+    await service.showSosNotification(
+      chatKey: 'ab',
+      senderName: 'Ann',
+      where: '',
+      text: 'Help',
+      payload: 'ab',
+      quiet: true,
+    );
+    expect(tones, isEmpty, reason: 'a quiet SOS alert sounds none');
   });
 
   test('no tone off Linux', () async {

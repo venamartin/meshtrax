@@ -11036,6 +11036,13 @@ class AppLocalizationsSl extends AppLocalizations {
       'Prikaže sliko za povezave do YouTuba v klepetih, preneseno z YouTuba';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Vremensko opozorilo';
 
   @override

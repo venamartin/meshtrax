@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../models/contact.dart';
+import '../storage/app_data_dir.dart';
 import '../utils/app_logger.dart';
 import 'app_debug_log_service.dart';
 
@@ -133,7 +133,7 @@ class DevRemoteService {
   Future<void> _openFile() async {
     try {
       final dir = Directory(
-          '${(await getApplicationDocumentsDirectory()).path}/remote-bench');
+          '${(await AppDataDir.get()).path}/remote-bench');
       await dir.create(recursive: true);
       final day = DateTime.now().toIso8601String().substring(0, 10);
       final file = File('${dir.path}/$day.jsonl');

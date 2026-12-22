@@ -141,6 +141,30 @@ void main() {
     expect(shade.keeps(id), isFalse);
   });
 
+  test('an SOS alert while the alarm rests is silent, on the SOS category',
+      () async {
+    final shown = <ShownNotification>[];
+    NotificationService.debugOnShow = shown.add;
+    addTearDown(() => NotificationService.debugOnShow = null);
+    final shade = NotificationService()..setLocale(const Locale('en'));
+    for (final payload in ['mention:1:abc', 'ab12']) {
+      await shade.showSosNotification(
+        chatKey: 'trip',
+        senderName: 'Ann',
+        where: 'trip',
+        text: 'Broken leg',
+        payload: payload,
+        quiet: true,
+      );
+    }
+    for (final n in shown) {
+      expect(n.channelId, NotificationService.sosChannelId);
+      expect(n.silent, isTrue);
+      expect(n.title, 'SOS from Ann');
+    }
+    expect(shown.map((n) => n.gotIt), [true, false]);
+  });
+
   test('channel messages keep their own category', () {
     final plain = NotificationService.channelAndroidDetails(l10n);
     expect(plain.channelId, 'meshtrax_channels');

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/foundation.dart';
 
+import 'app_data_dir.dart';
 import 'arrival_clock.dart';
 import 'prefs_manager.dart';
 
@@ -402,8 +403,12 @@ class AppDatabase extends _$AppDatabase {
 
   static AppDatabase? _instance;
 
-  static AppDatabase get instance =>
-      _instance ??= AppDatabase._(driftDatabase(name: 'meshtrax'));
+  static AppDatabase get instance => _instance ??= AppDatabase._(
+    driftDatabase(
+      name: 'meshtrax',
+      native: const DriftNativeOptions(databaseDirectory: AppDataDir.get),
+    ),
+  );
 
   @visibleForTesting
   static void useInMemoryForTesting() {

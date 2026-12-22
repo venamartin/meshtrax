@@ -8,6 +8,7 @@ import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/storage/app_database.dart';
 import 'package:meshtrax/storage/contact_store.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+import 'package:meshtrax/utils/app_logger.dart';
 import 'package:pinenacl/ed25519.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -116,6 +117,7 @@ Uint8List _heard({
   double? lat,
   double? lon,
   SigningKey? signer,
+  String name = 'NODE',
 }) {
   final key = (signer ?? _signer).verifyKey.asTypedList;
   final time = (ByteData(
@@ -132,7 +134,7 @@ Uint8List _heard({
           .asUint8List(),
     );
   }
-  appData.add('NODE'.codeUnits);
+  appData.add(name.codeUnits);
   final app = appData.toBytes();
   final signed = (signer ?? _signer).sign(
     Uint8List.fromList([...key, ...time, ...app]),
@@ -1122,12 +1124,13 @@ void main() {
     expect(lastmod, closeTo(_secondsAgo(Duration.zero), 5));
   });
 
-  group('a shared copy of my own advert', () {
-    Uint8List selfAdvert({required int route, required double lat}) {
+  // The radio's own position comes from SELF_INFO and its telemetry.
+  group('my own advert heard in the log leaves my position alone', () {
+    Uint8List selfAdvert({required int route, required int timestamp}) {
       return _heard(
         route: route,
-        timestamp: _secondsAgo(const Duration(days: 30)),
-        lat: lat,
+        timestamp: timestamp,
+        lat: 40,
         lon: 2,
         signer: _selfSigner,
       );
@@ -1135,16 +1138,25 @@ void main() {
 
     setUp(() => c.handleFrameForTest(_selfInfo()));
 
-    test('leaves my position alone', () {
-      c.handleFrameForTest(selfAdvert(route: _routeTransportDirect, lat: 40));
+    test('a shared copy', () {
+      c.handleFrameForTest(
+        selfAdvert(
+          route: _routeTransportDirect,
+          timestamp: _secondsAgo(const Duration(days: 30)),
+        ),
+      );
       expect(c.selfLatitude, 0);
       expect(c.selfGpsIsFresh, isFalse);
     });
 
-    test('while a real copy still updates it', () {
-      c.handleFrameForTest(selfAdvert(route: _routeFlood, lat: 40));
-      expect(c.selfLatitude, 40);
-      expect(c.selfGpsIsFresh, isFalse, reason: 'an advert is no GPS reading');
+    test('a flood copy, old or new', () {
+      for (final age in [const Duration(days: 30), Duration.zero]) {
+        c.handleFrameForTest(
+          selfAdvert(route: _routeFlood, timestamp: _secondsAgo(age)),
+        );
+        expect(c.selfLatitude, 0, reason: '$age old');
+      }
+      expect(c.selfGpsIsFresh, isFalse);
     });
   });
 
@@ -1222,6 +1234,179 @@ void main() {
       await pumpEventQueue(times: 200);
       expect((await cached())!.lastAdvertSecs, 1234);
     });
+  });
+
+  group('an advert on a saved contact older than the last from it', () {
+    test('brings its path, never its position, name or time', () async {
+      await savedWithFrozenRow();
+      final newer = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xCC],
+          timestamp: newer,
+          lat: 10,
+          lon: 20,
+          name: 'Ann',
+        ),
+      );
+      expect(saved()!.latitude, 10);
+
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xDD],
+          timestamp: newer - 60,
+          lat: 30,
+          lon: 40,
+          name: 'Old name',
+        ),
+      );
+      expect(saved()!.latitude, 10);
+      expect(saved()!.longitude, 20);
+      expect(saved()!.name, 'Ann');
+      expect(saved()!.inboundPath, [0xDD]);
+      expect(saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000, newer);
+    });
+
+    test('older than the radio\'s record of it: the same', () async {
+      autoAdd();
+      final recorded = _secondsAgo(const Duration(minutes: 1));
+      await fullDownload(_record(lat: 1, lon: 2, advertSecs: recorded));
+      final seen = saved()!.lastSeen;
+
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xDD],
+          timestamp: recorded - 60,
+          lat: 30,
+          lon: 40,
+        ),
+      );
+      expect(saved()!.latitude, 1);
+      expect(saved()!.longitude, 2);
+      expect(saved()!.lastSeen, seen);
+    });
+
+    test('from a repeater whose clock went back keeps it nearby, where it '
+        'was', () async {
+      autoAdd();
+      final recorded = _secondsAgo(const Duration(minutes: 1));
+      await fullDownload(
+        _record(type: advTypeRepeater, lat: 1, lon: 2, advertSecs: recorded),
+      );
+      final seen = saved()!.lastSeen;
+
+      // Power cycled: its clock starts again from an hour back.
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          timestamp: recorded - 3600,
+          type: advTypeRepeater,
+          lat: 30,
+          lon: 40,
+        ),
+      );
+      expect(c.directRepeaters.single.publicKey, _key);
+      expect(saved()!.inboundHopCount, 0);
+      expect(saved()!.latitude, 1);
+      expect(saved()!.longitude, 2);
+      expect(saved()!.lastSeen, seen);
+    });
+
+    test('on a contact only heard so far keeps its row where it was', () {
+      final newer = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xCC],
+          timestamp: newer,
+          lat: 10,
+          lon: 20,
+          name: 'Ann',
+        ),
+      );
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          path: const [0xDD],
+          timestamp: newer - 60,
+          lat: 30,
+          lon: 40,
+          name: 'Old name',
+        ),
+      );
+      expect(row()!.latitude, 10);
+      expect(row()!.name, 'Ann');
+      expect(row()!.lastSeen.millisecondsSinceEpoch ~/ 1000, newer);
+      expect(row()!.inboundPath, [0xDD]);
+    });
+
+    test('another copy of the same advert brings only its path', () async {
+      await savedWithFrozenRow();
+      final at = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest(
+        _heard(route: _routeFlood, path: const [0xCC], timestamp: at),
+      );
+      c.handleFrameForTest(
+        _heard(route: _routeFlood, path: const [0xDD, 0xEE], timestamp: at),
+      );
+      expect(saved()!.inboundPath, [0xDD, 0xEE]);
+      expect(saved()!.inboundHopCount, 2);
+      expect(saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000, at);
+    });
+  });
+
+  test('a saved contact whose clock is 10 minutes off still updates, at '
+      'the time it was heard', () async {
+    autoAdd();
+    await fullDownload(_record(lat: 1, lon: 2));
+
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        path: const [0xCC],
+        timestamp: _secondsAgo(const Duration(minutes: 10)),
+        lat: 30,
+        lon: 40,
+        name: 'Other',
+      ),
+    );
+    expect(saved()!.latitude, 30);
+    expect(saved()!.longitude, 40);
+    expect(saved()!.name, 'Other');
+    expect(
+      saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000,
+      closeTo(_secondsAgo(Duration.zero), 5),
+    );
+    expect(saved()!.clockCorrected, isTrue);
+  });
+
+  test('a saved contact with no advert on record and a time far off ours '
+      'brings only its path, and the log says why', () async {
+    final lines = <String>[];
+    AppLogger.tap = (level, tag, message) => lines.add(message);
+    addTearDown(() => AppLogger.tap = null);
+    autoAdd();
+    await fullDownload(_record(lat: 1, lon: 2, advertSecs: 0));
+    final seen = saved()!.lastSeen;
+
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        path: const [0xCC],
+        timestamp: _secondsAgo(const Duration(days: 3)),
+        lat: 30,
+        lon: 40,
+        name: 'Other',
+      ),
+    );
+    expect(saved()!.latitude, 1);
+    expect(saved()!.name, 'NODE');
+    expect(saved()!.lastSeen, seen);
+    expect(saved()!.inboundPath, [0xCC]);
+    expect(lines, anyElement(contains('NODE')));
   });
 
   test('a zero-hop advert sent to us is a real hearing', () async {

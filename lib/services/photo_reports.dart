@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../storage/app_data_dir.dart';
 import 'report_inbox.dart';
 
 /// A photo the user reported, kept on the phone until the report inbox has
@@ -91,8 +91,7 @@ class PhotoReports extends ChangeNotifier {
   Future<void>? _loading;
 
   Future<String> get _dir async {
-    final d =
-        '${(await getApplicationDocumentsDirectory()).path}/photos/reports';
+    final d = '${(await AppDataDir.get()).path}/photos/reports';
     Directory(d).createSync(recursive: true);
     return d;
   }

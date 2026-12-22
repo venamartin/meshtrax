@@ -10994,6 +10994,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Időjárási riasztás';
 
   @override
