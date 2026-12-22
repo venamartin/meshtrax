@@ -26,6 +26,9 @@ class _TcpScreenState extends State<TcpScreen> {
   late final VoidCallback _connectionListener;
   bool _navigatedToContacts = false;
 
+  /// A connect was started from this screen, which leaving it cancels.
+  bool _connectStarted = false;
+
   @override
   void initState() {
     super.initState();
@@ -38,29 +41,27 @@ class _TcpScreenState extends State<TcpScreen> {
           ? context.read<AppSettingsService>().settings.tcpServerPort.toString()
           : '5000',
     );
+    // The radio Bluetooth hunts for is left to it until Connect is pressed
+    // here ([_connectTcp]): backing out keeps the hunt going.
     _connector = context.read<MeshCoreConnector>();
-    // Opening the TCP screen is explicit intent to use TCP, same as the
-    // USB picker: stop BLE auto-reconnect (its retry loop pins state to
-    // `connecting`, which makes connectTcp silently refuse) and abort any
-    // in-flight BLE attempt. Leave an actual live connection alone.
-    if (_connector.state != MeshCoreConnectionState.connected) {
-      _connector.suspendBleAutoReconnect();
-    }
 
     _connectionListener = () {
       if (!mounted) return;
       if (_connector.state == MeshCoreConnectionState.disconnected) {
         _navigatedToContacts = false;
       }
+      // Over any link: the radio Bluetooth hunts for can come into range
+      // while this screen is open.
       if (_connector.state == MeshCoreConnectionState.connected &&
-          _connector.isTcpTransportConnected &&
           !_navigatedToContacts) {
-        context.read<AppSettingsService>().setTcpServerAddress(
-          _hostController.text,
-        );
-        context.read<AppSettingsService>().setTcpServerPort(
-          int.tryParse(_portController.text) ?? 0,
-        );
+        if (_connector.isTcpTransportConnected) {
+          context.read<AppSettingsService>().setTcpServerAddress(
+            _hostController.text,
+          );
+          context.read<AppSettingsService>().setTcpServerPort(
+            int.tryParse(_portController.text) ?? 0,
+          );
+        }
         _navigatedToContacts = true;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const ChatsScreen()),
@@ -75,7 +76,10 @@ class _TcpScreenState extends State<TcpScreen> {
     _hostController.dispose();
     _portController.dispose();
     _connector.removeListener(_connectionListener);
-    if (!_navigatedToContacts &&
+    // Only an attempt started here: the scanner's own TCP auto-connect goes
+    // on.
+    if (_connectStarted &&
+        !_navigatedToContacts &&
         _connector.activeTransport == MeshCoreTransportType.tcp &&
         _connector.state != MeshCoreConnectionState.disconnected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -256,15 +260,9 @@ class _TcpScreenState extends State<TcpScreen> {
         _connector.state == MeshCoreConnectionState.disconnecting) {
       return;
     }
-    if (_connector.state == MeshCoreConnectionState.connecting) {
-      // A BLE attempt in flight (usually the launch auto-connect hunting
-      // an absent radio) must not eat this press: connecting over TCP is
-      // explicit intent, so abort the BLE attempt and proceed.
-      if (_connector.activeTransport != MeshCoreTransportType.bluetooth) {
-        return;
-      }
-      await _connector.suspendBleAutoReconnect();
-      if (!mounted) return;
+    if (_connector.state == MeshCoreConnectionState.connecting &&
+        _connector.activeTransport != MeshCoreTransportType.bluetooth) {
+      return;
     }
 
     final host = _hostController.text.trim();
@@ -278,6 +276,12 @@ class _TcpScreenState extends State<TcpScreen> {
       return;
     }
 
+    // Connecting over TCP is explicit intent: the Bluetooth hunt stops,
+    // and a try of it already under way, even in its first moments before
+    // it says it is connecting, must not take the link back.
+    await _connector.suspendBleAutoReconnect();
+    if (!mounted) return;
+    _connectStarted = true;
     try {
       await _connector.connectTcp(host: host, port: parsedPort);
     } catch (error) {

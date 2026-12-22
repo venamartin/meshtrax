@@ -32,11 +32,24 @@ void main() {
       final result = MeshCoreConnector.shouldIgnoreLateTcpConnectError(
         manualDisconnect: false,
         state: MeshCoreConnectionState.disconnecting,
-        activeTransport: MeshCoreTransportType.bluetooth,
+        activeTransport: MeshCoreTransportType.tcp,
         tcpManagerConnected: false,
       );
 
       expect(result, isFalse);
+    });
+
+    // Review, 2026-12-22: a Cancel, then a Bluetooth tap, before the
+    // cancelled socket failed: its late error tore down the Bluetooth try.
+    test('returns true when another connection took over', () {
+      final result = MeshCoreConnector.shouldIgnoreLateTcpConnectError(
+        manualDisconnect: false,
+        state: MeshCoreConnectionState.connecting,
+        activeTransport: MeshCoreTransportType.bluetooth,
+        tcpManagerConnected: false,
+      );
+
+      expect(result, isTrue);
     });
 
     test('returns false for connected state handshake failures', () {

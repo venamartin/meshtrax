@@ -388,6 +388,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// longer owns the connector and bow out instead of tearing down its successor.
   int _bleConnectAttempt = 0;
 
+  /// Bumped by each TCP connect and by Cancel: a connect cancelled while
+  /// its socket was still opening finishes late, and must leave the next
+  /// connect alone.
+  int _tcpConnectAttempt = 0;
+
   /// One Bluetooth attempt per radio: a second request waits for it.
   final _bleAttempts = BleAttempts();
   static const String _lastBleDeviceIdKey = 'last_ble_device_id';
@@ -911,6 +916,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   int _pollingInterval = 30;
   bool _batteryRequested = false;
   bool _awaitingSelfInfo = false;
+
+  /// This link's radio has sent its SELF_INFO. The key it gave is kept over
+  /// a dropped link, so only this says the radio answers now.
+  bool _selfInfoThisLink = false;
   // CONTACTS_START has arrived for the contact pass in progress.
   bool _contactStreamStarted = false;
   // SELF_INFOs still owed to readRadioSettings. A late one is still a read.
@@ -3734,7 +3743,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _appDebugLogService?.info('connectUsb: complete', tag: 'USB');
     } catch (error) {
       _appDebugLogService?.error('USB connection error: $error', tag: 'USB');
-      await disconnect(manual: false);
+      if (!shouldIgnoreLateUsbConnectError(
+        state: _state,
+        activeTransport: _activeTransport,
+      )) {
+        await disconnect(manual: false);
+      }
       rethrow;
     }
   }
@@ -3749,6 +3763,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
+    final attempt = ++_tcpConnectAttempt;
     _appDebugLogService?.info('connectTcp: endpoint=$host:$port', tag: 'TCP');
     _linkTo('tcp:$host:$port');
 
@@ -3777,6 +3792,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
       await _tcpConnector.cancelFrameSubscription();
       await _tcpConnector.connect(host: host, port: port);
+      // Its socket, opened late, was closed already.
+      if (attempt != _tcpConnectAttempt) return;
       final isTcpConnectCancelled =
           _activeTransport != MeshCoreTransportType.tcp ||
           _state != MeshCoreConnectionState.connecting ||
@@ -3791,6 +3808,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (attempt != _tcpConnectAttempt) return;
       final isTcpConnectCancelledAfterDelay =
           _activeTransport != MeshCoreTransportType.tcp ||
           _state != MeshCoreConnectionState.connecting ||
@@ -3847,6 +3865,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       await syncTime();
     } catch (error) {
       _appDebugLogService?.error('TCP connection error: $error', tag: 'TCP');
+      if (attempt != _tcpConnectAttempt) return;
       final tcpConnectCancelledBeforeHandshake =
           shouldIgnoreLateTcpConnectError(
             manualDisconnect: _manualDisconnect,
@@ -3873,11 +3892,27 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     required MeshCoreTransportType activeTransport,
     required bool tcpManagerConnected,
   }) {
+    // Another connection took over (or none is left): this attempt's late
+    // error is not its to tear down, as for Bluetooth and USB.
+    if (activeTransport != MeshCoreTransportType.tcp) return true;
     return manualDisconnect &&
         (state == MeshCoreConnectionState.disconnected ||
             state == MeshCoreConnectionState.disconnecting) &&
         (activeTransport != MeshCoreTransportType.tcp || !tcpManagerConnected);
   }
+
+  /// A USB connect whose error comes after the link was already torn down
+  /// (Cancel, or the cable pulled during the SELF_INFO wait) must not
+  /// disconnect again: that second disconnect finds the transport reset to
+  /// Bluetooth and starts its reconnect loop.
+  @visibleForTesting
+  static bool shouldIgnoreLateUsbConnectError({
+    required MeshCoreConnectionState state,
+    required MeshCoreTransportType activeTransport,
+  }) =>
+      state == MeshCoreConnectionState.disconnected ||
+      state == MeshCoreConnectionState.disconnecting ||
+      activeTransport != MeshCoreTransportType.usb;
 
   @visibleForTesting
   static bool shouldResetStateAfterTcpConnectAbort({
@@ -4455,7 +4490,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         _pendingInitialChannelSync = true;
       }
       await _startBleInitialSync();
-      _reconnectAttempts = 0;
+      // A link that dropped during the sync keeps its backoff growing.
+      if (isConnected && attemptId == _bleConnectAttempt) {
+        _reconnectAttempts = 0;
+      }
     } catch (e) {
       _appDebugLogService?.error('Connection error: $e', tag: 'BLE Connect');
       if (shouldIgnoreLateBleConnectError(
@@ -4527,6 +4565,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             },
           );
         }
+        // A connect started meanwhile (a TCP or USB one, say) is not this
+        // try's to tear down.
+        if (attemptId != _bleConnectAttempt) return;
         await disconnect(manual: false, skipBleDeviceDisconnect: true);
       } else {
         await disconnect(
@@ -4806,13 +4847,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _waitForSelfInfo({required Duration timeout}) async {
-    if (_selfPublicKey != null) return true;
+    if (_selfInfoThisLink) return true;
     if (!isConnected) return false;
 
     final completer = Completer<bool>();
     late final VoidCallback listener;
     listener = () {
-      if (_selfPublicKey != null) {
+      if (_selfInfoThisLink) {
         if (!completer.isCompleted) {
           completer.complete(true);
         }
@@ -4883,6 +4924,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _selfLatitude = null;
     _selfLongitude = null;
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
@@ -5086,10 +5128,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _tcpReconnectPending = false;
   }
 
-  /// Explicit user intent to use another transport (the USB port picker
-  /// is open): stop BLE auto-reconnect and abort any in-flight BLE
-  /// attempt, so connectUsb isn't silently refused mid-attempt. Any
-  /// subsequent connect (any transport) re-enables auto-reconnect.
+  /// Explicit user intent to use another transport (Connect on the TCP
+  /// screen, a port tapped on the USB one): stop BLE auto-reconnect and
+  /// abort any in-flight BLE attempt, so that connect isn't refused or
+  /// taken back mid-attempt. Any subsequent connect (any transport)
+  /// re-enables auto-reconnect.
   Future<void> suspendBleAutoReconnect() async {
     _cancelReconnectTimer();
     _manualDisconnect = true;
@@ -5098,7 +5141,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             _bleAttempts.running) &&
         _activeTransport == MeshCoreTransportType.bluetooth) {
       _appDebugLogService?.info(
-        'Aborting BLE attempt: USB picker opened',
+        'Aborting BLE attempt: a TCP or USB connect was asked for',
         tag: 'Connection',
       );
       _bleConnectAttempt++;
@@ -5121,10 +5164,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // contact stream stalls part-way and nothing is left to notice the drop.
     _bleConnectAttempt++;
     _bleAttempts.forget();
-    if ((_activeTransport == MeshCoreTransportType.bluetooth ||
-            _activeTransport == MeshCoreTransportType.usb) &&
-        (_state == MeshCoreConnectionState.connecting ||
-            _state == MeshCoreConnectionState.connected)) {
+    // A TCP connect too: its checks after each await see the state change.
+    if (_state == MeshCoreConnectionState.connecting ||
+        _state == MeshCoreConnectionState.connected) {
+      // Only when it is torn down here: a socket left opening is closed by
+      // its own abort path otherwise.
+      _tcpConnectAttempt++;
       _appDebugLogService?.info(
         'Cancelling connect at user request '
         '(transport=$_activeTransport, state=$_state)',
@@ -5357,6 +5402,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _appDebugLogService?.info('App resumed: probing TCP link', tag: 'TCP');
     try {
       final reply = receivedFrames.first.timeout(const Duration(seconds: 5));
+      // A send that throws leaves the wait unread: its timeout is no error.
+      unawaited(reply.then((_) {}, onError: (_) {}));
       await requestBatteryStatus(force: true);
       await reply;
     } catch (e) {
@@ -5475,12 +5522,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _deviceId = null;
     _giveUpOnAllHeldMessages();
     _flushContactPersist();
-    _contacts.clear();
+    // The contacts stay, as over a drop: away from the radio, after a
+    // failed try or a Cancel, the chats and the map still show them. A
+    // switch to another radio clears them when its SELF_INFO comes.
     _unconfirmedContactKeys = null;
     _absentSenders.clear();
     _fetchAfterDownload.clear();
     _sharedCopyKeys.clear();
-    _discoveredContacts.clear();
     _roomAdminPasswords.clear();
     _lastRoomLoginEvents.clear();
     _lastMeasuredRoomLogins.clear();
@@ -5530,6 +5578,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _repeaterBatterySnapshots.clear();
     _batteryRequested = false;
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _initialSyncComplete = false;
     _channelHealthWarnings.clear();
     _unansweredSettingsReads = 0;
@@ -5547,6 +5596,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _queueSyncStartUs = null;
     _pendingQueueSync = false;
     _pendingChannelSyncAfterQueueSync = false;
+    // A channel pass cut off by the link going: the list it emptied shows
+    // as it was, not half read, until the next pass.
+    if (_isSyncingChannels) {
+      _channels
+        ..clear()
+        ..addAll(_previousChannelsCache);
+    }
+    _pendingQueueSyncAfterChannelSync = false;
     _isSyncingChannels = false;
     _channelSyncInFlight = false;
     _hasLoadedChannels = false;
@@ -9520,6 +9577,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _forgetRadioKey();
       }
       _selfPublicKey = selfKey;
+      _selfInfoThisLink = true;
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       // My tries are this radio's: kept over a dropped link, not for
       // another radio.
@@ -9631,6 +9689,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // state may survive, or its messages merge into this node's stores
     // (shared-PSK channels like Public are the everyday trigger).
     if (_lastLoadedNodeKey != null && _lastLoadedNodeKey != selfPublicKeyHex) {
+      _contacts.clear();
+      _discoveredContacts.clear();
       _channels.clear();
       _cachedChannels = [];
       _pendingUntrackedChannelMessages.clear();
@@ -17992,6 +18052,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _resetSecondApp();
     _requestSentClaims.clear();
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
     _pendingInitialChannelSync = false;
@@ -18008,6 +18069,22 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _pendingQueueSync = false;
     _pendingChannelSyncAfterQueueSync = false;
     _stopQueueDrainRetries();
+    // As disconnect() does: one firing after the drop would run against
+    // the reset state, or into the next link's handshake.
+    _queueSyncTimeout?.cancel();
+    _queueSyncTimeout = null;
+    _queueSyncRetries = 0;
+    _channelSyncTimeout?.cancel();
+    _channelSyncTimeout = null;
+    _channelSyncRetries = 0;
+    // A channel pass cut off by the link going: the list it emptied shows
+    // as it was, not half read, until the next pass.
+    if (_isSyncingChannels) {
+      _channels
+        ..clear()
+        ..addAll(_previousChannelsCache);
+    }
+    _pendingQueueSyncAfterChannelSync = false;
     _isSyncingChannels = false;
     _channelSyncInFlight = false;
     _isLoadingChannels = false;
