@@ -762,9 +762,9 @@ void main() {
       expect(adapter.pendingDiscoveryPubkey, contact, reason: 'still waiting');
     });
 
-    test('only the first SENT or ERR answers the request', () {
+    test("only the request's own SENT or ERR answers it", () {
       adapter.beginDiscovery(contact, 'asking');
-      adapter.handleFrame(sent);
+      adapter.discoveryAnswered(sent);
       adapter.handleFrame(Uint8List.fromList([1, 3])); // another command's
       expect(adapter.pendingDiscoveryPubkey, contact);
       expect(adapter.discoveryStatus[contact], startsWith('accepted'));
@@ -772,7 +772,7 @@ void main() {
 
     test('a refused request: a reply after it credits nobody', () {
       adapter.beginDiscovery(contact, 'asking');
-      adapter.handleFrame(Uint8List.fromList([1, 2]));
+      adapter.discoveryAnswered(Uint8List.fromList([1, 2]));
       expect(adapter.discoveryStatus[contact], startsWith('REJECTED'));
       adapter.handleFrame(reply());
       expect(graph.ingressCandidates(contact), isEmpty);

@@ -139,9 +139,12 @@ class _PathLabScreenState extends State<PathLabScreen> {
     final bytes = Uint8List.fromList([
       for (var i = 0; i < 64; i += 2) int.parse(pk.substring(i, i + 2), radix: 16)
     ]);
-    await connector.sendFrame(buildPathDiscoveryReq(bytes));
+    final frame = buildPathDiscoveryReq(bytes);
+    final answer = connector.sentFor(frame);
+    await connector.sendFrame(frame);
     _discoverPk = pk.toLowerCase();
     adapter.beginDiscovery(_discoverPk, 'path discovery sent (flood pair)…');
+    unawaited(answer.then(adapter.discoveryAnswered));
     setState(() => _status = adapter.discoveryStatus[_discoverPk]!);
   }
 

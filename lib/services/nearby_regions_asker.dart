@@ -85,15 +85,10 @@ class NearbyRegionsAsker {
           );
     final done = Completer<String?>();
     Uint8List? tag;
-    // The radio answers commands in order, so the first SENT after the
-    // write is this request's.
+    Uint8List? sentFrame;
     final sub = _connector.receivedFrames.listen((frame) {
       if (frame.isEmpty || done.isCompleted) return;
-      if (frame[0] == respCodeSent && frame.length >= 6 && tag == null) {
-        // Flooded: the repeater only answers a DIRECT question.
-        if (frame[1] == 1) return done.complete(null);
-        tag = Uint8List.fromList(frame.sublist(2, 6));
-      } else if (frame[0] == pushCodeBinaryResponse &&
+      if (frame[0] == pushCodeBinaryResponse &&
           frame.length >= 10 &&
           tag != null &&
           listEquals(frame.sublist(2, 6), tag)) {
@@ -110,16 +105,27 @@ class NearbyRegionsAsker {
       }
     });
     try {
-      await _connector.sendOnRoute(
-        repeater,
-        route,
-        () => _connector.sendFrame(buildRegionsRequestFrame(repeater.publicKey)),
-      );
+      await _connector.sendOnRoute(repeater, route, () {
+        final frame = sentFrame = buildRegionsRequestFrame(repeater.publicKey);
+        unawaited(
+          _connector.sentFor(frame).then((sent) {
+            if (done.isCompleted) return;
+            // Refused, or flooded: the repeater only answers a DIRECT
+            // question.
+            if (sent == null || sent[0] != respCodeSent || sent[1] == 1) {
+              return done.complete(null);
+            }
+            tag = Uint8List.fromList(sent.sublist(2, 6));
+          }),
+        );
+        return _connector.sendFrame(frame);
+      });
       return await done.future.timeout(answerWait, onTimeout: () => null);
     } catch (e) {
       appLogger.warn('Asking ${repeater.name} for regions: $e', tag: 'Regions');
       return null;
     } finally {
+      if (sentFrame case final f?) _connector.forgetSentFor(f);
       await sub.cancel();
     }
   }

@@ -217,19 +217,9 @@ class RadioAskService extends ChangeNotifier {
       floodOnly: !_repeaterHeardRecently(),
     );
     final tags = <String>[];
-    var awaitingTag = false;
     Completer<Uint8List> answered = Completer();
     final sub = _connector.receivedFrames.listen((f) {
       if (f.isEmpty || answered.isCompleted) return;
-      if (f[0] == respCodeSent && f.length >= 6) {
-        // The first SENT after a write is ours: the radio answers commands
-        // in order.
-        if (awaitingTag) {
-          awaitingTag = false;
-          tags.add(_hex(f.sublist(2, 6)));
-        }
-        return;
-      }
       if (f[0] == pushCodeTelemetryResponse &&
           f.length >= 8 &&
           _prefixMatches(f.sublist(2, 8), contact.publicKey)) {
@@ -255,14 +245,21 @@ class RadioAskService extends ChangeNotifier {
           i,
           attempts,
         );
+        Uint8List? sentFrame;
         try {
-          awaitingTag = true;
-          await _connector.sendOnRoute(
-            contact,
-            selection,
-            () =>
-                _connector.sendFrame(buildSendTelemetryReq(contact.publicKey)),
-          );
+          await _connector.sendOnRoute(contact, selection, () {
+            final frame = sentFrame = buildSendTelemetryReq(contact.publicKey);
+            unawaited(
+              _connector.sentFor(frame).then((sent) {
+                if (sent != null &&
+                    sent[0] == respCodeSent &&
+                    sent.length >= 6) {
+                  tags.add(_hex(sent.sublist(2, 6)));
+                }
+              }),
+            );
+            return _connector.sendFrame(frame);
+          });
           final lpp = await answered.future.timeout(
             Duration(milliseconds: timeoutMs),
           );
@@ -275,6 +272,8 @@ class RadioAskService extends ChangeNotifier {
             tag: 'RadioAsk',
           );
           return null;
+        } finally {
+          if (sentFrame case final f?) _connector.forgetSentFor(f);
         }
       }
       return null;

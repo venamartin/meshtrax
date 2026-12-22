@@ -294,6 +294,7 @@ const int respCodeChannelDataRecv = 27;
 const int respCodeDefaultFloodScope = 28;
 const int respCodeCliReply = 29;
 
+const int errCodeNotFound = 2;
 const int errCodeTableFull = 3;
 
 const int statsTypeCore = 0;

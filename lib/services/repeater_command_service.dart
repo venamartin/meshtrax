@@ -381,26 +381,38 @@ class RepeaterCommandService {
     final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
 
     final completer = Completer<Uint8List>();
+    // Ended by a refusal even when the write failed and nothing awaits it.
+    completer.future.ignore();
     Uint8List? tag;
     final sub = _connector.receivedFrames.listen((f) {
-      if (f.isEmpty) return;
-      if (f[0] == respCodeSent && f.length >= 6) {
-        // First SENT after our write is ours: the companion answers serial
-        // commands in order.
-        tag ??= Uint8List.fromList(f.sublist(2, 6));
-        return;
-      }
+      if (f.isEmpty || f[0] == respCodeSent) return;
       final payload = match(f, tag);
       if (payload != null && !completer.isCompleted) {
         completer.complete(payload);
       }
     });
     try {
-      await _connector.sendOnRoute(
-          repeater, selection, () => _connector.sendFrame(frame));
+      await _connector.sendOnRoute(repeater, selection, () {
+        unawaited(
+          _connector.sentFor(frame).then((sent) {
+            if (sent != null && sent[0] == respCodeSent && sent.length >= 6) {
+              tag = Uint8List.fromList(sent.sublist(2, 6));
+            } else if ((sent == null ||
+                    (sent.length > 1 && sent[1] == errCodeNotFound)) &&
+                !completer.isCompleted) {
+              // Its answer lost, or no such contact on the radio: the next
+              // attempt now. Other refusals (a full request table) wait out
+              // the attempt.
+              completer.completeError(TimeoutException('Not sent'));
+            }
+          }),
+        );
+        return _connector.sendFrame(frame);
+      });
       return await completer.future
           .timeout(Duration(milliseconds: timeoutMs));
     } finally {
+      _connector.forgetSentFor(frame);
       await sub.cancel();
     }
   }
