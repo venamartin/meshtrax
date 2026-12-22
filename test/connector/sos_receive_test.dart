@@ -44,6 +44,7 @@ final _psk = Uint8List.fromList(List.generate(16, (i) => 0x30 + i));
 
 /// A hashtag channel, keyed by its name.
 final _hikePsk = Channel.derivePskFromHashtag('#hike');
+final _campPsk = Channel.derivePskFromHashtag('#camp');
 
 Uint8List _selfInfo() {
   final w = BytesBuilder();
@@ -533,27 +534,59 @@ void main() {
   });
 
   group('the alarm', () {
-    test('sounds once per 10 minutes on a hashtag channel, whoever sends; '
-        'later ones there come quietly', () async {
+    // Review, 2026-12-22: one sender's SOS there quieted every other's for
+    // 10 minutes. Each sender's first sounds now, up to 3 there in 10
+    // minutes, as anyone can post there under any name.
+    test('on a hashtag channel sounds for each sender\'s first, up to 3 in '
+        '10 minutes; later ones there come quietly', () async {
       final open = await hike();
       expect(open.isPrivate, isFalse);
-      await hear(now - 50, 'Ann', _sos('Broken leg', 36.46), psk: _hikePsk);
-      await hear(now - 40, 'Bob', _sos('Lost', 36.47), psk: _hikePsk);
-      await hear(now - 30, 'Cy', _sos('Stuck', 36.48), psk: _hikePsk);
-      expect(alarms().map((n) => n.title), ['SOS from Ann']);
+      await hear(now - 60, 'Ann', _sos('Broken leg', 36.46), psk: _hikePsk);
+      await hear(now - 55, 'Ann', _sos('Broken leg', 36.461), psk: _hikePsk);
+      await hear(now - 50, 'Bob', _sos('Lost', 36.47), psk: _hikePsk);
+      await hear(now - 40, 'Cy', _sos('Stuck', 36.48), psk: _hikePsk);
+      await hear(now - 30, 'Eve', _sos('Wet', 36.49), psk: _hikePsk);
+      expect(alarms().map((n) => n.title), [
+        'SOS from Ann',
+        'SOS from Bob',
+        'SOS from Cy',
+      ]);
       final quiet = sosAlerts().where((n) => n.silent);
-      expect(quiet.map((n) => n.title), ['SOS from Bob', 'SOS from Cy']);
+      expect(quiet.map((n) => n.title), ['SOS from Ann', 'SOS from Eve']);
       for (final n in quiet) {
         expect(n.channelId, NotificationService.sosChannelId);
         expect(n.gotIt, isTrue, reason: 'still answered from the shade');
       }
 
-      await hear(now - 20, 'Dee', _sos('Cold', 36.5));
-      expect(
-        alarms().map((n) => n.title),
-        ['SOS from Ann', 'SOS from Dee'],
-        reason: 'the limit is per chat',
+      c.handleFrameForTest(
+        _channelInfo(index: 3, name: '#camp', psk: _campPsk),
       );
+      await pumpEventQueue(times: 200);
+      await hear(now - 20, 'Dee', _sos('Cold', 36.5), psk: _campPsk);
+      expect(
+        alarms().map((n) => n.title).last,
+        'SOS from Dee',
+        reason: 'the 3 are per chat',
+      );
+    });
+
+    test('a cancel there does not give back one of its 3', () async {
+      await hike();
+      for (var i = 0; i < 4; i++) {
+        await hear(
+          now - 100 + i * 10,
+          'Bob',
+          _sos('Lost', 36.47 + i / 1000),
+          psk: _hikePsk,
+        );
+        await hear(
+          now - 95 + i * 10,
+          'Bob',
+          SosMessage.cancelText,
+          psk: _hikePsk,
+        );
+      }
+      expect(alarms(), hasLength(3));
     });
 
     test('in a private channel sounds for each sender\'s first; their '
@@ -574,8 +607,7 @@ void main() {
       );
     });
 
-    test('a cancel lets its sender\'s next SOS sound in a private channel, '
-        'but not on a hashtag channel', () async {
+    test('a cancel lets its sender\'s next SOS sound, in any chat', () async {
       await hear(now - 100, 'Ann', _sos('Broken leg', 36.46));
       await hear(now - 90, 'Ann', SosMessage.cancelText);
       await hear(now - 80, 'Ann', _sos('Lost', 36.47));
@@ -587,13 +619,11 @@ void main() {
       await hear(now - 60, 'Bob', SosMessage.cancelText, psk: _hikePsk);
       await hear(now - 50, 'Cy', _sos('Cold', 36.6), psk: _hikePsk);
       await hear(now - 40, 'Bob', _sos('Stuck', 36.51), psk: _hikePsk);
-      expect(alarms().map((n) => n.title), ['SOS from Bob']);
-      expect(
-        sosAlerts()
-            .where((n) => n.silent && n.title.startsWith('SOS from'))
-            .map((n) => n.title),
-        ['SOS from Cy', 'SOS from Bob'],
-      );
+      expect(alarms().map((n) => n.title), [
+        'SOS from Bob',
+        'SOS from Cy',
+        'SOS from Bob',
+      ]);
     });
   });
 

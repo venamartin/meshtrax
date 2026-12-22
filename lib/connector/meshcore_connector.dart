@@ -963,7 +963,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // queue drain ended ([_handOpened]). Kept over a Bluetooth drop, which
   // keeps the radio and its contacts, for the next link's drain; stored at
   // once before anything forgets them (disconnect, a new handshake,
-  // another radio). Never dropped.
+  // another radio). Never dropped, and saved as they come under the
+  // radio's key ([_saveOpenedWaiting]): they were answered already, and an
+  // app the phone closes before the drain would lose them.
   final List<
       ({Uint8List frame, String? passingCopyHopsLeft, Uint8List? meshTraxPath})>
       _openedWaiting = [];
@@ -9703,12 +9705,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // The key and what was answered with it are this radio's: kept over a
       // dropped link, not for another radio. Dropped while the other
       // radio's key is still in place: what waited was opened with it.
+      if (_selfPublicKey != null && !listEquals(_selfPublicKey, selfKey)) {
+        _storeOpenedWaiting();
+      }
       final opener = _passingCopyOpener;
       if (opener != null && !listEquals(opener.selfKey, selfKey)) {
         _forgetRadioKey();
       }
       _selfPublicKey = selfKey;
       _selfInfoThisLink = true;
+      // Opened by an earlier run and not yet stored: held again here. One
+      // still held over a dropped link is in memory already.
+      if (_openedWaiting.isEmpty) _restoreOpenedWaiting();
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       // My tries are this radio's: kept over a dropped link, not for
       // another radio.
@@ -10566,7 +10574,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // Preserve user-selected path settings and previously known GPS when
         // refreshed frames omit coordinates (lat/lon encoded as 0,0).
         _contacts[existingIndex] = contact.copyWith(
-          lastSeen: notHeard ? existing.lastSeen : null,
+          // An older advert heard now is seen now by our clock; the radio's
+          // lastmod doesn't move for it.
+          lastSeen:
+              notHeard ||
+                  (existing.clockCorrected &&
+                      existing.lastSeen.isAfter(contact.lastSeen))
+              ? existing.lastSeen
+              : null,
           appLastmodSecs:
               sharedCopy ? contact.radioLastmodSecs : existing.appLastmodSecs,
           lastMessageAt: mergedLastMessageAt,
@@ -11471,34 +11486,47 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Wired by the app to its view state.
   bool Function(String chatId, String messageId)? isPinDismissed;
 
-  /// At most one loud SOS alert per chat in this time; the others there
-  /// come as quiet updates. In a private channel, a direct message or a
-  /// room the limit is per sender in the chat, so each sender's first
-  /// alert is loud, and so is their first after a cancel.
+  /// At most one loud SOS alert per sender in a chat in this time; their
+  /// others come as quiet updates. Their first after a cancel is loud.
   static const _sosAlarmGap = Duration(minutes: 10);
 
-  /// When the last loud SOS alert went, by chat, or by chat and sender.
+  /// In a Public or hashtag channel, where anyone can post under any name,
+  /// at most this many loud SOS alerts in [_sosAlarmGap], whoever sends
+  /// them: one sender's SOS never quiets another's below it.
+  static const _sosLoudPerOpenChat = 3;
+
+  /// When the last loud SOS alert went, by chat and sender.
   final Map<String, DateTime> _sosAlarmAt = {};
 
+  /// When the loud SOS alerts in each Public or hashtag channel went.
+  final Map<String, List<DateTime>> _sosLoudIn = {};
+
   /// Whether an SOS alert from [sender] in [chatKey] sounds the alarm under
-  /// [_sosAlarmGap]; one that does starts the gap again. [anyName]: Public
-  /// and hashtag channels, counted per chat; others per sender in the chat.
-  /// [cancel]: that sender's cancel, which ends their gap where it is
-  /// counted per sender (and sounds nothing).
+  /// [_sosAlarmGap]; one that does starts the sender's gap again. [anyName]:
+  /// Public and hashtag channels, also held to [_sosLoudPerOpenChat].
+  /// [cancel]: that sender's cancel, which ends their gap (and sounds
+  /// nothing).
   bool _sosAlarmDue(
     String chatKey,
     String sender, {
     required bool anyName,
     bool cancel = false,
   }) {
-    final key = anyName ? chatKey : '$chatKey\n$sender';
+    final key = '$chatKey\n$sender';
     if (cancel) {
-      if (!anyName) _sosAlarmAt.remove(key);
+      _sosAlarmAt.remove(key);
       return false;
     }
     final now = DateTime.now();
+    _sosAlarmAt.removeWhere((_, t) => now.difference(t) >= _sosAlarmGap);
     final last = _sosAlarmAt[key];
     if (last != null && now.difference(last) < _sosAlarmGap) return false;
+    if (anyName) {
+      final loud = (_sosLoudIn[chatKey] ??= [])
+        ..removeWhere((t) => now.difference(t) >= _sosAlarmGap);
+      if (loud.length >= _sosLoudPerOpenChat) return false;
+      loud.add(now);
+    }
     _sosAlarmAt[key] = now;
     return true;
   }
@@ -11997,6 +12025,62 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       passingCopyHopsLeft: passingCopyHopsLeft,
       meshTraxPath: meshTraxPath,
     ));
+    _saveOpenedWaiting();
+  }
+
+  String? get _openedWaitingKey => switch (_selfPublicKey) {
+    final key? => 'opened_waiting_${pubKeyToHex(key)}',
+    null => null,
+  };
+
+  /// [_openedWaiting] as it stands, saved under the radio's key.
+  void _saveOpenedWaiting() {
+    final prefsKey = _openedWaitingKey;
+    if (prefsKey == null) return;
+    final prefs = PrefsManager.instance;
+    if (_openedWaiting.isEmpty) {
+      unawaited(prefs.remove(prefsKey));
+      return;
+    }
+    unawaited(
+      prefs.setString(
+        prefsKey,
+        jsonEncode([
+          for (final w in _openedWaiting)
+            {
+              'f': base64Encode(w.frame),
+              'h': w.passingCopyHopsLeft,
+              if (w.meshTraxPath case final p?) 'p': base64Encode(p),
+            },
+        ]),
+      ),
+    );
+  }
+
+  /// What an earlier run of the app saved for this radio, held again for
+  /// this link's drain, ahead of anything opened since.
+  void _restoreOpenedWaiting() {
+    final prefsKey = _openedWaitingKey;
+    if (prefsKey == null) return;
+    final raw = PrefsManager.instance.getString(prefsKey);
+    if (raw == null) return;
+    try {
+      _openedWaiting.insertAll(0, [
+        for (final e in jsonDecode(raw) as List)
+          (
+            frame: base64Decode((e as Map)['f'] as String),
+            passingCopyHopsLeft: e['h'] as String?,
+            meshTraxPath: switch (e['p']) {
+              final String p => base64Decode(p),
+              _ => null,
+            },
+          ),
+      ]);
+    } catch (_) {
+      unawaited(PrefsManager.instance.remove(prefsKey));
+      return;
+    }
+    if (_completedFirstQueueDrain) _storeOpenedWaiting();
   }
 
   /// What waits in [_openedWaiting], to the intake in the order it came:
@@ -12005,6 +12089,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_openedWaiting.isEmpty) return;
     final waiting = List.of(_openedWaiting);
     _openedWaiting.clear();
+    _saveOpenedWaiting();
     for (final w in waiting) {
       _handleIncomingMessage(
         w.frame,
@@ -18170,6 +18255,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       'scheduling reconnect',
       tag: 'Connection',
     );
+
     _forgetFloodedTexts();
     _forgetPassingCopies();
     _failWaitingPackets();
@@ -19268,8 +19354,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// The newest advert time heard per contact key. With the radio's record
   /// of the contact ([Contact.lastAdvertSecs]), whichever is newer, an
   /// advert no newer than it brings only its path: one of the same time is
-  /// another copy of that advert, through other repeaters, and an older one
-  /// is not taken, as the firmware does not take one.
+  /// another copy of that advert, through other repeaters. An older one,
+  /// which the firmware does not take either, also says it was heard now.
   final Map<String, int> _newestAdvertSecs = {};
 
   /// An advert heard live can't be older (or newer) than mesh transit time,
@@ -19375,7 +19461,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (newest != null && timestamp < newest) {
       appLogger.info(
         'Advert from $contactKeyHex older than the last from that key '
-        '($timestamp < $newest): only its path is taken',
+        '($timestamp < $newest): only its path and the time heard are '
+        'taken',
         tag: 'Connector',
       );
     }
@@ -19436,6 +19523,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // is within [_maxAdvertClockSkew] of ours.
       final unchecked = newest == null && advertTime.corrected;
       final fresh = !pathOnly && !unchecked;
+      // An older stamp (a repeater rebooted with no clock restarts at its
+      // base time) gives nothing of its name or position, but it was heard
+      // now: it is seen now, by our clock. Another copy of the same advert
+      // (the same stamp) says nothing new of when.
+      final heardNow =
+          newest != null && timestamp < newest && !_isLoadingContacts;
       if (unchecked) {
         appLogger.info(
           'Advert from ${existing.name} has a time off ours by more than '
@@ -19455,9 +19548,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         inboundHopCount: hopCount,
         inboundPathHashSize: hashSize,
         lastMessageAt: mergedLastMessageAt,
-        lastSeen: fresh ? advertTime.time : existing.lastSeen,
-        clockCorrected:
-            fresh ? advertTime.corrected : existing.clockCorrected,
+        lastSeen: fresh
+            ? advertTime.time
+            : heardNow
+            ? DateTime.now()
+            : existing.lastSeen,
+        clockCorrected: fresh
+            ? advertTime.corrected
+            : heardNow || existing.clockCorrected,
         pathOverride: existing.pathOverride, // Preserve user's path choice
         pathOverrideBytes: existing.pathOverrideBytes,
         pathOverrideHashSize: existing.pathOverrideHashSize,
