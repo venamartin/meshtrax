@@ -2138,7 +2138,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Close'));
+      await tester.tapAt(const Offset(10, 10));
       await settle();
       await stopServices(tester);
     });

@@ -161,6 +161,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     final l10n = context.l10n;
     final role = await showModalBottomSheet<int>(
       context: context,
+      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -180,7 +181,8 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
               title: Text(l10n.room_roleReadOnly),
               onTap: () => Navigator.pop(sheetContext, 1),
             ),
-            if (allowRemove)
+            if (allowRemove) ...[
+              const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.person_remove, color: Colors.red),
                 title: Text(
@@ -189,11 +191,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
                 ),
                 onTap: () => Navigator.pop(sheetContext, 0),
               ),
-            ListTile(
-              leading: const Icon(Icons.close),
-              title: Text(l10n.common_cancel),
-              onTap: () => Navigator.pop(sheetContext),
-            ),
+            ],
           ],
         ),
       ),
@@ -214,12 +212,12 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
                   onPressed: () => Navigator.pop(dialogContext, false),
                   child: Text(l10n.common_cancel),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(
-                    l10n.common_continue,
-                    style: const TextStyle(color: Colors.red),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(dialogContext).colorScheme.error,
                   ),
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(l10n.common_continue),
                 ),
               ],
             ),
@@ -242,6 +240,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     if (candidates.isEmpty) return;
     final picked = await showModalBottomSheet<Contact>(
       context: context,
+      showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: ListView.builder(
           shrinkWrap: true,
@@ -381,12 +380,12 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: Text(l10n.common_cancel),
               ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(
-                  l10n.room_removeAccess,
-                  style: const TextStyle(color: Colors.red),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
                 ),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.room_removeAccess),
               ),
             ],
           ),

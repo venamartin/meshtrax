@@ -9,6 +9,17 @@ class GifPicker extends StatefulWidget {
 
   const GifPicker({super.key, required this.onGifSelected});
 
+  /// The picker as a sheet, with the drag handle every sheet has.
+  static Future<void> show(
+    BuildContext context, {
+    required Function(String gifId) onGifSelected,
+  }) => showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) => GifPicker(onGifSelected: onGifSelected),
+  );
+
   @override
   State<GifPicker> createState() => _GifPickerState();
 }
@@ -127,7 +138,7 @@ class _GifPickerState extends State<GifPicker> {
       // Clear of Android's navigation bar: the sheet runs behind it.
       padding: EdgeInsets.fromLTRB(
         16,
-        16,
+        0,
         16,
         16 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -144,11 +155,6 @@ class _GifPickerState extends State<GifPicker> {
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
               ),
             ],
           ),
@@ -216,7 +222,7 @@ class _GifPickerState extends State<GifPicker> {
               style: TextStyle(fontSize: 16, color: Colors.grey[600]),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
+            FilledButton.tonalIcon(
               onPressed: _loadTrendingGifs,
               icon: const Icon(Icons.refresh),
               label: Text(context.l10n.common_retry),
