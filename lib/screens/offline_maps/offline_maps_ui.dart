@@ -12,6 +12,7 @@ import '../../services/map_packs_service.dart';
 import '../../services/poi_service.dart';
 import '../../services/routing_service.dart';
 import '../../services/water_routing_service.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/format_bytes.dart';
 
 /// What a pack is, in the user's words: "Map", "Contours 20 ft", "Hill
@@ -179,10 +180,19 @@ Future<void> confirmDeleteRegion(
   final routing = context.read<RoutingService?>();
   final poi = context.read<PoiService?>();
   final water = context.read<WaterRoutingService?>();
-  await maps.deleteRegion(path);
-  await routing?.remove(path);
-  await poi?.remove(path);
-  await water?.remove(path);
+  // Each goes, whatever happens to the one before it.
+  for (final remove in <Future<void>? Function()>[
+    () => maps.deleteRegion(path),
+    () => routing?.remove(path),
+    () => poi?.remove(path),
+    () => water?.remove(path),
+  ]) {
+    try {
+      await remove();
+    } on Object catch (e) {
+      appLogger.warn('Deleting $path: $e', tag: 'Maps');
+    }
+  }
   if (context.mounted) {
     showDismissibleSnackBar(
       context,
