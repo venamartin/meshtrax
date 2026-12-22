@@ -939,9 +939,30 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   int _multiAcks = 1; // Extra ACKs: 1 = 2 ACKs sent. Replaced by the radio's value.
   // Opens the routed DMs and room posts the firmware drops while they still
   // have hops to go (see PassingCopy). It holds the radio's private key, in
-  // memory only, from the first full sync until the link goes.
+  // memory only: read as the radio identifies itself, kept while the same
+  // radio is connected or its link is coming back, and dropped on
+  // Disconnect or for another radio ([_forgetRadioKey]).
   PassingCopyOpener? _passingCopyOpener;
   Uint8List? _passingCopyScopeKey;
+  // Counts the links that went ([_forgetPassingCopies]): a key read that a
+  // link asked for and that answers after it went belongs to no link.
+  int _linksGone = 0;
+  // The link ([_linksGone]) the radio's default flood scope was last read
+  // on: once a link.
+  int? _floodScopeReadOn;
+  // DMs and room posts the app opened itself before this link's first
+  // queue drain ended ([_handOpened]). Kept over a Bluetooth drop, which
+  // keeps the radio and its contacts, for the next link's drain; stored at
+  // once before anything forgets them (disconnect, a new handshake,
+  // another radio). Never dropped.
+  final List<
+      ({Uint8List frame, String? passingCopyHopsLeft, Uint8List? meshTraxPath})>
+      _openedWaiting = [];
+  static const int _maxOpenedWaiting = 64;
+  // The device this link goes to ([_linkTo]), and the one the radio's key
+  // was read over: a link to another device may be another radio.
+  String? _thisLink;
+  String? _radioKeyLink;
   final Set<String> _passingCopyAcked = {};
   // ACKs seen in the RX log for my sends, each left to the radio for a
   // moment before the app counts it (see _noteAckHeard).
@@ -966,6 +987,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   final Map<String, List<Timer>> _standInAcks = {};
   // Every raw packet still held for sending (_queueRawPackets).
   final Set<Timer> _rawPacketTimers = {};
+  // For a held packet of an answer to their DM: what to take back out of
+  // the answer records ([_forgetRadioKey]) if the link goes before it
+  // reaches the radio, so a copy heard on the next link is answered.
+  final Map<Timer, void Function()> _unsentAnswers = {};
   bool? _pathfinderWasOn;
 
   static const int _defaultMaxContacts = 32;
@@ -3608,6 +3633,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       'connectUsb: port=$portName baud=$baudRate',
       tag: 'USB',
     );
+    _linkTo('usb:$portName');
 
     await stopScan();
     _cancelReconnectTimer();
@@ -3724,6 +3750,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     _appDebugLogService?.info('connectTcp: endpoint=$host:$port', tag: 'TCP');
+    _linkTo('tcp:$host:$port');
 
     await stopScan();
     _cancelReconnectTimer();
@@ -4007,6 +4034,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _setState(MeshCoreConnectionState.connecting);
     _device = device;
     _deviceId = device.remoteId.toString();
+    _linkTo('ble:$_deviceId');
     if (displayName != null && displayName.trim().isNotEmpty) {
       _deviceDisplayName = displayName.trim();
     } else if (device.platformName.isNotEmpty) {
@@ -4849,6 +4877,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _resetConnectionHandshakeState() {
+    _storeOpenedWaiting();
     _selfPublicKey = null;
     _selfName = null;
     _selfLatitude = null;
@@ -5372,6 +5401,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _recentTraceTags.clear();
     _forgetFloodedTexts();
     _forgetPassingCopies();
+    // What the app opened and kept back for the queue drain goes to the
+    // intake now, while this radio and its contacts are still known.
+    _storeOpenedWaiting();
+    if (manual) _forgetRadioKey();
     _failWaitingPackets();
 
     final transportAtDisconnect = _activeTransport;
@@ -6465,6 +6498,22 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       inboundHopCount: inbound.inboundHopCount,
       inboundPathHashSize: inbound.inboundPathHashSize,
     );
+  }
+
+  /// After SELF_INFO: the radio's key first ([_preparePassingCopies]), so a
+  /// DM that comes during the rest of the sync is opened as it comes, then
+  /// the contact download. The firmware answers the key read from memory
+  /// at any time (companion_radio MyMesh.cpp, CMD_EXPORT_PRIVATE_KEY).
+  Future<void> _keyThenContacts() async {
+    final link = _linksGone;
+    try {
+      await _preparePassingCopies();
+    } catch (e) {
+      appLogger.warn('Reading the radio key failed: $e', tag: 'Connector');
+    }
+    // The link went meanwhile: the next link's SELF_INFO starts its own.
+    if (link != _linksGone) return;
+    await _syncContactsAfterSelfInfo();
   }
 
   /// Contact download after SELF_INFO. With the bench toggle on, a cached list
@@ -8008,6 +8057,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       // A radio that never answers the first drain must not leave the sync
       // banner armed for the whole session.
       _completedFirstQueueDrain = true;
+      // Heard live during the sync: no leftovers.
+      _storeOpenedWaiting();
       _readingQueueLeftovers = true;
       notifyListeners();
       _queueSyncRetries = 0;
@@ -8370,27 +8421,26 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _telemetryModeEnv = env.clamp(teleModeDeny, teleModeAllowAll).toInt();
     _advertLocPolicy = advert.clamp(0, 1).toInt();
     if (_radioHasExtraAcks) _multiAcks = _radioExtraAcks;
-    await sendFrame(
-      buildSetOtherParamsFrame(
-        (_telemetryModeEnv << 4) |
-            (_telemetryModeLoc << 2) |
-            _telemetryModeBase,
-        _advertLocPolicy,
-        _multiAcks,
-        // Firmware without per-type auto-add has only this on/off switch, so
-        // it keeps what it has.
-        manualAdd:
-            firmwareSupports(
-              RadioSetting.autoAdd,
-              _firmwareVerCode,
-              _firmwareVersion,
-            )
-            ? 0x01
-            : _manualAddRaw,
-      ),
-    );
+    await sendFrame(_otherParamsFrame());
     notifyListeners();
   }
+
+  /// CMD_SET_OTHER_PARAMS with the values the app holds.
+  Uint8List _otherParamsFrame() => buildSetOtherParamsFrame(
+    (_telemetryModeEnv << 4) | (_telemetryModeLoc << 2) | _telemetryModeBase,
+    _advertLocPolicy,
+    _multiAcks,
+    // Firmware without per-type auto-add has only this on/off switch, so
+    // it keeps what it has.
+    manualAdd:
+        firmwareSupports(
+          RadioSetting.autoAdd,
+          _firmwareVerCode,
+          _firmwareVersion,
+        )
+        ? 0x01
+        : _manualAddRaw,
+  );
 
   /// A loaded map that is no longer VERIFIED is not loaded for our purposes:
   /// every disconnect invalidates the slot->identity map, and the reconnect
@@ -9038,11 +9088,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   @visibleForTesting
   void handleFrameForTest(List<int> data) => _handleFrame(data);
 
-  /// What the first full sync runs to start opening passing copies and to
-  /// decide who sends the second ACK.
+  /// What reads the radio's key to open passing copies and decides who
+  /// sends the second ACK.
   @visibleForTesting
-  Future<void> preparePassingCopiesForTest() =>
-      _preparePassingCopies().then((_) => _applyAckMode());
+  Future<void> preparePassingCopiesForTest() => _preparePassingCopies();
 
   /// How long the app holds its ACKs for a passing copy of [packetBytes]
   /// with [hopsLeft] hops still to go, at this radio's settings.
@@ -9462,7 +9511,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       reader.skipBytes(2);
       _currentTxPower = reader.readInt8();
       _maxTxPower = reader.readInt8();
-      _selfPublicKey = reader.readBytes(pubKeySize);
+      final selfKey = reader.readBytes(pubKeySize);
+      // The key and what was answered with it are this radio's: kept over a
+      // dropped link, not for another radio. Dropped while the other
+      // radio's key is still in place: what waited was opened with it.
+      final opener = _passingCopyOpener;
+      if (opener != null && !listEquals(opener.selfKey, selfKey)) {
+        _forgetRadioKey();
+      }
+      _selfPublicKey = selfKey;
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       // My tries are this radio's: kept over a dropped link, not for
       // another radio.
@@ -9483,6 +9540,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
       _selfPositionLive = false;
       _multiAcks = reader.readByte();
+      // The radio sends both ACKs itself (a write of one lost with a link,
+      // or another app set it): the app sends none until _applyAckMode has
+      // set it to one again.
+      if (_multiAcks != 0) _appSendsSecondAck = false;
       _advertLocPolicy = reader.readByte();
       // Firmware packs (env << 4) | (loc << 2) | base
       final telemetryFlag = reader.readByte();
@@ -9625,9 +9686,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     } else if (_activeTransport == MeshCoreTransportType.usb ||
         _activeTransport == MeshCoreTransportType.tcp) {
       _pendingDeferredChannelSyncAfterContacts = true;
-      unawaited(cacheLoaded.then((_) => _syncContactsAfterSelfInfo()));
+      unawaited(cacheLoaded.then((_) => _keyThenContacts()));
     } else {
-      unawaited(cacheLoaded.then((_) => _syncContactsAfterSelfInfo()));
+      unawaited(cacheLoaded.then((_) => _keyThenContacts()));
     }
     if (_shouldGateInitialChannelSync &&
         _activeTransport != MeshCoreTransportType.usb &&
@@ -9722,6 +9783,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _stopQueueDrainRetries();
     _completedFirstQueueDrain = true;
     _readingQueueLeftovers = false;
+    _storeOpenedWaiting();
     // The drain is over; the next one snapshots fresh floors.
     _drainFloorByIdKey.clear();
     _isSyncingQueuedMessages = false;
@@ -11468,39 +11530,95 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         payload: payload, contactKeys: _contacts.map((c) => c.publicKey));
   }
 
-  /// After the first full sync: the radio's private key, so the app can open
-  /// the routed DMs and room posts the firmware drops while they still have
-  /// hops to go (see PassingCopy), and the default flood scope for the ACKs
-  /// it then sends. A radio built without key export leaves this off.
+  /// The radio's private key, so the app can open the routed DMs and room
+  /// posts the firmware drops while they still have hops to go (see
+  /// PassingCopy), and the default flood scope for the ACKs it then sends;
+  /// then who sends the second ACK ([_applyAckMode]). Run as the radio
+  /// identifies itself ([_keyThenContacts]), and after the first full sync
+  /// for a link where that did not run (web Bluetooth). A key kept from a
+  /// link that dropped is not read again; the scope is, once a link. A
+  /// radio built without key export leaves this off.
   Future<void> _preparePassingCopies() async {
     final self = _selfPublicKey;
-    if (self == null || _passingCopyOpener != null) return;
-    final key = await exportPrivateKey();
-    if (key == null || !isConnected || !listEquals(_selfPublicKey, self)) {
-      return;
-    }
-    Uint8List? scope;
-    if (firmwareSupports(
-      RadioSetting.floodScope,
-      _firmwareVerCode,
-      _firmwareVersion,
-    )) {
-      try {
-        scope = (await getDefaultFloodScope())?.key;
-      } on StateError {
-        scope = null;
+    if (self == null) return _applyAckMode();
+    // The link this read is for. If it goes while a read waits, the next
+    // link's own run does all that follows.
+    final link = _linksGone;
+    Uint8List? key;
+    if (_passingCopyOpener == null) {
+      key = await exportPrivateKey();
+      if (link != _linksGone) return;
+      if (key == null || !isConnected || !listEquals(_selfPublicKey, self)) {
+        return _applyAckMode();
       }
     }
-    _passingCopyScopeKey = scope;
-    _passingCopyOpener = PassingCopyOpener(privateKey: key, selfKey: self);
+    // Once a link, the key kept or not: the radio's default may have been
+    // changed while the app was away.
+    if (_floodScopeReadOn != link &&
+        firmwareSupports(
+          RadioSetting.floodScope,
+          _firmwareVerCode,
+          _firmwareVersion,
+        )) {
+      _floodScopeReadOn = link;
+      ({String name, Uint8List key})? scope;
+      var answered = false;
+      try {
+        scope = await getDefaultFloodScope();
+        answered = true;
+      } on StateError {
+        // No answer: the scope known before stays.
+      }
+      if (link != _linksGone) return;
+      if (answered) _passingCopyScopeKey = scope?.key;
+    }
+    if (key != null) {
+      _passingCopyOpener = PassingCopyOpener(privateKey: key, selfKey: self);
+      _radioKeyLink = _thisLink;
+    }
+    await _applyAckMode();
   }
 
-  void _forgetPassingCopies() {
+  /// Disconnect, or another radio: the radio's key goes, and the record of
+  /// which of their DMs were answered with it (_passingCopyAcked,
+  /// _secondAckSent, _ackRoutesTried, _meshTraxAcked, _meshTraxTriesArrived).
+  /// A link that drops keeps them: an ACK that reached the radio is not
+  /// undone by the link going.
+  void _forgetRadioKey() {
+    // What waited was opened with this radio's key: to the intake before
+    // the key goes.
+    _storeOpenedWaiting();
     _passingCopyOpener = null;
+    _radioKeyLink = null;
     _passingCopyScopeKey = null;
+    _floodScopeReadOn = null;
+    _appSendsSecondAck = false;
     _passingCopyAcked.clear();
-    _meshTraxTriesArrived.clear();
+    _secondAckSent.clear();
+    _ackRoutesTried.clear();
     _meshTraxAcked.clear();
+    _meshTraxTriesArrived.clear();
+  }
+
+  /// A link to [link] (a Bluetooth device, a TCP endpoint, a USB port)
+  /// begins. A key read over a link to another device may be another
+  /// radio's: it goes before anything is heard, not at that radio's
+  /// SELF_INFO.
+  void _linkTo(String link) {
+    _thisLink = link;
+    if (_passingCopyOpener != null && _radioKeyLink != link) {
+      _forgetRadioKey();
+    }
+  }
+
+  @visibleForTesting
+  void linkToForTest(String link) => _linkTo(link);
+
+  /// The link went. What was heard and sent on it goes; the radio's key
+  /// and who sends the second ACK stay for the link coming back
+  /// ([_forgetRadioKey]): the radio is still set as the app left it.
+  void _forgetPassingCopies() {
+    _linksGone++;
     _meshTraxAckWays.clear();
     _meshTraxAckSilentWay.clear();
     _meshTraxAckRoute.clear();
@@ -11508,11 +11626,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _meshTraxAckPassedOn.clear();
     _meshTraxTravelledTold.clear();
     _meshTraxTailTold.clear();
-    // ACKs still held go nowhere: the link they were meant for is gone.
+    // ACKs still held go nowhere: the link they were meant for is gone, and
+    // the answers they carried were not given.
     for (final t in _rawPacketTimers) {
+      if (t.isActive) _unsentAnswers[t]?.call();
       t.cancel();
     }
     _rawPacketTimers.clear();
+    _unsentAnswers.clear();
     _floodCopyBest.clear();
     for (final s in _acksSent.values) {
       s.watch?.cancel();
@@ -11520,9 +11641,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _acksSent.clear();
     _meshTraxHelloPending.clear();
     _standInAcks.clear();
-    _appSendsSecondAck = false;
-    _secondAckSent.clear();
-    _ackRoutesTried.clear();
     _heardFrom.clear();
   }
 
@@ -11544,7 +11662,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// sends the second on another of Pathfinder's routes, and the radio is
   /// set to send no extra one (owner, 2026-11-19). Otherwise the radio sends
   /// both, on its stored route. Only this decides the radio's setting
-  /// ([setTelemetryModeBase] writes it with the rest).
+  /// (every CMD_SET_OTHER_PARAMS carries it, [_otherParamsFrame]).
   Future<void> _applyAckMode() async {
     if (!isConnected || _selfPublicKey == null) return;
     if (!_radioHasExtraAcks) return;
@@ -11561,7 +11679,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           : 'Second ACK: the radio sends both ACKs',
       tag: 'Connector',
     );
-    if (_multiAcks != _radioExtraAcks) await _writeOtherParams();
+    if (_multiAcks == _radioExtraAcks) return;
+    _multiAcks = _radioExtraAcks;
+    notifyListeners();
+    // Not waited for: what follows (the contact download) needs only the
+    // decision above. Its answer is not read: an ERR names no command, and
+    // the radio refusing a clock set backwards answers the same way. What
+    // the radio really has comes in the next link's SELF_INFO, which turns
+    // the app's second ACK off if it is not 0.
+    unawaited(_sendAndWaitForReply(
+      _otherParamsFrame(),
+      expectsGenericAck: true,
+    ));
   }
 
   bool get _radioHasExtraAcks => firmwareSupports(
@@ -11615,15 +11744,70 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final text = copy.textBytes.length > room
         ? copy.textBytes.sublist(0, room)
         : copy.textBytes;
-    _handleIncomingMessage(
+    _handOpened(
       Uint8List.fromList([...head, ...text]),
-      replay: true,
+      from: pubKeyToHex(copy.senderKey),
       passingCopyHopsLeft: copy.hopsLeftHex,
     );
     _sendPassingCopyAck(
       copy,
       2 + packet.pathBytes.length + packet.payload.length,
     );
+  }
+
+  /// Hands a DM or room post the app opened itself ([frame], as the radio
+  /// would have queued it) to the usual intake. Until this link's first
+  /// queue drain ends it waits ([_openedWaiting]): what the radio queued
+  /// while the app was away is older, and is stored and notified first;
+  /// the radio's own copy of this one then makes it a repeat. Its answers
+  /// went as it came, and so does the wake of my DMs waiting for [from]
+  /// ([MessageRetryService.noteHeardFrom]).
+  void _handOpened(
+    Uint8List frame, {
+    required String from,
+    String? passingCopyHopsLeft,
+    Uint8List? meshTraxPath,
+  }) {
+    if (_completedFirstQueueDrain) {
+      _handleIncomingMessage(
+        frame,
+        replay: true,
+        passingCopyHopsLeft: passingCopyHopsLeft,
+        meshTraxPath: meshTraxPath,
+      );
+      return;
+    }
+    Timer.run(() => _retryService?.noteHeardFrom(from));
+    if (_openedWaiting.length >= _maxOpenedWaiting) {
+      final oldest = _openedWaiting.removeAt(0);
+      _handleIncomingMessage(
+        oldest.frame,
+        replay: true,
+        passingCopyHopsLeft: oldest.passingCopyHopsLeft,
+        meshTraxPath: oldest.meshTraxPath,
+      );
+    }
+    _openedWaiting.add((
+      frame: frame,
+      passingCopyHopsLeft: passingCopyHopsLeft,
+      meshTraxPath: meshTraxPath,
+    ));
+  }
+
+  /// What waits in [_openedWaiting], to the intake in the order it came:
+  /// as the first queue drain ends, and before the radio's key goes.
+  void _storeOpenedWaiting() {
+    if (_openedWaiting.isEmpty) return;
+    final waiting = List.of(_openedWaiting);
+    _openedWaiting.clear();
+    for (final w in waiting) {
+      _handleIncomingMessage(
+        w.frame,
+        replay: true,
+        passingCopyHopsLeft: w.passingCopyHopsLeft,
+        meshTraxPath: w.meshTraxPath,
+      );
+    }
   }
 
   /// Contacts whose phone has sent this radio a MeshTrax DM or a MeshTrax
@@ -12375,9 +12559,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // for how far away they are ([_noteFloodHopsFrom]). The next try is
     // another packet.
     if (_remember(_meshTraxHandedOver, String.fromCharCodes(packet.payload))) {
-      _handleIncomingMessage(
+      _handOpened(
         Uint8List.fromList([...head, ...utf8.encode(text)]),
-        replay: true,
+        from: contact.publicKeyHex,
         meshTraxPath: packet.isFlood ? packet.pathBytes : Uint8List(0),
       );
     }
@@ -12500,6 +12684,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // of 48, answered by flood 32 of 53).
         byFlood: packet.isFlood,
         cameByWidth: packet.isFlood ? packet.hashSize : codeBytes,
+        ifUnsent: () => _meshTraxAcked.remove(tryKey),
       );
       final ackRoute = _meshTraxAckRoute[message];
       if (ackRoute != null) {
@@ -12535,7 +12720,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         meshTraxPassOnWaitMs > 0) {
       final copy = _MeshTraxFloodCopy(packet, travelled, snrByte);
       void go({required bool heard}) {
-        if (!isConnected || _selfPublicKey == null) return;
+        // The link went: not answered, so a copy heard next is.
+        if (!isConnected || _selfPublicKey == null) {
+          _meshTraxAcked.remove(tryKey);
+          return;
+        }
         appLogger.info(
           'MeshTrax DM from ${contact.name} heard before its repeater passed '
           'it on: answered ${heard ? 'after the pass-on' : 'after ${meshTraxPassOnWaitMs ~/ 1000} s, pass-on not heard'}',
@@ -12560,7 +12749,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _meshTraxFloodCopies[tryKey] = copy;
     Timer(Duration(milliseconds: meshTraxFloodAnswerWaitMs), () {
       _meshTraxFloodCopies.remove(tryKey);
-      if (!isConnected || _selfPublicKey == null) return;
+      // The link went: not answered, so a copy heard next is.
+      if (!isConnected || _selfPublicKey == null) {
+        _meshTraxAcked.remove(tryKey);
+        return;
+      }
       appLogger.info(
         'MeshTrax DM from ${contact.name} came as a flood: answered by '
         'flood, the copy heard best at ${copy.snrByte.toSigned(8) / 4} dB',
@@ -12654,6 +12847,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     bool byFlood = false,
     bool forStandardDm = false,
     int? cameByWidth,
+    void Function()? ifUnsent,
   }) {
     final me = _selfPublicKey!;
     final pathfinder =
@@ -12793,7 +12987,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             scopeKey: _passingCopyScopeKey,
           )
         : MeshTraxPacket.routed(payload, routeBytes, route.hashSize);
-    _queueRawPackets([packet], delayMs);
+    final timers = _queueRawPackets([packet], delayMs);
+    if (ifUnsent != null) _unsentAnswers[timers.single] = ifUnsent;
     // Its copy, if one goes, is a new packet: the same ACK marked a copy.
     ack.copy = 1;
     final again = framed();
@@ -13978,7 +14173,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             delayMs: delayMs +
                 standIn.length * TimeoutHelper.extraAckGapMs +
                 (gated > 0 ? TimeoutHelper.standInRecheckMs : 0))
-        : const <Uint8List>[];
+        : null;
     // Listened for once it really goes, as every ACK this radio sends is,
     // and sent once: a standard ACK cannot be made a new packet (DM rules,
     // section 3, "Not heard passed on").
@@ -13991,7 +14186,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           delayMs: afterMs,
         );
     final timers = _queueRawPackets(
-      [...standIn, ...second],
+      [...standIn, ...?second?.packets],
       delayMs,
       gated: gated,
       // Still held when its time comes: [_dropStandInAck] takes it out.
@@ -14004,6 +14199,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         return true;
       },
     );
+    // If the link goes before they reach the radio, they were not given.
+    _unsentAnswers[timers.first] = () => _passingCopyAcked.remove(id);
+    if (second != null && second.packets.isNotEmpty) {
+      _unsentAnswers[timers[standIn.length]] = () {
+        _secondAckSent.remove(id);
+        second.untry();
+      };
+    }
     if (radioPassesItOn) {
       listen(delayMs + (standIn.length - 1) * TimeoutHelper.extraAckGapMs);
     } else {
@@ -14085,9 +14288,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           const Duration(milliseconds: TimeoutHelper.floodAnswerWaitMs), () {
         _rawPacketTimers.remove(timer);
         final best = _floodCopyBest.remove(ack);
-        if (!isConnected || best == null) return;
+        if (!isConnected || best == null) {
+          // Not sent: a copy heard next is answered.
+          _secondAckSent.remove(ack);
+          return;
+        }
         final heardBy = best.hop;
-        _queueRawPackets(
+        _queueSecondAck(
+            ack,
             _secondAckPackets(copy, contact,
                 byFlood: true,
                 heardBy: heardBy == null
@@ -14097,13 +14305,30 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             0);
       });
       _rawPacketTimers.add(timer);
+      _unsentAnswers[timer] = () => _secondAckSent.remove(ack);
       return;
     }
     const delayMs = TimeoutHelper.ackDelayMs + TimeoutHelper.extraAckGapMs;
-    _queueRawPackets(
+    _queueSecondAck(
+      ack,
       _secondAckPackets(copy, contact, byFlood: false, delayMs: delayMs),
       delayMs,
     );
+  }
+
+  /// Queues [second], the second ACK of the DM [ack] names, [delayMs] on.
+  /// If the link goes before it reaches the radio, it was not given.
+  void _queueSecondAck(
+    String ack,
+    ({List<Uint8List> packets, void Function() untry}) second,
+    int delayMs,
+  ) {
+    final timers = _queueRawPackets(second.packets, delayMs);
+    if (timers.isEmpty) return;
+    _unsentAnswers[timers.first] = () {
+      _secondAckSent.remove(ack);
+      second.untry();
+    };
   }
 
   /// A DM or room post to this radio from one of the contacts, read from
@@ -14209,8 +14434,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// ago, so of the routes left the ACK takes the first that ends there,
   /// whichever doorstep Pathfinder ranks first for a message. It is
   /// listened for from [delayMs] on, when the caller hands it over
-  /// ([_watchAck]).
-  List<Uint8List> _secondAckPackets(
+  /// ([_watchAck]). [untry] takes the routes this added back out of the
+  /// message's record, for an ACK that never reached the radio.
+  ({List<Uint8List> packets, void Function() untry}) _secondAckPackets(
     PassingCopy copy,
     Contact contact, {
     required bool byFlood,
@@ -14225,7 +14451,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _ackRoutesTried.remove(_ackRoutesTried.keys.first);
     }
     final firstCopy = tried.isEmpty;
+    final added = <String>[];
+    void untry() => added.forEach(tried.remove);
+    void addTried(PathSelection? r) {
+      if (tried.add(_ackRouteKey(r))) added.add(_ackRouteKey(r));
+    }
     final held = _storedRoute(contact);
+    // The ACK on the stored route went (the radio's own, or a stand-in sent
+    // before this): [untry] leaves it counted.
     if (!byFlood) tried.add(_ackRouteKey(held));
     final pinned = contact.pathOverride != null;
     final routes = _ackRoutes(contact) ?? const <PathSelection>[];
@@ -14251,8 +14484,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // No route at all, and the first ACK was a plain flood: a plain flood
     // second ACK would be the same packet, and every repeater that carried
     // the first would drop it.
-    if (route == null && held == null && !byFlood) return const [];
-    tried.add(_ackRouteKey(route));
+    if (route == null && held == null && !byFlood) {
+      return (packets: const <Uint8List>[], untry: untry);
+    }
+    addTried(route);
     _appDebugLogService?.info(
       'Second ACK to ${contact.name}: '
       '${route == null ? 'flood' : route.hopCount == 0 ? 'direct (no repeater)' : PathHelper.formatPathHex(route.pathBytes, stride: route.hashSize)}',
@@ -14275,7 +14510,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       packetBytes: packets.single.length,
       delayMs: delayMs,
     );
-    return packets;
+    return (packets: packets, untry: untry);
   }
 
   static String _ackRouteKey(PathSelection? r) => r == null || r.useFlood
@@ -14422,18 +14657,24 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     for (var i = 0; i < packets.length; i++) {
       final packet = packets[i];
       final priority = (packet[0] & 0x03) == 0x02 ? 0 : 1;
+      // The timer this packet waits on: its answer's take-back
+      // ([_unsentAnswers]) moves with it.
+      Timer? waitingOn;
       void send() {
         // When it is handed over, and whether that failed: "its ACK goes
         // on ..." is written when the route is chosen, and an ACK that
         // never arrived could not be placed (field, 2026-11-28).
         final what = '${packet.length} bytes, '
             '${priority == 0 ? "routed" : "a flood"}';
+        // Not handed over: the answer it carried was not given.
+        final unsent = _unsentAnswers.remove(waitingOn);
         if (!isConnected) {
           _appDebugLogService?.info(
             'Packet of the app ($what) not handed to the radio: '
             'no longer connected',
             tag: 'Connector',
           );
+          unsent?.call();
           return;
         }
         _appDebugLogService?.info(
@@ -14451,25 +14692,33 @@ final frame = buildRepeaterDiscoveryFrame(tag);
               'Packet of the app ($what) did not reach the radio: $e',
               tag: 'Connector',
             );
+            unsent?.call();
           }),
         );
       }
 
       final gate = i < gated ? stillWanted : null;
       final last = i == gated - 1;
-      timers.add(Timer(Duration(milliseconds: delay), () {
+      final first = waitingOn = Timer(Duration(milliseconds: delay), () {
         if (gate == null) return send();
-        Timer(const Duration(milliseconds: TimeoutHelper.standInRecheckMs),
-            () {
+        // Held like the timer before it: a link that goes in the recheck
+        // takes the answer back.
+        final unsent = _unsentAnswers.remove(waitingOn);
+        final recheck = waitingOn = Timer(
+            const Duration(milliseconds: TimeoutHelper.standInRecheckMs), () {
           if (gate(last)) send();
         });
-      }));
+        _rawPacketTimers.add(recheck);
+        if (unsent != null) _unsentAnswers[recheck] = unsent;
+      });
+      timers.add(first);
       delay += TimeoutHelper.extraAckGapMs;
       if (last) delay += TimeoutHelper.standInRecheckMs;
     }
     _rawPacketTimers
       ..removeWhere((t) => !t.isActive)
       ..addAll(timers);
+    _unsentAnswers.removeWhere((t, _) => !t.isActive);
     return timers;
   }
 
@@ -17977,7 +18226,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _initialSyncComplete = true;
       unawaited(_probeWifi().then((_) => _probeCliSettings()));
       unawaited(_clearLeftoverRegion());
-      unawaited(_preparePassingCopies().then((_) => _applyAckMode()));
+      unawaited(_preparePassingCopies());
       if (_contactFullResyncPending) {
         _contactFullResyncPending = false;
         _appDebugLogService?.info(
@@ -18218,13 +18467,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }
 
   /// Null when the radio has no default scope; a (name, key) record otherwise.
-  /// Throws on no reply so the caller can tell "none" from "unknown".
+  /// Throws on no reply so the caller can tell "none" from "unknown". Only
+  /// its own answer ends the wait: firmware that has the command always
+  /// gives it (companion_radio MyMesh.cpp), and an ERR meanwhile is another
+  /// command's, such as a CMD_SET_DEVICE_TIME refused for a clock ahead.
   Future<({String name, Uint8List key})?> getDefaultFloodScope() async {
     final frame = await _sendAndWaitForFrame(
       buildGetDefaultFloodScopeFrame(),
-      (f) => f[0] == respCodeDefaultFloodScope || f[0] == respCodeErr,
+      (f) => f[0] == respCodeDefaultFloodScope,
     );
-    if (frame == null || frame[0] != respCodeDefaultFloodScope) {
+    if (frame == null) {
       throw StateError('Radio did not report its default flood scope');
     }
     return parseDefaultFloodScopeFrame(frame);
@@ -18268,19 +18520,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   Future<bool> setRadioDefaultRegion(String? name) async {
     final region = name == null ? null : RegionHelper.normalize(name);
-    final ok = await _sendAndWaitForAck(
-      buildSetDefaultFloodScopeFrame(
-        region,
-        region == null ? null : RegionHelper.keyFor(region),
-      ),
-      expectsGenericAck: true,
+    final frame = buildSetDefaultFloodScopeFrame(
+      region,
+      region == null ? null : RegionHelper.keyFor(region),
     );
+    final ok = await _sendAndWaitForAck(frame, expectsGenericAck: true);
     if (ok) {
       _radioDefaultRegion = region;
       _radioDefaultRegionKnown = true;
+      _defaultScopeWritten(frame);
       notifyListeners();
     }
     return ok;
+  }
+
+  /// The radio took [frame], a CMD_SET_DEFAULT_FLOOD_SCOPE
+  /// ([buildSetDefaultFloodScopeFrame]): the app's flooded ACKs carry that
+  /// scope from now on, as the radio's own floods do.
+  void _defaultScopeWritten(Uint8List frame) {
+    _passingCopyScopeKey = frame.length >= 1 + 31 + 16
+        ? Uint8List.fromList(frame.sublist(32, 48))
+        : null;
   }
 
   /// A region set for a send stays on the radio until it reboots, so a send
@@ -18533,6 +18793,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         await Future.delayed(frameGap);
         ok = await _sendAndWaitForAck(w.retry!, timeout: ackTimeout);
         if (ok) report.notes.add(w.retryNote!);
+      }
+      if (ok && w.frame[0] == cmdSetDefaultFloodScope) {
+        _defaultScopeWritten(w.frame);
       }
       if (!ok) report.failures.add('${w.label} was not accepted');
       await Future.delayed(frameGap);
