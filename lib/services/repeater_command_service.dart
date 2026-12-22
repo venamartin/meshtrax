@@ -12,6 +12,11 @@ class RepeaterCommandService {
   final Map<String, Timer> _commandTimeouts = {};
   final Map<String, String> _commandPrefixes = {};
   final Map<String, String> _pendingByPrefix = {};
+  // Every token a command was sent under, until the command is done. A
+  // reply to an earlier try still answers it: that try ran on the repeater,
+  // and the reply that try's retry gets back can differ (a second
+  // `region remove` says "not found").
+  final Map<String, Completer<String>> _lateByPrefix = {};
   int _prefixCounter = 0;
 
   static const int maxRetries = 5;
@@ -101,23 +106,31 @@ class RepeaterCommandService {
 
     final attemptCount = retries < 1 ? 1 : retries;
     final routes = plan ?? preparePath(repeater, attempts: attemptCount);
+    final lateReply = Completer<String>();
+    final tokens = <String>[];
 
-    for (int attempt = 0; attempt < attemptCount; attempt++) {
-      onAttempt?.call(attempt + 1);
-      try {
-        final response = await _sendCommandAttempt(
-          repeater,
-          command,
-          _routeFor(routes, attempt),
-          attempt,
-          attemptCount,
-          txtType,
-        );
-        onResponse?.call(response);
-        return response;
-      } catch (e) {
-        if (attempt == attemptCount - 1) rethrow;
+    try {
+      for (int attempt = 0; attempt < attemptCount; attempt++) {
+        onAttempt?.call(attempt + 1);
+        try {
+          final response = await _sendCommandAttempt(
+            repeater,
+            command,
+            _routeFor(routes, attempt),
+            attempt,
+            attemptCount,
+            txtType,
+            lateReply,
+            tokens,
+          );
+          onResponse?.call(response);
+          return response;
+        } catch (e) {
+          if (attempt == attemptCount - 1) rethrow;
+        }
       }
+    } finally {
+      tokens.forEach(_lateByPrefix.remove);
     }
 
     throw Exception('Command failed after $attemptCount attempts');
@@ -130,6 +143,8 @@ class RepeaterCommandService {
     int attempt,
     int attemptCount,
     int txtType,
+    Completer<String> lateReply,
+    List<String> tokens,
   ) async {
     final repeaterKey = repeater.publicKeyHex;
     final commandId = '${repeaterKey}_${DateTime.now().millisecondsSinceEpoch}';
@@ -143,6 +158,8 @@ class RepeaterCommandService {
       final prefix = _nextPrefixToken();
       _commandPrefixes[commandId] = prefix;
       _pendingByPrefix[prefix] = commandId;
+      _lateByPrefix[prefix] = lateReply;
+      tokens.add(prefix);
       final framedCommand = '$prefix$command';
       final timestampSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       _connector.trackRepeaterAck(
@@ -167,8 +184,9 @@ class RepeaterCommandService {
       );
       final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
       final timeoutSeconds = (timeoutMs / 1000).ceil();
-      await _connector.sendOnRoute(
-          repeater, selection, () => _connector.sendFrame(frame));
+      await _connector.sendOnRoute(repeater, selection, () async {
+        if (!lateReply.isCompleted) await _connector.sendFrame(frame);
+      });
       _commandTimeouts[commandId]?.cancel();
       _commandTimeouts[commandId] = Timer(
         Duration(milliseconds: timeoutMs),
@@ -188,7 +206,7 @@ class RepeaterCommandService {
     }
 
     try {
-      return await completer.future;
+      return await Future.any([completer.future, lateReply.future]);
     } finally {
       _cleanup(commandId);
     }
@@ -421,7 +439,13 @@ class RepeaterCommandService {
       // "910.5250244,62.5,7,5", which it then stored as the TX power.
       final prefix = responseText.substring(0, 3);
       final match = _pendingByPrefix[prefix];
-      if (match == null) return;
+      if (match == null) {
+        final late = _lateByPrefix[prefix];
+        if (late != null && !late.isCompleted) {
+          late.complete(responseText.substring(3).trimLeft());
+        }
+        return;
+      }
       commandId = match;
       responsePayload = responseText.substring(3).trimLeft();
     }
@@ -461,13 +485,15 @@ class RepeaterCommandService {
     _pendingCommands.clear();
     _commandPrefixes.clear();
     _pendingByPrefix.clear();
+    _lateByPrefix.clear();
   }
 
   String _nextPrefixToken() {
     for (var i = 0; i < 256; i++) {
       final value = _prefixCounter++ & 0xFF;
       final token = '${value.toRadixString(16).padLeft(2, '0').toUpperCase()}|';
-      if (!_pendingByPrefix.containsKey(token)) {
+      if (!_pendingByPrefix.containsKey(token) &&
+          !_lateByPrefix.containsKey(token)) {
         return token;
       }
     }

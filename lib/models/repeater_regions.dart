@@ -25,7 +25,8 @@ class RepeaterRegion {
 }
 
 /// What a repeater says about its regions, read from its replies to
-/// `region`, `region list allowed|denied` and `region default`
+/// `region`, `region list allowed|denied` (when `region` was cut) and
+/// `region default`
 /// (MeshCore src/helpers/CommonCLI.cpp handleRegionCmd, RegionMap.cpp).
 class RepeaterRegions {
   /// A CLI reply is cut at 160 bytes (159 characters); one this long may
@@ -46,12 +47,11 @@ class RepeaterRegions {
     this.mayBeIncomplete = false,
   });
 
-  /// Builds the picture from the replies. [allowed] is required (it also
-  /// tells a repeater too old for this screen: `Err - ??`); [denied] is
-  /// read only when [tree] was cut.
+  /// Builds the picture from the replies. [allowed] and [denied] are read
+  /// only when [tree] was cut.
   factory RepeaterRegions.parse({
     required String tree,
-    required String allowed,
+    String? allowed,
     String? denied,
   }) {
     final treeCut = tree.length >= cutLength;
@@ -84,7 +84,6 @@ class RepeaterRegions {
       parents.add(name);
     }
 
-    final allowedNames = parseNameList(allowed);
     if (!treeCut) {
       return RepeaterRegions(
         noRegionRepeats: noRegionRepeats,
@@ -93,6 +92,7 @@ class RepeaterRegions {
     }
 
     // The tree was cut: the name lists fill in what it lost.
+    final allowedNames = allowed == null ? <String>[] : parseNameList(allowed);
     final deniedNames = denied == null ? <String>[] : parseNameList(denied);
     final known = {for (final r in regions) r.name};
     for (final name in [...allowedNames, ...deniedNames]) {
@@ -107,7 +107,7 @@ class RepeaterRegions {
     return RepeaterRegions(
       noRegionRepeats: allowedNames.contains('*'),
       regions: regions,
-      mayBeIncomplete: allowed.length >= cutLength ||
+      mayBeIncomplete: (allowed?.length ?? 0) >= cutLength ||
           (denied?.length ?? 0) >= cutLength,
     );
   }
@@ -124,11 +124,13 @@ class RepeaterRegions {
         .toList();
   }
 
-  /// `region default`: ` default scope is sf`, or `<null>` for none.
+  /// `region default`: ` default scope is sf`, or `<null>` for none; a
+  /// change answers ` default scope is now sf`.
   static String? parseDefault(String reply) {
     final at = reply.lastIndexOf(' is ');
     if (at < 0) return null;
-    final name = reply.substring(at + 4).trim();
+    var name = reply.substring(at + 4).trim();
+    if (name.startsWith('now ')) name = name.substring(4).trim();
     if (name.isEmpty || name == '<null>') return null;
     return RegionHelper.normalize(name);
   }
