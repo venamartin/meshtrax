@@ -1172,6 +1172,8 @@
   "repeater_rebootRepeater": "重启转发节点",
   "repeater_rebootRepeaterSubtitle": "重启转发节点设备",
   "repeater_rebootRepeaterConfirm": "确定要重启此转发节点吗？",
+  "repeater_radioChangeTitle": "更改无线电设置？",
+  "repeater_radioChangeBody": "转发节点重启后生效。之后，此电台只有使用相同设置才能连到它。",
   "repeater_regenerateIdentityKey": "重新生成身份密钥",
   "repeater_regenerateIdentityKeySubtitle": "生成新的公钥/私钥对",
   "repeater_regenerateIdentityKeyConfirm": "这将为转发节点生成新身份，继续吗？",

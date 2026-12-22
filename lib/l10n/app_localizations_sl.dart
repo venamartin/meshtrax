@@ -3801,6 +3801,13 @@ class AppLocalizationsSl extends AppLocalizations {
       'Ste prepričani, da želite ponovno zagon tega ponovitelja?';
 
   @override
+  String get repeater_radioChangeTitle => 'Želite spremeniti nastavitve radia?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Začnejo veljati, ko se ponovitelj znova zažene. Nato ga ta radio doseže le z enakimi nastavitvami.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Ponovite Ključ Identnosti';
 
   @override

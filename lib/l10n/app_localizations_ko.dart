@@ -3636,6 +3636,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get repeater_rebootRepeaterConfirm => '반복기를 재부팅하시려는 것이 맞으신가요?';
 
   @override
+  String get repeater_radioChangeTitle => '라디오 설정을 변경할까요?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      '리피터가 다시 시작될 때 적용됩니다. 그 후에는 같은 설정이어야 이 무전기로 연결할 수 있습니다.';
+
+  @override
   String get repeater_regenerateIdentityKey => '아이디 키 재 생성';
 
   @override

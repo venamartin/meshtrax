@@ -1150,6 +1150,8 @@
   "repeater_rebootRepeater": "Перезавантажити ретранслятор",
   "repeater_rebootRepeaterSubtitle": "Скинути пристрій ретранслятора",
   "repeater_rebootRepeaterConfirm": "Ви впевнені, що хочете перезавантажити цей ретранслятор?",
+  "repeater_radioChangeTitle": "Змінити налаштування радіо?",
+  "repeater_radioChangeBody": "Вони набудуть чинності після перезапуску ретранслятора. Після цього це радіо досягне його лише з тими самими налаштуваннями.",
   "repeater_regenerateIdentityKey": "Перегенерувати ключ ідентичності",
   "repeater_regenerateIdentityKeySubtitle": "Згенерувати нову пару ключів (публічний/приватний)",
   "repeater_regenerateIdentityKeyConfirm": "Це створить нову ідентичність для ретранслятора. Продовжити?",

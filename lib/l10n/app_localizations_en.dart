@@ -3733,6 +3733,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to reboot this repeater?';
 
   @override
+  String get repeater_radioChangeTitle => 'Change the radio settings?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'They take effect when the repeater restarts. After that, this radio reaches it only on the same settings.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Regenerate Identity Key';
 
   @override

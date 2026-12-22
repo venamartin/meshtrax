@@ -431,11 +431,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         return freq != null && freq >= 300 && freq <= 2500;
 
       case 'tx':
-        // TX power: single integer 1-30
+        // TX power: a whole number of dBm, -9 to 30, as the form reads it
+        // (0 dBm and below are real settings).
         final power = int.tryParse(value.replaceAll(RegExp(r'[^0-9-]'), ''));
         // Must NOT contain commas (distinguishes from radio format)
         if (value.contains(',')) return false;
-        return power != null && power >= 1 && power <= 30;
+        return power != null && power >= -9 && power <= 30;
 
       case 'lat':
         // Latitude: decimal number between -90 and 90
@@ -689,7 +690,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   /// `set radio` takes full precision — `strtof` parses it, and one
   /// decimal turned 910.525 into "910.5", retuning the repeater off
-  /// frequency.
+  /// frequency. Its four values are split by commas (CommonRadioPrefs,
+  /// parseTextParts): split by spaces, every save was refused.
   String? _radioValue() {
     if (_freqController.text.isEmpty ||
         _bandwidth == null ||
@@ -699,8 +701,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     }
     final freqMHz = double.tryParse(_freqController.text);
     if (freqMHz == null) return null;
-    return '${freqMHz.toStringAsFixed(3)} ${_bandwidth! / 1000} '
-        '$_spreadingFactor $_codingRate';
+    return '${freqMHz.toStringAsFixed(3)},${_bandwidth! / 1000},'
+        '$_spreadingFactor,$_codingRate';
   }
 
   /// Every field's current value, keyed by its firmware setting name. A
@@ -759,12 +761,40 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   Future<void> _saveSettings() async {
     if (_commandService == null) return;
+    // A radio change goes in at the repeater's next restart, and then only
+    // a radio on the same settings reaches it: asked first.
+    if (_edits.any((e) => e.key == 'radio') && !await _confirmRadioChange()) {
+      return;
+    }
+    if (!mounted) return;
     // Spinning from the tap, though it may wait for a read still running.
     setState(() {
       _isLoading = true;
       _saveProgress = '';
     });
     await _oneAtATime(_sendSettings);
+  }
+
+  Future<bool> _confirmRadioChange() async {
+    final l10n = context.l10n;
+    final change = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.repeater_radioChangeTitle),
+        content: Text(l10n.repeater_radioChangeBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.common_cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.common_save),
+          ),
+        ],
+      ),
+    );
+    return change == true;
   }
 
   Future<void> _sendSettings() async {
@@ -795,6 +825,10 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
     final failures = <String>[];
     var sent = 0;
+    // The admin password the repeater took, for Auto login, and the guest
+    // one.
+    String? newAdminPassword;
+    String? newGuestPassword;
     // Once for the whole save, not once per command.
     final plan = service.preparePath(repeater, attempts: _settingsRetries);
 
@@ -815,6 +849,11 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           failures.add('${_shown(command)} → ${response.trim()}');
         } else {
           sent += 1;
+          if (command.startsWith('password ')) {
+            newAdminPassword = command.substring('password '.length);
+          } else if (command.startsWith('set guest.password ')) {
+            newGuestPassword = command.substring('set guest.password '.length);
+          }
           // What landed is the new baseline; only the failures remain
           // "changed".
           if (setting != null) {
@@ -843,7 +882,27 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       _baseline['advert.interval'] = '0';
     }
 
+    // Auto login goes on with the password the repeater now has, when it
+    // kept one; and a password it took is not sent again with the next
+    // edit.
+    if (newAdminPassword != null) {
+      final storage = StorageService();
+      final key = repeater.publicKeyHex;
+      if (await storage.getRepeaterPassword(key) != null) {
+        await storage.saveRepeaterPassword(key, newAdminPassword);
+      }
+    }
+
     if (!mounted) return;
+    // A password the repeater took is not sent again with the next edit.
+    if (newAdminPassword != null &&
+        _passwordController.text == newAdminPassword) {
+      _passwordController.clear();
+    }
+    if (newGuestPassword != null &&
+        _guestPasswordController.text == newGuestPassword) {
+      _guestPasswordController.clear();
+    }
     setState(() {
       _isLoading = false;
       _saveProgress = null;

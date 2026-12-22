@@ -1304,6 +1304,8 @@
   "repeater_rebootRepeater": "リピーターを再起動する",
   "repeater_rebootRepeaterSubtitle": "リピーターデバイスを再起動する",
   "repeater_rebootRepeaterConfirm": "本当にこのリピーターを再起動したいですか？",
+  "repeater_radioChangeTitle": "無線設定を変更しますか？",
+  "repeater_radioChangeBody": "リピーターの再起動時に反映されます。その後は、同じ設定でないとこの無線機からリピーターに届きません。",
   "repeater_regenerateIdentityKey": "IDキーの再生成",
   "repeater_regenerateIdentityKeySubtitle": "新しい公開鍵/秘密鍵のペアを生成する",
   "repeater_regenerateIdentityKeyConfirm": "これにより、リピーターには新しい識別情報が割り当てられます。続行しますか？",

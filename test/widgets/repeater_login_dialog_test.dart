@@ -226,6 +226,42 @@ void main() {
     expect(scrollLeft(tester), 0);
   });
 
+  // Review, 2026-12-22: closing the dialog mid-login left the attempts
+  // going, floods included, and a late success still saved the password.
+  testWidgets('closing the dialog mid-login stops it and saves nothing', (
+    tester,
+  ) async {
+    final hilltop = _repeater();
+    final opened = <String>[];
+    // Its answer is on the air already when the dialog closes.
+    final radio = await open(
+      tester,
+      hilltop,
+      answer: pushCodeLoginSuccess,
+      onLogin: opened.add,
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'pw');
+    await tester.tap(find.text('Save password'));
+    await tester.pump();
+    await tester.tap(find.text('Login'));
+    await tester.pump();
+    expect(radio.logins, ['pw']);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(find.byType(AlertDialog), findsNothing);
+    radio.answer = pushCodeLoginSuccess;
+    await tester.pump(const Duration(seconds: 10));
+    expect(radio.logins, ['pw'], reason: 'no more attempts went out');
+    expect(opened, isEmpty);
+    expect(await StorageService().getRepeaterPassword(hilltop.publicKeyHex),
+        isNull);
+    expect(await StorageService().getRepeaterRole(hilltop.publicKeyHex),
+        isNull);
+  });
+
   // The owner, 2026-12-16: a repeater with a saved password can log in by
   // itself and go straight to its page, with a moment to cancel. Once a
   // login has given its role, the page opens at once and logs in behind it

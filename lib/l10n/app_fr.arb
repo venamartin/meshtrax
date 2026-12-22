@@ -1149,6 +1149,8 @@
   "repeater_rebootRepeater": "Redémarrer Répéteur",
   "repeater_rebootRepeaterSubtitle": "Réinitialiser l'appareil répéteur",
   "repeater_rebootRepeaterConfirm": "Êtes-vous sûr de vouloir redémarrer ce répéteur ?",
+  "repeater_radioChangeTitle": "Modifier les réglages radio ?",
+  "repeater_radioChangeBody": "Ils s'appliquent au redémarrage du répéteur. Ensuite, cette radio ne le joint qu'avec les mêmes réglages.",
   "repeater_regenerateIdentityKey": "Ré générer la clé d'identité",
   "repeater_regenerateIdentityKeySubtitle": "Générer une nouvelle paire de clés publique/privée",
   "repeater_regenerateIdentityKeyConfirm": "Cela générera une nouvelle identité pour le répéteur. Continuer ?",

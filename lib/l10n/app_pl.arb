@@ -1159,6 +1159,8 @@
   "repeater_rebootRepeater": "Zrestartuj Przekaźnik",
   "repeater_rebootRepeaterSubtitle": "Zrestartuj przekaźnik.",
   "repeater_rebootRepeaterConfirm": "Czy na pewno chcesz zrestartować ten przekaźnik?",
+  "repeater_radioChangeTitle": "Zmienić ustawienia radia?",
+  "repeater_radioChangeBody": "Zaczną działać po ponownym uruchomieniu przekaźnika. Potem to radio dotrze do niego tylko na tych samych ustawieniach.",
   "repeater_regenerateIdentityKey": "Wygeneruj klucz tożsamości",
   "repeater_regenerateIdentityKeySubtitle": "Wygeneruj nową parę kluczy publicznych/prywatnych",
   "repeater_regenerateIdentityKeyConfirm": "Zostanie wygenerowana nowa tożsamość dla przekaźnika. Kontynuować?",

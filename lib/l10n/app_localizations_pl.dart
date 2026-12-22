@@ -3822,6 +3822,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Czy na pewno chcesz zrestartować ten przekaźnik?';
 
   @override
+  String get repeater_radioChangeTitle => 'Zmienić ustawienia radia?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Zaczną działać po ponownym uruchomieniu przekaźnika. Potem to radio dotrze do niego tylko na tych samych ustawieniach.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Wygeneruj klucz tożsamości';
 
   @override

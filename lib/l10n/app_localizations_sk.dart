@@ -3799,6 +3799,13 @@ class AppLocalizationsSk extends AppLocalizations {
       'Ste si istý, že chcete tento opakovač restartovať?';
 
   @override
+  String get repeater_radioChangeTitle => 'Zmeniť nastavenia rádia?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Prejavia sa po reštarte opakovača. Potom ho toto rádio dosiahne len s rovnakými nastaveniami.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Generovať kľúč identity';
 
   @override

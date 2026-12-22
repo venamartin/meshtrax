@@ -3808,6 +3808,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Êtes-vous sûr de vouloir redémarrer ce répéteur ?';
 
   @override
+  String get repeater_radioChangeTitle => 'Modifier les réglages radio ?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Ils s\'appliquent au redémarrage du répéteur. Ensuite, cette radio ne le joint qu\'avec les mêmes réglages.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Ré générer la clé d\'identité';
 
   @override

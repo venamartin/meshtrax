@@ -3835,6 +3835,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Ви впевнені, що хочете перезавантажити цей ретранслятор?';
 
   @override
+  String get repeater_radioChangeTitle => 'Змінити налаштування радіо?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Вони набудуть чинності після перезапуску ретранслятора. Після цього це радіо досягне його лише з тими самими налаштуваннями.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Перегенерувати ключ ідентичності';
 

@@ -3808,6 +3808,14 @@ class AppLocalizationsBg extends AppLocalizations {
       'Сигурни ли сте, че искате да рестартирате този репитер?';
 
   @override
+  String get repeater_radioChangeTitle =>
+      'Да се променят ли радио настройките?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Влизат в сила, когато ретранслаторът се рестартира. След това радиото го достига само със същите настройки.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Генериране на Ключ за Идентичност';
 

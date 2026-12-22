@@ -51,8 +51,13 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
     });
   }
 
+  /// Bumped when the dialog closes: a login still trying stops, and what
+  /// it would have saved is not.
+  int _run = 0;
+
   @override
   void dispose() {
+    _run++;
     _passwordController.dispose();
     super.dispose();
   }
@@ -79,6 +84,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
 
   Future<void> _handleLogin() async {
     if (_isLoggingIn) return;
+    final run = _run;
 
     setState(() {
       _isLoggingIn = true;
@@ -100,7 +106,9 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
         onAttempt: (attempt) {
           if (mounted) setState(() => _currentAttempt = attempt);
         },
+        cancelled: () => run != _run,
       );
+      if (run != _run) return;
       if (outcome.success != true) {
         throw Exception('Wrong password or node is unreachable');
       }
@@ -108,6 +116,12 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
       final isAdmin = await _login.rememberRoomLogin(room, password, outcome);
 
       if (mounted) {
+        // The Routing dialog, or its custom path sheet, may be open on top
+        // by now: a plain pop would close that instead of this one.
+        final ownRoute = ModalRoute.of(context);
+        if (ownRoute != null && !ownRoute.isCurrent) {
+          Navigator.of(context).popUntil((r) => r == ownRoute);
+        }
         Navigator.pop(context, password);
         Future.microtask(() => widget.onLogin(password, isAdmin));
       }

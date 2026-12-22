@@ -3788,6 +3788,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sind Sie sicher, dass Sie diesen Repeater neu starten möchten?';
 
   @override
+  String get repeater_radioChangeTitle => 'Funkeinstellungen ändern?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Sie gelten, sobald der Repeater neu startet. Danach erreicht dieses Funkgerät ihn nur mit denselben Einstellungen.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Schlüssel für die Identitätswiederherstellung';
 

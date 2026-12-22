@@ -88,6 +88,14 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     return selfKey != null && _prefixMatches(selfKey, prefix);
   }
 
+  /// The room as the radio holds it now: its route may have changed
+  /// since this was opened.
+  Contact get _liveRoom =>
+      _connector.contacts
+          .where((c) => c.publicKeyHex == widget.room.publicKeyHex)
+          .firstOrNull ??
+      widget.room;
+
   Future<void> _loadAccessList() async {
     setState(() {
       _isLoading = true;
@@ -95,7 +103,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     });
     try {
       final payload = await _service.sendBinaryRequest(
-        widget.room,
+        _liveRoom,
         Uint8List.fromList([reqTypeGetAccessList, 0, 0]),
       );
       final entries = [
@@ -136,7 +144,7 @@ class _RoomUsersScreenState extends State<RoomUsersScreen> {
     setState(() => _isBusy = true);
     try {
       final response =
-          await _service.sendCommand(widget.room, 'setperm $keyHex $role');
+          await _service.sendCommand(_liveRoom, 'setperm $keyHex $role');
       if (!mounted) return;
       final failed = RepeaterCommandService.isRefusal(response);
       showDismissibleSnackBar(

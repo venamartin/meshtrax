@@ -1149,6 +1149,8 @@
   "repeater_rebootRepeater": "Starta Återuppspelaren",
   "repeater_rebootRepeaterSubtitle": "Starta om repeternheten",
   "repeater_rebootRepeaterConfirm": "Är du säker på att du vill starta om denna repeater?",
+  "repeater_radioChangeTitle": "Ändra radioinställningarna?",
+  "repeater_radioChangeBody": "De gäller när repeatern startar om. Därefter når den här radion den bara med samma inställningar.",
   "repeater_regenerateIdentityKey": "Generera Identitetsknyckel",
   "repeater_regenerateIdentityKeySubtitle": "Generera ny publik/privat nyckelpar",
   "repeater_regenerateIdentityKeyConfirm": "Detta kommer att generera en ny identitet för återspelaren. Fortsätta?",

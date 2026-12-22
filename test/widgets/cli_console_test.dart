@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
@@ -109,5 +111,54 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'get tx');
     expect(sent, isEmpty);
+  });
+
+  // Review, 2026-12-22: a second command went while the first waited, got
+  // "still awaiting", and the reply then wiped what was typed meanwhile.
+  testWidgets('one command at a time; what is typed meanwhile stays', (
+    tester,
+  ) async {
+    final reply = Completer<String>();
+    final asked = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: CliConsole(
+          title: 'Command line',
+          subtitle: 'Base',
+          onSend: (command) {
+            asked.add(command);
+            return reply.future;
+          },
+          quickCommands: const [CliQuickCommand('Version', 'ver')],
+          helpNote: 'note',
+          helpSections: (_) => const [],
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'get name');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+      reason: 'free for the next one at once',
+    );
+
+    await tester.enterText(find.byType(TextField), 'get tx');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.text('Version'));
+    await tester.pump();
+    expect(asked, ['get name']);
+
+    reply.complete('> Base');
+    await tester.pumpAndSettle();
+    expect(find.text('> Base'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'get tx',
+    );
   });
 }
