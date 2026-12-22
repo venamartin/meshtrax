@@ -706,6 +706,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text(
               'Save the radio\'s identity, settings, channels, contacts, and app settings to a file',
             ),
+            enabled: connector.isConnected,
             onTap: () => _startBackup(context, connector),
           ),
           const Divider(height: 1),
@@ -713,6 +714,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: const Icon(Icons.restore),
             title: const Text('Restore this radio'),
             subtitle: const Text('Set up the radio from a backup file'),
+            enabled: connector.isConnected,
             onTap: () async {
               final XFile? file = await openFile(
                 acceptedTypeGroups: [

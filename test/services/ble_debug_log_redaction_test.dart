@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -107,5 +108,118 @@ void main() {
     log.logFrame(frame, outgoing: true);
     expect(log.entries.single.payload, frame);
     expect(log.entries.single.description, 'TX CMD_GET_CHANNEL');
+  });
+
+  group('passwords and the PIN', () {
+    final repeater = Uint8List.fromList(List.generate(32, (i) => 0x40 + i));
+    late BleDebugLogService log;
+    setUp(() => log = BleDebugLogService());
+
+    String logged() => [
+      for (final e in log.entries)
+        utf8.decode(e.payload, allowMalformed: true),
+    ].join('\n');
+
+    test('a login keeps the key it goes to, not its password', () {
+      log.logFrame(buildSendLoginFrame(repeater, 'hunter2'), outgoing: true);
+      expect(log.entries.single.payload, [cmdSendLogin, ...repeater]);
+    });
+
+    test('a PIN set keeps only its command', () {
+      log.logFrame(buildSetDevicePinFrame(123456), outgoing: true);
+      expect(log.entries.single.payload, [cmdSetDevicePin]);
+    });
+
+    test("a repeater command that sets a password keeps its words, not the "
+        "value; its reply keeps only its token", () {
+      log.logFrame(
+        buildSendCliCommandFrame(repeater, '3A|set guest.password hunter2'),
+        outgoing: true,
+      );
+      log.logFrame(
+        buildSendCliCommandFrame(repeater, '3B|password hunter3'),
+        outgoing: true,
+      );
+      final reply = <int>[
+        respCodeContactMsgRecvV3, 0, 0, 0, ...repeater.sublist(0, 6), 0,
+        txtTypeCliData, 0, 0, 0, 0, ...utf8.encode('3B|password now: hunter3'),
+      ];
+      log.logFrame(Uint8List.fromList(reply), outgoing: false);
+
+      expect(logged(), isNot(contains('hunter')));
+      expect(logged(), contains('3A|set guest.password'));
+      expect(logged(), contains('3B|password'));
+    });
+
+    test("the radio's device info keeps all but its PIN", () {
+      final info = Uint8List.fromList([
+        respCodeDeviceInfo, 9, 0, 0, 0x40, 0xE2, 0x01, 0, // PIN 123456
+        ...utf8.encode('Ada'),
+      ]);
+      log.logFrame(info, outgoing: false);
+      final kept = log.entries.single.payload;
+      expect(kept.sublist(4, 8), [0, 0, 0, 0]);
+      expect(kept.sublist(0, 4), info.sublist(0, 4));
+      expect(kept.sublist(8), info.sublist(8));
+    });
+
+    test('a command to another companion is cut the same way, and so is its '
+        'reply', () {
+      log.logFrame(
+        buildSendCliCommandFrame(
+          repeater,
+          '1A|set wifi.pwd hunter4',
+          txtType: txtTypeCliCommand,
+        ),
+        outgoing: true,
+      );
+      log.logFrame(
+        buildSendCliCommandFrame(
+          repeater,
+          '1B|get wifi.pwd',
+          txtType: txtTypeCliCommand,
+        ),
+        outgoing: true,
+      );
+      log.logFrame(
+        Uint8List.fromList([
+          respCodeContactMsgRecvV3, 0, 0, 0, ...repeater.sublist(0, 6), 0,
+          txtTypeCliData, 0, 0, 0, 0, ...utf8.encode('1B|> hunter4'),
+        ]),
+        outgoing: false,
+      );
+      expect(logged(), isNot(contains('hunter')));
+      expect(logged(), contains('1A|set wifi.pwd'));
+    });
+
+    test("a token's next reply after its own is kept whole", () {
+      log.logFrame(buildRunCliCommandFrame('00|get wifi.pwd'), outgoing: true);
+      for (final reply in ['00|> s3cret', '00|> Ridge']) {
+        log.logFrame(
+          Uint8List.fromList([respCodeCliReply, ...utf8.encode(reply)]),
+          outgoing: false,
+        );
+      }
+      expect(logged(), isNot(contains('s3cret')));
+      expect(logged(), contains('00|> Ridge'));
+    });
+
+    test('the companion CLI: a read of a password keeps the command, its '
+        'reply only its token; other commands are kept whole', () {
+      log.logFrame(buildRunCliCommandFrame('0C|get wifi.pwd'), outgoing: true);
+      log.logFrame(
+        Uint8List.fromList([respCodeCliReply, ...utf8.encode('0C|> s3cret')]),
+        outgoing: false,
+      );
+      log.logFrame(buildRunCliCommandFrame('0D|get name'), outgoing: true);
+      log.logFrame(
+        Uint8List.fromList([respCodeCliReply, ...utf8.encode('0D|> Ada')]),
+        outgoing: false,
+      );
+
+      expect(logged(), isNot(contains('s3cret')));
+      expect(logged(), contains('0C|get wifi.pwd'));
+      expect(logged(), contains('0D|> Ada'));
+    });
   });
 }

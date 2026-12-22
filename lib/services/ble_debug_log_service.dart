@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import '../connector/meshcore_protocol.dart';
@@ -55,9 +57,16 @@ class BleDebugLogService extends ChangeNotifier {
     if (frame.isEmpty) return;
     final code = frame[0];
     // The log is copied into bug reports: secrets never enter it.
-    final keep = _secretOffset(code, frame.length, outgoing);
-    final redacted = keep != null;
-    final stored = redacted ? frame.sublist(0, keep) : frame;
+    final keep = _secretOffset(frame, outgoing);
+    // DEVICE_INFO carries the BLE PIN at bytes 4-7, among what's worth
+    // keeping (firmware version, build, maker).
+    final pinAt = !outgoing && code == respCodeDeviceInfo && frame.length >= 8;
+    final redacted = keep != null || pinAt;
+    final stored = keep != null
+        ? frame.sublist(0, keep)
+        : pinAt
+        ? (Uint8List.fromList(frame)..fillRange(4, 8, 0))
+        : frame;
     final description = _describeFrame(
       code,
       stored,
@@ -94,8 +103,13 @@ class BleDebugLogService extends ChangeNotifier {
 
   /// Where the secret starts in a frame that carries one, or null. The
   /// radio's private key follows the code byte; a channel's 16-byte secret
-  /// follows its index and 32-byte name.
-  static int? _secretOffset(int code, int length, bool outgoing) {
+  /// follows its index and 32-byte name; a login's password follows the
+  /// key it goes to; the PIN follows the code byte. A CLI command that sets
+  /// a password keeps its words up to the value, and the reply to one that
+  /// sets or reads a password keeps only its token.
+  int? _secretOffset(Uint8List frame, bool outgoing) {
+    final code = frame[0];
+    final length = frame.length;
     final isKey = outgoing
         ? code == cmdImportPrivateKey
         : code == respCodePrivateKey;
@@ -104,7 +118,76 @@ class BleDebugLogService extends ChangeNotifier {
         ? code == cmdSetChannel
         : code == respCodeChannelInfo;
     if (isChannel && length > 34) return 34;
-    return null;
+    if (outgoing && code == cmdSendLogin && length > 1 + 32) return 1 + 32;
+    if (outgoing && code == cmdSetDevicePin) return 1;
+    final cli = _cliText(frame, outgoing);
+    if (cli == null) return null;
+    final start = cli.start;
+    final text = utf8.decode(frame.sublist(start), allowMalformed: true);
+    final token = RegExp(r'^[0-9A-F]{2}\|').firstMatch(text)?.group(0);
+    if (!cli.command) {
+      // Its reply seen, the token can come again for another command.
+      return token != null && _secretTokens.remove(token)
+          ? start + token.length
+          : null;
+    }
+    final command = text.substring(token?.length ?? 0);
+    final words = command.split(' ');
+    final keptWords = switch (words) {
+      ['password', _, ...] => 1,
+      ['set', final key, _, ...] when _secretKey.hasMatch(key) => 2,
+      ['get', final key, ...] when _secretKey.hasMatch(key) => 0,
+      _ => null,
+    };
+    if (keptWords == null) return null;
+    if (token != null) {
+      _secretTokens.add(token);
+      if (_secretTokens.length > 16) _secretTokens.removeAt(0);
+    }
+    if (keptWords == 0) return null;
+    final kept = '${token ?? ''}${words.take(keptWords).join(' ')}';
+    return start + utf8.encode(kept).length;
+  }
+
+  /// The settings a CLI command sets or reads a password or PIN with.
+  static final _secretKey = RegExp(
+    r'pass|pwd|pin|secret|psk|prv',
+    caseSensitive: false,
+  );
+
+  /// Tokens of CLI commands that set or read a password: their replies
+  /// can carry it.
+  final List<String> _secretTokens = [];
+
+  /// Where a CLI command's or reply's text starts, and whether it is a
+  /// command. Commands: to this companion (CMD_RUN_CLI_COMMAND), to a
+  /// repeater, room or sensor (a text of type CLI data), to another
+  /// companion (type CLI command), and one another phone sent this radio.
+  /// Replies: this companion's (RESP_CODE_CLI_REPLY), and a text of type CLI
+  /// data that comes back.
+  static ({int start, bool command})? _cliText(
+    Uint8List frame,
+    bool outgoing,
+  ) {
+    final code = frame[0];
+    bool cli(int type) => type == txtTypeCliData || type == txtTypeCliCommand;
+    if (outgoing) {
+      if (code == cmdRunCliCommand) return (start: 1, command: true);
+      if (code == cmdSendTxtMsg && frame.length > 13 && cli(frame[1])) {
+        return (start: 13, command: true);
+      }
+      return null;
+    }
+    if (code == respCodeCliReply) return (start: 1, command: false);
+    final (typeAt, start) = switch (code) {
+      respCodeContactMsgRecv => (8, 13),
+      respCodeContactMsgRecvV3 => (11, 16),
+      _ => (-1, -1),
+    };
+    if (typeAt < 0 || frame.length <= start || !cli(frame[typeAt])) {
+      return null;
+    }
+    return (start: start, command: frame[typeAt] == txtTypeCliCommand);
   }
 
   void clear() {

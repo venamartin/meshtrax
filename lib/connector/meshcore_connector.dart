@@ -18608,6 +18608,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final deadline = DateTime.now().add(const Duration(minutes: 5));
     Future<void> waitWhile(bool Function() busy, String what) async {
       while (busy()) {
+        if (!isConnected) {
+          throw StateError('Backup aborted: the radio is not connected');
+        }
         if (DateTime.now().isAfter(deadline)) {
           throw StateError('Backup aborted: $what did not finish in time');
         }
