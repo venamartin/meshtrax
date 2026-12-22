@@ -1,6 +1,9 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../services/ui_view_state_service.dart';
 
 class GifMessage extends StatefulWidget {
   final String url;
@@ -23,6 +26,7 @@ class GifMessage extends StatefulWidget {
 class _GifMessageState extends State<GifMessage> {
   ImageStream? _imageStream;
   ImageStreamListener? _listener;
+  ImageStreamCompleterHandle? _keepAlive;
   ui.Image? _image;
   Object? _error;
   bool _isLoading = true;
@@ -31,6 +35,7 @@ class _GifMessageState extends State<GifMessage> {
   @override
   void initState() {
     super.initState();
+    _isPaused = !context.read<UiViewStateService>().autoPlayGifs;
     _resolveImage();
   }
 
@@ -42,7 +47,7 @@ class _GifMessageState extends State<GifMessage> {
       _image = null;
       _error = null;
       _isLoading = true;
-      _isPaused = false;
+      _isPaused = !context.read<UiViewStateService>().autoPlayGifs;
       _resolveImage();
     }
   }
@@ -63,13 +68,15 @@ class _GifMessageState extends State<GifMessage> {
     _imageStream = stream;
     _listener = ImageStreamListener(
       (imageInfo, _) {
-        if (_isPaused) {
+        if (_isPaused && _image != null) {
           return;
         }
         setState(() {
           _image = imageInfo.image;
           _isLoading = false;
         });
+        // Not playing yet: the first frame stays until a tap.
+        if (_isPaused) _stopListening();
       },
       onError: (error, _) {
         setState(() {
@@ -92,6 +99,15 @@ class _GifMessageState extends State<GifMessage> {
     if (_imageStream != null && _listener != null) {
       _imageStream!.removeListener(_listener!);
     }
+    _keepAlive?.dispose();
+    _keepAlive = null;
+  }
+
+  /// Paused: no more frames, but the GIF is kept for a tap even when the
+  /// image cache lets it go.
+  void _stopListening() {
+    _keepAlive ??= _imageStream!.completer?.keepAlive();
+    _imageStream!.removeListener(_listener!);
   }
 
   void _togglePause() {
@@ -112,9 +128,11 @@ class _GifMessageState extends State<GifMessage> {
       return;
     }
     if (_isPaused) {
-      _imageStream!.removeListener(_listener!);
+      _stopListening();
     } else {
       _imageStream!.addListener(_listener!);
+      _keepAlive?.dispose();
+      _keepAlive = null;
     }
   }
 
@@ -191,7 +209,11 @@ class _GifMessageState extends State<GifMessage> {
               Container(
                 color: Colors.black.withValues(alpha: 0.2),
                 child: const Center(
-                  child: Icon(Icons.pause, color: Colors.white70, size: 28),
+                  child: Icon(
+                    Icons.play_arrow,
+                    color: Colors.white70,
+                    size: 28,
+                  ),
                 ),
               ),
           ],

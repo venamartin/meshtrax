@@ -11080,6 +11080,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Показывает картинку для ссылок на YouTube в чатах, загруженную с YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Штормовое предупреждение';
 
   @override

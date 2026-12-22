@@ -10561,6 +10561,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '채팅의 YouTube 링크에 이미지를 표시합니다(YouTube에서 가져옴)';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => '기상경보';
 
   @override

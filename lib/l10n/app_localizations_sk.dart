@@ -11027,6 +11027,13 @@ class AppLocalizationsSk extends AppLocalizations {
       'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
 
   @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
+
+  @override
   String get alert_warning => 'Meteorologická výstraha';
 
   @override

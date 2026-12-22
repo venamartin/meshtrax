@@ -18221,6 +18221,18 @@ abstract class AppLocalizations {
   /// **'Show a picture for YouTube links in chats, fetched from YouTube'**
   String get appSettings_youTubeThumbnailsSubtitle;
 
+  /// Switch in App settings, Messaging, under Inline GIFs (shown only while that is on): GIFs in chats play by themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play GIFs'**
+  String get appSettings_autoPlayGifs;
+
+  /// Under the switch Auto-play GIFs: when it is off, a GIF in a chat stands still on its first frame, and a tap plays it.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: a GIF shows its first picture until you tap it'**
+  String get appSettings_autoPlayGifsSubtitle;
+
   /// Small capitals over a weather warning card's headline (wx=...W): act now, e.g. a tornado warning.
   ///
   /// In en, this message translates to:

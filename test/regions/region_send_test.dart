@@ -104,6 +104,13 @@ void main() {
     channel = c.channels.single;
     c.handleFrameForTest(_deviceInfo(14));
     await pumpEventQueue(times: 200);
+    // What the app asks on connect: the radio's key (not given), then the
+    // second-ACK setting. Unanswered, they time out a few seconds later, in
+    // the middle of a test's own frames.
+    c.handleFrameForTest([respCodeDisabled]);
+    await pumpEventQueue(times: 200);
+    c.handleFrameForTest([respCodeOk]);
+    await pumpEventQueue(times: 200);
     c.written.clear();
   });
 

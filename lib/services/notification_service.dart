@@ -688,7 +688,8 @@ class NotificationService {
   /// (never batched behind other messages), one notification per sender
   /// and chat, replaced as the SOS updates. [where] names the chat, empty
   /// for a direct message. [payload] opens it, as a message's would:
-  /// `mention:{channel}:{messageId}` lands on the card.
+  /// `mention:{channel}:{messageId}` lands on the card. [quiet]: on the
+  /// same category without sound, as a cancel is.
   Future<void> showSosNotification({
     required String chatKey,
     required String senderName,
@@ -696,6 +697,7 @@ class NotificationService {
     required String text,
     required String payload,
     bool cancelled = false,
+    bool quiet = false,
   }) async {
     final l10n = _l10n;
     final title = cancelled
@@ -710,6 +712,7 @@ class NotificationService {
     if (cancelled) _kept.remove(id);
     // Got it answers in a channel; a direct message or a room has none.
     final gotIt = !cancelled && payload.startsWith('mention:');
+    final alarm = !cancelled && !quiet;
     debugOnShow?.call(
       ShownNotification(
         channelId: sosChannelId,
@@ -717,13 +720,13 @@ class NotificationService {
         title: title,
         body: body,
         payload: payload,
-        silent: cancelled,
+        silent: !alarm,
         gotIt: gotIt,
       ),
     );
     if (cancelled) {
       _stopSosTone();
-    } else {
+    } else if (alarm) {
       _playTone(sos: true);
     }
     if (!await _canShow()) return;
@@ -733,12 +736,12 @@ class NotificationService {
         title: title,
         body: body,
         notificationDetails: NotificationDetails(
-          android: sosAndroidDetails(l10n, silent: cancelled, gotIt: gotIt),
-          iOS: DarwinNotificationDetails(presentSound: !cancelled),
-          macOS: DarwinNotificationDetails(presentSound: !cancelled),
+          android: sosAndroidDetails(l10n, silent: !alarm, gotIt: gotIt),
+          iOS: DarwinNotificationDetails(presentSound: alarm),
+          macOS: DarwinNotificationDetails(presentSound: alarm),
           linux: linuxDetails(
             l10n,
-            urgency: cancelled ? null : LinuxNotificationUrgency.critical,
+            urgency: alarm ? LinuxNotificationUrgency.critical : null,
             actions: gotIt
                 ? [
                     LinuxNotificationAction(
