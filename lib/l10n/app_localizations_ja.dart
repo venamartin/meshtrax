@@ -7479,6 +7479,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get roadLegend_stateRoute => '州道';
 
   @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
+
+  @override
   String get roadLegend_railway => '鉄道';
 
   @override

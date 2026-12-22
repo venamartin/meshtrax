@@ -7837,6 +7837,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get roadLegend_stateRoute => 'Rodovia estadual';
 
   @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
+
+  @override
   String get roadLegend_railway => 'Ferrovia';
 
   @override

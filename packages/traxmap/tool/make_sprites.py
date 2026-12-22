@@ -100,6 +100,7 @@ def palette(name):
         "poi": POI_COLOURS[name], "poi_ring": "#ffffff" if name == "light" else "#1c2026",
         "shield_white": "#ffffff" if name == "light" else "#dfe3e8",
         "shield_edge": "#222222" if name == "light" else "#1c2026",
+        "shield_yellow": "#f0c900" if name == "light" else "#d4b000",
     }
 
 
@@ -419,7 +420,8 @@ def poi(kind, P):
 # Drawn in their sign colours on both palettes. The renderer can't stretch an
 # icon to its text, so each comes in two widths: up to two digits, and three.
 
-SHIELDS = {"interstate": (18, 23, 18), "us": (18, 23, 18), "state": (18, 23, 14)}  # w2, w3, h
+SHIELDS = {"interstate": (18, 23, 18), "us": (18, 23, 18), "state": (18, 23, 14),
+           "autobahn": (18, 23, 14), "bundesstrasse": (18, 23, 14)}  # w2, w3, h
 
 # The US route marker's white shield (MUTCD M1-4, public domain), as drawn in
 # Wikimedia Commons' US_66.svg (two digits, 580 square) and US_101.svg (three
@@ -484,6 +486,18 @@ def shield(kind, w, h, P):
         x = (w - width * scale) / 2
         return (f'<g transform="translate({x:.3f},0.5) scale({scale:.5f}) translate(-10,-10)">'
                 f'<path d="{body}" fill="{white}" stroke="{edge}" stroke-width="{1 / scale:.2f}"/></g>')
+    if kind == "autobahn":
+        # Germany's Zeichen 405: a blue stretched hexagon on a white sign.
+        a, peak, side = 1.2, 1.0, 2.6
+        return (f'<rect x="0.3" y="0.3" width="{w - 0.6}" height="{h - 0.6}" rx="1.6" '
+                f'fill="{white}" stroke="{edge}" stroke-width="0.6"/>'
+                f'<path d="M{a},{side} L{w / 2},{peak} L{w - a},{side} L{w - a},{h - side} '
+                f'L{w / 2},{h - peak} L{a},{h - side} Z" fill="#154889"/>')
+    if kind == "bundesstrasse":
+        # Germany's Zeichen 401: yellow, with a black border set in from the edge.
+        return (f'<rect width="{w}" height="{h}" rx="1.6" fill="{P["shield_yellow"]}"/>'
+                f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="1" fill="none" '
+                f'stroke="#111111" stroke-width="0.8"/>')
     r = (h - 1.2) / 2
     return (f'<rect x="0.6" y="0.6" width="{w - 1.2}" height="{h - 1.2}" rx="{r}" '
             f'fill="{white}" stroke="{edge}" stroke-width="1"/>')

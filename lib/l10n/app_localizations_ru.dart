@@ -7902,6 +7902,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get roadLegend_stateRoute => 'Шоссе штата';
 
   @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
+
+  @override
   String get roadLegend_railway => 'Железная дорога';
 
   @override

@@ -7847,6 +7847,12 @@ class AppLocalizationsSk extends AppLocalizations {
   String get roadLegend_stateRoute => 'Štátna cesta';
 
   @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
+
+  @override
   String get roadLegend_railway => 'Železnica';
 
   @override
