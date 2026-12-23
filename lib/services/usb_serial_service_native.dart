@@ -386,6 +386,23 @@ class UsbSerialService {
     }
   }
 
+  /// Restarts an ESP32 on its own USB (no bridge chip), as its RST button
+  /// does: RTS high with DTR low holds it in reset, and RTS low lets it start
+  /// its firmware (DTR low keeps it out of its bootloader). Windows' USB
+  /// serial driver sends a change of RTS only with DTR, so DTR is set again
+  /// after each. Desktop only: false when no pulse went out.
+  Future<bool> resetEsp32Radio() async {
+    final serial = _serial;
+    if (!_useDesktopFlSerial || serial == null) return false;
+    serial.setDTR(false);
+    serial.setRTS(true);
+    serial.setDTR(false);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    serial.setRTS(false);
+    serial.setDTR(false);
+    return true;
+  }
+
   Future<void> disconnect() async {
     if (_status == UsbSerialStatus.disconnected) return;
 

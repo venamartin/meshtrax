@@ -50,6 +50,28 @@ void main() {
     });
   });
 
+  group('isEsp32OwnUsb', () {
+    test('is true for an ESP32 on its own USB, as on a Heltec V4', () {
+      for (final id in [
+        'VID:303A PID:1001',
+        'VID:303a PID:1001 SN:8C:FD:49:B3:D0:68',
+      ]) {
+        expect(MeshCoreConnector.isEsp32OwnUsb(id), isTrue, reason: id);
+      }
+    });
+
+    test('is false for a bridge chip, another Espressif id, or none', () {
+      for (final id in [
+        'VID:10C4 PID:EA60',
+        'VID:1A86 PID:55D4',
+        'VID:303A PID:4001',
+        null,
+      ]) {
+        expect(MeshCoreConnector.isEsp32OwnUsb(id), isFalse, reason: '$id');
+      }
+    });
+  });
+
   group('isUsbAccessRefused', () {
     test('is true for Android refusing access to the radio', () {
       final refused = MeshCoreConnector.isUsbAccessRefused(

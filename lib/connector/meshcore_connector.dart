@@ -709,6 +709,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _selfInfoRetryTimer;
   Timer? _reconnectTimer;
   Timer? _batteryPollTimer;
+  Timer? _usbSilenceTimer;
+  DateTime? _lastRadioFrameAt;
   Timer? _gpsPollTimer;
   Timer? _radioStatsPollTimer;
   Timer? _channelLoadPollTimer;
@@ -1057,6 +1059,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxChannelSyncRetries = 3;
   static const int _channelSyncTimeoutMs = 2000; // 2 second timeout per channel
   static const Duration _batteryPollInterval = Duration(seconds: 120);
+  static const Duration _usbSilenceLimit = Duration(seconds: 20);
 
   // Services
   MessageRetryService? _retryService;
@@ -5620,6 +5623,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         sessionWasEstablished;
   }
 
+  /// An ESP32 on its own USB (Espressif's USB Serial/JTAG, no bridge chip),
+  /// as on a Heltec V4: the radio [resetEsp32Radio] can restart.
+  @visibleForTesting
+  static bool isEsp32OwnUsb(String? hardwareId) =>
+      hardwareId?.toUpperCase().startsWith('VID:303A PID:1001') ?? false;
+
   /// The remote bench's ear (dev builds only, DevRemoteService): every
   /// frame as it is written to the radio.
   void Function(Uint8List frame)? devFrameTap;
@@ -6033,12 +6042,52 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       unawaited(requestBatteryStatus(force: true));
+      if (_activeTransport == MeshCoreTransportType.usb &&
+          PlatformInfo.isDesktop) {
+        _expectUsbRadioAnswer();
+      }
     });
   }
 
   void _stopBatteryPolling() {
     _batteryPollTimer?.cancel();
     _batteryPollTimer = null;
+    _usbSilenceTimer?.cancel();
+    _usbSilenceTimer = null;
+  }
+
+  /// A radio on USB can stop answering while its port still looks open: a
+  /// Heltec V4 locks up so under MeshCore's USB bug (#569), and only a
+  /// restart of its chip brings it back. Nothing at all from the radio
+  /// within 20 s of the battery ask means it has stopped. An ESP32 on its own
+  /// USB is restarted, as its RST button would; then the link is dropped, and
+  /// the usual USB reconnect finds the radio again.
+  void _expectUsbRadioAnswer() {
+    final askedAt = DateTime.now();
+    _usbSilenceTimer?.cancel();
+    _usbSilenceTimer = Timer(_usbSilenceLimit, () {
+      _usbSilenceTimer = null;
+      final last = _lastRadioFrameAt;
+      if (!isConnected ||
+          _activeTransport != MeshCoreTransportType.usb ||
+          (last != null && !last.isBefore(askedAt))) {
+        return;
+      }
+      unawaited(_restartSilentUsbRadio());
+    });
+  }
+
+  Future<void> _restartSilentUsbRadio() async {
+    _appDebugLogService?.warn(
+      'The radio answered nothing for ${_usbSilenceLimit.inSeconds}s: '
+      'reconnecting',
+      tag: 'USB',
+    );
+    if (isEsp32OwnUsb(_lastUsbHardwareId) &&
+        await _usbManager.resetEsp32Radio()) {
+      _appDebugLogService?.warn('Restarted the radio', tag: 'USB');
+    }
+    await disconnect(manual: false);
   }
 
   void _startChannelLoadPolling() {
@@ -9111,6 +9160,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   void _handleFrameInner(List<int> data) {
     if (data.isEmpty) return;
+    _lastRadioFrameAt = DateTime.now();
 
     final frame = Uint8List.fromList(data);
     _receivedFramesController.add(frame);
@@ -18264,6 +18314,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _measure.flushHeard();
     _reconnectTimer?.cancel();
     _batteryPollTimer?.cancel();
+    _usbSilenceTimer?.cancel();
     _gpsPollTimer?.cancel();
     _selfGpsFreshTimer?.cancel();
     _channelLoadPollTimer?.cancel();

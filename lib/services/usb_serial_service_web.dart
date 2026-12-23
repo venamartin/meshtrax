@@ -150,6 +150,9 @@ class UsbSerialService {
     await promise.toDart;
   }
 
+  /// The browser's serial port can't pulse RTS alone.
+  Future<bool> resetEsp32Radio() async => false;
+
   Future<void> disconnect() async {
     if (_status == UsbSerialStatus.disconnected) return;
 
