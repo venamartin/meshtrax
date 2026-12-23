@@ -99,6 +99,19 @@ void main() {
     expect(ann.map((m) => m.text), ['post 4', 'post 2', 'post 0']);
   });
 
+  // Audit, 2026-12-23: only the newest 500 were looked at, so a reaction to
+  // an older post of a busy sender (a bot every 10 minutes) never landed.
+  test("a busy sender's oldest post is among their rows", () async {
+    await store.upsertMessages(idKeyA, [
+      for (var i = 0; i < 600; i++)
+        msg('bot $i', id: 'bot$i', ts: 1753000000000 + i * 600000, name: 'Bot'),
+    ]);
+
+    final bot = await store.loadChannelMessagesFrom(idKeyA, 'Bot');
+    expect(bot, hasLength(600));
+    expect(bot.last.text, 'bot 0');
+  });
+
   // Review, 2026-12-22: a rewrite (a repeat heard, a reaction) worked the
   // unread mark out again, so a blocked sender's post became unread.
   test('a rewrite keeps a row out of unread', () async {
