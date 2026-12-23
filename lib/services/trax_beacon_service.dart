@@ -79,6 +79,7 @@ class TraxBeaconService extends ChangeNotifier {
 
   TraxBeaconState _state = TraxBeaconState.off;
   Timer? _timer;
+  DateTime? _dueAt;
   bool _running = false;
   bool _sending = false;
   bool _disposed = false;
@@ -99,6 +100,11 @@ class TraxBeaconService extends ChangeNotifier {
   DateTime? get sentAt => _sentAt;
 
   Duration get interval => _trip.locationInterval;
+
+  Duration get _spacing {
+    final tenth = interval ~/ 10;
+    return tenth > _answerSpacing ? tenth : _answerSpacing;
+  }
 
   void _sync() {
     if (_disposed) return;
@@ -130,6 +136,7 @@ class TraxBeaconService extends ChangeNotifier {
     _running = false;
     _timer?.cancel();
     _timer = null;
+    _dueAt = null;
     _trailAsked = false;
     _answer.clear();
     _setState(wanted ? TraxBeaconState.unsupported : TraxBeaconState.off);
@@ -153,14 +160,27 @@ class TraxBeaconService extends ChangeNotifier {
       if (!_answer.contains(m)) _answer.add(m);
     }
     _answer.sort((a, b) => b.compareTo(a));
-    _trailAsked = true;
-    if (!_sending) {
-      _schedule(Duration(milliseconds: 500 + _random.nextInt(2000)));
+    // A trail that just went is on its way to them: asks heard soon after
+    // it get the pieces they lack, and no report goes sooner than the
+    // spacing, however many asks come.
+    final now = _clock();
+    final trailAt = _trailSentAt;
+    if (trailAt == null || now.difference(trailAt) >= _spacing) {
+      _trailAsked = true;
+    }
+    if (_sending || (!_trailAsked && _answer.isEmpty)) return;
+    var at = now.add(Duration(milliseconds: 500 + _random.nextInt(2000)));
+    final earliest = _sentAt?.add(_spacing);
+    if (earliest != null && earliest.isAfter(at)) at = earliest;
+    final due = _dueAt;
+    if (_timer?.isActive != true || due == null || due.isAfter(at)) {
+      _schedule(at.difference(now));
     }
   }
 
   void _schedule(Duration after) {
     _timer?.cancel();
+    _dueAt = _clock().add(after);
     _timer = Timer(after, () => unawaited(_tick()));
   }
 
@@ -177,8 +197,7 @@ class TraxBeaconService extends ChangeNotifier {
     }
     if (!_running || _disposed) return;
     if (sent && (_trailAsked || _answer.isNotEmpty)) {
-      final tenth = interval ~/ 10;
-      _schedule(tenth > _answerSpacing ? tenth : _answerSpacing);
+      _schedule(_spacing);
       return;
     }
     final jitter = 0.8 + 0.4 * _random.nextDouble();

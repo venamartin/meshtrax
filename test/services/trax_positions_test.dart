@@ -1128,6 +1128,62 @@ void main() {
       });
     });
 
+    // Review, 2026-12-22: each ask brought a full trail within seconds,
+    // however many came.
+    test('many asks at once bring one trail, and no report goes sooner '
+        'than a tenth of the interval after the last', () {
+      fakeAsync((async) {
+        DateTime fake() => _t0.add(async.elapsed);
+        final trip = TripService(radio, trax, _Asks(radio), clock: fake);
+        final beacon = TraxBeaconService(
+          radio,
+          trax,
+          trip,
+          random: Random(3),
+          clock: fake,
+        );
+        zigzag(async, 300);
+        final minutes = beacon.track.missing(const []);
+        void ask(int from) => radio.datagrams.add(
+          ChannelDatagram(
+            channel: _trip,
+            dataType: meshTraxDataType,
+            payload: TraxAsk(
+              senderPrefix: _key(from).sublist(0, 4),
+              sentAt: fake(),
+              target: _key(0xAB).sublist(0, 4),
+              have: minutes,
+            ).encode(),
+            receivedAt: fake(),
+            fromBacklog: false,
+          ),
+        );
+        bool isTrail(TraxReport r) => (r.track?.pieces.length ?? 0) > 1;
+        List<TraxReport> sent() => [
+          for (final (_, _, payload) in radio.sends)
+            ?TraxReport.decode(payload),
+        ];
+
+        async.elapse(beacon.interval);
+        radio.sends.clear();
+        for (var i = 0; i < 5; i++) {
+          ask(0x11 + i);
+          async.elapse(const Duration(seconds: 2));
+        }
+        expect(sent().where(isTrail), hasLength(1));
+        async.elapse(beacon.interval ~/ 2);
+        final times = [for (final r in sent()) r.sentAt];
+        for (var i = 1; i < times.length; i++) {
+          expect(
+            times[i].difference(times[i - 1]),
+            greaterThanOrEqualTo(beacon.interval ~/ 10),
+          );
+        }
+        beacon.dispose();
+        trip.dispose();
+      });
+    });
+
     test(
       'Keep my track comes from TRAX settings: 48 hours unless set',
       () async {

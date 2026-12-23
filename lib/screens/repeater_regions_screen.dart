@@ -349,11 +349,17 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
               ListTile(
                 title: Text(l10n.repeaterRegions_own),
                 subtitle: Text(
-                  c.ownRegionRead ? c.ownRegion ?? l10n.regions_none : '…',
+                  c.ownRegionRead
+                      ? c.ownRegion ?? l10n.regions_none
+                      : c.ownRegionLost
+                      ? l10n.repeaterRegions_noAnswer
+                      : '…',
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                enabled: !c.busy && c.ownRegionRead,
-                onTap: _pickOwnRegion,
+                trailing: Icon(
+                  c.ownRegionLost ? Icons.refresh : Icons.chevron_right,
+                ),
+                enabled: !c.busy && (c.ownRegionRead || c.ownRegionLost),
+                onTap: c.ownRegionRead ? _pickOwnRegion : c.readOwnRegion,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
