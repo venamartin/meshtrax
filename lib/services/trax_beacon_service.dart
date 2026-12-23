@@ -220,7 +220,8 @@ class TraxBeaconService extends ChangeNotifier {
         _trailSentAt == null ||
         (_sinceTrail + 1 >= trailEvery &&
             now.difference(_trailSentAt!) >= trailAfter);
-    final answering = !trailDue && _answer.isNotEmpty;
+    final piece = trailDue ? null : _answer.firstOrNull;
+    final answering = piece != null;
     final olderDue =
         !trailDue &&
         !answering &&
@@ -238,8 +239,8 @@ class TraxBeaconService extends ChangeNotifier {
     final room = TraxReport.trackRoom(name: name, build: build);
     final block = trailDue
         ? track.trail(anchor, room)
-        : answering
-        ? track.piece(_answer.first, anchor, room)
+        : piece != null
+        ? track.piece(piece, anchor, room)
         : olderDue
         ? track.nextOlder(anchor, room)
         : null;
@@ -269,8 +270,9 @@ class TraxBeaconService extends ChangeNotifier {
     }
     _sentAt = now;
     if (nameDue) _nameSentAt = now;
+    // Asks heard while it went out are still to answer.
     if (answering) {
-      _answer.removeAt(0);
+      _answer.remove(piece);
     } else if (trailDue && block != null) {
       _trailAsked = false;
       _trailSentAt = now;
@@ -281,7 +283,7 @@ class TraxBeaconService extends ChangeNotifier {
         _answer.removeWhere((m) => block.pieces.any((p) => p.minute == m));
       }
     } else {
-      _trailAsked = false;
+      if (trailDue) _trailAsked = false;
       _sinceTrail++;
       if (olderDue) _olderSent = true;
     }
