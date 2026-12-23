@@ -383,6 +383,8 @@ class RepeaterCommandService {
     final completer = Completer<Uint8List>();
     // Ended by a refusal even when the write failed and nothing awaits it.
     completer.future.ignore();
+    // The radio took it, or refused it in a way that waits out the attempt.
+    final taken = Completer<void>();
     Uint8List? tag;
     final sub = _connector.receivedFrames.listen((f) {
       if (f.isEmpty || f[0] == respCodeSent) return;
@@ -405,10 +407,18 @@ class RepeaterCommandService {
               // the attempt.
               completer.completeError(TimeoutException('Not sent'));
             }
+            if (!taken.isCompleted) taken.complete();
           }),
         );
         return _connector.sendFrame(frame);
       });
+      // The reply's time starts once the radio has taken it: its SENT can
+      // come seconds late while it saves its contacts, and an attempt that
+      // ended first would leave it to the next request's claim.
+      await Future.any([taken.future, completer.future]).timeout(
+        MeshCoreConnector.requestSentWindow,
+        onTimeout: () => throw TimeoutException('Not sent'),
+      );
       return await completer.future
           .timeout(Duration(milliseconds: timeoutMs));
     } finally {

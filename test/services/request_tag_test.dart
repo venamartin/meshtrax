@@ -154,8 +154,11 @@ void main() {
   // Audit, 2026-12-23: a SENT more than 3 s late was taken for lost, so
   // the request was sent again and its answer dropped. The radio is that
   // slow while it saves its contacts, 5 s after a contact changes.
+  // Re-check, 2026-12-23: one later than the attempt's own time ended the
+  // attempt, and the next one took it.
   test('a SENT that comes seconds late still answers its request', () async {
-    final c = _Connector()..roundTripMs = 10000;
+    // A direct attempt's time is shorter than the SENT is late.
+    final c = _Connector();
     final answer = RepeaterCommandService(c).sendBinaryRequest(
       _repeater,
       Uint8List.fromList([reqTypeGetTelemetry]),

@@ -246,6 +246,8 @@ class RadioAskService extends ChangeNotifier {
           attempts,
         );
         Uint8List? sentFrame;
+        // The radio took it (SENT), or answered it some other way.
+        final taken = Completer<bool>();
         try {
           await _connector.sendOnRoute(contact, selection, () {
             final frame = sentFrame = buildSendTelemetryReq(contact.publicKey);
@@ -256,10 +258,22 @@ class RadioAskService extends ChangeNotifier {
                     sent.length >= 6) {
                   tags.add(_hex(sent.sublist(2, 6)));
                 }
+                if (!taken.isCompleted) taken.complete(sent != null);
               }),
             );
             return _connector.sendFrame(frame);
           });
+          // The answer's time starts once the radio has taken it: its SENT
+          // can come seconds late while it saves its contacts.
+          final took =
+              await Future.any([
+                taken.future,
+                answered.future.then((_) => true),
+              ]).timeout(
+                MeshCoreConnector.requestSentWindow,
+                onTimeout: () => false,
+              );
+          if (!took) throw TimeoutException('Not sent');
           final lpp = await answered.future.timeout(
             Duration(milliseconds: timeoutMs),
           );

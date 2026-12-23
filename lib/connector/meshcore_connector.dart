@@ -1645,14 +1645,16 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // the order they were written: requests (with who waits for the SENT,
   // [sentFor]) and DMs. A refused one gets ERR instead, which goes to it
   // when it is older than every write waiting for an OK or ERR. One whose
-  // answer was lost lapses after [_requestSentWindow].
+  // answer was lost lapses after [requestSentWindow].
   final List<
     ({int seq, int code, DateTime at, Completer<Uint8List?>? sent})
   >
   _sentClaims = [];
-  // The radio can answer seconds late, while it saves its contacts: a SENT
-  // later than this is lost, and its claim would take the next request's.
-  static const Duration _requestSentWindow = Duration(seconds: 10);
+  /// How long a request's SENT can take. The radio can answer seconds
+  /// late, while it saves its contacts; one later than this is lost, and
+  /// its claim would take the next request's. Whoever waits for a reply
+  /// starts its time once the SENT is in.
+  static Duration requestSentWindow = const Duration(seconds: 10);
   final Expando<Completer<Uint8List?>> _sentTo = Expando();
 
   /// Every write, numbered as it goes: the radio answers them in this
@@ -1694,7 +1696,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   void _lapseSentClaims() {
     final now = DateTime.now();
     while (_sentClaims.isNotEmpty &&
-        now.difference(_sentClaims.first.at) > _requestSentWindow) {
+        now.difference(_sentClaims.first.at) > requestSentWindow) {
       _endSentClaim(_sentClaims.removeAt(0), null);
     }
   }

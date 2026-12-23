@@ -84,6 +84,7 @@ class NearbyRegionsAsker {
             source: RouteSource.custom,
           );
     final done = Completer<String?>();
+    final taken = Completer<void>();
     Uint8List? tag;
     Uint8List? sentFrame;
     final sub = _connector.receivedFrames.listen((frame) {
@@ -116,10 +117,19 @@ class NearbyRegionsAsker {
               return done.complete(null);
             }
             tag = Uint8List.fromList(sent.sublist(2, 6));
+            if (!taken.isCompleted) taken.complete();
           }),
         );
         return _connector.sendFrame(frame);
       });
+      // The answer's time starts once the radio has taken it: its SENT can
+      // come seconds late while it saves its contacts.
+      var inTime = true;
+      await Future.any([taken.future, done.future]).timeout(
+        MeshCoreConnector.requestSentWindow,
+        onTimeout: () => inTime = false,
+      );
+      if (!inTime) return null;
       return await done.future.timeout(answerWait, onTimeout: () => null);
     } catch (e) {
       appLogger.warn('Asking ${repeater.name} for regions: $e', tag: 'Regions');
