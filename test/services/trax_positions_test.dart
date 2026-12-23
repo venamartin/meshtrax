@@ -1130,8 +1130,8 @@ void main() {
 
     // Review, 2026-12-22: each ask brought a full trail within seconds,
     // however many came.
-    test('many asks at once bring one trail, and no report goes sooner '
-        'than a tenth of the interval after the last', () {
+    test('asks close together share a trail, no report goes sooner than a '
+        'tenth of the interval after the last, and every ask is answered', () {
       fakeAsync((async) {
         DateTime fake() => _t0.add(async.elapsed);
         final trip = TripService(radio, trax, _Asks(radio), clock: fake);
@@ -1168,10 +1168,14 @@ void main() {
         radio.sends.clear();
         for (var i = 0; i < 5; i++) {
           ask(0x11 + i);
-          async.elapse(const Duration(seconds: 2));
+          async.elapse(const Duration(seconds: 1));
         }
-        expect(sent().where(isTrail), hasLength(1));
         async.elapse(beacon.interval ~/ 2);
+        expect(
+          sent().where(isTrail).length,
+          lessThanOrEqualTo(2),
+          reason: 'the asks after the first trail share the next one',
+        );
         final times = [for (final r in sent()) r.sentAt];
         for (var i = 1; i < times.length; i++) {
           expect(
@@ -1179,6 +1183,18 @@ void main() {
             greaterThanOrEqualTo(beacon.interval ~/ 10),
           );
         }
+
+        // An ask heard just after a trail is still answered with one: the
+        // asker may have missed it.
+        async.elapse(beacon.interval);
+        radio.sends.clear();
+        ask(0x31);
+        async.elapse(const Duration(seconds: 3));
+        expect(sent().where(isTrail), hasLength(1));
+        radio.sends.clear();
+        ask(0x32);
+        async.elapse(beacon.interval ~/ 10 + const Duration(seconds: 3));
+        expect(sent().where(isTrail), hasLength(1));
         beacon.dispose();
         trip.dispose();
       });

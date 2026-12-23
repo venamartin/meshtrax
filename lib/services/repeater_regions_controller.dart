@@ -73,6 +73,8 @@ class RepeaterRegionsController extends ChangeNotifier {
   Future<void> readOwnRegion() async {
     if (busy) return;
     busy = true;
+    problem = null;
+    refusal = null;
     ownRegionLost = false;
     notifyListeners();
     try {

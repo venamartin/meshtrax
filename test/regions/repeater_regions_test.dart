@@ -258,9 +258,16 @@ void main() {
       expect(c.ownRegionLost, isTrue);
       expect(c.busy, isFalse);
 
-      repeater.silentDefault = false;
+      repeater.silent = true;
+      expect(await c.setRepeats('la', false), isFalse);
+      expect(c.problem, RepeaterRegionsProblem.noAnswer);
+
+      repeater
+        ..silent = false
+        ..silentDefault = false;
       repeater.sent.clear();
       await c.readOwnRegion();
+      expect(c.problem, isNull, reason: "the last change's problem is old");
       expect(repeater.sent, ['region default'], reason: 'only it, not the list');
       expect(c.ownRegionRead, isTrue);
       expect(c.ownRegionLost, isFalse);

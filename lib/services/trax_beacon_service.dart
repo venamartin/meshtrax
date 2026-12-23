@@ -160,15 +160,11 @@ class TraxBeaconService extends ChangeNotifier {
       if (!_answer.contains(m)) _answer.add(m);
     }
     _answer.sort((a, b) => b.compareTo(a));
-    // A trail that just went is on its way to them: asks heard soon after
-    // it get the pieces they lack, and no report goes sooner than the
-    // spacing, however many asks come.
+    _trailAsked = true;
+    if (_sending) return;
+    // Asks that come close together share one trail: no report goes
+    // sooner than the spacing after the last, however many asks come.
     final now = _clock();
-    final trailAt = _trailSentAt;
-    if (trailAt == null || now.difference(trailAt) >= _spacing) {
-      _trailAsked = true;
-    }
-    if (_sending || (!_trailAsked && _answer.isEmpty)) return;
     var at = now.add(Duration(milliseconds: 500 + _random.nextInt(2000)));
     final earliest = _sentAt?.add(_spacing);
     if (earliest != null && earliest.isAfter(at)) at = earliest;
