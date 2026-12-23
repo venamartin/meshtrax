@@ -674,6 +674,18 @@ void main() {
     expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/6'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+
+    // Re-check, 2026-12-23: Save went on during a radio read, which then
+    // undid the change it had confirmed.
+    await tester.tap(find.byTooltip('Refresh Radio Settings'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+          .onPressed,
+      isNull,
+    );
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpWidget(const SizedBox());
   });
 

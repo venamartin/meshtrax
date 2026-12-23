@@ -1069,7 +1069,13 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
             )
           else if (_hasChanges)
             TextButton.icon(
-              onPressed: _isLoading ? null : _saveSettings,
+              // A radio read under way would undo the radio change before
+              // it went: Save waits for it.
+              onPressed:
+                  _isLoading ||
+                      (_refreshingRadio && _edits.any((e) => e.key == 'radio'))
+                  ? null
+                  : _saveSettings,
               icon: const Icon(Icons.save),
               label: Text(l10n.common_save),
             ),
