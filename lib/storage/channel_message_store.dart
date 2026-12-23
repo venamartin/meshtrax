@@ -1054,13 +1054,13 @@ class ChannelMessageStore {
     return _decodeRows(rows);
   }
 
-  /// [senderName]'s newest [limit] rows in [idKey], newest first: where a
-  /// reaction that names its target's sender looks past the recent window.
+  /// [senderName]'s rows in [idKey], newest first: where a reaction that
+  /// names its target's sender looks past the recent window, over the
+  /// whole channel (a busy sender's 500 newest can be under four days).
   Future<List<ChannelMessage>> loadChannelMessagesFrom(
     String idKey,
-    String senderName, {
-    int limit = 500,
-  }) async {
+    String senderName,
+  ) async {
     if (publicKeyHex.isEmpty) return [];
     await _importLegacyIdentityBlob(idKey);
     final rows =
@@ -1074,8 +1074,7 @@ class ChannelMessageStore {
               ..orderBy([
                 (r) => OrderingTerm.desc(r.timestampMs),
                 (r) => OrderingTerm.desc(r.receivedAtUs),
-              ])
-              ..limit(limit))
+              ]))
             .get();
     return _decodeRows(rows);
   }

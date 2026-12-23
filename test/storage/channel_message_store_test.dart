@@ -85,7 +85,7 @@ void main() {
     expect(loaded.single.text, 'edited');
   });
 
-  test("a sender's newest rows, newest first, up to the limit", () async {
+  test("a sender's rows in the channel, newest first", () async {
     for (var i = 0; i < 6; i++) {
       await store.insertIfNew(
         idKeyA,
@@ -95,8 +95,8 @@ void main() {
     }
     await store.insertIfNew(idKeyB, msg('elsewhere', id: 'b0', name: 'Ann'));
 
-    final ann = await store.loadChannelMessagesFrom(idKeyA, 'Ann', limit: 2);
-    expect(ann.map((m) => m.text), ['post 4', 'post 2']);
+    final ann = await store.loadChannelMessagesFrom(idKeyA, 'Ann');
+    expect(ann.map((m) => m.text), ['post 4', 'post 2', 'post 0']);
   });
 
   // Review, 2026-12-22: a rewrite (a repeat heard, a reaction) worked the
