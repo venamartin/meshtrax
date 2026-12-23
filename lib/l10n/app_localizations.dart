@@ -13102,6 +13102,18 @@ abstract class AppLocalizations {
   /// **'State route'**
   String get roadLegend_stateRoute;
 
+  /// No description provided for @roadLegend_autobahn.
+  ///
+  /// In en, this message translates to:
+  /// **'Autobahn (Germany)'**
+  String get roadLegend_autobahn;
+
+  /// No description provided for @roadLegend_bundesstrasse.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundesstraße (Germany)'**
+  String get roadLegend_bundesstrasse;
+
   /// No description provided for @roadLegend_railway.
   ///
   /// In en, this message translates to:

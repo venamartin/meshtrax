@@ -3797,6 +3797,8 @@
   "roadLegend_interstate": "Interstate",
   "roadLegend_usRoute": "US highway",
   "roadLegend_stateRoute": "State route",
+  "roadLegend_autobahn": "Autobahn (Germany)",
+  "roadLegend_bundesstrasse": "Bundesstraße (Germany)",
   "roadLegend_railway": "Railway",
   "roadLegend_stream": "River or stream",
   "roadLegend_contour": "Contour line",

@@ -71,4 +71,50 @@ void main() {
       expect(icon({'route_1_network': 'US:I', 'route_1_ref': '1234'}), isNull);
     },
   );
+
+  test('German shields go by the ref, whatever the first route, without its letter', () async {
+    final style = await LegendStyle.load(bundledStyles(), 'osm-light');
+    final shield = style.layer('road-shield')! as vt.SymbolThemeLayer;
+    (String, String)? sign(Map<String, Object?> properties) {
+      final sample = LegendSample('road-shield', {
+        'network': 'road',
+        ...properties,
+      });
+      if (!sample.drawnBy(shield)) return null;
+      final ctx = sample.context(shield);
+      return (shield.iconImage!.eval(ctx), shield.textField.eval(ctx));
+    }
+
+    expect(
+      sign({'route_1_network': 'BAB', 'route_1_ref': 'A 3', 'ref': 'A 3'}),
+      ('shield-autobahn-2', '3'),
+    );
+    // An Autobahn piece whose first route is its E-road, or with none.
+    expect(
+      sign({'route_1_network': 'e-road', 'route_1_ref': 'E 41', 'ref': 'A 3'}),
+      ('shield-autobahn-2', '3'),
+    );
+    expect(sign({'ref': 'A 661'}), ('shield-autobahn-3', '661'));
+    expect(
+      sign({
+        'route_1_network': 'DE:national',
+        'route_1_ref': 'B 27a',
+        'ref': 'B 27a',
+      }),
+      ('shield-bundesstrasse-3', '27a'),
+    );
+    expect(sign({'ref': 'B 9'}), ('shield-bundesstrasse-2', '9'));
+    // Another country's route, two refs in one, and British refs: none.
+    expect(
+      sign({
+        'route_1_network': 'FR:A-road',
+        'route_1_ref': 'A 4',
+        'ref': 'A 4',
+      }),
+      isNull,
+    );
+    expect(sign({'ref': 'B 9;B 3'}), isNull);
+    expect(sign({'ref': 'A1'}), isNull);
+    expect(sign({'ref': 'B1234'}), isNull);
+  });
 }

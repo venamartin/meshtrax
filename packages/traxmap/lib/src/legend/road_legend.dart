@@ -47,6 +47,22 @@ enum RoadLegendItem {
       'route_1_ref': '1',
     }, '1'),
   ]),
+  autobahn([
+    LegendSample('road-shield', {
+      'network': 'road',
+      'route_1_network': 'BAB',
+      'route_1_ref': 'A 3',
+      'ref': 'A 3',
+    }, '3'),
+  ]),
+  bundesstrasse([
+    LegendSample('road-shield', {
+      'network': 'road',
+      'route_1_network': 'DE:national',
+      'route_1_ref': 'B 43',
+      'ref': 'B 43',
+    }, '43'),
+  ]),
   railway([
     LegendSample('rail', {'class': 'rail'}),
   ]),

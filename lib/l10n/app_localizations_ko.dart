@@ -7503,6 +7503,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get roadLegend_stateRoute => '주 도로';
 
   @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
+
+  @override
   String get roadLegend_railway => '철도';
 
   @override
