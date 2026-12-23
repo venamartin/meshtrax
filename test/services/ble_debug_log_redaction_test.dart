@@ -192,6 +192,28 @@ void main() {
       expect(logged(), contains('1A|set wifi.pwd'));
     });
 
+    // Audit, 2026-12-23: bytes that aren't UTF-8 moved the cut past its
+    // words: into the value, or past the frame's end, so the frame threw
+    // before the app handled it.
+    test('a command with bytes that are not UTF-8 is cut at its own words',
+        () {
+      for (final value in [' hunter5', ' x']) {
+        final frame = Uint8List.fromList([
+          respCodeContactMsgRecvV3, 0, 0, 0, ...repeater.sublist(0, 6), 0,
+          txtTypeCliCommand, 0, 0, 0, 0,
+          ...utf8.encode('set pass'), 0xFF, 0xFF, 0xFF, 0xFF,
+          ...utf8.encode(value),
+        ]);
+        log.logFrame(frame, outgoing: false);
+        expect(
+          log.entries.last.payload,
+          frame.sublist(0, frame.length - value.length),
+          reason: value,
+        );
+      }
+      expect(logged(), isNot(contains('hunter')));
+    });
+
     test("a token's next reply after its own is kept whole", () {
       log.logFrame(buildRunCliCommandFrame('00|get wifi.pwd'), outgoing: true);
       for (final reply in ['00|> s3cret', '00|> Ridge']) {

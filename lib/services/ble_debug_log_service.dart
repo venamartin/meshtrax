@@ -145,8 +145,13 @@ class BleDebugLogService extends ChangeNotifier {
       if (_secretTokens.length > 16) _secretTokens.removeAt(0);
     }
     if (keptWords == 0) return null;
-    final kept = '${token ?? ''}${words.take(keptWords).join(' ')}';
-    return start + utf8.encode(kept).length;
+    // Counted in the frame's own bytes: a byte that isn't UTF-8 reads as
+    // U+FFFD, which is three.
+    var end = start + (token?.length ?? 0);
+    for (var spaces = 0; end < frame.length; end++) {
+      if (frame[end] == 0x20 && ++spaces == keptWords) break;
+    }
+    return end;
   }
 
   /// The settings a CLI command sets or reads a password or PIN with.
