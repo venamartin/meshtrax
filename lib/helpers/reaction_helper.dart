@@ -119,8 +119,8 @@ class ReactionHelper {
   /// [getWireTimestampSecs] - candidate original wire timestamps for a message,
   /// used for MeshCore One hashes (which are computed over the sender's wire
   /// clock, untouched by the ingest clamp). Falls back to [getTimestampSecs].
-  /// [getFixedHash] - a hash the row is reacted to under whatever its time,
-  /// a photo's ([computePhotoHash]); tried before the text+time hashes.
+  /// [getFixedHash] - a hash the row is reacted to under whatever its time
+  /// ([fixedHashOf]); tried before the text+time hashes.
   /// [getMessageTextVariants] - candidate texts for MeshCore One hashes: the
   /// sender hashes the message AS IT DISPLAYS it, which strips a leading
   /// mention — so a reaction to "@[Bob] hello" hashes only "hello". Callers
@@ -363,6 +363,46 @@ class ReactionHelper {
     if (packetHash == null || !packetHash.startsWith('photo:')) return null;
     final parts = packetHash.split(':');
     return parts.length == 5 ? parts[4] : null;
+  }
+
+  /// A voice note's or a Trex's reaction hash: SHA-256 of its [kind]
+  /// ("voice", "trex"), its sender's key prefix and its id, in
+  /// [computeMeshCoreOneHash]'s form. As a photo, it has no shared time;
+  /// unlike a photo, a row may hold only the packets that came, so the hash
+  /// is of what names the transfer, which every phone has from the first
+  /// packet.
+  static String computeTransferHash(String kind, int senderPrefix, int id) =>
+      _crockford40(
+        crypto.sha256.convert(utf8.encode('$kind:$senderPrefix:$id')).bytes,
+      );
+
+  /// The hash a row is reacted to under whatever its time, or null for a
+  /// row reacted to by its text and time: a photo's ([photoHashOf]), a
+  /// voice note's or a Trex's ([computeTransferHash]). A received one's
+  /// packetHash names its sender and id (`<kind>:<prefix>:<id>:<ms>`, with
+  /// `incomplete:` before the prefix on one that didn't all arrive); mine
+  /// ends with the hash (`<kind>:own:<id>:<ms>:<hash>`), and one filed
+  /// before it was kept has none.
+  static String? fixedHashOf(String? packetHash) {
+    if (packetHash == null) return null;
+    switch (packetHash.split(':')) {
+      case ['voice' || 'trex', 'own', _, _, final hash]:
+        return hash;
+      case [
+            final kind && ('voice' || 'trex'),
+            'incomplete',
+            final prefix,
+            final id,
+            _,
+          ] ||
+          [final kind && ('voice' || 'trex'), final prefix, final id, _]:
+        final from = int.tryParse(prefix);
+        final n = int.tryParse(id);
+        if (from == null || n == null) return null;
+        return computeTransferHash(kind, from, n);
+      default:
+        return photoHashOf(packetHash);
+    }
   }
 
   /// The first 5 bytes of [digest] as 8 chars of Crockford Base32.
