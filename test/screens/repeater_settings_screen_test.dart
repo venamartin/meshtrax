@@ -618,12 +618,38 @@ void main() {
     // It goes in at the repeater's restart, and then only this setting
     // reaches it: asked first; Cancel sends nothing.
     expect(find.text('Change the radio settings?'), findsOneWidget);
+    // Audit, 2026-12-23: what it has and what it will have show first.
+    expect(find.text('910.525 MHz · 62.5 kHz · SF7 · 4/5'), findsOneWidget);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/5'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(radio.sent.sublist(before), isEmpty);
 
     await _save(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    // Audit, 2026-12-23: a change made while the save waited went with
+    // it, unasked. The radio fields are locked until it ends.
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, 'Frequency (MHz)'))
+          .enabled,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<DropdownButton<int>>(
+            find.descendant(
+              of: find.widgetWithText(
+                DropdownButtonFormField<int>,
+                'Spreading Factor',
+              ),
+              matching: find.byType(DropdownButton<int>),
+            ),
+          )
+          .onChanged,
+      isNull,
+    );
     await tester.pump(const Duration(seconds: 1));
     expect(radio.sent.sublist(before), ['set radio 910.525,62.5,8,5']);
     expect(_snackBarColor(tester), Colors.green);
