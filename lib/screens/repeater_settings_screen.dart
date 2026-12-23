@@ -772,7 +772,17 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       _isLoading = true;
       _saveProgress = '';
     });
-    await _oneAtATime(_sendSettings);
+    try {
+      await _oneAtATime(_sendSettings);
+    } finally {
+      // The radio fields are locked while it runs: never left so.
+      if (mounted && _isLoading) {
+        setState(() {
+          _isLoading = false;
+          _saveProgress = null;
+        });
+      }
+    }
   }
 
   /// "910.525 MHz · 62.5 kHz · SF7 · 4/5" for a `get radio` or `set radio`
@@ -794,7 +804,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     final theme = Theme.of(context);
     // What the repeater has, and what it will have: a stray pick or a
     // typo shows before it goes.
-    final from = _fetchedSettings['radio'];
+    final from = _baseline['radio'];
     final to = _radioValue();
     final change = await showDialog<bool>(
       context: context,
@@ -1166,6 +1176,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   Widget _buildRadioSettingsCard() {
     final l10n = context.l10n;
+    final radioLocked = _isLoading || _refreshingRadio;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1180,11 +1191,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               onRefresh: _refreshRadioSettings,
             ),
             const Divider(),
-            // Locked while a save waits: the radio change was asked about
-            // at the tap, and the commands are built at the save's turn.
+            // Locked while a save waits, as the radio change was asked
+            // about at the tap and goes at the save's turn; and while the
+            // radio is read, as the read would undo a change.
             TextField(
               controller: _freqController,
-              enabled: !_isLoading,
+              enabled: !radioLocked,
               decoration: InputDecoration(
                 labelText: l10n.repeater_frequencyMhz,
                 helperText: l10n.repeater_frequencyHelper,
@@ -1226,7 +1238,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
                   child: Text(_formatBandwidthLabel(bw)),
                 );
               }).toList(),
-              onChanged: _isLoading
+              onChanged: radioLocked
                   ? null
                   : (value) {
                       if (value != null) {
@@ -1247,7 +1259,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               items: _spreadingFactorOptions.map((sf) {
                 return DropdownMenuItem(value: sf, child: Text('SF$sf'));
               }).toList(),
-              onChanged: _isLoading
+              onChanged: radioLocked
                   ? null
                   : (value) {
                       if (value != null) {
@@ -1268,7 +1280,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               items: _codingRateOptions.map((cr) {
                 return DropdownMenuItem(value: cr, child: Text('4/$cr'));
               }).toList(),
-              onChanged: _isLoading
+              onChanged: radioLocked
                   ? null
                   : (value) {
                       if (value != null) {

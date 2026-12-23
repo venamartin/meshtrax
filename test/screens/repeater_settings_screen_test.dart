@@ -604,10 +604,19 @@ void main() {
       'get radio': '> 910.525,62.5,7,5',
       'get tx': '> 22',
       'set radio 910.525,62.5,8,5': 'OK',
+      'set radio 910.525,62.5,8,6': 'OK',
     });
+    bool frequencyOpen() => tester
+        .widget<TextField>(find.widgetWithText(TextField, 'Frequency (MHz)'))
+        .enabled!;
     await tester.pump(_read);
     await tester.tap(find.byTooltip('Refresh Radio Settings'));
+    await tester.pump();
+    // Re-check, 2026-12-23: a change made while the radio was read was
+    // undone by the read, though Save had confirmed it.
+    expect(frequencyOpen(), isFalse);
     await tester.pump(const Duration(seconds: 2));
+    expect(frequencyOpen(), isTrue);
 
     await tester.tap(find.text('SF7'));
     await tester.pumpAndSettle();
@@ -653,6 +662,18 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(radio.sent.sublist(before), ['set radio 910.525,62.5,8,5']);
     expect(_snackBarColor(tester), Colors.green);
+    expect(frequencyOpen(), isTrue, reason: 'open again once it is saved');
+
+    // The next change shows what the repeater has now: what was saved.
+    await tester.tap(find.text('4/5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4/6').last);
+    await tester.pumpAndSettle();
+    await _save(tester);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/5'), findsOneWidget);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/6'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
   });
 
