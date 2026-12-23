@@ -9,6 +9,7 @@ import 'package:meshtrax/services/repeater_command_service.dart';
 
 class _Connector extends MeshCoreConnector {
   final written = <Uint8List>[];
+  int roundTripMs = 2000;
 
   @override
   bool get isConnected => true;
@@ -18,7 +19,7 @@ class _Connector extends MeshCoreConnector {
     required int pathLength,
     int messageBytes = 100,
     Contact? contact,
-  }) => 2000;
+  }) => roundTripMs;
 
   // Writes go at once, as to a radio whose air is quiet: a SENT comes
   // within milliseconds, never seconds.
@@ -128,24 +129,50 @@ void main() {
 
   // Re-check, 2026-12-22: attempt 1's lost SENT left its claim, and
   // attempt 2's SENT went to it.
-  test("after an attempt whose SENT was lost the next one finds its reply",
-      () async {
-    final c = _Connector();
+  test(
+    "after an attempt whose SENT was lost the next one finds its reply",
+    () async {
+      final c = _Connector();
+      final answer = RepeaterCommandService(c).sendBinaryRequest(
+        _repeater,
+        Uint8List.fromList([reqTypeGetTelemetry]),
+        retries: 2,
+        plan: const [_route],
+      );
+      for (var i = 0; i < 500 && c.written.length < 2; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(c.written.map((f) => f[0]), [cmdSendBinaryReq, cmdSendBinaryReq]);
+      c.handleFrameForTest(_sent(0x2222));
+      await Future<void>.delayed(Duration.zero);
+      c.handleFrameForTest(_binaryResponse(0x2222, [6]));
+
+      expect(await answer.timeout(const Duration(seconds: 5)), [6]);
+    },
+  );
+
+  // Audit, 2026-12-23: a SENT more than 3 s late was taken for lost, so
+  // the request was sent again and its answer dropped. The radio is that
+  // slow while it saves its contacts, 5 s after a contact changes.
+  test('a SENT that comes seconds late still answers its request', () async {
+    final c = _Connector()..roundTripMs = 10000;
     final answer = RepeaterCommandService(c).sendBinaryRequest(
       _repeater,
       Uint8List.fromList([reqTypeGetTelemetry]),
       retries: 2,
       plan: const [_route],
     );
-    for (var i = 0; i < 500 && c.written.length < 2; i++) {
+    for (var i = 0; i < 200 && c.written.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
-    expect(c.written.map((f) => f[0]), [cmdSendBinaryReq, cmdSendBinaryReq]);
-    c.handleFrameForTest(_sent(0x2222));
-    await Future<void>.delayed(Duration.zero);
-    c.handleFrameForTest(_binaryResponse(0x2222, [6]));
+    expect(c.written, hasLength(1));
+    await Future<void>.delayed(const Duration(milliseconds: 3500));
+    c.handleFrameForTest(_sent(0x4444));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(c.written, hasLength(1), reason: 'not sent again');
+    c.handleFrameForTest(_binaryResponse(0x4444, [1, 2]));
 
-    expect(await answer.timeout(const Duration(seconds: 5)), [6]);
+    expect(await answer.timeout(const Duration(seconds: 2)), [1, 2]);
   });
 
   test("a refused request's ERR is its own, not a later write's", () async {

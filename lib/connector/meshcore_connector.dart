@@ -1650,9 +1650,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     ({int seq, int code, DateTime at, Completer<Uint8List?>? sent})
   >
   _sentClaims = [];
-  // The radio answers in milliseconds: a SENT this late is lost, and its
-  // claim would take the next request's.
-  static const Duration _requestSentWindow = Duration(seconds: 3);
+  // The radio can answer seconds late, while it saves its contacts: a SENT
+  // later than this is lost, and its claim would take the next request's.
+  static const Duration _requestSentWindow = Duration(seconds: 10);
   final Expando<Completer<Uint8List?>> _sentTo = Expando();
 
   /// Every write, numbered as it goes: the radio answers them in this
