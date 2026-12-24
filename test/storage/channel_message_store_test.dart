@@ -230,7 +230,7 @@ void main() {
     });
 
     test('a space at the query edge means word boundary', () async {
-      await store.upsertMessage(idKeyA, msg('Yo GWQ!', id: 'b1'));
+      await store.upsertMessage(idKeyA, msg('Yo Gus!', id: 'b1'));
       await store.upsertMessage(idKeyA, msg('hey yo', id: 'b2'));
       await store.upsertMessage(idKeyA, msg('yo, dude', id: 'b3'));
       await store.upsertMessage(idKeyA, msg('you there?', id: 'b4'));

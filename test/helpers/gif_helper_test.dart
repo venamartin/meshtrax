@@ -73,7 +73,7 @@ void main() {
     for (final text in ['svg:M5-5l3-3-3-3-3-3', 'SVG:M5-5l3-3-3-3-3-3']) {
       expect(GifHelper.parseGif(text), isNull, reason: text);
     }
-    expect(GifHelper.parseGif('@[GWQ] g:$id'), id);
+    expect(GifHelper.parseGif('@[Gus] g:$id'), id);
   });
 
   test('notification preview says Sent a GIF for both formats', () {

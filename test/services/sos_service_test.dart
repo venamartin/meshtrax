@@ -49,7 +49,7 @@ class _Radio extends MeshCoreConnector {
   @override
   List<Channel> get channels => list;
   @override
-  String? get selfName => 'GWQ';
+  String? get selfName => 'Gus';
   @override
   double? get selfLatitude => lat;
   @override
@@ -135,7 +135,7 @@ ChannelMessage _reply(String from, String toId, {int minutes = 0}) =>
       isOutgoing: false,
       channelIndex: 1,
       replyToMessageId: toId,
-      replyToSenderName: 'GWQ',
+      replyToSenderName: 'Gus',
       replyToText: 'SOS: Broken leg',
     );
 
@@ -246,7 +246,7 @@ void main() {
       async.flushMicrotasks();
       final card = ChannelMessage(
         messageId: 'row0',
-        senderName: 'GWQ',
+        senderName: 'Gus',
         text: radio.sent.single.$2,
         timestamp: DateTime(2026, 11, 18, 10),
         isOutgoing: true,
@@ -312,7 +312,7 @@ void main() {
       radio.rows(_public, [
         _reply('Bob', 'row1'),
         ChannelMessage(
-          senderName: 'GWQ',
+          senderName: 'Gus',
           text: 'Hold on',
           timestamp: start,
           isOutgoing: true,
@@ -362,7 +362,7 @@ void main() {
 
   test('my own replies and replies to other messages are not a Got it', () {
     final mine = ChannelMessage(
-      senderName: 'GWQ',
+      senderName: 'Gus',
       text: 'still here',
       timestamp: start,
       isOutgoing: true,

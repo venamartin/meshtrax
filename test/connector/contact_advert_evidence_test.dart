@@ -72,7 +72,7 @@ Uint8List _selfInfo() =>
                 .asUint8List(),
           )
           ..add(const [7, 5])
-          ..add('GWQ'.codeUnits))
+          ..add('Gus'.codeUnits))
         .toBytes();
 
 /// A contact record, as RESP_CODE_CONTACT or PUSH_CODE_NEW_ADVERT carries it.

@@ -61,7 +61,7 @@ class _Radio extends MeshCoreConnector {
   @override
   List<Channel> get channels => [_trip];
   @override
-  String? get selfName => 'GWQ';
+  String? get selfName => 'Gus';
   @override
   String prepareChannelOutboundText(int channelIndex, String text) => text;
   @override

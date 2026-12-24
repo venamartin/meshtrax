@@ -55,7 +55,7 @@ void main() {
     // The 2026-12-01 #mtdebug case: the reactor filed the photo 75 s after
     // it went and, with no contact for my key, named me "Node eced".
     final mine = row(
-      sender: 'GWQ∆🍓',
+      sender: 'Gus∆🍓',
       outgoing: true,
       filedMs: 1796154307000,
       packetHash: 'photo:own:222:1796154307000:$photoHash',

@@ -49,7 +49,7 @@ Uint8List _selfInfo() {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
@@ -64,7 +64,7 @@ Uint8List _echo(int secs, String text, List<int> hops) {
   final plain = BytesBuilder()
     ..add((ByteData(4)..setUint32(0, secs, Endian.little)).buffer.asUint8List())
     ..addByte(0)
-    ..add(utf8.encode('GWQ: $text'));
+    ..add(utf8.encode('Gus: $text'));
   final bytes = plain.toBytes();
   final padded = Uint8List((bytes.length + 15) ~/ 16 * 16)
     ..setRange(0, bytes.length, bytes);

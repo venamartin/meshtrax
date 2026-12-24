@@ -15,7 +15,7 @@ void main() {
       // messageId leads with the ORIGINAL wire ms; the stored timestamp was
       // clamped by ingest and must not participate.
       final target = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: 'Hello',
         timestamp: DateTime.fromMillisecondsSinceEpoch(1111111111000),
         isOutgoing: false,
@@ -24,12 +24,12 @@ void main() {
       final wire = MeshCoreConnector.channelReactionText(target, '😂');
       final expectedHash =
           ReactionHelper.computeMeshCoreOneHash('Hello', 1234567890);
-      expect(wire, '@[GWQ∆🍓]😂\n$expectedHash');
+      expect(wire, '@[Gus∆🍓]😂\n$expectedHash');
     });
 
     test('keeps a leading mention in the hash — MC1 never strips it', () {
       final target = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: '@[Vacasity] Hello',
         timestamp: DateTime.fromMillisecondsSinceEpoch(1234567890000),
         isOutgoing: false,
@@ -63,11 +63,11 @@ void main() {
       // its matcher tries variants and candidate seconds. Our send must land.
       final theirRow = _FakeRow(
         secs: 1234567890,
-        sender: 'GWQ∆🍓',
+        sender: 'Gus∆🍓',
         text: '@[Vacasity] Hello',
       );
       final ourCopy = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: '@[Vacasity] Hello',
         timestamp: DateTime.fromMillisecondsSinceEpoch(1234567890000),
         isOutgoing: false,
@@ -102,20 +102,24 @@ void main() {
 
   group('reply rows — pinned to the 2026-08-12 #mtdebug on-air capture', () {
     // Ground truth measured against MeshCore One (iOS) on real radios:
-    //   hash 8p4kahn8 = MC1's 😂 to a MeshTrax reply, computed over the RAW
-    //   wire markup '@[GWQ∆🚀]\n>This is a ..\nSure is.' at ts 1786548879.
-    //   hash 2s693yek = MC1's 😮 to the SAME reply, hashed over the RETRY
-    //   copy's stamp (ts+31) — proof reactors hash whichever copy they heard.
+    //   MC1's 😂 to a MeshTrax reply was hashed over the RAW wire markup
+    //   ('@[name]\n>This is a ..\nSure is.') at ts 1786548879.
+    //   MC1's 😮 to the SAME reply was hashed over the RETRY copy's stamp
+    //   (ts+31) — proof reactors hash whichever copy they heard.
+    //   The sender's name in the capture is replaced by a neutral one here,
+    //   so those two hashes are worked out again for it: r4htj0vs and
+    //   9rq75x7q, by the rule that gives the captured 8p4kahn8 and 2s693yek
+    //   for the name as it was on the air.
     //   hash 2ehjvpha = what MeshTrax USED to send for a reply (body-only
-    //   'Nice!' at 1786549146) — the form MC1 can never match.
-    const rawReply = '@[GWQ∆🚀]\n>This is a ..\nSure is.';
+    //   'Nice!' at 1786549146) — the form MC1 can never match. As captured.
+    const rawReply = '@[Gus∆🚀]\n>This is a ..\nSure is.';
     const replySecs = 1786548879;
 
     test('pinned vectors reproduce', () {
       expect(ReactionHelper.computeMeshCoreOneHash(rawReply, replySecs),
-          '8p4kahn8');
+          'r4htj0vs');
       expect(ReactionHelper.computeMeshCoreOneHash(rawReply, replySecs + 31),
-          '2s693yek');
+          '9rq75x7q');
       expect(ReactionHelper.computeMeshCoreOneHash('Nice!', 1786549146),
           '2ehjvpha');
     });
@@ -123,7 +127,7 @@ void main() {
     test('reacting to a reply row hashes the RAW wire markup', () {
       // The row displays only the body; wireText carries what flew.
       final replyRow = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: 'Sure is.',
         wireText: rawReply,
         timestamp: DateTime.fromMillisecondsSinceEpoch(replySecs * 1000),
@@ -131,14 +135,14 @@ void main() {
         messageId: '${replySecs}000_x_y',
       );
       final wire = MeshCoreConnector.channelReactionText(replyRow, '😂');
-      expect(wire, '@[GWQ∆🍓]😂\n8p4kahn8',
+      expect(wire, '@[Gus∆🍓]😂\nr4htj0vs',
           reason: 'must produce the hash MeshCore One resolves — the '
               'body-only hash (2ehjvpha) chips on nobody');
     });
 
     test('an incoming MC1 reaction to our reply resolves via wireText', () {
       final replyRow = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: 'Sure is.',
         wireText: rawReply,
         timestamp: DateTime.fromMillisecondsSinceEpoch(replySecs * 1000),
@@ -149,8 +153,8 @@ void main() {
       final applied = ReactionHelper.applyReaction<ChannelMessage>(
         messages: rows,
         reactionInfo:
-            ReactionHelper.parseIncomingReaction('😂@[GWQ∆🍓]\n8p4kahn8')!,
-        reactorName: 'GWQ∆🚀',
+            ReactionHelper.parseIncomingReaction('😂@[Gus∆🍓]\nr4htj0vs')!,
+        reactorName: 'Gus∆🚀',
         shouldSkip: (_) => false,
         getTimestampSecs: (m) => m.timestamp.millisecondsSinceEpoch ~/ 1000,
         getWireTimestampSecs: (m) => [replySecs],
@@ -176,7 +180,7 @@ void main() {
       // The 😮 case: the reactor heard the re-stamped retry (+31 s). The
       // row must carry every stamp heard, and the matcher must try them.
       final replyRow = ChannelMessage(
-        senderName: 'GWQ∆🍓',
+        senderName: 'Gus∆🍓',
         text: 'Sure is.',
         wireText: rawReply,
         timestamp: DateTime.fromMillisecondsSinceEpoch(replySecs * 1000),
@@ -187,7 +191,7 @@ void main() {
       final index = ReactionHelper.findTargetIndex<ChannelMessage>(
         messages: [replyRow],
         reactionInfo:
-            ReactionHelper.parseIncomingReaction('😮@[GWQ∆🍓]\n2s693yek')!,
+            ReactionHelper.parseIncomingReaction('😮@[Gus∆🍓]\n9rq75x7q')!,
         shouldSkip: (_) => false,
         getTimestampSecs: (m) => m.timestamp.millisecondsSinceEpoch ~/ 1000,
         getWireTimestampSecs: (m) => {replySecs, ...m.sentWireSecs}.toList(),
@@ -291,13 +295,13 @@ void main() {
       final wire = MeshCoreConnector.contactReactionText(
         target,
         '👍',
-        targetSender: 'GWQ∆🍓',
+        targetSender: 'Gus∆🍓',
       );
       final expectedHash =
           ReactionHelper.computeMeshCoreOneHash('Hi there', 1234567890);
-      expect(wire, '@[GWQ∆🍓]👍\n$expectedHash');
+      expect(wire, '@[Gus∆🍓]👍\n$expectedHash');
       final parsed = ReactionHelper.parseIncomingReaction(wire)!;
-      expect(parsed.targetSender, 'GWQ∆🍓');
+      expect(parsed.targetSender, 'Gus∆🍓');
       expect(parsed.emoji, '👍');
       expect(parsed.targetHash, expectedHash);
     });

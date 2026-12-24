@@ -114,7 +114,7 @@ Uint8List _selfInfo(Uint8List pubKey) {
   w.add(_u32(910525000));
   w.add(_u32(62500));
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
