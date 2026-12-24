@@ -51,41 +51,50 @@ class MeshCoreQr {
   }
 
   /// Check if data is a valid channel QR
-  static bool isChannelQr(String data) {
-    if (!data.startsWith(_channelPrefix)) return false;
-    final uri = Uri.tryParse(data);
-    if (uri == null) return false;
+  static bool isChannelQr(String data) => parseChannelQr(data) != null;
 
-    final name = uri.queryParameters['name'];
-    final secret = uri.queryParameters['secret'];
-
-    return name != null && secret != null && secret.length == 32;
-  }
-
-  /// Parse a channel QR
+  /// Parse a channel QR. A code with a malformed % escape is not one.
   static ChannelQrData? parseChannelQr(String data) {
-    if (!isChannelQr(data)) return null;
-
-    final uri = Uri.parse(data);
-    final scope = uri.queryParameters['region_scope'];
+    if (!data.startsWith(_channelPrefix)) return null;
+    final Map<String, String> query;
+    try {
+      query = Uri.tryParse(data)?.queryParameters ?? const {};
+    } on FormatException {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+    final name = query['name'];
+    final secret = query['secret'];
+    // 32 hex digits: any other secret would show as a channel to join and
+    // then fail to.
+    if (name == null ||
+        secret == null ||
+        !RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(secret)) {
+      return null;
+    }
+    final scope = query['region_scope'];
     final region = scope == null ? null : RegionHelper.normalize(scope);
     return ChannelQrData(
-      name: uri.queryParameters['name']!,
-      pskHex: uri.queryParameters['secret']!,
+      name: name,
+      pskHex: secret,
       region: region != null && RegionHelper.check(region) == null
           ? region
           : null,
     );
   }
 
-  /// Check if data is a valid contact QR
+  /// Check if data is a valid contact QR. A malformed % escape is not one.
   static bool isContactQr(String data) {
     if (!data.startsWith(_contactPrefix)) return false;
-    final uri = Uri.tryParse(data);
-    if (uri == null) return false;
-
-    final pubKey = uri.queryParameters['public_key'];
-    return pubKey != null && pubKey.length == 64;
+    try {
+      final pubKey = Uri.tryParse(data)?.queryParameters['public_key'];
+      return pubKey != null && pubKey.length == 64;
+    } on FormatException {
+      return false;
+    } on ArgumentError {
+      return false;
+    }
   }
 
   /// Parse a contact QR
@@ -107,11 +116,15 @@ class MeshCoreQr {
     } catch (_) {
       // Undecodable name: keep the contact, without a name.
     }
-    final type = RegExp(r'[?&]type=(\d+)').firstMatch(data);
+    // Types 1 to 4 (companion, repeater, room, sensor), as in a contact
+    // as text; any other is a companion.
+    final type = int.tryParse(
+      RegExp(r'[?&]type=(\d+)').firstMatch(data)?.group(1) ?? '',
+    );
     return ContactQrData(
       name: name,
       pubKeyHex: key.group(1)!,
-      type: int.tryParse(type?.group(1) ?? '') ?? 1,
+      type: type != null && type >= 1 && type <= 4 ? type : 1,
     );
   }
 

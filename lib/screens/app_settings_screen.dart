@@ -549,6 +549,18 @@ class AppSettingsScreen extends StatelessWidget {
                     value: uiState.renderGifs,
                     onChanged: (value) => uiState.setRenderGifs(value),
                   ),
+                  if (uiState.renderGifs) ...[
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.play_circle_outline),
+                      title: Text(context.l10n.appSettings_autoPlayGifs),
+                      subtitle: Text(
+                        context.l10n.appSettings_autoPlayGifsSubtitle,
+                      ),
+                      value: uiState.autoPlayGifs,
+                      onChanged: uiState.setAutoPlayGifs,
+                    ),
+                  ],
                   const Divider(height: 1),
                   SwitchListTile(
                     secondary: const Icon(Icons.link),

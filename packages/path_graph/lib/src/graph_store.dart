@@ -292,16 +292,27 @@ class GraphStore {
     await _db.delete(_db.graphNodes).go();
   }
 
+  static const _maxUnfadeHalvings = 500.0;
+
   /// The radio could hear nothing for [gapMillis] (the app was not
   /// connected): the sightings held are given back what that time will
   /// fade them by, so a link is no weaker for not having been listened
-  /// for. Times are left as they are.
-  void unfade(int gapMillis, double halfLifeHours) {
-    final factor =
-        math.pow(2, gapMillis / (1000 * 60 * 60) / halfLifeHours).toDouble();
+  /// for. Times are left as they are. A link gets back no more than it
+  /// faded since it was last heard, [nowMillis]: a clock that read years
+  /// wrong and was set right makes a gap of years, and a link heard an hour
+  /// ago read as heard a hundred-odd digits' worth of times. Nor more than
+  /// [_maxUnfadeHalvings]: about 1,000 and the factor is infinite, and
+  /// the link reads NaN for good.
+  void unfade(int gapMillis, double halfLifeHours, int nowMillis) {
     for (final entry in edges.entries) {
-      if (entry.value.trafficWeight == 0) continue;
-      entry.value.trafficWeight *= factor;
+      final e = entry.value;
+      if (e.trafficWeight == 0) continue;
+      final faded = math.max(0, nowMillis - (e.lastObserved ?? nowMillis));
+      final halvings = math.min(
+          math.min(gapMillis, faded) / (1000 * 60 * 60) / halfLifeHours,
+          _maxUnfadeHalvings);
+      if (halvings <= 0) continue;
+      e.trafficWeight *= math.pow(2, halvings).toDouble();
       _dirtyEdges.add(entry.key);
     }
   }
@@ -424,7 +435,8 @@ class GraphStore {
         ..n = row.n
         ..failWeight = row.failWeight
         ..lastFailed = row.lastFailed
-        ..trafficWeight = row.trafficWeight
+        // One an older build overflowed stays unusable otherwise.
+        ..trafficWeight = row.trafficWeight.isFinite ? row.trafficWeight : 0
         ..lastObserved = row.lastObserved
         ..obsCount = row.obsCount
         ..measuredSnr = row.measuredSnr;
@@ -504,6 +516,13 @@ class GraphStore {
           mode: InsertMode.insertOrReplace,
         );
       }
+    }).onError<Object>((e, stack) {
+      // Saved at the next flush.
+      _dirtyNodes.addAll(dirtyNodes);
+      _dirtyEdges.addAll(dirtyEdges);
+      _deletedNodes.addAll(deletedNodes);
+      _deletedEdges.addAll(deletedEdges);
+      Error.throwWithStackTrace(e, stack);
     });
   }
 }

@@ -722,8 +722,14 @@ class MapPacksService extends ChangeNotifier {
   }
 
   /// Whether a region of [type]'s map is downloaded at [point].
-  bool downloadedAt(MapType type, LatLng point) {
-    final areas = downloadedAreas(type);
+  bool downloadedAt(MapType type, LatLng point) =>
+      _downloadedIn(downloadedAreas(type), type, point);
+
+  bool _downloadedIn(
+    Map<String, Object?> areas,
+    MapType type,
+    LatLng point,
+  ) {
     final here = type == MapType.charts
         ? [
             for (final a
@@ -732,6 +738,41 @@ class MapPacksService extends ChangeNotifier {
           ]
         : [?_allRegions?.regionAt(point)?.path];
     return here.any(areas.containsKey);
+  }
+
+  /// What [missingAlong] last worked out, and for what.
+  Object? _alongFor;
+  ({int missing, int? first})? _along;
+
+  /// How many of [points] have no downloaded map of [type], and the index
+  /// of the first: worked out once for [key] (a Trex and its line), until
+  /// the packs or the regions change. A sheet asks on every rebuild.
+  ({int missing, int? first}) missingAlong(
+    MapType type,
+    Object key,
+    List<LatLng> Function() points,
+  ) {
+    // The kinds of pack a map draws load once its styles do.
+    final stamp = (
+      type,
+      key,
+      _installed,
+      _allRegions,
+      _allChartAreas,
+      _kindsFor(type),
+    );
+    if (_alongFor == stamp && _along != null) return _along!;
+    final areas = downloadedAreas(type);
+    var missing = 0;
+    int? first;
+    final all = points();
+    for (var i = 0; i < all.length; i++) {
+      if (_downloadedIn(areas, type, all[i])) continue;
+      missing++;
+      first ??= i;
+    }
+    _alongFor = stamp;
+    return _along = (missing: missing, first: first);
   }
 
   /// Every region's outline, for packs installed from anywhere: the

@@ -202,7 +202,7 @@ class _MapSearchScreenState extends State<MapSearchScreen> {
             ),
           for (final (r, region, area) in _results)
             ListTile(
-              leading: Icon(poiKindIcon(r.kind)),
+              leading: Icon(poiKindIcon(r.kind, detail: r.detail)),
               title: Text(
                 _title(l10n, r),
                 style: const TextStyle(fontWeight: FontWeight.w600),

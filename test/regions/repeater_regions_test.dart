@@ -27,8 +27,17 @@ class _FakeRepeater {
   final regions = <_Region>[];
   bool noRegionRepeats = true;
   String? own;
+  /// Before v1.12: `region` over the mesh gets no reply, the lists `Err - ??`.
   bool tooOld = false;
+  /// Before v1.15: a put leaves a new region not repeating, its reply "OK".
+  bool oldPut = false;
   bool silent = false;
+  /// `region default` gets no reply.
+  bool silentDefault = false;
+
+  /// Held until completed, to see what shows before it.
+  Completer<void>? holdDefault;
+  Completer<void>? holdTree;
   final sent = <String>[];
 
   static String _cut(String s) => s.length > 159 ? s.substring(0, 159) : s;
@@ -71,6 +80,8 @@ class _FakeRepeater {
     if (silent) throw TimeoutException('no reply');
     final p = command.split(' ');
     if (command == 'region') {
+      await holdTree?.future;
+      if (tooOld) throw TimeoutException('no reply');
       final out = StringBuffer('*^${noRegionRepeats ? ' F' : ''}\n');
       _tree(out, null, 1);
       return _cut(out.toString());
@@ -81,7 +92,11 @@ class _FakeRepeater {
       case 'save':
         return 'OK';
       case 'default':
-        if (p.length == 2) return ' default scope is ${own ?? '<null>'}';
+        if (p.length == 2) {
+          await holdDefault?.future;
+          if (silentDefault) throw TimeoutException('no reply');
+          return ' default scope is ${own ?? '<null>'}';
+        }
         if (p[2] == '<null>') {
           own = null;
           return ' default scope is now <null>';
@@ -112,13 +127,12 @@ class _FakeRepeater {
         final existing = regions.where((r) => r.name == p[2]).firstOrNull;
         if (existing != null) {
           if (parent == existing.name) return 'Err - unable to put';
-          existing
-            ..parent = parent
-            ..repeats = true;
+          existing.parent = parent;
+          if (!oldPut) existing.repeats = true;
         } else {
-          regions.add(_Region(p[2], parent));
+          regions.add(_Region(p[2], parent, repeats: !oldPut));
         }
-        return 'OK - (flood allowed)';
+        return oldPut ? 'OK' : 'OK - (flood allowed)';
       case 'remove':
         final r = regions.where((r) => r.name == p[2]).firstOrNull;
         if (r == null) return 'Err - not found';
@@ -203,7 +217,98 @@ void main() {
       expect(_names(c), ['bayarea', 'sf', 'la']);
       expect(_region(c, 'sf').repeats, isFalse);
       expect(c.ownRegion, 'bayarea');
-      expect(repeater.sent, ['region list allowed', 'region', 'region default']);
+      expect(repeater.sent, ['region', 'region default']);
+    });
+
+    test('the list shows before its own region comes', () async {
+      repeater.holdDefault = Completer();
+      final loading = c.load();
+      await pumpEventQueue();
+      expect(c.status, RepeaterRegionsStatus.ready);
+      expect(_names(c), ['bayarea', 'sf', 'la']);
+      expect(c.ownRegionRead, isFalse);
+      repeater.holdDefault!.complete();
+      await loading;
+      expect(c.ownRegionRead, isTrue);
+      expect(c.ownRegion, 'bayarea');
+    });
+
+    test('nothing can be changed until its own region is in', () async {
+      repeater.holdDefault = Completer();
+      final loading = c.load();
+      await pumpEventQueue();
+      expect(c.busy, isTrue);
+      final sentSoFar = repeater.sent.length;
+      expect(await c.setRepeats('la', false), isFalse);
+      await c.load();
+      expect(repeater.sent, hasLength(sentSoFar),
+          reason: 'neither the change nor a second read went out');
+      repeater.holdDefault!.complete();
+      await loading;
+      expect(c.busy, isFalse);
+      expect(await c.setRepeats('la', false), isTrue);
+    });
+
+    test('its own region not answering keeps the list', () async {
+      repeater.silentDefault = true;
+      await c.load();
+      expect(c.status, RepeaterRegionsStatus.ready);
+      expect(_names(c), ['bayarea', 'sf', 'la']);
+      expect(c.ownRegionRead, isFalse);
+      expect(c.ownRegionLost, isTrue);
+      expect(c.busy, isFalse);
+
+      repeater.silent = true;
+      expect(await c.setRepeats('la', false), isFalse);
+      expect(c.problem, RepeaterRegionsProblem.noAnswer);
+
+      repeater
+        ..silent = false
+        ..silentDefault = false;
+      repeater.sent.clear();
+      await c.readOwnRegion();
+      expect(c.problem, isNull, reason: "the last change's problem is old");
+      expect(repeater.sent, ['region default'], reason: 'only it, not the list');
+      expect(c.ownRegionRead, isTrue);
+      expect(c.ownRegionLost, isFalse);
+      expect(c.ownRegion, 'bayarea');
+    });
+
+    test('nothing can be changed while it reads again after a change',
+        () async {
+      await c.load();
+      repeater.holdTree = Completer();
+      final adding = c.add(['marin']);
+      await pumpEventQueue();
+      expect(repeater.sent.last, 'region');
+      expect(c.busy, isTrue, reason: 'still reading the list again');
+      repeater.holdTree!.complete();
+      await adding;
+      expect(c.busy, isFalse);
+    });
+
+    test('a refresh clears the last problem', () async {
+      await c.load();
+      expect(await c.add(['full']), isFalse);
+      expect(c.problem, RepeaterRegionsProblem.refused);
+      await c.load();
+      expect(c.problem, isNull);
+      expect(c.refusal, isNull);
+    });
+
+    test('a list too long for one reply is filled in from the name lists',
+        () async {
+      repeater.regions.addAll([
+        for (var i = 0; i < 20; i++) _Region('region$i', null),
+      ]);
+      await c.load();
+      expect(repeater.sent, [
+        'region',
+        'region list allowed',
+        'region list denied',
+        'region default',
+      ]);
+      expect(_region(c, 'sf').repeats, isFalse);
     });
 
     test('a repeater too old for region lists', () async {
@@ -251,10 +356,36 @@ void main() {
       await c.load();
       repeater.sent.clear();
       expect(await c.add(['marin', '#oakland']), isTrue);
-      expect(repeater.sent.take(3),
-          ['region put marin', 'region put oakland', 'region save']);
+      expect(repeater.sent,
+          ['region put marin', 'region put oakland', 'region save', 'region'],
+          reason: 'its own region is not read again');
       expect(_region(c, 'marin').parent, isNull);
       expect(_region(c, 'oakland').repeats, isTrue);
+    });
+
+    test('before repeater 1.15 an added region is then set repeating',
+        () async {
+      repeater.oldPut = true;
+      await c.load();
+      repeater.sent.clear();
+      expect(await c.add(['marin']), isTrue);
+      expect(repeater.sent, [
+        'region put marin',
+        'region allowf marin',
+        'region save',
+        'region',
+      ]);
+      expect(_region(c, 'marin').repeats, isTrue);
+    });
+
+    test('a remove the repeater already did counts as done', () async {
+      await c.load();
+      repeater.regions.removeWhere((r) => r.name == 'la');
+      repeater.sent.clear();
+      expect(await c.remove('la'), isTrue,
+          reason: 'its first reply was lost; the retry finds nothing');
+      expect(c.problem, isNull);
+      expect(repeater.sent.take(2), ['region remove la', 'region save']);
     });
 
     test('removing a region first moves the ones under it to the top',
@@ -308,8 +439,8 @@ void main() {
       await c.load();
       repeater.sent.clear();
       expect(await c.setOwnRegion('la'), isTrue);
-      expect(repeater.sent.first, 'region default la');
-      expect(repeater.sent, isNot(contains('region save')));
+      expect(repeater.sent, ['region default la', 'region'],
+          reason: 'the reply names it: no save, no second read');
       expect(c.ownRegion, 'la');
       expect(await c.setOwnRegion(null), isTrue);
       expect(c.ownRegion, isNull);
@@ -420,6 +551,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(repeater.regions.map((r) => r.name), contains('marin'));
       expect(find.text('marin'), findsOneWidget);
+    });
+
+    // Review, 2026-12-22: the row showed '…' for good and did nothing.
+    testWidgets("its own region not answering says so, and a tap asks again",
+        (tester) async {
+      repeater
+        ..own = 'bayarea'
+        ..silentDefault = true;
+      await open(tester);
+      expect(find.text("The repeater didn't answer. Try again."), findsOneWidget);
+
+      repeater.silentDefault = false;
+      await tester.tap(find.text("Repeater's own region"));
+      await tester.pumpAndSettle();
+      expect(find.text("The repeater didn't answer. Try again."), findsNothing);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, "Repeater's own region"),
+          matching: find.text('bayarea'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a repeater too old says so', (tester) async {

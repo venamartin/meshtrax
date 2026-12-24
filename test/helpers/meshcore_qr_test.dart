@@ -94,6 +94,31 @@ void main() {
     });
   });
 
+  group('a malformed % escape', () {
+    final secret = 'ab' * 16;
+
+    test('is not a channel code', () {
+      for (final data in [
+        'meshcore://channel/add?name=%FF&secret=$secret',
+        'meshcore://channel/add?name=%E2%82&secret=$secret',
+        'meshcore://channel/add?name=Hike&secret=$secret&region_scope=%FF',
+      ]) {
+        expect(MeshCoreQr.isChannelQr(data), isFalse, reason: data);
+        expect(MeshCoreQr.parseChannelQr(data), isNull, reason: data);
+      }
+      // A good code still reads.
+      final good = MeshCoreQr.parseChannelQr(
+        MeshCoreQr.encodeChannel('Hike 🥾', secret),
+      )!;
+      expect(good.name, 'Hike 🥾');
+      expect(good.pskHex, secret);
+    });
+
+    test('is not a contact code', () {
+      final data = 'meshcore://contact/add?name=%FF&public_key=${'cd' * 32}';
+      expect(MeshCoreQr.isContactQr(data), isFalse);
+    });
+  });
 
   group('parseContactText', () {
     final key = 'F00DFACE' * 8;
@@ -112,5 +137,24 @@ void main() {
       expect(MeshCoreQr.parseContactText('<${key}0:1:Owl>'), isNull);
       expect(MeshCoreQr.parseContactText('<$key:1: >'), isNull);
     });
+  });
+
+  // Review, 2026-12-22.
+  test('a channel secret is 32 hex digits, upper- or lowercase', () {
+    final bad = 'meshcore://channel/add?name=Hike&secret=${'z' * 32}';
+    expect(MeshCoreQr.parseChannelQr(bad), isNull);
+    expect(MeshCoreQr.isChannelQr(bad), isFalse);
+    final upper = MeshCoreQr.parseChannelQr(
+      'meshcore://channel/add?name=Hike&secret=${'AB' * 16}',
+    );
+    expect(upper?.pskHex, 'AB' * 16);
+  });
+
+  test('a contact link of no node type adds a companion', () {
+    String link(int type) =>
+        'https://example.com/p?public_key=${'cd' * 32}&name=Ann&type=$type';
+    expect(MeshCoreQr.parseContactParams(link(2))!.type, 2);
+    expect(MeshCoreQr.parseContactParams(link(9))!.type, 1);
+    expect(MeshCoreQr.parseContactParams(link(0))!.type, 1);
   });
 }

@@ -543,19 +543,22 @@ class _NumberRow extends StatefulWidget {
 
 class _NumberRowState extends State<_NumberRow> {
   late final _text = TextEditingController(text: _show(widget.value));
+  final _focus = FocusNode();
 
   static String _show(double? v) => v == null ? '' : _number(v);
 
+  /// A value set from outside (a Reset too) shows; one being typed stays
+  /// while other options of the section change.
   @override
   void didUpdateWidget(_NumberRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final typed = double.tryParse(_text.text.replaceAll(',', '.'));
-    if (widget.value != typed) _text.text = _show(widget.value);
+    if (widget.value != oldWidget.value) _text.text = _show(widget.value);
   }
 
   @override
   void dispose() {
     _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -566,7 +569,16 @@ class _NumberRowState extends State<_NumberRow> {
       _text.text = _show(widget.value);
       return;
     }
-    if (v != widget.value) widget.onChanged(v);
+    if (v == widget.value) return;
+    widget.onChanged(v);
+    // One the section refuses (none where one is needed, or 0) leaves the
+    // value in use, which shows again once the section has had its say.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted || _focus.hasFocus) return;
+        if (widget.value != v) _text.text = _show(widget.value);
+      })
+      ..scheduleFrame();
   }
 
   @override
@@ -583,6 +595,7 @@ class _NumberRowState extends State<_NumberRow> {
             },
             child: TextField(
               controller: _text,
+              focusNode: _focus,
               textAlign: TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,

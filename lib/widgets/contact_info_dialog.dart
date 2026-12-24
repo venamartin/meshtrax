@@ -158,7 +158,7 @@ class _ContactInfoDialogState extends State<ContactInfoDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.common_cancel),
         ),
-        TextButton(onPressed: _save, child: Text(l10n.common_save)),
+        FilledButton(onPressed: _save, child: Text(l10n.common_save)),
       ],
     );
   }

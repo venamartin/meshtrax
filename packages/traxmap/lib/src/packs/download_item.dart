@@ -1,3 +1,15 @@
+/// [id] as an index gives it, checked: it names the file the download is
+/// kept in, so it is a file name (no separator, no `..`, no control
+/// character).
+String checkedDownloadId(String id) {
+  if (id.isEmpty ||
+      id.contains('..') ||
+      id.contains(RegExp(r'[/\\\x00-\x1f]'))) {
+    throw FormatException('Not a download id', id);
+  }
+  return id;
+}
+
 /// What one download fetches: a map pack (`PackIndexEntry`), or a file the
 /// app installs itself ([DownloadFile]).
 abstract interface class DownloadItem {
@@ -53,7 +65,7 @@ class DownloadFile implements DownloadItem {
   });
 
   factory DownloadFile.fromJson(Map<String, Object?> j) => DownloadFile(
-    id: j['id'] as String,
+    id: checkedDownloadId(j['id'] as String),
     name: j['name'] as String,
     region: j['region'] as String?,
     url: Uri.parse(j['url'] as String),

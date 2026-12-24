@@ -37,7 +37,10 @@ class _Radio extends MeshCoreConnector {
     sent.add(data);
     sentAt.add(_clock.elapsed);
     if (expectsGenericAck) tracked.add(data[0]);
-    final answer = answers[data[0]];
+    // A radio built without key export refuses the key read at once.
+    final answer = data[0] == cmdExportPrivateKey
+        ? [respCodeDisabled]
+        : answers[data[0]];
     if (answer != null) scheduleMicrotask(() => handleFrameForTest(answer));
   }
 }
@@ -67,7 +70,7 @@ Uint8List _selfInfo({int multiAcks = 0, int manualAdd = 1}) {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
@@ -158,6 +161,7 @@ void main() {
     await _settle();
     radio.markInitialSyncCompleteForTest();
     radio.sent.clear();
+    radio.tracked.clear();
     radio.answers = {
       cmdDeviceQuery: _deviceInfo(),
       cmdAppStart: _selfInfo(multiAcks: 1),

@@ -86,7 +86,7 @@ void main() {
     });
 
     test('emoji names strip cleanly', () {
-      expect(ChannelMessage.stripLeadingMentions('@[GWQ∆🍓] yo'), 'yo');
+      expect(ChannelMessage.stripLeadingMentions('@[Gus∆🍓] yo'), 'yo');
     });
   });
 }

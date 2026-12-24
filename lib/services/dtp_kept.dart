@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
+import '../storage/app_data_dir.dart';
 
 /// The packets a phone keeps across a restart for one kind of transfer (a
 /// photo, a TREX), in one file beside its chats, by radio: the incomplete
@@ -15,16 +16,24 @@ class DtpKept {
   final File? _file;
   final Map<String, Object?> _radios;
 
+  /// The saves in turn: two never write the file at once.
+  Future<void> _saving = Future<void>.value();
+
   static final Set<String> _paths = {};
+
+  /// The save still going to each file: a load waits for it, so it reads
+  /// what was last saved.
+  static final Map<String, Future<void>> _writing = {};
 
   /// Reads the file [name], or starts empty when there is none, it can't be
   /// read, or the phone gives no folder (a test without one).
   static Future<DtpKept> load(String name) async {
     File? file;
     try {
-      final docs = (await getApplicationDocumentsDirectory()).path;
+      final docs = (await AppDataDir.get()).path;
       file = File('$docs/$name');
       _paths.add(file.path);
+      await _writing[file.path];
       if (file.existsSync()) {
         final json = jsonDecode(await file.readAsString());
         if (json case {'radios': final Map<String, Object?> radios}) {
@@ -38,9 +47,11 @@ class DtpKept {
   /// Removes the files tests before this one wrote.
   static void forgetForTest() {
     for (final path in _paths) {
-      try {
-        File(path).deleteSync();
-      } on Object catch (_) {}
+      for (final p in [path, '$path.tmp']) {
+        try {
+          File(p).deleteSync();
+        } on Object catch (_) {}
+      }
     }
   }
 
@@ -73,9 +84,23 @@ class DtpKept {
     required int? nextId,
   }) async {
     _radios[radio] = {'received': received, 'sent': sent, 'nextId': ?nextId};
-    try {
-      await _file?.writeAsString(jsonEncode({'radios': _radios}), flush: true);
-    } on Object catch (_) {}
+    final file = _file;
+    if (file == null) return;
+    final text = jsonEncode({'radios': _radios});
+    // Written beside the file, then put in its place: an app stopped part
+    // way through leaves the last whole save.
+    final saving = _saving = _saving.then((_) async {
+      try {
+        final tmp = File('${file.path}.tmp');
+        await tmp.writeAsString(text, flush: true);
+        await tmp.rename(file.path);
+      } on Object catch (_) {}
+    });
+    _writing[file.path] = saving;
+    unawaited(saving.whenComplete(() {
+      if (identical(_writing[file.path], saving)) _writing.remove(file.path);
+    }));
+    return saving;
   }
 
   static String bytes(Uint8List data) => base64Encode(data);

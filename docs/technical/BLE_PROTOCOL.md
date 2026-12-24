@@ -1048,7 +1048,7 @@ All frame handlers validate:
 **Actions on disconnect**:
 1. Cancel all subscriptions
 2. Clear device references (but preserve ID/name for reconnection)
-3. Clear in-memory contacts and conversations
+3. Keep the in-memory contacts (a switch to another radio clears them when its SELF_INFO comes)
 4. Reset sync state flags
 5. Schedule reconnection (if not manual)
 

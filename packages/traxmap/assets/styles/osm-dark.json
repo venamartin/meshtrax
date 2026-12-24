@@ -1983,10 +1983,6 @@
         [
           "all",
           [
-            "has",
-            "route_1_ref"
-          ],
-          [
             "!=",
             [
               "match",
@@ -2009,18 +2005,345 @@
                   "us-state"
                 ],
                 "state",
+                [
+                  "all",
+                  [
+                    "==",
+                    [
+                      "slice",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "route_1_network"
+                        ],
+                        ""
+                      ],
+                      2,
+                      3
+                    ],
+                    ":"
+                  ],
+                  [
+                    "!=",
+                    [
+                      "slice",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "route_1_network"
+                        ],
+                        ""
+                      ],
+                      0,
+                      2
+                    ],
+                    "DE"
+                  ]
+                ],
+                "",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "ref"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "A "
+                ],
+                "autobahn",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "ref"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "B "
+                ],
+                "bundesstrasse",
                 ""
               ]
             ],
             ""
           ],
           [
+            ">",
+            [
+              "length",
+              [
+                "match",
+                [
+                  "match",
+                  [
+                    "get",
+                    "route_1_network"
+                  ],
+                  "US:I",
+                  "interstate",
+                  "US:US",
+                  "us",
+                  [
+                    "case",
+                    [
+                      "==",
+                      [
+                        "get",
+                        "network"
+                      ],
+                      "us-state"
+                    ],
+                    "state",
+                    [
+                      "all",
+                      [
+                        "==",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "route_1_network"
+                            ],
+                            ""
+                          ],
+                          2,
+                          3
+                        ],
+                        ":"
+                      ],
+                      [
+                        "!=",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "route_1_network"
+                            ],
+                            ""
+                          ],
+                          0,
+                          2
+                        ],
+                        "DE"
+                      ]
+                    ],
+                    "",
+                    [
+                      "==",
+                      [
+                        "slice",
+                        [
+                          "coalesce",
+                          [
+                            "get",
+                            "ref"
+                          ],
+                          ""
+                        ],
+                        0,
+                        2
+                      ],
+                      "A "
+                    ],
+                    "autobahn",
+                    [
+                      "==",
+                      [
+                        "slice",
+                        [
+                          "coalesce",
+                          [
+                            "get",
+                            "ref"
+                          ],
+                          ""
+                        ],
+                        0,
+                        2
+                      ],
+                      "B "
+                    ],
+                    "bundesstrasse",
+                    ""
+                  ]
+                ],
+                [
+                  "autobahn",
+                  "bundesstrasse"
+                ],
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  2
+                ],
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "route_1_ref"
+                  ],
+                  ""
+                ]
+              ]
+            ],
+            0
+          ],
+          [
             "<=",
             [
               "length",
               [
-                "get",
-                "route_1_ref"
+                "match",
+                [
+                  "match",
+                  [
+                    "get",
+                    "route_1_network"
+                  ],
+                  "US:I",
+                  "interstate",
+                  "US:US",
+                  "us",
+                  [
+                    "case",
+                    [
+                      "==",
+                      [
+                        "get",
+                        "network"
+                      ],
+                      "us-state"
+                    ],
+                    "state",
+                    [
+                      "all",
+                      [
+                        "==",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "route_1_network"
+                            ],
+                            ""
+                          ],
+                          2,
+                          3
+                        ],
+                        ":"
+                      ],
+                      [
+                        "!=",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "route_1_network"
+                            ],
+                            ""
+                          ],
+                          0,
+                          2
+                        ],
+                        "DE"
+                      ]
+                    ],
+                    "",
+                    [
+                      "==",
+                      [
+                        "slice",
+                        [
+                          "coalesce",
+                          [
+                            "get",
+                            "ref"
+                          ],
+                          ""
+                        ],
+                        0,
+                        2
+                      ],
+                      "A "
+                    ],
+                    "autobahn",
+                    [
+                      "==",
+                      [
+                        "slice",
+                        [
+                          "coalesce",
+                          [
+                            "get",
+                            "ref"
+                          ],
+                          ""
+                        ],
+                        0,
+                        2
+                      ],
+                      "B "
+                    ],
+                    "bundesstrasse",
+                    ""
+                  ]
+                ],
+                [
+                  "autobahn",
+                  "bundesstrasse"
+                ],
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  2
+                ],
+                [
+                  "coalesce",
+                  [
+                    "get",
+                    "route_1_ref"
+                  ],
+                  ""
+                ]
               ]
             ],
             3
@@ -2029,7 +2352,7 @@
         [
           "any",
           [
-            "==",
+            "match",
             [
               "match",
               [
@@ -2051,10 +2374,89 @@
                   "us-state"
                 ],
                 "state",
+                [
+                  "all",
+                  [
+                    "==",
+                    [
+                      "slice",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "route_1_network"
+                        ],
+                        ""
+                      ],
+                      2,
+                      3
+                    ],
+                    ":"
+                  ],
+                  [
+                    "!=",
+                    [
+                      "slice",
+                      [
+                        "coalesce",
+                        [
+                          "get",
+                          "route_1_network"
+                        ],
+                        ""
+                      ],
+                      0,
+                      2
+                    ],
+                    "DE"
+                  ]
+                ],
+                "",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "ref"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "A "
+                ],
+                "autobahn",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "ref"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "B "
+                ],
+                "bundesstrasse",
                 ""
               ]
             ],
-            "interstate"
+            [
+              "interstate",
+              "autobahn"
+            ],
+            true,
+            false
           ],
           [
             ">=",
@@ -2091,12 +2493,92 @@
                 "us-state"
               ],
               "state",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    2,
+                    3
+                  ],
+                  ":"
+                ],
+                [
+                  "!=",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "DE"
+                ]
+              ],
+              "",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "A "
+              ],
+              "autobahn",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "B "
+              ],
+              "bundesstrasse",
               ""
             ]
           ],
-          "interstate",
+          [
+            "interstate",
+            "autobahn"
+          ],
           0,
-          "us",
+          [
+            "us",
+            "bundesstrasse"
+          ],
           1,
           2
         ],
@@ -2124,6 +2606,80 @@
                 "us-state"
               ],
               "state",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    2,
+                    3
+                  ],
+                  ":"
+                ],
+                [
+                  "!=",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "DE"
+                ]
+              ],
+              "",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "A "
+              ],
+              "autobahn",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "B "
+              ],
+              "bundesstrasse",
               ""
             ]
           ],
@@ -2134,8 +2690,129 @@
               [
                 "length",
                 [
-                  "get",
-                  "route_1_ref"
+                  "match",
+                  [
+                    "match",
+                    [
+                      "get",
+                      "route_1_network"
+                    ],
+                    "US:I",
+                    "interstate",
+                    "US:US",
+                    "us",
+                    [
+                      "case",
+                      [
+                        "==",
+                        [
+                          "get",
+                          "network"
+                        ],
+                        "us-state"
+                      ],
+                      "state",
+                      [
+                        "all",
+                        [
+                          "==",
+                          [
+                            "slice",
+                            [
+                              "coalesce",
+                              [
+                                "get",
+                                "route_1_network"
+                              ],
+                              ""
+                            ],
+                            2,
+                            3
+                          ],
+                          ":"
+                        ],
+                        [
+                          "!=",
+                          [
+                            "slice",
+                            [
+                              "coalesce",
+                              [
+                                "get",
+                                "route_1_network"
+                              ],
+                              ""
+                            ],
+                            0,
+                            2
+                          ],
+                          "DE"
+                        ]
+                      ],
+                      "",
+                      [
+                        "==",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "ref"
+                            ],
+                            ""
+                          ],
+                          0,
+                          2
+                        ],
+                        "A "
+                      ],
+                      "autobahn",
+                      [
+                        "==",
+                        [
+                          "slice",
+                          [
+                            "coalesce",
+                            [
+                              "get",
+                              "ref"
+                            ],
+                            ""
+                          ],
+                          0,
+                          2
+                        ],
+                        "B "
+                      ],
+                      "bundesstrasse",
+                      ""
+                    ]
+                  ],
+                  [
+                    "autobahn",
+                    "bundesstrasse"
+                  ],
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "ref"
+                      ],
+                      ""
+                    ],
+                    2
+                  ],
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "route_1_ref"
+                    ],
+                    ""
+                  ]
                 ]
               ],
               2
@@ -2146,8 +2823,129 @@
         ],
         "icon-rotation-alignment": "viewport",
         "text-field": [
-          "get",
-          "route_1_ref"
+          "match",
+          [
+            "match",
+            [
+              "get",
+              "route_1_network"
+            ],
+            "US:I",
+            "interstate",
+            "US:US",
+            "us",
+            [
+              "case",
+              [
+                "==",
+                [
+                  "get",
+                  "network"
+                ],
+                "us-state"
+              ],
+              "state",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    2,
+                    3
+                  ],
+                  ":"
+                ],
+                [
+                  "!=",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "DE"
+                ]
+              ],
+              "",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "A "
+              ],
+              "autobahn",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "B "
+              ],
+              "bundesstrasse",
+              ""
+            ]
+          ],
+          [
+            "autobahn",
+            "bundesstrasse"
+          ],
+          [
+            "slice",
+            [
+              "coalesce",
+              [
+                "get",
+                "ref"
+              ],
+              ""
+            ],
+            2
+          ],
+          [
+            "coalesce",
+            [
+              "get",
+              "route_1_ref"
+            ],
+            ""
+          ]
         ],
         "text-font": [
           "Noto Sans Bold"
@@ -2177,6 +2975,80 @@
                 "us-state"
               ],
               "state",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    2,
+                    3
+                  ],
+                  ":"
+                ],
+                [
+                  "!=",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "DE"
+                ]
+              ],
+              "",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "A "
+              ],
+              "autobahn",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "B "
+              ],
+              "bundesstrasse",
               ""
             ]
           ],
@@ -2221,10 +3093,87 @@
                 "us-state"
               ],
               "state",
+              [
+                "all",
+                [
+                  "==",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    2,
+                    3
+                  ],
+                  ":"
+                ],
+                [
+                  "!=",
+                  [
+                    "slice",
+                    [
+                      "coalesce",
+                      [
+                        "get",
+                        "route_1_network"
+                      ],
+                      ""
+                    ],
+                    0,
+                    2
+                  ],
+                  "DE"
+                ]
+              ],
+              "",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "A "
+              ],
+              "autobahn",
+              [
+                "==",
+                [
+                  "slice",
+                  [
+                    "coalesce",
+                    [
+                      "get",
+                      "ref"
+                    ],
+                    ""
+                  ],
+                  0,
+                  2
+                ],
+                "B "
+              ],
+              "bundesstrasse",
               ""
             ]
           ],
-          "interstate",
+          [
+            "interstate",
+            "autobahn"
+          ],
           "#ffffff",
           "#222222"
         ]

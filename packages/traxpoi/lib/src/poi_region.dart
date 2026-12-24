@@ -21,6 +21,10 @@ class SearchResult {
   /// The place or feature kind (`natural=peak`, `place=town`, …); `address`
   /// for addresses.
   final String kind;
+
+  /// A place's English type more specific than its kind ("Mosque"), as its
+  /// sheet shows it; null for features and addresses.
+  final String? detail;
   final GeoPoint point;
 
   /// How well the name matched what was typed, 0–100.
@@ -60,6 +64,7 @@ class SearchResult {
     required this.km,
     required this.score,
     required this.key,
+    this.detail,
     this.near,
     this.town,
     this.postcode,
@@ -83,6 +88,7 @@ class SearchResult {
         km: km,
         score: score ?? this.score,
         key: key,
+        detail: detail,
         near: near,
         town: town ?? this.town,
         postcode: postcode,
@@ -256,6 +262,7 @@ class PoiRegion {
               ),
             },
             key: _placeKey(p),
+            detail: p.detail,
           ),
         );
       } else {
@@ -342,6 +349,7 @@ class PoiRegion {
           km: km,
           score: _kindScore(kinds[p.kind]!, km),
           key: _placeKey(p),
+          detail: p.detail,
           near: nextTo[p.id],
         ),
     ];

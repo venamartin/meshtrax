@@ -6430,6 +6430,18 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to reboot this repeater?'**
   String get repeater_rebootRepeaterConfirm;
 
+  /// No description provided for @repeater_radioChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the radio settings?'**
+  String get repeater_radioChangeTitle;
+
+  /// No description provided for @repeater_radioChangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They take effect when the repeater restarts. After that, this radio reaches it only on the same settings.'**
+  String get repeater_radioChangeBody;
+
   /// No description provided for @repeater_regenerateIdentityKey.
   ///
   /// In en, this message translates to:
@@ -10624,6 +10636,12 @@ abstract class AppLocalizations {
   /// **'This frees {size}. You can download it again later.'**
   String offlineMaps_deleteBody(String size);
 
+  /// Body of the confirm before deleting a pack under Other files on the Downloaded tab: one the map catalogue does not list (sideloaded or from a drive), so it cannot be fetched again. {size} is its size, e.g. 1.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'This frees {size}. It isn\'t in the map catalogue, so it can\'t be downloaded again.'**
+  String offlineMaps_deleteOtherBody(String size);
+
   /// No description provided for @offlineMaps_deleted.
   ///
   /// In en, this message translates to:
@@ -12016,6 +12034,12 @@ abstract class AppLocalizations {
   /// **'Join channel {name}?'**
   String link_joinChannelBody(String name);
 
+  /// No description provided for @link_addContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to your contacts?'**
+  String link_addContactBody(String name);
+
   /// No description provided for @link_alreadyJoined.
   ///
   /// In en, this message translates to:
@@ -13101,6 +13125,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'State route'**
   String get roadLegend_stateRoute;
+
+  /// No description provided for @roadLegend_autobahn.
+  ///
+  /// In en, this message translates to:
+  /// **'Autobahn (Germany)'**
+  String get roadLegend_autobahn;
+
+  /// No description provided for @roadLegend_bundesstrasse.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundesstraße (Germany)'**
+  String get roadLegend_bundesstrasse;
 
   /// No description provided for @roadLegend_railway.
   ///
@@ -14337,6 +14373,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme park'**
   String get poiKind_themePark;
+
+  /// No description provided for @poiKind_placeOfWorship.
+  ///
+  /// In en, this message translates to:
+  /// **'Place of worship'**
+  String get poiKind_placeOfWorship;
 
   /// No description provided for @poiKind_mine.
   ///
@@ -18208,6 +18250,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show a picture for YouTube links in chats, fetched from YouTube'**
   String get appSettings_youTubeThumbnailsSubtitle;
+
+  /// Switch in App settings, Messaging, under Inline GIFs (shown only while that is on): GIFs in chats play by themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play GIFs'**
+  String get appSettings_autoPlayGifs;
+
+  /// Under the switch Auto-play GIFs: when it is off, a GIF in a chat stands still on its first frame, and a tap plays it.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: a GIF shows its first picture until you tap it'**
+  String get appSettings_autoPlayGifsSubtitle;
 
   /// Small capitals over a weather warning card's headline (wx=...W): act now, e.g. a tornado warning.
   ///

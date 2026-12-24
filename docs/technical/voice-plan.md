@@ -1,7 +1,7 @@
 # Voice notes: plan
 
-Status: **being built** on `feat/voice-notes`, stages 0-5 done (see "Order of
-work"). The research behind it is in `tool/mimi_entropy/RESULTS.md`
+Status: **released in 1.15.0** as experimental; the stages are in "Order of
+work". The research behind it is in `tool/mimi_entropy/RESULTS.md`
 (2026-12-12).
 
 A voice note is speech recorded on the phone, coded with Kyutai's Mimi at 2, 3

@@ -939,7 +939,7 @@ void main() {
   });
 
   group('MeshCore One reaction to a mention-led message', () {
-    // Field report: 😂@[GWQ∆🍓]\nx958frsv displayed as a raw two-line
+    // Field report: 😂@[Gus∆🍓]\nx958frsv displayed as a raw two-line
     // message. MC1 hashes the message AS IT DISPLAYS it — leading mention
     // stripped — while our row stores "@[Vacasity] I was just...". The
     // variants hook must let the stripped form match.
@@ -975,24 +975,24 @@ void main() {
     }
 
     test('hash over the stripped text resolves to the stored raw row', () {
-      final messages = [_FakeMessage(wireSecs, 'GWQ∆🍓', storedText)];
+      final messages = [_FakeMessage(wireSecs, 'Gus∆🍓', storedText)];
       final hash =
           ReactionHelper.computeMeshCoreOneHash(strippedText, wireSecs);
-      expect(reactOne(messages, '😂@[GWQ∆🍓]\n$hash'), isTrue);
+      expect(reactOne(messages, '😂@[Gus∆🍓]\n$hash'), isTrue);
       expect(messages.first.reactions['😂'], 1);
       expect(messages.first.reactionSenders['😂'], ['Vacasity']);
     });
 
     test('hash over the raw text still resolves (both variants tried)', () {
-      final messages = [_FakeMessage(wireSecs, 'GWQ∆🍓', storedText)];
+      final messages = [_FakeMessage(wireSecs, 'Gus∆🍓', storedText)];
       final hash = ReactionHelper.computeMeshCoreOneHash(storedText, wireSecs);
-      expect(reactOne(messages, '😂@[GWQ∆🍓]\n$hash'), isTrue);
+      expect(reactOne(messages, '😂@[Gus∆🍓]\n$hash'), isTrue);
     });
 
     test('a wrong hash still resolves nothing (falls through to display)',
         () {
-      final messages = [_FakeMessage(wireSecs, 'GWQ∆🍓', storedText)];
-      expect(reactOne(messages, '😂@[GWQ∆🍓]\nx958frsv'), isFalse);
+      final messages = [_FakeMessage(wireSecs, 'Gus∆🍓', storedText)];
+      expect(reactOne(messages, '😂@[Gus∆🍓]\nx958frsv'), isFalse);
       expect(messages.first.reactions, isEmpty);
     });
   });
@@ -1001,12 +1001,12 @@ void main() {
     test('channel shape round-trips through the parser', () {
       final hash = ReactionHelper.computeMeshCoreOneHash('Hello', 1234567890);
       final wire =
-          ReactionHelper.encodeMeshCoreOne('😂', hash, targetSender: 'GWQ∆🍓');
+          ReactionHelper.encodeMeshCoreOne('😂', hash, targetSender: 'Gus∆🍓');
       // Mention-first: the MC1 1.4.1+ order (Reactions.md).
-      expect(wire, '@[GWQ∆🍓]😂\n$hash');
+      expect(wire, '@[Gus∆🍓]😂\n$hash');
       final info = ReactionHelper.parseMeshCoreOneReaction(wire)!;
       expect(info.emoji, '😂');
-      expect(info.targetSender, 'GWQ∆🍓');
+      expect(info.targetSender, 'Gus∆🍓');
       expect(info.targetHash, hash);
       expect(info.format, ReactionFormat.one);
     });
@@ -1160,12 +1160,12 @@ void main() {
     }
 
     test('a hash two seconds past the row clock lands via the window', () {
-      final messages = [_FakeMessage(rowSecs, 'GWQ∆🍓', text)];
+      final messages = [_FakeMessage(rowSecs, 'Gus∆🍓', text)];
       final hash = ReactionHelper.computeMeshCoreOneHash(text, rowSecs + 2);
       expect(
         reactWithCandidates(
           messages,
-          '😂@[GWQ∆🍓]\n$hash',
+          '😂@[Gus∆🍓]\n$hash',
           (m) => [for (var i = 0; i <= 3; i++) m.timestampSecs + i],
         ),
         isTrue,
@@ -1173,12 +1173,12 @@ void main() {
     });
 
     test('a recorded retry stamp far outside the window still lands', () {
-      final messages = [_FakeMessage(rowSecs, 'GWQ∆🍓', text)];
+      final messages = [_FakeMessage(rowSecs, 'Gus∆🍓', text)];
       final hash = ReactionHelper.computeMeshCoreOneHash(text, rowSecs + 31);
       expect(
         reactWithCandidates(
           messages,
-          '😂@[GWQ∆🍓]\n$hash',
+          '😂@[Gus∆🍓]\n$hash',
           (m) => [
             for (var i = 0; i <= 3; i++) m.timestampSecs + i,
             rowSecs + 31, // sentWireSecs recorded at retry time
@@ -1190,12 +1190,12 @@ void main() {
 
     test('without window or recording the same hash misses (old behavior)',
         () {
-      final messages = [_FakeMessage(rowSecs, 'GWQ∆🍓', text)];
+      final messages = [_FakeMessage(rowSecs, 'Gus∆🍓', text)];
       final hash = ReactionHelper.computeMeshCoreOneHash(text, rowSecs + 2);
       expect(
         reactWithCandidates(
           messages,
-          '😂@[GWQ∆🍓]\n$hash',
+          '😂@[Gus∆🍓]\n$hash',
           (m) => [m.timestampSecs, m.timestampSecs + 1],
         ),
         isFalse,
@@ -1206,7 +1206,7 @@ void main() {
     // the row clock (attempt 0 unacked, attempt 1 confirmed +30 s). The
     // connector now feeds row-5..deliveredAt+5 for own room posts.
     test('a room stamp 28 s past the row lands via the delivery window', () {
-      final messages = [_FakeMessage(rowSecs, 'GWQ∆🍓', text)];
+      final messages = [_FakeMessage(rowSecs, 'Gus∆🍓', text)];
       final hash = ReactionHelper.computeMeshCoreOneHash(text, rowSecs + 28);
       expect(
         reactWithCandidates(
@@ -1218,7 +1218,7 @@ void main() {
       );
       expect(
         reactWithCandidates(
-          [_FakeMessage(rowSecs, 'GWQ∆🍓', text)],
+          [_FakeMessage(rowSecs, 'Gus∆🍓', text)],
           '❤️\n$hash',
           (m) => [for (var i = 0; i <= 3; i++) m.timestampSecs + i],
         ),

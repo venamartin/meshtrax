@@ -185,8 +185,18 @@ void main() {
     }),
     'transportation_name': combos({
       'network': ['us-interstate', 'us-highway', 'us-state', 'road', null],
-      'route_1_network': ['US:I', 'US:US', 'US:CA', 'US:I:Express', null],
+      'route_1_network': [
+        'US:I',
+        'US:US',
+        'US:CA',
+        'US:I:Express',
+        'BAB',
+        'e-road',
+        'FR:A-road',
+        null,
+      ],
       'route_1_ref': ['5', '101', '1234', null],
+      'ref': ['A 3', 'A 661', 'B 27a', 'B 9;B 9', null],
     }),
   };
 

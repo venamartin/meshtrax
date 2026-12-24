@@ -2,7 +2,7 @@
 
 > **What this is:** how MeshTrax builds the reader side of [the weather proposal](../proposals/weather-format.md): cards, pins, updates and cancels.
 >
-> **Status:** plan, reviewed once (2026-12-10), revised, and approved by the owner with the four choices below. Being built.
+> **Status:** plan, reviewed once (2026-12-10), revised, and approved by the owner with the four choices below. Built: weather cards were released in 1.14.1.
 >
 > **Owner's decisions (2026-12-10):** build cards, pins and updates/cancels now. The "Weather warnings" notification setting and the map's `r=` circle come later. Every open question takes its recommendation: send `Weather:` and read `Wx:` too; keep `Notice:` + `wx=`; `Alert:` without `wx=` is a general alert, and `id`/`act` work on every notice; a channel cancel greys the card and stays pinned; no MeteoAlarm table yet. It is its own PR.
 >

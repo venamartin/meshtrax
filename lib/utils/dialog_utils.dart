@@ -20,7 +20,7 @@ Future<bool> showDisconnectDialog(
           onPressed: () => Navigator.pop(context, false),
           child: Text(l10n.common_cancel),
         ),
-        TextButton(
+        FilledButton(
           onPressed: () => Navigator.pop(context, true),
           child: Text(l10n.common_disconnect),
         ),

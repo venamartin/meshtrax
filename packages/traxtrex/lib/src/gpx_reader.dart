@@ -86,7 +86,7 @@ GpxFile readGpxBytes(Uint8List bytes, {int maxPoints = 200000}) =>
 
 /// Reads a GPX 1.0 or 1.1 file, with or without its namespace. Throws
 /// [GpxReadException] when it isn't GPX or holds more than [maxPoints]
-/// track and route points.
+/// track, route and waypoint points.
 GpxFile readGpx(String text, {int maxPoints = 200000}) {
   if (text.startsWith('﻿')) text = text.substring(1);
   final file = GpxFile();
@@ -157,6 +157,10 @@ GpxFile readGpx(String text, {int maxPoints = 200000}) {
           track!.segments.last.add(p);
         }
       case 'wpt' when parent == 'gpx':
+        // Waypoints count toward the cap, as track and route points do.
+        if (++points > maxPoints) {
+          throw const GpxReadException(GpxProblem.tooBig);
+        }
         final p = positionOf(e);
         if (p == null) {
           file.pointsSkipped++;

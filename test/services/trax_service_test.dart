@@ -185,6 +185,15 @@ class _Radio extends MeshCoreConnector {
   List<int> commands() => [for (final f in sent) f[0]];
 }
 
+/// A radio whose firmware also repeats on 915 MHz, off the stock list.
+class _WideRadio extends _Radio {
+  @override
+  Future<RepeatRanges?> getAllowedRepeatFrequencies() async => [
+    ...Trax.stockRanges,
+    (lowerKhz: 915000, upperKhz: 915000),
+  ];
+}
+
 /// For fake time: answers at once. The connector's own waits end on a
 /// stream cancel that completes outside a fake zone.
 class _InstantRadio extends _Radio {
@@ -968,6 +977,23 @@ void main() {
       expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNull);
     },
   );
+
+  // Review, 2026-12-22: at connect the radio was checked against the stock
+  // frequencies before its own list was read, and one in TRAX mode on a
+  // frequency only its firmware allows lost its saved settings.
+  test('a radio in TRAX mode on a frequency its firmware allows keeps what '
+      'was saved for it', () async {
+    trax.dispose();
+    radio = _WideRadio()..channelList = [_public, _trip, _hashtag];
+    trax = service();
+    await connect(keyA);
+    await trax.start(tellGroup: false);
+    expect(trax.session, isNotNull);
+    await connect(keyB);
+    await connect(keyA, repeat: true, freq: 915000);
+    expect(TraxService.sessionFor(radio.selfPublicKeyHex), isNotNull);
+    expect(trax.isOn, isTrue);
+  });
 
   // A phone that stays connected through the trip's end heard nothing
   // there: the question came only at the next connect.

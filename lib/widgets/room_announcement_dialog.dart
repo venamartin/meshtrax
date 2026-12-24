@@ -122,7 +122,7 @@ class _RoomAnnouncementDialogState extends State<RoomAnnouncementDialog> {
     setState(() => _isSending = true);
     try {
       final response = await _service.sendCommand(
-        widget.room,
+        _liveRoom,
         '$roomPostCommand$text',
       );
       if (!mounted) return;
@@ -146,6 +146,14 @@ class _RoomAnnouncementDialogState extends State<RoomAnnouncementDialog> {
       if (mounted) setState(() => _isSending = false);
     }
   }
+
+  /// The room as the radio holds it now: its route may have changed
+  /// since this was opened.
+  Contact get _liveRoom =>
+      _connector.contacts
+          .where((c) => c.publicKeyHex == widget.room.publicKeyHex)
+          .firstOrNull ??
+      widget.room;
 
   @override
   Widget build(BuildContext context) {

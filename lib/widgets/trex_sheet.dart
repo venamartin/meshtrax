@@ -270,13 +270,12 @@ class TrexSheet extends StatelessWidget {
     String distance(double m) => GeoFormat.distanceText(m, settings.unitSystem);
     final type = MapType.parse(settings.mapType) ?? MapType.osm;
     final steps = max(1, (t.lengthM / 1000).ceil());
-    var missing = 0;
-    TrailPoint? firstMissing;
-    for (final p in t.line.evenly(steps)) {
-      if (maps.downloadedAt(type, LatLng(p.lat, p.lon))) continue;
-      missing++;
-      firstMissing ??= p;
-    }
+    final points = t.line.evenly(steps).toList();
+    final along = maps.missingAlong(type, (t.id, t.line), () => [
+      for (final p in points) LatLng(p.lat, p.lon),
+    ]);
+    final missing = along.missing;
+    final firstMissing = along.first == null ? null : points[along.first!];
     final noMapM = t.lengthM * missing / (steps + 1);
     // With no height known at all, the line above has said so already.
     final noContoursM = t.highestM == null ? 0.0 : t.heightsUnknownM ?? 0;

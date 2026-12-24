@@ -169,26 +169,25 @@ class RadioAskSheet extends StatelessWidget {
                 ],
               ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 if (position != null && onShowOnMap != null)
-                  TextButton(
+                  FilledButton.tonalIcon(
                     onPressed: () {
                       Navigator.pop(context);
                       onShowOnMap!(LatLng(position.lat, position.lon));
                     },
-                    child: Text(l10n.radioAsk_showOnMap),
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(l10n.radioAsk_showOnMap),
                   ),
                 if (!busy)
-                  TextButton(
+                  OutlinedButton.icon(
                     onPressed: () => _ask(context, contact),
-                    child: Text(l10n.radioAsk_askAgain),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.radioAsk_askAgain),
                   ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l10n.common_close),
-                ),
               ],
             ),
           ],

@@ -141,24 +141,34 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
           top: false,
           child: Column(
             children: [
+              // The sheet draws its own top, so its own drag handle.
+              Semantics(
+                button: true,
+                label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  width: 32,
+                  height: 4,
+                  // Closer than Material's 22 px: a short window keeps its
+                  // rows of emoji.
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  decoration: BoxDecoration(
+                    color: scheme.onSurfaceVariant,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.title ?? context.l10n.chat_addReaction,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    widget.title ?? context.l10n.chat_addReaction,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
+                  ),
                 ),
               ),
               Padding(

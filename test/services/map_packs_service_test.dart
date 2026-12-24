@@ -370,6 +370,38 @@ void main() {
     await known.future.timeout(const Duration(seconds: 5));
   });
 
+  // Review, 2026-12-22: the TREX sheet's "no map" answer, worked out once,
+  // was kept from before the styles said which packs a map draws.
+  test('missing along a line: worked out again once the styles load, and '
+      'when the packs change', () async {
+    final maps = service(
+      styles: StyleRegistry(
+        DirectoryStyleSource(Directory('packages/traxmap/assets/styles')),
+      ),
+    );
+    await maps.start();
+    await maps.refresh();
+    await maps.manager.root.create(recursive: true);
+    final pack = File('${maps.manager.root.path}/us-rhode-island-osm.pmtiles')
+      ..writeAsBytesSync(fakePmTiles(metadata: {'kind': 'osm', 'region': _ri}));
+    await maps.reloadInstalled();
+
+    const providence = LatLng(41.824, -71.412);
+    const key = 'a trex';
+    int missing() =>
+        maps.missingAlong(MapType.osm, key, () => [providence]).missing;
+    final known = Completer<void>();
+    maps.addListener(() {
+      if (!known.isCompleted && missing() == 0) known.complete();
+    });
+    missing();
+    await known.future.timeout(const Duration(seconds: 5));
+
+    pack.deleteSync();
+    await maps.reloadInstalled();
+    expect(missing(), 1, reason: 'the pack is gone');
+  });
+
   group('map hints', () {
     const hints =
         '{"schema_version": 1, "parks": {"desert": ["Joshua Tree National Park"]}}';

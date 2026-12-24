@@ -287,6 +287,11 @@ class UsbSerialService {
           opened = true;
           break;
         } catch (error, stackTrace) {
+          // Its native port is freed, not left for a retry to pile up.
+          if (identical(_serial, serial)) _serial = null;
+          try {
+            await serial.dispose();
+          } catch (_) {}
           _debugLogService?.warn(
             'Failed to open $candidate: $error\n$stackTrace',
             tag: 'USB Serial',
@@ -386,6 +391,23 @@ class UsbSerialService {
     }
   }
 
+  /// Restarts an ESP32 on its own USB (no bridge chip), as its RST button
+  /// does: RTS high with DTR low holds it in reset, and RTS low lets it start
+  /// its firmware (DTR low keeps it out of its bootloader). Windows' USB
+  /// serial driver sends a change of RTS only with DTR, so DTR is set again
+  /// after each. Desktop only: false when no pulse went out.
+  Future<bool> resetEsp32Radio() async {
+    final serial = _serial;
+    if (!_useDesktopFlSerial || serial == null) return false;
+    serial.setDTR(false);
+    serial.setRTS(true);
+    serial.setDTR(false);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    serial.setRTS(false);
+    serial.setDTR(false);
+    return true;
+  }
+
   Future<void> disconnect() async {
     if (_status == UsbSerialStatus.disconnected) return;
 
@@ -414,7 +436,8 @@ class UsbSerialService {
       _serial = null;
       try {
         serial?.setDTR(false);
-        await serial?.close();
+        // Closed and its native port freed.
+        await serial?.dispose();
       } catch (_) {
         // Ignore errors while closing.
       }
@@ -452,14 +475,8 @@ class UsbSerialService {
     );
   }
 
+  // The port is closed and freed by disconnect().
   void dispose() {
-    if (_useDesktopFlSerial) {
-      final serial = _serial;
-      try {
-        serial?.setDTR(false);
-        unawaited(serial?.close());
-      } catch (_) {}
-    }
     unawaited(disconnect().whenComplete(_closeFrameController));
   }
 

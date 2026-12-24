@@ -190,6 +190,19 @@ void main() {
     expect(manifest(), isEmpty);
   });
 
+  // Review, 2026-12-22: a remove while the file unpacked ran at once, and
+  // the install put the region back after it.
+  test('a remove while the file installs waits for it, and the region stays '
+      'removed', () async {
+    points(utf8.encode('fine'));
+    final (service, _) = await services();
+    await service.download('test/a', {PoiDownload.points});
+    await service.remove('test/a');
+    await service.idle;
+    expect(service.installedRegions, isEmpty);
+    expect(manifest(), isEmpty);
+  });
+
   test('a manifest written before builds were recorded still reads', () async {
     points(utf8.encode('fine'));
     final sum = sha256.convert(files[path]!).toString();

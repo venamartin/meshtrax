@@ -11,12 +11,14 @@ void main() {
     String name, {
     int rank = 0,
     double lat = 38.0228,
+    String? detail,
   }) => (
     region: region,
     place: PlaceData(
       id: id,
       kind: kind,
       name: name,
+      detail: detail,
       lat: lat,
       lon: -107.6714,
       sources: 'osm',
@@ -101,6 +103,27 @@ void main() {
       place(1, 'tourism=museum', 'Ouray County Museum', rank: 1),
     ];
     expect(ids(places, 15), [1, 3]);
+  });
+
+  test('a church with an article comes after the other articles, before '
+      'the named places; a cathedral comes with the articles', () {
+    const worship = 'amenity=place_of_worship';
+    final places = [
+      place(4, 'highway=trailhead', 'Cascade Falls'),
+      place(3, worship, 'St Daniel', rank: 1, detail: 'Church'),
+      place(2, worship, 'St Elmo', rank: 1, detail: 'Cathedral', lat: 38.06),
+      place(1, 'historic=mine', 'Camp Bird Mine', rank: 1),
+    ];
+    expect(ids(places, 12), unorderedEquals([1, 2]));
+    expect(
+      ids(places, 13),
+      unorderedEquals([1, 2]),
+      reason: 'the church is on the mine',
+    );
+    expect(ids(places.where((p) => p.place.id != 1).toList(), 13), [
+      2,
+      3,
+    ], reason: 'on the trailhead: the article wins');
   });
 
   test('icons keep a gap: 64 px zoomed out, 40 px from zoom 14', () {

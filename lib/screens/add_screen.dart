@@ -118,18 +118,23 @@ class _AddScreenState extends State<AddScreen> {
 
   Future<void> _addContact(ContactQrData data) async {
     setState(() => _busy = true);
-    final added = await ContactImportHelper.importContact(
-      context,
-      ContactQrData(
-        name: data.name.isEmpty ? _name.text.trim() : data.name,
-        pubKeyHex: data.pubKeyHex,
-        type: data.type,
-        latitude: data.latitude,
-        longitude: data.longitude,
-      ),
-    );
+    final Contact? added;
+    // Whatever happens, the page is not left greyed out.
+    try {
+      added = await ContactImportHelper.importContact(
+        context,
+        ContactQrData(
+          name: data.name.isEmpty ? _name.text.trim() : data.name,
+          pubKeyHex: data.pubKeyHex,
+          type: data.type,
+          latitude: data.latitude,
+          longitude: data.longitude,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (!mounted) return;
-    setState(() => _busy = false);
     if (added != null) _leaveFor(added);
   }
 
@@ -149,15 +154,18 @@ class _AddScreenState extends State<AddScreen> {
 
   Future<void> _joinChannel(String name, String pskHex, String? region) async {
     setState(() => _busy = true);
-    await ChannelJoinHelper.joinChannel(
-      context,
-      name: name,
-      pskHex: pskHex,
-      region: region,
-      confirm: false,
-      replace: true,
-    );
-    if (mounted) setState(() => _busy = false);
+    try {
+      await ChannelJoinHelper.joinChannel(
+        context,
+        name: name,
+        pskHex: pskHex,
+        region: region,
+        confirm: false,
+        replace: true,
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// Shows how a hashtag channel is added: # in the box, ready for its name.

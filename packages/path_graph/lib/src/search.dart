@@ -213,7 +213,8 @@ class PathFinder {
     }
 
     // A route closes at a target through its virtual edge: the cheapest,
-    // and of equal costs the one settled first.
+    // and of equal costs the one settled first. None closes at a target
+    // rated 0 ([confidence]).
     RouteFound? toOneOf(List<Candidate> targets) {
       final targetCost = {
         for (final t in targets) t.repeaterHash: _doorstepCost(confidence(t)),
@@ -224,6 +225,7 @@ class PathFinder {
         final order = settled[hash];
         if (order == null) continue;
         final total = dist[hash]! + tCost;
+        if (total.isInfinite) continue;
         if (total < bestTotal ||
             (total == bestTotal && order < settled[bestTarget]!)) {
           bestTotal = total;

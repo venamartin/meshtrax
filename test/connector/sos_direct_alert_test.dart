@@ -40,15 +40,19 @@ Uint8List _selfInfo(Uint8List pubKey) {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
-Uint8List _contactFrame(Uint8List pubKey, String name) {
+Uint8List _contactFrame(
+  Uint8List pubKey,
+  String name, {
+  int type = advTypeChat,
+}) {
   final w = BytesBuilder();
   w.addByte(respCodeContact);
   w.add(pubKey);
-  w.addByte(advTypeChat);
+  w.addByte(type);
   w.addByte(0);
   w.addByte(0xFF);
   w.add(Uint8List(maxPathSize));
@@ -69,6 +73,26 @@ Uint8List _msgFrame(Uint8List sender, String text, int seconds) {
   w.add(
     (ByteData(4)..setUint32(0, seconds, Endian.little)).buffer.asUint8List(),
   );
+  w.add(utf8.encode(text));
+  return w.toBytes();
+}
+
+/// A post a room server pushes, by the member whose key starts [author].
+Uint8List _roomPost(
+  Uint8List room,
+  List<int> author,
+  String text,
+  int seconds,
+) {
+  final w = BytesBuilder();
+  w.add([respCodeContactMsgRecvV3, 0x14, 0, 0]);
+  w.add(room.sublist(0, 6));
+  w.addByte(0);
+  w.addByte(txtTypeSigned);
+  w.add(
+    (ByteData(4)..setUint32(0, seconds, Endian.little)).buffer.asUint8List(),
+  );
+  w.add(author);
   w.add(utf8.encode(text));
   return w.toBytes();
 }
@@ -136,5 +160,57 @@ void main() {
     expect(alert.title, 'SOS from Ann');
     expect(alert.body, 'Lost');
     expect(alert.payload, ann.publicKeyHex);
+  });
+
+  test('a second SOS from them within 10 minutes comes quietly', () async {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await receive('SOS: Lost\n36.460000, -116.870000', now - 20);
+    await receive('SOS: Lost\n36.461000, -116.870000', now - 10);
+    expect(shown.map((n) => n.channelId), [
+      'meshtrax_sos_morse',
+      'meshtrax_sos_morse',
+    ]);
+    expect(shown.first.silent, isFalse);
+    expect(shown.last.title, 'SOS from Ann');
+    expect(shown.last.silent, isTrue);
+    expect(shown.last.id, shown.first.id, reason: 'it replaces the first');
+  });
+
+  test('in a room, members it cannot name each have their own first alarm',
+      () async {
+    final roomKey = Uint8List.fromList(List.generate(32, (i) => 0xA3 + i));
+    await c.getContacts();
+    c.handleFrameForTest(
+      Uint8List.fromList([respCodeContactsStart, 2, 0, 0, 0]),
+    );
+    c.handleFrameForTest(_contactFrame(annKey, 'Ann'));
+    c.handleFrameForTest(_contactFrame(roomKey, 'Camp', type: advTypeRoom));
+    c.handleFrameForTest(
+      Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]),
+    );
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    for (final (i, author) in [
+      [0xC1, 0xC2, 0xC3, 0xC4],
+      [0xD1, 0xD2, 0xD3, 0xD4],
+    ].indexed) {
+      c.handleFrameForTest(
+        _roomPost(roomKey, author, 'SOS: Lost\n36.46000$i, -116.870000',
+            now - 20 + i),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    final alerts = shown.where((n) => n.title == 'SOS from Camp');
+    expect(alerts.map((n) => n.silent), [false, false]);
+  });
+
+  test('after their cancel, their next SOS sounds', () async {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    await receive('SOS: Lost\n36.460000, -116.870000', now - 30);
+    await receive('SOS cancelled', now - 20);
+    await receive('SOS: Stuck\n36.461000, -116.870000', now - 10);
+    expect(
+      shown.where((n) => n.title == 'SOS from Ann').map((n) => n.silent),
+      [false, false],
+    );
   });
 }

@@ -32,7 +32,7 @@ Uint8List _selfInfo() {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
@@ -64,7 +64,7 @@ void main() {
     radio.onChannelSendStamped!((
       messageId: id,
       channelKey: _key,
-      senderName: 'GWQ',
+      senderName: 'Gus',
       text: 'hello $id',
       secs: 1795306877 + n,
       region: region,

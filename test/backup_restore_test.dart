@@ -202,9 +202,34 @@ void main() {
         'firmwareVerCode': 8,
         'publicKey': 'aa' * 32,
         'name': 'Old',
-        'autoAdd': {'chat': false},
+        'autoAdd': {
+          'chat': false,
+          'repeater': true,
+          'roomServer': true,
+          'sensor': false,
+          'overwriteOldest': false,
+        },
       });
       expect(d112.autoAddChat, false);
+    });
+
+    // Review, 2026-12-22: a part missing threw in the restore plan, after
+    // the radio had already taken the backup's identity.
+    test('telemetry or auto-add with a part missing is not in the backup', () {
+      final d = DeviceBackup.fromJson({
+        'firmwareVersion': 'v1.14.0',
+        'firmwareVerCode': 10,
+        'publicKey': 'aa' * 32,
+        'name': 'Cut',
+        'autoAdd': {'chat': true, 'repeater': true, 'maxHops': 3},
+        'telemetry': {'base': 1},
+      });
+      expect(d.telemetryBase, isNull);
+      expect(d.telemetryLoc, isNull);
+      expect(d.autoAddChat, isNull);
+      expect(d.autoAddRepeater, isNull);
+      expect(d.autoAddMaxHops, 3);
+      expect(d.notSaved, containsAll(['telemetry sharing', 'contact auto-add']));
     });
 
     test('firmware matrix edge cases', () {

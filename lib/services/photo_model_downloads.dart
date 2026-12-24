@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
 import 'package:traxpix_litert/traxpix_litert.dart';
 
 import '../services/map_packs_service.dart';
+import '../storage/app_data_dir.dart';
 import 'model_downloads.dart';
 
 /// The photo model, downloaded through the map downloader ([ModelDownloads]).
@@ -26,9 +26,9 @@ class PhotoModelDownloads extends ModelDownloads {
 
   /// Follows the map downloader from now on, installing anything it handed
   /// over while the app was closed. Call once at launch, after the maps.
-  /// The model goes in Documents/ft8 unless [dir] is given.
+  /// The model goes in ft8 in the app's data folder unless [dir] is given.
   static Future<void> start(MapPacksService maps, {Directory? dir}) async {
-    dir ??= Directory('${(await getApplicationDocumentsDirectory()).path}/ft8');
+    dir ??= Directory('${(await AppDataDir.get()).path}/ft8');
     instance = PhotoModelDownloads._(maps, dir);
   }
 

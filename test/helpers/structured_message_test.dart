@@ -41,7 +41,7 @@ void main() {
     });
 
     test('reply and mention markup may come first', () {
-      for (final text in ['@[GWQ] SVG:$box', '@[GWQ]\n>Heading to..\nSVG:$box']) {
+      for (final text in ['@[Gus] SVG:$box', '@[Gus]\n>Heading to..\nSVG:$box']) {
         expect(StructuredMessage.parse(text), isA<SvgMessage>(), reason: text);
       }
     });
@@ -107,10 +107,10 @@ void main() {
     test('a channel frame gives the sender and a drawing', () {
       final frame = Uint8List.fromList([
         respCodeChannelMsgRecv, 0, 0, txtTypePlain, 1, 0, 0, 0,
-        ...utf8.encode('GWQ: SVG:$box'),
+        ...utf8.encode('Gus: SVG:$box'),
       ]);
       final message = ChannelMessage.fromFrame(frame)!;
-      expect(message.senderName, 'GWQ');
+      expect(message.senderName, 'Gus');
       expect(StructuredMessage.parse(message.text), isA<SvgMessage>());
     });
 
@@ -356,7 +356,7 @@ void main() {
         'sos cancelled.',
         'SOS canceled!',
         'SOS CANCELLED\nall good, back at the car',
-        '@[GWQ]\n>SOS: Broke..\nSOS cancelled',
+        '@[Gus]\n>SOS: Broke..\nSOS cancelled',
       ]) {
         expect(SosMessage.isCancel(text), isTrue, reason: text);
       }
@@ -943,6 +943,20 @@ void main() {
       expect(g.label, 'Hauptplatz');
       final geo = StructuredMessage.parse('geo:47.0707,15.4395') as LocationMessage;
       expect(geo.position, const LatLng(47.0707, 15.4395));
+    });
+
+    test('a maps link with a malformed % escape is plain text', () {
+      for (final text in [
+        'geo:1,1?q=%zz',
+        'geo:0,0?q=%',
+        'https://www.google.com/maps?q=%FF',
+        'https://maps.apple.com/?q=%FF&ll=1,1',
+        'https://www.google.com/maps/place/%FF/@1,1',
+        'Location: Hut | geo:1,1?q=%zz',
+        'Hut\nhttps://www.google.com/maps/place/%FF/@1,1',
+      ]) {
+        expect(StructuredMessage.parse(text), isNull, reason: text);
+      }
     });
 
     test('a short link carries no position: plain text, or just a link', () {

@@ -61,6 +61,9 @@ class _Radio extends MeshCoreConnector {
   bool datagramsWork = true;
   final datagrams = StreamController<ChannelDatagram>.broadcast(sync: true);
   final sends = <(Channel, int, Uint8List)>[];
+
+  /// While set, a channel send waits for it.
+  Completer<void>? holdSend;
   int viewers = 0;
   int speedViewers = 0;
   double? lat;
@@ -125,6 +128,7 @@ class _Radio extends MeshCoreConnector {
     Uint8List payload,
   ) async {
     sends.add((channel, dataType, payload));
+    await holdSend?.future;
     return true;
   }
 
@@ -1123,6 +1127,156 @@ void main() {
           expect(r.track!.gridM, TrackPiece.fineGridM);
           expect(r.name, isNull);
         }
+        beacon.dispose();
+        trip.dispose();
+      });
+    });
+
+    // Review, 2026-12-22: each ask brought a full trail within seconds,
+    // however many came.
+    test('asks close together share a trail, no report goes sooner than a '
+        'tenth of the interval after the last, and every ask is answered', () {
+      fakeAsync((async) {
+        DateTime fake() => _t0.add(async.elapsed);
+        final trip = TripService(radio, trax, _Asks(radio), clock: fake);
+        final beacon = TraxBeaconService(
+          radio,
+          trax,
+          trip,
+          random: Random(3),
+          clock: fake,
+        );
+        zigzag(async, 300);
+        final minutes = beacon.track.missing(const []);
+        void ask(int from) => radio.datagrams.add(
+          ChannelDatagram(
+            channel: _trip,
+            dataType: meshTraxDataType,
+            payload: TraxAsk(
+              senderPrefix: _key(from).sublist(0, 4),
+              sentAt: fake(),
+              target: _key(0xAB).sublist(0, 4),
+              have: minutes,
+            ).encode(),
+            receivedAt: fake(),
+            fromBacklog: false,
+          ),
+        );
+        bool isTrail(TraxReport r) => (r.track?.pieces.length ?? 0) > 1;
+        List<TraxReport> sent() => [
+          for (final (_, _, payload) in radio.sends)
+            ?TraxReport.decode(payload),
+        ];
+
+        async.elapse(beacon.interval);
+        radio.sends.clear();
+        for (var i = 0; i < 5; i++) {
+          ask(0x11 + i);
+          async.elapse(const Duration(seconds: 1));
+        }
+        async.elapse(beacon.interval ~/ 2);
+        expect(
+          sent().where(isTrail).length,
+          lessThanOrEqualTo(2),
+          reason: 'the asks after the first trail share the next one',
+        );
+        final times = [for (final r in sent()) r.sentAt];
+        for (var i = 1; i < times.length; i++) {
+          expect(
+            times[i].difference(times[i - 1]),
+            greaterThanOrEqualTo(beacon.interval ~/ 10),
+          );
+        }
+
+        // An ask heard just after a trail is still answered with one: the
+        // asker may have missed it.
+        async.elapse(beacon.interval);
+        radio.sends.clear();
+        ask(0x31);
+        async.elapse(const Duration(seconds: 3));
+        expect(sent().where(isTrail), hasLength(1));
+        radio.sends.clear();
+        ask(0x32);
+        async.elapse(beacon.interval ~/ 10 + const Duration(seconds: 3));
+        expect(sent().where(isTrail), hasLength(1));
+        beacon.dispose();
+        trip.dispose();
+      });
+    });
+
+    // Re-check, 2026-12-23: an ask heard while a report went out lost a
+    // piece, or its trail.
+    test('asks heard while a report goes out are answered in full', () {
+      fakeAsync((async) {
+        DateTime fake() => _t0.add(async.elapsed);
+        final trip = TripService(radio, trax, _Asks(radio), clock: fake);
+        final beacon = TraxBeaconService(
+          radio,
+          trax,
+          trip,
+          random: Random(4),
+          clock: fake,
+        );
+        zigzag(async, 300);
+        final minutes = beacon.track.missing(const []);
+        expect(minutes.length, greaterThanOrEqualTo(3));
+        void ask(int from, List<int> have) => radio.datagrams.add(
+          ChannelDatagram(
+            channel: _trip,
+            dataType: meshTraxDataType,
+            payload: TraxAsk(
+              senderPrefix: _key(from).sublist(0, 4),
+              sentAt: fake(),
+              target: _key(0xAB).sublist(0, 4),
+              have: have,
+            ).encode(),
+            receivedAt: fake(),
+            fromBacklog: false,
+          ),
+        );
+        List<TraxReport> sent() => [
+          for (final (_, _, payload) in radio.sends)
+            ?TraxReport.decode(payload),
+        ];
+        bool isTrail(TraxReport r) => (r.track?.pieces.length ?? 0) > 1;
+        void untilSent() {
+          final before = radio.sends.length;
+          for (var i = 0; i < 600 && radio.sends.length == before; i++) {
+            async.elapse(const Duration(seconds: 1));
+          }
+          expect(radio.sends.length, before + 1);
+        }
+
+        // A piece's send is held while someone who holds nothing asks.
+        async.elapse(beacon.interval);
+        ask(0x11, [minutes.first, minutes.last]);
+        untilSent();
+        radio.sends.clear();
+        radio.holdSend = Completer();
+        untilSent();
+        expect(sent().single.track!.pieces.single.minute, minutes[1]);
+        ask(0x12, const []);
+        radio.holdSend!.complete();
+        radio.holdSend = null;
+        async.elapse(beacon.interval * 2);
+        final pieces = [
+          for (final r in sent())
+            if (!isTrail(r) && r.track != null) r.track!.pieces.single.minute,
+        ];
+        expect(pieces.toSet(), hasLength(pieces.length), reason: 'none twice');
+        expect(pieces, containsAll(minutes));
+
+        // A regular report's send is held while someone asks.
+        untilSent();
+        radio.sends.clear();
+        radio.holdSend = Completer();
+        untilSent();
+        expect(isTrail(sent().single), isFalse);
+        ask(0x13, minutes);
+        radio.holdSend!.complete();
+        radio.holdSend = null;
+        async.elapse(beacon.interval ~/ 10 + const Duration(seconds: 3));
+        expect(sent().where(isTrail), hasLength(1));
         beacon.dispose();
         trip.dispose();
       });
@@ -2138,7 +2292,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Close'));
+      await tester.tapAt(const Offset(10, 10));
       await settle();
       await stopServices(tester);
     });

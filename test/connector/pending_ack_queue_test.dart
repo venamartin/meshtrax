@@ -117,11 +117,23 @@ void main() {
     expect(c.pendingGenericAckIdsForTest, isEmpty);
   });
 
-  test('an entry nobody gave up on is never dropped as lost', () async {
-    MeshCoreConnector.givenUpAckWindow = Duration.zero;
+  test('an entry nobody waits on keeps its place while its reply is due',
+      () async {
     await channelSend('a');
     await channelSend('b');
     c.handleFrameForTest(_ok);
     expect(c.pendingGenericAckIdsForTest, ['b']);
+  });
+
+  // Review, 2026-12-22: a lost reply for a write nobody waits on stayed at
+  // the head for good, and every later reply went to the write before it.
+  test('an entry nobody waits on is dropped once its reply is overdue',
+      () async {
+    MeshCoreConnector.givenUpAckWindow = const Duration(milliseconds: 50);
+    await channelSend('lost');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await channelSend('next');
+    c.handleFrameForTest(_ok);
+    expect(c.pendingGenericAckIdsForTest, isEmpty);
   });
 }

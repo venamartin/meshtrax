@@ -3799,6 +3799,13 @@ class AppLocalizationsSk extends AppLocalizations {
       'Ste si istý, že chcete tento opakovač restartovať?';
 
   @override
+  String get repeater_radioChangeTitle => 'Zmeniť nastavenia rádia?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Prejavia sa po reštarte opakovača. Potom ho toto rádio dosiahne len s rovnakými nastaveniami.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Generovať kľúč identity';
 
   @override
@@ -6440,6 +6447,11 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Uvoľní sa $size. Nie je v katalógu máp, preto ho nemožno znova stiahnuť.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name odstránené';
   }
@@ -7267,6 +7279,11 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Pridať $name do kontaktov?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Už ste v $name';
   }
@@ -7845,6 +7862,12 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => 'Štátna cesta';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => 'Železnica';
@@ -8552,6 +8575,9 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get poiKind_themePark => 'Zábavný park';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => 'Baňa';
@@ -11019,6 +11045,13 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get appSettings_youTubeThumbnailsSubtitle =>
       'Zobrazí obrázok pre odkazy na YouTube v chatoch, stiahnutý z YouTube';
+
+  @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
 
   @override
   String get alert_warning => 'Meteorologická výstraha';

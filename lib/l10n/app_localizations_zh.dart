@@ -3592,6 +3592,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_rebootRepeaterConfirm => '确定要重启此转发节点吗？';
 
   @override
+  String get repeater_radioChangeTitle => '更改无线电设置？';
+
+  @override
+  String get repeater_radioChangeBody => '转发节点重启后生效。之后，此电台只有使用相同设置才能连到它。';
+
+  @override
   String get repeater_regenerateIdentityKey => '重新生成身份密钥';
 
   @override
@@ -5999,6 +6005,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return '这将释放 $size。它不在地图目录中，因此无法再次下载。';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '已删除 $name';
   }
@@ -6793,6 +6804,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '将 $name 添加到联系人？';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return '您已在 $name 中';
   }
@@ -7342,6 +7358,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => '州道';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => '铁路';
@@ -8034,6 +8056,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get poiKind_themePark => '主题公园';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => '矿山';
@@ -10359,6 +10384,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get appSettings_youTubeThumbnailsSubtitle =>
       '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
+
+  @override
+  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+
+  @override
+  String get appSettings_autoPlayGifsSubtitle =>
+      'Off: a GIF shows its first picture until you tap it';
 
   @override
   String get alert_warning => '天气警报';

@@ -37,11 +37,15 @@ MeshTrax is an app for MeshCore LoRa radios: long-range radios that pass message
 | [Offline maps notes](technical/offline-maps-notes.md) | Where the map code and data live, decisions, pitfalls |
 | [Offline maps roadmap](technical/offline-maps-roadmap.md) | The offline maps plan and its status |
 | [Report inbox](../tools/report-inbox/README.md) | The Cloudflare Worker that emails in-app reports to the developer, and keeps nothing |
-| [Park maps](technical/park-maps.md) | Planned park map overlays (not built) |
+| [Park maps](technical/park-maps.md) | How parks show on the offline map: outline, tint and names |
 | [Database plan](technical/phase3d-cut-plan.md) | How the message database became the one source of messages (finished) |
 | [Bluetooth auto-connect findings](technical/ble-autoconnect-findings.md) | Three auto-connect bugs and their fixes (finished) |
 | [Photos](technical/photos.md) | How photos work: the packet format, the photo model and its runtime, memory, safety and the rules on MeshCore frequencies |
 | [Channel requests](technical/channel-requests.md) | The packet MeshTrax nodes ask each other for something with, such as a photo's lost packets |
+| [Local repair](technical/local-repair.md) | "Help others get the rest": how a phone that holds a photo, voice note or TREX sends the pieces another phone asked for |
+| [TREX plan](technical/trex-plan.md) | The plan for TREX and what is built: importing, following, editing, and sharing over the radio |
+| [Voice notes plan](technical/voice-plan.md) | How voice notes are coded and sent, the decisions and the order of work |
+| [Weather cards plan](technical/weather-plan.md) | How MeshTrax reads the weather format: cards, pins, updates and cancels |
 
 To build the app or send a change, start with [CONTRIBUTING.md](../CONTRIBUTING.md).
 

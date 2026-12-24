@@ -542,11 +542,19 @@ neither opened nor ACKed by a 1.18.0 companion; the same DM with a zero-hop rout
 The raw RX log (0x88) still shows those copies. When one is a routed TXT_MSG to this radio
 with hops left, from a contact, MeshTrax opens it itself (`lib/helpers/passing_copy.dart`,
 the connector's `_openPassingCopy`):
-- **Key.** After the first full sync of each connection the app reads the radio's private
-  key with `CMD_EXPORT_PRIVATE_KEY` (the export a full backup uses) and keeps it in memory
-  only. The shared secret is the firmware's `ed25519_key_exchange`: X25519 of the key's
-  clamped first 32 bytes and the contact's key in Montgomery form. A radio built without
-  key export answers `RESP_CODE_DISABLED`, and nothing is opened.
+- **Key.** The app reads the radio's private key with `CMD_EXPORT_PRIVATE_KEY` (the export
+  a full backup uses) as the radio identifies itself (SELF_INFO), before the contact
+  download, so a DM that comes during the rest of the sync is opened as it comes; the
+  firmware answers it from memory at any time. Web Bluetooth, which defers its contact
+  download, reads it after the first full sync. The key is kept in memory only, while the
+  app runs and the same radio is connected or its link is coming back, and is dropped on
+  Disconnect or when another radio connects. A known limit: a contact the radio dropped
+  while the app was away (another app deleted it, or a full table overwrote it) that sends
+  a DM during the contact download gets the app's answer, though the radio cannot store
+  the message. The shared secret is the firmware's
+  `ed25519_key_exchange`: X25519 of the key's clamped first 32 bytes and the contact's key
+  in Montgomery form. A radio built without key export answers `RESP_CODE_DISABLED`, and
+  nothing is opened.
 - **Open.** `Utils::MACThenDecrypt`: a 2-byte HMAC-SHA256 keyed with the 32-byte secret over
   the ciphertext, then AES-128-ECB with its first 16 bytes. DMs (`TXT_TYPE_PLAIN`) and room
   posts (`TXT_TYPE_SIGNED_PLAIN`, 4-byte author prefix) only.
@@ -601,8 +609,9 @@ flooded PATH+ACK. With Pathfinder on, MeshTrax takes the second ACK over (owner,
   has `CMD_SEND_RAW_PACKET`, the radio's `multi_acks` is set to 0. Where the app can't send
   the second ACK (Pathfinder off, no key, older firmware), it is set to 1 and the radio
   sends both on its stored route. A manual disconnect sets the radio back to 1; after a
-  link that drops, the radio sends one ACK until the app is back, since nothing can be
-  written to it by then.
+  link that drops, the radio sends one ACK, since nothing can be written to it by then, and
+  the app, which kept the key, sends the second again from the first frame of the link
+  that comes back.
 - **The app sends the other**, for every copy of a DM or room post to this radio that it
   can read in the RX log (it computes the exact ACK from the decrypted copy), once per
   send, `TXT_ACK_DELAY` plus 300 ms after the copy, as the extra ACK would follow the

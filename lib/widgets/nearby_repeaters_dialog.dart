@@ -610,15 +610,10 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
     String displayName,
   ) async {
     final navigator = Navigator.of(context);
+    // A saved repeater keeps the routing it has (Automatic, Flood, Direct
+    // or a custom path): a login from here changes none of it.
     Contact? loginContact = identity.contact;
     if (loginContact != null) {
-      // pathBytes: without it the previous override bytes survive and the
-      // device is never told.
-      await connector.setPathOverride(
-        loginContact,
-        pathLen: 0,
-        pathBytes: Uint8List(0),
-      );
       final idx = connector.contacts.indexWhere(
         (c) => c.publicKeyHex == loginContact!.publicKeyHex,
       );
@@ -628,11 +623,12 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         publicKey: identity.addressableKey!,
         name: displayName,
         type: advTypeRepeater,
-        pathLength: -1,
+        // Heard with no repeater between: a zero-hop route, which the radio
+        // may replace, not a Direct choice saved with it once it is added.
+        pathLength: 0,
         path: Uint8List(0),
         pathHashSize: connector.pathHashByteWidth,
         lastSeen: DateTime.now(),
-        pathOverride: 0,
       );
     }
     if (!context.mounted) return;

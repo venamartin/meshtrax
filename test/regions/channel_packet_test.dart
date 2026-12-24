@@ -21,7 +21,7 @@ String _hashOf(Uint8List packet) {
 void main() {
   final key = Uint8List.fromList(List.generate(16, (i) => 0x30 + i));
 
-  Uint8List build(String text, {String name = 'GWQ', int secs = 1795306877}) =>
+  Uint8List build(String text, {String name = 'Gus', int secs = 1795306877}) =>
       ChannelPacket.zeroHopText(
         channelKey: key,
         senderName: name,
@@ -43,7 +43,7 @@ void main() {
         _hashOf(build(text)),
         channelTextPacketHash(
           channelKey: key,
-          senderName: 'GWQ',
+          senderName: 'Gus',
           text: text,
           timestampSecs: 1795306877,
         ),
@@ -58,7 +58,7 @@ void main() {
       _hashOf(build(long)),
       channelTextPacketHash(
         channelKey: key,
-        senderName: 'GWQ',
+        senderName: 'Gus',
         text: long,
         timestampSecs: 1795306877,
       ),
@@ -70,9 +70,9 @@ void main() {
   // The radio drops a frame over 176 bytes unanswered
   // (SerialBLEInterface::onWrite): command and priority, then the packet.
   test('the longest Nearby only text fits a frame the radio takes', () {
-    final room = maxChannelMessageBytes('GWQ', nearbyOnly: true);
+    final room = maxChannelMessageBytes('Gus', nearbyOnly: true);
     expect(room, 150);
-    expect(maxChannelMessageBytes('GWQ'), 155, reason: '5 bytes more');
+    expect(maxChannelMessageBytes('Gus'), 155, reason: '5 bytes more');
     expect(2 + build('x' * room).length, 167);
     expect(2 + build('x' * (room + 1)).length, 183);
     expect(183, greaterThan(maxFrameSize));

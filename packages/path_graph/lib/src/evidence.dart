@@ -154,7 +154,9 @@ class Candidate {
   final double? uplinkSnr;
   final double? downlinkSnr;
 
-  /// A contact's: named by their newest list.
+  /// A contact's: named by their newest list. Never set on a row for a way
+  /// back to this radio ([EvidenceStore.heardCandidatesFor]), which their
+  /// list's level does not rate.
   final bool listed;
 
   /// My own: its record ([IngressEntry.carried]).
@@ -507,7 +509,8 @@ class EvidenceStore {
             provenAt: e.provenAt,
             lastSeen: e.lastHeardAt ?? e.lastSeen,
             isSelf: isSelf,
-            listed: e.listRank != null,
+            // The level their list gave rates how well they hear it, the
+            // other way: their packets reaching it is the proof here.
             share: isSelf ? w / (w + 2) : e.endShare(showings)));
       }
     }
@@ -1000,6 +1003,12 @@ class EvidenceStore {
           mode: InsertMode.insertOrReplace,
         );
       }
+    }).onError<Object>((e, stack) {
+      // Saved at the next flush.
+      _dirty.addAll(dirty);
+      _dirtyContacts.addAll(dirtyContacts);
+      _deleted.addAll(deleted);
+      Error.throwWithStackTrace(e, stack);
     });
   }
 }

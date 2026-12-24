@@ -69,6 +69,11 @@ void main() {
       isTrue,
     ); // Attu, west of 180°
     expect(alaska.bounds.west, -180);
+    // Its display box is its largest part's: Attu is outside it.
+    expect(
+      index.regionAt(const LatLng(52.9, 173.2))?.path,
+      'north-america/us/alaska',
+    );
   });
 
   test('pairs regions with their packs through the index', () {

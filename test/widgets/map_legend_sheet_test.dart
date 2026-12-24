@@ -161,7 +161,12 @@ void main() {
     await pump(tester, styles: (MapType.osm, false));
     await tester.tap(find.text('Roads, trails and lines'));
     await tester.pumpAndSettle();
-    for (final text in ['Trail', 'Dirt road or track', 'Interstate']) {
+    for (final text in [
+      'Trail',
+      'Dirt road or track',
+      'Interstate',
+      'Bundesstraße (Germany)',
+    ]) {
       expect(find.text(text), findsOneWidget);
     }
     expect(

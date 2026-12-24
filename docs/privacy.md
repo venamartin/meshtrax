@@ -1,18 +1,18 @@
 # MeshTrax Privacy Policy
 
-**Last updated:** December 9, 2026
-**Applies to:** MeshTrax for Android (package `com.vena.meshtrax`), version 1.5.7 and later, MeshTrax for iOS (bundle `com.vena.meshtrax`), version 1.7.20 and later, MeshTrax for macOS (Mac App Store, bundle `com.vena.meshtrax`), version 1.10.0 and later, and MeshTrax for Windows (Microsoft Store and GitHub download)
+**Last updated:** December 24, 2026
+**Applies to:** MeshTrax for Android (package `com.vena.meshtrax`), version 1.5.7 and later, MeshTrax for iOS (bundle `com.vena.meshtrax`), version 1.7.20 and later, MeshTrax for macOS (Mac App Store, bundle `com.vena.meshtrax`), version 1.10.0 and later, MeshTrax for Windows (Microsoft Store and GitHub download), and MeshTrax for Linux (GitHub download)
 
 ## Introduction
 
-MeshTrax ("the App", "we", "us") is a free, open-source client application for communicating with [MeshCore](https://meshcore.co.uk/) LoRa mesh-networking devices ("companion devices"). This Privacy Policy explains what data the App accesses, stores, and shares, and why. It is written to comply with the [Google Play Developer Program Policies](https://support.google.com/googleplay/android-developer/answer/10144311) and the Google Play Data safety requirements, Apple's [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#privacy) and App Privacy disclosure requirements, and the [Microsoft Store Policies](https://learn.microsoft.com/windows/apps/publish/store-policies). The App behaves the same way on all platforms; where a detail is platform-specific it is called out below.
+MeshTrax ("the App", "we", "us") is a free, open-source client application for communicating with [MeshCore](https://meshcore.io/) LoRa mesh-networking devices ("companion devices"). This Privacy Policy explains what data the App accesses, stores, and shares, and why. It is written to comply with the [Google Play Developer Program Policies](https://support.google.com/googleplay/android-developer/answer/10144311) and the Google Play Data safety requirements, Apple's [App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#privacy) and App Privacy disclosure requirements, and the [Microsoft Store Policies](https://learn.microsoft.com/windows/apps/publish/store-policies). The App behaves the same way on all platforms; where a detail is platform-specific it is called out below.
 
 The App is developed by an independent, open-source developer. You can review the complete source code to verify every statement in this policy at **https://github.com/venamartin/meshtrax**.
 
 ## Summary
 
 - The App has **no user accounts** and requires **no sign-up**.
-- There is **no MeshTrax account system or cloud backend for your data**. The developer runs two servers, both on Cloudflare: a download server for offline maps (`maps.meshtrax.io`, on Cloudflare R2), which serves map files, trail routing data, points of interest (place names, Wikipedia text and photos), addresses and the photo model, and receives none of your data; and a report inbox (`reports.meshtrax.io`), which passes a photo report you choose to send on to the developer by email. We receive **none** of your data automatically. The only exception is content you explicitly choose to **report** (see "Content reporting").
+- There is **no MeshTrax account system or cloud backend for your data**. The developer runs two servers, both on Cloudflare: a download server for offline maps (`maps.meshtrax.io`, on Cloudflare R2), which serves map files, trail routing data, points of interest (place names, Wikipedia text and photos), addresses, the photo model and the voice model, and receives none of your data; and a report inbox (`reports.meshtrax.io`), which passes a photo report you choose to send on to the developer by email. We receive **none** of your data automatically. The only exception is content you explicitly choose to **report** (see "Content reporting").
 - The App does **not** use analytics, advertising, crash reporting, or usage tracking of any kind. (On Android, the QR code scanner's Google library may send Google its own usage statistics; see "Camera and photos".)
 - Your messages, contacts, channels, and settings are stored **only on your device** and are exchanged only with your own MeshCore companion device and, through it, the LoRa mesh network.
 - Apart from the Android QR scanner's statistics noted above, the only data the App sends over the internet goes to the MeshTrax map server, to **Giphy**, which powers the optional GIF features, to **YouTube**, for the pictures of YouTube links in chats, and, only if you turn on **Check sends with observers**, to the **observer server** you choose. What each receives is described below. The base map that comes with the App, line of sight, radio reach, trail routing and place search need no connection.
@@ -41,23 +41,25 @@ All of the following is stored locally in the App's private storage on your devi
 | Photo packets, for a day | For a day and 20 minutes after a photo's first packet: the packets of a photo you sent, what came of a photo you received incomplete, and the packets of the photos you received whole | Send again the packets a receiver asks for, complete a photo when the rest arrives, and know a late packet of a photo you already have, also after the App was closed |
 | Photo reports | A photo you reported, until the report inbox has the report: who sent it, when, its size, whether the safety check hid it, what you wrote, and its code only if you chose to include it | Send the report when you have internet |
 | The photo model | About 1.2 GB, downloaded only when you choose, with its licence texts | Code and rebuild photos on your device |
+| Voice notes | For each voice note sent or received in a chat: its code (the packets that crossed the radio), never the sound. A note is rebuilt from its code each time you play it; the sound of the last note played stays in the App's temporary folder until the next one. For a day its packets are also kept as a photo's are (see "Photo packets, for a day") | Play voice notes in the chat, and send again the packets a receiver asks for |
+| The voice model | About 210 MB, downloaded only when you choose, with its licence texts | Code and rebuild voice notes on your device |
 | Photo send times | When this radio last sent a photo of two or more packets through repeaters on a MeshCore frequency | Space photos through repeaters by their size: 5 minutes for 2 packets, 10 for 3, 20 for 4 or more |
 | TRAX mode | Your companion device's radio settings from before TRAX mode (frequency, bandwidth, spreading factor, coding rate, transmit power, Off-Grid Repeat), when it switched and the trip's end; your TRAX settings (preset, trip channel, trip end, Tell the group) | Put the radio back on its regular mesh when you leave TRAX mode, and remind you after the trip |
 
-**Sensitive data notice:** Channel pre-shared keys and community secret keys are cryptographic secrets. They are stored on your device so the App can decrypt mesh messages. Your **private** identity key is held by your MeshCore companion device/firmware, **not** by the App; it leaves the device only inside a backup file you ask for (see "Files you export").
+**Sensitive data notice:** Channel pre-shared keys and community secret keys are cryptographic secrets. They are stored on your device so the App can decrypt mesh messages. Your **private** identity key is held by your MeshCore companion device/firmware. Where the firmware allows it, the App reads it into memory when it connects to that companion and keeps it there while it is connected or reconnecting to it, to read and answer direct messages to you that the companion hears; it is never written to storage, and it is dropped when you disconnect, when the App closes, or when you connect another companion. It leaves the device only inside a backup file you ask for (see "Files you export").
 
 **Files you export:** The App can write a backup file, a debug log, or a copy of the message database, but only when you ask for one. A copy of the message database also holds the list of companions you have used (with the Bluetooth id, USB port or network address each used) and the records of what you cleared and deleted. You choose where each file goes through the system share sheet or file picker. A full device backup holds your contacts, channels and their keys, the companion device's settings and position, and, where the firmware allows it, the companion device's **private** identity key, so you can restore the same identity onto a radio later. Keep backup files somewhere safe; anyone holding one can read your channels and act as your node.
 
 **Maps from a drive:** When you choose **Use a drive** in Offline maps, the App reads the folder you pick (on a USB drive, an SD card or your device) and copies the map files you choose into its own storage. It reads nothing else there, and sends nothing anywhere.
 
-**Device backups:** The App itself does not back up or sync your data anywhere. Your device's own backup (Android backup to your Google account, an iCloud or computer backup on iOS, or Time Machine on macOS) can include the App's data, under your account and your backup settings. Downloaded offline maps, trail routing data, points of interest, addresses, the photo model, rebuilt pictures and the app debug log are kept out of these backups; a photo's code is in them, like your messages. On Android, maps and the photo model kept on an SD card are in no backup.
+**Device backups:** The App itself does not back up or sync your data anywhere. Your device's own backup (Android backup to your Google account, an iCloud or computer backup on iOS, or Time Machine on macOS) can include the App's data, under your account and your backup settings. Downloaded offline maps, trail routing data, points of interest, addresses, the photo and voice models, rebuilt pictures and the app debug log are kept out of these backups; a photo's code is in them, like your messages. On Android, maps and the photo model kept on an SD card are in no backup.
 
 ## Data shared with third parties
 
 The App contacts the MeshTrax map server, two third-party services, Giphy and YouTube, and, only if you turn it on, an observer server you choose, and only when the associated feature is used. For Giphy and YouTube that includes showing a GIF, or a YouTube link's picture, in a message you receive; both can be turned off in App settings. In each case, because the request is made directly from your device, that service can see your device's **IP address**. We receive nothing from these interactions.
 
 ### 1. MeshTrax map server (offline maps)
-- **When:** You open the Offline maps screen, download or update a map, trail routing data, points of interest or addresses, download the photo model, and, while offline maps are installed, about once a day to check for updates.
+- **When:** You open the Offline maps screen, download or update a map, trail routing data, points of interest or addresses, download the photo model or the voice model, and, while offline maps are installed, about once a day to check for updates.
 - **What is sent:** Requests for the list of what's available and for the files you choose, with standard HTTP headers. No personal data and no location; the region you pick shows only as which files are requested.
 - **Hosting:** The files are served by Cloudflare R2 at `maps.meshtrax.io`. Cloudflare sees your IP address and may keep standard request logs; the developer does not use them to identify you.
 - **Their policy:** https://www.cloudflare.com/privacypolicy/
@@ -116,6 +118,7 @@ The App requests only the permissions needed for its stated functions.
 | Bluetooth | Discover and connect to MeshCore companion devices over Bluetooth Low Energy (BLE) |
 | Camera | Scan QR codes to import contacts and configuration, and take a photo you choose to send. Photos are never saved or uploaded (see "Camera and photos") |
 | Photo Library | Pick an existing image to scan a QR code from it, or a photo to send, and add a photo to your library when you tap **Save** (the App asks only to add, not to read). Images are analyzed on your device and never uploaded |
+| Microphone | Record a voice note you choose to send. iOS asks the first time you record. The sound is coded on your device and isn't kept or uploaded (see "Microphone and voice notes") |
 | Notifications | Show notifications for incoming mesh messages |
 | Calendar | Add an event from an event message to your calendar, only when you tap **Add to calendar**. On iOS 17 and later no permission is asked; on earlier versions iOS asks once. The App never reads your calendar |
 | Contacts | Not used by the App. Declared because Apple's own add-event screen can suggest locations from your contacts on iOS 16 and earlier |
@@ -133,6 +136,7 @@ iOS does not require location permission for BLE scanning; the App never request
 | USB and serial ports | Connect to a companion device over a USB serial cable, through the serial port of the radio you plug in |
 | Files you choose | Read or write a file only when you pick it in an Open or Save dialog: a backup to save or restore, settings or path graphs to export or import, a debug log to save, an image to scan a QR code from, a photo to send, or a folder of offline maps on a drive to install from. The App reaches no other files outside its container |
 | Camera | Scan QR codes to import contacts and configuration. No photos are captured, saved, or uploaded |
+| Microphone | Record a voice note you choose to send. macOS asks the first time you record. The sound is coded on your device and isn't kept or uploaded (see "Microphone and voice notes") |
 | Notifications | Show notifications for incoming mesh messages |
 
 The macOS app does not use location and does not ask for access to your calendar, contacts, or photo library. An image to scan a QR code from is one you choose in a file dialog, and **Add to calendar** hands the event to the Calendar app as a file, where you choose to save it.
@@ -146,6 +150,7 @@ The macOS app does not use location and does not ask for access to your calendar
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Required by the Android operating system to permit BLE scanning on Android 11 and below. The App does not read, store, or transmit your device location through these permissions |
 | `INTERNET` | Download offline maps, trail routing data, points of interest and addresses (MeshTrax map server), GIFs (Giphy) and pictures for YouTube links (YouTube) for the optional map, GIF and YouTube features, and ask the observer server you chose whether your channel messages were heard (only if you turn that on) |
 | `CAMERA` | Scan QR codes to import contacts and configuration, and take a photo you choose to send. Photos are never saved or uploaded (see "Camera and photos") |
+| `RECORD_AUDIO` | Record a voice note you choose to send. Android asks the first time you record. The sound is coded on your device and isn't kept or uploaded (see "Microphone and voice notes") |
 | `POST_NOTIFICATIONS` (Android 13+) | Show notifications for incoming mesh messages |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `WAKE_LOCK` | Keep the connection to your companion device alive while the App runs in the background |
 | `CHANGE_NETWORK_STATE` | Required by Android 14+ to keep that background connection running when your companion device is reached over the local network (TCP) only. The App does not change your network settings |
@@ -159,7 +164,20 @@ The macOS app does not use location and does not ask for access to your calendar
 | Internet | Download offline maps, points of interest and addresses (MeshTrax map server), GIFs (Giphy) and pictures for YouTube links (YouTube) for the optional map, GIF and YouTube features, and ask the observer server you chose whether your channel messages were heard (only if you turn that on) |
 | Full trust (desktop app) | Standard for Windows desktop apps; lets the App open USB serial (COM) ports to reach a companion device over a cable |
 
-The Windows app does not use the camera, location, or notifications.
+The Windows app does not use the camera, the microphone, location, or notifications.
+
+### Linux
+
+The Linux app is a download from GitHub that runs as an ordinary desktop program, so Linux asks for no permissions. This is what it uses:
+
+| What it uses | Why it is needed |
+|---|---|
+| Bluetooth | Discover and connect to MeshCore companion devices over Bluetooth Low Energy (BLE), through the system's Bluetooth service |
+| USB serial ports | Connect to a companion device over a USB serial cable. Your user account needs access to serial ports (the `dialout` group) |
+| Internet | Download offline maps, points of interest and addresses (MeshTrax map server), GIFs (Giphy) and pictures for YouTube links (YouTube) for the optional map, GIF and YouTube features, and ask the observer server you chose whether your channel messages were heard (only if you turn that on) |
+| Desktop notifications and sound | Show a notification and play a tone for incoming mesh messages |
+
+The Linux app does not use the camera, the microphone, or location.
 
 The App can also connect to a companion device over your **local network (TCP)** using an IP address that you enter manually. This traffic stays on your local network.
 
@@ -174,6 +192,10 @@ The camera is used to scan QR codes (for importing contacts and configuration) a
 - **Save** puts a copy of what's on screen in your photo library (on a Mac, where you choose), with "AI reconstructed" in its corner.
 - The photo model, the classifier and the face and outline finders run on your device. Nothing about your photos is sent to a server, except a report you choose to send (see "Content reporting"). On Android, QR codes are read with Google's ML Kit barcode scanner, which runs on your device; when your phone is online, ML Kit may send Google usage statistics about the scanner (not the images or the codes in them), under Google's terms: https://developers.google.com/ml-kit/terms
 
+## Microphone and voice notes
+
+**Voice notes** (Android, iPhone and Mac) are off until you turn them on in App settings, which downloads the voice model. The microphone is used only while you record a note you choose to send. What it hears is cleared of background noise (unless you turn **Noise filter** off) and coded with the voice model as you speak, all on your device. The recording itself isn't kept, and it is never uploaded. Only the code, a few radio packets, goes out, over the mesh to the channel you chose (see "Mesh network communications"). A note you receive is rebuilt from its code on your device each time you play it.
+
 ## Mesh network communications
 
 Messages and contact information are exchanged with your MeshCore companion device over Bluetooth LE, USB serial, or local-network TCP, and are then relayed over the LoRa radio mesh to other devices. This radio communication is a function of the MeshCore hardware and network, not of any MeshTrax server. Message contents on encrypted channels are protected by the channel/community keys described above.
@@ -181,6 +203,8 @@ Messages and contact information are exchanged with your MeshCore companion devi
 With **Tell the group** on, TRAX mode posts a short TRAX message on the trip channel you picked, before it switches and before it leaves, naming the trip's end (with your time zone's offset from UTC) and the radio settings. It goes over the mesh to that channel's members like any other message. In TRAX mode your radio also relays other radios' messages on the off-grid frequency.
 
 A **photo** goes over the mesh to the channel's members like a message: its packets are encrypted with the channel key, and every radio in the channel that hears them can rebuild it. In the Public channel, anyone in range can. Sent zero hop, only radios in direct range hear it; sent through repeaters, so can radios in the channel along the route. With **Send my position too**, a location message follows the photo.
+
+A **voice note** goes over the mesh to the channel's members as a photo does: its packets are encrypted with the channel key, and anyone with that key who receives them can play it.
 
 A **TREX** carries your radio's name too, as every channel message has it.
 

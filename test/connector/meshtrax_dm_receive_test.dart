@@ -182,6 +182,9 @@ void main() {
     c.handleFrameForTest(Uint8List.fromList([respCodeEndOfContacts, 0, 0, 0, 0]));
     a = c.contacts.single;
     await c.preparePassingCopiesForTest();
+    // The radio's queue is read to its end: a DM the app opens is stored as
+    // it comes, not after the backlog.
+    c.handleFrameForTest(Uint8List.fromList([respCodeNoMoreMessages]));
   }
 
   setUp(() async {

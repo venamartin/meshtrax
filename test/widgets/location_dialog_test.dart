@@ -128,8 +128,8 @@ void main() {
           'My location');
       expect(
           StructuredMessageCard.locationTitle(l10n, m,
-              isOutgoing: false, senderName: 'GWQ'),
-          "GWQ's location");
+              isOutgoing: false, senderName: 'Gus'),
+          "Gus's location");
       expect(parse('Location: MY LOCATION\n$_here').isSendersOwn, isTrue);
     });
 
@@ -138,7 +138,7 @@ void main() {
       expect(untitled.isSendersOwn, isFalse);
       expect(
           StructuredMessageCard.locationTitle(l10n, untitled,
-              isOutgoing: false, senderName: 'GWQ'),
+              isOutgoing: false, senderName: 'Gus'),
           'Location');
       expect(
           StructuredMessageCard.locationTitle(
@@ -626,9 +626,9 @@ void main() {
         wire: 'Location: My location\n36.990000, -121.900000\nalt=35m\n'
             'hdg=270\nspd=15km/h',
         settings: settings,
-        senderName: 'GWQ',
+        senderName: 'Gus',
       );
-      expect(find.text("GWQ's location"), findsOneWidget);
+      expect(find.text("Gus's location"), findsOneWidget);
       expect(find.text('W 270°'), findsOneWidget);
       expect(find.text('9 mph'), findsOneWidget);
       expect(find.text('115 ft'), findsOneWidget);

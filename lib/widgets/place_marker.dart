@@ -19,10 +19,10 @@ MapMarker placeMarker(
     id: 'place-${place.id}-${place.lat}',
     position: LatLng(place.lat, place.lon),
     child: name == null
-        ? PlaceBadge(kind: place.kind)
+        ? PlaceBadge(kind: place.kind, detail: place.detail)
         : Column(
             children: [
-              PlaceBadge(kind: place.kind),
+              PlaceBadge(kind: place.kind, detail: place.detail),
               PlaceName(name, dark: dark),
             ],
           ),
@@ -45,8 +45,9 @@ class PlaceBadge extends StatelessWidget {
   static const double size = 22;
 
   final String kind;
+  final String? detail;
 
-  const PlaceBadge({super.key, required this.kind});
+  const PlaceBadge({super.key, required this.kind, this.detail});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -58,7 +59,11 @@ class PlaceBadge extends StatelessWidget {
       border: Border.all(color: Colors.white, width: 1.5),
       boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 2)],
     ),
-    child: Icon(poiKindIcon(kind), size: 14, color: Colors.white),
+    child: Icon(
+      poiKindIcon(kind, detail: detail),
+      size: 14,
+      color: Colors.white,
+    ),
   );
 }
 

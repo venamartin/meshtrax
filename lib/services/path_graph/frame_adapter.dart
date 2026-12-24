@@ -632,14 +632,14 @@ class PathLabAdapter {
     if (p != null && status != null) discoveryStatus[p.pubkey] = status;
   }
 
-  void handleFrame(Uint8List frame) {
-    if (frame.isEmpty) return;
-    // The radio's answer to the discovery request itself, the first SENT
-    // or ERR after it: RESP_CODE_SENT (accepted, with the estimated
-    // timeout) or an error — most usefully ERR_CODE_NOT_FOUND, which means
-    // the radio has no such contact in its own list (auto-add off). Later
-    // ones belong to other commands.
+  /// The radio's answer to the discovery request itself
+  /// ([MeshCoreConnector.sentFor]): RESP_CODE_SENT (accepted, with the
+  /// estimated timeout) or an error, most usefully ERR_CODE_NOT_FOUND,
+  /// which means the radio has no such contact in its own list (auto-add
+  /// off). Null: no answer came.
+  void discoveryAnswered(Uint8List? frame) {
     final pending = _liveDiscovery();
+    if (frame == null || frame.isEmpty) return;
     if (pending != null && !pending.ackSeen) {
       if (frame[0] == 6 && frame.length >= 10) {
         pending.ackSeen = true;
@@ -663,6 +663,10 @@ class PathLabAdapter {
         onPathDiscovery?.call();
       }
     }
+  }
+
+  void handleFrame(Uint8List frame) {
+    if (frame.isEmpty) return;
     switch (frame[0]) {
       case pushAdvert:
       case pushNewAdvert:

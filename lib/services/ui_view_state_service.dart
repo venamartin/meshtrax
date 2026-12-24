@@ -38,6 +38,7 @@ class UiViewStateService extends ChangeNotifier {
   static const _keyChannelsSortOption = 'ui_channels_sort_option';
   static const _keyChannelsSortIndexLegacy = 'ui_channels_sort_index';
   static const _keyRenderGifs = 'ui_render_gifs';
+  static const _keyAutoPlayGifs = 'ui_auto_play_gifs';
   static const _keySendGifsAsLinks = 'ui_send_gifs_as_links';
   static const _keyYouTubeThumbnails = 'ui_youtube_thumbnails';
   static const _keyMapCamera = 'ui_map_camera';
@@ -59,6 +60,7 @@ class UiViewStateService extends ChangeNotifier {
   String _channelsSearchText = '';
   ChannelSortOption _channelsSortOption = ChannelSortOption.manual;
   bool _renderGifs = true;
+  bool _autoPlayGifs = true;
   bool _sendGifsAsLinks = true;
   bool _youTubeThumbnails = true;
   MapCamera? _mapCamera;
@@ -98,6 +100,9 @@ class UiViewStateService extends ChangeNotifier {
   String get channelsSearchText => _channelsSearchText;
   ChannelSortOption get channelsSortOption => _channelsSortOption;
   bool get renderGifs => _renderGifs;
+
+  /// Off: a GIF shows its first frame and plays on a tap.
+  bool get autoPlayGifs => _autoPlayGifs;
   bool get sendGifsAsLinks => _sendGifsAsLinks;
   bool get youTubeThumbnails => _youTubeThumbnails;
 
@@ -189,6 +194,7 @@ class UiViewStateService extends ChangeNotifier {
     );
 
     _renderGifs = prefs.getBool(_keyRenderGifs) ?? true;
+    _autoPlayGifs = prefs.getBool(_keyAutoPlayGifs) ?? true;
     _sendGifsAsLinks = prefs.getBool(_keySendGifsAsLinks) ?? true;
     _youTubeThumbnails = prefs.getBool(_keyYouTubeThumbnails) ?? true;
 
@@ -344,6 +350,13 @@ class UiViewStateService extends ChangeNotifier {
     _renderGifs = value;
     notifyListeners();
     unawaited(PrefsManager.instance.setBool(_keyRenderGifs, value));
+  }
+
+  void setAutoPlayGifs(bool value) {
+    if (_autoPlayGifs == value) return;
+    _autoPlayGifs = value;
+    notifyListeners();
+    unawaited(PrefsManager.instance.setBool(_keyAutoPlayGifs, value));
   }
 
   void setYouTubeThumbnails(bool value) {
