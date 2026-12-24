@@ -31,12 +31,12 @@ import 'package:meshtrax/widgets/my_location_button.dart';
 import 'package:meshtrax/widgets/trax_button.dart';
 
 // The TRAX button made four 48 dp icons, and the owner's radio name was cut
-// to "GWQ…" on his phone (2026-11-18). The name is smaller now, and the
+// to "Gus…" on his phone (2026-11-18). The name is smaller now, and the
 // icons 36 dp apart.
 class _Radio extends MeshCoreConnector {
   _Radio({this.onTrax = false});
 
-  static const name = 'GWQ∆🍓';
+  static const name = 'Gus∆🍓';
 
   /// On a TRAX preset, with Off-Grid Repeat on.
   final bool onTrax;

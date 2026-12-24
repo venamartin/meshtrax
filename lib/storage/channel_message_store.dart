@@ -167,7 +167,7 @@ class ChannelMessageStore {
   /// match runs in Dart on the prefiltered rows.
   ///
   /// A space at either edge of [query] means "word boundary": `'yo '`
-  /// matches "Yo GWQ!", "hey yo" and "yo, dude" but never "you"; `' yo'`
+  /// matches "Yo Gus!", "hey yo" and "yo, dude" but never "you"; `' yo'`
   /// requires the match to start a word. Interior spaces stay literal.
   /// Queries the prefilter cannot serve (cased non-ASCII letters,
   /// characters JSON escapes) fall back to a full scan.

@@ -98,7 +98,7 @@ final _key = Uint8List.fromList(List.generate(32, (i) => 0x47 + i));
 
 final _contact = Contact(
   publicKey: _key,
-  name: 'GWQ',
+  name: 'Gus',
   type: advTypeChat,
   pathLength: -1,
   path: Uint8List(0),
@@ -191,7 +191,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.textContaining('Updated'), findsOneWidget);
     // A person's radio: their name heads its own readings.
-    expect(find.text('GWQ'), findsNWidgets(2));
+    expect(find.text('Gus'), findsNWidgets(2));
     expect(find.text('MCU Temperature'), findsOneWidget);
     expect(find.text('40.0°C'), findsOneWidget);
     // No map: the position is a reading like the rest.
@@ -275,7 +275,7 @@ void main() {
     final map = tester.widget<MapScreen>(find.byType(MapScreen));
     final focus = map.focus! as MapFocusPoint;
     expect(focus.position, const ll.LatLng(47.5, 8.25));
-    expect(focus.label, 'GWQ');
+    expect(focus.label, 'Gus');
     expect(focus.sos, isFalse);
     expect(map.overScreen, isTrue);
 

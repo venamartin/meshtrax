@@ -57,7 +57,7 @@ Uint8List _selfInfo({int freq = 910525}) {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 

@@ -45,7 +45,7 @@ Uint8List _selfInfo() {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
@@ -111,7 +111,7 @@ void main() {
     await c.sendChannelMessage(channel, wire, replyTarget: replyTo);
     await pumpEventQueue(times: 200);
     final sent = (await c.loadChannelMessagesFor(channel)).single;
-    c.handleFrameForTest(_heardCopy(sent.sentWireSecs.last, 'GWQ', wire));
+    c.handleFrameForTest(_heardCopy(sent.sentWireSecs.last, 'Gus', wire));
     await pumpEventQueue(times: 200);
     return c.loadChannelMessagesFor(channel);
   }
@@ -178,7 +178,7 @@ void main() {
     await c.sendChannelMessage(channel, 'Good morning.');
     await pumpEventQueue(times: 200);
     final sent = (await c.loadChannelMessagesFor(channel)).single;
-    c.handleFrameForTest(_heardCopy(sent.sentWireSecs.last + 90, 'GWQ', 'Hi'));
+    c.handleFrameForTest(_heardCopy(sent.sentWireSecs.last + 90, 'Gus', 'Hi'));
     await pumpEventQueue(times: 200);
 
     final rows = await c.loadChannelMessagesFor(channel);
@@ -212,7 +212,7 @@ void main() {
     final second = (await c.loadChannelMessagesFor(channel))
         .singleWhere((m) => m.messageId == secondId);
     c.handleFrameForTest(
-      _heardCopy(second.sentWireSecs.last, 'GWQ', 'Good morning.'),
+      _heardCopy(second.sentWireSecs.last, 'Gus', 'Good morning.'),
     );
     await pumpEventQueue(times: 200);
 

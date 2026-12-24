@@ -13,7 +13,7 @@ void main() {
 
   group('reply markup stripping for notifications', () {
     test('strips mention, re: prefix and ellipsis marker', () {
-      const wire = '@[GWQΔ\u{1F353}]\nre:I won\'t be able…\nHere is my answer';
+      const wire = '@[GusΔ\u{1F353}]\nre:I won\'t be able…\nHere is my answer';
       expect(notificationBodyFor(wire), 'Here is my answer');
     });
 
@@ -27,7 +27,7 @@ void main() {
       // Realistic wire form: a foreign sender whose "..." marker is followed
       // by the body on a new line. The mention, the "re:" prefix and the
       // quoted snippet must all be gone from the notification body.
-      const wire = '@[GWQΔ\u{1F353}]\nre:I won\'t be able...\nno worries';
+      const wire = '@[GusΔ\u{1F353}]\nre:I won\'t be able...\nno worries';
       final body = notificationBodyFor(wire);
       expect(body, 'no worries');
       expect(body.contains('re:'), isFalse);

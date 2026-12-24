@@ -59,7 +59,7 @@ Uint8List _selfInfo() {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 
@@ -214,7 +214,7 @@ void main() {
 
     test('on its own category, which nothing else uses', () async {
       await hear(now - 40, 'Ann', 'Morning');
-      await hear(now - 30, 'Bob', '@[GWQ] are you up?');
+      await hear(now - 30, 'Bob', '@[Gus] are you up?');
       await hear(now - 20, 'Cy', 'Location: Water tap\n36.460000, -116.870000');
       await hear(now - 10, 'Ann', _sos('Lost', 36.46));
       expect(shown.map((n) => n.channelId), [
@@ -636,7 +636,7 @@ void main() {
         expect(sos.interval, SosService.firstInterval);
 
         final wire = ChannelMessage.buildReplyWireText(
-          targetName: 'GWQ',
+          targetName: 'Gus',
           quoteText: mine.text,
           body: 'Got it',
           fits: (_) => true,

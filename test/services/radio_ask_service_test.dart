@@ -31,9 +31,9 @@ void main() {
         ...lppTemperature,
       ]);
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.flushMicrotasks();
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(ask.phase, RadioAskPhase.checkingAgain);
       expect(ask.attempt, 0);
       expect(ask.recheckAt, at.add(const Duration(minutes: 1)));
@@ -51,7 +51,7 @@ void main() {
       expect(ask.second!.position!.altitude, 611.0);
       expect(ask.unchanged, isFalse);
       expect(ask.noFix, isFalse);
-      expect(asks.positionOf(gwq), same(ask.second));
+      expect(asks.positionOf(gus), same(ask.second));
       expect(radio.tags, hasLength(2));
     });
   });
@@ -62,10 +62,10 @@ void main() {
       final asks = service(radio);
       radio.reply = (_, _) => radio.telemetry(lppGps(36.5, -117.0, 610));
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 1));
       async.flushMicrotasks();
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(ask.phase, RadioAskPhase.done);
       expect(ask.unchanged, isTrue);
     });
@@ -77,9 +77,9 @@ void main() {
       final asks = service(radio);
       radio.reply = (_, _) => radio.telemetry(lppGps(36.5, -117.0, 0));
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 2));
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(ask.phase, RadioAskPhase.done);
       expect(ask.noFix, isTrue);
       expect(radio.tags, hasLength(1));
@@ -96,13 +96,13 @@ void main() {
         final asks = service(radio);
         radio.reply = (_, _) => radio.telemetry(lpp);
 
-        asks.ask(gwq);
+        asks.ask(gus);
         async.elapse(const Duration(minutes: 2));
-        final ask = asks.askFor(gwq)!;
+        final ask = asks.askFor(gus)!;
         expect(ask.phase, RadioAskPhase.done);
         expect(ask.latest!.position, isNull);
         expect(ask.latest!.volts, closeTo(4.15, 1e-9));
-        expect(asks.positionOf(gwq), isNull);
+        expect(asks.positionOf(gus), isNull);
         expect(asks.located, isEmpty);
         expect(radio.tags, hasLength(1));
       });
@@ -118,9 +118,9 @@ void main() {
         if (i == 2) radio.binary(radio.tags[0], lppGps(36.5, -117.0, 0));
       };
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 2));
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(radio.tags, hasLength(3));
       expect(ask.phase, RadioAskPhase.done);
       expect(ask.first!.position!.lat, 36.5);
@@ -136,9 +136,9 @@ void main() {
         radio.binary([0x99, 0, 0, 0], lppGps(1, 2, 3));
       };
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 2));
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(ask.phase, RadioAskPhase.noAnswer);
       expect(ask.latest, isNull);
       expect(radio.tags, hasLength(RadioAskService.attempts));
@@ -153,9 +153,9 @@ void main() {
         if (i == 0) radio.telemetry(lppGps(36.5, -117.0, 610));
       };
 
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 3));
-      final ask = asks.askFor(gwq)!;
+      final ask = asks.askFor(gus)!;
       expect(ask.phase, RadioAskPhase.done);
       expect(ask.second, isNull);
       expect(ask.latest!.position!.altitude, 610);
@@ -170,20 +170,20 @@ void main() {
       final asks = service(radio);
       final other = person('Ridge', keyOf(0x10));
 
-      asks.ask(gwq);
+      asks.ask(gus);
       asks.ask(other);
-      asks.ask(gwq);
+      asks.ask(gus);
       async.flushMicrotasks();
-      expect(asks.askFor(gwq)!.phase, RadioAskPhase.asking);
+      expect(asks.askFor(gus)!.phase, RadioAskPhase.asking);
       expect(asks.askFor(other)!.phase, RadioAskPhase.waiting);
-      expect(radio.askedOf, [gwq.publicKeyHex.substring(0, 12)]);
+      expect(radio.askedOf, [gus.publicKeyHex.substring(0, 12)]);
 
       async.elapse(const Duration(minutes: 2));
-      expect(asks.askFor(gwq)!.phase, RadioAskPhase.noAnswer);
+      expect(asks.askFor(gus)!.phase, RadioAskPhase.noAnswer);
       expect(asks.askFor(other)!.phase, RadioAskPhase.noAnswer);
       expect(radio.askedOf, [
         for (var i = 0; i < RadioAskService.attempts; i++)
-          gwq.publicKeyHex.substring(0, 12),
+          gus.publicKeyHex.substring(0, 12),
         for (var i = 0; i < RadioAskService.attempts; i++)
           other.publicKeyHex.substring(0, 12),
       ]);
@@ -195,29 +195,29 @@ void main() {
       final radio = AskRadio();
       final asks = service(radio);
       radio.reply = (_, _) => radio.telemetry(lppGps(36.5, -117.0, 0));
-      asks.ask(gwq);
+      asks.ask(gus);
       async.elapse(const Duration(minutes: 1));
-      final before = asks.askFor(gwq)!.latest;
+      final before = asks.askFor(gus)!.latest;
 
       radio.reply = (_, _) {};
-      asks.ask(gwq);
-      final again = asks.askFor(gwq)!;
+      asks.ask(gus);
+      final again = asks.askFor(gus)!;
       expect(again.latest, same(before));
       async.elapse(const Duration(minutes: 2));
       expect(again.phase, RadioAskPhase.noAnswer);
-      expect(asks.positionOf(gwq), same(before));
+      expect(asks.positionOf(gus), same(before));
     });
   });
 
   test('with no repeater heard lately, every try floods', () {
     fakeAsync((async) {
       final radio = AskRadio();
-      service(radio, heard: false).ask(gwq);
+      service(radio, heard: false).ask(gus);
       async.flushMicrotasks();
       expect(radio.floodOnly, isTrue);
 
       final heard = AskRadio();
-      service(heard).ask(gwq);
+      service(heard).ask(gus);
       async.flushMicrotasks();
       expect(heard.floodOnly, isFalse);
     });

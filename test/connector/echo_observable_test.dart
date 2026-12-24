@@ -21,10 +21,10 @@ void main() {
   });
 
   group('isChannelEchoObservable', () {
-    // Pinned to the 2026-09-22 on-air sweep (sender "GWQ∆🚀", 10-byte
+    // Pinned to the 2026-09-22 on-air sweep (sender "Gus∆🚀", 10-byte
     // name, 2-byte path hashes): 140-char sends echoed (repeated raw
     // 171), 144-char sends never did (repeated raw 187).
-    const name = 'GWQ∆🚀';
+    const name = 'Gus∆🚀';
 
     String text(int len) => 'a' * len;
 

@@ -36,7 +36,7 @@ class _Connector extends MeshCoreConnector {
   String get selfPublicKeyHex => _selfHex;
 
   @override
-  String? get selfName => 'GWQ';
+  String? get selfName => 'Gus';
 }
 
 void main() {
@@ -118,7 +118,7 @@ void main() {
       await open(tester);
       await tester.tap(find.text('My contact'));
       await tester.pumpAndSettle();
-      expect(picked, '<$_selfHex:1:GWQ>');
+      expect(picked, '<$_selfHex:1:Gus>');
     });
 
     testWidgets('search narrows the list', (tester) async {

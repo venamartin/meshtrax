@@ -112,7 +112,7 @@ void main() {
         retryService: MessageRetryService(),
         appSettingsService: settings,
       );
-    c.handleFrameForTest(_selfInfo('GWQ'));
+    c.handleFrameForTest(_selfInfo('Gus'));
     await pumpEventQueue(times: 200);
     c.handleFrameForTest(_channelInfo());
     await pumpEventQueue(times: 200);
@@ -144,7 +144,7 @@ void main() {
   test('a reply to my message notifies through the mute, as a mention',
       () async {
     await say('Store run today?');
-    await hear(now, 'Bob', _reply('GWQ', 'Store run today?', 'Not today'));
+    await hear(now, 'Bob', _reply('Gus', 'Store run today?', 'Not today'));
     final reply = await bobs();
     expect(reply.replyToMessageId, isNotNull);
     expect(shown.single.payload, 'mention:1:${reply.messageId}');
@@ -153,12 +153,12 @@ void main() {
   test('after a rename, a reply to a message I sent under my old name '
       'still notifies', () async {
     await say('Store run today?');
-    c.handleFrameForTest(_selfInfo('GWQ∆'));
+    c.handleFrameForTest(_selfInfo('Gus∆'));
     await pumpEventQueue(times: 200);
     c.markChannelsVerifiedForTest();
-    expect(c.selfName, 'GWQ∆');
+    expect(c.selfName, 'Gus∆');
 
-    await hear(now, 'Bob', _reply('GWQ', 'Store run today?', 'Not today'));
+    await hear(now, 'Bob', _reply('Gus', 'Store run today?', 'Not today'));
     final reply = await bobs();
     expect(reply.replyToMessageId, isNotNull);
     expect(shown.single.payload, 'mention:1:${reply.messageId}');
