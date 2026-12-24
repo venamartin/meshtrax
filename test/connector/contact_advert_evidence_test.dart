@@ -72,7 +72,7 @@ Uint8List _selfInfo() =>
                 .asUint8List(),
           )
           ..add(const [7, 5])
-          ..add('GWQ'.codeUnits))
+          ..add('Gus'.codeUnits))
         .toBytes();
 
 /// A contact record, as RESP_CODE_CONTACT or PUSH_CODE_NEW_ADVERT carries it.
@@ -1241,7 +1241,19 @@ void main() {
   });
 
   group('an advert on a saved contact older than the last from it', () {
-    test('brings its path, never its position, name or time', () async {
+    /// Seen now by our clock: heard, whatever its stamp says (review,
+    /// 2026-12-22: a repeater rebooted with no clock looked stale for
+    /// weeks).
+    void seenNow() {
+      expect(
+        DateTime.now().difference(saved()!.lastSeen).inSeconds.abs(),
+        lessThan(5),
+      );
+      expect(saved()!.clockCorrected, isTrue);
+    }
+
+    test('brings its path and that it was heard now, never its position, '
+        'name or time', () async {
       await savedWithFrozenRow();
       final newer = _secondsAgo(const Duration(minutes: 1));
       c.handleFrameForTest(
@@ -1270,7 +1282,7 @@ void main() {
       expect(saved()!.longitude, 20);
       expect(saved()!.name, 'Ann');
       expect(saved()!.inboundPath, [0xDD]);
-      expect(saved()!.lastSeen.millisecondsSinceEpoch ~/ 1000, newer);
+      seenNow();
     });
 
     test('older than the radio\'s record of it: the same', () async {
@@ -1290,11 +1302,26 @@ void main() {
       );
       expect(saved()!.latitude, 1);
       expect(saved()!.longitude, 2);
-      expect(saved()!.lastSeen, seen);
+      expect(saved()!.lastSeen.isAfter(seen), isTrue);
+      seenNow();
+    });
+
+    test('stays seen now over the next contact download', () async {
+      autoAdd();
+      final recorded = _secondsAgo(const Duration(minutes: 1));
+      await fullDownload(_record(advertSecs: recorded, lastmod: recorded));
+      c.handleFrameForTest(
+        _heard(route: _routeFlood, timestamp: recorded - 60),
+      );
+      seenNow();
+
+      // The radio took no older advert: its lastmod is where it was.
+      await fullDownload(_record(advertSecs: recorded, lastmod: recorded));
+      seenNow();
     });
 
     test('from a repeater whose clock went back keeps it nearby, where it '
-        'was', () async {
+        'was, and seen now', () async {
       autoAdd();
       final recorded = _secondsAgo(const Duration(minutes: 1));
       await fullDownload(
@@ -1316,7 +1343,8 @@ void main() {
       expect(saved()!.inboundHopCount, 0);
       expect(saved()!.latitude, 1);
       expect(saved()!.longitude, 2);
-      expect(saved()!.lastSeen, seen);
+      expect(saved()!.lastSeen.isAfter(seen), isTrue);
+      seenNow();
     });
 
     test('on a contact only heard so far keeps its row where it was', () {

@@ -268,4 +268,56 @@ void main() {
     expect(graph.endInUse(bobPk), 'AA77');
     expect(endOf(route(graph)), a377);
   });
+
+  // Review, 2026-12-22: a level of -18 dB or lower rates an end 0, and the
+  // search broke on it instead of ending nowhere there.
+  test('no route ends where their list gives -18 dB or less', () {
+    graph.observeContactHears(bobPk, 'A377', snr: -18);
+    graph.observeContactHears(bobPk, 'AA77', snr: 9);
+    graph.observeContactBest(bobPk, ['A377', 'AA77']);
+    expect(endOf(route(graph)), aa77);
+
+    graph.observeContactHears(bobPk, 'A377', snr: -40);
+    graph.observeContactBest(bobPk, ['A377']);
+    graph.observeRepeaterHeard('A277');
+    final only = graph.findRoutes(bobPk, count: 3);
+    expect((only.best as FloodResult).reason, FloodReason.noProvenEndpoint,
+        reason: 'no end of theirs reaches them, though a chain joins A377');
+    expect(only.alternatives, isEmpty);
+  });
+
+  test('their end in use, at -18 dB on their newest list, hands over to the '
+      'next end', () {
+    for (var i = 0; i < 10; i++) {
+      graph.observeContactSender(bobPk, path([...aa77, ...a277]), 2,
+          confirmed: true, messageId: 'aa$i');
+    }
+    graph.observeContactSender(bobPk, path([...f5ee, ...a277]), 2,
+        confirmed: true, messageId: 'f5');
+    graph.observeContactHears(bobPk, 'AA77', snr: -18);
+    graph.observeContactBest(bobPk, ['AA77']);
+    expect(endOf(route(graph)), f5ee);
+  });
+
+  test('the way back starts where their packets were heard, whatever level '
+      'their list gave it', () {
+    for (var i = 0; i < 5; i++) {
+      graph.observeContactSender(bobPk, path([...aa77, ...a277]), 2,
+          confirmed: true, messageId: 'aa$i');
+    }
+    graph.observeRepeaterHeard('A277');
+    graph.observeContactHears(bobPk, 'AA77', snr: -18);
+    graph.observeContactBest(bobPk, ['AA77']);
+    expect((graph.findReturnPath(bobPk) as RouteResult).pathBytes,
+        [...aa77, ...a277]);
+  });
+
+  test('a repeater heard at -17.6 dB goes in no list of mine: it reads -18',
+      () {
+    graph.observeRepeaterHeard('AA77', rxSnr: -17.6);
+    graph.observeRepeaterHeard('A377', rxSnr: -17.4);
+    final mine = [for (final c in graph.hearsBest(5)) c.repeaterHash];
+    expect(mine, contains('A377'));
+    expect(mine, isNot(contains('AA77')));
+  });
 }

@@ -187,6 +187,16 @@ class PhotoStore extends ChangeNotifier {
   PhotoRecord? recordFor(String messageId) => _records[messageId];
   bool isRebuilding(String messageId) => _rebuilding.contains(messageId);
 
+  /// The photo [messageId] is being looked at: its picture is the newest in
+  /// the cache, so trimming it to size takes others first.
+  void markSeen(String messageId) {
+    try {
+      imageFor(messageId)?.setLastModifiedSync(DateTime.now());
+    } on FileSystemException {
+      // Gone already: it's rebuilt when asked for.
+    }
+  }
+
   /// The rebuilt picture, if this photo has one.
   File? imageFor(String messageId) {
     if (_cache == null) return null;
@@ -411,7 +421,13 @@ class PhotoStore extends ChangeNotifier {
   Future<RebuildOutcome> rebuild(String messageId, {bool makeRoom = true}) {
     final done = Completer<RebuildOutcome>();
     _queue = _queue.then((_) async {
-      done.complete(await _rebuild(messageId, makeRoom: makeRoom));
+      // One that fails (a load that failed) never holds up the rest.
+      try {
+        done.complete(await _rebuild(messageId, makeRoom: makeRoom));
+      } catch (e) {
+        appLogger.warn('Rebuilding a photo: $e', tag: 'Photos');
+        done.complete(RebuildOutcome.failed);
+      }
     });
     return done.future;
   }
@@ -485,7 +501,12 @@ class PhotoStore extends ChangeNotifier {
   ) {
     final done = Completer<({RebuildOutcome outcome, Uint8List? rgb})>();
     _queue = _queue.then((_) async {
-      done.complete(await _enlarge(await png()));
+      try {
+        done.complete(await _enlarge(await png()));
+      } catch (e) {
+        appLogger.warn('Enlarging a photo: $e', tag: 'Photos');
+        done.complete((outcome: RebuildOutcome.failed, rgb: null));
+      }
     });
     return done.future;
   }

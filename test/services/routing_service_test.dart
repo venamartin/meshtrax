@@ -22,6 +22,9 @@ class _FakeDownloader implements PackDownloader {
   final Map<String, Uint8List> files;
   final Directory dir;
   final started = <DownloadItem>[];
+
+  /// Telling the downloader a file is done fails, as a locked file would.
+  bool finishFails = false;
   final _updates = StreamController<PackDownload>.broadcast(sync: true);
   final _latest = <String, PackDownload>{};
 
@@ -87,7 +90,12 @@ class _FakeDownloader implements PackDownloader {
   Future<void> cancel(String id) async =>
       _emit(PackDownload(_latest[id]!.item, PackDownloadState.canceled));
   @override
-  Future<void> finish(String id, {String? error}) async => _emit(
+  Future<void> finish(String id, {String? error}) async {
+    if (finishFails) throw const FileSystemException('locked');
+    _finish(id, error: error);
+  }
+
+  void _finish(String id, {String? error}) => _emit(
     PackDownload(
       _latest[id]!.item,
       error == null ? PackDownloadState.installed : PackDownloadState.failed,
@@ -208,6 +216,21 @@ void main() {
     expect(service.hasRoutingData, isTrue);
     expect(downloader.latest(item.id)!.state, PackDownloadState.installed);
     expect(leftovers(), isEmpty);
+  });
+
+  // Review, 2026-12-22: one step that threw stopped every install and
+  // remove queued after it, until the app started again.
+  test('a step that fails leaves the queue going', () async {
+    catalogue = routing('b1', ['test/a']);
+    final (_, service, downloader) = await services();
+    downloader.finishFails = true;
+    await service.download({'test/a'});
+    await service.idle;
+    expect(service.installedRegions, {'test/a'});
+
+    downloader.finishFails = false;
+    await service.remove('test/a');
+    expect(service.installedRegions, isEmpty);
   });
 
   test('a bundle gone from the server: the catalogue is read again and '

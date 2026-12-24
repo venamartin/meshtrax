@@ -55,7 +55,7 @@ Uint8List _selfInfo(int keySeed) {
   w.add([0, 0, 0, 1]);
   w.add(_u32([910525000, 62500]));
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 

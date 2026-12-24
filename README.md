@@ -12,18 +12,12 @@
 
 ## Credit
 
-MeshTrax exists only because of the incredible work of the people who built the MeshCore ecosystem. Please support them:
+MeshTrax exists only because of the work of the people who built the MeshCore ecosystem. Please support them:
 
-- **[MeshCore](https://meshcore.io/)** — the open, lightweight LoRa mesh radio protocol, firmware, and official apps — is created and maintained by the MeshCore project and its community. It is the entire foundation this ecosystem, and this app, are built on. **If you want the official, best-supported experience, use the official MeshCore app, available from [meshcore.io](https://meshcore.io/).**
+- **[MeshCore](https://meshcore.io/)**: the open, lightweight LoRa mesh radio protocol, firmware and official apps, created and maintained by the MeshCore project and its community. It is the foundation this app is built on. **For the official, best-supported experience, use the official MeshCore app from [meshcore.io](https://meshcore.io/).**
+- **[MeshCore Open](https://github.com/zjs81/meshcore-open)** and its contributors: the open-source Flutter client that **MeshTrax is forked from**.
 
-- **[MeshCore Open](https://github.com/zjs81/meshcore-open)** and its contributors — the open-source Flutter client that **MeshTrax is forked from.** MeshTrax builds directly on their excellent work.
-
-MeshTrax is simply one more community client in the MeshCore world. All credit for the protocol, firmware, and official apps goes to the **MeshCore project and its creators**; all credit for the client foundation goes to **MeshCore Open** and its contributors.
-
-Learn more about MeshCore:
-- Official site: <https://meshcore.io/>
-- Documentation: <https://docs.meshcore.io/>
-- Protocol / firmware: <https://github.com/meshcore-dev/MeshCore>
+MeshTrax is one more community client in the MeshCore world. Learn more about MeshCore at its [official site](https://meshcore.io/), in its [documentation](https://docs.meshcore.io/), and in the [protocol and firmware repository](https://github.com/meshcore-dev/MeshCore).
 
 ---
 
@@ -37,27 +31,39 @@ Learn more about MeshCore:
 
 ## Features
 
-- **Unified chat inbox** — all your direct messages and channels together in one modern, messaging-app-style conversation list (think Signal/WhatsApp), rather than scattered across separate screens.
-- **Direct & channel messaging** — 1:1 messages and encrypted channels secured with pre-shared keys.
-- **Rich chat** — swipe-to-reply, emoji reactions, and inline GIFs.
-- **Reliable delivery** — message delivery status and automatic retry over the mesh.
-- **Background notifications** — get notified of new messages even when the app is closed, with a foreground service that keeps your radio connected.
-- **Contacts** — add contacts by scanning or sharing QR codes, and organize them into groups.
-- **Map** — see nodes, repeaters, and neighbors on an interactive map; check line of sight and radio reach offline, from the contours you downloaded; export tracks as GPX.
-- **Offline maps** — download street maps, USGS topo maps, contours, hill shading, and NOAA charts by region, with parks drawn on the map and a built-in base map down to towns.
-- **Trail routing** (Android and iOS) — plan routes offline on paved roads, dirt roads, and trails, with time, climb, and a height profile.
-- **Points of interest** — search places, addresses, and coordinates offline, with Wikipedia text and photos.
-- **Coordinates** — read and write positions in seven formats, including UTM, MGRS, and Maidenhead.
-- **Telemetry** — view device and repeater sensor readings and battery levels.
-- **Mesh routing tools** — message path tracing and automatic route rotation for better delivery.
-- **Moderation** — block abusive senders and report objectionable content.
-- **Auto-connect** — reconnect to your last device automatically on launch.
-- **Themes & languages** — light/dark themes and many localizations.
+### Messaging
+- **One chat list**: direct messages, channels and rooms together, with unread counts, filters, pins and mute.
+- **Direct and channel messages**: private messages to one contact, and channels locked with a shared key.
+- **Rich chat**: replies, mentions, reactions, GIFs, drawings and formatted text.
+- **Cards**: locations, events, notices, weather alerts and contacts show as cards. An SOS repeats until you cancel it and always alerts.
+- **Photos and voice notes** (experimental; Android, iPhone and Mac): send a photo or a short voice message on a channel in a few radio packets. The phones that receive it rebuild it with an AI model.
+- **Rooms**: read and post on room servers, with replies, mentions and announcements.
+- **Delivery you can see**: delivery status and automatic retries. Pathfinder learns your mesh and picks the route for each direct message.
+- **Notifications**: new messages reach you while the app is in the background, and your radio stays connected.
+- **Moderation**: block senders and report content.
+
+### Trips
+- **TRAX mode** (experimental): one tap takes your group's radios off the regular mesh for a trip, and one tap brings them back. Everyone's location shows on the map with the trail behind it.
+- **TREX** (experimental): routes to follow. Import or export GPX, build a route on the map, and share it over the radio.
+
+### Maps
+- **Node map**: contacts, repeaters and pins on the map, with line of sight, radio reach and path traces.
+- **Offline maps**: download street maps, USGS topo maps, contours, hill shading and NOAA charts by region. Parks are drawn on the map, and a base map down to towns comes with the app.
+- **Trail routing** (Android and iPhone): plan routes offline on paved roads, dirt roads and trails, with time, climb and a height profile.
+- **Routes on the water**: with NOAA charts downloaded, plan a boat trip offline.
+- **Search**: places, addresses and coordinates offline, with Wikipedia text and photos. Read and write positions in seven formats, including UTM, MGRS and Maidenhead.
+
+### Radios
+- **Contacts**: add them by QR code, link or key, give them nicknames and notes, and sort them into groups.
+- **Repeaters and telemetry**: status, settings and sensor readings for the repeaters you manage, and battery levels for your own radio.
+- **Regions**: keep a channel's messages to the repeaters that serve one area.
+- **Radio settings**: presets, backup and restore, and auto-connect to your last radio.
+- **Themes and languages**: light and dark themes, in 18 languages.
 
 ### Connect your way
-- **Bluetooth Low Energy (BLE)** — wireless pairing with your radio
-- **USB serial** — wired connection, where supported
-- **Local network / Wi-Fi (TCP)** — connect over your network by IP
+- **Bluetooth Low Energy (BLE)**: wireless pairing with your radio
+- **USB serial**: wired connection, where supported
+- **Local network / Wi-Fi (TCP)**: connect over your network by IP
 
 ---
 
@@ -70,7 +76,7 @@ MeshTrax is a **client** — it requires a compatible **MeshCore** device (a sup
 ## 🚀 Getting started
 
 - **Google Play:** [Get MeshTrax on Google Play](https://play.google.com/store/apps/details?id=com.vena.meshtrax)
-- **App Store (iPhone/iPad):** [Download MeshTrax on the App Store](https://apps.apple.com/us/app/meshtrax/id6799214428)
+- **App Store (iPhone, iPad and Mac):** [Download MeshTrax on the App Store](https://apps.apple.com/us/app/meshtrax/id6799214428)
 - **Microsoft Store (Windows):** [Get MeshTrax from the Microsoft Store](https://apps.microsoft.com/detail/9N0DM90LRH49)
 - **Linux (desktop PC & Raspberry Pi):** one-line installer, see below.
 - **Build from source:** see below.
@@ -154,7 +160,7 @@ tool/linux_docker/build.sh
 
 ## Documentation
 
-[docs/](docs/README.md) has plain guides to Pathfinder and offline maps, a glossary of mesh terms, and the detailed technical material for contributors.
+[docs/](docs/README.md) has plain guides to Pathfinder, offline maps and photos, what's new in each release, a glossary of mesh terms, and the detailed technical material for contributors.
 
 ---
 
@@ -163,17 +169,28 @@ tool/linux_docker/build.sh
 - [Privacy Policy](docs/privacy.md)
 - [Terms of Use](docs/terms.md)
 
-MeshTrax has no accounts and no analytics. Its only server is a download server for maps, routing data, and places, which receives none of your data. Your messages, contacts, and keys are stored only on your device and exchanged only with your own MeshCore hardware and the LoRa mesh. The app reaches the internet only for that map server, Giphy (GIFs) and YouTube (pictures for YouTube links), plus links you tap, and, if you turn on "Check sends with observers", the observer server you choose, which gets a fingerprint of each channel message you send, never its text. Line of sight, routing, and place search run on your device. See the Privacy Policy for the full details.
+MeshTrax has no accounts, no analytics and no ads. Your messages, contacts and keys are stored only on your device and exchanged only with your own MeshCore radio and, through it, the mesh. The app goes online only for:
+
+- **The MeshTrax download server**: maps, routing data, places, and the photo and voice models. It receives none of your data.
+- **Giphy and YouTube**: GIFs, and the pictures of YouTube links. Both can be turned off.
+- **The report inbox**: only when you report a photo.
+- **An observer server you choose**: only if you turn on "Check sends with observers". It gets a fingerprint of each channel message you send, never its text.
+- **Links you tap.**
+
+Line of sight, routing and place search run on your device. On Android, the QR scanner's Google library may send Google its own usage statistics. The [Privacy Policy](docs/privacy.md) has the full details.
 
 ---
 
 ## License
 
-MeshTrax is released under the **MIT License**. It is a fork of [MeshCore Open](https://github.com/zjs81/meshcore-open); see [LICENSE](LICENSE) for copyright details.
+MeshTrax is released under the **MIT License**. [LICENSE](LICENSE) has the copyright details, including MeshCore Open's.
 
-## Acknowledgments
+## Data and software
 
-- The **[MeshCore](https://meshcore.io/)** project and its creators — the protocol, firmware, and official apps that make all of this possible.
-- **[MeshCore Open](https://github.com/zjs81/meshcore-open)** and its contributors — the upstream client MeshTrax is built from.
 - Built with [Flutter](https://flutter.dev/).
-- Offline maps from [OpenStreetMap](https://www.openstreetmap.org/) contributors, the [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map), and [NOAA](https://nauticalcharts.noaa.gov/) charts; heights from [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) and Copernicus GLO-30; the base map that comes with the app from [Natural Earth](https://www.naturalearthdata.com/) and [GeoNames](https://www.geonames.org/); places from OpenStreetMap and [Wikipedia](https://www.wikipedia.org/); routing by [Valhalla](https://github.com/valhalla/valhalla); line of sight from the contours (USGS 3DEP); GIFs from [Giphy](https://giphy.com/).
+- Offline maps from [OpenStreetMap](https://www.openstreetmap.org/) contributors, the [USGS National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) and [NOAA](https://nauticalcharts.noaa.gov/) charts.
+- Heights from [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) and Copernicus GLO-30. Line of sight comes from the contours.
+- The base map that comes with the app from [Natural Earth](https://www.naturalearthdata.com/) and [GeoNames](https://www.geonames.org/).
+- Places from OpenStreetMap and [Wikipedia](https://www.wikipedia.org/).
+- Routing by [Valhalla](https://github.com/valhalla/valhalla).
+- GIFs from [Giphy](https://giphy.com/).

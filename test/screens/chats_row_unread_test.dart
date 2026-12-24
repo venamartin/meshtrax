@@ -242,7 +242,7 @@ void main() {
       channel.idKey,
       ChannelMessage(
         senderKey: null,
-        senderName: 'GWQ',
+        senderName: 'Gus',
         text: 'my send',
         timestamp: sendAt,
         isOutgoing: true,

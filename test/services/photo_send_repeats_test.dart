@@ -85,6 +85,9 @@ class _Radio extends MeshCoreConnector {
   int? refuseAt;
   int _handed = 0;
 
+  /// The radio's OK for the [silentAt]th packet handed to it is lost.
+  int? silentAt;
+
   int airtimeMs = 20;
 
   /// The copies come back with their last byte changed, as another
@@ -145,7 +148,7 @@ class _Radio extends MeshCoreConnector {
     types.add(type);
     handedOver.add(DateTime.now());
     onPacket?.call(n, index);
-    answer([respCodeOk]);
+    if (_handed - 1 != silentAt) answer([respCodeOk]);
     if (data[2] == 0xFF && echo(n, index)) {
       final copy = Uint8List.fromList(blob);
       if (lookalike) copy[copy.length - 1] ^= 0xFF;
@@ -1156,6 +1159,29 @@ void main() {
       ]);
       expect(steps, isNot(contains((PhotoSendStep.observers, 2))));
       expect(steps, isNot(contains((PhotoSendStep.observers, 3))));
+    });
+
+    // Review, 2026-12-22: a once-more send has no timer of its own, so with
+    // its OK lost and dropped as overdue nothing settled it.
+    test("a once-more send whose OK is lost doesn't hold up the photo",
+        () async {
+      final window = MeshCoreConnector.givenUpAckWindow;
+      MeshCoreConnector.givenUpAckWindow = const Duration(milliseconds: 50);
+      addTearDown(() => MeshCoreConnector.givenUpAckWindow = window);
+      final r = await radio((n, index) => n == 0)..silentAt = 1;
+      await observe(r);
+      earLately();
+      final sent = send(r, bytes: 100);
+      for (var i = 0; i < 300 && r.blobs.length < 2; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // The next reply the radio gives, to any command.
+      r.handleFrameForTest(Uint8List.fromList([respCodeOk]));
+
+      final (row, _) = await sent;
+      expect(_retries(r.blobs), [0, 1]);
+      expect(row.status, ChannelMessageStatus.delivered);
     });
 
     test('an observer that heard the photo\'s extra send keeps the extra '

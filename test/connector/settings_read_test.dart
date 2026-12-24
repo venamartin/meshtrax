@@ -70,7 +70,7 @@ Uint8List _selfInfo({int multiAcks = 0, int manualAdd = 1}) {
         .asUint8List(),
   );
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 

@@ -68,8 +68,11 @@ class _TrexMessageCardState extends State<TrexMessageCard> {
   }
 
   Future<TrexShare?> _load(TrexShareStore shares) async {
-    _sentFrom = await shares.sentFrom(widget.messageId);
-    return shares.load(widget.messageId);
+    // The row may be another message's by the time it answers.
+    final id = widget.messageId;
+    final from = await shares.sentFrom(id);
+    if (id == widget.messageId) _sentFrom = from;
+    return shares.load(id);
   }
 
   @override
@@ -328,20 +331,24 @@ Future<void> _saveShare(
       persist: false,
     ),
   );
+  // Kept already: following it only when asked to.
   if (kept != null) {
-    say(l10n.trex_followingName(kept.name));
+    say(follow ? l10n.trex_followingName(kept.name) : l10n.trex_alreadyKept);
+    return;
+  }
+  // Nothing added (the store found it kept): no "Saved as".
+  if (saved == null) {
+    say(l10n.trex_alreadyKept);
     return;
   }
   // Open goes where the card's Open does: the map, under the Trex's sheet.
   say(
-    l10n.trex_savedAs(saved?.name ?? name),
-    action: saved == null
-        ? null
-        : SnackBarAction(
-            label: l10n.trex_open,
-            onPressed: () =>
-                MapScreen.show(navigator.context, MapFocusTrex(saved.id)),
-          ),
+    l10n.trex_savedAs(saved.name),
+    action: SnackBarAction(
+      label: l10n.trex_open,
+      onPressed: () =>
+          MapScreen.show(navigator.context, MapFocusTrex(saved.id)),
+    ),
   );
 }
 

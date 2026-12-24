@@ -52,8 +52,11 @@ class AskRadio extends MeshCoreConnector {
     final index = tags.length;
     tags.add(tag);
     askedOf.add(pubKeyToHex(Uint8List.fromList(data.sublist(4, 10))));
+    recordOutgoingForTest(data);
     scheduleMicrotask(() {
-      frames.add(Uint8List.fromList([respCodeSent, 1, ...tag, 0, 0, 0, 0]));
+      final sent = Uint8List.fromList([respCodeSent, 1, ...tag, 0, 0, 0, 0]);
+      handleFrameForTest(sent);
+      frames.add(sent);
       reply(index, tag);
     });
   }
@@ -62,7 +65,7 @@ class AskRadio extends MeshCoreConnector {
     Uint8List.fromList([
       pushCodeTelemetryResponse,
       0,
-      ...(key ?? gwqKey).sublist(0, 6),
+      ...(key ?? gusKey).sublist(0, 6),
       ...lpp,
     ]),
   );
@@ -74,7 +77,7 @@ class AskRadio extends MeshCoreConnector {
 
 Uint8List keyOf(int seed) =>
     Uint8List.fromList(List.generate(32, (i) => seed + i));
-final gwqKey = keyOf(0x47);
+final gusKey = keyOf(0x47);
 
 Contact person(String name, Uint8List key) => Contact(
   publicKey: key,
@@ -86,7 +89,7 @@ Contact person(String name, Uint8List key) => Contact(
   lastSeen: DateTime(2026, 11, 18),
 );
 
-final gwq = person('GWQ', gwqKey);
+final gus = person('Gus', gusKey);
 
 List<int> _s24(int v) {
   final u = v & 0xFFFFFF;

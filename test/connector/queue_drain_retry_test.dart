@@ -41,10 +41,10 @@ final _selfKey = Uint8List(32)..fillRange(0, 32, 0x11);
 final _bobKey = Uint8List(32)..fillRange(0, 32, 0x22);
 final _psk = Uint8List.fromList(List.generate(16, (i) => 0x30 + i));
 
-Uint8List _selfInfo() {
+Uint8List _selfInfo({Uint8List? key}) {
   final w = BytesBuilder();
   w.add([respCodeSelfInfo, advTypeChat, 20, 22]);
-  w.add(_selfKey);
+  w.add(key ?? _selfKey);
   w.add(Uint8List(8));
   w.add([0, 0, 0, 1]);
   w.add(
@@ -258,6 +258,34 @@ void main() {
     });
   });
 
+  // Review, 2026-12-22: every failed try to reach the radio emptied the
+  // contacts, so away from it the chats and the map showed none.
+  test('a failed try and Disconnect keep the contacts; another radio clears '
+      'them', () async {
+    c.linked = false;
+    await c.disconnect(manual: false);
+    expect([for (final x in c.contacts) x.name], ['Bob']);
+    await c.disconnect();
+    expect([for (final x in c.contacts) x.name], ['Bob']);
+
+    c.linked = true;
+    c.handleFrameForTest(
+      _selfInfo(key: Uint8List(32)..fillRange(0, 32, 0x33)),
+    );
+    expect(c.contacts, isEmpty, reason: 'not this radio\'s contacts');
+  });
+
+  // Review, 2026-12-22: a channel pass cut off by a drop left the list it
+  // had emptied half read, for as long as the radio was away.
+  test('a channel pass cut off by a drop shows the settled channels', () async {
+    expect([for (final ch in c.channels) ch.name], ['#trip']);
+    unawaited(c.getChannels(force: true));
+    await pumpEventQueue(times: 50);
+    c.linked = false;
+    c.handleBleDropForTest();
+    expect([for (final ch in c.channels) ch.name], ['#trip']);
+  });
+
   group('leaving the radio drops the retry', () {
     test('disconnect', () {
       fakeAsync((async) {
@@ -280,6 +308,19 @@ void main() {
         c.handleBleDropForTest();
         backOnTheRadio();
         async.elapse(const Duration(hours: 1));
+        expect(c.syncRequests, 0);
+      });
+    });
+
+    // Review, 2026-12-22: the request's own timeout kept running over a
+    // drop, and asked the next link's radio before its sync began.
+    test('a BLE drop stops the request waiting for its answer', () {
+      fakeAsync((async) {
+        msgWaiting(async);
+        c.linked = false;
+        c.handleBleDropForTest();
+        backOnTheRadio();
+        async.elapse(const Duration(seconds: 6));
         expect(c.syncRequests, 0);
       });
     });

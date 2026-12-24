@@ -18,8 +18,8 @@ void main() {
   });
 
   test('the answers are the parsers\' own', () {
-    final reply = MessageFacts.of('@[GWQ]\n>what clien..\nMeshcore One');
-    expect(reply.reply?.mentionedNode, 'GWQ');
+    final reply = MessageFacts.of('@[Gus]\n>what clien..\nMeshcore One');
+    expect(reply.reply?.mentionedNode, 'Gus');
     expect(reply.reply?.actualMessage, 'Meshcore One');
 
     final location = MessageFacts.of('Location: 47.070123, 15.440123');

@@ -86,7 +86,7 @@ void main() {
 
   test('a mention before it is fine', () {
     expect(
-      _parse('@[GWQ] Repeater: A277 3.52V crit').repeaters.single.name,
+      _parse('@[Gus] Repeater: A277 3.52V crit').repeaters.single.name,
       'A277',
     );
   });

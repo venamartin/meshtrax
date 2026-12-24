@@ -30,6 +30,35 @@ final class _DelayedConnectOverrides extends IOOverrides {
   }
 }
 
+/// The first connect fails after [delay]; the rest go through.
+final class _FirstFailsLateOverrides extends IOOverrides {
+  _FirstFailsLateOverrides(this.delay);
+
+  final Duration delay;
+  var _calls = 0;
+
+  @override
+  Future<Socket> socketConnect(
+    host,
+    int port, {
+    sourceAddress,
+    int sourcePort = 0,
+    Duration? timeout,
+  }) async {
+    if (_calls++ == 0) {
+      await Future<void>.delayed(delay);
+      throw const SocketException('timed out');
+    }
+    return super.socketConnect(
+      host,
+      port,
+      sourceAddress: sourceAddress,
+      sourcePort: sourcePort,
+      timeout: timeout,
+    );
+  }
+}
+
 void main() {
   test('connect/disconnect updates TCP transport state', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -133,4 +162,28 @@ void main() {
       }
     },
   );
+
+  // Review, 2026-12-22: a connect cancelled before its socket opened failed
+  // later, and its clean-up closed the next connect's socket.
+  test('a cancelled connect that fails late leaves the next one up', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final service = TcpTransportService();
+    final host = InternetAddress.loopbackIPv4.address;
+
+    try {
+      await IOOverrides.runWithIOOverrides(() async {
+        final first = service.connect(host: host, port: server.port);
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await service.disconnect();
+        await service.connect(host: host, port: server.port);
+        expect(service.isConnected, isTrue);
+
+        await expectLater(first, throwsA(isA<SocketException>()));
+        expect(service.isConnected, isTrue, reason: 'still the second one');
+      }, _FirstFailsLateOverrides(const Duration(milliseconds: 120)));
+    } finally {
+      await service.disconnect();
+      await server.close();
+    }
+  });
 }

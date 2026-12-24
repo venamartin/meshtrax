@@ -58,7 +58,7 @@ Uint8List _selfInfo({
   required int manualAdd,
   int freq = 910525,
   int sf = 7,
-  String name = 'GWQ',
+  String name = 'Gus',
 }) {
   final w = BytesBuilder();
   w.add([respCodeSelfInfo, advTypeChat, 20, 22]);

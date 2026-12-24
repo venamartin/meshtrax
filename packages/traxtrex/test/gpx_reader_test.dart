@@ -152,6 +152,21 @@ void main() {
     );
   });
 
+  // Review, 2026-12-22.
+  test('waypoints count against the point cap', () {
+    final wpts = List.filled(11, '<wpt lat="1" lon="1"/>').join();
+    expect(
+      () => readGpx('<gpx>$wpts</gpx>', maxPoints: 10),
+      throwsA(
+        isA<GpxReadException>().having(
+          (e) => e.problem,
+          'problem',
+          GpxProblem.tooBig,
+        ),
+      ),
+    );
+  });
+
   group('XML that goes on after it stopped being the file', () {
     String track(String name, double lat) =>
         '<trk><name>$name</name><trkseg><trkpt lat="$lat" lon="1"/>'

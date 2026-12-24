@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/models/companion_radio_stats.dart';
@@ -233,7 +234,7 @@ class _NoiseChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _NoiseChartPainter oldDelegate) {
-    return oldDelegate.samples.length != samples.length ||
+    return !listEquals(oldDelegate.samples, samples) ||
         oldDelegate.colorScheme != colorScheme;
   }
 

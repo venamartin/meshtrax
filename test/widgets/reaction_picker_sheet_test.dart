@@ -114,6 +114,19 @@ void main() {
     expect(picked, ['🍕']);
   });
 
+  // Owner, 2026-12-19: "MeshTrax doesn't have garlic as a reaction".
+  // emoji_picker_flutter 4.x stopped at Unicode 11 (2018); 5.0 has them all.
+  // In French, which no other test here searches in: the sheet keeps each
+  // language's search list once found, and one found in an earlier test
+  // never finishes in this one. "garlic" still finds it: English words count
+  // in every language.
+  testWidgets('newer emoji are there: garlic', (tester) async {
+    await pump(tester, locale: const Locale('fr'));
+    await tester.enterText(find.byType(TextField), 'garlic');
+    await tester.pumpAndSettle();
+    expect(find.text('🧄'), findsOneWidget);
+  });
+
   testWidgets('search knows the app language, and English too',
       (tester) async {
     await pump(tester, locale: const Locale('de'));

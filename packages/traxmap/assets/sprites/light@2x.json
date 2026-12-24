@@ -871,400 +871,400 @@
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 344,
-  "y": 460
+  "x": 44,
+  "y": 500
  },
  "day-rhombus-brb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 372,
-  "y": 460
+  "x": 72,
+  "y": 500
  },
  "day-rhombus-by": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 400,
-  "y": 460
+  "x": 100,
+  "y": 500
  },
  "day-rhombus-byb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 428,
-  "y": 460
+  "x": 128,
+  "y": 500
  },
  "day-rhombus-green": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 456,
-  "y": 460
+  "x": 156,
+  "y": 500
  },
  "day-rhombus-grg": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 484,
-  "y": 460
+  "x": 184,
+  "y": 500
  },
  "day-rhombus-orange": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 4,
+  "x": 212,
   "y": 500
  },
  "day-rhombus-other": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 32,
+  "x": 240,
   "y": 500
  },
  "day-rhombus-red": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 60,
+  "x": 268,
   "y": 500
  },
  "day-rhombus-rgr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 88,
+  "x": 296,
   "y": 500
  },
  "day-rhombus-rw": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 116,
+  "x": 324,
   "y": 500
  },
  "day-rhombus-rwv": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 144,
+  "x": 352,
   "y": 500
  },
  "day-rhombus-white": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 172,
+  "x": 380,
   "y": 500
  },
  "day-rhombus-wo": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 200,
+  "x": 408,
   "y": 500
  },
  "day-rhombus-wow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 228,
+  "x": 436,
   "y": 500
  },
  "day-rhombus-wr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 256,
+  "x": 464,
   "y": 500
  },
  "day-rhombus-yb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 284,
-  "y": 500
+  "x": 4,
+  "y": 532
  },
  "day-rhombus-yby": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 312,
-  "y": 500
+  "x": 32,
+  "y": 532
  },
  "day-rhombus-yellow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 340,
-  "y": 500
+  "x": 60,
+  "y": 532
  },
  "day-square-black": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 368,
-  "y": 500
+  "x": 88,
+  "y": 532
  },
  "day-square-brb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 396,
-  "y": 500
+  "x": 116,
+  "y": 532
  },
  "day-square-by": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 424,
-  "y": 500
+  "x": 144,
+  "y": 532
  },
  "day-square-byb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 452,
-  "y": 500
+  "x": 172,
+  "y": 532
  },
  "day-square-green": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 480,
-  "y": 500
+  "x": 200,
+  "y": 532
  },
  "day-square-grg": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 4,
-  "y": 528
+  "x": 228,
+  "y": 532
  },
  "day-square-orange": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 32,
-  "y": 528
+  "x": 256,
+  "y": 532
  },
  "day-square-other": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 60,
-  "y": 528
+  "x": 284,
+  "y": 532
  },
  "day-square-red": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 88,
-  "y": 528
+  "x": 312,
+  "y": 532
  },
  "day-square-rgr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 116,
-  "y": 528
+  "x": 340,
+  "y": 532
  },
  "day-square-rw": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 144,
-  "y": 528
+  "x": 368,
+  "y": 532
  },
  "day-square-rwv": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 172,
-  "y": 528
+  "x": 396,
+  "y": 532
  },
  "day-square-white": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 200,
-  "y": 528
+  "x": 424,
+  "y": 532
  },
  "day-square-wo": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 228,
-  "y": 528
+  "x": 452,
+  "y": 532
  },
  "day-square-wow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 256,
-  "y": 528
+  "x": 480,
+  "y": 532
  },
  "day-square-wr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 284,
-  "y": 528
+  "x": 4,
+  "y": 560
  },
  "day-square-yb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 312,
-  "y": 528
+  "x": 32,
+  "y": 560
  },
  "day-square-yby": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 340,
-  "y": 528
+  "x": 60,
+  "y": 560
  },
  "day-square-yellow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 368,
-  "y": 528
+  "x": 88,
+  "y": 560
  },
  "day-triangle-black": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 396,
-  "y": 528
+  "x": 116,
+  "y": 560
  },
  "day-triangle-brb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 424,
-  "y": 528
+  "x": 144,
+  "y": 560
  },
  "day-triangle-by": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 452,
-  "y": 528
+  "x": 172,
+  "y": 560
  },
  "day-triangle-byb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 480,
-  "y": 528
+  "x": 200,
+  "y": 560
  },
  "day-triangle-green": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 4,
-  "y": 556
+  "x": 228,
+  "y": 560
  },
  "day-triangle-grg": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 32,
-  "y": 556
+  "x": 256,
+  "y": 560
  },
  "day-triangle-orange": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 60,
-  "y": 556
+  "x": 284,
+  "y": 560
  },
  "day-triangle-other": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 88,
-  "y": 556
+  "x": 312,
+  "y": 560
  },
  "day-triangle-red": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 116,
-  "y": 556
+  "x": 340,
+  "y": 560
  },
  "day-triangle-rgr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 144,
-  "y": 556
+  "x": 368,
+  "y": 560
  },
  "day-triangle-rw": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 172,
-  "y": 556
+  "x": 396,
+  "y": 560
  },
  "day-triangle-rwv": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 200,
-  "y": 556
+  "x": 424,
+  "y": 560
  },
  "day-triangle-white": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 228,
-  "y": 556
+  "x": 452,
+  "y": 560
  },
  "day-triangle-wo": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 256,
-  "y": 556
+  "x": 480,
+  "y": 560
  },
  "day-triangle-wow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 284,
-  "y": 556
+  "x": 4,
+  "y": 588
  },
  "day-triangle-wr": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 312,
-  "y": 556
+  "x": 32,
+  "y": 588
  },
  "day-triangle-yb": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 340,
-  "y": 556
+  "x": 60,
+  "y": 588
  },
  "day-triangle-yby": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 368,
-  "y": 556
+  "x": 88,
+  "y": 588
  },
  "day-triangle-yellow": {
   "height": 24,
   "pixelRatio": 2,
   "width": 24,
-  "x": 396,
-  "y": 556
+  "x": 116,
+  "y": 588
  },
  "hazard-foul": {
   "height": 36,
@@ -1396,22 +1396,22 @@
   "height": 12,
   "pixelRatio": 2,
   "width": 24,
-  "x": 378,
-  "y": 584
+  "x": 90,
+  "y": 616
  },
  "pattern-restricted": {
   "height": 16,
   "pixelRatio": 2,
   "width": 32,
-  "x": 342,
-  "y": 584
+  "x": 54,
+  "y": 616
  },
  "peak": {
   "height": 20,
   "pixelRatio": 2,
   "width": 22,
-  "x": 316,
-  "y": 584
+  "x": 28,
+  "y": 616
  },
  "poi-attraction": {
   "height": 36,
@@ -1497,6 +1497,34 @@
   "x": 204,
   "y": 100
  },
+ "shield-autobahn-2": {
+  "height": 28,
+  "pixelRatio": 2,
+  "width": 36,
+  "x": 404,
+  "y": 460
+ },
+ "shield-autobahn-3": {
+  "height": 28,
+  "pixelRatio": 2,
+  "width": 46,
+  "x": 254,
+  "y": 460
+ },
+ "shield-bundesstrasse-2": {
+  "height": 28,
+  "pixelRatio": 2,
+  "width": 36,
+  "x": 444,
+  "y": 460
+ },
+ "shield-bundesstrasse-3": {
+  "height": 28,
+  "pixelRatio": 2,
+  "width": 46,
+  "x": 304,
+  "y": 460
+ },
  "shield-interstate-2": {
   "height": 36,
   "pixelRatio": 2,
@@ -1515,14 +1543,14 @@
   "height": 28,
   "pixelRatio": 2,
   "width": 36,
-  "x": 304,
-  "y": 460
+  "x": 4,
+  "y": 500
  },
  "shield-state-3": {
   "height": 28,
   "pixelRatio": 2,
   "width": 46,
-  "x": 254,
+  "x": 354,
   "y": 460
  },
  "shield-us-2": {
@@ -1543,112 +1571,112 @@
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 424,
-  "y": 556
+  "x": 144,
+  "y": 588
  },
  "top-cone_point_up": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 448,
-  "y": 556
+  "x": 168,
+  "y": 588
  },
  "top-cylinder": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 472,
-  "y": 556
+  "x": 192,
+  "y": 588
  },
  "top-flag": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 4,
-  "y": 584
+  "x": 216,
+  "y": 588
  },
  "top-rhombus": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 28,
-  "y": 584
+  "x": 240,
+  "y": 588
  },
  "top-sphere": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 52,
-  "y": 584
+  "x": 264,
+  "y": 588
  },
  "top-square": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 76,
-  "y": 584
+  "x": 288,
+  "y": 588
  },
  "top-triangle_point_down": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 100,
-  "y": 584
+  "x": 312,
+  "y": 588
  },
  "top-triangle_point_up": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 124,
-  "y": 584
+  "x": 336,
+  "y": 588
  },
  "top-two_cones_base_to_base": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 148,
-  "y": 584
+  "x": 360,
+  "y": 588
  },
  "top-two_cones_down": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 172,
-  "y": 584
+  "x": 384,
+  "y": 588
  },
  "top-two_cones_point_to_point": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 196,
-  "y": 584
+  "x": 408,
+  "y": 588
  },
  "top-two_cones_up": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 220,
-  "y": 584
+  "x": 432,
+  "y": 588
  },
  "top-two_spheres": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 244,
-  "y": 584
+  "x": 456,
+  "y": 588
  },
  "top-upright_cross": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 268,
-  "y": 584
+  "x": 480,
+  "y": 588
  },
  "top-x_shape": {
   "height": 24,
   "pixelRatio": 2,
   "width": 20,
-  "x": 292,
-  "y": 584
+  "x": 4,
+  "y": 616
  }
 }

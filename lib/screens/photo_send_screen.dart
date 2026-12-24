@@ -345,9 +345,19 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
     final y = (local.dy / (s.height * _fit)).clamp(0.0, 1.0);
     setState(() => _outlining = true);
     try {
-      final session = _tapSession ??= await ImageCodecSession.spawn(
-        await store.sendingBundle(),
-      );
+      var session = _tapSession;
+      if (session == null) {
+        final spawned = await ImageCodecSession.spawn(
+          await store.sendingBundle(),
+        );
+        // Spawning takes seconds: the screen may have closed, or moved on.
+        if (!mounted || _step != _Step.crop) {
+          unawaited(spawned.dispose());
+          if (mounted) setState(() => _outlining = false);
+          return;
+        }
+        session = _tapSession = spawned;
+      }
       final taps = [..._taps, x, y];
       final mask = await session.segment(await _stretchedRgb(), taps);
       if (!mounted) return;
@@ -893,12 +903,16 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
     Row(
       children: [
         TextButton(
-          onPressed: () => setState(() => _step = _Step.pick),
+          onPressed: _outlining
+              ? null
+              : () => setState(() => _step = _Step.pick),
           child: Text(context.l10n.photo_chooseAnother),
         ),
         const Spacer(),
+        // While a tap is outlined its model is loading or running: the photo
+        // model waits for it to finish, and so does choosing another photo.
         FilledButton(
-          onPressed: _preview,
+          onPressed: _outlining ? null : _preview,
           child: Text(context.l10n.photo_preview),
         ),
       ],

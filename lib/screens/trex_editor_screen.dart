@@ -14,11 +14,26 @@ import '../models/app_settings.dart';
 import '../models/trex.dart';
 import '../services/app_settings_service.dart';
 import '../services/trex_store.dart';
+import '../utils/app_logger.dart';
 import '../widgets/app_map.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/map_layers_sheet.dart';
 import '../widgets/thing_sheet.dart';
 import '../widgets/trex_sheet.dart' show trexWaypointIcon;
+
+/// [editor]'s handles at [tolerance] metres, thinned by doubling it until
+/// there are no more than 400. Every segment keeps its two ends, so a Trex of
+/// over 200 segments has more however far it is thinned: the thinning stops
+/// at half the Earth's girth.
+@visibleForTesting
+List<TrexPointRef> thinnedHandles(TrexEditor editor, double tolerance) {
+  var h = editor.handles(toleranceM: tolerance);
+  while (h.length > 400 && tolerance < 2e7) {
+    tolerance *= 2;
+    h = editor.handles(toleranceM: tolerance);
+  }
+  return h;
+}
 
 /// The Trex editor (docs/technical/trex-plan.md, "The editor"): the Trex on
 /// a full map with handles on its points. Tap a handle to pick it, then tap
@@ -99,7 +114,7 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
   LatLng _latLng(TrailPoint p) => LatLng(p.lat, p.lon);
 
   /// The handles: thinner as the map zooms out, so they stay a finger
-  /// apart, and further until there are no more than 400.
+  /// apart, and further until there are no more than 400 ([thinnedHandles]).
   List<TrexPointRef> _handles() {
     final camera = _controller.camera;
     final metresPerPx = camera == null
@@ -107,13 +122,7 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
         : 78271.517 *
               cos(camera.center.latitude * pi / 180) /
               pow(2, camera.zoom);
-    var tolerance = max(20.0, metresPerPx * 12);
-    var h = _editor.handles(toleranceM: tolerance);
-    while (h.length > 400) {
-      tolerance *= 2;
-      h = _editor.handles(toleranceM: tolerance);
-    }
-    return h;
+    return thinnedHandles(_editor, max(20.0, metresPerPx * 12));
   }
 
   /// Whether [p] is within a handle's size of a segment's end, where the
@@ -325,10 +334,27 @@ class _TrexEditorScreenState extends State<TrexEditorScreen> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final store = context.read<TrexStore>();
-    await store.saveEdit(_trex.id, _editor.line, _editor.waypoints);
-    // A joined Trex's photos on the line now come along.
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.trex_saveFailed;
+    try {
+      await store.saveEdit(_trex.id, _editor.line, _editor.waypoints);
+    } on Object catch (e) {
+      // The edit stays, to be saved again, as a build's does.
+      appLogger.warn('Saving an edited Trex failed: $e', tag: 'Trex');
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    // A joined Trex's photos on the line now come along. The edit is saved
+    // already: a photo that cannot be copied is let go, never copied twice
+    // by a second Save.
     for (final id in _joinedNow) {
-      await store.copyJoinedPhotos(id, _trex.id);
+      try {
+        await store.copyJoinedPhotos(id, _trex.id);
+      } on Object catch (e) {
+        appLogger.warn('Copying a joined Trex\'s photos failed: $e',
+            tag: 'Trex');
+      }
     }
     if (!mounted) return;
     Navigator.pop(context);

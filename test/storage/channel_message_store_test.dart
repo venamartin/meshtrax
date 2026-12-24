@@ -85,6 +85,49 @@ void main() {
     expect(loaded.single.text, 'edited');
   });
 
+  test("a sender's rows in the channel, newest first", () async {
+    for (var i = 0; i < 6; i++) {
+      await store.insertIfNew(
+        idKeyA,
+        msg('post $i', id: 'p$i', ts: 1753000000000 + i * 1000,
+            name: i.isEven ? 'Ann' : 'Bob'),
+      );
+    }
+    await store.insertIfNew(idKeyB, msg('elsewhere', id: 'b0', name: 'Ann'));
+
+    final ann = await store.loadChannelMessagesFrom(idKeyA, 'Ann');
+    expect(ann.map((m) => m.text), ['post 4', 'post 2', 'post 0']);
+  });
+
+  // Audit, 2026-12-23: only the newest 500 were looked at, so a reaction to
+  // an older post of a busy sender (a bot every 10 minutes) never landed.
+  test("a busy sender's oldest post is among their rows", () async {
+    await store.upsertMessages(idKeyA, [
+      for (var i = 0; i < 600; i++)
+        msg('bot $i', id: 'bot$i', ts: 1753000000000 + i * 600000, name: 'Bot'),
+    ]);
+
+    final bot = await store.loadChannelMessagesFrom(idKeyA, 'Bot');
+    expect(bot, hasLength(600));
+    expect(bot.last.text, 'bot 0');
+  });
+
+  // Review, 2026-12-22: a rewrite (a repeat heard, a reaction) worked the
+  // unread mark out again, so a blocked sender's post became unread.
+  test('a rewrite keeps a row out of unread', () async {
+    final post = msg('from a blocked sender', id: 'blocked-1', name: 'X');
+    await store.insertIfNew(idKeyA, post, unreadEligible: false);
+    await store.upsertMessage(idKeyA, msg('heard again', id: 'blocked-1'));
+    await store.upsertMessages(idKeyA, [msg('and again', id: 'blocked-1')]);
+    await store.updateMessage(idKeyA, 'blocked-1', (m) => m);
+
+    expect((await store.loadChannelMessages(idKeyA)).single.text, 'and again');
+    expect(await store.watchUnreadCounts().first, isEmpty);
+
+    await store.upsertMessages(idKeyA, [msg('a new one', id: 'new-1')]);
+    expect(await store.watchUnreadCounts().first, {idKeyA: 1});
+  });
+
   // Ordering follows the time a message SHOWS (the sender's clock as the
   // ingest clamp passed it), arrival breaking ties. The phone can write a
   // message down long after the radio heard it — a late queue drain, a slot
@@ -230,7 +273,7 @@ void main() {
     });
 
     test('a space at the query edge means word boundary', () async {
-      await store.upsertMessage(idKeyA, msg('Yo GWQ!', id: 'b1'));
+      await store.upsertMessage(idKeyA, msg('Yo Gus!', id: 'b1'));
       await store.upsertMessage(idKeyA, msg('hey yo', id: 'b2'));
       await store.upsertMessage(idKeyA, msg('yo, dude', id: 'b3'));
       await store.upsertMessage(idKeyA, msg('you there?', id: 'b4'));

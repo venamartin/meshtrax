@@ -62,6 +62,8 @@ class MeshCoreUsbManager {
     _activePortLabel = null;
   }
 
+  Future<bool> resetEsp32Radio() => _service.resetEsp32Radio();
+
   Future<void> write(Uint8List data) => _service.write(data);
 
   Future<void> writeRaw(Uint8List data) => _service.writeRaw(data);

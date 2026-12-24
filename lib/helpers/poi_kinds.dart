@@ -5,8 +5,9 @@ import 'package:traxpoi/traxpoi.dart' show kindsNamed;
 import '../l10n/app_localizations.dart';
 
 /// The icon for a point of interest or search-only name, by its kind
-/// (packages/traxpoi/README.md lists them).
-IconData poiKindIcon(String kind) => switch (kind) {
+/// (packages/traxpoi/README.md lists them); a place of worship's by its
+/// [detail] too.
+IconData poiKindIcon(String kind, {String? detail}) => switch (kind) {
   'natural=peak' || 'natural=volcano' => Icons.terrain,
   'natural=saddle' || 'mountain_pass=yes' => Icons.landscape,
   'natural=spring' || 'natural=hot_spring' => Icons.water_drop,
@@ -28,6 +29,12 @@ IconData poiKindIcon(String kind) => switch (kind) {
   'man_made=observatory' => Symbols.planet,
   'tourism=zoo' => Icons.pets,
   'tourism=theme_park' => Icons.attractions,
+  'amenity=place_of_worship' => switch (detail) {
+    'Mosque' => Icons.mosque,
+    'Synagogue' => Icons.synagogue,
+    'Temple' || 'Gurdwara' || 'Shrine' => Symbols.folded_hands,
+    _ => Icons.church,
+  },
   'historic=mine' || 'man_made=mineshaft' || 'man_made=adit' => Icons.hardware,
   'historic=ghost_town' => Icons.holiday_village,
   _ when kind.startsWith('historic=') => Icons.account_balance,
@@ -86,7 +93,8 @@ Color poiKindColor(String kind) => switch (kind) {
   'historic=mine' ||
   'man_made=mineshaft' ||
   'man_made=adit' ||
-  'tourism=museum' => const Color(0xFF7B3FA0),
+  'tourism=museum' ||
+  'amenity=place_of_worship' => const Color(0xFF7B3FA0),
   _ when kind.startsWith('historic=') => const Color(0xFF7B3FA0),
   'amenity=ranger_station' ||
   'tourism=visitor_centre' ||
@@ -134,6 +142,7 @@ String poiKindLabel(AppLocalizations l10n, String kind) => switch (kind) {
   'man_made=observatory' => l10n.poiKind_observatory,
   'tourism=zoo' => l10n.poiKind_zoo,
   'tourism=theme_park' => l10n.poiKind_themePark,
+  'amenity=place_of_worship' => l10n.poiKind_placeOfWorship,
   'historic=mine' => l10n.poiKind_mine,
   'man_made=mineshaft' => l10n.poiKind_mineShaft,
   'man_made=adit' => l10n.poiKind_adit,
@@ -210,6 +219,7 @@ const _kindWords = <String, List<String>>{
   'man_made=observatory': [],
   'tourism=zoo': [],
   'tourism=theme_park': ['amusement park'],
+  'amenity=place_of_worship': ['church'],
   'historic=mine': [],
   'man_made=mineshaft': [],
   'man_made=adit': [],

@@ -65,6 +65,11 @@ class RegionIndex {
   final List<String> skipped;
 
   final Map<String, Region> _byPath;
+
+  /// Each region's parts' boxes, in the order of its polygons: a test the
+  /// outline needs only where its box holds the point. Not [Region.bounds],
+  /// which fits the view to the largest part only.
+  final Map<Region, List<LatLngBounds>> _partBoxes;
   final Map<String?, List<Region>> _children;
 
   RegionIndex(
@@ -74,7 +79,14 @@ class RegionIndex {
     this.attribution,
     this.skipped = const [],
   }) : _byPath = {for (final r in regions) r.path: r},
-       _children = {} {
+       _children = {},
+       _partBoxes = {
+         for (final r in regions)
+           r: [
+             for (final poly in r.polygons)
+               if (poly.isNotEmpty && poly.first.isNotEmpty) outerExtent([poly]),
+           ],
+       } {
     for (final r in regions) {
       final parent = _byPath.containsKey(r.parentPath) ? r.parentPath : null;
       (_children[parent] ??= []).add(r);
@@ -141,10 +153,25 @@ class RegionIndex {
   Region? regionAt(LatLng p) {
     Region? best;
     for (final r in regions) {
-      if (!r.downloadable || !r.contains(p)) continue;
+      if (!r.downloadable || !_contains(r, p)) continue;
       if (best == null || boxArea(r.bounds) < boxArea(best.bounds)) best = r;
     }
     return best;
+  }
+
+  /// [Region.contains], testing a part's outline only where its box holds
+  /// [p]: the outline test walks every vertex. Parts never cross 180°.
+  bool _contains(Region r, LatLng p) {
+    final boxes = _partBoxes[r];
+    if (boxes == null || boxes.length != r.polygons.length) {
+      return r.contains(p);
+    }
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].contains(p) && polygonContains(r.polygons[i], p)) {
+        return true;
+      }
+    }
+    return false;
   }
 }
 

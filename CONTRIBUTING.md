@@ -1,9 +1,10 @@
 # How to contribute to MeshTrax
 
 Before submitting any pull requests (PR), please review the following information.
+To build and run the app, see [Build from source](README.md#build-from-source) in the README.
 
 Unsolicited PRs without previous discussion or open issues may be
-rejected. As may changes that are too broad (i.e. 100 files changed) or that
+rejected. As may changes that are too broad (e.g. 100 files changed) or that
 cover too many separate changes. If the changes are clearly AI generated they
 may also be rejected. [See more](#ai-use)
 
@@ -54,9 +55,10 @@ multiple commits will be squashed into one before merging if required. See
 [Git Mastery](https://git-mastery.org/lessons/commitMessage/) for more
 information on good commit messages.
 
-* **Before committing changes** on your branch, be sure to run both
-`dart format .` and `flutter analyze`. The continuous development checks will
-fail if issues here are not addressed before hand.
+* **Before committing changes** on your branch, format the files you changed
+(`dart format` on those files, not on the whole project) and run
+`flutter analyze`. The continuous integration checks fail on any analyzer
+issue.
 
 ## AI-use
 

@@ -3787,6 +3787,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Biztosan szeretné újraindítani ezt a repeatert?';
 
   @override
+  String get repeater_radioChangeTitle => 'Módosítja a rádióbeállításokat?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'A repeater újraindulásakor lépnek életbe. Ezután ez a rádió csak ugyanezekkel a beállításokkal éri el.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Újra generálja az azonosító kulcsot';
 
@@ -6438,6 +6445,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Ezzel $size szabadul fel. Nincs benne a térképkatalógusban, ezért nem tölthető le újra.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name törölve';
   }
@@ -7264,6 +7276,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Hozzáadja a névjegyeihez: $name?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Már tagja ennek a csatornának: $name';
   }
@@ -7848,6 +7865,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => 'Állami út';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => 'Vasút';
@@ -8548,6 +8571,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get poiKind_themePark => 'Vidámpark';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => 'Bánya';

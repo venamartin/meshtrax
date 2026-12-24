@@ -247,4 +247,94 @@ void main() {
       expect(find.text('2.0 nm, from 5.0 nm along'), findsOneWidget);
     });
   });
+
+  // Review, 2026-12-22: a number being typed snapped back when another
+  // option in the section changed, and was never kept.
+  testWidgets('a draft being typed stays when another option changes', (
+    tester,
+  ) async {
+    var options = const WaterRouteOptions(draftM: 4 * 0.3048);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => WaterRouteOptionsSection(
+                options: options,
+                units: UnitSystem.imperial,
+                onChanged: (o) => setState(() => options = o),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final draft = find.descendant(
+      of: find.widgetWithText(Row, 'Draft'),
+      matching: find.byType(TextField),
+    );
+    await tester.tap(draft);
+    await tester.enterText(draft, '6');
+    await tester.tap(find.text('1 nm'));
+    await tester.pump();
+
+    expect(options.offLandNm, 1);
+    expect(tester.widget<TextField>(draft).controller!.text, '6');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(options.draftM / 0.3048, closeTo(6, 0.01));
+  });
+
+  Future<ValueNotifier<WaterRouteOptions>> pumpOptions(
+    WidgetTester tester,
+  ) async {
+    final options = ValueNotifier(const WaterRouteOptions());
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ValueListenableBuilder(
+              valueListenable: options,
+              builder: (context, value, _) => WaterRouteOptionsSection(
+                options: value,
+                units: UnitSystem.imperial,
+                onChanged: (o) => options.value = o,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return options;
+  }
+
+  Finder field(String label) => find.descendant(
+    of: find.widgetWithText(Row, label),
+    matching: find.byType(TextField),
+  );
+
+  testWidgets('a speed it refuses shows the one in use again', (tester) async {
+    await pumpOptions(tester);
+    await tester.tap(field('Speed'));
+    await tester.enterText(field('Speed'), '0');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<TextField>(field('Speed')).controller!.text, '6');
+  });
+
+  testWidgets('a value set from outside shows while the field is being typed '
+      'in', (tester) async {
+    final options = await pumpOptions(tester);
+    await tester.tap(field('Speed'));
+    await tester.enterText(field('Speed'), '12');
+    options.value = const WaterRouteOptions(speedKn: 8);
+    await tester.pump();
+    expect(tester.widget<TextField>(field('Speed')).controller!.text, '8');
+  });
 }

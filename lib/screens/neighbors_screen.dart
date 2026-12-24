@@ -12,6 +12,39 @@ import '../widgets/routing_dialog.dart';
 import '../widgets/snr_indicator.dart';
 import '../helpers/snack_bar_builder.dart';
 
+/// The key prefix each entry of a neighbours reply carries.
+const int _neighborsKeyLen = 4;
+
+/// The entries of a neighbours reply: [resultsCount] of them, or those
+/// read whole when it is cut short.
+@visibleForTesting
+List<Map<String, dynamic>> parseNeighborsData(
+  BufferReader buffer,
+  int resultsCount,
+) {
+  final neighbors = <Map<String, dynamic>>[];
+  try {
+    for (var i = 0; i < resultsCount; i++) {
+      final publicKey = buffer.readBytes(_neighborsKeyLen);
+      final lastHeard = buffer.readUInt32LE();
+      final snr = buffer.readInt8() / 4.0;
+      neighbors.add({
+        'contact': null,
+        'publicKey': publicKey,
+        'lastHeard': lastHeard,
+        'snr': snr,
+      });
+    }
+  } catch (e) {
+    // A reply shorter than its count: the entries read whole are kept.
+    appLogger.error(
+      'Error parsing neighbors data: $e',
+      tag: 'NeighborsScreen',
+    );
+  }
+  return neighbors;
+}
+
 class NeighborsScreen extends StatefulWidget {
   final Contact repeater;
   final String password;
@@ -27,7 +60,6 @@ class NeighborsScreen extends StatefulWidget {
 }
 
 class _NeighborsScreenState extends State<NeighborsScreen> {
-  static const int _reqNeighborsKeyLen = 4;
   int _neighborCount = 0;
 
   bool _isLoading = false;
@@ -81,36 +113,6 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     return '${h}h ${m2}m';
   }
 
-  static List<Map<String, dynamic>> parseNeighborsData(
-    BufferReader buffer,
-    int resultsCount,
-  ) {
-    final Map<int, Map<String, dynamic>> neighbors = {};
-    try {
-      for (var i = 0; i < resultsCount; i++) {
-        final neighborData = neighbors.putIfAbsent(
-          i,
-          () => {
-            'contact': null,
-            'publicKey': <Uint8List>{},
-            'lastHeard': <int>{},
-            'snr': <double>{},
-          },
-        );
-        neighborData['publicKey'] = buffer.readBytes(_reqNeighborsKeyLen);
-        neighborData['lastHeard'] = buffer.readUInt32LE();
-        neighborData['snr'] = buffer.readInt8() / 4.0;
-      }
-
-      return neighbors.values.toList();
-    } catch (e) {
-      appLogger.error(
-        'Error parsing neighbors data: $e',
-        tag: 'NeighborsScreen',
-      );
-      return [];
-    }
-  }
 
   void _handleNeighborsResponse(MeshCoreConnector connector, Uint8List frame) {
     final buffer = BufferReader(frame);
@@ -122,7 +124,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
         for (var neighborData in parsedNeighbors) {
           final publicKey = neighborData['publicKey'];
           if (listEquals(
-            repeater.publicKey.sublist(0, _reqNeighborsKeyLen),
+            repeater.publicKey.sublist(0, _neighborsKeyLen),
             publicKey,
           )) {
             neighborData['contact'] = repeater;
@@ -148,6 +150,14 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
       });
     } catch (e) {
       appLogger.error('Error handling neighbors response: $e');
+      // Not left spinning, with its refresh off.
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.neighbors_errorLoading(e.toString())),
+        backgroundColor: Colors.red,
+      );
     }
   }
 
@@ -175,7 +185,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
           0x00,
           0x00,
           0x00,
-          _reqNeighborsKeyLen,
+          _neighborsKeyLen,
         ]),
       );
       if (!mounted) return;

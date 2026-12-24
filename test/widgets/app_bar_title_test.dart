@@ -16,7 +16,7 @@ class _Radio extends MeshCoreConnector {
   @override
   bool get isConnected => true;
   @override
-  String? get selfName => 'GWQ';
+  String? get selfName => 'Gus';
   @override
   int? get batteryMillivolts => 4100;
   @override
@@ -38,7 +38,7 @@ class _Radio extends MeshCoreConnector {
 void main() {
   /// The Chats bar: the radio's name, the readouts, three action buttons.
   Future<void> pump(WidgetTester tester, double width,
-      {String title = 'GWQ'}) async {
+      {String title = 'Gus'}) async {
     tester.view
       ..physicalSize = Size(width, 640)
       ..devicePixelRatio = 1;
@@ -64,7 +64,7 @@ void main() {
   }
 
   bool titleClipped(WidgetTester tester) =>
-      tester.renderObject<RenderParagraph>(find.text('GWQ')).didExceedMaxLines;
+      tester.renderObject<RenderParagraph>(find.text('Gus')).didExceedMaxLines;
 
   testWidgets('wide: every readout in full', (tester) async {
     await pump(tester, 700);

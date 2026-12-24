@@ -30,6 +30,9 @@ class RepeaterRegionsController extends ChangeNotifier {
   /// [ownRegion] has been read; the list shows before it is.
   bool ownRegionRead = false;
 
+  /// Reading [ownRegion] got no answer; [readOwnRegion] asks again.
+  bool ownRegionLost = false;
+
   /// A change is on its way to the repeater.
   bool busy = false;
 
@@ -47,6 +50,7 @@ class RepeaterRegionsController extends ChangeNotifier {
     problem = null;
     refusal = null;
     ownRegionRead = false;
+    ownRegionLost = false;
     // A reload after a change keeps the list on screen.
     if (status != RepeaterRegionsStatus.ready) {
       status = RepeaterRegionsStatus.loading;
@@ -56,17 +60,38 @@ class RepeaterRegionsController extends ChangeNotifier {
       if (!await _readRegions()) return;
       status = RepeaterRegionsStatus.ready;
       notifyListeners();
-      try {
-        ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
-        ownRegionRead = true;
-      } catch (_) {
-        // The list was read; only its own region stays unknown.
-      }
+      await _readOwnRegion();
     } catch (_) {
       status = RepeaterRegionsStatus.noAnswer;
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  /// Asks only `region default` again, after it got no answer.
+  Future<void> readOwnRegion() async {
+    if (busy) return;
+    busy = true;
+    problem = null;
+    refusal = null;
+    ownRegionLost = false;
+    notifyListeners();
+    try {
+      await _readOwnRegion();
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _readOwnRegion() async {
+    try {
+      ownRegion = RepeaterRegions.parseDefault(await _send('region default'));
+      ownRegionRead = true;
+    } catch (_) {
+      // The list was read; only its own region stays unknown.
+      ownRegionLost = true;
     }
   }
 
