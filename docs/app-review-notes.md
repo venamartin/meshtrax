@@ -12,7 +12,7 @@ are what tells them that is correct behaviour.
 
 ```
 MeshTrax is a client application for MeshCore LoRa mesh-networking radios
-(https://meshcore.co.uk/). It is a companion app: it requires a physical
+(https://meshcore.io/). It is a companion app: it requires a physical
 MeshCore device, connected over Bluetooth LE or USB serial, to do anything
 beyond its initial screen.
 

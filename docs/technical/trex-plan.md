@@ -1,10 +1,10 @@
 # Trex: plan
 
-> **What this is:** The plan for Trex in MeshTrax: lines to follow, imported from GPX files, saved from your TRAX track, built on the map, or sent over the radio. It covers importing, the Trex list and layer, following a Trex, exporting GPX, the editor and builder, sharing over the radio, photos on a Trex and groups for a trip. Nothing here is built yet. It takes over from the closed saved-routes plan (#242), whose useful parts are folded in here.
+> **What this is:** The plan for Trex in MeshTrax: lines to follow, imported from GPX files, saved from your TRAX track, built on the map, or sent over the radio. It covers importing, the Trex list and layer, following a Trex, exporting GPX, the editor and builder, sharing over the radio, photos on a Trex and groups for a trip. What is built is listed under Status. It takes over from the closed saved-routes plan (#242), whose useful parts are folded in here.
 
 ## Status
 
-On master since 2026-12-07 (venamartin/meshtrax#517), not released yet. Its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
+On master since 2026-12-07 (venamartin/meshtrax#517), first released in 1.14.0 as experimental. Its database is v13, and a phone that has opened it can't go back to 1.13.0's v12.
 - **Built for R1:**
   - `traxtrex` (GPX in and out, the stored line)
   - `traxlos` heights along a line

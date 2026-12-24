@@ -32,7 +32,7 @@ body:
     attributes:
       label: MeshTrax version
       description: Settings → About.
-      placeholder: "1.8.0"
+      placeholder: "1.16.0"
     validations:
       required: true
   - type: dropdown
@@ -58,7 +58,7 @@ body:
     attributes:
       label: Radio and firmware
       description: Radio model and MeshCore firmware version.
-      placeholder: "Heltec V4, companion firmware 1.18"
+      placeholder: "Heltec V4, companion firmware 1.19"
     validations:
       required: true
   - type: dropdown

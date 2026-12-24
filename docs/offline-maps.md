@@ -14,6 +14,16 @@ You download maps one region at a time. Each region can have several kinds of **
 | USGS topo map | Trails, streams and reserves (United States only). USGS is the US Geological Survey; a topo map shows the shape of the land. |
 | NOAA charts | Nautical charts for US coasts, picked by coast in the Charts tab. NOAA is the US ocean and weather agency. |
 
+A region can also have data to search and plan with:
+
+| Kind | What it's for |
+|---|---|
+| Trail routing | Planning routes offline on trails, dirt roads and paved roads (Android and iPhone) |
+| Points of interest | Places to search for, with Wikipedia text and photos |
+| Addresses | House addresses to search for |
+
+Regions cover the United States, Canada, Mexico, the UK, Ireland and Germany. The **Maps** tab has the current list, and each region offers only the kinds it has.
+
 The app also comes with a base map of the whole world, down to towns and major roads, so there is always something to see, even with no signal and nothing downloaded.
 
 ## Downloading
@@ -67,5 +77,5 @@ Maps come from the MeshTrax map server, `maps.meshtrax.io`. Requests carry no pe
 
 - [technical/offline-maps-notes.md](technical/offline-maps-notes.md): where the code and data live, decisions and pitfalls.
 - [technical/offline-maps-roadmap.md](technical/offline-maps-roadmap.md): the integration plan and app architecture.
-- [technical/park-maps.md](technical/park-maps.md): planned park map overlays.
+- [technical/park-maps.md](technical/park-maps.md): how parks show on the map.
 - [packages/traxmap](../packages/traxmap/README.md): the map package itself.
