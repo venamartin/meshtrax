@@ -13,9 +13,16 @@ enum RepeaterRegionsProblem { noAnswer, hasChildren, refused }
 /// commands. [send] runs one CLI command and returns the reply, throwing
 /// when the repeater doesn't answer.
 class RepeaterRegionsController extends ChangeNotifier {
-  RepeaterRegionsController(this._send);
+  RepeaterRegionsController(
+    this._send, {
+    Future<String> Function(String command)? sendOnce,
+  }) : _sendOnce = sendOnce ?? _send;
 
   final Future<String> Function(String command) _send;
+
+  /// [_send] with one try, for the question that only tells a repeater too
+  /// old for this screen from a silent one.
+  final Future<String> Function(String command) _sendOnce;
 
   RepeaterRegionsStatus status = RepeaterRegionsStatus.loading;
   RepeaterRegions regions = const RepeaterRegions(
@@ -116,7 +123,7 @@ class RepeaterRegionsController extends ChangeNotifier {
       tree = '';
     }
     if (tree.trim().isEmpty || RepeaterCommandService.isRefusal(tree)) {
-      final allowed = await _send('region list allowed');
+      final allowed = await _sendOnce('region list allowed');
       // The list is names joined by commas, and the first may start with
       // "err" or "unknown" ("errigal"); a name never holds a space, and each
       // refusal here does ("Err - ??", "Unknown command").

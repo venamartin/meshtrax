@@ -274,6 +274,41 @@ void main() {
       expect(c.ownRegion, 'bayarea');
     });
 
+    test('a silent repeater is asked for the name list only once', () async {
+      final once = <String>[];
+      final many = <String>[];
+      repeater.silent = true;
+      final c = RepeaterRegionsController(
+        (command) {
+          many.add(command);
+          return repeater.call(command);
+        },
+        sendOnce: (command) {
+          once.add(command);
+          return repeater.call(command);
+        },
+      );
+      await c.load();
+      expect(c.status, RepeaterRegionsStatus.noAnswer);
+      expect(many, ['region']);
+      expect(once, ['region list allowed']);
+    });
+
+    test('too old is told by the one-try name list', () async {
+      final once = <String>[];
+      repeater.tooOld = true;
+      final c = RepeaterRegionsController(
+        repeater.call,
+        sendOnce: (command) {
+          once.add(command);
+          return repeater.call(command);
+        },
+      );
+      await c.load();
+      expect(c.status, RepeaterRegionsStatus.tooOld);
+      expect(once, ['region list allowed']);
+    });
+
     test('nothing can be changed while it reads again after a change',
         () async {
       await c.load();

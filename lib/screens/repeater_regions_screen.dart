@@ -62,6 +62,11 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
           command,
           retries: _retries,
         ),
+        sendOnce: (command) => service.sendCommand(
+          _liveRepeater(connector),
+          command,
+          retries: 1,
+        ),
       );
     }
     _controller.addListener(_onChange);
