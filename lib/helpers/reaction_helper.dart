@@ -376,14 +376,15 @@ class ReactionHelper {
         crypto.sha256.convert(utf8.encode('$kind:$senderPrefix:$id')).bytes,
       );
 
-  /// The hash a row is reacted to under whatever its time, or null for a
-  /// row reacted to by its text and time: a photo's ([photoHashOf]), a
-  /// voice note's or a Trex's ([computeTransferHash]). A received one's
-  /// packetHash names its sender and id (`<kind>:<prefix>:<id>:<ms>`, with
-  /// `incomplete:` before the prefix on one that didn't all arrive); mine
-  /// ends with the hash (`<kind>:own:<id>:<ms>:<hash>`), and one filed
-  /// before it was kept has none.
-  static String? fixedHashOf(String? packetHash) {
+  /// A voice note's or a Trex's reaction hash ([computeTransferHash]), or
+  /// null for any other row. A received one's packetHash names its sender
+  /// and id (`<kind>:<prefix>:<id>:<ms>`, with `incomplete:` before the
+  /// prefix on one that didn't all arrive); mine ends with the hash
+  /// (`<kind>:own:<id>:<ms>:<hash>`), and one filed before it was kept has
+  /// none. The id comes round again after 256 transfers, so the hash names
+  /// a row only among recent ones: a caller that looks further back must
+  /// leave it out.
+  static String? transferHashOf(String? packetHash) {
     if (packetHash == null) return null;
     switch (packetHash.split(':')) {
       case ['voice' || 'trex', 'own', _, _, final hash]:
@@ -401,9 +402,16 @@ class ReactionHelper {
         if (from == null || n == null) return null;
         return computeTransferHash(kind, from, n);
       default:
-        return photoHashOf(packetHash);
+        return null;
     }
   }
+
+  /// The hash a row is reacted to under whatever its time, or null for a
+  /// row reacted to by its text and time: a photo's ([photoHashOf]), which
+  /// names it for good, or a voice note's or a Trex's ([transferHashOf]),
+  /// which names it only among recent rows.
+  static String? fixedHashOf(String? packetHash) =>
+      photoHashOf(packetHash) ?? transferHashOf(packetHash);
 
   /// The first 5 bytes of [digest] as 8 chars of Crockford Base32.
   static String _crockford40(List<int> digest) {

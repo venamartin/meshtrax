@@ -11,6 +11,11 @@ void main() {
   const prefix = 0xeced;
   const id = 0xa3;
   final voiceHash = ReactionHelper.computeTransferHash('voice', prefix, id);
+  // When I filed it, when it came whole on the other phone, and when what
+  // came of it was filed there incomplete.
+  final sentMs = DateTime.now().millisecondsSinceEpoch - 180000;
+  final cameMs = sentMs + 40000;
+  final lateMs = sentMs + 130000;
 
   ChannelMessage row({
     required String sender,
@@ -30,16 +35,16 @@ void main() {
   ChannelMessage mine({String kind = 'voice', String? hash}) => row(
     sender: 'GWQ∆🍓',
     outgoing: true,
-    filedMs: 1798059660000,
-    packetHash: '$kind:own:$id:1798059660000:${hash ?? voiceHash}',
+    filedMs: sentMs,
+    packetHash: '$kind:own:$id:$sentMs:${hash ?? voiceHash}',
   );
 
   test("a receiver's reaction lands on my voice note filed 40 s earlier", () {
     final theirs = row(
       sender: 'GWQ∆🍓',
       outgoing: false,
-      filedMs: 1798059700000,
-      packetHash: 'voice:$prefix:$id:1798059700000',
+      filedMs: cameMs,
+      packetHash: 'voice:$prefix:$id:$cameMs',
     );
     final wire = MeshCoreConnector.channelReactionText(theirs, '🍻');
     expect(wire, '@[GWQ∆🍓]🍻\n$voiceHash');
@@ -51,8 +56,8 @@ void main() {
     final theirs = row(
       sender: 'Node eced',
       outgoing: false,
-      filedMs: 1798059700000,
-      packetHash: 'voice:$prefix:$id:1798059700000',
+      filedMs: cameMs,
+      packetHash: 'voice:$prefix:$id:$cameMs',
     );
     final wire = MeshCoreConnector.channelReactionText(mine(), '👍');
     final info = ReactionHelper.parseIncomingReaction(wire)!;
@@ -64,8 +69,8 @@ void main() {
     final partial = row(
       sender: 'GWQ∆🍓',
       outgoing: false,
-      filedMs: 1798059790000,
-      packetHash: 'voice:incomplete:$prefix:$id:1798059790000',
+      filedMs: lateMs,
+      packetHash: 'voice:incomplete:$prefix:$id:$lateMs',
       text: '🎙 0:01 a3',
     );
     final wire = MeshCoreConnector.channelReactionText(partial, '👍');
@@ -80,8 +85,8 @@ void main() {
     final theirs = row(
       sender: 'GWQ∆🍓',
       outgoing: false,
-      filedMs: 1798059700000,
-      packetHash: 'trex:$prefix:$id:1798059700000',
+      filedMs: cameMs,
+      packetHash: 'trex:$prefix:$id:$cameMs',
       text: '🧭 Rubicon a3',
     );
     final wire = MeshCoreConnector.channelReactionText(theirs, '🔥');
@@ -99,15 +104,76 @@ void main() {
     final old = row(
       sender: 'GWQ∆🍓',
       outgoing: true,
-      filedMs: 1798059660000,
-      packetHash: 'voice:own:$id:1798059660000',
+      filedMs: sentMs,
+      packetHash: 'voice:own:$id:$sentMs',
     );
     expect(ReactionHelper.fixedHashOf(old.packetHash), isNull);
     expect(
       MeshCoreConnector.channelReactionText(old, '👍'),
       '@[GWQ∆🍓]👍\n'
-      '${ReactionHelper.computeMeshCoreOneHash('🎙 0:02 a3', 1798059660)}',
+      '${ReactionHelper.computeMeshCoreOneHash('🎙 0:02 a3', sentMs ~/ 1000)}',
     );
+  });
+
+  // The id comes round again after 256 transfers: an old note with the same
+  // sender and id is another one.
+  group('a note filed longer ago than the reaction window', () {
+    final oldMs = sentMs - const Duration(days: 5).inMilliseconds;
+    final old = row(
+      sender: 'GWQ∆🍓',
+      outgoing: false,
+      filedMs: oldMs,
+      packetHash: 'voice:$prefix:$id:$oldMs',
+    );
+    final recent = row(
+      sender: 'GWQ∆🍓',
+      outgoing: false,
+      filedMs: cameMs,
+      packetHash: 'voice:$prefix:$id:$cameMs',
+    );
+    final info = ReactionHelper.parseIncomingReaction(
+      '@[GWQ∆🍓]🍻\n$voiceHash',
+    )!;
+
+    test('is not taken for a reaction that comes now', () {
+      expect(MeshCoreConnector.channelReactionTargetIndex([old], info), -1);
+    });
+
+    test('is passed over for the recent one, whichever comes first', () {
+      expect(
+        MeshCoreConnector.channelReactionTargetIndex([old, recent], info),
+        1,
+      );
+      expect(
+        MeshCoreConnector.channelReactionTargetIndex([recent, old], info),
+        0,
+      );
+    });
+
+    test('was its reaction\'s target while the reaction was new', () {
+      expect(
+        MeshCoreConnector.channelReactionTargetIndex(
+          [old],
+          info,
+          at: DateTime.fromMillisecondsSinceEpoch(oldMs + 3600000),
+        ),
+        0,
+      );
+    });
+
+    test('a photo that old is still its reaction\'s target', () {
+      final photo = row(
+        sender: 'GWQ∆🍓',
+        outgoing: false,
+        filedMs: oldMs,
+        packetHash: 'photo:eced:222:$oldMs:abcdefgh',
+        text: '📷 Photo #de',
+      );
+      final toPhoto = ReactionHelper.parseIncomingReaction(
+        '@[GWQ∆🍓]🐳\nabcdefgh',
+      )!;
+      expect(MeshCoreConnector.channelReactionTargetIndex([photo], toPhoto), 0);
+    });
   });
 
   test('only photos, voice notes and Trex have a fixed hash', () {

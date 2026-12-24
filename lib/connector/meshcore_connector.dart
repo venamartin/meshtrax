@@ -16934,12 +16934,20 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         mc1TextVariants(target.text, target.wireText),
         _channelWireSecsCandidates(target),
       ),
-      ?ReactionHelper.fixedHashOf(target.packetHash),
+      ?ReactionHelper.photoHashOf(target.packetHash),
     };
+    // A voice note's or a Trex's hash comes round again: a reaction parked
+    // longer ago than the reaction window was for an earlier one.
+    final transferHash = ReactionHelper.transferHashOf(target.packetHash);
+    final oldest = target.timestamp.subtract(_reactionWindow);
     var landed = false;
     for (final orphan in List.of(orphans)) {
       final info = ReactionHelper.parseMeshCoreOneReaction(orphan.text);
-      if (info == null || !hashes.contains(info.targetHash)) continue;
+      if (info == null) continue;
+      final itsOwn = hashes.contains(info.targetHash) ||
+          (info.targetHash == transferHash &&
+              !orphan.timestamp.isBefore(oldest));
+      if (!itsOwn) continue;
       await _channelMessageStore.updateMessage(idKey, target.messageId, (m) {
         final merged = ReactionHelper.mergeReaction(
           m.reactions,
@@ -18028,19 +18036,32 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   static DateTime _reactionWindowStart() =>
       DateTime.now().subtract(_reactionWindow);
 
-  /// Index of the channel row [info] reacts to, or -1.
+  /// The hash [msg] is reacted to under whatever its time, for a reaction
+  /// that came at [at]. A photo's names it for good. A voice note's or a
+  /// Trex's comes round again ([ReactionHelper.transferHashOf]), so it
+  /// counts only for a row filed inside the reaction window: an older one
+  /// with the same sender and id is another transfer.
+  static String? _fixedHashAt(ChannelMessage msg, DateTime at) =>
+      ReactionHelper.photoHashOf(msg.packetHash) ??
+      (at.difference(msg.timestamp) > _reactionWindow
+          ? null
+          : ReactionHelper.transferHashOf(msg.packetHash));
+
+  /// Index of the channel row [info] reacts to, or -1. [at]: when the
+  /// reaction came, now unless given.
   @visibleForTesting
   static int channelReactionTargetIndex(
     List<ChannelMessage> rows,
-    ReactionInfo info,
-  ) => ReactionHelper.findTargetIndex<ChannelMessage>(
+    ReactionInfo info, {
+    DateTime? at,
+  }) => ReactionHelper.findTargetIndex<ChannelMessage>(
     messages: rows,
     reactionInfo: info,
     shouldSkip: (_) => false,
     getTimestampSecs: (msg) => msg.timestamp.millisecondsSinceEpoch ~/ 1000,
     getWireTimestampSecs: _channelWireSecsCandidates,
     getMessageTextVariants: (msg) => mc1TextVariants(msg.text, msg.wireText),
-    getFixedHash: (msg) => ReactionHelper.fixedHashOf(msg.packetHash),
+    getFixedHash: (msg) => _fixedHashAt(msg, at ?? DateTime.now()),
     getSenderName: (msg) => msg.senderName,
     getMessageText: (msg) => msg.text,
   );

@@ -7,9 +7,11 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/reaction_helper.dart';
 import 'package:meshtrax/models/channel.dart';
+import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/channel_message_store.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_logger.dart';
 import 'package:pointycastle/export.dart';
@@ -169,5 +171,58 @@ void main() {
     final rows = await c.loadChannelMessagesFor(channel);
     expect(rows.map((m) => m.text), ['Pine cones are free']);
     expect(rows.single.reactions, {'👍': 1});
+  });
+
+  // A voice note's reaction hash is of its sender and id, and the id comes
+  // round again after 256 transfers.
+  group('a reaction parked for a voice note', () {
+    const prefix = 0x1234;
+    const id = 77;
+    final hash = ReactionHelper.computeTransferHash('voice', prefix, id);
+
+    Future<void> noteComes() async {
+      await c.ingestPhotoMessage(
+        channelIndex: channel.index,
+        senderName: 'Ann',
+        text: '🎙 0:02 4d',
+        isOutgoing: false,
+        packetHash: 'voice:$prefix:$id:${DateTime.now().millisecondsSinceEpoch}',
+        notify: false,
+      );
+      await pumpEventQueue(times: 400);
+    }
+
+    test('lands on the note when it is filed', () async {
+      c.handleFrameForTest(_heardCopy(now - 10, 'Bob', '@[Ann]🍻\n$hash'));
+      await pumpEventQueue(times: 400);
+      await noteComes();
+
+      final rows = await c.loadChannelMessagesFor(channel);
+      expect(rows.map((m) => m.text), ['🎙 0:02 4d']);
+      expect(rows.single.reactions, {'🍻': 1});
+    });
+
+    test('weeks ago is not taken for a new note with the same sender and id',
+        () async {
+      final store = ChannelMessageStore()..setPublicKeyHex = '77' * 32;
+      await store.insertIfNew(
+        channel.idKey,
+        ChannelMessage(
+          senderName: 'Bob',
+          text: '@[Ann]🍻\n$hash',
+          timestamp: DateTime.now().subtract(const Duration(days: 20)),
+          isOutgoing: false,
+          channelIndex: channel.index,
+        ),
+      );
+      await noteComes();
+
+      final rows = await c.loadChannelMessagesFor(channel);
+      expect(rows, hasLength(2), reason: 'the old reaction stays its own line');
+      expect(
+        rows.singleWhere((m) => m.text.startsWith('🎙')).reactions,
+        isEmpty,
+      );
+    });
   });
 }
