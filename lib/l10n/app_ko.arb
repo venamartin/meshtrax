@@ -4061,5 +4061,7 @@
   "keyClash_neverMessaged": "보낸 메시지 없음",
   "keyClash_removeOthers": "나머지를 무전기에서 제거",
   "keyClash_removeConfirm": "{names}을(를) 무전기에서 제거할까요? 이들과의 채팅도 삭제됩니다.",
-  "keyClash_with": "키 충돌: {names}"
+  "keyClash_with": "키 충돌: {names}",
+  "appSettings_autoPlayGifs": "GIF 자동 재생",
+  "appSettings_autoPlayGifsSubtitle": "꺼짐: 탭할 때까지 GIF의 첫 이미지가 표시됩니다"
 }

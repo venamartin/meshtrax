@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Ви не писали",
   "keyClash_removeOthers": "Видалити інші з радіо",
   "keyClash_removeConfirm": "Видалити {names} з радіо? Ваші чати з ними теж буде видалено.",
-  "keyClash_with": "Конфлікт ключа з {names}"
+  "keyClash_with": "Конфлікт ключа з {names}",
+  "appSettings_autoPlayGifs": "Автовідтворення GIF",
+  "appSettings_autoPlayGifsSubtitle": "Вимк.: GIF показує перший кадр, доки ви не торкнетеся його"
 }

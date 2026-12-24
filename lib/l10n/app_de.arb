@@ -4051,5 +4051,7 @@
   "keyClash_neverMessaged": "Nie angeschrieben",
   "keyClash_removeOthers": "Die anderen vom Funkgerät entfernen",
   "keyClash_removeConfirm": "{names} vom Funkgerät entfernen? Ihre Chats mit ihnen werden ebenfalls gelöscht.",
-  "keyClash_with": "Schlüsselkonflikt mit {names}"
+  "keyClash_with": "Schlüsselkonflikt mit {names}",
+  "appSettings_autoPlayGifs": "GIFs automatisch abspielen",
+  "appSettings_autoPlayGifsSubtitle": "Aus: Ein GIF zeigt sein erstes Bild, bis Sie darauf tippen"
 }

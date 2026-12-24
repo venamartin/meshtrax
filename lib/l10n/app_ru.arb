@@ -3415,5 +3415,7 @@
   "keyClash_neverMessaged": "Вы не писали",
   "keyClash_removeOthers": "Удалить остальные с радио",
   "keyClash_removeConfirm": "Удалить {names} с радио? Ваши чаты с ними тоже удалятся.",
-  "keyClash_with": "Конфликт ключа с {names}"
+  "keyClash_with": "Конфликт ключа с {names}",
+  "appSettings_autoPlayGifs": "Автовоспроизведение GIF",
+  "appSettings_autoPlayGifsSubtitle": "Выкл.: GIF показывает первый кадр, пока вы не нажмёте на него"
 }

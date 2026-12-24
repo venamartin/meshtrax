@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Nenhuma mensagem enviada",
   "keyClash_removeOthers": "Remover os outros do rádio",
   "keyClash_removeConfirm": "Remover {names} do rádio? Suas conversas com eles também são excluídas.",
-  "keyClash_with": "Conflito de chave com {names}"
+  "keyClash_with": "Conflito de chave com {names}",
+  "appSettings_autoPlayGifs": "Reproduzir GIFs automaticamente",
+  "appSettings_autoPlayGifsSubtitle": "Desligado: um GIF mostra a primeira imagem até você tocar nele"
 }

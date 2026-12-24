@@ -4028,5 +4028,7 @@
   "keyClash_neverMessaged": "从未发过消息",
   "keyClash_removeOthers": "从电台移除其他联系人",
   "keyClash_removeConfirm": "要从电台移除 {names} 吗？与他们的聊天也会被删除。",
-  "keyClash_with": "与 {names} 公钥冲突"
+  "keyClash_with": "与 {names} 公钥冲突",
+  "appSettings_autoPlayGifs": "自动播放 GIF",
+  "appSettings_autoPlayGifsSubtitle": "关闭：GIF 会显示第一帧，直到您点按它"
 }

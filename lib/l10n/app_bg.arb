@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Не сте писали",
   "keyClash_removeOthers": "Премахни останалите от радиото",
   "keyClash_removeConfirm": "Да се премахнат ли {names} от радиото? Чатовете ви с тях също се изтриват.",
-  "keyClash_with": "Конфликт на ключа с {names}"
+  "keyClash_with": "Конфликт на ключа с {names}",
+  "appSettings_autoPlayGifs": "Автоматично възпроизвеждане на GIF",
+  "appSettings_autoPlayGifsSubtitle": "Изключено: GIF показва първия си кадър, докато не го докоснете"
 }

@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Nikoli niste pisali",
   "keyClash_removeOthers": "Odstrani ostale z radia",
   "keyClash_removeConfirm": "Odstranim {names} z radia? Izbrisani bodo tudi vaši klepeti z njimi.",
-  "keyClash_with": "Konflikt ključa: {names}"
+  "keyClash_with": "Konflikt ključa: {names}",
+  "appSettings_autoPlayGifs": "Samodejno predvajaj GIF-e",
+  "appSettings_autoPlayGifsSubtitle": "Izklopljeno: GIF prikazuje prvo sliko, dokler ga ne tapnete"
 }

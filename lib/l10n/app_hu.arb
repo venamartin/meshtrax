@@ -4061,5 +4061,7 @@
   "keyClash_neverMessaged": "Még nem írt neki",
   "keyClash_removeOthers": "A többiek eltávolítása a rádióról",
   "keyClash_removeConfirm": "Eltávolítja a rádióról: {names}? A velük folytatott csevegések is törlődnek.",
-  "keyClash_with": "Kulcsütközés: {names}"
+  "keyClash_with": "Kulcsütközés: {names}",
+  "appSettings_autoPlayGifs": "GIF-ek automatikus lejátszása",
+  "appSettings_autoPlayGifsSubtitle": "Ki: a GIF az első képét mutatja, amíg rá nem koppint"
 }

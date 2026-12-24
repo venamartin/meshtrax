@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Inga meddelanden skickade",
   "keyClash_removeOthers": "Ta bort de andra från radion",
   "keyClash_removeConfirm": "Ta bort {names} från radion? Dina chattar med dem raderas också.",
-  "keyClash_with": "Nyckelkonflikt med {names}"
+  "keyClash_with": "Nyckelkonflikt med {names}",
+  "appSettings_autoPlayGifs": "Spela upp GIF:ar automatiskt",
+  "appSettings_autoPlayGifsSubtitle": "Av: en GIF visar sin första bild tills du trycker på den"
 }

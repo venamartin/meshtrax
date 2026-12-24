@@ -4061,5 +4061,7 @@
   "keyClash_neverMessaged": "Nigdy nie wysłano wiadomości",
   "keyClash_removeOthers": "Usuń pozostałe z radia",
   "keyClash_removeConfirm": "Usunąć {names} z radia? Twoje czaty z nimi też zostaną usunięte.",
-  "keyClash_with": "Konflikt klucza z {names}"
+  "keyClash_with": "Konflikt klucza z {names}",
+  "appSettings_autoPlayGifs": "Automatyczne odtwarzanie GIF-ów",
+  "appSettings_autoPlayGifsSubtitle": "Wyłączone: GIF pokazuje pierwszą klatkę, dopóki go nie stukniesz"
 }

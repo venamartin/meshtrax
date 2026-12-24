@@ -10546,11 +10546,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'チャット内のYouTubeリンクに画像を表示します（YouTubeから取得）';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIFを自動再生';
 
   @override
-  String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+  String get appSettings_autoPlayGifsSubtitle => 'オフ：タップするまでGIFは最初の画像を表示します';
 
   @override
   String get alert_warning => '気象警報';

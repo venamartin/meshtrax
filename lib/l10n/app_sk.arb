@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Nikdy ste nepísali",
   "keyClash_removeOthers": "Odstrániť ostatné z rádia",
   "keyClash_removeConfirm": "Odstrániť {names} z rádia? Vaše chaty s nimi sa tiež vymažú.",
-  "keyClash_with": "Konflikt kľúča s {names}"
+  "keyClash_with": "Konflikt kľúča s {names}",
+  "appSettings_autoPlayGifs": "Automaticky prehrávať GIFy",
+  "appSettings_autoPlayGifsSubtitle": "Vypnuté: GIF zobrazuje prvý obrázok, kým naň neklepnete"
 }

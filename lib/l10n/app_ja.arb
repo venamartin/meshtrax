@@ -4061,5 +4061,7 @@
   "keyClash_neverMessaged": "送信履歴なし",
   "keyClash_removeOthers": "ほかの連絡先を無線機から削除",
   "keyClash_removeConfirm": "{names}を無線機から削除しますか？これらの相手とのチャットも削除されます。",
-  "keyClash_with": "{names}と鍵が衝突しています"
+  "keyClash_with": "{names}と鍵が衝突しています",
+  "appSettings_autoPlayGifs": "GIFを自動再生",
+  "appSettings_autoPlayGifsSubtitle": "オフ：タップするまでGIFは最初の画像を表示します"
 }

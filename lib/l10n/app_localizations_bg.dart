@@ -11021,11 +11021,11 @@ class AppLocalizationsBg extends AppLocalizations {
       'Показва картинка за връзки към YouTube в чатовете, изтеглена от YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Автоматично възпроизвеждане на GIF';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Изключено: GIF показва първия си кадър, докато не го докоснете';
 
   @override
   String get alert_warning => 'Метеорологично предупреждение';

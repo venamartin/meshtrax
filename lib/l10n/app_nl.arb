@@ -4023,5 +4023,7 @@
   "keyClash_neverMessaged": "Nooit een bericht gestuurd",
   "keyClash_removeOthers": "De rest van de radio verwijderen",
   "keyClash_removeConfirm": "{names} van de radio verwijderen? Je chats met hen worden ook verwijderd.",
-  "keyClash_with": "Sleutelconflict met {names}"
+  "keyClash_with": "Sleutelconflict met {names}",
+  "appSettings_autoPlayGifs": "GIFs automatisch afspelen",
+  "appSettings_autoPlayGifsSubtitle": "Uit: een GIF toont zijn eerste beeld tot je erop tikt"
 }

@@ -11099,11 +11099,11 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pokazuje obraz dla linków do YouTube w czatach, pobrany z YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Automatyczne odtwarzanie GIF-ów';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Wyłączone: GIF pokazuje pierwszą klatkę, dopóki go nie stukniesz';
 
   @override
   String get alert_warning => 'Ostrzeżenie pogodowe';

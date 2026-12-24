@@ -4051,5 +4051,7 @@
   "keyClash_neverMessaged": "Sin mensajes enviados",
   "keyClash_removeOthers": "Eliminar los demás de la radio",
   "keyClash_removeConfirm": "¿Eliminar {names} de la radio? Tus chats con ellos también se borran.",
-  "keyClash_with": "Conflicto de clave con {names}"
+  "keyClash_with": "Conflicto de clave con {names}",
+  "appSettings_autoPlayGifs": "Reproducir GIF automáticamente",
+  "appSettings_autoPlayGifsSubtitle": "Desactivado: un GIF muestra su primera imagen hasta que lo toques"
 }

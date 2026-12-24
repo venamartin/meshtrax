@@ -11020,11 +11020,11 @@ class AppLocalizationsHu extends AppLocalizations {
       'Képet mutat a YouTube-linkekhez a csevegésekben, a YouTube-ról letöltve';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'GIF-ek automatikus lejátszása';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Ki: a GIF az első képét mutatja, amíg rá nem koppint';
 
   @override
   String get alert_warning => 'Időjárási riasztás';

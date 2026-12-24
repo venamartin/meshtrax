@@ -11112,11 +11112,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Показує зображення для посилань на YouTube у чатах, завантажене з YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Автовідтворення GIF';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Вимк.: GIF показує перший кадр, доки ви не торкнетеся його';
 
   @override
   String get alert_warning => 'Погодне попередження';

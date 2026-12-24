@@ -10386,11 +10386,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '在聊天中为 YouTube 链接显示图片（从 YouTube 获取）';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => '自动播放 GIF';
 
   @override
-  String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+  String get appSettings_autoPlayGifsSubtitle => '关闭：GIF 会显示第一帧，直到您点按它';
 
   @override
   String get alert_warning => '天气警报';

@@ -11035,11 +11035,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Mostra un\'immagine per i link di YouTube nelle chat, scaricata da YouTube';
 
   @override
-  String get appSettings_autoPlayGifs => 'Auto-play GIFs';
+  String get appSettings_autoPlayGifs => 'Riproduci GIF automaticamente';
 
   @override
   String get appSettings_autoPlayGifsSubtitle =>
-      'Off: a GIF shows its first picture until you tap it';
+      'Disattivato: un GIF mostra il primo fotogramma finché non lo tocchi';
 
   @override
   String get alert_warning => 'Allerta meteo';
