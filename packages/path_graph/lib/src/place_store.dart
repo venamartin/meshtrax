@@ -109,19 +109,26 @@ class PlaceStore {
           }
       ];
 
-  /// Replaces every row with [raw] (a [toJson] list, or null for none).
-  void replaceAll(Object? raw) {
+  /// The rows of [raw], a [toJson] list (null for none); throws on a bad
+  /// row.
+  static Map<(String, String, String), PlaceRow> parse(Object? raw) => {
+        if (raw is List)
+          for (final item in raw)
+            if (item as Map case final m)
+              (m['self'] as String, m['cell'] as String,
+                  m['repeater'] as String): PlaceRow(
+                uplinkSnr: (m['uplink_snr'] as num?)?.toDouble(),
+                seenCount: (m['seen'] as num?)?.toInt() ?? 0,
+                lastSeenDay: (m['last_seen_day'] as num).toInt(),
+                failedHere: m['failed_here'] == true,
+              ),
+      };
+
+  /// Replaces every row with [parsed] ([parse]).
+  void replaceAll(Map<(String, String, String), PlaceRow> parsed) {
     clear();
-    if (raw is! List) return;
-    for (final item in raw) {
-      final m = item as Map;
-      final key = (m['self'] as String, m['cell'] as String, m['repeater'] as String);
-      rows[key] = PlaceRow(
-        uplinkSnr: (m['uplink_snr'] as num?)?.toDouble(),
-        seenCount: (m['seen'] as num?)?.toInt() ?? 0,
-        lastSeenDay: (m['last_seen_day'] as num).toInt(),
-        failedHere: m['failed_here'] == true,
-      );
+    for (final MapEntry(:key, :value) in parsed.entries) {
+      rows[key] = value;
       _dirty.add(key);
       _deleted.remove(key);
     }
@@ -170,6 +177,11 @@ class PlaceStore {
           mode: InsertMode.insertOrReplace,
         );
       }
+    }).onError<Object>((e, stack) {
+      // Saved at the next flush.
+      _dirty.addAll(dirty);
+      _deleted.addAll(deleted);
+      Error.throwWithStackTrace(e, stack);
     });
   }
 }

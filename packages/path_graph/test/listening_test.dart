@@ -117,4 +117,61 @@ void main() {
     expect(held(graph), closeTo(41, 1e-6));
     await graph.dispose();
   });
+
+  // Review, 2026-12-22: a clock that read decades wrong, set right, gave
+  // back an infinite factor, and every link read NaN for good.
+  test('a gap of decades leaves the links usable', () async {
+    final graph = open(NativeDatabase.memory());
+    await graph.init();
+    graph.setRadioIdentity(selfPk, 2);
+    graph.setListening(true);
+    hear(graph, 40);
+    graph.setListening(false);
+    nowMillis += 30 * 365 * day;
+    graph.setListening(true);
+    expect(held(graph).isFinite, isTrue);
+    hear(graph, 5);
+    expect(held(graph), closeTo(5, 1e-6),
+        reason: 'what was held is long gone; new sightings count');
+    await graph.dispose();
+  });
+
+  // Review, 2026-12-22: a clock that read decades back for a while, then
+  // set right, made a gap of decades, given back to a link heard an hour
+  // before.
+  test('a clock set right gives a link back no more than it faded', () async {
+    final graph = open(NativeDatabase.memory());
+    await graph.init();
+    graph.setRadioIdentity(selfPk, 2);
+    graph.setListening(true);
+    hear(graph, 40);
+    graph.setListening(false);
+    final heardAt = nowMillis;
+    nowMillis -= 30 * 365 * day;
+    graph.setListening(true);
+    graph.setListening(false);
+    nowMillis = heardAt + hour;
+    graph.setListening(true);
+    expect(held(graph), inInclusiveRange(39, 40),
+        reason: 'an hour faded at most, not a give-back of decades');
+    await graph.dispose();
+  });
+
+  test('a clock set right after reading years ahead gives nothing back',
+      () async {
+    final graph = open(NativeDatabase.memory());
+    await graph.init();
+    graph.setRadioIdentity(selfPk, 2);
+    graph.setListening(true);
+    hear(graph, 40);
+    graph.setListening(false);
+    final heardAt = nowMillis;
+    nowMillis += 30 * 365 * day;
+    graph.setListening(true);
+    graph.setListening(false);
+    nowMillis = heardAt + hour;
+    graph.setListening(true);
+    expect(held(graph), lessThanOrEqualTo(40));
+    await graph.dispose();
+  });
 }
