@@ -2489,6 +2489,7 @@
   "pinned_dismiss": "Zapri",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Se želite pridružiti kanalu {name}?",
+  "link_addContactBody": "Želite dodati {name} med stike?",
   "link_alreadyJoined": "Že ste v {name}",
   "link_channelJoined": "Pridružili ste se {name}",
   "map_pickPositionHint": "Tapnite zemljevid, da izberete položaj",

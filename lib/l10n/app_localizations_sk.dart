@@ -7267,6 +7267,11 @@ class AppLocalizationsSk extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Pridať $name do kontaktov?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Už ste v $name';
   }

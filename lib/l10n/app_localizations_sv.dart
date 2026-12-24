@@ -7203,6 +7203,11 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Lägg till $name bland dina kontakter?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Du är redan med i $name';
   }

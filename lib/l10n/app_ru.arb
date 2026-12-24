@@ -1881,6 +1881,7 @@
   "pinned_dismiss": "Скрыть",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Присоединиться к каналу {name}?",
+  "link_addContactBody": "Добавить {name} в контакты?",
   "link_alreadyJoined": "Вы уже в канале {name}",
   "link_channelJoined": "Вы присоединились к {name}",
   "map_pickPositionHint": "Нажмите на карту, чтобы выбрать точку",

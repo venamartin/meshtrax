@@ -12016,6 +12016,12 @@ abstract class AppLocalizations {
   /// **'Join channel {name}?'**
   String link_joinChannelBody(String name);
 
+  /// No description provided for @link_addContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to your contacts?'**
+  String link_addContactBody(String name);
+
   /// No description provided for @link_alreadyJoined.
   ///
   /// In en, this message translates to:

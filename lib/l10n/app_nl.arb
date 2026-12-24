@@ -2489,6 +2489,7 @@
   "pinned_dismiss": "Sluiten",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Toetreden tot kanaal {name}?",
+  "link_addContactBody": "{name} toevoegen aan je contacten?",
   "link_alreadyJoined": "Je zit al in {name}",
   "link_channelJoined": "Toegetreden tot {name}",
   "map_pickPositionHint": "Tik op de kaart om een positie te kiezen",

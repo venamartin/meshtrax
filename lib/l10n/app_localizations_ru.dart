@@ -7318,6 +7318,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Добавить $name в контакты?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Вы уже в канале $name';
   }

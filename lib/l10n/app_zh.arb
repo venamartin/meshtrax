@@ -2494,6 +2494,7 @@
   "pinned_dismiss": "关闭",
   "tray_gif": "GIF",
   "link_joinChannelBody": "加入频道 {name}？",
+  "link_addContactBody": "将 {name} 添加到联系人？",
   "link_alreadyJoined": "您已在 {name} 中",
   "link_channelJoined": "已加入 {name}",
   "map_pickPositionHint": "点按地图以选择位置",

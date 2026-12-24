@@ -2489,6 +2489,7 @@
   "pinned_dismiss": "Stäng",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Gå med i kanalen {name}?",
+  "link_addContactBody": "Lägg till {name} bland dina kontakter?",
   "link_alreadyJoined": "Du är redan med i {name}",
   "link_channelJoined": "Gick med i {name}",
   "map_pickPositionHint": "Tryck på kartan för att välja en position",

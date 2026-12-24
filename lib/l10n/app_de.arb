@@ -2517,6 +2517,7 @@
   "pinned_dismiss": "Ausblenden",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Kanal {name} beitreten?",
+  "link_addContactBody": "{name} zu Ihren Kontakten hinzufügen?",
   "link_alreadyJoined": "Sie sind bereits in {name}",
   "link_channelJoined": "{name} beigetreten",
   "map_pickPositionHint": "Tippen Sie auf die Karte, um eine Position zu wählen",

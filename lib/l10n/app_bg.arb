@@ -2489,6 +2489,7 @@
   "pinned_dismiss": "Скрий",
   "tray_gif": "GIF",
   "link_joinChannelBody": "Да се присъедините ли към канала {name}?",
+  "link_addContactBody": "Да добавите ли {name} към контактите си?",
   "link_alreadyJoined": "Вече сте в {name}",
   "link_channelJoined": "Присъединихте се към {name}",
   "map_pickPositionHint": "Докоснете картата, за да изберете място",

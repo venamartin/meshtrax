@@ -138,4 +138,23 @@ void main() {
       expect(MeshCoreQr.parseContactText('<$key:1: >'), isNull);
     });
   });
+
+  // Review, 2026-12-22.
+  test('a channel secret is 32 hex digits, upper- or lowercase', () {
+    final bad = 'meshcore://channel/add?name=Hike&secret=${'z' * 32}';
+    expect(MeshCoreQr.parseChannelQr(bad), isNull);
+    expect(MeshCoreQr.isChannelQr(bad), isFalse);
+    final upper = MeshCoreQr.parseChannelQr(
+      'meshcore://channel/add?name=Hike&secret=${'AB' * 16}',
+    );
+    expect(upper?.pskHex, 'AB' * 16);
+  });
+
+  test('a contact link of no node type adds a companion', () {
+    String link(int type) =>
+        'https://example.com/p?public_key=${'cd' * 32}&name=Ann&type=$type';
+    expect(MeshCoreQr.parseContactParams(link(2))!.type, 2);
+    expect(MeshCoreQr.parseContactParams(link(9))!.type, 1);
+    expect(MeshCoreQr.parseContactParams(link(0))!.type, 1);
+  });
 }

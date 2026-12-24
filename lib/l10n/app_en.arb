@@ -3600,6 +3600,14 @@
       }
     }
   },
+  "link_addContactBody": "Add {name} to your contacts?",
+  "@link_addContactBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "link_alreadyJoined": "You are already in {name}",
   "@link_alreadyJoined": {
     "placeholders": {
