@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Знайти карти",
   "offlineMaps_deleteTitle": "Видалити {name}?",
   "offlineMaps_deleteBody": "Звільниться {size}. Пізніше можна завантажити знову.",
+  "offlineMaps_deleteOtherBody": "Звільниться {size}. Його немає в каталозі мап, тому завантажити його знову не можна.",
   "offlineMaps_deleted": "Видалено: {name}",
   "offlineMaps_bytesProgress": "{done} з {total}",
   "offlineMaps_kindMap": "Карта",

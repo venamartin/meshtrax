@@ -168,7 +168,10 @@ Future<void> confirmDeleteRegion(
           onPressed: () => Navigator.pop(context, false),
           child: Text(l10n.common_cancel),
         ),
-        TextButton(
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
           onPressed: () => Navigator.pop(context, true),
           child: Text(l10n.common_delete),
         ),

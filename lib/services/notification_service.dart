@@ -1059,10 +1059,10 @@ class NotificationService {
       linux: channelLinuxDetails(_l10n, traxAction: traxAction),
     );
 
-    final preview = formatNotificationText(message.trim());
-    final body = preview.isEmpty
+    // Formatted already, with its sender ([showChannelMessageNotification]).
+    final body = message.trim().isEmpty
         ? _l10n.notification_receivedNewMessage
-        : preview;
+        : message;
 
     // A mention gets its own title, id (so a later plain message doesn't
     // replace it), and a payload that deep-links to the exact message.
@@ -1321,11 +1321,14 @@ class NotificationService {
     String? mentionMessageId,
     String? traxAction,
   }) async {
+    // The message is read as a GIF, a reaction or a drawing before its
+    // sender goes in front of it.
+    final body = '$senderName: ${formatNotificationText(message)}';
     debugOnShow?.call(
       ShownNotification(
         channelId: 'meshtrax_channels',
         title: channelName,
-        body: '$senderName: $message',
+        body: body,
         payload: mentionMessageId != null
             ? 'mention:$channelIndex:$mentionMessageId'
             : 'channel:$channelIndex',
@@ -1338,7 +1341,7 @@ class NotificationService {
       _PendingNotification(
         type: _NotificationType.channelMessage,
         title: channelName,
-        body: '$senderName: $message',
+        body: body,
         id: channelIndex?.toString(),
         badgeCount: badgeCount,
         mentionMessageId: mentionMessageId,

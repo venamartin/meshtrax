@@ -3229,6 +3229,8 @@
   "@offlineMaps_deleteTitle": {"placeholders": {"name": {"type": "String"}}},
   "offlineMaps_deleteBody": "This frees {size}. You can download it again later.",
   "@offlineMaps_deleteBody": {"placeholders": {"size": {"type": "String"}}},
+  "offlineMaps_deleteOtherBody": "This frees {size}. It isn't in the map catalogue, so it can't be downloaded again.",
+  "@offlineMaps_deleteOtherBody": {"description": "Body of the confirm before deleting a pack under Other files on the Downloaded tab: one the map catalogue does not list (sideloaded or from a drive), so it cannot be fetched again. {size} is its size, e.g. 1.2 GB.", "placeholders": {"size": {"type": "String"}}},
   "offlineMaps_deleted": "{name} deleted",
   "@offlineMaps_deleted": {"placeholders": {"name": {"type": "String"}}},
   "offlineMaps_bytesProgress": "{done} of {total}",

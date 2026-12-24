@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Trouver des cartes",
   "offlineMaps_deleteTitle": "Supprimer {name} ?",
   "offlineMaps_deleteBody": "Cela libère {size}. Vous pourrez la télécharger à nouveau plus tard.",
+  "offlineMaps_deleteOtherBody": "Cela libère {size}. Ce fichier ne figure pas dans le catalogue des cartes et ne peut donc pas être retéléchargé.",
   "offlineMaps_deleted": "Supprimé : {name}",
   "offlineMaps_bytesProgress": "{done} sur {total}",
   "offlineMaps_kindMap": "Carte",

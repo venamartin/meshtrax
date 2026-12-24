@@ -50,9 +50,12 @@ class ChannelStore {
       appLogger.warn('Public key hex is not set. Cannot save channels.');
       return;
     }
+    // The radio whose channels these are: another radio's link can set its
+    // own key while this save waits for the database.
+    final scope = publicKeyHex;
     await _db.transaction(() async {
       await (_db.delete(_db.cachedChannelRows)
-            ..where((r) => r.nodeScope.equals(publicKeyHex)))
+            ..where((r) => r.nodeScope.equals(scope)))
           .go();
       await _db.batch((b) {
         b.insertAll(
@@ -60,7 +63,7 @@ class ChannelStore {
           [
             for (final channel in channels)
               CachedChannelRowsCompanion.insert(
-                nodeScope: publicKeyHex,
+                nodeScope: scope,
                 slotIndex: channel.index,
                 payload: jsonEncode(_toJson(channel)),
               ),

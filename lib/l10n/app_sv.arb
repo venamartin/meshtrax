@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Hitta kartor",
   "offlineMaps_deleteTitle": "Ta bort {name}?",
   "offlineMaps_deleteBody": "Det frigör {size}. Du kan ladda ner den igen senare.",
+  "offlineMaps_deleteOtherBody": "Det frigör {size}. Den finns inte i kartkatalogen, så den kan inte laddas ned igen.",
   "offlineMaps_deleted": "{name} borttagen",
   "offlineMaps_bytesProgress": "{done} av {total}",
   "offlineMaps_kindMap": "Karta",

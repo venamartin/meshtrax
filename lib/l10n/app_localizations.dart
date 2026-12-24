@@ -10636,6 +10636,12 @@ abstract class AppLocalizations {
   /// **'This frees {size}. You can download it again later.'**
   String offlineMaps_deleteBody(String size);
 
+  /// Body of the confirm before deleting a pack under Other files on the Downloaded tab: one the map catalogue does not list (sideloaded or from a drive), so it cannot be fetched again. {size} is its size, e.g. 1.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'This frees {size}. It isn\'t in the map catalogue, so it can\'t be downloaded again.'**
+  String offlineMaps_deleteOtherBody(String size);
+
   /// No description provided for @offlineMaps_deleted.
   ///
   /// In en, this message translates to:

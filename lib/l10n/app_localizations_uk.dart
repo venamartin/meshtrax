@@ -6502,6 +6502,11 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Звільниться $size. Його немає в каталозі мап, тому завантажити його знову не можна.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return 'Видалено: $name';
   }

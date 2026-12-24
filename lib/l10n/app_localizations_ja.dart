@@ -6138,6 +6138,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return '$sizeが空きます。地図カタログにないため、再ダウンロードできません。';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$nameを削除しました';
   }

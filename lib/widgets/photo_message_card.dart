@@ -631,6 +631,8 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
       );
       if (_problem != null) return;
     }
+    // Open full screen: not the picture a rebuild meanwhile trims away.
+    if (messageId != null) store.markSeen(messageId);
     await _findSubject();
     if (photoAutoEnlargeAllowed && store.enlargeAutomatically) await _enlarge();
   }

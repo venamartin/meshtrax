@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Poišči zemljevide",
   "offlineMaps_deleteTitle": "Želite izbrisati {name}?",
   "offlineMaps_deleteBody": "S tem sprostite {size}. Pozneje jo lahko znova prenesete.",
+  "offlineMaps_deleteOtherBody": "S tem sprostite {size}. Ni v katalogu zemljevidov, zato ga ni mogoče znova prenesti.",
   "offlineMaps_deleted": "{name} izbrisano",
   "offlineMaps_bytesProgress": "{done} od {total}",
   "offlineMaps_kindMap": "Zemljevid",

@@ -187,6 +187,16 @@ class PhotoStore extends ChangeNotifier {
   PhotoRecord? recordFor(String messageId) => _records[messageId];
   bool isRebuilding(String messageId) => _rebuilding.contains(messageId);
 
+  /// The photo [messageId] is being looked at: its picture is the newest in
+  /// the cache, so trimming it to size takes others first.
+  void markSeen(String messageId) {
+    try {
+      imageFor(messageId)?.setLastModifiedSync(DateTime.now());
+    } on FileSystemException {
+      // Gone already: it's rebuilt when asked for.
+    }
+  }
+
   /// The rebuilt picture, if this photo has one.
   File? imageFor(String messageId) {
     if (_cache == null) return null;

@@ -183,7 +183,41 @@ class DownloadedTab extends StatelessWidget {
                         IconButton(
                           icon: const Icon(Icons.delete_outline),
                           tooltip: l10n.common_delete,
-                          onPressed: () => maps.deletePack(pack),
+                          // A pack from a drive or a sideload may not come
+                          // back from the server: asked first.
+                          onPressed: () async {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                title: Text(
+                                  l10n.offlineMaps_deleteTitle(pack.name),
+                                ),
+                                content: Text(
+                                  l10n.offlineMaps_deleteOtherBody(
+                                    formatBytes(maps.sizeOf(pack)),
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(context, false),
+                                    child: Text(l10n.common_cancel),
+                                  ),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                    onPressed: () =>
+                                        Navigator.pop(context, true),
+                                    child: Text(l10n.common_delete),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok == true) await maps.deletePack(pack);
+                          },
                         ),
                       ],
                     ),
