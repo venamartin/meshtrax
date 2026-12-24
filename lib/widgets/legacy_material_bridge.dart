@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Gives packages still on Flutter's own Material library (today:
-/// emoji_picker_flutter) the app's theme and translations. Goes in
+/// mobile_scanner, qr_flutter and scrollable_positioned_list, among those
+/// whose widgets the app draws) the app's theme and translations. Goes in
 /// [MaterialApp.builder]; take it out when they have moved to material_ui.
 class LegacyMaterialBridge extends StatelessWidget {
   const LegacyMaterialBridge({super.key, required this.child});
