@@ -3634,6 +3634,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_rebootRepeaterConfirm => '本当にこのリピーターを再起動したいですか？';
 
   @override
+  String get repeater_radioChangeTitle => '無線設定を変更しますか？';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'リピーターの再起動時に反映されます。その後は、同じ設定でないとこの無線機からリピーターに届きません。';
+
+  @override
   String get repeater_regenerateIdentityKey => 'IDキーの再生成';
 
   @override

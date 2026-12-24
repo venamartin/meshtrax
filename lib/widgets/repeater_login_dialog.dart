@@ -152,6 +152,9 @@ class _RepeaterLoginDialogState extends State<RepeaterLoginDialog> {
 
   @override
   void dispose() {
+    // Closed (Cancel, a tap outside, Back): a login still trying stops, and
+    // what it would have saved is not.
+    _run++;
     _passwordController.dispose();
     super.dispose();
   }

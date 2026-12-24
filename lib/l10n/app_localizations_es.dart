@@ -3788,6 +3788,13 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Está seguro de que desea reiniciar este repetidor?';
 
   @override
+  String get repeater_radioChangeTitle => '¿Cambiar los ajustes de radio?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Se aplican cuando el repetidor se reinicia. Después, esta radio solo lo alcanza con los mismos ajustes.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Regenerar Clave de Identidad';
 
   @override

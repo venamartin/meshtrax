@@ -3756,6 +3756,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Är du säker på att du vill starta om denna repeater?';
 
   @override
+  String get repeater_radioChangeTitle => 'Ändra radioinställningarna?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'De gäller när repeatern startar om. Därefter når den här radion den bara med samma inställningar.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Generera Identitetsknyckel';
 
   @override

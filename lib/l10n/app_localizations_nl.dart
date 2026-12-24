@@ -3766,6 +3766,13 @@ class AppLocalizationsNl extends AppLocalizations {
       'Ben je er zeker van dat je deze repeater opnieuw wilt opstarten?';
 
   @override
+  String get repeater_radioChangeTitle => 'Radio-instellingen wijzigen?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Ze gaan in als de repeater herstart. Daarna bereikt deze radio hem alleen met dezelfde instellingen.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Identiteit sleutel opnieuw genereren';
 

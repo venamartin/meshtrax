@@ -3592,6 +3592,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get repeater_rebootRepeaterConfirm => '确定要重启此转发节点吗？';
 
   @override
+  String get repeater_radioChangeTitle => '更改无线电设置？';
+
+  @override
+  String get repeater_radioChangeBody => '转发节点重启后生效。之后，此电台只有使用相同设置才能连到它。';
+
+  @override
   String get repeater_regenerateIdentityKey => '重新生成身份密钥';
 
   @override

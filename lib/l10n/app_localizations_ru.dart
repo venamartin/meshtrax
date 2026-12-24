@@ -3831,6 +3831,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вы уверены, что хотите перезагрузить этот репитер?';
 
   @override
+  String get repeater_radioChangeTitle => 'Изменить настройки радио?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Они вступят в силу после перезапуска репитера. После этого это радио свяжется с ним только на тех же настройках.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Пересоздать ключ идентификации';
 
   @override

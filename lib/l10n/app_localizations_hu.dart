@@ -3787,6 +3787,13 @@ class AppLocalizationsHu extends AppLocalizations {
       'Biztosan szeretné újraindítani ezt a repeatert?';
 
   @override
+  String get repeater_radioChangeTitle => 'Módosítja a rádióbeállításokat?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'A repeater újraindulásakor lépnek életbe. Ezután ez a rádió csak ugyanezekkel a beállításokkal éri el.';
+
+  @override
   String get repeater_regenerateIdentityKey =>
       'Újra generálja az azonosító kulcsot';
 

@@ -6430,6 +6430,18 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to reboot this repeater?'**
   String get repeater_rebootRepeaterConfirm;
 
+  /// No description provided for @repeater_radioChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the radio settings?'**
+  String get repeater_radioChangeTitle;
+
+  /// No description provided for @repeater_radioChangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They take effect when the repeater restarts. After that, this radio reaches it only on the same settings.'**
+  String get repeater_radioChangeBody;
+
   /// No description provided for @repeater_regenerateIdentityKey.
   ///
   /// In en, this message translates to:
