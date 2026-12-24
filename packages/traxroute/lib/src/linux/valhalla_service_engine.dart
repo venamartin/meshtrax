@@ -22,7 +22,7 @@ class ValhallaServiceEngine implements RoutingEngine {
 
   Process? _watchdog;
   int? _port;
-  final _client = HttpClient();
+  HttpClient? _client;
 
   ValhallaServiceEngine({required this.executable, required this.workDir});
 
@@ -66,15 +66,25 @@ kill -9 $service 2>/dev/null
     ]);
     unawaited(_watchdog!.stdout.drain<void>());
     unawaited(_watchdog!.stderr.drain<void>());
+    _client = HttpClient();
     _port = port;
     // Up to 30 s: with a map build reading the same disk, the service took
     // over 10 s to answer on the Pi.
-    for (var i = 0; i < 300; i++) {
+    final waited = Stopwatch()..start();
+    while (waited.elapsed < const Duration(seconds: 30)) {
+      if (_client == null) {
+        throw const RouteError('The routing service was closed');
+      }
       try {
-        await _get('/status');
+        await _get('/status').timeout(const Duration(seconds: 2));
         return;
-      } on SocketException {
+      } on IOException {
         await Future<void>.delayed(const Duration(milliseconds: 100));
+      } on TimeoutException {
+        // Took the call but hasn't answered yet: still starting.
+      } catch (e) {
+        await _stop();
+        throw RouteError('The routing service did not start: $e');
       }
     }
     await _stop();
@@ -84,18 +94,23 @@ kill -9 $service 2>/dev/null
   @override
   Future<RouteResult> route(RouteRequest request) async {
     final port = _port;
-    if (_watchdog == null || port == null) {
+    final client = _client;
+    if (_watchdog == null || port == null || client == null) {
       throw const RouteError('No routing data open');
     }
     final String body;
     try {
-      final req = await _client.post('127.0.0.1', port, '/route');
-      req.headers.contentType = ContentType.json;
-      req.write(jsonEncode(valhallaRouteRequest(request)));
-      final res = await req.close();
-      body = await res.transform(utf8.decoder).join();
+      body = await () async {
+        final req = await client.post('127.0.0.1', port, '/route');
+        req.headers.contentType = ContentType.json;
+        req.write(jsonEncode(valhallaRouteRequest(request)));
+        final res = await req.close();
+        return res.transform(utf8.decoder).join();
+      }().timeout(routeWait);
     } on IOException catch (e) {
       throw RouteError('The routing service is not answering: $e');
+    } on TimeoutException {
+      throw const RouteError('The routing service is not answering');
     }
     return parseValhallaRoute(
       request,
@@ -103,8 +118,12 @@ kill -9 $service 2>/dev/null
     );
   }
 
+  /// A route that takes longer than this won't come: the service is stuck.
+  /// Tests shorten it.
+  static Duration routeWait = const Duration(seconds: 60);
+
   Future<String> _get(String path) async {
-    final res = await (await _client.get('127.0.0.1', _port!, path)).close();
+    final res = await (await _client!.get('127.0.0.1', _port!, path)).close();
     return res.transform(utf8.decoder).join();
   }
 
@@ -112,6 +131,8 @@ kill -9 $service 2>/dev/null
     final w = _watchdog;
     _watchdog = null;
     _port = null;
+    _client?.close(force: true);
+    _client = null;
     if (w == null) return;
     w.kill();
     await w.exitCode.timeout(
@@ -124,8 +145,5 @@ kill -9 $service 2>/dev/null
   }
 
   @override
-  Future<void> close() async {
-    await _stop();
-    _client.close(force: true);
-  }
+  Future<void> close() => _stop();
 }
