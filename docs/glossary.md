@@ -34,9 +34,15 @@ Words you will meet in MeshTrax and in these docs, in plain language.
 
 **Channel key (PSK)**: The secret that locks a channel. PSK stands for "pre-shared key": you get it from someone already in the channel, often by scanning a QR code.
 
+**Region**: A name that keeps a channel's messages to the repeaters that serve one area. A repeater that doesn't know the region won't pass the message on, so use the names your area's repeaters use.
+
+**Nearby only**: A channel setting that sends its messages with no repeaters. Only radios in range of yours hear them, and each goes once, with no retries.
+
 **Advert**: A short announcement a radio sends now and then saying "I'm here", with its name and, if you allow it, its position. It's how contacts and repeaters appear in your list.
 
 **ACK (acknowledgement)**: A delivery receipt. When a DM arrives, the other radio sends an ACK back, and MeshTrax marks the message as delivered.
+
+**Observer**: A radio that reports what it hears on the mesh to a server on the internet. With **Check sends with observers** on, MeshTrax asks such a server whether your channel messages were heard, so it doesn't send one again for nothing.
 
 **Weather warning, watch, advisory and statement**: The four levels of a weather alert a bot relays, from the US weather service's codes. A **warning** means act now (a tornado warning): MeshTrax shows it in crimson and pins it at the top. A **watch** means conditions are right for it (a winter storm watch), in orange. An **advisory** is a lesser hazard (a small craft advisory), and a **statement** is information about one; both show like a notice. Every alert drops off when it expires, is cancelled, or 48 hours after it was sent.
 
@@ -71,6 +77,8 @@ Words you will meet in MeshTrax and in these docs, in plain language.
 ## Maps
 
 **Map pack**: A downloaded map file covering one region, so the map works with no internet. See [Offline maps](offline-maps.md).
+
+**TREX**: A route to follow on a trip: imported from a GPX file, built on the map, or shared over the radio. TRAX are the tracks behind you; TREX are the routes ahead.
 
 ## In the technical docs
 
