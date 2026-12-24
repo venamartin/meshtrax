@@ -15,11 +15,8 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => GifPicker(onGifSelected: (_) {}),
-              ),
+              onPressed: () =>
+                  GifPicker.show(context, onGifSelected: (_) {}),
               child: const Text('open'),
             ),
           ),
@@ -32,5 +29,9 @@ void main() {
     final screen = tester.view.physicalSize.height / ratio;
     final line = tester.getRect(find.text('Powered by GIPHY'));
     expect(line.bottom, lessThanOrEqualTo(screen - 144 / ratio));
+    expect(
+      tester.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+      isTrue,
+    );
   });
 }

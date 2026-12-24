@@ -59,6 +59,7 @@ import '../widgets/keyboard_swipe_hold.dart';
 import '../widgets/mention_composer.dart';
 import '../widgets/clear_chat_dialog.dart';
 import '../widgets/message_actions.dart';
+import '../widgets/thing_sheet.dart';
 import '../widgets/room_login_dialog.dart';
 import '../widgets/composer_attach_tray.dart';
 import '../widgets/paste_conversion_bar.dart';
@@ -2270,20 +2271,17 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   }
 
   void _showGifPicker(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => GifPicker(
-        onGifSelected: (gifId) {
-          _textController.text = afterMention(
-            _textController.text,
-            GifHelper.encodeGif(
-              gifId,
-              asLink: context.read<UiViewStateService>().sendGifsAsLinks,
-            ),
-          );
-        },
-      ),
+    GifPicker.show(
+      context,
+      onGifSelected: (gifId) {
+        _textController.text = afterMention(
+          _textController.text,
+          GifHelper.encodeGif(
+            gifId,
+            asLink: context.read<UiViewStateService>().sendGifsAsLinks,
+          ),
+        );
+      },
     );
   }
 
@@ -2379,7 +2377,16 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.l10n.chat_fullPath),
+        title: Row(
+          children: [
+            Expanded(child: Text(context.l10n.chat_fullPath)),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: context.l10n.common_close,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2395,12 +2402,6 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.common_close),
-          ),
-        ],
       ),
     );
   }
@@ -2612,7 +2613,7 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
             onPressed: () => Navigator.pop(context, false),
             child: Text(l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(l10n.contact_remoteCliAllow),
           ),
@@ -2720,7 +2721,21 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
     // room itself when the author is unknown or the room authored the post.
     final isRoomItself =
         isRoom && contact.publicKeyHex == chatContact.publicKeyHex;
-    showMessageActions(context, position: at, [
+    final connector = context.read<MeshCoreConnector>();
+    showMessageActions(
+      context,
+      position: at,
+      header: SheetHeader(
+        color: Theme.of(context).colorScheme.primary,
+        icon: Icons.chat_bubble_outline,
+        name: message.isOutgoing ? connector.selfName ?? '' : contact.name,
+        facts: [
+          MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(message.timestamp),
+          ),
+        ],
+      ),
+      [
       // Can't react to your own messages
       if (!message.isOutgoing)
         MessageAction(Icons.add_reaction_outlined, l10n.chat_addReaction,
@@ -2749,8 +2764,6 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
       if (plainText && !PlatformInfo.isDesktop)
         MessageAction(Icons.select_all, l10n.chat_selectText,
             () => showSelectTextDialog(context, message.text)),
-      MessageAction(Icons.delete_outline, l10n.common_delete,
-          () => _deleteMessage(message)),
       if (message.isOutgoing && message.status == MessageStatus.failed)
         MessageAction(
             Icons.refresh, l10n.common_retry, () => _retryMessage(message)),
@@ -2784,8 +2797,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                 content: Text('Blocked ${contact.name}'),
               );
             }
-          }),
+          }, risky: Colors.orange),
       ],
+      // The risky ones last: orange, then red.
+      MessageAction(Icons.delete_outline, l10n.common_delete,
+          () => _deleteMessage(message),
+          risky: Colors.red),
     ]);
   }
 
