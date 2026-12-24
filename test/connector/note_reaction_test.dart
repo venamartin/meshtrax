@@ -161,6 +161,25 @@ void main() {
       );
     });
 
+    test('is not taken for a reaction parked long before it either', () {
+      expect(
+        MeshCoreConnector.channelReactionTargetIndex(
+          [recent],
+          info,
+          at: DateTime.fromMillisecondsSinceEpoch(oldMs),
+        ),
+        -1,
+      );
+    });
+
+    test('is still the one I tapped: my own reaction is not held to the '
+        'window', () {
+      expect(
+        MeshCoreConnector.channelReactionTargetIndex([old], info, anyAge: true),
+        0,
+      );
+    });
+
     test('a photo that old is still its reaction\'s target', () {
       final photo = row(
         sender: 'GWQ∆🍓',

@@ -7485,7 +7485,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         reactorName,
       )) {
         rows = await _channelMessageStore.loadChannelMessages(channel.idKey);
-        await _processReaction(channel.idKey, rows, reactionInfo, reactorName);
+        await _processReaction(
+          channel.idKey,
+          rows,
+          reactionInfo,
+          reactorName,
+          anyAge: true,
+        );
       }
       appLogger.perf(
         'outgoing channel reaction over ${rows.length} rows',
@@ -16782,7 +16788,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         getTimestampSecs: (m) => m.timestamp.millisecondsSinceEpoch ~/ 1000,
         getWireTimestampSecs: _channelWireSecsCandidates,
         getMessageTextVariants: (m) => mc1TextVariants(m.text, m.wireText),
-        getFixedHash: (m) => ReactionHelper.fixedHashOf(m.packetHash),
+        // By when it arrived here: the rows above are picked by its wire
+        // time, which is its sender's clock and may be days off.
+        getFixedHash: (m) => _fixedHashAt(m, orphan.timestamp),
         getSenderName: (m) => m.senderName,
         getMessageText: (m) => m.text,
       );
@@ -16929,24 +16937,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ) async {
     final orphans = await _channelOrphans(idKey);
     if (orphans.isEmpty) return;
-    final hashes = {
-      ..._mc1HashesFor(
-        mc1TextVariants(target.text, target.wireText),
-        _channelWireSecsCandidates(target),
-      ),
-      ?ReactionHelper.photoHashOf(target.packetHash),
-    };
-    // A voice note's or a Trex's hash comes round again: a reaction parked
-    // longer ago than the reaction window was for an earlier one.
-    final transferHash = ReactionHelper.transferHashOf(target.packetHash);
-    final oldest = target.timestamp.subtract(_reactionWindow);
+    final hashes = _mc1HashesFor(
+      mc1TextVariants(target.text, target.wireText),
+      _channelWireSecsCandidates(target),
+    );
     var landed = false;
     for (final orphan in List.of(orphans)) {
       final info = ReactionHelper.parseMeshCoreOneReaction(orphan.text);
       if (info == null) continue;
+      // A voice note's or a Trex's hash comes round again: a reaction
+      // parked further from it than the reaction window was for another.
       final itsOwn = hashes.contains(info.targetHash) ||
-          (info.targetHash == transferHash &&
-              !orphan.timestamp.isBefore(oldest));
+          _fixedHashAt(target, orphan.timestamp) == info.targetHash;
       if (!itsOwn) continue;
       await _channelMessageStore.updateMessage(idKey, target.messageId, (m) {
         final merged = ReactionHelper.mergeReaction(
@@ -17472,11 +17474,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           idKey,
           _reactionWindowStart(),
         );
+        // As of its own time, not the time it is read: one read from the
+        // radio's queue days later still names the note of its day.
+        final came = sanitizedMessage.timestamp;
         var applied = await _processReaction(
           idKey,
           rows,
           reactionInfo,
           reactorName,
+          at: came,
         );
         // A reaction to an older message (field 2026-11-17: a 🍻 to a post
         // from 86 hours before). It names the target's sender, so that
@@ -17488,6 +17494,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             await _channelMessageStore.loadChannelMessagesFrom(idKey, named),
             reactionInfo,
             reactorName,
+            at: came,
           );
         }
         appLogger.perf('channel reaction over ${rows.length} rows', sw);
@@ -18037,23 +18044,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       DateTime.now().subtract(_reactionWindow);
 
   /// The hash [msg] is reacted to under whatever its time, for a reaction
-  /// that came at [at]. A photo's names it for good. A voice note's or a
-  /// Trex's comes round again ([ReactionHelper.transferHashOf]), so it
-  /// counts only for a row filed inside the reaction window: an older one
-  /// with the same sender and id is another transfer.
+  /// that came at [at]: its stored time, which is when it arrived here
+  /// whatever its sender's clock says. A photo's names it for good. A voice
+  /// note's or a Trex's comes round again ([ReactionHelper.transferHashOf]),
+  /// so it counts only for a row filed within the reaction window of the
+  /// reaction, before or after: one further away with the same sender and
+  /// id is another transfer.
   static String? _fixedHashAt(ChannelMessage msg, DateTime at) =>
       ReactionHelper.photoHashOf(msg.packetHash) ??
-      (at.difference(msg.timestamp) > _reactionWindow
+      (at.difference(msg.timestamp).abs() > _reactionWindow
           ? null
           : ReactionHelper.transferHashOf(msg.packetHash));
 
   /// Index of the channel row [info] reacts to, or -1. [at]: when the
-  /// reaction came, now unless given.
+  /// reaction came, now unless given. [anyAge]: the reaction is my own, to a
+  /// row I tapped, which may be older than the window.
   @visibleForTesting
   static int channelReactionTargetIndex(
     List<ChannelMessage> rows,
     ReactionInfo info, {
     DateTime? at,
+    bool anyAge = false,
   }) => ReactionHelper.findTargetIndex<ChannelMessage>(
     messages: rows,
     reactionInfo: info,
@@ -18061,20 +18072,30 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     getTimestampSecs: (msg) => msg.timestamp.millisecondsSinceEpoch ~/ 1000,
     getWireTimestampSecs: _channelWireSecsCandidates,
     getMessageTextVariants: (msg) => mc1TextVariants(msg.text, msg.wireText),
-    getFixedHash: (msg) => _fixedHashAt(msg, at ?? DateTime.now()),
+    getFixedHash: (msg) => anyAge
+        ? ReactionHelper.fixedHashOf(msg.packetHash)
+        : _fixedHashAt(msg, at ?? DateTime.now()),
     getSenderName: (msg) => msg.senderName,
     getMessageText: (msg) => msg.text,
   );
 
   /// Adds [reactorName]'s reaction to its target among [rows], writing only
-  /// that row. False when no row matches.
+  /// that row. False when no row matches. [at] and [anyAge] as for
+  /// [channelReactionTargetIndex].
   Future<bool> _processReaction(
     String idKey,
     List<ChannelMessage> rows,
     ReactionInfo reactionInfo,
-    String reactorName,
-  ) async {
-    final index = channelReactionTargetIndex(rows, reactionInfo);
+    String reactorName, {
+    DateTime? at,
+    bool anyAge = false,
+  }) async {
+    final index = channelReactionTargetIndex(
+      rows,
+      reactionInfo,
+      at: at,
+      anyAge: anyAge,
+    );
     if (index < 0) return false;
     await _channelMessageStore.updatePayload(idKey, rows[index].messageId, (
       m,
