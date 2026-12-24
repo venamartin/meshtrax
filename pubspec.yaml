@@ -141,7 +141,7 @@ dependencies:
   # Routing's engine on iOS (Android's is MeshTraxRouting.kt)
   traxroute_ios:
     path: packages/traxroute_ios
-  emoji_picker_flutter: ^4.4.0
+  emoji_picker_flutter: ^5.0.0
   pinenacl: 0.6.0
 
 
