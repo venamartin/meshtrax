@@ -461,6 +461,64 @@ void main() {
     },
   );
 
+  group('one overwritten with no app connected, never heard by the app', () {
+    Future<_Radio> afterFullSyncWithoutIt() async {
+      final radio = await syncedRadio();
+      expect(radio.discoveredContacts, isEmpty);
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(0));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+      return radio;
+    }
+
+    test('is listed after a full sync, and can be added back', () async {
+      final radio = await afterFullSyncWithoutIt();
+
+      expect(radio.contacts, isEmpty);
+      expect(radio.knownContactKeys, isEmpty);
+      expect(radio.allContacts.map((c) => c.name), ['Friend']);
+      expect(radio.wasDroppedByRadio(radio.allContacts.single), isTrue);
+    });
+
+    test('is still listed after the app starts again', () async {
+      await afterFullSyncWithoutIt();
+
+      final radio = radioStillDownloading();
+      await _settle();
+      expect(radio.contacts, isEmpty);
+      expect(radio.allContacts.map((c) => c.name), ['Friend']);
+    });
+
+    test('a download for changes alone moves nothing', () async {
+      final radio = await syncedRadio();
+      await radio.refreshContactsSinceLastmod();
+      radio.handleFrameForTest(_contactsStart(1));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(radio.contacts.map((c) => c.name), ['Friend']);
+      expect(radio.discoveredContacts, isEmpty);
+    });
+  });
+
+  test('one overwritten with no app connected keeps its current details',
+      () async {
+    final radio = await syncedRadio();
+    radio.handleFrameForTest(
+      _contact(_friendKey, 'Old name')..[0] = pushCodeNewAdvert,
+    );
+    radio.handleFrameForTest(_contact(_friendKey, 'New name'));
+
+    await radio.getContacts();
+    radio.handleFrameForTest(_contactsStart(0));
+    radio.handleFrameForTest(_endOfContacts());
+    await _settle();
+
+    expect(radio.contacts, isEmpty);
+    expect(radio.allContacts.map((c) => c.name), ['New name']);
+  });
+
   test(
     'an advert the radio saved is fetched, even with a discovered row',
     () async {
@@ -527,6 +585,20 @@ void main() {
       radio.handleFrameForTest(_endOfContacts());
       expect(names(radio), ['Friend']);
       expect(radio.knownContactKeys, hasLength(1));
+    });
+
+    // A contact removed during the stream makes the radio skip the next one.
+    test('shorter than the radio said it holds keeps the rest', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_endOfContacts());
+
+      expect(names(radio), ['Friend', 'Other']);
+      expect(radio.discoveredContacts, isEmpty);
     });
 
     test('keeps a contact added after it began', () async {
