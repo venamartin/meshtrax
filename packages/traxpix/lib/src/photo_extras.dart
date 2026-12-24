@@ -179,6 +179,21 @@ class PhotoPayloadParts {
   const PhotoPayloadParts({required this.extras, required this.bitstream});
 }
 
+/// Whether a received [tag] is one a MeshTrax could have sent: no longer
+/// than [kPhotoTagMaxBytes], on one line, with no control or direction
+/// character. Any other is dropped; the photo still shows.
+bool _sendable(String tag) =>
+    utf8.encode(tag).length <= kPhotoTagMaxBytes &&
+    !tag.runes.any(
+      (r) =>
+          r < 0x20 ||
+          (r >= 0x7F && r <= 0x9F) ||
+          r == 0x2028 ||
+          r == 0x2029 ||
+          (r >= 0x202A && r <= 0x202E) ||
+          (r >= 0x2066 && r <= 0x2069),
+    );
+
 /// Splits [payload]; [hasExtras] is the photo byte's extras bit. Null when the
 /// extras run past the end or aren't a protobuf message. Fields this build
 /// doesn't know are skipped, and so is a position of a size it doesn't know.
@@ -206,7 +221,7 @@ PhotoPayloadParts? photoPayloadParts(
   final tag = message.tag.trim();
   return PhotoPayloadParts(
     extras: PhotoExtras(
-      tag: tag.isEmpty ? null : tag,
+      tag: tag.isEmpty || !_sendable(tag) ? null : tag,
       position: PhotoPosition.decode(message.position),
       subjectOnly: message.subjectOnly,
       senderName: message.senderName.isEmpty ? null : message.senderName,
