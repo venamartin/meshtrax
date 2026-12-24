@@ -381,26 +381,48 @@ class RepeaterCommandService {
     final timeoutMs = attemptTimeoutMs(baseTimeoutMs, attempt, attemptCount);
 
     final completer = Completer<Uint8List>();
+    // Ended by a refusal even when the write failed and nothing awaits it.
+    completer.future.ignore();
+    // The radio took it, or refused it in a way that waits out the attempt.
+    final taken = Completer<void>();
     Uint8List? tag;
     final sub = _connector.receivedFrames.listen((f) {
-      if (f.isEmpty) return;
-      if (f[0] == respCodeSent && f.length >= 6) {
-        // First SENT after our write is ours: the companion answers serial
-        // commands in order.
-        tag ??= Uint8List.fromList(f.sublist(2, 6));
-        return;
-      }
+      if (f.isEmpty || f[0] == respCodeSent) return;
       final payload = match(f, tag);
       if (payload != null && !completer.isCompleted) {
         completer.complete(payload);
       }
     });
     try {
-      await _connector.sendOnRoute(
-          repeater, selection, () => _connector.sendFrame(frame));
+      await _connector.sendOnRoute(repeater, selection, () {
+        unawaited(
+          _connector.sentFor(frame).then((sent) {
+            if (sent != null && sent[0] == respCodeSent && sent.length >= 6) {
+              tag = Uint8List.fromList(sent.sublist(2, 6));
+            } else if ((sent == null ||
+                    (sent.length > 1 && sent[1] == errCodeNotFound)) &&
+                !completer.isCompleted) {
+              // Its answer lost, or no such contact on the radio: the next
+              // attempt now. Other refusals (a full request table) wait out
+              // the attempt.
+              completer.completeError(TimeoutException('Not sent'));
+            }
+            if (!taken.isCompleted) taken.complete();
+          }),
+        );
+        return _connector.sendFrame(frame);
+      });
+      // The reply's time starts once the radio has taken it: its SENT can
+      // come seconds late while it saves its contacts, and an attempt that
+      // ended first would leave it to the next request's claim.
+      await Future.any([taken.future, completer.future]).timeout(
+        MeshCoreConnector.requestSentWindow,
+        onTimeout: () => throw TimeoutException('Not sent'),
+      );
       return await completer.future
           .timeout(Duration(milliseconds: timeoutMs));
     } finally {
+      _connector.forgetSentFor(frame);
       await sub.cancel();
     }
   }

@@ -52,8 +52,11 @@ class AskRadio extends MeshCoreConnector {
     final index = tags.length;
     tags.add(tag);
     askedOf.add(pubKeyToHex(Uint8List.fromList(data.sublist(4, 10))));
+    recordOutgoingForTest(data);
     scheduleMicrotask(() {
-      frames.add(Uint8List.fromList([respCodeSent, 1, ...tag, 0, 0, 0, 0]));
+      final sent = Uint8List.fromList([respCodeSent, 1, ...tag, 0, 0, 0, 0]);
+      handleFrameForTest(sent);
+      frames.add(sent);
       reply(index, tag);
     });
   }
