@@ -341,7 +341,7 @@ void main() {
   });
 
   test(
-    'a finished download forgets a contact the radio no longer has',
+    'a contact the radio no longer has keeps its latest advert path',
     () async {
       await savedWithFrozenRow();
       c.handleFrameForTest(
@@ -356,13 +356,14 @@ void main() {
       c.handleFrameForTest([respCodeContactsStart, 0, 0, 0, 0]);
       c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
       expect(saved(), isNull);
+      expect(row()!.inboundPath, [0xCC]);
 
       await c.refreshContacts();
       c.handleFrameForTest([respCodeContactsStart, 1, 0, 0, 0]);
       c.handleFrameForTest(_record());
       c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
 
-      expect(saved()!.inboundPath, [0xAA, 0xBB]);
+      expect(saved()!.inboundPath, [0xCC]);
     },
   );
 

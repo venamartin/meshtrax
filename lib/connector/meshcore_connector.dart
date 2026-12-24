@@ -9462,12 +9462,25 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         break;
       case respCodeEndOfContacts:
         debugPrint('Got END_OF_CONTACTS');
-        // Whatever the radio did not re-send no longer exists there.
+        // Whatever the radio did not re-send no longer exists there: it was
+        // overwritten, or deleted, while no app was connected. The app keeps
+        // it as a discovered row, as it does when the radio says so live.
         final unconfirmed = _unconfirmedContactKeys
           ?..removeAll(_fetchAfterDownload.keys);
         _unconfirmedContactKeys = null;
-        if (unconfirmed != null && unconfirmed.isNotEmpty) {
-          _contacts.removeWhere((c) => unconfirmed.contains(c.publicKeyHex));
+        // Fewer than the radio said it holds proves nothing about the rest:
+        // when a contact is removed during the stream, the radio skips the
+        // next one (firmware removeContact shifts the list under the iterator).
+        if (_loadedContactsCount >= _contactSyncRadioTotal) {
+          for (final key in unconfirmed ?? const <String>{}) {
+            _moveSavedToDiscovered(key, atDownloadEnd: true);
+          }
+        } else if (unconfirmed != null && unconfirmed.isNotEmpty) {
+          _appDebugLogService?.warn(
+            'Contact sync: ${unconfirmed.length} not re-sent, but the radio '
+            'sent $_loadedContactsCount of $_contactSyncRadioTotal; kept',
+            tag: 'Connector',
+          );
         }
         final syncElapsedMs = _contactSyncStopwatch?.elapsedMilliseconds;
         _contactSyncStopwatch = null;
@@ -9665,7 +9678,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     unawaited(_persistContacts());
   }
 
-  void _moveSavedToDiscovered(String key) {
+  /// [atDownloadEnd]: one of many, and the download's end saves and notifies.
+  void _moveSavedToDiscovered(String key, {bool atDownloadEnd = false}) {
     final removed = _contacts.where((c) => c.publicKeyHex == key).firstOrNull;
     final row = _discoveredContacts
         .where((c) => c.publicKeyHex == key)
@@ -9676,9 +9690,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // only a snapshot from when the contact was first heard.
     final listed = removed ?? row;
     if (listed != null) {
-      _handleDiscovery(listed, row?.rawPacket ?? Uint8List(0), noNotify: true);
+      _handleDiscovery(
+        listed,
+        row?.rawPacket ?? Uint8List(0),
+        noNotify: true,
+        rebuild: !atDownloadEnd,
+      );
     }
-    if (removed != null) unawaited(_persistContacts());
+    if (removed != null && !atDownloadEnd) unawaited(_persistContacts());
   }
 
   void _handleErrorFrame(Uint8List frame) {
@@ -19335,7 +19354,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         timeout: ackTimeout,
         expectsGenericAck: true,
       );
-      if (ok) report.contactsRemoved++;
+      if (ok) {
+        report.contactsRemoved++;
+        // Removed on purpose: not one the download's end keeps as discovered.
+        _contacts.removeWhere((c) => c.publicKeyHex == stale[i]);
+        _knownContactKeys.remove(stale[i]);
+      }
       await Future.delayed(frameGap);
     }
     onProgress?.call(RestoreStep.removeContacts, stale.length, stale.length);
@@ -19789,6 +19813,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     Contact contact,
     Uint8List rawPacket, {
     bool noNotify = false,
+    bool rebuild = true,
   }) {
     final existingIndex = _discoveredContacts.indexWhere(
       (c) => c.publicKeyHex == contact.publicKeyHex,
@@ -19815,7 +19840,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         isActive: false,
       );
       _discoveredContacts[existingIndex] = updated;
-      notifyListeners();
+      if (rebuild) notifyListeners();
       unawaited(_discoveryContactStore.upsertContacts([updated]));
       return;
     }
