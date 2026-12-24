@@ -6229,10 +6229,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (isEsp32OwnUsb(_lastUsbHardwareId) &&
         await _usbManager.resetEsp32Radio()) {
-      _appDebugLogService?.warn('Restarted the radio', tag: 'USB');
+      // The port gives no word on whether the lines changed.
+      _appDebugLogService?.warn('Sent the radio a restart pulse', tag: 'USB');
     }
+    // A Disconnect, or the cable pulled, during the pulse took the link down
+    // already; dropping it again would start the Bluetooth reconnect after
+    // the user's own Disconnect.
+    if (!isConnected || _activeTransport != MeshCoreTransportType.usb) return;
     await disconnect(manual: false);
   }
+
+  @visibleForTesting
+  Future<void> restartSilentUsbRadioForTest() => _restartSilentUsbRadio();
 
   void _startChannelLoadPolling() {
     _channelLoadPollTimer?.cancel();
