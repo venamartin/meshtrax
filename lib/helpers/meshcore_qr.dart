@@ -66,7 +66,13 @@ class MeshCoreQr {
     }
     final name = query['name'];
     final secret = query['secret'];
-    if (name == null || secret == null || secret.length != 32) return null;
+    // 32 hex digits: any other secret would show as a channel to join and
+    // then fail to.
+    if (name == null ||
+        secret == null ||
+        !RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(secret)) {
+      return null;
+    }
     final scope = query['region_scope'];
     final region = scope == null ? null : RegionHelper.normalize(scope);
     return ChannelQrData(
@@ -110,11 +116,15 @@ class MeshCoreQr {
     } catch (_) {
       // Undecodable name: keep the contact, without a name.
     }
-    final type = RegExp(r'[?&]type=(\d+)').firstMatch(data);
+    // Types 1 to 4 (companion, repeater, room, sensor), as in a contact
+    // as text; any other is a companion.
+    final type = int.tryParse(
+      RegExp(r'[?&]type=(\d+)').firstMatch(data)?.group(1) ?? '',
+    );
     return ContactQrData(
       name: name,
       pubKeyHex: key.group(1)!,
-      type: int.tryParse(type?.group(1) ?? '') ?? 1,
+      type: type != null && type >= 1 && type <= 4 ? type : 1,
     );
   }
 

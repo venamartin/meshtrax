@@ -58,7 +58,7 @@ in direct messages):
 For example:
 
 ```
-@[GWQ∆🍓]
+@[Ann🌲]
 >Heading to..
 Nice!
 ```
@@ -131,8 +131,8 @@ MeshCore One's reaction format:
 | Room | `@[{author of the post}]{emoji}` + newline + `{hash}` |
 | Direct message | `{emoji}` + newline + `{hash}` |
 
-For example `@[GWQ∆🍓]👍` + newline + `kryv4zmp`. An app that does not know
-the format still shows a readable `@[GWQ∆🍓]👍`.
+For example `@[Ann🌲]👍` + newline + `kryv4zmp`. An app that does not know
+the format still shows a readable `@[Ann🌲]👍`.
 
 **Hash**: the first 5 bytes of `SHA-256(UTF-8 text + sender timestamp as a
 4-byte little-endian unsigned integer)`, written as 8 characters of
@@ -442,7 +442,7 @@ field
    period.
    **The sender's own position.** A `Location` titled `My location` (any
    case, always English on the air) is where the sender is. Readers may
-   show it as the sender's location, e.g. "GWQ's location". A `Location`
+   show it as the sender's location, e.g. "Ann's location". A `Location`
    with any other title, or none, is just a place.
 5. **Compatibility.** Readers show every field they do not understand, so a
    newer sender never hides information from an older reader. Writers may
@@ -528,7 +528,7 @@ SOS: Broken leg
 SOS: Broken leg
 36.461234, -116.870000
 
-@[GWQ]
+@[Ann]
 >SOS: Broke..
 Got it
 

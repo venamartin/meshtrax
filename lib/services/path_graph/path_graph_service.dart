@@ -294,7 +294,7 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
     }
     final live = _graph = graph;
     live.onMovingSign = (hash, reason, check) {
-      final name = live.snapshot().nodes[hash]?.name;
+      final name = live.nodeName(hash);
       final who = name == null ? hash : '$hash ($name)';
       final watching =
           live.config.mobileAutoTagsRoute ? '' : ' (watching only)';
@@ -316,9 +316,14 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
                       : 'Pathfinder thinks $who moves: it $counts$watching',
           tag: 'PathGraph');
     };
+    // The first line only: the database's error goes on with the statement
+    // and its values, which hold codes of places and contacts' keys.
+    live.onFlushError = (e) => appLogger.warn(
+        'Pathfinder could not save: ${'$e'.split('\n').first}',
+        tag: 'PathGraph');
     live.onOffline = (hash, {required offline, required unseenListenedMs,
         lastSeen}) {
-      final name = live.snapshot().nodes[hash]?.name;
+      final name = live.nodeName(hash);
       final who = name == null ? hash : '$hash ($name)';
       final days = (unseenListenedMs / Duration.millisecondsPerDay)
           .toStringAsFixed(1);
@@ -907,7 +912,8 @@ class PathGraphService extends ChangeNotifier with WidgetsBindingObserver {
         state != AppLifecycleState.hidden &&
         state != AppLifecycleState.detached;
     if (!_inForeground) {
-      _graph?.flush();
+      final graph = _graph;
+      unawaited(graph?.flush().catchError((Object e) => graph.onFlushError?.call(e)));
     }
   }
 

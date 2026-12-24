@@ -330,6 +330,37 @@ void main() {
     await target.dispose();
   });
 
+  // Review, 2026-12-22: the areas, listening days, identity and counters
+  // were read after the graph was cleared.
+  for (final (part, bad) in [
+    ('places', [
+      {'self': selfPk, 'cell': 'x'}
+    ]),
+    ('listening_days', 'every day'),
+    ('saved_at', 12),
+    ('self', 'me'),
+    ('counters', {'links_held': 'many'}),
+  ]) {
+    test('a bad $part fails the restore and leaves the graph as it was',
+        () async {
+      final source = await populated();
+      final doc = jsonDecode(jsonEncode(source.saveSession()))
+          as Map<String, dynamic>;
+      await source.dispose();
+      doc[part] = bad;
+      if (part == 'listening_days') doc['listened_ms'] = 1;
+      // Read only from a backup without the listening clock.
+      if (part == 'saved_at') doc.remove('listened_ms');
+
+      final target = await populated();
+      // What only the graph restored into holds: a wipe would lose it.
+      target.ingestNode('BEEF', name: 'only here');
+      await expectLater(target.loadSession(doc), throwsFormatException);
+      expect(target.nodeName('BEEF'), 'only here');
+      await target.dispose();
+    });
+  }
+
   test('a checkpoint from another radio never replaces the live identity',
       () async {
     final source = await populated();

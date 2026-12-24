@@ -180,8 +180,9 @@ class GpxExport {
           .join('_');
 
       // On Windows the share call fails ("unavailable") and leaves the app
-      // window disabled, so every later click is ignored. Save it instead.
-      if (PlatformInfo.isWindows) {
+      // window disabled, so every later click is ignored; Linux can't share
+      // files at all. Save it instead.
+      if (PlatformInfo.isWindows || PlatformInfo.isLinux) {
         final saved = await FileSaver.instance.saveAs(
           name: '$filename$timestamp',
           bytes: Uint8List.fromList(utf8.encode(xml)),

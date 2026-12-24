@@ -41,7 +41,7 @@ void main() {
     });
 
     test('reply and mention markup may come first', () {
-      for (final text in ['@[GWQ] SVG:$box', '@[GWQ]\n>Heading to..\nSVG:$box']) {
+      for (final text in ['@[Gus] SVG:$box', '@[Gus]\n>Heading to..\nSVG:$box']) {
         expect(StructuredMessage.parse(text), isA<SvgMessage>(), reason: text);
       }
     });
@@ -107,10 +107,10 @@ void main() {
     test('a channel frame gives the sender and a drawing', () {
       final frame = Uint8List.fromList([
         respCodeChannelMsgRecv, 0, 0, txtTypePlain, 1, 0, 0, 0,
-        ...utf8.encode('GWQ: SVG:$box'),
+        ...utf8.encode('Gus: SVG:$box'),
       ]);
       final message = ChannelMessage.fromFrame(frame)!;
-      expect(message.senderName, 'GWQ');
+      expect(message.senderName, 'Gus');
       expect(StructuredMessage.parse(message.text), isA<SvgMessage>());
     });
 
@@ -356,7 +356,7 @@ void main() {
         'sos cancelled.',
         'SOS canceled!',
         'SOS CANCELLED\nall good, back at the car',
-        '@[GWQ]\n>SOS: Broke..\nSOS cancelled',
+        '@[Gus]\n>SOS: Broke..\nSOS cancelled',
       ]) {
         expect(SosMessage.isCancel(text), isTrue, reason: text);
       }

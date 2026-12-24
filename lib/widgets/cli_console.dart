@@ -71,6 +71,9 @@ class _CliConsoleState extends State<CliConsole> {
   final List<({bool isCommand, String text})> _history = [];
   int _historyIndex = -1;
 
+  /// A command waits for its reply: the repeater takes one at a time.
+  bool _pending = false;
+
   @override
   void dispose() {
     _commandController.dispose();
@@ -81,9 +84,15 @@ class _CliConsoleState extends State<CliConsole> {
 
   void _sendCommand({bool showDebug = false}) async {
     final command = _commandController.text.trim();
-    if (command.isEmpty) return;
+    if (command.isEmpty || _pending) return;
 
-    setState(() => _history.add((isCommand: true, text: command)));
+    // The box is free for the next command while this one waits.
+    _commandController.clear();
+    _historyIndex = -1;
+    setState(() {
+      _pending = true;
+      _history.add((isCommand: true, text: command));
+    });
 
     if (showDebug && widget.debugFrameFor != null) {
       DebugFrameViewer.showFrameDebug(
@@ -101,10 +110,11 @@ class _CliConsoleState extends State<CliConsole> {
       response = context.l10n.repeater_cliCommandError(e.toString());
     }
     if (!mounted) return;
-    setState(() => _history.add((isCommand: false, text: response)));
+    setState(() {
+      _pending = false;
+      _history.add((isCommand: false, text: response));
+    });
 
-    _commandController.clear();
-    _historyIndex = -1;
     _commandFocusNode.requestFocus();
 
     Future.delayed(const Duration(milliseconds: 100), () {
@@ -119,6 +129,7 @@ class _CliConsoleState extends State<CliConsole> {
   }
 
   void _useQuickCommand(String command) {
+    if (_pending) return;
     _commandController.text = command;
     _sendCommand();
   }
@@ -188,7 +199,7 @@ class _CliConsoleState extends State<CliConsole> {
             IconButton(
               icon: const Icon(Icons.bug_report),
               tooltip: l10n.repeater_debugNextCommand,
-              onPressed: () {
+              onPressed: _pending ? null : () {
                 if (_commandController.text.trim().isNotEmpty) {
                   _sendCommand(showDebug: true);
                 } else {
@@ -238,7 +249,7 @@ class _CliConsoleState extends State<CliConsole> {
               padding: const EdgeInsets.only(right: 8),
               child: ActionChip(
                 label: Text(cmd.label),
-                onPressed: () => _useQuickCommand(cmd.command),
+                onPressed: _pending ? null : () => _useQuickCommand(cmd.command),
                 avatar: const Icon(Icons.play_arrow, size: 16),
               ),
             );
@@ -360,7 +371,7 @@ class _CliConsoleState extends State<CliConsole> {
             const SizedBox(width: 8),
             IconButton.filled(
               icon: const Icon(Icons.send),
-              onPressed: _sendCommand,
+              onPressed: _pending ? null : _sendCommand,
             ),
           ],
         ),

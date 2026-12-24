@@ -4,7 +4,7 @@
 >
 > **Who it's for:** developers and the AI-assisted sessions working on MeshTrax, and the simulator's hooks.
 >
-> **Status:** built on `feat/local-repair`, with the fixes of its review (PR #557), not released. Firmware facts are from MeshCore 75b04ef.
+> **Status:** built, with the fixes of its review (PR #557), and released in 1.16.0. Firmware facts are from MeshCore 75b04ef.
 >
 > New to the terms? See the [glossary](../glossary.md).
 

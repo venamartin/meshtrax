@@ -655,8 +655,11 @@ class TrexPhotoScreen extends StatelessWidget {
     );
     if (sure != true || !context.mounted) return;
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     await store.deletePhoto(t.id, p.id);
-    navigator.pop();
+    // Left already (Back during the delete, its screen still going): the
+    // screen below stays.
+    if (route?.isCurrent ?? false) navigator.pop();
   }
 }
 

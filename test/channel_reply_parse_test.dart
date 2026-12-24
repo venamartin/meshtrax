@@ -29,10 +29,10 @@ void main() {
   group('parseReply MeshCore One dialect', () {
     test('parses the observed on-air example', () {
       final info = ChannelMessage.parseReply(
-        '@[GWQ∆🍓]\n>what clien..\nMeshcore One w/ iPhone',
+        '@[Gus∆🍓]\n>what clien..\nMeshcore One w/ iPhone',
       );
       expect(info, isNotNull);
-      expect(info!.mentionedNode, 'GWQ∆🍓');
+      expect(info!.mentionedNode, 'Gus∆🍓');
       expect(info.snippet, 'what clien');
       expect(info.actualMessage, 'Meshcore One w/ iPhone');
     });

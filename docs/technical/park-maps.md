@@ -4,7 +4,7 @@
 >
 > **Who it's for:** developers working on MeshTrax.
 >
-> **Status:** partly built, on PR #210. The style, the desert parks, the Parks switch and the hints' credits are done. The tap (parks as places) and parks split across regions come after the 1.10.0 release (Martin, 2026-11-06).
+> **Status:** partly built. The style, the desert parks, the Parks switch and the hints' credits shipped in 1.10.0. The tap (parks as places) and parks split across regions were left for after that release (Martin, 2026-11-06).
 >
 > New to the terms? See the [glossary](../glossary.md).
 

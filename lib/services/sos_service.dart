@@ -203,6 +203,7 @@ class SosService extends ChangeNotifier {
 
   static const _tickEvery = Duration(seconds: 5);
   static const _prefsKey = 'active_sos';
+  static const _pendingKey = 'sos_pending_cancels';
 
   ActiveSos? _sos;
   Timer? _ticker;
@@ -213,6 +214,11 @@ class SosService extends ChangeNotifier {
 
   /// The chats a cancel already went to, so a retry skips them.
   final Set<String> _cancelSent = {};
+
+  /// Cancels of an SOS a new one replaced, each (chat, the row it went
+  /// from), still to go: saved, and sent once the radio is there, so the
+  /// new SOS never drops them.
+  final List<(String, String)> _pendingCancels = [];
 
   ActiveSos? get current => _sos;
 
@@ -234,6 +240,18 @@ class SosService extends ChangeNotifier {
 
   /// Picks up an SOS saved by an earlier run of the app.
   Future<void> restore() async {
+    final pending = PrefsManager.instance.getString(_pendingKey);
+    if (pending != null) {
+      try {
+        _pendingCancels.addAll([
+          for (final e in jsonDecode(pending) as List)
+            ((e as List)[0] as String, e[1] as String),
+        ]);
+      } catch (_) {
+        await PrefsManager.instance.remove(_pendingKey);
+      }
+      if (_pendingCancels.isNotEmpty) _run();
+    }
     final raw = PrefsManager.instance.getString(_prefsKey);
     if (raw == null) return;
     final saved = ActiveSos.fromJson(jsonDecode(raw) as Map<String, Object?>);
@@ -275,7 +293,10 @@ class SosService extends ChangeNotifier {
       await _repeat(now: true);
       return;
     }
-    if (old != null) await cancel();
+    if (old != null) _retire(old);
+    // Set at once, nothing awaited before: the old one's cancels go first
+    // all the same ([_sendFirst] waits for them). Its cancels are saved
+    // before the new SOS overwrites the old one's save.
     _sos = ActiveSos(
       channelIdKey: channel.idKey,
       channelName: channel.displayName,
@@ -287,6 +308,7 @@ class SosService extends ChangeNotifier {
       startedAt: _now(),
     );
     _answers.clear();
+    await _savePending();
     await _save();
     _run();
     notifyListeners();
@@ -297,9 +319,19 @@ class SosService extends ChangeNotifier {
   /// 2026-11-17): it is not repeated, saved or cancelled, and an SOS active
   /// in another channel carries on untouched. False when it was not sent
   /// (the radio not connected).
-  Future<bool> sendOnce(Channel channel, SosRequest request) async =>
-      await _connector.sendChannelMessage(channel, request.message.toWire()) !=
-      null;
+  Future<bool> sendOnce(Channel channel, SosRequest request) async {
+    // A cancel owed there goes first: one after it would grey this one on
+    // every phone that hears both. A send under way ends first.
+    for (var i = 0; i < 100 && _busy; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    await _sendCancelsOwedTo(channel);
+    return await _connector.sendChannelMessage(
+          channel,
+          request.message.toWire(),
+        ) !=
+        null;
+  }
 
   /// Takes back an SOS that went once (in Public): "SOS cancelled" once,
   /// and my card there greys. False when it was not sent (the radio not
@@ -323,6 +355,114 @@ class SosService extends ChangeNotifier {
     _run();
     notifyListeners();
     await _repeat(now: true);
+  }
+
+  /// [old], replaced by a new SOS in another chat: its cancel goes into
+  /// [_pendingCancels] for every chat it went to, and goes now if it can.
+  void _retire(ActiveSos old) {
+    if (old.messageId case final id?) {
+      if (!_cancelSent.contains(old.channelIdKey)) {
+        _pendingCancels.add((old.channelIdKey, id));
+      }
+    }
+    if ((old.publicIdKey, old.publicMessageId) case (final k?, final id?)) {
+      if (!_cancelSent.contains(k)) _pendingCancels.add((k, id));
+    }
+    _cancelSent.clear();
+    for (final sub in _watches.values) {
+      unawaited(sub.cancel());
+    }
+    _watches.clear();
+  }
+
+  /// Every cancel owed to [channel], from [_pendingCancels] and from the
+  /// SOS being cancelled. Each is taken off once it went, so none goes
+  /// twice; one the radio would not take stays owed.
+  Future<void> _sendCancelsOwedTo(Channel channel) async {
+    if (!_connector.isConnected || _busy) return;
+    final key = channel.idKey;
+    final sos = _sos;
+    final current = sos != null &&
+            sos.phase == SosPhase.cancelling &&
+            !_cancelSent.contains(key)
+        ? (sos.channelIdKey == key
+              ? sos.messageId
+              : sos.publicIdKey == key
+              ? sos.publicMessageId
+              : null)
+        : null;
+    final owed = [
+      for (final e in _pendingCancels)
+        if (e.$1 == key) e,
+      if (current != null) (key, current),
+    ];
+    if (owed.isEmpty) return;
+    _busy = true;
+    try {
+      for (final entry in owed) {
+        final id = await _connector.sendChannelMessage(
+          channel,
+          SosMessage.cancelText,
+        );
+        if (id == null) return;
+        await _connector.markSosCancelled(channel, entry.$2);
+        if (entry.$2 == current && _same(sos!, _sos)) {
+          _cancelSent.add(key);
+        } else {
+          _pendingCancels.remove(entry);
+          await _savePending();
+        }
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  /// Whether the chat [idKey] names is gone from the radio for sure: its
+  /// channels read whole, and none of them it. Right after a connect, or
+  /// while they are read again, the list is not yet the radio's.
+  bool _gone(String idKey) =>
+      _connector.channelsVerified &&
+      !_connector.isSyncingChannels &&
+      _channel(idKey) == null;
+
+  /// Sends what [_pendingCancels] holds, in order, while the radio takes
+  /// them. A chat that is gone has nothing to take back.
+  Future<void> _sendPendingCancels() async {
+    if (_pendingCancels.isEmpty || _busy || !_connector.isConnected) return;
+    _busy = true;
+    try {
+      while (_pendingCancels.isNotEmpty) {
+        final entry = _pendingCancels.first;
+        final (idKey, messageId) = entry;
+        final channel = _channel(idKey);
+        if (channel != null) {
+          final id = await _connector.sendChannelMessage(
+            channel,
+            SosMessage.cancelText,
+          );
+          if (id == null) return;
+          await _connector.markSosCancelled(channel, messageId);
+        } else if (!_gone(idKey)) {
+          return;
+        }
+        _pendingCancels.remove(entry);
+        await _savePending();
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _savePending() async {
+    if (_pendingCancels.isEmpty) {
+      await PrefsManager.instance.remove(_pendingKey);
+      return;
+    }
+    await PrefsManager.instance.setString(
+      _pendingKey,
+      jsonEncode([for (final (k, id) in _pendingCancels) [k, id]]),
+    );
   }
 
   /// Stops the repeats and tells everyone it got to: [SosMessage.cancelText]
@@ -464,8 +604,12 @@ class SosService extends ChangeNotifier {
   }
 
   Future<void> _tick() async {
+    await _sendPendingCancels();
     final sos = _sos;
-    if (sos == null) return;
+    if (sos == null) {
+      if (_pendingCancels.isEmpty) _stop();
+      return;
+    }
     _watchAnswers();
     switch (sos.phase) {
       case SosPhase.cancelling:
@@ -482,6 +626,10 @@ class SosService extends ChangeNotifier {
   }
 
   Future<void> _sendFirst() async {
+    // The cancels of an SOS it replaced go first: one after it in the
+    // same chat would grey it on every phone that hears both.
+    await _sendPendingCancels();
+    if (_pendingCancels.isNotEmpty) return;
     final sos = _sos;
     if (sos == null || sos.messageId != null || _busy) return;
     final channel = _channel(sos.channelIdKey);
@@ -492,6 +640,13 @@ class SosService extends ChangeNotifier {
       final wire = sos.message(position).toWire();
       final id = await _connector.sendChannelMessage(channel, wire);
       if (id == null) return;
+      // Replaced while it was handed to the radio: it went all the same,
+      // so it is taken back as the one it replaced is.
+      if (!_same(sos, _sos)) {
+        _pendingCancels.add((channel.idKey, id));
+        await _savePending();
+        return;
+      }
       var next = _sos!.copyWith(
         messageId: id,
         position: position,
@@ -502,6 +657,14 @@ class SosService extends ChangeNotifier {
           : null;
       if (public != null) {
         final publicId = await _connector.sendChannelMessage(public, wire);
+        if (!_same(sos, _sos)) {
+          _pendingCancels.addAll([
+            (channel.idKey, id),
+            if (publicId != null) (public.idKey, publicId),
+          ]);
+          await _savePending();
+          return;
+        }
         if (publicId != null) {
           next = next.copyWith(
             publicIdKey: public.idKey,
@@ -535,7 +698,9 @@ class SosService extends ChangeNotifier {
         id,
         sos.message(position).toWire(),
       );
-      if (!sent || _sos?.phase != SosPhase.active) return;
+      if (!sent || !_same(sos, _sos) || _sos?.phase != SosPhase.active) {
+        return;
+      }
       _sos = _sos!.copyWith(position: position, lastSentAt: _now());
       await _save();
       notifyListeners();
@@ -563,15 +728,29 @@ class SosService extends ChangeNotifier {
       for (final MapEntry(key: idKey, value: messageId) in targets.entries) {
         if (_cancelSent.contains(idKey)) continue;
         final channel = _channel(idKey);
-        if (channel == null) return;
+        if (channel == null) {
+          // A chat gone for sure has nothing to take back: done there, or
+          // it would wait for good. One not read yet is waited for.
+          if (!_gone(idKey)) return;
+          _cancelSent.add(idKey);
+          continue;
+        }
         final id = await _connector.sendChannelMessage(
           channel,
           SosMessage.cancelText,
         );
         if (id == null) return;
-        _cancelSent.add(idKey);
         await _connector.markSosCancelled(channel, messageId);
+        // Replaced while it went ([_retire] put it with the cancels owed):
+        // it went, so it is owed no more, and the new SOS stays.
+        if (!_same(sos, _sos)) {
+          _pendingCancels.remove((idKey, messageId));
+          await _savePending();
+          return;
+        }
+        _cancelSent.add(idKey);
       }
+      if (!_same(sos, _sos)) return;
       await _clear();
     } finally {
       _busy = false;
@@ -583,9 +762,16 @@ class SosService extends ChangeNotifier {
     _answers.clear();
     _cancelSent.clear();
     _stop();
+    // Cancels of an SOS replaced before still wait for the radio.
+    if (_pendingCancels.isNotEmpty) _run();
     await PrefsManager.instance.remove(_prefsKey);
     notifyListeners();
   }
+
+  /// Whether [b] is still the SOS [a] was: the same chat, started at the
+  /// same moment.
+  static bool _same(ActiveSos a, ActiveSos? b) =>
+      b != null && b.startedAt == a.startedAt && b.channelIdKey == a.channelIdKey;
 
   LatLng _position(ActiveSos sos) {
     final lat = _connector.selfLatitude;

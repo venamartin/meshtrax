@@ -47,7 +47,7 @@ void main() {
             body: Builder(
               builder: (context) => TextButton(
                 onPressed: () =>
-                    RadioAskSheet.show(context, gwq, onShowOnMap: onShowOnMap),
+                    RadioAskSheet.show(context, gus, onShowOnMap: onShowOnMap),
                 child: const Text('open'),
               ),
             ),
@@ -71,9 +71,9 @@ void main() {
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text("Ask GWQ's radio"), findsOneWidget);
+    expect(find.text("Ask Gus's radio"), findsOneWidget);
     expect(
-      find.textContaining(RegExp(r"^GWQ's radio · 2:02\WPM$")),
+      find.textContaining(RegExp(r"^Gus's radio · 2:02\WPM$")),
       findsOneWidget,
     );
     expect(find.text('36.50000, -117.00000'), findsOneWidget);
@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.text('Show on map'));
     await tester.pumpAndSettle();
     expect(shown, const LatLng(36.5, -117.0));
-    expect(find.text("Ask GWQ's radio"), findsNothing);
+    expect(find.text("Ask Gus's radio"), findsNothing);
   });
 
   testWidgets('the same reading twice: may be old', (tester) async {

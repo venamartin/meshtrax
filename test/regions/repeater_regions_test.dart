@@ -255,20 +255,23 @@ void main() {
       expect(c.status, RepeaterRegionsStatus.ready);
       expect(_names(c), ['bayarea', 'sf', 'la']);
       expect(c.ownRegionRead, isFalse);
+      expect(c.ownRegionLost, isTrue);
       expect(c.busy, isFalse);
-    });
 
-    test('its own region not answering can be asked again', () async {
-      repeater.silentDefault = true;
-      await c.load();
-      expect(c.ownRegionFailed, isTrue);
-      repeater.silentDefault = false;
-      repeater.own = 'sf';
+      repeater.silent = true;
+      expect(await c.setRepeats('la', false), isFalse);
+      expect(c.problem, RepeaterRegionsProblem.noAnswer);
+
+      repeater
+        ..silent = false
+        ..silentDefault = false;
+      repeater.sent.clear();
       await c.readOwnRegion();
-      expect(c.ownRegionFailed, isFalse);
+      expect(c.problem, isNull, reason: "the last change's problem is old");
+      expect(repeater.sent, ['region default'], reason: 'only it, not the list');
       expect(c.ownRegionRead, isTrue);
-      expect(c.ownRegion, 'sf');
-      expect(c.busy, isFalse);
+      expect(c.ownRegionLost, isFalse);
+      expect(c.ownRegion, 'bayarea');
     });
 
     test('a silent repeater is asked for the name list only once', () async {
@@ -515,20 +518,6 @@ void main() {
       c = RepeaterRegionsController(repeater.call);
     });
 
-    testWidgets('its own region not answering: the row says so and asks '
-        'again on a tap', (tester) async {
-      repeater.silentDefault = true;
-      await open(tester);
-      const noAnswer = "The repeater didn't answer. Try again.";
-      expect(find.text(noAnswer), findsOneWidget);
-      repeater.silentDefault = false;
-      repeater.own = 'sf';
-      await tester.tap(find.text(noAnswer));
-      await tester.pumpAndSettle();
-      expect(find.text(noAnswer), findsNothing);
-      expect(c.ownRegion, 'sf');
-    });
-
     testWidgets('what it carries now goes to Nearby Repeaters', (tester) async {
       SharedPreferences.setMockInitialValues({});
       PrefsManager.reset();
@@ -597,6 +586,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(repeater.regions.map((r) => r.name), contains('marin'));
       expect(find.text('marin'), findsOneWidget);
+    });
+
+    // Review, 2026-12-22: the row showed '…' for good and did nothing.
+    testWidgets("its own region not answering says so, and a tap asks again",
+        (tester) async {
+      repeater
+        ..own = 'bayarea'
+        ..silentDefault = true;
+      await open(tester);
+      expect(find.text("The repeater didn't answer. Try again."), findsOneWidget);
+
+      repeater.silentDefault = false;
+      await tester.tap(find.text("Repeater's own region"));
+      await tester.pumpAndSettle();
+      expect(find.text("The repeater didn't answer. Try again."), findsNothing);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, "Repeater's own region"),
+          matching: find.text('bayarea'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a repeater too old says so', (tester) async {

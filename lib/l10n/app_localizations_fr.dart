@@ -3808,6 +3808,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Êtes-vous sûr de vouloir redémarrer ce répéteur ?';
 
   @override
+  String get repeater_radioChangeTitle => 'Modifier les réglages radio ?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Ils s\'appliquent au redémarrage du répéteur. Ensuite, cette radio ne le joint qu\'avec les mêmes réglages.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Ré générer la clé d\'identité';
 
   @override
@@ -6463,6 +6470,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Cela libère $size. Ce fichier ne figure pas dans le catalogue des cartes et ne peut donc pas être retéléchargé.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return 'Supprimé : $name';
   }
@@ -7293,6 +7305,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Ajouter $name à vos contacts ?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Vous êtes déjà dans $name';
   }
@@ -7882,6 +7899,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => 'Route d\'État';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => 'Voie ferrée';
@@ -8583,6 +8606,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get poiKind_themePark => 'Parc d\'attractions';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => 'Ancienne mine';

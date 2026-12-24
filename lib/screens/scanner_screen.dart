@@ -109,6 +109,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
     });
   }
 
+  /// On top again, after a screen, dialog or sheet opened over this one
+  /// (the map, TREX, offline maps): a radio that connected meanwhile moves
+  /// on to Chats now, not at the connector's next news.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _connectionListener();
+      });
+    }
+  }
+
   @override
   void dispose() {
     _connector.removeListener(_connectionListener);

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import '../models/contact.dart';
 import '../connector/meshcore_protocol.dart';
@@ -38,8 +39,10 @@ class PathHelper {
   /// Packs a hop count and width into a path_len byte; a negative count is
   /// "no route" (0xFF). Widths above 3 are clamped: the firmware rejects a
   /// width-4 path (Packet.cpp isValidPathLen).
+  /// A count over 63 doesn't fit its six bits: no route (a flood), never
+  /// a count cut short.
   static int encodePathLen(int hopCount, int width) {
-    if (hopCount < 0 || hopCount >= 0xFF) return 0xFF;
+    if (hopCount < 0 || hopCount > 63) return 0xFF;
     return (hopCount & 0x3F) | ((width - 1).clamp(0, 2) << 6);
   }
 
@@ -57,8 +60,9 @@ class PathHelper {
   /// CMD_SET_PATH_HASH_MODE value for an on-air width (mode 0..2 → 1..3 B).
   static int hashModeFromWidth(int width) => (width - 1).clamp(0, 2);
 
-  /// Hops that fit in the 64-byte path buffer at [stride].
-  static int maxHops(int stride) => maxPathSize ~/ stride;
+  /// Hops that fit in the 64-byte path buffer at [stride], and in the six
+  /// bits the hop count has.
+  static int maxHops(int stride) => math.min(63, maxPathSize ~/ stride);
 
   /// Longest text the custom-path editor accepts at [stride]: every hop as
   /// hex, comma separated.

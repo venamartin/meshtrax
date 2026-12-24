@@ -678,7 +678,7 @@ class EventWhen {
 class LocationMessage extends StructuredMessage {
   /// The title that makes a location the sender's own position. Always
   /// English on the air; readers show it in their language ("My location",
-  /// "GWQ's location"). A location with any other title, or none, is just
+  /// "Ann's location"). A location with any other title, or none, is just
   /// a place (owner, 2026-10-27).
   static const myLocationLabel = 'My location';
 

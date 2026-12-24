@@ -735,7 +735,7 @@ class _MapScreenState extends State<MapScreen> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(l10n.gps_notNow),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(l10n.gps_turnOn),
             ),
@@ -2938,7 +2938,7 @@ class _MapScreenState extends State<MapScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(context.l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(context.l10n.common_disconnect),
           ),
@@ -4873,6 +4873,9 @@ class _MapScreenState extends State<MapScreen> {
 
     await showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (sheetContext, setSheetState) {
           return Consumer<MeshCoreConnector>(
@@ -4912,56 +4915,62 @@ class _MapScreenState extends State<MapScreen> {
               );
               final shownChats = chats.where(shown).toList();
               final shownFavorites = favorites.where(shown).toList();
-              return SafeArea(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: TextField(
-                          decoration: InputDecoration(
-                            hintText:
-                                context.l10n.contacts_searchContactsNoNumber,
-                            prefixIcon: const Icon(Icons.search),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                          ),
-                          onChanged: (value) {
-                            setSheetState(() {
-                              query = value.toLowerCase();
-                            });
-                          },
-                        ),
-                      ),
-                      if (liveConnector.isLoadingChannels)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          child: LinearProgressIndicator(),
-                        ),
-                      if (shownChats.isNotEmpty) ...[
-                        header(context.l10n.chats_title),
-                        ...shownChats.map(tile),
-                      ],
-                      if (shownFavorites.isNotEmpty) ...[
-                        header(context.l10n.listFilter_favorites),
-                        ...shownFavorites.map(tile),
-                      ],
-                      if (shownChats.isEmpty && shownFavorites.isEmpty)
+              // Above the keyboard while the search is typed in.
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+                ),
+                child: SafeArea(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(context.l10n.chat_searchNoMatches),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: TextField(
+                            decoration: InputDecoration(
+                              hintText:
+                                  context.l10n.contacts_searchContactsNoNumber,
+                              prefixIcon: const Icon(Icons.search),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                            ),
+                            onChanged: (value) {
+                              setSheetState(() {
+                                query = value.toLowerCase();
+                              });
+                            },
+                          ),
                         ),
-                    ],
+                        if (liveConnector.isLoadingChannels)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: LinearProgressIndicator(),
+                          ),
+                        if (shownChats.isNotEmpty) ...[
+                          header(context.l10n.chats_title),
+                          ...shownChats.map(tile),
+                        ],
+                        if (shownFavorites.isNotEmpty) ...[
+                          header(context.l10n.listFilter_favorites),
+                          ...shownFavorites.map(tile),
+                        ],
+                        if (shownChats.isEmpty && shownFavorites.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(context.l10n.chat_searchNoMatches),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -5071,7 +5080,7 @@ class _MapScreenState extends State<MapScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(context.l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(context.l10n.common_share),
           ),

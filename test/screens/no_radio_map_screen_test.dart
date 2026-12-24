@@ -96,6 +96,22 @@ void main() {
     expect(find.text('Map'), findsOneWidget);
   });
 
+  // Review, 2026-12-22: Back within a second of a pan dropped the save, so
+  // the next map opened where it was before the pan.
+  testWidgets('left right after a pan, it opens there next time', (
+    tester,
+  ) async {
+    const left = MapCamera(center: LatLng(41.8, -71.4), zoom: 11);
+    viewState.setMapCamera(left);
+    await pumpScreen(tester);
+    await tester.drag(find.byType(AppMap), const Offset(-300, 0));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(viewState.mapCamera!.center, left.center, reason: 'not saved yet');
+
+    await tester.pumpWidget(const SizedBox());
+    expect(viewState.mapCamera!.center.longitude, isNot(left.center.longitude));
+  });
+
   testWidgets('the layers sheet has no node types', (tester) async {
     await pumpScreen(tester);
     await tester.tap(mapButton('Map layers'));

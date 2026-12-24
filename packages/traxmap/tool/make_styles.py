@@ -44,10 +44,25 @@ TRAIL_NAME = ["all", ["==", ["get", "class"], "path"],
 # Route shields, by the first route's network: Interstates, US routes and
 # state routes (Martin, 2026-11-05: the big highways were hard to pick out).
 # Express lanes and other networks get none.
+# German Autobahns and Bundesstrassen go by the way's ref ("A 3", "B 27a"):
+# a quarter of the Autobahn pieces carry no BAB route (only an E-road, or
+# none) and a third of the Bundesstrassen no DE:national one (Germany master,
+# 2026-12-21). A first route of another country's network ("FR:A-road",
+# "AT:B-road") keeps a ref spelled the same way from taking a German sign.
+REF = ["coalesce", ["get", "ref"], ""]
+ROUTE_1_NETWORK = ["coalesce", ["get", "route_1_network"], ""]
+FOREIGN_ROUTE = ["all", ["==", ["slice", ROUTE_1_NETWORK, 2, 3], ":"],
+                 ["!=", ["slice", ROUTE_1_NETWORK, 0, 2], "DE"]]
 SHIELD_KIND = ["match", ["get", "route_1_network"], "US:I", "interstate", "US:US", "us",
-               ["case", ["==", ["get", "network"], "us-state"], "state", ""]]
-SHIELD = ["all", ["has", "route_1_ref"], ["!=", SHIELD_KIND, ""],
-          ["<=", ["length", ["get", "route_1_ref"]], 3]]
+               ["case", ["==", ["get", "network"], "us-state"], "state",
+                FOREIGN_ROUTE, "",
+                ["==", ["slice", REF, 0, 2], "A "], "autobahn",
+                ["==", ["slice", REF, 0, 2], "B "], "bundesstrasse", ""]]
+# The number on the sign: the route's ref, or the German ref without its letter.
+SHIELD_TEXT = ["match", SHIELD_KIND, ["autobahn", "bundesstrasse"], ["slice", REF, 2],
+               ["coalesce", ["get", "route_1_ref"], ""]]
+SHIELD = ["all", ["!=", SHIELD_KIND, ""], [">", ["length", SHIELD_TEXT], 0],
+          ["<=", ["length", SHIELD_TEXT], 3]]
 # Parks (docs/technical/park-maps.md): national parks, monuments, preserves,
 # seashores and the other park kinds below get a tint, an outline and their
 # name; wilderness and national forests a thin outline; other protected land
@@ -221,19 +236,22 @@ def style(name, P, note):
         O("trail-label", "symbol", "transportation_name", minzoom=13, filter=TRAIL_NAME,
           layout={"symbol-placement": "line", "text-field": ["coalesce", ["get", "name"], ""], "text-font": ITA, "text-size": 11},
           paint={"text-color": P["trail"], "text-halo-color": P["halo"], "text-halo-width": 1.5}),
-        # Upright on the road, in its sign; Interstates first, then US and
-        # state routes. Shield names: tool/make_sprites.py.
+        # Upright on the road, in its sign; Interstates and Autobahns first,
+        # then US routes and Bundesstrassen, then state routes. Shield names:
+        # tool/make_sprites.py.
         O("road-shield", "symbol", "transportation_name", minzoom=7,
-          filter=["all", SHIELD, ["any", ["==", SHIELD_KIND, "interstate"], [">=", ["zoom"], 9]]],
+          filter=["all", SHIELD, ["any", ["match", SHIELD_KIND, ["interstate", "autobahn"], True, False],
+                                  [">=", ["zoom"], 9]]],
           layout={"symbol-placement": "line", "symbol-spacing": 220,
-                  "symbol-sort-key": ["match", SHIELD_KIND, "interstate", 0, "us", 1, 2],
+                  "symbol-sort-key": ["match", SHIELD_KIND, ["interstate", "autobahn"], 0,
+                                      ["us", "bundesstrasse"], 1, 2],
                   "icon-image": ["concat", "shield-", SHIELD_KIND,
-                                 ["case", [">", ["length", ["get", "route_1_ref"]], 2], "-3", "-2"]],
+                                 ["case", [">", ["length", SHIELD_TEXT], 2], "-3", "-2"]],
                   "icon-rotation-alignment": "viewport",
-                  "text-field": ["get", "route_1_ref"], "text-font": ["Noto Sans Bold"], "text-size": 9,
+                  "text-field": SHIELD_TEXT, "text-font": ["Noto Sans Bold"], "text-size": 9,
                   "text-rotation-alignment": "viewport",
                   "text-offset": ["match", SHIELD_KIND, "interstate", ["literal", [0, 0.25]], ["literal", [0, 0]]]},
-          paint={"text-color": ["match", SHIELD_KIND, "interstate", "#ffffff", "#222222"]}),
+          paint={"text-color": ["match", SHIELD_KIND, ["interstate", "autobahn"], "#ffffff", "#222222"]}),
         *[O(id_, "symbol", "poi", minzoom=z, filter=["all", ["!=", POI_ICON, ""], tier],
             layout={"icon-image": POI_ICON, "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.85, 17, 1],
                     "symbol-sort-key": ["get", "rank"],

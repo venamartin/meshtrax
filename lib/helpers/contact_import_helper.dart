@@ -38,6 +38,67 @@ class ContactImportHelper {
     );
   }
 
+  /// A tapped link that carries a contact asks first, as a channel link
+  /// does ([ChannelJoinHelper.joinChannel]). One already saved opens as
+  /// before; one heard on air is named as its advert names it, which is
+  /// what is added.
+  static Future<void> importFromLink(BuildContext context, String url) async {
+    final link =
+        MeshCoreQr.parseContactParams(url) ?? MeshCoreQr.parseAdvertCard(url);
+    if (link == null) {
+      showDismissibleSnackBar(
+        context,
+        content: Text(context.l10n.contacts_invalidAdvertFormat),
+      );
+      return;
+    }
+    final connector = context.read<MeshCoreConnector>();
+    final hexLower = link.pubKeyHex.toLowerCase();
+    bool same(Contact c) => c.publicKeyHex.toLowerCase() == hexLower;
+    if (connector.contacts.any(same)) {
+      await _importFromPublicKeyHex(context, link.pubKeyHex);
+      return;
+    }
+    final heard = connector.discoveredContacts.where(same).firstOrNull;
+    final l10n = context.l10n;
+    final key = link.pubKeyHex.substring(0, 8).toUpperCase();
+    final name = heard?.name ?? link.name;
+    final add = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.contacts_addContact),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.link_addContactBody(name.isEmpty ? key : name)),
+            const SizedBox(height: 8),
+            Text(
+              '$key…',
+              style: TextStyle(fontFamily: 'monospace', color: Colors.grey[600]),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.common_cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.common_add),
+          ),
+        ],
+      ),
+    );
+    if (add != true || !context.mounted) return;
+    unawaited(_importFromPublicKeyHex(context, link.pubKeyHex,
+        name: link.name,
+        type: link.type,
+        latitude: link.latitude,
+        longitude: link.longitude));
+  }
+
   /// [data] from the Add page, imported as [importFromScannedData] does but
   /// leaving where to go next to the page: the saved contact, or null.
   static Future<Contact?> importContact(

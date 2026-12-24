@@ -56,6 +56,7 @@ import '../widgets/byte_count_input.dart';
 import '../widgets/chat_zoom_wrapper.dart';
 import '../widgets/clear_chat_dialog.dart';
 import '../widgets/message_actions.dart';
+import '../widgets/thing_sheet.dart';
 import '../widgets/connection_status_banner.dart';
 import '../widgets/contact_tile.dart';
 import '../widgets/reaction_picker_sheet.dart';
@@ -398,6 +399,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           }
         });
         if (pendingJump == null) _keepReaderInPlace();
+        // Every row of a full window from a blocked sender: there's no list
+        // to scroll up, so the next older page comes by itself.
+        if (messages.length >= _watchLimit &&
+            _visibleMessages(context.read<AppSettingsService>()).isEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _loadOlderMessages();
+          });
+        }
       });
     });
   }
@@ -525,7 +534,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
     // If item 0 is in the visible positions, the user is at the bottom.
     _atBottom.value = positions.any((p) => p.index == 0);
 
-    final itemCount = _messages.length;
+    final itemCount = _shown.length;
     if (maxIndex >= itemCount - 5) {
       _loadOlderMessages();
     }
@@ -2883,20 +2892,17 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   }
 
   void _showGifPicker(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => GifPicker(
-        onGifSelected: (gifId) {
-          _textController.text = afterMention(
-            _textController.text,
-            GifHelper.encodeGif(
-              gifId,
-              asLink: context.read<UiViewStateService>().sendGifsAsLinks,
-            ),
-          );
-        },
-      ),
+    GifPicker.show(
+      context,
+      onGifSelected: (gifId) {
+        _textController.text = afterMention(
+          _textController.text,
+          GifHelper.encodeGif(
+            gifId,
+            asLink: context.read<UiViewStateService>().sendGifsAsLinks,
+          ),
+        );
+      },
     );
   }
 
@@ -3377,7 +3383,20 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
       {Offset? at, bool plainText = false}) {
     final l10n = context.l10n;
     final viaPath = message.isOutgoing ? '' : message.viaPath;
-    showMessageActions(context, position: at, [
+    showMessageActions(
+      context,
+      position: at,
+      header: SheetHeader(
+        color: _getColorForName(context, message.senderName),
+        icon: Icons.chat_bubble_outline,
+        name: message.senderName,
+        facts: [
+          MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(message.timestamp),
+          ),
+        ],
+      ),
+      [
       MessageAction(Icons.reply, l10n.chat_reply, () => _setReplyingTo(message)),
       if (PlatformInfo.isDesktop)
         MessageAction(
@@ -3410,8 +3429,6 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           () => PhotoMesh.of(context.read<MeshCoreConnector>())
               .stopSending(message.messageId),
         ),
-      MessageAction(Icons.delete_outline, l10n.common_delete,
-          () => _deleteMessage(message)),
       if (!message.isOutgoing) ...[
         MessageAction(
           Icons.flag_outlined,
@@ -3440,8 +3457,12 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
               content: Text('Blocked ${message.senderName}'),
             );
           }
-        }),
+        }, risky: Colors.orange),
       ],
+      // The risky ones last: orange, then red.
+      MessageAction(Icons.delete_outline, l10n.common_delete,
+          () => _deleteMessage(message),
+          risky: Colors.red),
     ]);
   }
 

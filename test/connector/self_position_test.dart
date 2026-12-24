@@ -77,7 +77,7 @@ Uint8List _selfInfo(Uint8List pubKey, double lat, double lon) {
   w.add([0, 0, 0, 1]);
   w.add(Uint8List(8));
   w.add([7, 5]);
-  w.add(utf8.encode('GWQ'));
+  w.add(utf8.encode('Gus'));
   return w.toBytes();
 }
 

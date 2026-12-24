@@ -431,11 +431,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
         return freq != null && freq >= 300 && freq <= 2500;
 
       case 'tx':
-        // TX power: single integer 1-30
+        // TX power: a whole number of dBm, -9 to 30, as the form reads it
+        // (0 dBm and below are real settings).
         final power = int.tryParse(value.replaceAll(RegExp(r'[^0-9-]'), ''));
         // Must NOT contain commas (distinguishes from radio format)
         if (value.contains(',')) return false;
-        return power != null && power >= 1 && power <= 30;
+        return power != null && power >= -9 && power <= 30;
 
       case 'lat':
         // Latitude: decimal number between -90 and 90
@@ -689,7 +690,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   /// `set radio` takes full precision — `strtof` parses it, and one
   /// decimal turned 910.525 into "910.5", retuning the repeater off
-  /// frequency.
+  /// frequency. Its four values are split by commas (CommonRadioPrefs,
+  /// parseTextParts): split by spaces, every save was refused.
   String? _radioValue() {
     if (_freqController.text.isEmpty ||
         _bandwidth == null ||
@@ -699,8 +701,8 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
     }
     final freqMHz = double.tryParse(_freqController.text);
     if (freqMHz == null) return null;
-    return '${freqMHz.toStringAsFixed(3)} ${_bandwidth! / 1000} '
-        '$_spreadingFactor $_codingRate';
+    return '${freqMHz.toStringAsFixed(3)},${_bandwidth! / 1000},'
+        '$_spreadingFactor,$_codingRate';
   }
 
   /// Every field's current value, keyed by its firmware setting name. A
@@ -759,12 +761,92 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   Future<void> _saveSettings() async {
     if (_commandService == null) return;
+    // A radio change goes in at the repeater's next restart, and then only
+    // a radio on the same settings reaches it: asked first.
+    if (_edits.any((e) => e.key == 'radio') && !await _confirmRadioChange()) {
+      return;
+    }
+    if (!mounted) return;
     // Spinning from the tap, though it may wait for a read still running.
     setState(() {
       _isLoading = true;
       _saveProgress = '';
     });
-    await _oneAtATime(_sendSettings);
+    try {
+      await _oneAtATime(_sendSettings);
+    } finally {
+      // The radio fields are locked while it runs: never left so.
+      if (mounted && _isLoading) {
+        setState(() {
+          _isLoading = false;
+          _saveProgress = null;
+        });
+      }
+    }
+  }
+
+  /// "910.525 MHz · 62.5 kHz · SF7 · 4/5" for a `get radio` or `set radio`
+  /// value.
+  String _radioShown(String value) {
+    final parts = value.split(',');
+    if (parts.length < 4) return value;
+    final freq = double.tryParse(parts[0].replaceAll(RegExp(r'[^0-9.]'), ''));
+    final bw = double.tryParse(parts[1].replaceAll(RegExp(r'[^0-9.]'), ''));
+    if (freq == null || bw == null) return value;
+    final sf = parts[2].replaceAll(RegExp(r'[^0-9]'), '');
+    final cr = parts[3].replaceAll(RegExp(r'[^0-9]'), '');
+    return '${freq.toStringAsFixed(3)} MHz · '
+        '${_formatBandwidthLabel((bw * 1000).round())} · SF$sf · 4/$cr';
+  }
+
+  Future<bool> _confirmRadioChange() async {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    // What the repeater has, and what it will have: a stray pick or a
+    // typo shows before it goes.
+    final from = _baseline['radio'];
+    final to = _radioValue();
+    final change = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.repeater_radioChangeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.repeater_radioChangeBody),
+            const SizedBox(height: 16),
+            if (from != null) ...[
+              Text(
+                _radioShown(from),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const Icon(Icons.arrow_downward, size: 18),
+            ],
+            if (to != null)
+              Text(
+                _radioShown(to),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.common_cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.common_save),
+          ),
+        ],
+      ),
+    );
+    return change == true;
   }
 
   Future<void> _sendSettings() async {
@@ -795,6 +877,10 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
     final failures = <String>[];
     var sent = 0;
+    // The admin password the repeater took, for Auto login, and the guest
+    // one.
+    String? newAdminPassword;
+    String? newGuestPassword;
     // Once for the whole save, not once per command.
     final plan = service.preparePath(repeater, attempts: _settingsRetries);
 
@@ -815,6 +901,11 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
           failures.add('${_shown(command)} → ${response.trim()}');
         } else {
           sent += 1;
+          if (command.startsWith('password ')) {
+            newAdminPassword = command.substring('password '.length);
+          } else if (command.startsWith('set guest.password ')) {
+            newGuestPassword = command.substring('set guest.password '.length);
+          }
           // What landed is the new baseline; only the failures remain
           // "changed".
           if (setting != null) {
@@ -843,7 +934,27 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       _baseline['advert.interval'] = '0';
     }
 
+    // Auto login goes on with the password the repeater now has, when it
+    // kept one; and a password it took is not sent again with the next
+    // edit.
+    if (newAdminPassword != null) {
+      final storage = StorageService();
+      final key = repeater.publicKeyHex;
+      if (await storage.getRepeaterPassword(key) != null) {
+        await storage.saveRepeaterPassword(key, newAdminPassword);
+      }
+    }
+
     if (!mounted) return;
+    // A password the repeater took is not sent again with the next edit.
+    if (newAdminPassword != null &&
+        _passwordController.text == newAdminPassword) {
+      _passwordController.clear();
+    }
+    if (newGuestPassword != null &&
+        _guestPasswordController.text == newGuestPassword) {
+      _guestPasswordController.clear();
+    }
     setState(() {
       _isLoading = false;
       _saveProgress = null;
@@ -958,7 +1069,13 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
             )
           else if (_hasChanges)
             TextButton.icon(
-              onPressed: _isLoading ? null : _saveSettings,
+              // A radio read under way would undo the radio change before
+              // it went: Save waits for it.
+              onPressed:
+                  _isLoading ||
+                      (_refreshingRadio && _edits.any((e) => e.key == 'radio'))
+                  ? null
+                  : _saveSettings,
               icon: const Icon(Icons.save),
               label: Text(l10n.common_save),
             ),
@@ -1065,6 +1182,7 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
 
   Widget _buildRadioSettingsCard() {
     final l10n = context.l10n;
+    final radioLocked = _isLoading || _refreshingRadio;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1079,8 +1197,12 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               onRefresh: _refreshRadioSettings,
             ),
             const Divider(),
+            // Locked while a save waits, as the radio change was asked
+            // about at the tap and goes at the save's turn; and while the
+            // radio is read, as the read would undo a change.
             TextField(
               controller: _freqController,
+              enabled: !radioLocked,
               decoration: InputDecoration(
                 labelText: l10n.repeater_frequencyMhz,
                 helperText: l10n.repeater_frequencyHelper,
@@ -1122,14 +1244,16 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
                   child: Text(_formatBandwidthLabel(bw)),
                 );
               }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _bandwidth = value;
-                  });
-                  _markChanged();
-                }
-              },
+              onChanged: radioLocked
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() {
+                          _bandwidth = value;
+                        });
+                        _markChanged();
+                      }
+                    },
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<int>(
@@ -1141,14 +1265,16 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               items: _spreadingFactorOptions.map((sf) {
                 return DropdownMenuItem(value: sf, child: Text('SF$sf'));
               }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _spreadingFactor = value;
-                  });
-                  _markChanged();
-                }
-              },
+              onChanged: radioLocked
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() {
+                          _spreadingFactor = value;
+                        });
+                        _markChanged();
+                      }
+                    },
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<int>(
@@ -1160,14 +1286,16 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
               items: _codingRateOptions.map((cr) {
                 return DropdownMenuItem(value: cr, child: Text('4/$cr'));
               }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _codingRate = value;
-                  });
-                  _markChanged();
-                }
-              },
+              onChanged: radioLocked
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() {
+                          _codingRate = value;
+                        });
+                        _markChanged();
+                      }
+                    },
             ),
           ],
         ),

@@ -26,6 +26,9 @@ class _UsbScreenState extends State<UsbScreen> {
   final List<String> _ports = <String>[];
   bool _isLoadingPorts = true;
   bool _navigatedToContacts = false;
+
+  /// A connect was started from this screen, which leaving it cancels.
+  bool _connectStarted = false;
   bool _didScheduleInitialLoad = false;
   Timer? _hotPlugTimer;
   late final MeshCoreConnector _connector;
@@ -37,18 +40,17 @@ class _UsbScreenState extends State<UsbScreen> {
   @override
   void initState() {
     super.initState();
+    // The radio Bluetooth hunts for is left to it until a port is tapped
+    // here ([_connectPort]): backing out keeps the hunt going.
     _connector = context.read<MeshCoreConnector>();
-    // Opening the USB picker is explicit intent to use USB: stop BLE
-    // auto-reconnect (it pins state to `connecting`, which makes
-    // connectUsb silently refuse) and abort any in-flight BLE attempt.
-    _connector.suspendBleAutoReconnect();
     _connectionListener = () {
       if (!mounted) return;
       if (_connector.state == MeshCoreConnectionState.disconnected) {
         _navigatedToContacts = false;
       }
+      // Over any link: the radio Bluetooth hunts for can come into range
+      // while this screen is open.
       if (_connector.state == MeshCoreConnectionState.connected &&
-          _connector.isUsbTransportConnected &&
           !_navigatedToContacts) {
         _navigatedToContacts = true;
         if (mounted) {
@@ -78,7 +80,10 @@ class _UsbScreenState extends State<UsbScreen> {
     _hotPlugTimer?.cancel();
     _hotPlugTimer = null;
     _connector.removeListener(_connectionListener);
-    if (!_navigatedToContacts &&
+    // Only an attempt started here: the scanner's own USB auto-connect goes
+    // on.
+    if (_connectStarted &&
+        !_navigatedToContacts &&
         _connector.activeTransport == MeshCoreTransportType.usb &&
         _connector.state != MeshCoreConnectionState.disconnected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -321,8 +326,12 @@ class _UsbScreenState extends State<UsbScreen> {
   Future<void> _pollHotPlug() async {
     if (_isLoadingPorts) return;
     if (!mounted) return;
-    // Don't poll while connecting or connected.
-    if (_connector.state != MeshCoreConnectionState.disconnected) return;
+    // Don't poll while a USB link is connecting or up; the Bluetooth hunt
+    // keeps the list moving.
+    if (_connector.state != MeshCoreConnectionState.disconnected &&
+        _connector.activeTransport == MeshCoreTransportType.usb) {
+      return;
+    }
     try {
       final ports = await _connector.listUsbPorts();
       if (!mounted) return;
@@ -367,7 +376,20 @@ class _UsbScreenState extends State<UsbScreen> {
   }
 
   Future<void> _connectPort(String port) async {
-    if (_connector.state != MeshCoreConnectionState.disconnected) return;
+    // The Bluetooth hunt stops, as the TCP screen's Connect does: a try of
+    // it under way, even in its first moments before it says it is
+    // connecting, must not eat the tap or take the link back.
+    if (_connector.activeTransport == MeshCoreTransportType.bluetooth &&
+        _connector.state != MeshCoreConnectionState.connected &&
+        _connector.state != MeshCoreConnectionState.disconnecting) {
+      await _connector.suspendBleAutoReconnect();
+      if (!mounted) return;
+    }
+    // A scan running is no reason to ignore the tap: connectUsb stops it.
+    if (_connector.state != MeshCoreConnectionState.disconnected &&
+        _connector.state != MeshCoreConnectionState.scanning) {
+      return;
+    }
 
     final rawPortName = normalizeUsbPortName(port);
     appLogger.info(
@@ -375,6 +397,7 @@ class _UsbScreenState extends State<UsbScreen> {
       tag: 'UsbScreen',
     );
 
+    _connectStarted = true;
     try {
       await _connector.connectUsb(portName: rawPortName);
     } catch (error, stackTrace) {

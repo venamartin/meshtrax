@@ -388,6 +388,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// longer owns the connector and bow out instead of tearing down its successor.
   int _bleConnectAttempt = 0;
 
+  /// Bumped by each TCP connect and by Cancel: a connect cancelled while
+  /// its socket was still opening finishes late, and must leave the next
+  /// connect alone.
+  int _tcpConnectAttempt = 0;
+
   /// One Bluetooth attempt per radio: a second request waits for it.
   final _bleAttempts = BleAttempts();
   static const String _lastBleDeviceIdKey = 'last_ble_device_id';
@@ -709,6 +714,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _selfInfoRetryTimer;
   Timer? _reconnectTimer;
   Timer? _batteryPollTimer;
+  Timer? _usbSilenceTimer;
+  DateTime? _lastRadioFrameAt;
   Timer? _gpsPollTimer;
   Timer? _radioStatsPollTimer;
   Timer? _channelLoadPollTimer;
@@ -911,6 +918,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   int _pollingInterval = 30;
   bool _batteryRequested = false;
   bool _awaitingSelfInfo = false;
+
+  /// This link's radio has sent its SELF_INFO. The key it gave is kept over
+  /// a dropped link, so only this says the radio answers now.
+  bool _selfInfoThisLink = false;
   // CONTACTS_START has arrived for the contact pass in progress.
   bool _contactStreamStarted = false;
   // SELF_INFOs still owed to readRadioSettings. A late one is still a read.
@@ -1057,6 +1068,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxChannelSyncRetries = 3;
   static const int _channelSyncTimeoutMs = 2000; // 2 second timeout per channel
   static const Duration _batteryPollInterval = Duration(seconds: 120);
+  static const Duration _usbSilenceLimit = Duration(seconds: 20);
 
   // Services
   MessageRetryService? _retryService;
@@ -1641,36 +1653,117 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     cmdSendAnonReq,
   };
 
-  // When each still-unanswered request went out. A refused request gets ERR
-  // instead of SENT, so a claim also lapses after [_requestSentWindow].
-  final List<DateTime> _requestSentClaims = [];
-  static const Duration _requestSentWindow = Duration(seconds: 10);
+  // The writes still waiting for the SENT the radio answers them with, in
+  // the order they were written: requests (with who waits for the SENT,
+  // [sentFor]) and DMs. A refused one gets ERR instead, which goes to it
+  // when it is older than every write waiting for an OK or ERR. One whose
+  // answer was lost lapses after [requestSentWindow].
+  final List<
+    ({int seq, int code, DateTime at, Completer<Uint8List?>? sent})
+  >
+  _sentClaims = [];
+  /// How long a request's SENT can take. The radio can answer seconds
+  /// late, while it saves its contacts; one later than this is lost, and
+  /// its claim would take the next request's. Whoever waits for a reply
+  /// starts its time once the SENT is in.
+  static Duration requestSentWindow = const Duration(seconds: 10);
+  final Expando<Completer<Uint8List?>> _sentTo = Expando();
 
-  void _recordOutgoing(Uint8List frame) {
-    _secondAppDetector.onSent(frame);
-    if (frame.isEmpty || !_requestCommandsAnsweredBySent.contains(frame[0])) {
-      return;
-    }
-    if (frame[0] == cmdSendTelemetryReq && frame.length < 4 + pubKeySize) {
-      return;
-    }
-    _requestSentClaims.add(DateTime.now());
+  /// Every write, numbered as it goes: the radio answers them in this
+  /// order.
+  int _writeSeq = 0;
+
+  /// The radio's answer to [frame], a request about to go to [sendFrame]:
+  /// its RESP_CODE_SENT, or the ERR it refused it with. The radio answers
+  /// in order, so it is this write's, never that of a write just before
+  /// it. Null when the answer was lost or the link went.
+  Future<Uint8List?> sentFor(Uint8List frame) =>
+      (_sentTo[frame] ??= Completer<Uint8List?>()).future;
+
+  /// [frame]'s request is no longer waited on: its claim goes, so a later
+  /// request's SENT isn't taken for it should its own be lost.
+  void forgetSentFor(Uint8List frame) {
+    final waiting = _sentTo[frame];
+    if (waiting == null) return;
+    final index = _sentClaims.indexWhere((c) => identical(c.sent, waiting));
+    if (index >= 0) _endSentClaim(_sentClaims.removeAt(index), null);
   }
 
-  bool _takeRequestSentClaim() {
-    final now = DateTime.now();
-    _requestSentClaims.removeWhere(
-      (at) => now.difference(at) > _requestSentWindow,
+  void _recordOutgoing(Uint8List frame, int seq) {
+    _secondAppDetector.onSent(frame);
+    if (frame.isEmpty) return;
+    final code = frame[0];
+    if (code != cmdSendTxtMsg &&
+        !_requestCommandsAnsweredBySent.contains(code)) {
+      return;
+    }
+    if (code == cmdSendTelemetryReq && frame.length < 4 + pubKeySize) {
+      return;
+    }
+    _sentClaims.add(
+      (seq: seq, code: code, at: DateTime.now(), sent: _sentTo[frame]),
     );
-    if (_requestSentClaims.isEmpty) return false;
-    _requestSentClaims.removeAt(0);
+  }
+
+  void _lapseSentClaims() {
+    final now = DateTime.now();
+    while (_sentClaims.isNotEmpty &&
+        now.difference(_sentClaims.first.at) > requestSentWindow) {
+      _endSentClaim(_sentClaims.removeAt(0), null);
+    }
+  }
+
+  void _endSentClaim(
+    ({int seq, int code, DateTime at, Completer<Uint8List?>? sent}) claim,
+    Uint8List? sent,
+  ) {
+    final waiting = claim.sent;
+    if (waiting != null && !waiting.isCompleted) waiting.complete(sent);
+  }
+
+  /// A SENT no DM claimed by its ACK: the oldest request's, to whoever
+  /// waits for it. With no request waiting it is a DM's the retry service
+  /// didn't know (false), and the oldest DM claim goes.
+  bool _takeRequestSentClaim(Uint8List frame) {
+    _lapseSentClaims();
+    final request = _sentClaims.indexWhere((c) => c.code != cmdSendTxtMsg);
+    if (request < 0) {
+      _takeDmSentClaim();
+      return false;
+    }
+    _endSentClaim(_sentClaims.removeAt(request), frame);
     return true;
+  }
+
+  /// A DM's SENT, known by its ACK: its claim, the oldest DM one, goes.
+  void _takeDmSentClaim() {
+    final index = _sentClaims.indexWhere((c) => c.code == cmdSendTxtMsg);
+    if (index >= 0) _sentClaims.removeAt(index);
+  }
+
+  /// An ERR answers the oldest write still waiting: a claim older than
+  /// every OK/ERR entry takes it (true).
+  bool _takeRefusedSentClaim(Uint8List err) {
+    _lapseSentClaims();
+    if (_sentClaims.isEmpty) return false;
+    final entry = _pendingGenericAckQueue.firstOrNull;
+    if (entry != null && entry.seq < _sentClaims.first.seq) return false;
+    _endSentClaim(_sentClaims.removeAt(0), err);
+    return true;
+  }
+
+  void _clearSentClaims() {
+    for (final claim in _sentClaims) {
+      _endSentClaim(claim, null);
+    }
+    _sentClaims.clear();
   }
 
   /// The bookkeeping [sendFrame] does before a write, for tests that
   /// replace the transport write.
   @visibleForTesting
-  void recordOutgoingForTest(Uint8List frame) => _recordOutgoing(frame);
+  void recordOutgoingForTest(Uint8List frame) =>
+      _recordOutgoing(frame, ++_writeSeq);
 
   @visibleForTesting
   void markInitialSyncCompleteForTest() => _initialSyncComplete = true;
@@ -3734,7 +3827,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _appDebugLogService?.info('connectUsb: complete', tag: 'USB');
     } catch (error) {
       _appDebugLogService?.error('USB connection error: $error', tag: 'USB');
-      await disconnect(manual: false);
+      if (!shouldIgnoreLateUsbConnectError(
+        state: _state,
+        activeTransport: _activeTransport,
+      )) {
+        await disconnect(manual: false);
+      }
       rethrow;
     }
   }
@@ -3749,6 +3847,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
 
+    final attempt = ++_tcpConnectAttempt;
     _appDebugLogService?.info('connectTcp: endpoint=$host:$port', tag: 'TCP');
     _linkTo('tcp:$host:$port');
 
@@ -3777,6 +3876,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
       await _tcpConnector.cancelFrameSubscription();
       await _tcpConnector.connect(host: host, port: port);
+      // Its socket, opened late, was closed already.
+      if (attempt != _tcpConnectAttempt) return;
       final isTcpConnectCancelled =
           _activeTransport != MeshCoreTransportType.tcp ||
           _state != MeshCoreConnectionState.connecting ||
@@ -3791,6 +3892,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
 
       await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (attempt != _tcpConnectAttempt) return;
       final isTcpConnectCancelledAfterDelay =
           _activeTransport != MeshCoreTransportType.tcp ||
           _state != MeshCoreConnectionState.connecting ||
@@ -3847,6 +3949,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       await syncTime();
     } catch (error) {
       _appDebugLogService?.error('TCP connection error: $error', tag: 'TCP');
+      if (attempt != _tcpConnectAttempt) return;
       final tcpConnectCancelledBeforeHandshake =
           shouldIgnoreLateTcpConnectError(
             manualDisconnect: _manualDisconnect,
@@ -3873,11 +3976,27 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     required MeshCoreTransportType activeTransport,
     required bool tcpManagerConnected,
   }) {
+    // Another connection took over (or none is left): this attempt's late
+    // error is not its to tear down, as for Bluetooth and USB.
+    if (activeTransport != MeshCoreTransportType.tcp) return true;
     return manualDisconnect &&
         (state == MeshCoreConnectionState.disconnected ||
             state == MeshCoreConnectionState.disconnecting) &&
         (activeTransport != MeshCoreTransportType.tcp || !tcpManagerConnected);
   }
+
+  /// A USB connect whose error comes after the link was already torn down
+  /// (Cancel, or the cable pulled during the SELF_INFO wait) must not
+  /// disconnect again: that second disconnect finds the transport reset to
+  /// Bluetooth and starts its reconnect loop.
+  @visibleForTesting
+  static bool shouldIgnoreLateUsbConnectError({
+    required MeshCoreConnectionState state,
+    required MeshCoreTransportType activeTransport,
+  }) =>
+      state == MeshCoreConnectionState.disconnected ||
+      state == MeshCoreConnectionState.disconnecting ||
+      activeTransport != MeshCoreTransportType.usb;
 
   @visibleForTesting
   static bool shouldResetStateAfterTcpConnectAbort({
@@ -4455,7 +4574,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         _pendingInitialChannelSync = true;
       }
       await _startBleInitialSync();
-      _reconnectAttempts = 0;
+      // A link that dropped during the sync keeps its backoff growing.
+      if (isConnected && attemptId == _bleConnectAttempt) {
+        _reconnectAttempts = 0;
+      }
     } catch (e) {
       _appDebugLogService?.error('Connection error: $e', tag: 'BLE Connect');
       if (shouldIgnoreLateBleConnectError(
@@ -4527,6 +4649,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             },
           );
         }
+        // A connect started meanwhile (a TCP or USB one, say) is not this
+        // try's to tear down.
+        if (attemptId != _bleConnectAttempt) return;
         await disconnect(manual: false, skipBleDeviceDisconnect: true);
       } else {
         await disconnect(
@@ -4806,13 +4931,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _waitForSelfInfo({required Duration timeout}) async {
-    if (_selfPublicKey != null) return true;
+    if (_selfInfoThisLink) return true;
     if (!isConnected) return false;
 
     final completer = Completer<bool>();
     late final VoidCallback listener;
     listener = () {
-      if (_selfPublicKey != null) {
+      if (_selfInfoThisLink) {
         if (!completer.isCompleted) {
           completer.complete(true);
         }
@@ -4883,6 +5008,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _selfLatitude = null;
     _selfLongitude = null;
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _webInitialHandshakeRequestSent = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
@@ -5086,10 +5212,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _tcpReconnectPending = false;
   }
 
-  /// Explicit user intent to use another transport (the USB port picker
-  /// is open): stop BLE auto-reconnect and abort any in-flight BLE
-  /// attempt, so connectUsb isn't silently refused mid-attempt. Any
-  /// subsequent connect (any transport) re-enables auto-reconnect.
+  /// Explicit user intent to use another transport (Connect on the TCP
+  /// screen, a port tapped on the USB one): stop BLE auto-reconnect and
+  /// abort any in-flight BLE attempt, so that connect isn't refused or
+  /// taken back mid-attempt. Any subsequent connect (any transport)
+  /// re-enables auto-reconnect.
   Future<void> suspendBleAutoReconnect() async {
     _cancelReconnectTimer();
     _manualDisconnect = true;
@@ -5098,7 +5225,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             _bleAttempts.running) &&
         _activeTransport == MeshCoreTransportType.bluetooth) {
       _appDebugLogService?.info(
-        'Aborting BLE attempt: USB picker opened',
+        'Aborting BLE attempt: a TCP or USB connect was asked for',
         tag: 'Connection',
       );
       _bleConnectAttempt++;
@@ -5121,10 +5248,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // contact stream stalls part-way and nothing is left to notice the drop.
     _bleConnectAttempt++;
     _bleAttempts.forget();
-    if ((_activeTransport == MeshCoreTransportType.bluetooth ||
-            _activeTransport == MeshCoreTransportType.usb) &&
-        (_state == MeshCoreConnectionState.connecting ||
-            _state == MeshCoreConnectionState.connected)) {
+    // A TCP connect too: its checks after each await see the state change.
+    if (_state == MeshCoreConnectionState.connecting ||
+        _state == MeshCoreConnectionState.connected) {
+      // Only when it is torn down here: a socket left opening is closed by
+      // its own abort path otherwise.
+      _tcpConnectAttempt++;
       _appDebugLogService?.info(
         'Cancelling connect at user request '
         '(transport=$_activeTransport, state=$_state)',
@@ -5357,6 +5486,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _appDebugLogService?.info('App resumed: probing TCP link', tag: 'TCP');
     try {
       final reply = receivedFrames.first.timeout(const Duration(seconds: 5));
+      // A send that throws leaves the wait unread: its timeout is no error.
+      unawaited(reply.then((_) {}, onError: (_) {}));
       await requestBatteryStatus(force: true);
       await reply;
     } catch (e) {
@@ -5475,12 +5606,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _deviceId = null;
     _giveUpOnAllHeldMessages();
     _flushContactPersist();
-    _contacts.clear();
+    // The contacts stay, as over a drop: away from the radio, after a
+    // failed try or a Cancel, the chats and the map still show them. A
+    // switch to another radio clears them when its SELF_INFO comes.
     _unconfirmedContactKeys = null;
     _absentSenders.clear();
     _fetchAfterDownload.clear();
     _sharedCopyKeys.clear();
-    _discoveredContacts.clear();
     _roomAdminPasswords.clear();
     _lastRoomLoginEvents.clear();
     _lastMeasuredRoomLogins.clear();
@@ -5517,7 +5649,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _buzzerOn = null;
     _gpsPeriod = null;
     _resetSecondApp();
-    _requestSentClaims.clear();
+    _clearSentClaims();
     _autoAddUsers = false;
     _autoAddRepeaters = false;
     _autoAddRoomServers = false;
@@ -5530,6 +5662,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _repeaterBatterySnapshots.clear();
     _batteryRequested = false;
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _initialSyncComplete = false;
     _channelHealthWarnings.clear();
     _unansweredSettingsReads = 0;
@@ -5547,6 +5680,14 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _queueSyncStartUs = null;
     _pendingQueueSync = false;
     _pendingChannelSyncAfterQueueSync = false;
+    // A channel pass cut off by the link going: the list it emptied shows
+    // as it was, not half read, until the next pass.
+    if (_isSyncingChannels) {
+      _channels
+        ..clear()
+        ..addAll(_previousChannelsCache);
+    }
+    _pendingQueueSyncAfterChannelSync = false;
     _isSyncingChannels = false;
     _channelSyncInFlight = false;
     _hasLoadedChannels = false;
@@ -5619,6 +5760,12 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         transportAtDisconnect == MeshCoreTransportType.usb &&
         sessionWasEstablished;
   }
+
+  /// An ESP32 on its own USB (Espressif's USB Serial/JTAG, no bridge chip),
+  /// as on a Heltec V4: the radio [resetEsp32Radio] can restart.
+  @visibleForTesting
+  static bool isEsp32OwnUsb(String? hardwareId) =>
+      hardwareId?.toUpperCase().startsWith('VID:303A PID:1001') ?? false;
 
   /// The remote bench's ear (dev builds only, DevRemoteService): every
   /// frame as it is written to the radio.
@@ -5828,18 +5975,22 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // queue entry isn't in place yet, _handleOk sees an empty queue and discards
     // the ack, leaving the message stuck 'pending' until it falsely times out.
     final ackCode = ackAs ?? data[0];
+    final seq = ++_writeSeq;
     _trackPendingGenericAck(
       ackAs == null ? data : Uint8List.fromList([ackCode]),
+      seq: seq,
       channelSendQueueId: channelSendQueueId,
       expectsGenericAck: expectsGenericAck,
       reply: reply,
     );
-    _recordOutgoing(data);
+    _recordOutgoing(data, seq);
 
     try {
       await writeToTransport(data);
     } catch (_) {
       if (expectsGenericAck) _forgetPendingAck(ackCode, channelSendQueueId);
+      final claim = _sentClaims.indexWhere((c) => c.seq == seq);
+      if (claim >= 0) _endSentClaim(_sentClaims.removeAt(claim), null);
       rethrow;
     }
   }
@@ -6033,12 +6184,52 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         return;
       }
       unawaited(requestBatteryStatus(force: true));
+      if (_activeTransport == MeshCoreTransportType.usb &&
+          PlatformInfo.isDesktop) {
+        _expectUsbRadioAnswer();
+      }
     });
   }
 
   void _stopBatteryPolling() {
     _batteryPollTimer?.cancel();
     _batteryPollTimer = null;
+    _usbSilenceTimer?.cancel();
+    _usbSilenceTimer = null;
+  }
+
+  /// A radio on USB can stop answering while its port still looks open: a
+  /// Heltec V4 locks up so under MeshCore's USB bug (#569), and only a
+  /// restart of its chip brings it back. Nothing at all from the radio
+  /// within 20 s of the battery ask means it has stopped. An ESP32 on its own
+  /// USB is restarted, as its RST button would; then the link is dropped, and
+  /// the usual USB reconnect finds the radio again.
+  void _expectUsbRadioAnswer() {
+    final askedAt = DateTime.now();
+    _usbSilenceTimer?.cancel();
+    _usbSilenceTimer = Timer(_usbSilenceLimit, () {
+      _usbSilenceTimer = null;
+      final last = _lastRadioFrameAt;
+      if (!isConnected ||
+          _activeTransport != MeshCoreTransportType.usb ||
+          (last != null && !last.isBefore(askedAt))) {
+        return;
+      }
+      unawaited(_restartSilentUsbRadio());
+    });
+  }
+
+  Future<void> _restartSilentUsbRadio() async {
+    _appDebugLogService?.warn(
+      'The radio answered nothing for ${_usbSilenceLimit.inSeconds}s: '
+      'reconnecting',
+      tag: 'USB',
+    );
+    if (isEsp32OwnUsb(_lastUsbHardwareId) &&
+        await _usbManager.resetEsp32Radio()) {
+      _appDebugLogService?.warn('Restarted the radio', tag: 'USB');
+    }
+    await disconnect(manual: false);
   }
 
   void _startChannelLoadPolling() {
@@ -6203,7 +6394,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setPathHashMode(int mode) async {
     if (!isConnected) return;
-    await sendFrame(buildSetPathHashModeFrame(mode.clamp(0, 2)));
+    await sendFrame(
+      buildSetPathHashModeFrame(mode.clamp(0, 2)),
+      expectsGenericAck: true,
+    );
     _pathHashByteWidth = mode.clamp(0, 2) + 1;
     notifyListeners();
   }
@@ -6699,6 +6893,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
             lastModified: _stampRadioWrite(live.publicKeyHex),
             lastAdvertEpochSeconds: live.lastAdvertSecs ?? 0,
           ),
+          expectsGenericAck: true,
         );
         _appDebugLogService?.info(
           'Route to ${contact.name} written to the radio: '
@@ -6928,64 +7123,69 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     bool? remoteCli,
   }) async {
     if (!isConnected || !_isSavedContact(contact)) return;
-    final latestContact =
-        await _fetchContactSnapshotFromDevice(contact.publicKey) ?? contact;
-    int updatedFlags = isFavorite != null
-        ? (isFavorite
-              ? (latestContact.flags | contactFlagFavorite)
-              : (latestContact.flags & ~contactFlagFavorite))
-        : latestContact.flags;
-    updatedFlags = teleBase != null
-        ? (teleBase
-              ? (updatedFlags | contactFlagTeleBase)
-              : (updatedFlags & ~contactFlagTeleBase))
-        : updatedFlags;
-    updatedFlags = teleLoc != null
-        ? (teleLoc
-              ? (updatedFlags | contactFlagTeleLoc)
-              : (updatedFlags & ~contactFlagTeleLoc))
-        : updatedFlags;
-    updatedFlags = teleEnv != null
-        ? (teleEnv
-              ? (updatedFlags | contactFlagTeleEnv)
-              : (updatedFlags & ~contactFlagTeleEnv))
-        : updatedFlags;
-    updatedFlags = remoteCli != null
-        ? (remoteCli
-              ? (updatedFlags | contactFlagRemoteCli)
-              : (updatedFlags & ~contactFlagRemoteCli))
-        : updatedFlags;
+    int changed(int flags) {
+      int set(int flags, bool? on, int bit) =>
+          on == null ? flags : (on ? flags | bit : flags & ~bit);
+      flags = set(flags, isFavorite, contactFlagFavorite);
+      flags = set(flags, teleBase, contactFlagTeleBase);
+      flags = set(flags, teleLoc, contactFlagTeleLoc);
+      flags = set(flags, teleEnv, contactFlagTeleEnv);
+      return set(flags, remoteCli, contactFlagRemoteCli);
+    }
 
-    await sendFrame(
-      buildUpdateContactPathFrame(
-        latestContact.publicKey,
-        latestContact.path,
-        latestContact.pathLength,
-        latestContact.pathHashSize,
-        type: latestContact.type,
-        flags: updatedFlags,
-        name: latestContact.name,
-        lat: latestContact.latitude,
-        lon: latestContact.longitude,
-        lastModified: _stampRadioWrite(latestContact.publicKeyHex),
-        lastAdvertEpochSeconds: latestContact.lastAdvertSecs ?? 0,
-      ),
-    );
-
-    final index = _contacts.indexWhere(
-      (c) => c.publicKeyHex == contact.publicKeyHex,
-    );
-    if (index >= 0) {
-      _contacts[index] = _contacts[index].copyWith(
-        type: latestContact.type,
-        name: latestContact.name,
-        pathLength: latestContact.pathLength,
-        path: latestContact.path,
-        pathHashSize: latestContact.pathHashSize,
-        flags: updatedFlags,
+    void keep(Contact Function(Contact row) update) {
+      final index = _contacts.indexWhere(
+        (c) => c.publicKeyHex == contact.publicKeyHex,
       );
+      if (index < 0) return;
+      _contacts[index] = update(_contacts[index]);
       notifyListeners();
       unawaited(_persistContacts());
+    }
+
+    // Shown at once; the write may wait for a DM going out on its route.
+    final before = _contacts
+        .where((c) => c.publicKeyHex == contact.publicKeyHex)
+        .firstOrNull
+        ?.flags;
+    keep((row) => row.copyWith(flags: changed(row.flags)));
+    // Read and written under the route lock: a DM's route written between
+    // the read and the write would be undone by the read's older route.
+    try {
+      await withPathLock(() async {
+        final latest =
+            await _fetchContactSnapshotFromDevice(contact.publicKey) ?? contact;
+        final flags = changed(latest.flags);
+        await sendFrame(
+          buildUpdateContactPathFrame(
+            latest.publicKey,
+            latest.path,
+            latest.pathLength,
+            latest.pathHashSize,
+            type: latest.type,
+            flags: flags,
+            name: latest.name,
+            lat: latest.latitude,
+            lon: latest.longitude,
+            lastModified: _stampRadioWrite(latest.publicKeyHex),
+            lastAdvertEpochSeconds: latest.lastAdvertSecs ?? 0,
+          ),
+          expectsGenericAck: true,
+        );
+        keep(
+          (row) => row.copyWith(
+            type: latest.type,
+            name: latest.name,
+            pathLength: latest.pathLength,
+            path: latest.path,
+            pathHashSize: latest.pathHashSize,
+            flags: flags,
+          ),
+        );
+      });
+    } catch (_) {
+      if (before != null) keep((row) => row.copyWith(flags: before));
+      rethrow;
     }
   }
 
@@ -7202,7 +7402,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     // Resolve the LIVE slot for this identity — sending by a stale index
     // would encrypt with whatever key now occupies that slot.
     final live = _liveChannelByIdKey(channel.idKey);
-    if (live == null && _channelsVerified) {
+    // A pass reading the channels again (a forced resync) empties the list
+    // as it goes: until it ends, as untrusted as after a reconnect.
+    final syncing = _isSyncingChannels;
+    if (live == null && _channelsVerified && !syncing) {
       // Verified map, identity simply not on the radio (channel deleted
       // from another device). Nothing to encrypt with.
       appLogger.warn(
@@ -7211,7 +7414,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
       return null;
     }
-    if (!_channelsVerified) {
+    if (!_channelsVerified || syncing) {
       // Same rule as the receive path: after a reconnect the slot map is
       // untrusted until re-verified — sending would encrypt with whatever
       // key now owns the slot. Never DISCARD the user's text though: file
@@ -7571,7 +7774,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (!isConnected) return false;
 
     final reply =
-        await _sendAndWaitForReply(buildRemoveContactFrame(contact.publicKey));
+        await _sendAndWaitForReply(
+          buildRemoveContactFrame(contact.publicKey),
+          expectsGenericAck: true,
+        );
     if (reply == null) return false;
     _contacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
     _discoveredContacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
@@ -7592,7 +7798,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         .where((c) => includesFavorites || !c.isFavorite)
         .toList();
     for (final contact in toRemove) {
-      await _sendAndWaitForAck(buildRemoveContactFrame(contact.publicKey));
+      await _sendAndWaitForAck(
+        buildRemoveContactFrame(contact.publicKey),
+        expectsGenericAck: true,
+      );
     }
     _contacts.removeWhere((c) => includesFavorites || !c.isFavorite);
     _discoveredContacts.removeWhere(
@@ -7642,11 +7851,20 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// servers) makes the room re-push its whole backlog, up to 32 posts.
   Future<bool> resetRoomSyncCursor(Contact room) async {
     if (!isConnected) return false;
+    // Read, removed and added again under the route lock: a login's route
+    // written in between would be undone by the read's older one.
+    return withPathLock(() => _resetRoomSyncCursor(room));
+  }
+
+  Future<bool> _resetRoomSyncCursor(Contact room) async {
     // Re-add from the radio's own copy: the cached route may be stale, and a
     // stale "no route" written back would wipe one the radio has learned.
     final live = await _fetchContactSnapshotFromDevice(room.publicKey) ?? room;
     final removed =
-        await _sendAndWaitForAck(buildRemoveContactFrame(room.publicKey));
+        await _sendAndWaitForAck(
+          buildRemoveContactFrame(room.publicKey),
+          expectsGenericAck: true,
+        );
     if (!removed) return false;
     final readded = await _sendAndWaitForAck(
       buildUpdateContactPathFrame(
@@ -7662,6 +7880,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         lastModified: _stampRadioWrite(live.publicKeyHex),
         lastAdvertEpochSeconds: live.lastAdvertSecs ?? 0,
       ),
+      expectsGenericAck: true,
     );
     if (!readded) {
       appLogger.error(
@@ -7708,6 +7927,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         lastAdvertEpochSeconds:
             lastAdvertEpochSeconds ?? contact.lastAdvertSecs ?? 0,
       ),
+      expectsGenericAck: true,
     );
 
     if (!success) {
@@ -7755,7 +7975,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     await withPathLock(() async {
       if (!isConnected) return;
 
-      await sendFrame(buildResetPathFrame(contact.publicKey));
+      await sendFrame(
+        buildResetPathFrame(contact.publicKey),
+        expectsGenericAck: true,
+      );
       if (_activeTransport == MeshCoreTransportType.usb) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
@@ -7794,6 +8017,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         final ok = await _sendAndWaitForAck(
           buildResetPathFrame(c.publicKey),
           timeout: const Duration(seconds: 10),
+          expectsGenericAck: true,
         );
         if (!ok) return false;
         _appWrittenPath.remove(c.publicKeyHex);
@@ -7886,6 +8110,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
       await sendFrame(
         buildSetDeviceTimeFrame(DateTime.now().millisecondsSinceEpoch ~/ 1000),
+        expectsGenericAck: true,
       );
       return;
     }
@@ -7904,6 +8129,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         // visible in the frame log rather than assumed.
         await sendFrame(
           buildSetDeviceTimeFrame(DateTime.now().millisecondsSinceEpoch ~/ 1000),
+          expectsGenericAck: true,
         );
         _deviceClockStuckAhead = true;
         appLogger.error(
@@ -7917,6 +8143,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       case DeviceClockAction.windForward:
         await sendFrame(
           buildSetDeviceTimeFrame(DateTime.now().millisecondsSinceEpoch ~/ 1000),
+          expectsGenericAck: true,
         );
         final after = await _readDeviceClockSkew();
         _lastDeviceClockSkew = after ?? before;
@@ -8121,7 +8348,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setNodeName(String name) async {
     if (!isConnected) return;
-    await sendFrame(buildSetAdvertNameFrame(name));
+    await sendFrame(buildSetAdvertNameFrame(name), expectsGenericAck: true);
     _selfName = name;
     notifyListeners();
   }
@@ -8131,7 +8358,10 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     required double lon,
   }) async {
     if (!isConnected) return;
-    await sendFrame(buildSetAdvertLatLonFrame(lat, lon));
+    await sendFrame(
+      buildSetAdvertLatLonFrame(lat, lon),
+      expectsGenericAck: true,
+    );
     _selfLatitude = lat;
     _selfLongitude = lon;
     _selfPositionLive = false;
@@ -8278,7 +8508,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// Off and on at the radio only: the app's own GPS setting stays on, so
   /// the screen does not flicker and the position is still asked for.
   Future<void> _restartGps() async {
-    await sendFrame(buildSetCustomVarFrame('gps:0'));
+    await sendFrame(buildSetCustomVarFrame('gps:0'), expectsGenericAck: true);
     await Future<void>.delayed(gpsRestartOffFor);
     if (!isConnected) {
       appLogger.warn(
@@ -8287,7 +8517,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       );
       return;
     }
-    await sendFrame(buildSetCustomVarFrame('gps:1'));
+    await sendFrame(buildSetCustomVarFrame('gps:1'), expectsGenericAck: true);
     appLogger.info('GPS is on again', tag: 'GPS');
   }
 
@@ -8303,7 +8533,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setCustomVar(String value) async {
     if (!isConnected) return;
-    await sendFrame(buildSetCustomVarFrame(value));
+    await sendFrame(buildSetCustomVarFrame(value), expectsGenericAck: true);
     // The radio reports no change, and never reports gps_interval at all:
     // keep what the app knows, so GPS on starts the position refresh.
     final sep = value.indexOf(':');
@@ -8323,7 +8553,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (!isConnected) return;
     final frame = buildSendSelfAdvertFrame(flood: flood);
     if (trax) _straightOut[frame] = true;
-    await sendFrame(frame);
+    await sendFrame(frame, expectsGenericAck: true);
   }
 
   /// A Discover waiting for its turn on the air.
@@ -8421,7 +8651,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _telemetryModeEnv = env.clamp(teleModeDeny, teleModeAllowAll).toInt();
     _advertLocPolicy = advert.clamp(0, 1).toInt();
     if (_radioHasExtraAcks) _multiAcks = _radioExtraAcks;
-    await sendFrame(_otherParamsFrame());
+    await sendFrame(_otherParamsFrame(), expectsGenericAck: true);
     notifyListeners();
   }
 
@@ -9055,7 +9285,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final isNewChannel = existingChannel.name != name ||
         !listEquals(existingChannel.psk, psk);
 
-    await sendFrame(buildSetChannelFrame(index, name, psk));
+    await sendFrame(
+      buildSetChannelFrame(index, name, psk),
+      expectsGenericAck: true,
+    );
 
     if (isNewChannel) {
       // Storage is identity-keyed: the new identity's history is naturally
@@ -9074,7 +9307,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // is deleted with it.
     final channel = _findChannelByIndex(index);
     // Delete by setting empty name and zero PSK
-    await sendFrame(buildSetChannelFrame(index, '', Uint8List(16)));
+    await sendFrame(
+      buildSetChannelFrame(index, '', Uint8List(16)),
+      expectsGenericAck: true,
+    );
     if (channel != null) {
       await _channelMessageStore.clearChannelMessages(channel.idKey);
       _noteHistoryClear('channel', channel.idKey, 'channel_deleted');
@@ -9111,6 +9347,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   void _handleFrameInner(List<int> data) {
     if (data.isEmpty) return;
+    _lastRadioFrameAt = DateTime.now();
 
     final frame = Uint8List.fromList(data);
     _receivedFramesController.add(frame);
@@ -9440,6 +9677,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     _dropLostAcks();
+    if (_takeRefusedSentClaim(frame)) return;
     if (_pendingGenericAckQueue.isEmpty) {
       return;
     }
@@ -9520,6 +9758,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _forgetRadioKey();
       }
       _selfPublicKey = selfKey;
+      _selfInfoThisLink = true;
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       // My tries are this radio's: kept over a dropped link, not for
       // another radio.
@@ -9631,6 +9870,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // state may survive, or its messages merge into this node's stores
     // (shared-PSK channels like Public are the everyday trigger).
     if (_lastLoadedNodeKey != null && _lastLoadedNodeKey != selfPublicKeyHex) {
+      _contacts.clear();
+      _discoveredContacts.clear();
       _channels.clear();
       _cachedChannels = [];
       _pendingUntrackedChannelMessages.clear();
@@ -9808,7 +10049,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       fromBacklog: _isSyncingQueuedMessages && !_completedFirstQueueDrain,
       pathLen: frame[5],
     );
-    if (_channelsVerified) {
+    // Held while a pass reads the channels again too: the list it empties
+    // as it goes would match none of a photo's or voice note's packets.
+    if (_channelsVerified && !_isSyncingChannels) {
       _emitDatagram(datagram);
     } else {
       // The radio's queue holds at most 256.
@@ -10045,7 +10288,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       packet.settle();
       return;
     }
-    if (!oneMore) wait(const Duration(seconds: 30));
+    if (!oneMore) {
+      wait(const Duration(seconds: 30));
+    } else {
+      // Done with once the radio takes it, and all the same should its OK
+      // be lost.
+      _channelMessageTimers[packet.id]?.cancel();
+      _channelMessageTimers[packet.id] = Timer(const Duration(seconds: 30), () {
+        _channelMessageTimers.remove(packet.id);
+        packet.settle();
+      });
+    }
     packet.sends++;
     packet.sent.add(blob);
     packet.lastHandedOver = DateTime.now();
@@ -10198,6 +10451,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           autoAddSensor: _autoAddSensors,
           overwriteOldest: _overwriteOldest,
         ),
+        expectsGenericAck: true,
       );
       await sendFrame(
         buildSetOtherParamsFrame(
@@ -10207,6 +10461,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _advertLocPolicy,
           _multiAcks,
         ),
+        expectsGenericAck: true,
       );
       if (fresh && (_firmwareVerCode ?? 0) >= 10) {
         _pathHashByteWidth = 2;
@@ -14024,7 +14279,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           _estimateAirtimeMs(TimeoutHelper.meshTraxAckBytes + ackHops * width),
           ackHops,
         ),
-        packetBytes: packet.length);
+        packetBytes: packet.length,
+        fromRadio: false);
     return true;
   }
 
@@ -15195,8 +15451,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         : _standardDmSize(t.textBytes, t.wire, isFlood ? null : t.routeBytes);
   }
 
+  /// [fromRadio] false: a SENT made up for a packet the app built, which
+  /// the radio answered with OK; it answers no claim.
   void _handleMessageSent(Uint8List frame,
-      {int extraWaitMs = 0, int? packetBytes}) {
+      {int extraWaitMs = 0, int? packetBytes, bool fromRadio = true}) {
     // Frame format from C++:
     // [0] = RESP_CODE_SENT
     // [1] = is_flood (1 or 0)
@@ -15221,6 +15479,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
 
       if (_handleRepeaterCommandSent(ackHash, timeoutMs)) {
+        if (fromRadio) _takeDmSentClaim();
         return;
       }
 
@@ -15230,11 +15489,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
               isFlood: isFlood,
               extraWaitMs: extraWaitMs,
               packetBytes: packetBytes ?? _standardDmSent(ackHash, isFlood))) {
+        if (fromRadio) _takeDmSentClaim();
         return;
       }
+      if (!fromRadio) return;
 
       // A request's SENT (its tag, not an ACK hash): no message owns it.
-      if (_takeRequestSentClaim()) {
+      if (_takeRequestSentClaim(frame)) {
         return;
       }
 
@@ -17107,52 +17368,52 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (_processedChannelReactions[idKey]!.contains(reactionIdentifier)) {
         return _notNew;
       }
-      final sw = Stopwatch()..start();
-      final rows = await _channelMessageStore.loadChannelMessagesArrivedSince(
-        idKey,
-        _reactionWindowStart(),
-      );
-      var applied = await _processReaction(
-        idKey,
-        rows,
-        reactionInfo,
-        reactorName,
-      );
-      // A reaction to an older message (field 2026-11-17: a 🍻 to a post
-      // from 86 hours before). It names the target's sender, so that
-      // sender's messages are searched over the whole channel.
-      final named = reactionInfo.targetSender;
-      if (!applied && named != null) {
-        final older = [
-          for (final found in await _channelMessageStore.searchChannelMessages(
-            idKey,
-            named,
-          ))
-            if (found.message.senderName == named) found.message,
-        ];
-        applied = await _processReaction(
+      // Another copy of one searched for and stored (it matched nothing):
+      // merged by its packet hash below, not searched again.
+      final copyHash = sanitizedMessage.packetHash;
+      final searched = copyHash != null &&
+          await _channelMessageStore.findByPacketHash(idKey, copyHash) != null;
+      if (!searched) {
+        final sw = Stopwatch()..start();
+        final rows = await _channelMessageStore.loadChannelMessagesArrivedSince(
           idKey,
-          older,
+          _reactionWindowStart(),
+        );
+        var applied = await _processReaction(
+          idKey,
+          rows,
           reactionInfo,
           reactorName,
         );
-      }
-      appLogger.perf('channel reaction over ${rows.length} rows', sw);
-      if (applied || reactionInfo.format == ReactionFormat.open) {
-        // Unmatched r: text is unambiguously a reaction — drop it. A
-        // MeshCore One-shaped message whose hash matches nothing we hold
-        // could be a genuine two-line message, so fall through and show it.
-        _processedChannelReactions[idKey]!.add(reactionIdentifier);
-        notifyListeners();
-        return _notNew;
-      }
-      if (!sanitizedMessage.isOutgoing) {
-        unawaited(_logParkedChannelReaction(
-          channel,
-          sanitizedMessage,
-          reactionInfo,
-          rows,
-        ));
+        // A reaction to an older message (field 2026-11-17: a 🍻 to a post
+        // from 86 hours before). It names the target's sender, so that
+        // sender's newest messages are searched.
+        final named = reactionInfo.targetSender;
+        if (!applied && named != null) {
+          applied = await _processReaction(
+            idKey,
+            await _channelMessageStore.loadChannelMessagesFrom(idKey, named),
+            reactionInfo,
+            reactorName,
+          );
+        }
+        appLogger.perf('channel reaction over ${rows.length} rows', sw);
+        if (applied || reactionInfo.format == ReactionFormat.open) {
+          // Unmatched r: text is unambiguously a reaction — drop it. A
+          // MeshCore One-shaped message whose hash matches nothing we hold
+          // could be a genuine two-line message, so fall through and show it.
+          _processedChannelReactions[idKey]!.add(reactionIdentifier);
+          notifyListeners();
+          return _notNew;
+        }
+        if (!sanitizedMessage.isOutgoing) {
+          unawaited(_logParkedChannelReaction(
+            channel,
+            sanitizedMessage,
+            reactionInfo,
+            rows,
+          ));
+        }
       }
     }
 
@@ -17573,6 +17834,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
     _channelMessageTimers[existing.messageId]?.cancel();
     _channelMessageTimers.remove(existing.messageId);
+    // A retry with a new stamp can be what a parked reaction was hashed
+    // against: one stored before it came lands now.
+    if (!_channelWireSecsCandidates(existing).contains(incomingSecs) &&
+        ReactionHelper.parseMeshCoreOneReaction(existing.text) == null) {
+      final merged = await _channelMessageStore.findByMessageId(
+        idKey,
+        existing.messageId,
+      );
+      if (merged != null) await _resolveChannelOrphansFor(idKey, merged);
+    }
     notifyListeners();
   }
 
@@ -17990,8 +18261,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _channelHealthWarnings.clear();
     _unansweredSettingsReads = 0;
     _resetSecondApp();
-    _requestSentClaims.clear();
+    _clearSentClaims();
     _awaitingSelfInfo = false;
+    _selfInfoThisLink = false;
     _selfInfoRetryTimer?.cancel();
     _selfInfoRetryTimer = null;
     _pendingInitialChannelSync = false;
@@ -18008,6 +18280,22 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _pendingQueueSync = false;
     _pendingChannelSyncAfterQueueSync = false;
     _stopQueueDrainRetries();
+    // As disconnect() does: one firing after the drop would run against
+    // the reset state, or into the next link's handshake.
+    _queueSyncTimeout?.cancel();
+    _queueSyncTimeout = null;
+    _queueSyncRetries = 0;
+    _channelSyncTimeout?.cancel();
+    _channelSyncTimeout = null;
+    _channelSyncRetries = 0;
+    // A channel pass cut off by the link going: the list it emptied shows
+    // as it was, not half read, until the next pass.
+    if (_isSyncingChannels) {
+      _channels
+        ..clear()
+        ..addAll(_previousChannelsCache);
+    }
+    _pendingQueueSyncAfterChannelSync = false;
     _isSyncingChannels = false;
     _channelSyncInFlight = false;
     _isLoadingChannels = false;
@@ -18068,6 +18356,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   void _trackPendingGenericAck(
     Uint8List data, {
+    required int seq,
     String? channelSendQueueId,
     required bool expectsGenericAck,
     Completer<Uint8List>? reply,
@@ -18076,6 +18365,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _pendingGenericAckQueue.add(
       _PendingCommandAck(
         commandCode: data[0],
+        seq: seq,
         channelSendQueueId: channelSendQueueId,
         reply: reply,
       ),
@@ -18103,14 +18393,27 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   @visibleForTesting
   static Duration givenUpAckWindow = const Duration(seconds: 10);
 
+  /// An entry nobody waits on is given up from its write: its reply
+  /// lost, it would take every later reply in turn.
   void _dropLostAcks() {
     while (_pendingGenericAckQueue.isNotEmpty) {
-      final givenUpAt = _pendingGenericAckQueue.first.givenUpAt;
+      final head = _pendingGenericAckQueue.first;
+      final givenUpAt =
+          head.givenUpAt ?? (head.reply == null ? head.sentAt : null);
       if (givenUpAt == null ||
           DateTime.now().difference(givenUpAt) < givenUpAckWindow) {
         return;
       }
       _pendingGenericAckQueue.removeAt(0);
+      final id = head.channelSendQueueId;
+      if (id != null && _isReactionSendQueueId(id)) {
+        _pendingChannelSentQueue.remove(id);
+      }
+      // A photo packet goes on as its OK would have let it: a "once more"
+      // send has no timer of its own to settle it.
+      if (id != null && head.commandCode == cmdSendChannelData) {
+        _channelPacketTaken(id);
+      }
     }
   }
 
@@ -18264,6 +18567,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _measure.flushHeard();
     _reconnectTimer?.cancel();
     _batteryPollTimer?.cancel();
+    _usbSilenceTimer?.cancel();
     _gpsPollTimer?.cancel();
     _selfGpsFreshTimer?.cancel();
     _channelLoadPollTimer?.cancel();
@@ -18449,7 +18753,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   Future<bool> importContactAdvert(
     Uint8List rawAdvert, {
     Duration timeout = const Duration(seconds: 2),
-  }) => _sendAndWaitForAck(buildImportContactFrame(rawAdvert), timeout: timeout);
+  }) => _sendAndWaitForAck(
+    buildImportContactFrame(rawAdvert),
+    timeout: timeout,
+    expectsGenericAck: true,
+  );
 
   Future<BackupTuning?> getTuningParams() async {
     final frame = await _sendAndWaitForFrame(
@@ -18608,6 +18916,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final deadline = DateTime.now().add(const Duration(minutes: 5));
     Future<void> waitWhile(bool Function() busy, String what) async {
       while (busy()) {
+        if (!isConnected) {
+          throw StateError('Backup aborted: the radio is not connected');
+        }
         if (DateTime.now().isAfter(deadline)) {
           throw StateError('Backup aborted: $what did not finish in time');
         }
@@ -18788,10 +19099,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     for (var i = 0; i < writes.length; i++) {
       onProgress?.call(RestoreStep.settings, i, writes.length);
       final w = writes[i];
-      var ok = await _sendAndWaitForAck(w.frame, timeout: ackTimeout);
+      var ok = await _sendAndWaitForAck(
+        w.frame,
+        timeout: ackTimeout,
+        expectsGenericAck: true,
+      );
       if (!ok && w.retry != null) {
         await Future.delayed(frameGap);
-        ok = await _sendAndWaitForAck(w.retry!, timeout: ackTimeout);
+        ok = await _sendAndWaitForAck(
+          w.retry!,
+          timeout: ackTimeout,
+          expectsGenericAck: true,
+        );
         if (ok) report.notes.add(w.retryNote!);
       }
       if (ok && w.frame[0] == cmdSetDefaultFloodScope) {
@@ -18829,7 +19148,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final frame = ch != null
           ? buildSetChannelFrame(slot, ch.name, Channel.parsePskHex(ch.pskHex))
           : buildSetChannelFrame(slot, '', Uint8List(16));
-      final ok = await _sendAndWaitForAck(frame, timeout: ackTimeout);
+      final ok = await _sendAndWaitForAck(
+        frame,
+        timeout: ackTimeout,
+        expectsGenericAck: true,
+      );
       if (ok) {
         if (ch != null) report.channelsWritten++;
       } else {
@@ -18874,6 +19197,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final ok = await _sendAndWaitForAck(
         buildRemoveContactFrame(hex2Uint8List(stale[i])),
         timeout: ackTimeout,
+        expectsGenericAck: true,
       );
       if (ok) report.contactsRemoved++;
       await Future.delayed(frameGap);
@@ -18909,7 +19233,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             ? advertTs - 1
             : contact.lastSeen.millisecondsSinceEpoch ~/ 1000,
       );
-      final ok = await _sendAndWaitForAck(frame, timeout: ackTimeout);
+      final ok = await _sendAndWaitForAck(
+        frame,
+        timeout: ackTimeout,
+        expectsGenericAck: true,
+      );
       if (ok) {
         report.contactsWritten++;
       } else {
@@ -19428,7 +19756,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         .toList();
 
     for (final contact in toRemove) {
-      await sendFrame(buildRemoveContactFrame(contact.publicKey));
+      await sendFrame(
+        buildRemoveContactFrame(contact.publicKey),
+        expectsGenericAck: true,
+      );
       await Future.delayed(const Duration(milliseconds: 50));
       _contacts.removeWhere((c) => c.publicKeyHex == contact.publicKeyHex);
       _knownContactKeys.remove(contact.publicKeyHex);
@@ -19579,6 +19910,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         overwriteOldest: _overwriteOldest,
         maxHops: _autoAddMaxHops,
       ),
+      expectsGenericAck: true,
     );
     notifyListeners();
   }
@@ -19594,6 +19926,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         autoAddSensor: _autoAddSensors,
         overwriteOldest: true,
       ),
+      expectsGenericAck: true,
     );
     notifyListeners();
   }
@@ -19703,6 +20036,12 @@ class _RepeaterAckContext {
 class _PendingCommandAck {
   final int commandCode;
   final String? channelSendQueueId;
+
+  /// The write's place in order ([MeshCoreConnector._writeSeq]), and when
+  /// it went.
+  final int seq;
+  final DateTime sentAt = DateTime.now();
+
   // The sender stopped waiting for this reply. It may still come.
   DateTime? givenUpAt;
 
@@ -19712,6 +20051,7 @@ class _PendingCommandAck {
 
   _PendingCommandAck({
     required this.commandCode,
+    required this.seq,
     this.channelSendQueueId,
     this.reply,
   });

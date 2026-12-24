@@ -3831,6 +3831,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вы уверены, что хотите перезагрузить этот репитер?';
 
   @override
+  String get repeater_radioChangeTitle => 'Изменить настройки радио?';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'Они вступят в силу после перезапуска репитера. После этого это радио свяжется с ним только на тех же настройках.';
+
+  @override
   String get repeater_regenerateIdentityKey => 'Пересоздать ключ идентификации';
 
   @override
@@ -6488,6 +6495,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Освободится $size. Его нет в каталоге карт, поэтому скачать его снова нельзя.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return 'Удалено: $name';
   }
@@ -7318,6 +7330,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return 'Добавить $name в контакты?';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'Вы уже в канале $name';
   }
@@ -7900,6 +7917,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => 'Шоссе штата';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => 'Железная дорога';
@@ -8608,6 +8631,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get poiKind_themePark => 'Парк развлечений';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => 'Рудник';

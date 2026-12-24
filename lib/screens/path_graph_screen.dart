@@ -311,8 +311,14 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
       return;
     }
     try {
-      await connector.sendFrame(buildPathDiscoveryReq(target.publicKey));
+      final frame = buildPathDiscoveryReq(target.publicKey);
+      final answer = connector.sentFor(frame);
+      await connector.sendFrame(frame);
       adapter.beginDiscovery(key, 'asking ${target.name} for both routes…');
+      unawaited(answer.then((reply) {
+        adapter.discoveryAnswered(reply);
+        if (mounted) setState(() {});
+      }));
     } catch (e) {
       adapter.cancelDiscovery();
       adapter.discoveryStatus[key] = 'could not send: $e';

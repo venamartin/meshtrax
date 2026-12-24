@@ -151,9 +151,11 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
               onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(l10n.common_cancel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
               child: Text(l10n.repeaterRegions_turnOff),
             ),
           ],
@@ -224,9 +226,11 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
             child: Text(l10n.common_remove),
           ),
         ],
@@ -356,15 +360,15 @@ class _RepeaterRegionsScreenState extends State<RepeaterRegionsScreen> {
                 subtitle: Text(
                   c.ownRegionRead
                       ? c.ownRegion ?? l10n.regions_none
-                      : c.ownRegionFailed
+                      : c.ownRegionLost
                       ? l10n.repeaterRegions_noAnswer
                       : '…',
                 ),
                 trailing: Icon(
-                  c.ownRegionFailed ? Icons.refresh : Icons.chevron_right,
+                  c.ownRegionLost ? Icons.refresh : Icons.chevron_right,
                 ),
-                enabled: !c.busy && (c.ownRegionRead || c.ownRegionFailed),
-                onTap: c.ownRegionFailed ? c.readOwnRegion : _pickOwnRegion,
+                enabled: !c.busy && (c.ownRegionRead || c.ownRegionLost),
+                onTap: c.ownRegionRead ? _pickOwnRegion : c.readOwnRegion,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

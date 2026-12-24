@@ -653,7 +653,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () {
                                 Navigator.pop(context);
                                 connector.removeDiscoveredContactsOlderThan(const Duration(days: 1), includeRepeaters: includeRepeaters);
-                                if (includeRepeaters) connector.removeRepeaters(maxAge: const Duration(days: 1));
                                 showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 1 day.'));
                               },
                             ),
@@ -662,7 +661,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () {
                                 Navigator.pop(context);
                                 connector.removeDiscoveredContactsOlderThan(const Duration(days: 7), includeRepeaters: includeRepeaters);
-                                if (includeRepeaters) connector.removeRepeaters(maxAge: const Duration(days: 7));
                                 showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 7 days.'));
                               },
                             ),
@@ -671,7 +669,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () {
                                 Navigator.pop(context);
                                 connector.removeDiscoveredContactsOlderThan(const Duration(days: 30), includeRepeaters: includeRepeaters);
-                                if (includeRepeaters) connector.removeRepeaters(maxAge: const Duration(days: 30));
                                 showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 30 days.'));
                               },
                             ),
@@ -680,7 +677,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () {
                                 Navigator.pop(context);
                                 connector.removeAllDiscoveredContacts(includeRepeaters: includeRepeaters);
-                                if (includeRepeaters) connector.removeRepeaters();
                                 showDismissibleSnackBar(context, content: const Text('Deleted all discovered contacts.'));
                               },
                             ),
@@ -706,6 +702,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text(
               'Save the radio\'s identity, settings, channels, contacts, and app settings to a file',
             ),
+            enabled: connector.isConnected,
             onTap: () => _startBackup(context, connector),
           ),
           const Divider(height: 1),
@@ -713,6 +710,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             leading: const Icon(Icons.restore),
             title: const Text('Restore this radio'),
             subtitle: const Text('Set up the radio from a backup file'),
+            enabled: connector.isConnected,
             onTap: () async {
               final XFile? file = await openFile(
                 acceptedTypeGroups: [

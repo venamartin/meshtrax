@@ -9,6 +9,7 @@ import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/models/contact.dart';
 import 'package:meshtrax/screens/repeater_settings_screen.dart';
 import 'package:meshtrax/services/app_debug_log_service.dart';
+import 'package:meshtrax/services/storage_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -556,6 +557,135 @@ void main() {
     expect(dropdowns(), [250000, 11, 8]);
     expect(find.text('SF11'), findsOneWidget);
     expect(find.text('4/8'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Review, 2026-12-22: Auto login kept the old password after a change.
+  testWidgets('a changed admin password is the one Auto login keeps', (
+    tester,
+  ) async {
+    await StorageService().saveRepeaterPassword(_room.publicKeyHex, 'old');
+    await _open(tester, _room, {
+      'ver': _v119,
+      'get repeat': '> off',
+      'get allow.read.only': '> off',
+      ..._adverts,
+      'password hunter2': 'OK',
+    });
+    await tester.pump(_read);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Admin Password'),
+      'hunter2',
+    );
+    await tester.pump();
+    await _save(tester);
+    expect(
+      await StorageService().getRepeaterPassword(_room.publicKeyHex),
+      'hunter2',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, 'Admin Password'))
+          .controller!
+          .text,
+      isEmpty,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  // Review, 2026-12-22: the four values went split by spaces, which the
+  // firmware refuses ("invalid radio params"), so no change ever saved.
+  testWidgets('a radio change goes as the firmware reads it: by commas', (
+    tester,
+  ) async {
+    final radio = await _open(tester, _repeater, {
+      'get repeat': '> on',
+      ..._adverts,
+      'get radio': '> 910.525,62.5,7,5',
+      'get tx': '> 22',
+      'set radio 910.525,62.5,8,5': 'OK',
+      'set radio 910.525,62.5,8,6': 'OK',
+    });
+    bool frequencyOpen() => tester
+        .widget<TextField>(find.widgetWithText(TextField, 'Frequency (MHz)'))
+        .enabled!;
+    await tester.pump(_read);
+    await tester.tap(find.byTooltip('Refresh Radio Settings'));
+    await tester.pump();
+    // Re-check, 2026-12-23: a change made while the radio was read was
+    // undone by the read, though Save had confirmed it.
+    expect(frequencyOpen(), isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    expect(frequencyOpen(), isTrue);
+
+    await tester.tap(find.text('SF7'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SF8').last);
+    await tester.pumpAndSettle();
+    final before = radio.sent.length;
+    await _save(tester);
+    // It goes in at the repeater's restart, and then only this setting
+    // reaches it: asked first; Cancel sends nothing.
+    expect(find.text('Change the radio settings?'), findsOneWidget);
+    // Audit, 2026-12-23: what it has and what it will have show first.
+    expect(find.text('910.525 MHz · 62.5 kHz · SF7 · 4/5'), findsOneWidget);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/5'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(radio.sent.sublist(before), isEmpty);
+
+    await _save(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pump();
+    // Audit, 2026-12-23: a change made while the save waited went with
+    // it, unasked. The radio fields are locked until it ends.
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, 'Frequency (MHz)'))
+          .enabled,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<DropdownButton<int>>(
+            find.descendant(
+              of: find.widgetWithText(
+                DropdownButtonFormField<int>,
+                'Spreading Factor',
+              ),
+              matching: find.byType(DropdownButton<int>),
+            ),
+          )
+          .onChanged,
+      isNull,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(radio.sent.sublist(before), ['set radio 910.525,62.5,8,5']);
+    expect(_snackBarColor(tester), Colors.green);
+    expect(frequencyOpen(), isTrue, reason: 'open again once it is saved');
+
+    // The next change shows what the repeater has now: what was saved.
+    await tester.tap(find.text('4/5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4/6').last);
+    await tester.pumpAndSettle();
+    await _save(tester);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/5'), findsOneWidget);
+    expect(find.text('910.525 MHz · 62.5 kHz · SF8 · 4/6'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Re-check, 2026-12-23: Save went on during a radio read, which then
+    // undid the change it had confirmed.
+    await tester.tap(find.byTooltip('Refresh Radio Settings'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+          .onPressed,
+      isNull,
+    );
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpWidget(const SizedBox());
   });
 

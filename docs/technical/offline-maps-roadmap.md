@@ -695,7 +695,7 @@ From the map packs and Points of interest, with no overlay download (Martin, 202
   - **Sending:**
     - A Share button in the line of sight sheet, in both modes.
     - It opens the pin's Location dialog with the title filled in ("Radio reach from …", "Line of sight to …") and an optional note. Then the same chat list as a shared pin, with Public asking first.
-    - A reach from your own position goes out titled `My location`, so it reads "GWQ's radio reach" on the other end.
+    - A reach from your own position goes out titled `My location`, so it reads "Ann's radio reach" on the other end.
   - **Receiving:**
     - The card shows "Radio reach" or "Line of sight", the antennas and the frequency.
     - Tapping Show reach (or Show line) opens the Node Map with the sheet set from the card, then works it out.

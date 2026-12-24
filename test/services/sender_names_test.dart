@@ -139,9 +139,9 @@ void main() {
           node('Scar 🦁', [0x12, 0x34]),
         ]
         ..heard = [
-          node('GWQ∆🍓', [0xec, 0xed]),
+          node('Gus∆🍓', [0xec, 0xed]),
         ];
-      expect(SenderNames(radio).known(0xeced), 'GWQ∆🍓');
+      expect(SenderNames(radio).known(0xeced), 'Gus∆🍓');
     });
 
     test('prefers a saved contact when both share the prefix', () {

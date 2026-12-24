@@ -3634,6 +3634,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get repeater_rebootRepeaterConfirm => '本当にこのリピーターを再起動したいですか？';
 
   @override
+  String get repeater_radioChangeTitle => '無線設定を変更しますか？';
+
+  @override
+  String get repeater_radioChangeBody =>
+      'リピーターの再起動時に反映されます。その後は、同じ設定でないとこの無線機からリピーターに届きません。';
+
+  @override
   String get repeater_regenerateIdentityKey => 'IDキーの再生成';
 
   @override
@@ -6131,6 +6138,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return '$sizeが空きます。地図カタログにないため、再ダウンロードできません。';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$nameを削除しました';
   }
@@ -6928,6 +6940,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String link_addContactBody(String name) {
+    return '$nameを連絡先に追加しますか？';
+  }
+
+  @override
   String link_alreadyJoined(String name) {
     return 'すでに$nameに参加しています';
   }
@@ -7477,6 +7494,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get roadLegend_stateRoute => '州道';
+
+  @override
+  String get roadLegend_autobahn => 'Autobahn (Germany)';
+
+  @override
+  String get roadLegend_bundesstrasse => 'Bundesstraße (Germany)';
 
   @override
   String get roadLegend_railway => '鉄道';
@@ -8171,6 +8194,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get poiKind_themePark => 'テーマパーク';
+
+  @override
+  String get poiKind_placeOfWorship => 'Place of worship';
 
   @override
   String get poiKind_mine => '鉱山';

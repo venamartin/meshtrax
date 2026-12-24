@@ -36,6 +36,9 @@ class _Radio extends MeshCoreConnector {
   ({ChannelMessage message, int fromNewest})? target;
   List<({ChannelMessage message, int fromNewest})> searchHits = const [];
   List<Message> room = const [];
+
+  /// How long a page of a room's history takes after the first.
+  Duration pageDelay = const Duration(milliseconds: 50);
   List<ChannelMessage> channelRows = const [];
 
   @override
@@ -62,9 +65,7 @@ class _Radio extends MeshCoreConnector {
     final start = room.length > limit ? room.length - limit : 0;
     final rows = room.sublist(start);
     if (limits.length == 1) return Stream.value(rows);
-    return Stream.fromFuture(
-      Future.delayed(const Duration(milliseconds: 50), () => rows),
-    );
+    return Stream.fromFuture(Future.delayed(pageDelay, () => rows));
   }
 
   @override
@@ -405,6 +406,75 @@ void main() {
 
       expect(radio.limits, [200, 400, 600]);
       expect(find.text('room post 1'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    // Review, 2026-12-22: an original that is not there at all paged
+    // through the whole history, and the window stayed that big.
+    testWidgets('a missing original is looked for five pages back, then the '
+        'window is put back', (tester) async {
+      final posts = [
+        for (var i = 0; i <= 1500; i++) _roomPost(i),
+        _roomPost(1501, text: '@[$authorHex]\n>never hea..\nmy answer'),
+      ];
+      final radio = await openRoom(tester, posts);
+
+      await tester.tap(find.text('Reply to $authorHex'));
+      await tapLands(tester);
+      // Each page comes after its own delay; the window is put back with
+      // the message.
+      for (var i = 0; i < 12 && radio.limits.last != 200; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pumpAndSettle();
+      }
+
+      expect(radio.limits, [200, 400, 600, 800, 1000, 1200, 200]);
+      expect(notFound, findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    // Review, 2026-12-22: a page landing while a jump to a found original
+    // ran was taken for a new row, and followed the newest back down.
+    testWidgets('a found original opened while a search pages stays opened', (
+      tester,
+    ) async {
+      final posts = [
+        for (var i = 0; i < 1250; i++) _roomPost(i),
+        _roomPost(1250, text: 'trail notes'),
+        for (var i = 1251; i < 1499; i++) _roomPost(i),
+        _roomPost(1499, text: '@[$authorHex]\n>trail not..\nsure'),
+        _roomPost(1500, text: '@[Bob]\n>never hea..\nmy answer'),
+      ];
+      final radio = await openRoom(tester, posts);
+      radio.pageDelay = const Duration(milliseconds: 400);
+      // Frames every 16 ms, as on a phone.
+      Future<void> frames(int ms) async {
+        for (var t = 0; t < ms; t += 16) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
+      // The missing one: its search asks for a page as the tap lands, and
+      // that page, once it comes, asks for the next.
+      await tester.tap(find.text('Reply to Bob'));
+      for (var i = 0; i < 100 && radio.limits.length < 3; i++) {
+        await frames(16);
+      }
+      expect(radio.limits, [200, 400, 600]);
+      // The found one (its original came in the page before), tapped so it
+      // lands about 50 ms before the next page does: that page comes while
+      // the jump has not yet moved the list off the newest row.
+      await frames(48);
+      await tester.tap(find.text('Reply to $authorHex'));
+      await frames(1000);
+
+      // The quote shows the original's text too: its neighbours say where
+      // the list is.
+      expect(find.text('room post 1251'), findsOneWidget);
+      expect(find.text('room post 1249'), findsOneWidget);
+      expect(find.text('sure'), findsNothing);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpWidget(const SizedBox());
     });

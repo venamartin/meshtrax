@@ -53,9 +53,13 @@ class MeshCoreTcpConnector {
     _frameSubscription = null;
   }
 
+  /// A connect still opening its socket is stopped too: a Cancel before
+  /// the socket opens must not leave it running, to fail later on top of
+  /// whatever came next.
   Future<void> disconnect() async {
-    if (!_service.isConnected && _frameSubscription == null) return;
-    _debugLog?.info('TcpConnector.disconnect', tag: 'TCP');
+    if (_service.isConnected || _frameSubscription != null) {
+      _debugLog?.info('TcpConnector.disconnect', tag: 'TCP');
+    }
     await _frameSubscription?.cancel();
     _frameSubscription = null;
     await _service.disconnect();

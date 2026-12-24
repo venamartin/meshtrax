@@ -5,7 +5,8 @@ import 'package:test/test.dart';
 import 'package:traxpix/src/photo_chunks.dart';
 import 'package:traxpix/src/photo_extras.dart';
 import 'package:traxpix/src/rate_point.dart';
-import 'package:traxproto/traxproto.dart' show senderNameMaxBytes;
+import 'package:traxproto/traxproto.dart'
+    show PhotoExtrasMessage, senderNameMaxBytes;
 
 Uint8List bits(int length) =>
     Uint8List.fromList([for (var i = 0; i < length; i++) (i * 31 + 7) & 0xFF]);
@@ -411,6 +412,33 @@ void main() {
         throwsArgumentError,
       );
       expect(PhotoPosition.decode([1, 2]), isNull);
+    });
+  });
+
+  // Review, 2026-12-22: a received tag is held to what a sender may send.
+  group('a received tag no MeshTrax sends is dropped; the photo stays', () {
+    Uint8List received(String tag) {
+      final message = PhotoExtrasMessage(tag: tag).encode();
+      return Uint8List.fromList([message.length, ...message, ...bits(40)]);
+    }
+
+    for (final (name, tag) in [
+      ('over the limit', 'x' * (kPhotoTagMaxBytes + 1)),
+      ('a new line', 'Camp\nhere'),
+      ('a direction mark', 'Camp \u202Eereh'),
+      ('a line separator', 'Camp\u2028here'),
+      ('a C1 control', 'Camp\u0085here'),
+    ]) {
+      test(name, () {
+        final parts = photoPayloadParts(received(tag), hasExtras: true)!;
+        expect(parts.extras.tag, isNull);
+        expect(parts.bitstream, bits(40));
+      });
+    }
+
+    test('one it sends is kept', () {
+      final parts = photoPayloadParts(received('Camp'), hasExtras: true)!;
+      expect(parts.extras.tag, 'Camp');
     });
   });
 }

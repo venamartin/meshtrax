@@ -69,7 +69,7 @@ class IoMapDrive implements MapDrive {
   }
 
   @override
-  Future<String> readText(String path) => _file(path).readAsString();
+  Future<String> readText(String path) async => _file(path).readAsString();
 
   @override
   Future<void> copy(
@@ -112,5 +112,12 @@ class IoMapDrive implements MapDrive {
   @override
   Future<void> close() async => onClose?.call();
 
-  File _file(String path) => File(p.joinAll([root.path, ...path.split('/')]));
+  /// [path] inside the drive's folder: one that would leave it is refused.
+  File _file(String path) {
+    final parts = path.split('/');
+    if (parts.any((part) => part == '..' || part.contains(r'\'))) {
+      throw FileSystemException('Outside the drive', path);
+    }
+    return File(p.joinAll([root.path, ...parts]));
+  }
 }
