@@ -395,7 +395,8 @@ class UsbSerialService {
   /// does: RTS high with DTR low holds it in reset, and RTS low lets it start
   /// its firmware (DTR low keeps it out of its bootloader). Windows' USB
   /// serial driver sends a change of RTS only with DTR, so DTR is set again
-  /// after each. Desktop only: false when no pulse went out.
+  /// after each. Desktop only: false when no port was open to send it on.
+  /// The port gives no word on whether the lines changed.
   Future<bool> resetEsp32Radio() async {
     final serial = _serial;
     if (!_useDesktopFlSerial || serial == null) return false;
