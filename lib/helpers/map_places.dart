@@ -39,12 +39,21 @@ const _labelledByMap = {
   'amenity=police',
 };
 
+/// Places of worship that come with the other places with an article.
+const _greatChurches = {'Cathedral', 'Abbey', 'Minster', 'Basilica'};
+
 /// The zoom (package zoom) from which the map shows [place]: places with a
 /// Wikipedia article first, then named places, then unnamed ones. Null for
 /// a peak, pass or cliff without an article: the map already names it
-/// (Martin, 2026-10-26).
+/// (Martin, 2026-10-26). A place of worship with an article, unless one of
+/// [_greatChurches], comes with the named places: a city has dozens, a
+/// third of its icons at zoom 12 (London and North West England renders,
+/// 2026-12-23).
 double? placeMinZoom(PlaceData place) {
-  if (place.rank > 0) return 12;
+  final worship =
+      place.kind == 'amenity=place_of_worship' &&
+      !_greatChurches.contains(place.detail);
+  if (place.rank > 0 && !worship) return 12;
   if (_namedByMap.contains(place.kind)) return null;
   return place.name.isNotEmpty ? 13 : 14;
 }
@@ -84,7 +93,11 @@ List<MapPlace> placesToShow(Iterable<MapPlace> places, MapCamera camera) {
   final shown = [
     for (final p in places)
       if (placeMinZoom(p.place) case final z? when camera.zoom >= z) p,
-  ]..sort((a, b) => placeMinZoom(a.place)!.compareTo(placeMinZoom(b.place)!));
+  ];
+  shown.sort((a, b) {
+    final byZoom = placeMinZoom(a.place)!.compareTo(placeMinZoom(b.place)!);
+    return byZoom != 0 ? byZoom : b.place.rank.compareTo(a.place.rank);
+  });
   final drawn = <(MapPlace, Offset)>[];
   for (final p in shown) {
     final at = camera.project(LatLng(p.place.lat, p.place.lon));

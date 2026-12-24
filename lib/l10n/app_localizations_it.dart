@@ -8570,6 +8570,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get poiKind_themePark => 'Parco divertimenti';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => 'Miniera';
 
   @override

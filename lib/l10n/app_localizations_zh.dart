@@ -8042,6 +8042,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get poiKind_themePark => '主题公园';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => '矿山';
 
   @override

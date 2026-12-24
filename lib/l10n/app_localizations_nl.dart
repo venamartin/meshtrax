@@ -8521,6 +8521,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get poiKind_themePark => 'Pretpark';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => 'Mijn';
 
   @override

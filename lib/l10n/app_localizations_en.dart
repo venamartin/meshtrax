@@ -8440,6 +8440,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get poiKind_themePark => 'Theme park';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => 'Mine';
 
   @override
