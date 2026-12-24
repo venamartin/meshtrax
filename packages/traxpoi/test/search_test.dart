@@ -674,6 +674,37 @@ void main() {
       final r = await searchRegions([toilets], 'toilets', near: ouray);
       expect(r.map((x) => x.id), isNot(contains(20)));
     });
+
+    test("a place's type comes with it, by name or by kind", () async {
+      final file = buildPoints(dir, 'worship.sqlite');
+      final db = sqlite3.open(file.path);
+      db.execute(
+        'INSERT INTO place (id, kind, name, detail, lat, lon, sources, rank) '
+        "VALUES (40, 'amenity=place_of_worship', 'St Elmo Abbey', 'Abbey', "
+        "38.0230, -107.6710, 'osm', 1)",
+      );
+      db.execute(
+        'INSERT INTO place_area VALUES (40, 38.0230, 38.0230, -107.6710, '
+        '-107.6710)',
+      );
+      db.execute(
+        'INSERT INTO name (place_id, name, norm, role) '
+        "VALUES (40, 'St Elmo Abbey', ?, 'main')",
+        [normalizeName('St Elmo Abbey', NameRules.places)],
+      );
+      db.execute("INSERT INTO name_search (name_search) VALUES ('rebuild')");
+      db.close();
+      final region = PoiRegion.open(points: file);
+      addTearDown(region.close);
+      final byName = await searchRegions([region], 'st elmo', near: ouray);
+      expect(byName.first.detail, 'Abbey');
+      final byKind = await region.searchKinds({
+        'amenity=place_of_worship': 100,
+      }, near: ouray);
+      expect(byKind.single.detail, 'Abbey');
+      final feature = await searchRegions([region], 'ouray', near: ouray);
+      expect(feature.first.detail, isNull, reason: 'a town has no type');
+    });
   });
 
   test('a file from a newer schema is refused', () async {

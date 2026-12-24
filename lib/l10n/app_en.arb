@@ -4119,6 +4119,7 @@
   "poiKind_observatory": "Observatory",
   "poiKind_zoo": "Zoo",
   "poiKind_themePark": "Theme park",
+  "poiKind_placeOfWorship": "Place of worship",
   "poiKind_mine": "Mine",
   "poiKind_mineShaft": "Mine shaft",
   "poiKind_adit": "Adit",

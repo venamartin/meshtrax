@@ -8616,6 +8616,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get poiKind_themePark => 'Парк развлечений';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => 'Рудник';
 
   @override

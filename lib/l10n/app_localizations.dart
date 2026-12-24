@@ -14350,6 +14350,12 @@ abstract class AppLocalizations {
   /// **'Theme park'**
   String get poiKind_themePark;
 
+  /// No description provided for @poiKind_placeOfWorship.
+  ///
+  /// In en, this message translates to:
+  /// **'Place of worship'**
+  String get poiKind_placeOfWorship;
+
   /// No description provided for @poiKind_mine.
   ///
   /// In en, this message translates to:

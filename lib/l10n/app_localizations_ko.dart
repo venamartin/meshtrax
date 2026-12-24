@@ -8202,6 +8202,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get poiKind_themePark => '테마파크';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => '광산';
 
   @override

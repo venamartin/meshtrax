@@ -8556,6 +8556,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get poiKind_themePark => 'Vidámpark';
 
   @override
+  String get poiKind_placeOfWorship => 'Place of worship';
+
+  @override
   String get poiKind_mine => 'Bánya';
 
   @override
