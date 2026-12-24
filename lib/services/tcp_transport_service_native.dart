@@ -78,8 +78,11 @@ class TcpTransportService {
         tag: 'TCP',
       );
     } catch (error) {
-      await _cleanupFailedConnect();
-      _status = TcpTransportStatus.disconnected;
+      // One stopped meanwhile leaves the next attempt's socket alone.
+      if (generation == _connectGeneration) {
+        await _cleanupFailedConnect();
+        _status = TcpTransportStatus.disconnected;
+      }
       rethrow;
     }
   }
