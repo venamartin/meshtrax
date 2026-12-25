@@ -243,6 +243,10 @@ class UsbSerialService {
           'Android connect: no answer to the access ask',
           tag: 'USB Serial',
         );
+        // Android drops the ask, so a late "Allow" opens nothing.
+        try {
+          await _androidMethodChannel.invokeMethod<void>('disconnect');
+        } catch (_) {}
         rethrow;
       }
     } else {
