@@ -9876,9 +9876,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _forgetSelfGpsChanges();
 
     // Armed for the radio before: it must not fire into this radio's scope.
+    // For this radio it is saved now, before the list reloads from the cache.
     if (_lastLoadedNodeKey != selfPublicKeyHex) {
       _contactPersistTimer?.cancel();
       _contactPersistTimer = null;
+    } else {
+      _flushContactPersist();
     }
 
     //set all the stores' public key so they can load the correct data
@@ -10704,7 +10707,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       }
 
       if (!_isLoadingContacts) {
-        unawaited(_persistContacts());
+        _persistContactsSoon();
         _replayHeldContactMessages();
       }
     }
@@ -10769,7 +10772,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
 
     if (!_isLoadingContacts) {
-      unawaited(_persistContacts());
+      _persistContactsSoon();
     }
   }
 
