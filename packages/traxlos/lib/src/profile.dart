@@ -204,7 +204,7 @@ ProfileData buildProfile({
   double? endSeaGuard,
   double fillStepM = 50,
   List<PathPeak> peaks = const [],
-  double peakMaxAboveIntervals = 3,
+  double peakMaxAboveM = 60,
 }) {
   final guard = packSeaGuardInterval ?? packInterval;
   final b = _Builder(packInterval, guard, fillStepM);
@@ -235,7 +235,7 @@ ProfileData buildProfile({
       maxInterval,
       hs != null ? startSeaGuard ?? maxGuard : endSeaGuard ?? maxGuard,
       peaks,
-      peakMaxAboveIntervals,
+      peakMaxAboveM,
     );
     lastEnd = e;
   }
@@ -526,7 +526,7 @@ class _Builder {
         PathPeak? best;
         for (final p in peaks) {
           if (p.d <= da || p.d >= db) continue;
-          if (p.eleM < apexH || p.eleM > apexH + peakMaxAbove * iv) continue;
+          if (p.eleM < apexH || p.eleM > apexH + peakMaxAbove) continue;
           if (best == null || p.eleM > best.eleM) best = p;
         }
         if (best != null) {
