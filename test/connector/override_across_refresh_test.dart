@@ -237,7 +237,7 @@ void main() {
     // MADONNA is gone from the radio; a later download that brings her
     // back must not resurrect the old choice.
     await fullDownload([_contactFrame(other, 'OTHER')]);
-    expect(c.allContacts.where((x) => x.name == 'MADONNA'), isEmpty);
+    expect(c.contacts.where((x) => x.name == 'MADONNA'), isEmpty);
 
     await fullDownload([
       _contactFrame(madonna, 'MADONNA'),
