@@ -50,10 +50,15 @@ class _Radio extends MeshCoreConnector {
 final _selfKey = Uint8List(32)..fillRange(0, 32, 0x11);
 final _friendKey = Uint8List(32)..fillRange(0, 32, 0x22);
 
-Uint8List _deviceInfo({String version = 'v1.18.0', int code = 14}) {
+Uint8List _deviceInfo({
+  String version = 'v1.18.0',
+  int code = 14,
+  int maxContacts = 0,
+}) {
   final frame = Uint8List(82);
   frame[0] = respCodeDeviceInfo;
   frame[1] = code;
+  frame[2] = maxContacts ~/ 2;
   frame.setRange(60, 60 + version.length, version.codeUnits);
   return frame;
 }
@@ -146,16 +151,16 @@ void main() {
     AppDatabase.useInMemoryForTesting();
   });
 
-  _Radio radioStillDownloading() {
+  _Radio radioStillDownloading({int maxContacts = 0}) {
     final radio = _Radio()..initialize(retryService: MessageRetryService());
-    radio.handleFrameForTest(_deviceInfo());
+    radio.handleFrameForTest(_deviceInfo(maxContacts: maxContacts));
     radio.handleFrameForTest(_selfInfo());
     return radio;
   }
 
   /// A radio past its first sync, with one contact and every reply ready.
-  Future<_Radio> syncedRadio() async {
-    final radio = radioStillDownloading();
+  Future<_Radio> syncedRadio({int maxContacts = 0}) async {
+    final radio = radioStillDownloading(maxContacts: maxContacts);
     await _settle();
     radio.handleFrameForTest(_contactsStart(1));
     radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
@@ -813,6 +818,24 @@ void main() {
       },
     );
 
+    test('a full request during another app\'s list downloads once, even if '
+        'a SELF_INFO ends that list', () async {
+      final radio = await syncedRadio();
+      int asks() => radio.commands.where((c) => c == cmdGetContacts).length;
+
+      radio.handleFrameForTest(_contactsStart(1));
+      await radio.getContacts();
+      radio.handleFrameForTest(_selfInfo());
+      await _settle();
+      expect(asks(), 1);
+      radio.handleFrameForTest(_contactsStart(1));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(asks(), 1);
+    });
+
     // Review, 2026-12-26: a contact removed during the stream makes the radio
     // skip the next one, and a contact added in the same window made up the
     // count.
@@ -898,6 +921,44 @@ void main() {
 
       expect(names(radio), containsAll(['Friend', 'Other', 'Gone']));
       expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: in a full table the radio only overwrites in place,
+    // so an advert from a contact still in its slot voided a whole list for
+    // nothing.
+    test('an advert in a full table moves on all the same', () async {
+      final radio = await syncedRadio(maxContacts: 2);
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(lateKey, 'Gone'));
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest([pushCodeAdvert, ...otherKey]);
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), ['Friend', 'Other']);
+    });
+
+    test('nor does an advert pushed before the list began', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(lateKey, 'Gone'));
+      final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
+
+      await radio.getContacts();
+      // The radio saved New before it counted its contacts.
+      radio.handleFrameForTest([pushCodeAdvert, ...newKey]);
+      radio.handleFrameForTest(_contactsStart(3));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(newKey, 'New'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), unorderedEquals(['Friend', 'Other', 'New']));
     });
 
     test('nor does a route this app writes before the list starts', () async {

@@ -6776,6 +6776,8 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _downloadDoubt = null;
     _downloadedContactKeys.clear();
     _preserveContactsOnRefresh = preserveExisting;
+    // A full download covers any full one asked for before it.
+    if (since == null && !preserveExisting) _fullContactSyncAfterStream = false;
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
     try {
@@ -9468,7 +9470,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             !(_unconfirmedContactKeys?.contains(pubKeyHex) ?? false);
         if (!known || sharedCopy) {
           if (_isLoadingContacts) {
-            if (!_downloadedContactKeys.contains(pubKeyHex)) {
+            // The radio may have saved this contact over the total the list
+            // began with, if its table had room. A full one only overwrites a
+            // row in place, and a push before the list began is in its total.
+            // (A max the radio never reported stays at its default.)
+            if (_contactStreamStarted &&
+                (_contactSyncRadioTotal < _maxContacts ||
+                    _maxContacts == _defaultMaxContacts) &&
+                !_downloadedContactKeys.contains(pubKeyHex)) {
               _downloadDoubt ??= 'the radio added a contact while it streamed';
             }
             _fetchAfterDownload[pubKeyHex] = pubKey;
