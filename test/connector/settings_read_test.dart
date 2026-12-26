@@ -573,6 +573,39 @@ void main() {
     final lateKey = Uint8List.fromList(List.generate(32, (i) => 0xB0 + i));
     List<String> names(MeshCoreConnector r) =>
         r.contacts.map((c) => c.name).toList();
+    final friend = (key: _friendKey, name: 'Friend');
+    // Nineteen more, for lists long enough that a download a row or two
+    // short of the radio's total is judged.
+    final crowd = [
+      for (var n = 0; n < 19; n++)
+        (key: Uint8List(32)..fillRange(0, 32, 0x50 + n), name: 'C$n'),
+    ];
+
+    /// A radio past its first sync, with Friend and the first [more] of
+    /// [crowd] saved.
+    Future<_Radio> savedWith(int more) async {
+      final radio = await syncedRadio();
+      for (final c in crowd.take(more)) {
+        radio.handleFrameForTest(_contact(c.key, c.name));
+      }
+      return radio;
+    }
+
+    /// A full download in which the radio says it holds [total] and sends
+    /// [rows].
+    Future<void> download(
+      _Radio radio,
+      int total,
+      Iterable<({Uint8List key, String name})> rows,
+    ) async {
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(total));
+      for (final c in rows) {
+        radio.handleFrameForTest(_contact(c.key, c.name));
+      }
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+    }
 
     test('keeps the list until the radio says what is gone', () async {
       final radio = await syncedRadio();
@@ -611,62 +644,109 @@ void main() {
     test(
       'short by the same rows twice: one missing from both is gone',
       () async {
-        final radio = await syncedRadio();
-        radio.handleFrameForTest(_contact(otherKey, 'Other'));
-        Future<void> download() async {
-          await radio.getContacts();
-          radio.handleFrameForTest(_contactsStart(2));
-          radio.handleFrameForTest(_contact(otherKey, 'Other'));
-          radio.handleFrameForTest(_endOfContacts());
-          await _settle();
-        }
+        final radio = await savedWith(9);
+        await download(radio, 10, crowd.take(9));
+        expect(names(radio), contains('Friend'), reason: 'once proves nothing');
+        await download(radio, 10, crowd.take(9));
 
-        await download();
-        expect(names(radio), [
-          'Friend',
-          'Other',
-        ], reason: 'once proves nothing');
-        await download();
-        expect(names(radio), ['Other']);
-        final friend = radio.allContacts.firstWhere((c) => c.name == 'Friend');
-        expect(radio.wasDroppedByRadio(friend), isTrue);
+        expect(names(radio), hasLength(9));
+        expect(names(radio), isNot(contains('Friend')));
+        final dropped = radio.allContacts.firstWhere((c) => c.name == 'Friend');
+        expect(radio.wasDroppedByRadio(dropped), isTrue);
       },
     );
 
+    test('so after the app starts again in between', () async {
+      final first = await savedWith(9);
+      await download(first, 10, crowd.take(9));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final radio = radioStillDownloading();
+      await _settle();
+      expect(names(radio), contains('Friend'));
+      radio.handleFrameForTest(_contactsStart(10));
+      for (final c in crowd.take(9)) {
+        radio.handleFrameForTest(_contact(c.key, c.name));
+      }
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), hasLength(9));
+      expect(names(radio), isNot(contains('Friend')));
+    });
+
     test('a contact whose frame was lost once is kept', () async {
-      final radio = await syncedRadio();
-      radio.handleFrameForTest(_contact(otherKey, 'Other'));
-      await radio.getContacts();
-      radio.handleFrameForTest(_contactsStart(2));
-      radio.handleFrameForTest(_contact(otherKey, 'Other'));
-      radio.handleFrameForTest(_endOfContacts());
-      await _settle();
+      final radio = await savedWith(9);
+      await download(radio, 10, crowd.take(9));
+      await download(radio, 10, [friend, ...crowd.take(8)]);
 
-      await radio.getContacts();
-      radio.handleFrameForTest(_contactsStart(2));
-      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
-      radio.handleFrameForTest(_contact(otherKey, 'Other'));
-      radio.handleFrameForTest(_endOfContacts());
-      await _settle();
+      expect(names(radio), hasLength(10));
+      expect(radio.discoveredContacts, isEmpty);
+    });
 
-      expect(names(radio), ['Friend', 'Other']);
+    test('short by different numbers moves nothing', () async {
+      final radio = await savedWith(19);
+      await download(radio, 20, crowd.take(18));
+      await download(radio, 20, crowd.take(19));
+
+      expect(names(radio), contains('Friend'));
       expect(radio.discoveredContacts, isEmpty);
     });
 
     // Review, 2026-12-26: a contact sent twice in one download (a fetch's
     // reply) made up a contact the radio had skipped.
     test('a contact sent twice in one download counts once', () async {
-      final radio = await syncedRadio();
-      radio.handleFrameForTest(_contact(otherKey, 'Other'));
-      await radio.getContacts();
-      radio.handleFrameForTest(_contactsStart(2));
-      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
-      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
-      radio.handleFrameForTest(_endOfContacts());
-      await _settle();
+      final radio = await savedWith(9);
+      await download(radio, 10, [friend, friend, ...crowd.take(8)]);
 
-      expect(names(radio), ['Friend', 'Other']);
+      expect(names(radio), hasLength(10));
       expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: a BLE+WiFi radio writes every reply to every app.
+    // Another app's lists of the contacts changed since its last, twice
+    // short by as many, moved every other saved contact.
+    test("another app's list of changes moves nothing", () async {
+      final radio = await savedWith(9);
+      // This app's request, answered by the other app's list.
+      await download(radio, 10, [crowd.first]);
+      await download(radio, 10, [crowd.first]);
+
+      expect(names(radio), hasLength(10));
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    test('nor do lists one short while another app is connected', () async {
+      final radio = await savedWith(9);
+      for (var i = 0; i < 2; i++) {
+        // A list this app did not ask for.
+        radio.handleFrameForTest(_contactsStart(10));
+        for (final c in crowd.take(9)) {
+          radio.handleFrameForTest(_contact(c.key, c.name));
+        }
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+      }
+
+      expect(radio.secondAppSuspected, isTrue);
+      expect(names(radio), contains('Friend'));
+    });
+
+    test('nor do lists the radio said it was busy during', () async {
+      final radio = await savedWith(9);
+      for (var i = 0; i < 2; i++) {
+        await radio.getContacts();
+        radio.handleFrameForTest(_contactsStart(10));
+        // It refused this app's request: the list is another app's.
+        radio.handleFrameForTest([respCodeErr, errCodeBadState]);
+        for (final c in crowd.take(9)) {
+          radio.handleFrameForTest(_contact(c.key, c.name));
+        }
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+      }
+
+      expect(names(radio), contains('Friend'));
     });
 
     // Review, 2026-12-26: a contact removed during the stream makes the radio
@@ -695,6 +775,68 @@ void main() {
         radio.discoveredContacts.map((c) => c.name),
         isNot(contains('Other')),
       );
+    });
+
+    test('the next whole download moves what that one did not send', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(lateKey, 'Third'));
+      radio.answers[cmdRemoveContact] = [respCodeOk];
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(3));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      await radio.removeContact(
+        radio.contacts.firstWhere((c) => c.name == 'Friend'),
+      );
+      radio.handleFrameForTest(_contact(lateKey, 'Third'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+      expect(names(radio), containsAll(['Other', 'Third']));
+
+      await download(radio, 1, [(key: lateKey, name: 'Third')]);
+      expect(names(radio), ['Third']);
+    });
+
+    test('a contact the radio adds while it streams moves nothing', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      // Other's frame is lost. The radio saves New from its advert and sends
+      // it at the end, over the total it began with.
+      radio.handleFrameForTest([pushCodeAdvert, ...newKey]);
+      radio.handleFrameForTest(_contact(newKey, 'New'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), containsAll(['Friend', 'Other', 'New']));
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    test('nor does one this app adds', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
+      radio.handleFrameForTest(
+        _contact(newKey, 'New')..[0] = pushCodeNewAdvert,
+      );
+      final heard = radio.discoveredContacts.single;
+      radio.answers[cmdAddUpdateContact] = [respCodeOk];
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      expect(await radio.importDiscoveredContact(heard), isTrue);
+      // Other's frame is lost; New comes at the end.
+      radio.handleFrameForTest(_contact(newKey, 'New'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), containsAll(['Friend', 'Other', 'New']));
     });
 
     test('keeps a contact added after it began', () async {

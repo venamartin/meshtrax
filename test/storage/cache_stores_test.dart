@@ -125,6 +125,21 @@ void main() {
       expect(await unscoped.loadContacts(), isEmpty);
     });
 
+    test('keeps a short contact list per node scope', () async {
+      await store.saveShortList((shortBy: 2, missing: {'aa11', 'bb22'}));
+
+      final other = ContactStore();
+      other.setPublicKeyHex = 'feedface00beef';
+      expect(other.loadShortList(), isNull);
+
+      final kept = store.loadShortList();
+      expect(kept?.shortBy, 2);
+      expect(kept?.missing, {'aa11', 'bb22'});
+
+      await store.saveShortList(null);
+      expect(store.loadShortList(), isNull);
+    });
+
     test('an empty cache drops the sync cursor, a populated one keeps it',
         () async {
       await store.saveSyncCursor(1234);

@@ -40,6 +40,40 @@ class ContactStore {
     await PrefsManager.instance.setInt('$_cursorKeyPrefix$publicKeyHex', value);
   }
 
+  /// The last full contact list that came short of the radio's total, per
+  /// radio: by how many, and the saved contacts it did not send.
+  static const String _shortListKeyPrefix = 'contact_short_list_';
+
+  ({int shortBy, Set<String> missing})? loadShortList() {
+    if (publicKeyHex.isEmpty) return null;
+    final raw = PrefsManager.instance.getString(
+      '$_shortListKeyPrefix$publicKeyHex',
+    );
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      return (
+        shortBy: json['shortBy'] as int,
+        missing: {...(json['missing'] as List).cast<String>()},
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveShortList(({int shortBy, Set<String> missing})? list) async {
+    if (publicKeyHex.isEmpty) return;
+    final key = '$_shortListKeyPrefix$publicKeyHex';
+    if (list == null) {
+      await PrefsManager.instance.remove(key);
+      return;
+    }
+    await PrefsManager.instance.setString(
+      key,
+      jsonEncode({'shortBy': list.shortBy, 'missing': list.missing.toList()}),
+    );
+  }
+
   AppDatabase get _db => AppDatabase.instance;
 
   Future<List<Contact>> loadContacts() async {
