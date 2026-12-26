@@ -887,6 +887,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool _fullContactSyncAfterStream = false;
   // During a full download, the saved contacts the radio has not re-sent yet.
   Set<String>? _unconfirmedContactKeys;
+  // This app removed a contact while the download streamed: the radio then
+  // skips the next one (firmware removeContact shifts the list under its
+  // iterator), so what it did not send proves nothing.
+  bool _contactRemovedMidDownload = false;
+  // The distinct contacts the download brought, to set against its total.
+  final Set<String> _downloadedContactKeys = {};
+  // The last full download that came short of the radio's total, and from
+  // which radio.
+  ({String radio, int shortBy, Set<String> unconfirmed})? _lastShortDownload;
   // DMs from a sender not in the list yet; the radio has no other copy.
   final List<Uint8List> _heldContactMessages = [];
   // Sender prefixes a whole list showed the radio no longer holds, so the rest
@@ -1695,6 +1704,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _secondAppDetector.onSent(frame);
     if (frame.isEmpty) return;
     final code = frame[0];
+    if (code == cmdRemoveContact && _isLoadingContacts) {
+      _contactRemovedMidDownload = true;
+    }
     if (code != cmdSendTxtMsg &&
         !_requestCommandsAnsweredBySent.contains(code)) {
       return;
@@ -6751,6 +6763,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
     _isLoadingContacts = true;
     _contactStreamStarted = false;
+    _contactRemovedMidDownload = false;
     _preserveContactsOnRefresh = preserveExisting;
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
@@ -9409,6 +9422,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _expectedContactsCount =
             _contactSyncSince > 0 ? 0 : _contactSyncRadioTotal;
         _loadedContactsCount = 0;
+        _downloadedContactKeys.clear();
         _isLoadingContacts = true;
         notifyListeners();
         break;
@@ -9468,19 +9482,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         final unconfirmed = _unconfirmedContactKeys
           ?..removeAll(_fetchAfterDownload.keys);
         _unconfirmedContactKeys = null;
-        // Fewer than the radio said it holds proves nothing about the rest:
-        // when a contact is removed during the stream, the radio skips the
-        // next one (firmware removeContact shifts the list under the iterator).
-        if (_loadedContactsCount >= _contactSyncRadioTotal) {
-          for (final key in unconfirmed ?? const <String>{}) {
+        if (unconfirmed != null) {
+          for (final key in _droppedWhileAway(unconfirmed)) {
             _moveSavedToDiscovered(key, atDownloadEnd: true);
           }
-        } else if (unconfirmed != null && unconfirmed.isNotEmpty) {
-          _appDebugLogService?.warn(
-            'Contact sync: ${unconfirmed.length} not re-sent, but the radio '
-            'sent $_loadedContactsCount of $_contactSyncRadioTotal; kept',
-            tag: 'Connector',
-          );
         }
         final syncElapsedMs = _contactSyncStopwatch?.elapsedMilliseconds;
         _contactSyncStopwatch = null;
@@ -9676,6 +9681,48 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _moveSavedToDiscovered(pubKeyToHex(frame.sublist(1, 1 + pubKeySize)));
     notifyListeners();
     unawaited(_persistContacts());
+  }
+
+  /// Of the saved contacts a full download did not send ([unconfirmed]), the
+  /// ones the radio no longer has. None when this app removed a contact while
+  /// it streamed, as the radio then skips the next one. A download short of
+  /// the radio's total (by distinct keys) proves nothing on its own, as a
+  /// frame may have been lost. But rows the radio counts and never sends
+  /// usefully (lastmod 0, a damaged row) keep every download short by the
+  /// same number: a contact missing from two such downloads in a row is gone.
+  Set<String> _droppedWhileAway(Set<String> unconfirmed) {
+    final radio = selfPublicKeyHex;
+    final last = _lastShortDownload;
+    _lastShortDownload = null;
+    if (_contactRemovedMidDownload) {
+      if (unconfirmed.isNotEmpty) {
+        _appDebugLogService?.warn(
+          'Contact sync: ${unconfirmed.length} not re-sent, but a contact was '
+          'removed while it streamed; kept',
+          tag: 'Connector',
+        );
+      }
+      return const {};
+    }
+    final shortBy = _contactSyncRadioTotal - _downloadedContactKeys.length;
+    if (shortBy <= 0) return unconfirmed;
+    _lastShortDownload = (
+      radio: radio,
+      shortBy: shortBy,
+      unconfirmed: unconfirmed,
+    );
+    final gone = last != null && last.radio == radio && last.shortBy == shortBy
+        ? unconfirmed.intersection(last.unconfirmed)
+        : const <String>{};
+    if (unconfirmed.length > gone.length) {
+      _appDebugLogService?.warn(
+        'Contact sync: ${unconfirmed.length - gone.length} not re-sent, but '
+        'the radio sent ${_downloadedContactKeys.length} of '
+        '$_contactSyncRadioTotal; kept until a download comes as short again',
+        tag: 'Connector',
+      );
+    }
+    return gone;
   }
 
   /// [atDownloadEnd]: one of many, and the download's end saves and notifies.
@@ -10604,6 +10651,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (isContact) {
         _loadedContactsCount++;
         _unconfirmedContactKeys?.remove(contactTmp.publicKeyHex);
+        if (_isLoadingContacts) {
+          _downloadedContactKeys.add(contactTmp.publicKeyHex);
+        }
       }
       if (listEquals(contactTmp.publicKey, _selfPublicKey)) {
         appLogger.info(
@@ -19366,6 +19416,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       await Future.delayed(frameGap);
     }
     onProgress?.call(RestoreStep.removeContacts, stale.length, stale.length);
+    // Saved now: the SELF_INFO below reloads the list from the saved copy, and
+    // a contact removed here must not come back as one the radio dropped.
+    if (report.contactsRemoved > 0) await _persistContacts();
 
     // Null means a pre-1.14 radio, which only had 1-byte path hashes.
     final hashWidth = (backup.pathHashMode ?? 0) + 1;

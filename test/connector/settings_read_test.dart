@@ -36,6 +36,8 @@ class _Radio extends MeshCoreConnector {
   }) async {
     sent.add(data);
     sentAt.add(_clock.elapsed);
+    // The bookkeeping the real write does.
+    recordOutgoingForTest(data);
     if (expectsGenericAck) tracked.add(data[0]);
     // A radio built without key export refuses the key read at once.
     final answer = data[0] == cmdExportPrivateKey
@@ -502,22 +504,24 @@ void main() {
     });
   });
 
-  test('one overwritten with no app connected keeps its current details',
-      () async {
-    final radio = await syncedRadio();
-    radio.handleFrameForTest(
-      _contact(_friendKey, 'Old name')..[0] = pushCodeNewAdvert,
-    );
-    radio.handleFrameForTest(_contact(_friendKey, 'New name'));
+  test(
+    'one overwritten with no app connected keeps its current details',
+    () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(
+        _contact(_friendKey, 'Old name')..[0] = pushCodeNewAdvert,
+      );
+      radio.handleFrameForTest(_contact(_friendKey, 'New name'));
 
-    await radio.getContacts();
-    radio.handleFrameForTest(_contactsStart(0));
-    radio.handleFrameForTest(_endOfContacts());
-    await _settle();
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(0));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
 
-    expect(radio.contacts, isEmpty);
-    expect(radio.allContacts.map((c) => c.name), ['New name']);
-  });
+      expect(radio.contacts, isEmpty);
+      expect(radio.allContacts.map((c) => c.name), ['New name']);
+    },
+  );
 
   test(
     'an advert the radio saved is fetched, even with a discovered row',
@@ -587,7 +591,7 @@ void main() {
       expect(radio.knownContactKeys, hasLength(1));
     });
 
-    // A contact removed during the stream makes the radio skip the next one.
+    // A frame can be lost, and a row the radio counts may never come.
     test('shorter than the radio said it holds keeps the rest', () async {
       final radio = await syncedRadio();
       radio.handleFrameForTest(_contact(otherKey, 'Other'));
@@ -599,6 +603,98 @@ void main() {
 
       expect(names(radio), ['Friend', 'Other']);
       expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: rows the radio counts and never sends usefully
+    // (lastmod 0, a damaged row) kept every download short, and a contact
+    // the radio had dropped was kept as saved for good.
+    test(
+      'short by the same rows twice: one missing from both is gone',
+      () async {
+        final radio = await syncedRadio();
+        radio.handleFrameForTest(_contact(otherKey, 'Other'));
+        Future<void> download() async {
+          await radio.getContacts();
+          radio.handleFrameForTest(_contactsStart(2));
+          radio.handleFrameForTest(_contact(otherKey, 'Other'));
+          radio.handleFrameForTest(_endOfContacts());
+          await _settle();
+        }
+
+        await download();
+        expect(names(radio), [
+          'Friend',
+          'Other',
+        ], reason: 'once proves nothing');
+        await download();
+        expect(names(radio), ['Other']);
+        final friend = radio.allContacts.firstWhere((c) => c.name == 'Friend');
+        expect(radio.wasDroppedByRadio(friend), isTrue);
+      },
+    );
+
+    test('a contact whose frame was lost once is kept', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), ['Friend', 'Other']);
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: a contact sent twice in one download (a fetch's
+    // reply) made up a contact the radio had skipped.
+    test('a contact sent twice in one download counts once', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), ['Friend', 'Other']);
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: a contact removed during the stream makes the radio
+    // skip the next one, and a contact added in the same window made up the
+    // count.
+    test('a contact removed while it streams moves nothing', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(lateKey, 'Third'));
+      radio.answers[cmdRemoveContact] = [respCodeOk];
+      final friend = radio.contacts.firstWhere((c) => c.name == 'Friend');
+      final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(3));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      await radio.removeContact(friend);
+      // Other was skipped; New was added at the end.
+      radio.handleFrameForTest(_contact(lateKey, 'Third'));
+      radio.handleFrameForTest(_contact(newKey, 'New'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), containsAll(['Other', 'Third', 'New']));
+      expect(
+        radio.discoveredContacts.map((c) => c.name),
+        isNot(contains('Other')),
+      );
     });
 
     test('keeps a contact added after it began', () async {
