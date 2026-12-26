@@ -171,8 +171,8 @@ class UsbSerialService {
     final rawPorts = ports.map((e) => e.path).toList();
     // On macOS, flserial's native device-name lookup is broken on macOS
     // 10.15+ because the IOKit class name changed from IOUSBDevice to
-    // IOUSBHostDevice. We resolve names ourselves via ioreg and rewrite any
-    // "port - n/a" entries with the real product name.
+    // IOUSBHostDevice. We resolve names and USB ids ourselves via ioreg and
+    // rewrite any "port - n/a" entries with them.
     if (Platform.isMacOS && rawPorts.isNotEmpty) {
       return _annotateMacOsPorts(rawPorts);
     }
@@ -180,21 +180,18 @@ class UsbSerialService {
   }
 
   /// Rewrites the flserial port list on macOS by substituting real USB device
-  /// names (obtained via [ioreg]) for the "n/a" placeholders that flserial
-  /// returns when it can't find the deprecated IOUSBDevice parent.
+  /// names and ids (obtained via [ioreg]) for the "n/a" placeholders that
+  /// flserial returns when it can't find the deprecated IOUSBDevice parent.
   Future<List<String>> _annotateMacOsPorts(List<String> rawPorts) async {
-    final deviceNames = await queryMacOsUsbDeviceNames();
-    if (deviceNames.isEmpty) return rawPorts;
+    final devices = await queryMacOsUsbDevices();
+    if (devices.isEmpty) return rawPorts;
     return rawPorts.map((entry) {
-      // entry format from fl_ports: "port - description - hardware_id"
       final port = normalizeUsbPortName(entry); // e.g. /dev/cu.usbmodem1101
-      final knownName = deviceNames[port]; // e.g. "Nordic NRF52 DK"
-      if (knownName == null) return entry; // non-USB port, keep as-is
-      // Replace description field only; preserve hardware_id for device
-      // identity (used by normalizeUsbPortName).
-      final segments = entry.split(' - ');
-      final hardwareId = segments.length >= 3 ? segments.last : 'n/a';
-      return '$port - $knownName - $hardwareId';
+      final device = devices[port];
+      if (device == null) return entry; // non-USB port, keep as-is
+      // "port - name - VID:303A PID:1001 SN:…", as on Linux and Windows.
+      final name = device.name ?? 'USB Serial Device';
+      return '$port - $name - ${device.hardwareId ?? 'n/a'}';
     }).toList();
   }
 
