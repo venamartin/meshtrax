@@ -1706,14 +1706,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     final code = frame[0];
     if (_isLoadingContacts) {
       if (code == cmdRemoveContact) {
-        _downloadDoubt ??= 'a contact was removed';
-      } else if (code == cmdImportContact) {
-        _downloadDoubt ??= 'a contact was added';
-      } else if (code == cmdAddUpdateContact && frame.length > pubKeySize) {
-        final key = pubKeyToHex(frame.sublist(1, 1 + pubKeySize));
-        if (!_contacts.any((c) => c.publicKeyHex == key)) {
-          _downloadDoubt ??= 'a contact was added';
-        }
+        _downloadDoubt ??= 'a contact was removed while it streamed';
+      } else if (code == cmdImportContact ||
+          (code == cmdAddUpdateContact &&
+              frame.length > pubKeySize &&
+              !_downloadedContactKeys.contains(
+                pubKeyToHex(frame.sublist(1, 1 + pubKeySize)),
+              ))) {
+        // Until the list has sent a contact, a write for it may add it back.
+        _downloadDoubt ??= 'a contact was added while it streamed';
       }
     }
     if (code != cmdSendTxtMsg &&
@@ -6773,6 +6774,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _isLoadingContacts = true;
     _contactStreamStarted = false;
     _downloadDoubt = null;
+    _downloadedContactKeys.clear();
     _preserveContactsOnRefresh = preserveExisting;
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
@@ -9412,6 +9414,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         break;
       case respCodeContactsStart:
         debugPrint('Got CONTACTS_START');
+        // This app asks only while loading, so this list is another app's (a
+        // BLE+WiFi radio writes every reply to every app), maybe of changes
+        // alone. It is merged and proves nothing, and a full download asked
+        // for meanwhile runs after it.
+        if (!_isLoadingContacts) _preserveContactsOnRefresh = true;
         _contactStreamStarted = true;
         // The list stays on screen while the radio re-sends it; END_OF_CONTACTS
         // removes what the radio did not. A contact added meanwhile is not on
@@ -9461,8 +9468,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             !(_unconfirmedContactKeys?.contains(pubKeyHex) ?? false);
         if (!known || sharedCopy) {
           if (_isLoadingContacts) {
-            if (!_contacts.any((c) => c.publicKeyHex == pubKeyHex)) {
-              _downloadDoubt ??= 'the radio added a contact';
+            if (!_downloadedContactKeys.contains(pubKeyHex)) {
+              _downloadDoubt ??= 'the radio added a contact while it streamed';
             }
             _fetchAfterDownload[pubKeyHex] = pubKey;
           } else {
@@ -9696,9 +9703,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }
 
   /// Of the saved contacts a full download did not send ([unconfirmed]), the
-  /// ones the radio no longer has: all of them when the radio sent as many
-  /// contacts as it said it holds and nothing changed the list while it
-  /// streamed. A list short of that proves nothing on its own: a frame may
+  /// ones the radio no longer has: all of them when the radio sent exactly
+  /// as many contacts as it said it holds and nothing changed the list while
+  /// it streamed. A list short of that proves nothing on its own: a frame may
   /// have been lost, or it may be another app's list of changes (a BLE+WiFi
   /// radio writes every reply to every app). But rows the radio counts and
   /// never sends usefully (lastmod 0, a damaged row) keep every download
@@ -9708,27 +9715,36 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final sent = _downloadedContactKeys.length;
     final total = _contactSyncRadioTotal;
     final shortBy = total - sent;
-    final last = _contactStore.loadShortList();
-    var doubt = _downloadDoubt == null
-        ? null
-        : '$_downloadDoubt while it streamed';
-    if (doubt == null && shortBy > 0) {
-      if (_secondAppSeen) {
-        doubt = 'another app is connected';
-      } else if (shortBy * 10 > total) {
-        // Too short for rows a radio never sends: in field logs every full
-        // download came whole, and every list of changes missed 38% or more.
-        doubt = 'the radio sent only $sent of $total';
+    final doubt =
+        _downloadDoubt ??
+        switch (shortBy) {
+          < 0 => 'the radio sent $sent of $total',
+          0 => null,
+          _ when _secondAppSeen => 'another app is connected',
+          // Too short for rows a radio never sends: in field logs every full
+          // download came whole, and every list of changes missed 38% or more.
+          _ when shortBy * 10 > total => 'the radio sent only $sent of $total',
+          _ => null,
+        };
+    // A list that proves nothing leaves the last short one standing.
+    if (doubt != null) {
+      if (unconfirmed.isNotEmpty) {
+        _appDebugLogService?.warn(
+          'Contact sync: ${unconfirmed.length} not re-sent, but $doubt; kept',
+          tag: 'Connector',
+        );
       }
+      return const {};
     }
-    final short = doubt == null && shortBy > 0;
+    if (shortBy == 0) {
+      unawaited(_contactStore.saveShortList(null));
+      return unconfirmed;
+    }
+    final last = _contactStore.loadShortList();
     unawaited(
-      _contactStore.saveShortList(
-        short ? (shortBy: shortBy, missing: unconfirmed) : null,
-      ),
+      _contactStore.saveShortList((shortBy: shortBy, missing: unconfirmed)),
     );
-    if (doubt == null && !short) return unconfirmed;
-    final gone = short && last != null && last.shortBy == shortBy
+    final gone = last != null && last.shortBy == shortBy
         ? unconfirmed.intersection(last.missing)
         : const <String>{};
     if (gone.isNotEmpty) {
@@ -9741,8 +9757,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (unconfirmed.length > gone.length) {
       _appDebugLogService?.warn(
         'Contact sync: ${unconfirmed.length - gone.length} not re-sent, but '
-        '${doubt ?? 'the radio sent $sent of $total'}; kept'
-        '${short ? ' until a download comes as short again' : ''}',
+        'the radio sent $sent of $total; kept until a download comes as '
+        'short again',
         tag: 'Connector',
       );
     }

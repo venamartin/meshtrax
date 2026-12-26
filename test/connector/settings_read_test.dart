@@ -718,17 +718,15 @@ void main() {
 
     test('nor do lists one short while another app is connected', () async {
       final radio = await savedWith(9);
-      for (var i = 0; i < 2; i++) {
-        // A list this app did not ask for.
-        radio.handleFrameForTest(_contactsStart(10));
-        for (final c in crowd.take(9)) {
-          radio.handleFrameForTest(_contact(c.key, c.name));
-        }
-        radio.handleFrameForTest(_endOfContacts());
-        await _settle();
-      }
-
+      // A list this app did not ask for.
+      radio.handleFrameForTest(_contactsStart(10));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
       expect(radio.secondAppSuspected, isTrue);
+
+      await download(radio, 10, crowd.take(9));
+      await download(radio, 10, crowd.take(9));
+
       expect(names(radio), contains('Friend'));
     });
 
@@ -748,6 +746,72 @@ void main() {
 
       expect(names(radio), contains('Friend'));
     });
+
+    test(
+      'a list that proves nothing leaves the last short one standing',
+      () async {
+        final radio = await savedWith(9);
+        await download(radio, 10, crowd.take(9));
+        await radio.getContacts();
+        radio.handleFrameForTest(_contactsStart(10));
+        radio.handleFrameForTest([respCodeErr, errCodeBadState]);
+        for (final c in crowd.take(9)) {
+          radio.handleFrameForTest(_contact(c.key, c.name));
+        }
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+        expect(names(radio), contains('Friend'));
+
+        await download(radio, 10, crowd.take(9));
+        expect(names(radio), isNot(contains('Friend')));
+      },
+    );
+
+    test('lists longer than their total move nothing', () async {
+      final radio = await savedWith(10);
+      final added = [
+        for (var n = 0; n < 2; n++)
+          (key: Uint8List(32)..fillRange(0, 32, 0x70 + n), name: 'New$n'),
+      ];
+      // Another app removed C0 once it was sent, so the radio skipped C1,
+      // and it added two contacts, of which this app sees only the OKs.
+      for (var i = 0; i < 2; i++) {
+        await download(radio, 11, [
+          friend,
+          crowd[0],
+          ...crowd.sublist(2, 10),
+          ...added,
+        ]);
+      }
+
+      expect(names(radio), contains('C1'));
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    // Review, 2026-12-26: a list another app asked for, coming before this
+    // app's own download at connect, was judged as this app's.
+    test(
+      'a list this app did not ask for proves nothing; its own comes after',
+      () async {
+        final radio = await syncedRadio();
+        radio.handleFrameForTest(_contact(otherKey, 'Other'));
+
+        radio.handleFrameForTest(_contactsStart(1));
+        radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+        await radio.getContacts();
+        expect(radio.commands, isNot(contains(cmdGetContacts)));
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+        expect(names(radio), containsAll(['Friend', 'Other']));
+
+        expect(radio.commands, contains(cmdGetContacts));
+        radio.handleFrameForTest(_contactsStart(1));
+        radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+        expect(names(radio), ['Friend']);
+      },
+    );
 
     // Review, 2026-12-26: a contact removed during the stream makes the radio
     // skip the next one, and a contact added in the same window made up the
@@ -815,6 +879,44 @@ void main() {
 
       expect(names(radio), containsAll(['Friend', 'Other', 'New']));
       expect(radio.discoveredContacts, isEmpty);
+    });
+
+    test('nor does one it adds back that the app still has saved', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.handleFrameForTest(_contact(lateKey, 'Gone'));
+
+      await radio.getContacts();
+      radio.handleFrameForTest(_contactsStart(2));
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      // Other's frame is lost. Gone, dropped while the app was away, is
+      // saved again from its advert and sent at the end.
+      radio.handleFrameForTest([pushCodeAdvert, ...lateKey]);
+      radio.handleFrameForTest(_contact(lateKey, 'Gone'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), containsAll(['Friend', 'Other', 'Gone']));
+      expect(radio.discoveredContacts, isEmpty);
+    });
+
+    test('nor does a route this app writes before the list starts', () async {
+      final radio = await syncedRadio();
+      radio.handleFrameForTest(_contact(otherKey, 'Other'));
+      radio.answers[cmdAddUpdateContact] = [respCodeOk];
+      final friend = radio.contacts.firstWhere((c) => c.name == 'Friend');
+
+      await radio.getContacts();
+      // The radio had dropped Friend: the route write adds it back, at the
+      // end of the list and over its total.
+      await radio.setContactPath(friend, Uint8List.fromList([0xA2]), 1);
+      radio.handleFrameForTest(_contactsStart(1));
+      // Other's frame is lost.
+      radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+      radio.handleFrameForTest(_endOfContacts());
+      await _settle();
+
+      expect(names(radio), containsAll(['Friend', 'Other']));
     });
 
     test('nor does one this app adds', () async {
