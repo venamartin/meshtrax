@@ -886,7 +886,7 @@ void main() {
     });
 
     test('a contact the radio adds while it streams moves nothing', () async {
-      final radio = await syncedRadio();
+      final radio = await syncedRadio(maxContacts: 350);
       radio.handleFrameForTest(_contact(otherKey, 'Other'));
       final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
 
@@ -905,7 +905,7 @@ void main() {
     });
 
     test('nor does one it adds back that the app still has saved', () async {
-      final radio = await syncedRadio();
+      final radio = await syncedRadio(maxContacts: 350);
       radio.handleFrameForTest(_contact(otherKey, 'Other'));
       radio.handleFrameForTest(_contact(lateKey, 'Gone'));
 
@@ -922,6 +922,36 @@ void main() {
       expect(names(radio), containsAll(['Friend', 'Other', 'Gone']));
       expect(radio.discoveredContacts, isEmpty);
     });
+
+    test(
+      'so does an advert from a radio that never said how many it holds',
+      () async {
+        // Its max stays at the default, below the radio's total.
+        final radio = await syncedRadio();
+        final many = [
+          for (var n = 0; n < 33; n++)
+            (key: Uint8List(32)..fillRange(0, 32, 0x80 + n), name: 'M$n'),
+        ];
+        for (final c in many) {
+          radio.handleFrameForTest(_contact(c.key, c.name));
+        }
+        final newKey = Uint8List.fromList(List.generate(32, (i) => 0xC0 + i));
+
+        await radio.getContacts();
+        radio.handleFrameForTest(_contactsStart(34));
+        radio.handleFrameForTest(_contact(_friendKey, 'Friend'));
+        // M0's frame is lost. New is saved from its advert and sent at the end.
+        for (final c in many.skip(1)) {
+          radio.handleFrameForTest(_contact(c.key, c.name));
+        }
+        radio.handleFrameForTest([pushCodeAdvert, ...newKey]);
+        radio.handleFrameForTest(_contact(newKey, 'New'));
+        radio.handleFrameForTest(_endOfContacts());
+        await _settle();
+
+        expect(names(radio), contains('M0'));
+      },
+    );
 
     // Review, 2026-12-26: in a full table the radio only overwrites in place,
     // so an advert from a contact still in its slot voided a whole list for
