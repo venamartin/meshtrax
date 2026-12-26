@@ -16,6 +16,7 @@ import 'package:traxroute/traxroute.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import '../utils/work_queue.dart';
 
 /// Why routing can't come from a drive ([RoutingService.driveBlock]).
 enum RoutingDriveBlock {
@@ -54,7 +55,7 @@ class RoutingService extends ChangeNotifier {
   List<String> _credits = const [];
   List<String> _notices = const [];
   StreamSubscription<PackDownload>? _downloads;
-  var _work = Future<void>.value();
+  final _work = WorkQueue('Routing');
   final _recovering = <String>{};
 
   /// Per build, the regions [download] asked for, so a new build waits for
@@ -213,7 +214,7 @@ class RoutingService extends ChangeNotifier {
 
   /// Removes [region]'s routing. It waits behind any install, since both
   /// rewrite the tile file and a new build deletes the old build's folder.
-  Future<void> remove(String region) => _work = _work.then((_) async {
+  Future<void> remove(String region) => _work.add(() async {
     if (!isInstalled(region)) return;
     try {
       await store.remove(region);
@@ -246,13 +247,7 @@ class RoutingService extends ChangeNotifier {
 
   /// Completes once every install and retry queued so far has run.
   @visibleForTesting
-  Future<void> get idle async {
-    Future<void>? seen;
-    while (seen != _work) {
-      seen = _work;
-      await seen;
-    }
-  }
+  Future<void> get idle => _work.idle;
 
   /// Installs bundles as the downloader hands them over, including any
   /// handed over before this service existed (restored from the last run).
@@ -267,15 +262,15 @@ class RoutingService extends ChangeNotifier {
     if (d.file?.kind != downloadKind) return;
     switch (d.state) {
       case PackDownloadState.downloaded:
-        _work = _work.then((_) => _installDownloaded());
+        _work.add(_installDownloaded);
       // A canceled bundle may be the last one a new build was waiting for.
       case PackDownloadState.canceled:
         _expected[d.file!.payload['build']]?.remove(d.file!.region);
-        _work = _work.then((_) => _installDownloaded());
+        _work.add(_installDownloaded);
       // A bundle gone from the server: it has moved on to a newer build,
       // keeping the old one only for a while (FINDINGS §1.5).
       case PackDownloadState.failed when d.error == 'HTTP 404':
-        _work = _work.then((_) => _retryFromCatalog(d));
+        _work.add(() => _retryFromCatalog(d));
       default:
     }
   }
@@ -321,8 +316,17 @@ class RoutingService extends ChangeNotifier {
         error = '$e';
       }
       for (final MapEntry(key: region, value: (file, _)) in bundles.entries) {
-        if (file.existsSync()) file.deleteSync();
-        await maps.downloader.finish(downloadId(region), error: error);
+        // Each is finished, whatever happens to the one before it.
+        try {
+          if (file.existsSync()) file.deleteSync();
+        } on FileSystemException catch (e) {
+          appLogger.warn('Routing: $e', tag: 'Routing');
+        }
+        try {
+          await maps.downloader.finish(downloadId(region), error: error);
+        } on Object catch (e) {
+          appLogger.warn('Routing: $e', tag: 'Routing');
+        }
       }
     }
     _readCredits();

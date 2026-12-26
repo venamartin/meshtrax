@@ -6451,6 +6451,11 @@ class AppLocalizationsBg extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Това освобождава $size. Не е в каталога с карти, затова не може да се изтегли отново.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return 'Изтрито: $name';
   }

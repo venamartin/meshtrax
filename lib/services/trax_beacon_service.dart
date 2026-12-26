@@ -79,6 +79,7 @@ class TraxBeaconService extends ChangeNotifier {
 
   TraxBeaconState _state = TraxBeaconState.off;
   Timer? _timer;
+  DateTime? _dueAt;
   bool _running = false;
   bool _sending = false;
   bool _disposed = false;
@@ -99,6 +100,11 @@ class TraxBeaconService extends ChangeNotifier {
   DateTime? get sentAt => _sentAt;
 
   Duration get interval => _trip.locationInterval;
+
+  Duration get _spacing {
+    final tenth = interval ~/ 10;
+    return tenth > _answerSpacing ? tenth : _answerSpacing;
+  }
 
   void _sync() {
     if (_disposed) return;
@@ -130,6 +136,7 @@ class TraxBeaconService extends ChangeNotifier {
     _running = false;
     _timer?.cancel();
     _timer = null;
+    _dueAt = null;
     _trailAsked = false;
     _answer.clear();
     _setState(wanted ? TraxBeaconState.unsupported : TraxBeaconState.off);
@@ -154,13 +161,22 @@ class TraxBeaconService extends ChangeNotifier {
     }
     _answer.sort((a, b) => b.compareTo(a));
     _trailAsked = true;
-    if (!_sending) {
-      _schedule(Duration(milliseconds: 500 + _random.nextInt(2000)));
+    if (_sending) return;
+    // Asks that come close together share one trail: no report goes
+    // sooner than the spacing after the last, however many asks come.
+    final now = _clock();
+    var at = now.add(Duration(milliseconds: 500 + _random.nextInt(2000)));
+    final earliest = _sentAt?.add(_spacing);
+    if (earliest != null && earliest.isAfter(at)) at = earliest;
+    final due = _dueAt;
+    if (_timer?.isActive != true || due == null || due.isAfter(at)) {
+      _schedule(at.difference(now));
     }
   }
 
   void _schedule(Duration after) {
     _timer?.cancel();
+    _dueAt = _clock().add(after);
     _timer = Timer(after, () => unawaited(_tick()));
   }
 
@@ -177,8 +193,7 @@ class TraxBeaconService extends ChangeNotifier {
     }
     if (!_running || _disposed) return;
     if (sent && (_trailAsked || _answer.isNotEmpty)) {
-      final tenth = interval ~/ 10;
-      _schedule(tenth > _answerSpacing ? tenth : _answerSpacing);
+      _schedule(_spacing);
       return;
     }
     final jitter = 0.8 + 0.4 * _random.nextDouble();
@@ -205,7 +220,8 @@ class TraxBeaconService extends ChangeNotifier {
         _trailSentAt == null ||
         (_sinceTrail + 1 >= trailEvery &&
             now.difference(_trailSentAt!) >= trailAfter);
-    final answering = !trailDue && _answer.isNotEmpty;
+    final piece = trailDue ? null : _answer.firstOrNull;
+    final answering = piece != null;
     final olderDue =
         !trailDue &&
         !answering &&
@@ -223,8 +239,8 @@ class TraxBeaconService extends ChangeNotifier {
     final room = TraxReport.trackRoom(name: name, build: build);
     final block = trailDue
         ? track.trail(anchor, room)
-        : answering
-        ? track.piece(_answer.first, anchor, room)
+        : piece != null
+        ? track.piece(piece, anchor, room)
         : olderDue
         ? track.nextOlder(anchor, room)
         : null;
@@ -254,8 +270,9 @@ class TraxBeaconService extends ChangeNotifier {
     }
     _sentAt = now;
     if (nameDue) _nameSentAt = now;
+    // Asks heard while it went out are still to answer.
     if (answering) {
-      _answer.removeAt(0);
+      _answer.remove(piece);
     } else if (trailDue && block != null) {
       _trailAsked = false;
       _trailSentAt = now;
@@ -266,7 +283,7 @@ class TraxBeaconService extends ChangeNotifier {
         _answer.removeWhere((m) => block.pieces.any((p) => p.minute == m));
       }
     } else {
-      _trailAsked = false;
+      if (trailDue) _trailAsked = false;
       _sinceTrail++;
       if (olderDue) _olderSent = true;
     }

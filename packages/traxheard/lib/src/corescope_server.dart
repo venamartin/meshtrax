@@ -104,12 +104,25 @@ int? _hops(Object? path) {
   return path is List ? path.length : null;
 }
 
-DateTime? _time(Object? value) => switch (value) {
-      String text => DateTime.tryParse(text),
-      // Seconds or milliseconds since 1970.
-      num n => DateTime.fromMillisecondsSinceEpoch(
-          (n < 1e12 ? n * 1000 : n).round(),
-          isUtc: true,
-        ),
-      _ => null,
-    };
+DateTime? _time(Object? value) {
+  switch (value) {
+    case String text:
+      return DateTime.tryParse(text);
+    // Seconds, milliseconds or microseconds since 1970, told apart by
+    // size; anything else is no time, and costs only this sighting.
+    case num n:
+      if (!n.isFinite || n < 0) return null;
+      final ms = n < 1e12
+          ? n * 1000
+          : n < 1e14
+          ? n
+          : n < 1e17
+          ? n / 1000
+          : null;
+      return ms == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(ms.round(), isUtc: true);
+    default:
+      return null;
+  }
+}

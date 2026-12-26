@@ -2296,6 +2296,7 @@
   "offlineMaps_findMaps": "查找地图",
   "offlineMaps_deleteTitle": "删除 {name}？",
   "offlineMaps_deleteBody": "这将释放 {size}。之后可以重新下载。",
+  "offlineMaps_deleteOtherBody": "这将释放 {size}。它不在地图目录中，因此无法再次下载。",
   "offlineMaps_deleted": "已删除 {name}",
   "offlineMaps_bytesProgress": "{done} / {total}",
   "offlineMaps_kindMap": "地图",

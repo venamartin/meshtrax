@@ -191,7 +191,18 @@ abstract final class AppDataDir {
             left[key] = value;
           }
         }
-        for (final folder in _folders.keys) {
+        // Only the folders that held a moved file, deepest first: an empty
+        // folder of the user's own stays.
+        final folders = {
+          for (final key in files.keys)
+            for (
+              var i = key.lastIndexOf('/');
+              i > 0;
+              i = key.lastIndexOf('/', i - 1)
+            )
+              key.substring(0, i),
+        }.toList()..sort((a, b) => b.length.compareTo(a.length));
+        for (final folder in folders) {
           _removeIfEmpty(Directory(_into(documents, folder)));
         }
       }
@@ -283,14 +294,9 @@ abstract final class AppDataDir {
     }
   }
 
-  /// Deletes [dir] and the folders in it that hold no files.
   static void _removeIfEmpty(Directory dir) {
     try {
-      if (!dir.existsSync()) return;
-      for (final sub in dir.listSync().whereType<Directory>()) {
-        _removeIfEmpty(sub);
-      }
-      if (dir.listSync().isEmpty) dir.deleteSync();
+      if (dir.existsSync() && dir.listSync().isEmpty) dir.deleteSync();
     } catch (_) {}
   }
 

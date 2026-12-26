@@ -9,6 +9,7 @@ import 'package:traxpoi/traxpoi.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import '../utils/work_queue.dart';
 
 /// Which of a region's two downloads.
 enum PoiDownload { points, addresses }
@@ -34,7 +35,7 @@ class PoiService extends ChangeNotifier {
   final Map<String, PoiRegion> _open = {};
   Map<String, Map<String, String>> _manifest = {};
   StreamSubscription<PackDownload>? _downloads;
-  var _work = Future<void>.value();
+  final _work = WorkQueue('Poi');
 
   PoiService({required this.maps, required this.root});
 
@@ -148,7 +149,11 @@ class PoiService extends ChangeNotifier {
             ),
       ]);
 
-  Future<void> remove(String region, {Set<PoiDownload>? which}) async {
+  /// Waits behind an install in flight, which would put the region back.
+  Future<void> remove(String region, {Set<PoiDownload>? which}) =>
+      _work.add(() => _remove(region, which: which));
+
+  Future<void> _remove(String region, {Set<PoiDownload>? which}) async {
     await _open.remove(region)?.close();
     for (final w in which ?? PoiDownload.values.toSet()) {
       final f = File('${root.path}/${_slug(region)}/${_fileName(w)}');
@@ -165,13 +170,7 @@ class PoiService extends ChangeNotifier {
 
   /// Completes once every install queued so far has run.
   @visibleForTesting
-  Future<void> get idle async {
-    Future<void>? seen;
-    while (seen != _work) {
-      seen = _work;
-      await seen;
-    }
-  }
+  Future<void> get idle => _work.idle;
 
   /// Installs files as the downloader hands them over, including any
   /// handed over before this service existed (restored from the last run).
@@ -189,7 +188,7 @@ class PoiService extends ChangeNotifier {
       addressesKind => PoiDownload.addresses,
       _ => null,
     };
-    if (which != null) _work = _work.then((_) => _install(d, which));
+    if (which != null) _work.add(() => _install(d, which));
   }
 
   /// Unpacks a file the downloader has checked into its region's folder.
@@ -217,10 +216,18 @@ class PoiService extends ChangeNotifier {
       appLogger.warn('Points of interest install failed: $e', tag: 'Poi');
       error = '$e';
     }
-    if (gz.existsSync()) gz.deleteSync();
-    await maps.downloader.finish(d.id, error: error);
-    _openRegion(region);
-    notifyListeners();
+    try {
+      if (gz.existsSync()) gz.deleteSync();
+    } on FileSystemException catch (e) {
+      appLogger.warn('Points of interest: $e', tag: 'Poi');
+    }
+    try {
+      await maps.downloader.finish(d.id, error: error);
+    } finally {
+      // Its places can be searched again, whatever the downloader says.
+      _openRegion(region);
+      notifyListeners();
+    }
   }
 
   void _openInstalled() {

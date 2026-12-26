@@ -6433,6 +6433,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return 'Isso libera $size. Não está no catálogo de mapas, então não pode ser baixado de novo.';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '$name excluído';
   }

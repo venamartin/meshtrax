@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Намери карти",
   "offlineMaps_deleteTitle": "Да се изтрие ли {name}?",
   "offlineMaps_deleteBody": "Ще се освободят {size}. Можете да го изтеглите отново по-късно.",
+  "offlineMaps_deleteOtherBody": "Това освобождава {size}. Не е в каталога с карти, затова не може да се изтегли отново.",
   "offlineMaps_deleted": "Изтрито: {name}",
   "offlineMaps_bytesProgress": "{done} от {total}",
   "offlineMaps_kindMap": "Карта",

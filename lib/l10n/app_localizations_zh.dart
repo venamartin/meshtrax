@@ -6005,6 +6005,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String offlineMaps_deleteOtherBody(String size) {
+    return '这将释放 $size。它不在地图目录中，因此无法再次下载。';
+  }
+
+  @override
   String offlineMaps_deleted(String name) {
     return '已删除 $name';
   }

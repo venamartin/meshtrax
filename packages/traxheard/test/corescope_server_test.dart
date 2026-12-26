@@ -85,6 +85,44 @@ void main() {
     expect(second.heardAt, isNull);
   });
 
+  // Review, 2026-12-22: a time out of DateTime's range threw, and the
+  // whole batch was lost.
+  test('times in seconds, milliseconds or microseconds read; a bad one is no '
+      'time, and the rest still count', () async {
+    final at = DateTime.utc(2026, 11, 17, 17, 5, 50);
+    final secs = at.millisecondsSinceEpoch ~/ 1000;
+    final server = observerServer(
+      ObserverServerKind.coreScope,
+      'analyzer.example.org',
+      client: MockClient((request) async => http.Response(
+        jsonEncode({
+          'results': {
+            'aaaa000011112222': [
+              for (final (i, t) in [
+                secs,
+                secs * 1000,
+                secs * 1000000,
+                1e300,
+                -5,
+              ].indexed)
+                {'observer_id': 'obs-$i', 'timestamp': t, 'path_json': '[]'},
+            ],
+          },
+        }),
+        200,
+      )),
+    )!;
+
+    final found = await server.sightings(['aaaa000011112222']);
+    expect(found['aaaa000011112222']!.map((s) => s.heardAt), [
+      at,
+      at,
+      at,
+      null,
+      null,
+    ]);
+  });
+
   test('more than 200 hashes take more than one request', () async {
     final sizes = <int>[];
     final server = observerServer(

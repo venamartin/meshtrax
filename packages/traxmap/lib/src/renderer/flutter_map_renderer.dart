@@ -208,7 +208,9 @@ class _FlutterMapRendererState extends State<FlutterMapRenderer>
       _updateCoverage();
     } catch (e) {
       vt.TileProviders(providers).dispose();
-      if (mounted) setState(() => _error = e);
+      // A newer load has the map now: this one's failure (a pack it opened
+      // was replaced meanwhile) says nothing about it.
+      if (mounted && load == _loads) setState(() => _error = e);
     }
   }
 
@@ -233,8 +235,13 @@ class _FlutterMapRendererState extends State<FlutterMapRenderer>
     // level finer than that display level matches what it draws.
     final display = _map.camera.zoom.floor();
     final tile = _tileAt(camera.center, display + 1);
-    final covered = await _coverage.covers(tile.z, tile.x, tile.y);
-    if (!mounted || covered == _covered) return;
+    final coverage = _coverage;
+    final covered = await coverage.covers(tile.z, tile.x, tile.y);
+    // The style loaded again meanwhile: this answer came from the packs it
+    // closed.
+    if (!mounted || !identical(coverage, _coverage) || covered == _covered) {
+      return;
+    }
     _covered = covered;
     widget.onCoverageChanged?.call(covered);
   }

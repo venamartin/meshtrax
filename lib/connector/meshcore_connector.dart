@@ -965,7 +965,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // queue drain ended ([_handOpened]). Kept over a Bluetooth drop, which
   // keeps the radio and its contacts, for the next link's drain; stored at
   // once before anything forgets them (disconnect, a new handshake,
-  // another radio). Never dropped.
+  // another radio). Never dropped, and saved as they come under the
+  // radio's key ([_saveOpenedWaiting]): they were answered already, and an
+  // app the phone closes before the drain would lose them.
   final List<
       ({Uint8List frame, String? passingCopyHopsLeft, Uint8List? meshTraxPath})>
       _openedWaiting = [];
@@ -6227,10 +6229,18 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (isEsp32OwnUsb(_lastUsbHardwareId) &&
         await _usbManager.resetEsp32Radio()) {
-      _appDebugLogService?.warn('Restarted the radio', tag: 'USB');
+      // The port gives no word on whether the lines changed.
+      _appDebugLogService?.warn('Sent the radio a restart pulse', tag: 'USB');
     }
+    // A Disconnect, or the cable pulled, during the pulse took the link down
+    // already; dropping it again would start the Bluetooth reconnect after
+    // the user's own Disconnect.
+    if (!isConnected || _activeTransport != MeshCoreTransportType.usb) return;
     await disconnect(manual: false);
   }
+
+  @visibleForTesting
+  Future<void> restartSilentUsbRadioForTest() => _restartSilentUsbRadio();
 
   void _startChannelLoadPolling() {
     _channelLoadPollTimer?.cancel();
@@ -7483,7 +7493,13 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         reactorName,
       )) {
         rows = await _channelMessageStore.loadChannelMessages(channel.idKey);
-        await _processReaction(channel.idKey, rows, reactionInfo, reactorName);
+        await _processReaction(
+          channel.idKey,
+          rows,
+          reactionInfo,
+          reactorName,
+          anyAge: true,
+        );
       }
       appLogger.perf(
         'outgoing channel reaction over ${rows.length} rows',
@@ -9753,12 +9769,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // The key and what was answered with it are this radio's: kept over a
       // dropped link, not for another radio. Dropped while the other
       // radio's key is still in place: what waited was opened with it.
+      if (_selfPublicKey != null && !listEquals(_selfPublicKey, selfKey)) {
+        _storeOpenedWaiting();
+      }
       final opener = _passingCopyOpener;
       if (opener != null && !listEquals(opener.selfKey, selfKey)) {
         _forgetRadioKey();
       }
       _selfPublicKey = selfKey;
       _selfInfoThisLink = true;
+      // Opened by an earlier run and not yet stored: held again here. One
+      // still held over a dropped link is in memory already.
+      if (_openedWaiting.isEmpty) _restoreOpenedWaiting();
       _forgetNearbyOfOtherRadio(pubKeyToHex(_selfPublicKey!));
       // My tries are this radio's: kept over a dropped link, not for
       // another radio.
@@ -10619,7 +10641,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         // Preserve user-selected path settings and previously known GPS when
         // refreshed frames omit coordinates (lat/lon encoded as 0,0).
         _contacts[existingIndex] = contact.copyWith(
-          lastSeen: notHeard ? existing.lastSeen : null,
+          // An older advert heard now is seen now by our clock; the radio's
+          // lastmod doesn't move for it.
+          lastSeen:
+              notHeard ||
+                  (existing.clockCorrected &&
+                      existing.lastSeen.isAfter(contact.lastSeen))
+              ? existing.lastSeen
+              : null,
           appLastmodSecs:
               sharedCopy ? contact.radioLastmodSecs : existing.appLastmodSecs,
           lastMessageAt: mergedLastMessageAt,
@@ -11524,34 +11553,47 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// Wired by the app to its view state.
   bool Function(String chatId, String messageId)? isPinDismissed;
 
-  /// At most one loud SOS alert per chat in this time; the others there
-  /// come as quiet updates. In a private channel, a direct message or a
-  /// room the limit is per sender in the chat, so each sender's first
-  /// alert is loud, and so is their first after a cancel.
+  /// At most one loud SOS alert per sender in a chat in this time; their
+  /// others come as quiet updates. Their first after a cancel is loud.
   static const _sosAlarmGap = Duration(minutes: 10);
 
-  /// When the last loud SOS alert went, by chat, or by chat and sender.
+  /// In a Public or hashtag channel, where anyone can post under any name,
+  /// at most this many loud SOS alerts in [_sosAlarmGap], whoever sends
+  /// them: one sender's SOS never quiets another's below it.
+  static const _sosLoudPerOpenChat = 3;
+
+  /// When the last loud SOS alert went, by chat and sender.
   final Map<String, DateTime> _sosAlarmAt = {};
 
+  /// When the loud SOS alerts in each Public or hashtag channel went.
+  final Map<String, List<DateTime>> _sosLoudIn = {};
+
   /// Whether an SOS alert from [sender] in [chatKey] sounds the alarm under
-  /// [_sosAlarmGap]; one that does starts the gap again. [anyName]: Public
-  /// and hashtag channels, counted per chat; others per sender in the chat.
-  /// [cancel]: that sender's cancel, which ends their gap where it is
-  /// counted per sender (and sounds nothing).
+  /// [_sosAlarmGap]; one that does starts the sender's gap again. [anyName]:
+  /// Public and hashtag channels, also held to [_sosLoudPerOpenChat].
+  /// [cancel]: that sender's cancel, which ends their gap (and sounds
+  /// nothing).
   bool _sosAlarmDue(
     String chatKey,
     String sender, {
     required bool anyName,
     bool cancel = false,
   }) {
-    final key = anyName ? chatKey : '$chatKey\n$sender';
+    final key = '$chatKey\n$sender';
     if (cancel) {
-      if (!anyName) _sosAlarmAt.remove(key);
+      _sosAlarmAt.remove(key);
       return false;
     }
     final now = DateTime.now();
+    _sosAlarmAt.removeWhere((_, t) => now.difference(t) >= _sosAlarmGap);
     final last = _sosAlarmAt[key];
     if (last != null && now.difference(last) < _sosAlarmGap) return false;
+    if (anyName) {
+      final loud = (_sosLoudIn[chatKey] ??= [])
+        ..removeWhere((t) => now.difference(t) >= _sosAlarmGap);
+      if (loud.length >= _sosLoudPerOpenChat) return false;
+      loud.add(now);
+    }
     _sosAlarmAt[key] = now;
     return true;
   }
@@ -12050,6 +12092,62 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       passingCopyHopsLeft: passingCopyHopsLeft,
       meshTraxPath: meshTraxPath,
     ));
+    _saveOpenedWaiting();
+  }
+
+  String? get _openedWaitingKey => switch (_selfPublicKey) {
+    final key? => 'opened_waiting_${pubKeyToHex(key)}',
+    null => null,
+  };
+
+  /// [_openedWaiting] as it stands, saved under the radio's key.
+  void _saveOpenedWaiting() {
+    final prefsKey = _openedWaitingKey;
+    if (prefsKey == null) return;
+    final prefs = PrefsManager.instance;
+    if (_openedWaiting.isEmpty) {
+      unawaited(prefs.remove(prefsKey));
+      return;
+    }
+    unawaited(
+      prefs.setString(
+        prefsKey,
+        jsonEncode([
+          for (final w in _openedWaiting)
+            {
+              'f': base64Encode(w.frame),
+              'h': w.passingCopyHopsLeft,
+              if (w.meshTraxPath case final p?) 'p': base64Encode(p),
+            },
+        ]),
+      ),
+    );
+  }
+
+  /// What an earlier run of the app saved for this radio, held again for
+  /// this link's drain, ahead of anything opened since.
+  void _restoreOpenedWaiting() {
+    final prefsKey = _openedWaitingKey;
+    if (prefsKey == null) return;
+    final raw = PrefsManager.instance.getString(prefsKey);
+    if (raw == null) return;
+    try {
+      _openedWaiting.insertAll(0, [
+        for (final e in jsonDecode(raw) as List)
+          (
+            frame: base64Decode((e as Map)['f'] as String),
+            passingCopyHopsLeft: e['h'] as String?,
+            meshTraxPath: switch (e['p']) {
+              final String p => base64Decode(p),
+              _ => null,
+            },
+          ),
+      ]);
+    } catch (_) {
+      unawaited(PrefsManager.instance.remove(prefsKey));
+      return;
+    }
+    if (_completedFirstQueueDrain) _storeOpenedWaiting();
   }
 
   /// What waits in [_openedWaiting], to the intake in the order it came:
@@ -12058,6 +12156,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_openedWaiting.isEmpty) return;
     final waiting = List.of(_openedWaiting);
     _openedWaiting.clear();
+    _saveOpenedWaiting();
     for (final w in waiting) {
       _handleIncomingMessage(
         w.frame,
@@ -16440,7 +16539,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final secs = target.isOutgoing && target.sentWireSecs.isNotEmpty
         ? target.sentWireSecs.last
         : wireTimestampMs(target) ~/ 1000;
-    final hash = ReactionHelper.photoHashOf(target.packetHash) ??
+    final hash = ReactionHelper.fixedHashOf(target.packetHash) ??
         ReactionHelper.computeMeshCoreOneHash(
           ChannelMessage.mc1HashText(target.wireText ?? target.text),
           secs,
@@ -16700,7 +16799,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         getTimestampSecs: (m) => m.timestamp.millisecondsSinceEpoch ~/ 1000,
         getWireTimestampSecs: _channelWireSecsCandidates,
         getMessageTextVariants: (m) => mc1TextVariants(m.text, m.wireText),
-        getFixedHash: (m) => ReactionHelper.photoHashOf(m.packetHash),
+        // By when it arrived here: the rows above are picked by its wire
+        // time, which is its sender's clock and may be days off.
+        getFixedHash: (m) => _fixedHashAt(m, orphan.timestamp),
         getSenderName: (m) => m.senderName,
         getMessageText: (m) => m.text,
       );
@@ -16847,17 +16948,19 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   ) async {
     final orphans = await _channelOrphans(idKey);
     if (orphans.isEmpty) return;
-    final hashes = {
-      ..._mc1HashesFor(
-        mc1TextVariants(target.text, target.wireText),
-        _channelWireSecsCandidates(target),
-      ),
-      ?ReactionHelper.photoHashOf(target.packetHash),
-    };
+    final hashes = _mc1HashesFor(
+      mc1TextVariants(target.text, target.wireText),
+      _channelWireSecsCandidates(target),
+    );
     var landed = false;
     for (final orphan in List.of(orphans)) {
       final info = ReactionHelper.parseMeshCoreOneReaction(orphan.text);
-      if (info == null || !hashes.contains(info.targetHash)) continue;
+      if (info == null) continue;
+      // A voice note's or a Trex's hash comes round again: a reaction
+      // parked further from it than the reaction window was for another.
+      final itsOwn = hashes.contains(info.targetHash) ||
+          _fixedHashAt(target, orphan.timestamp) == info.targetHash;
+      if (!itsOwn) continue;
       await _channelMessageStore.updateMessage(idKey, target.messageId, (m) {
         final merged = ReactionHelper.mergeReaction(
           m.reactions,
@@ -17382,11 +17485,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           idKey,
           _reactionWindowStart(),
         );
+        // As of its own time, not the time it is read: one read from the
+        // radio's queue days later still names the note of its day.
+        final came = sanitizedMessage.timestamp;
         var applied = await _processReaction(
           idKey,
           rows,
           reactionInfo,
           reactorName,
+          at: came,
         );
         // A reaction to an older message (field 2026-11-17: a 🍻 to a post
         // from 86 hours before). It names the target's sender, so that
@@ -17398,6 +17505,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             await _channelMessageStore.loadChannelMessagesFrom(idKey, named),
             reactionInfo,
             reactorName,
+            at: came,
           );
         }
         appLogger.perf('channel reaction over ${rows.length} rows', sw);
@@ -17946,32 +18054,59 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   static DateTime _reactionWindowStart() =>
       DateTime.now().subtract(_reactionWindow);
 
-  /// Index of the channel row [info] reacts to, or -1.
+  /// The hash [msg] is reacted to under whatever its time, for a reaction
+  /// that came at [at]: its stored time, which is when it arrived here
+  /// whatever its sender's clock says. A photo's names it for good. A voice
+  /// note's or a Trex's comes round again ([ReactionHelper.transferHashOf]),
+  /// so it counts only for a row filed within the reaction window of the
+  /// reaction, before or after: one further away with the same sender and
+  /// id is another transfer.
+  static String? _fixedHashAt(ChannelMessage msg, DateTime at) =>
+      ReactionHelper.photoHashOf(msg.packetHash) ??
+      (at.difference(msg.timestamp).abs() > _reactionWindow
+          ? null
+          : ReactionHelper.transferHashOf(msg.packetHash));
+
+  /// Index of the channel row [info] reacts to, or -1. [at]: when the
+  /// reaction came, now unless given. [anyAge]: the reaction is my own, to a
+  /// row I tapped, which may be older than the window.
   @visibleForTesting
   static int channelReactionTargetIndex(
     List<ChannelMessage> rows,
-    ReactionInfo info,
-  ) => ReactionHelper.findTargetIndex<ChannelMessage>(
+    ReactionInfo info, {
+    DateTime? at,
+    bool anyAge = false,
+  }) => ReactionHelper.findTargetIndex<ChannelMessage>(
     messages: rows,
     reactionInfo: info,
     shouldSkip: (_) => false,
     getTimestampSecs: (msg) => msg.timestamp.millisecondsSinceEpoch ~/ 1000,
     getWireTimestampSecs: _channelWireSecsCandidates,
     getMessageTextVariants: (msg) => mc1TextVariants(msg.text, msg.wireText),
-    getFixedHash: (msg) => ReactionHelper.photoHashOf(msg.packetHash),
+    getFixedHash: (msg) => anyAge
+        ? ReactionHelper.fixedHashOf(msg.packetHash)
+        : _fixedHashAt(msg, at ?? DateTime.now()),
     getSenderName: (msg) => msg.senderName,
     getMessageText: (msg) => msg.text,
   );
 
   /// Adds [reactorName]'s reaction to its target among [rows], writing only
-  /// that row. False when no row matches.
+  /// that row. False when no row matches. [at] and [anyAge] as for
+  /// [channelReactionTargetIndex].
   Future<bool> _processReaction(
     String idKey,
     List<ChannelMessage> rows,
     ReactionInfo reactionInfo,
-    String reactorName,
-  ) async {
-    final index = channelReactionTargetIndex(rows, reactionInfo);
+    String reactorName, {
+    DateTime? at,
+    bool anyAge = false,
+  }) async {
+    final index = channelReactionTargetIndex(
+      rows,
+      reactionInfo,
+      at: at,
+      anyAge: anyAge,
+    );
     if (index < 0) return false;
     await _channelMessageStore.updatePayload(idKey, rows[index].messageId, (
       m,
@@ -18223,6 +18358,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       'scheduling reconnect',
       tag: 'Connection',
     );
+
     _forgetFloodedTexts();
     _forgetPassingCopies();
     _failWaitingPackets();
@@ -19322,8 +19458,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// The newest advert time heard per contact key. With the radio's record
   /// of the contact ([Contact.lastAdvertSecs]), whichever is newer, an
   /// advert no newer than it brings only its path: one of the same time is
-  /// another copy of that advert, through other repeaters, and an older one
-  /// is not taken, as the firmware does not take one.
+  /// another copy of that advert, through other repeaters. An older one,
+  /// which the firmware does not take either, also says it was heard now.
   final Map<String, int> _newestAdvertSecs = {};
 
   /// An advert heard live can't be older (or newer) than mesh transit time,
@@ -19429,7 +19565,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (newest != null && timestamp < newest) {
       appLogger.info(
         'Advert from $contactKeyHex older than the last from that key '
-        '($timestamp < $newest): only its path is taken',
+        '($timestamp < $newest): only its path and the time heard are '
+        'taken',
         tag: 'Connector',
       );
     }
@@ -19490,6 +19627,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // is within [_maxAdvertClockSkew] of ours.
       final unchecked = newest == null && advertTime.corrected;
       final fresh = !pathOnly && !unchecked;
+      // An older stamp (a repeater rebooted with no clock restarts at its
+      // base time) gives nothing of its name or position, but it was heard
+      // now: it is seen now, by our clock. Another copy of the same advert
+      // (the same stamp) says nothing new of when.
+      final heardNow =
+          newest != null && timestamp < newest && !_isLoadingContacts;
       if (unchecked) {
         appLogger.info(
           'Advert from ${existing.name} has a time off ours by more than '
@@ -19509,9 +19652,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         inboundHopCount: hopCount,
         inboundPathHashSize: hashSize,
         lastMessageAt: mergedLastMessageAt,
-        lastSeen: fresh ? advertTime.time : existing.lastSeen,
-        clockCorrected:
-            fresh ? advertTime.corrected : existing.clockCorrected,
+        lastSeen: fresh
+            ? advertTime.time
+            : heardNow
+            ? DateTime.now()
+            : existing.lastSeen,
+        clockCorrected: fresh
+            ? advertTime.corrected
+            : heardNow || existing.clockCorrected,
         pathOverride: existing.pathOverride, // Preserve user's path choice
         pathOverrideBytes: existing.pathOverrideBytes,
         pathOverrideHashSize: existing.pathOverrideHashSize,

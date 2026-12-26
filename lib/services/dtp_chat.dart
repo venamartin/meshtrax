@@ -5,6 +5,7 @@ import 'package:traxdtp/traxdtp.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../helpers/path_helper.dart';
+import '../helpers/reaction_helper.dart';
 import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_message.dart';
@@ -287,7 +288,8 @@ class DtpChat {
       senderName: sender,
       text: text(id),
       isOutgoing: true,
-      packetHash: '$name:own:$id:${now.millisecondsSinceEpoch}',
+      packetHash: '$name:own:$id:${now.millisecondsSinceEpoch}:'
+          '${ReactionHelper.computeTransferHash(name, prefix, id)}',
       messageId: messageId,
     );
     if (row == null) {

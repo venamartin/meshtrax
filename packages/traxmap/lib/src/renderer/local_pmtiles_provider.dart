@@ -15,7 +15,10 @@ class LocalPmTilesVectorTileProvider extends vt.VectorTileProvider {
   final vt.PmTilesHeader header;
   final vt.PmTilesDirectory _root;
   final RandomAccessFile _raf;
+  /// The leaf directories read lately, newest last: a session that pans
+  /// across a large pack keeps only these.
   final _leaves = <int, vt.PmTilesDirectory>{};
+  static const _leavesKept = 64;
   // RandomAccessFile allows one pending operation at a time.
   Future<void> _queue = Future.value();
   var _disposed = false;
@@ -89,15 +92,7 @@ class LocalPmTilesVectorTileProvider extends vt.VectorTileProvider {
               ? const vt.TileResponseNotFound()
               : vt.TileResponseData(bytes);
         }
-        directory = _leaves[entry.offset] ??= vt.PmTilesDirectory.decode(
-          _inflate(
-            header,
-            await _read(
-              header.leafDirectoriesOffset + entry.offset,
-              entry.length,
-            ),
-          ),
-        );
+        directory = await _leaf(entry.offset, entry.length);
       }
       return const vt.TileResponseNotFound();
     } catch (e) {
@@ -116,21 +111,32 @@ class LocalPmTilesVectorTileProvider extends vt.VectorTileProvider {
     }
     final tileId = vt.zxyToTileId(tile.z, tile.x, tile.y);
     var directory = _root;
-    for (var depth = 0; depth < 3 && !_disposed; depth++) {
-      final entry = directory.find(tileId);
-      if (entry == null) return false;
-      if (!entry.isLeaf) return entry.length > 0;
-      directory = _leaves[entry.offset] ??= vt.PmTilesDirectory.decode(
-        _inflate(
-          header,
-          await _read(
-            header.leafDirectoriesOffset + entry.offset,
-            entry.length,
-          ),
-        ),
-      );
+    try {
+      for (var depth = 0; depth < 3 && !_disposed; depth++) {
+        final entry = directory.find(tileId);
+        if (entry == null) return false;
+        if (!entry.isLeaf) return entry.length > 0;
+        directory = await _leaf(entry.offset, entry.length);
+      }
+    } catch (_) {
+      // A damaged directory: as far as anyone can tell, not there.
+      return false;
     }
     return false;
+  }
+
+  Future<vt.PmTilesDirectory> _leaf(int offset, int length) async {
+    final kept = _leaves.remove(offset);
+    if (kept != null) return _leaves[offset] = kept;
+    final leaf = vt.PmTilesDirectory.decode(
+      _inflate(
+        header,
+        await _read(header.leafDirectoriesOffset + offset, length),
+      ),
+    );
+    _leaves[offset] = leaf;
+    if (_leaves.length > _leavesKept) _leaves.remove(_leaves.keys.first);
+    return leaf;
   }
 
   Future<Uint8List> _read(int offset, int length) {

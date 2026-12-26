@@ -43,23 +43,29 @@ class GapFillProvider extends vt.VectorTileProvider {
     vt.TileKey tile, {
     vt.CancellationToken? cancellation,
   }) async {
-    if (await _masked(tile)) return const vt.TileResponseNotFound();
-    final dz = tile.z - fill.maximumZoom;
-    if (dz <= 0) return fill.load(tile, cancellation: cancellation);
+    // A damaged pack is a tile that failed, as the layer throttles them,
+    // not an error thrown at it.
+    try {
+      if (await _masked(tile)) return const vt.TileResponseNotFound();
+      final dz = tile.z - fill.maximumZoom;
+      if (dz <= 0) return await fill.load(tile, cancellation: cancellation);
 
-    final key = vt.TileKey(fill.maximumZoom, tile.x >> dz, tile.y >> dz);
-    var parent = _parents.remove(key);
-    if (parent == null) {
-      final r = await fill.load(key, cancellation: cancellation);
-      if (r is! vt.TileResponseData) return r;
-      parent = _inflate(r.bytes);
+      final key = vt.TileKey(fill.maximumZoom, tile.x >> dz, tile.y >> dz);
+      var parent = _parents.remove(key);
+      if (parent == null) {
+        final r = await fill.load(key, cancellation: cancellation);
+        if (r is! vt.TileResponseData) return r;
+        parent = _inflate(r.bytes);
+      }
+      _parents[key] = parent;
+      if (_parents.length > 8) _parents.remove(_parents.keys.first);
+      final within = (1 << dz) - 1;
+      return vt.TileResponseData(
+        reframeMvt(parent, dz, tile.x & within, tile.y & within),
+      );
+    } catch (e) {
+      return vt.TileResponseError(e);
     }
-    _parents[key] = parent;
-    if (_parents.length > 8) _parents.remove(_parents.keys.first);
-    final within = (1 << dz) - 1;
-    return vt.TileResponseData(
-      reframeMvt(parent, dz, tile.x & within, tile.y & within),
-    );
   }
 
   Future<bool> _masked(vt.TileKey tile) async {

@@ -10,6 +10,7 @@ import 'package:traxpix_litert/traxpix_litert.dart' show ImageCodecFile;
 import '../l10n/app_localizations.dart';
 import '../services/map_packs_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/work_queue.dart';
 
 /// A model's files (the photo model's, the voice model's), downloaded
 /// through the map downloader as routing and places are: in the background
@@ -61,9 +62,9 @@ class ModelDownloads extends ChangeNotifier {
 
   /// Waits for the installs queued so far.
   @visibleForTesting
-  Future<void> get idle => _work;
+  Future<void> get idle => _work.idle;
 
-  var _work = Future<void>.value();
+  late final _work = WorkQueue(tag);
 
   String _idOf(ImageCodecFile f) => '$modelKind-${f.sha256.substring(0, 16)}';
 
@@ -181,7 +182,7 @@ class ModelDownloads extends ChangeNotifier {
     if (d.file?.kind != modelKind) return;
     _log(d);
     if (d.state == PackDownloadState.downloaded) {
-      _work = _work.then((_) => _install(d));
+      _work.add(() => _install(d));
     }
     notifyListeners();
   }
@@ -222,10 +223,17 @@ class ModelDownloads extends ChangeNotifier {
       from.renameSync(to.path);
     } on Object catch (e) {
       error = '$e';
-      if (from.existsSync()) from.deleteSync();
+      try {
+        if (from.existsSync()) from.deleteSync();
+      } on FileSystemException catch (e) {
+        appLogger.warn('$e', tag: tag);
+      }
     }
-    await maps.downloader.finish(d.id, error: error);
-    notifyListeners();
+    try {
+      await maps.downloader.finish(d.id, error: error);
+    } finally {
+      notifyListeners();
+    }
   }
 
   /// Apple's storage rules: files that can be downloaded again aren't backed

@@ -35,12 +35,17 @@ class ChatIcon {
     if (photo == null) 'color': color,
   };
 
+  /// Whether [name] could name a chat icon's photo: a file name in its
+  /// folder, as `ChatIconPhotos.save` makes one.
+  static bool isPhotoName(String name) =>
+      RegExp(r'^[A-Za-z0-9_.-]+$').hasMatch(name) && !name.contains('..');
+
   /// Null for anything this version can't draw.
   static ChatIcon? fromJson(Object? json) {
     if (json is! Map) return null;
     final color = json['color'] is int ? json['color'] as int : colors.first;
     return switch (json) {
-      {'photo': final String p} => ChatIcon.photo(p),
+      {'photo': final String p} when isPhotoName(p) => ChatIcon.photo(p),
       {'emoji': final String e} when e.isNotEmpty => ChatIcon.emoji(e, color),
       {'icon': final String i} when i == trax || icons.containsKey(i) =>
         ChatIcon.icon(i, color),

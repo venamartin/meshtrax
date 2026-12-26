@@ -2900,11 +2900,14 @@ class MessageRetryService extends ChangeNotifier {
   void _deliver(String messageId, Message delivered, Contact? contact) {
     final wasResolved = _resolvedMessages.contains(messageId);
     _timeoutTimers[messageId]?.cancel();
-    _cleanupMessage(messageId);
     _config?.updateMessage(delivered);
+    // Resolved before its records go, as a failure is: the outcome sees
+    // whether its flood was heard echoed, and the cleanup takes its id
+    // from the resolved ones.
     if (contact != null && !wasResolved) {
       _onMessageResolved(messageId, contact.publicKeyHex, delivered: true);
     }
+    _cleanupMessage(messageId);
   }
 
   /// Their phone named a standard DM of mine, [text], by the time it

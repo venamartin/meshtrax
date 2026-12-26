@@ -340,6 +340,7 @@ class _BleDebugLogScreenState extends State<BleDebugLogScreen> {
         final snrRaw = payload[1];
         final snrSigned = snrRaw > 127 ? snrRaw - 256 : snrRaw;
         final snr = snrSigned / 4.0;
+        reader.readByte(); // the SNR, read above
         final tag = reader.readInt32LE();
         final keyLen = payload.length - 6;
         return 'CONTROL DISCOVER_RESP node=${_deviceRoleLabel(nodeType)} snr=${snr.toStringAsFixed(2)} tag=$tag key=$keyLen';

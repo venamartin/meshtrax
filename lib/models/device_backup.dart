@@ -288,8 +288,22 @@ class DeviceBackup {
     List<BackupContact> contacts = const [],
   }) {
     final radio = json['radio'] as Map<String, dynamic>? ?? {};
-    final telemetry = json['telemetry'] as Map<String, dynamic>? ?? {};
-    final autoAdd = json['autoAdd'] as Map<String, dynamic>? ?? {};
+    // Each kept whole or not at all: the radio takes its parts together,
+    // and a file missing one (written by hand, cut short) is no setting.
+    final teleJson = json['telemetry'] as Map<String, dynamic>? ?? {};
+    final telemetry = ['base', 'loc', 'env'].every((k) => teleJson[k] is num)
+        ? teleJson
+        : const <String, dynamic>{};
+    final addJson = json['autoAdd'] as Map<String, dynamic>? ?? {};
+    final autoAdd = [
+      'chat',
+      'repeater',
+      'roomServer',
+      'sensor',
+      'overwriteOldest',
+    ].every((k) => addJson[k] is bool)
+        ? addJson
+        : {if (addJson['maxHops'] case final num hops) 'maxHops': hops};
     final tuningJson = json['tuning'] as Map<String, dynamic>?;
     final verCode = (json['firmwareVerCode'] as num?)?.toInt();
     final version = json['firmwareVersion'] as String?;

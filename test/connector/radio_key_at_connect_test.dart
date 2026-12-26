@@ -794,6 +794,7 @@ void main() {
   });
 
   group("a DM the app opens during the sync waits for the radio's queue", () {
+    final bWaiting = 'opened_waiting_${pubKeyToHex(bPub)}';
     final shown = <String>[];
     setUp(() {
       shown.clear();
@@ -853,6 +854,56 @@ void main() {
 
       await relink(radioExtraAcks: 1);
       expect((await rows()).single.text, 'hello B');
+    });
+
+    // Review, 2026-12-22: it was answered at once but held only in
+    // memory, so an app the phone closed before the drain lost it.
+    test('an app closed before the drain keeps it, for that radio\'s next '
+        'drain', () async {
+      await start();
+      await identify();
+      c.handleFrameForTest(_rxLog(_dmFromAd77SentAt(now - 60)));
+      contactsEnd();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final closed = c;
+      closed.linked = false;
+      closed.dispose();
+
+      await start();
+      await relink(radioExtraAcks: 1);
+      expect((await rows()).single.text, 'hello B');
+      expect(PrefsManager.instance.getString(bWaiting), isNull);
+    });
+
+    test('kept for one radio, stored before another radio\'s link takes '
+        'over', () async {
+      await start();
+      await identify();
+      c.handleFrameForTest(_rxLog(_dmFromAd77SentAt(now - 60)));
+      contactsEnd();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final closed = c;
+      closed.linked = false;
+      closed.dispose();
+      expect(PrefsManager.instance.getString(bWaiting), isNotNull);
+
+      // B's link drops before its key is read; another radio comes.
+      await start();
+      c.keyReads = [];
+      c.handleFrameForTest(_deviceInfo());
+      c.handleFrameForTest(_selfInfo(extraAcks: 1));
+      drop();
+      c.linked = true;
+      c.handleFrameForTest(_deviceInfo());
+      c.handleFrameForTest(_selfInfo(extraAcks: 1, pubKey: otherPub));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(PrefsManager.instance.getString(bWaiting), isNull);
+      expect(
+        PrefsManager.instance.getString(
+          'opened_waiting_${pubKeyToHex(otherPub)}',
+        ),
+        isNull,
+      );
     });
 
     test('Disconnect stores it at once', () async {

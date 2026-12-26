@@ -188,10 +188,14 @@ class _QrScannerWidgetState extends State<QrScannerWidget>
       }
 
       final capture = await _controller.analyzeImage(image.path);
-      
+      if (!mounted) return;
+
       if (capture != null && capture.barcodes.isNotEmpty) {
         // We found barcodes, process them normally
         _handleDetection(capture);
+        // A code this scanner doesn't take (another app's): the camera
+        // looks for the next one.
+        if (!_hasScanned && mounted) await _safeStartController();
       } else {
         // No barcode found
         if (context.mounted) {

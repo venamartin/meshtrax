@@ -185,7 +185,21 @@ class PhotoStore extends ChangeNotifier {
   void _trimCache() => trimPictureCache(Directory(_cache!));
 
   PhotoRecord? recordFor(String messageId) => _records[messageId];
+
+  /// How many times a rebuild or enlarge started the codec: tests count it.
+  @visibleForTesting
+  int codecSessions = 0;
   bool isRebuilding(String messageId) => _rebuilding.contains(messageId);
+
+  /// The photo [messageId] is being looked at: its picture is the newest in
+  /// the cache, so trimming it to size takes others first.
+  void markSeen(String messageId) {
+    try {
+      imageFor(messageId)?.setLastModifiedSync(DateTime.now());
+    } on FileSystemException {
+      // Gone already: it's rebuilt when asked for.
+    }
+  }
 
   /// The rebuilt picture, if this photo has one.
   File? imageFor(String messageId) {
@@ -411,7 +425,13 @@ class PhotoStore extends ChangeNotifier {
   Future<RebuildOutcome> rebuild(String messageId, {bool makeRoom = true}) {
     final done = Completer<RebuildOutcome>();
     _queue = _queue.then((_) async {
-      done.complete(await _rebuild(messageId, makeRoom: makeRoom));
+      // One that fails (a load that failed) never holds up the rest.
+      try {
+        done.complete(await _rebuild(messageId, makeRoom: makeRoom));
+      } catch (e) {
+        appLogger.warn('Rebuilding a photo: $e', tag: 'Photos');
+        done.complete(RebuildOutcome.failed);
+      }
     });
     return done.future;
   }
@@ -424,9 +444,13 @@ class PhotoStore extends ChangeNotifier {
     final record = _records[messageId];
     final coded = File('$_dir/$messageId.aeic');
     if (record == null || !coded.existsSync()) return RebuildOutcome.failed;
-    // Already done, e.g. tapped while the automatic one waited its turn.
-    if (!makeRoom && record.flagged != null) {
-      return record.flagged! ? RebuildOutcome.flagged : RebuildOutcome.shown;
+    // Done already, whichever came first: the automatic rebuild or a tap
+    // (owner, 2026-12-20: a photo opened full screen while the automatic one
+    // ran was rebuilt a second time). A flagged photo stays hidden; one whose
+    // picture the cache dropped is rebuilt.
+    if (record.flagged == true) return RebuildOutcome.flagged;
+    if (record.flagged == false && _pngOf(messageId).existsSync()) {
+      return RebuildOutcome.shown;
     }
     if (!await modelsReady()) return RebuildOutcome.noModel;
     if (!imageCodecHasRoomToRebuild()) {
@@ -439,6 +463,7 @@ class PhotoStore extends ChangeNotifier {
     notifyListeners();
     ImageCodecSession? codec;
     try {
+      codecSessions++;
       codec = await ImageCodecSession.spawn(bundle);
       final rebuilt = await codec.rebuild(coded.readAsBytesSync());
       final flagged = rebuilt.flagged;
@@ -463,9 +488,13 @@ class PhotoStore extends ChangeNotifier {
 
   /// Enlarges a rebuilt photo 4x and checks it, in the same queue as the
   /// rebuilds, so the two never share the memory; frees the map's memory if
-  /// short. The enlarged picture isn't kept: it's for the screen showing it.
-  Future<({RebuildOutcome outcome, Uint8List? rgb})> enlarge(String messageId) =>
-      _enlargeQueued(() async {
+  /// short. The enlarged picture isn't kept: it's for the screen showing it,
+  /// so one no longer [wanted] when its turn comes (the screen closed) is
+  /// skipped, and the photos behind it don't wait for it.
+  Future<({RebuildOutcome outcome, Uint8List? rgb})> enlarge(
+    String messageId, {
+    bool Function()? wanted,
+  }) => _enlargeQueued(wanted, () async {
         await load();
         try {
           return imageFor(messageId)?.readAsBytesSync();
@@ -477,15 +506,26 @@ class PhotoStore extends ChangeNotifier {
 
   /// The same for the sender's preview, before the photo is sent.
   Future<({RebuildOutcome outcome, Uint8List? rgb})> enlargePng(
-    Uint8List png,
-  ) => _enlargeQueued(() async => png);
+    Uint8List png, {
+    bool Function()? wanted,
+  }) => _enlargeQueued(wanted, () async => png);
 
   Future<({RebuildOutcome outcome, Uint8List? rgb})> _enlargeQueued(
+    bool Function()? wanted,
     Future<Uint8List?> Function() png,
   ) {
     final done = Completer<({RebuildOutcome outcome, Uint8List? rgb})>();
     _queue = _queue.then((_) async {
-      done.complete(await _enlarge(await png()));
+      if (wanted != null && !wanted()) {
+        done.complete((outcome: RebuildOutcome.failed, rgb: null));
+        return;
+      }
+      try {
+        done.complete(await _enlarge(await png()));
+      } catch (e) {
+        appLogger.warn('Enlarging a photo: $e', tag: 'Photos');
+        done.complete((outcome: RebuildOutcome.failed, rgb: null));
+      }
     });
     return done.future;
   }
@@ -507,6 +547,7 @@ class PhotoStore extends ChangeNotifier {
     ImageCodecSession? codec;
     try {
       final rgb = await pngToRgb(png);
+      codecSessions++;
       codec = await ImageCodecSession.spawn(bundle);
       final enlarged = await codec.enhance(rgb);
       return enlarged.flagged

@@ -174,6 +174,35 @@ void main() {
     expect(Directory('${documents.path}/photos/reports').existsSync(), isFalse);
   });
 
+  // Review, 2026-12-22: the cleanup removed every empty folder under the
+  // app's folder names, the user's own too.
+  test(
+    "the user's empty folders stay; only those the move emptied go",
+    () async {
+      await oldData();
+      for (final dir in ['photos/2027 Trip', 'ft8/later', 'remote-bench/x']) {
+        Directory('${documents.path}/$dir').createSync(recursive: true);
+      }
+      at(documents, 'photos/holiday.jpg').deleteSync();
+      at(documents, 'photos/notes.json').deleteSync();
+
+      expect(await AppDataDir.moveFrom(documents, support), isTrue);
+
+      for (final dir in ['photos/2027 Trip', 'ft8/later', 'remote-bench/x']) {
+        expect(
+          Directory('${documents.path}/$dir').existsSync(),
+          isTrue,
+          reason: dir,
+        );
+      }
+      expect(
+        Directory('${documents.path}/photos/reports').existsSync(),
+        isFalse,
+      );
+      expect(Directory('${documents.path}/ft8/licences').existsSync(), isFalse);
+    },
+  );
+
   test('with a database in both, the support folder\'s is used and '
       'Documents is left as it is', () async {
     await oldData();

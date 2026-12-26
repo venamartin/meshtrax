@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Kaarten zoeken",
   "offlineMaps_deleteTitle": "{name} verwijderen?",
   "offlineMaps_deleteBody": "Dit maakt {size} vrij. Je kunt het later opnieuw downloaden.",
+  "offlineMaps_deleteOtherBody": "Dit maakt {size} vrij. Het staat niet in de kaartcatalogus, dus je kunt het niet opnieuw downloaden.",
   "offlineMaps_deleted": "{name} verwijderd",
   "offlineMaps_bytesProgress": "{done} van {total}",
   "offlineMaps_kindMap": "Kaart",

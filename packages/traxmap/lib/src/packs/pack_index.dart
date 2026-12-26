@@ -55,7 +55,7 @@ class PackIndexEntry implements DownloadItem {
   });
 
   factory PackIndexEntry.fromJson(Map<String, Object?> j) => PackIndexEntry(
-    id: j['id'] as String,
+    id: checkedDownloadId(j['id'] as String),
     name: j['name'] as String,
     kind: PackKind.parse(j['kind'] as String?),
     bbox: LatLngBounds.fromList(j['bbox'] as List<Object?>),

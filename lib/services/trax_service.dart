@@ -769,14 +769,7 @@ class TraxService extends ChangeNotifier {
   void _onConnected(String key) {
     final saved = sessionFor(key);
     if (!isOn) {
-      if (saved != null && supported) {
-        // Left TRAX mode elsewhere: another phone, or the radio settings.
-        appLogger.info(
-          'Radio is off TRAX mode; forgetting its saved settings',
-          tag: 'Trax',
-        );
-        _forgetting = _forgetSession(key, saved);
-      }
+      if (saved != null && supported) _forgetting = _forgetIfLeft(key, saved);
       return;
     }
     _heardSince = saved?.switchedAt ?? _clock();
@@ -787,6 +780,32 @@ class TraxService extends ChangeNotifier {
     if (end != null && !end.isAfter(_clock())) {
       _ask(const TraxStillOnPrompt(), 'still $key');
     }
+  }
+
+  /// Off the stock frequencies, the radio may still be in TRAX mode on
+  /// one its firmware allows: those are read first. Then, still off it, it
+  /// left elsewhere (another phone, the radio settings), and its saved
+  /// settings go.
+  Future<void> _forgetIfLeft(String key, TraxSession saved) async {
+    // The radio's other answers come first: an ERR among them would end
+    // the read.
+    await _connector.waitUntilSynced(timeout: syncTimeout);
+    await loadAllowed();
+    // Unread, the list says nothing: the saved settings stay.
+    if (!_connector.isConnected || _radioKey != key || _allowed == null) {
+      return;
+    }
+    if (isOn) {
+      _onConnected(key);
+      // Its notification and the trip's end timer, as for any connect.
+      _onConnector();
+      return;
+    }
+    appLogger.info(
+      'Radio is off TRAX mode; forgetting its saved settings',
+      tag: 'Trax',
+    );
+    await _forgetSession(key, saved);
   }
 
   /// The reminder's question while it still fits: the trip has ended and
@@ -808,17 +827,24 @@ class TraxService extends ChangeNotifier {
     _endTimer?.cancel();
     _endTimer = null;
     if (end != null && end.isAfter(_clock())) {
-      _endTimer = Timer(end.difference(_clock()), _onTripEnd);
+      _endTimer = Timer(_endWait(end.difference(_clock())), _onTripEnd);
     }
   }
+
+  /// A day at most at a time: a browser's timer overflows past 24.8 days
+  /// and fires at once, over and over. [_onTripEnd] waits again for the
+  /// rest.
+  static Duration _endWait(Duration left) =>
+      left > const Duration(days: 1) ? const Duration(days: 1) : left;
 
   void _onTripEnd() {
     final end = _timedEnd;
     if (end == null || !isOn) return;
     final left = end.difference(_clock());
     if (left > Duration.zero) {
-      // The phone's clock was set back meanwhile.
-      _endTimer = Timer(left, _onTripEnd);
+      // Not yet: a long trip's end is waited for a day at a time, and the
+      // phone's clock may have been set back meanwhile.
+      _endTimer = Timer(_endWait(left), _onTripEnd);
       return;
     }
     _endTimer = null;

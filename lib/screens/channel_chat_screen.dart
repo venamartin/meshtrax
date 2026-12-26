@@ -1801,6 +1801,14 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                                 const SizedBox(width: 6),
                                 _buildDirectPill(context),
                               ],
+                              // The region the sender put on it; "?" when
+                              // it's one the app has no name for.
+                              if (message.region ??
+                                      (message.regionCode == null ? null : '?')
+                                  case final region?) ...[
+                                const SizedBox(width: 6),
+                                Flexible(child: _buildRegionPill(context, region)),
+                              ],
                             ],
                           ),
                         )),
@@ -2987,6 +2995,29 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           fontSize: 9,
           fontWeight: FontWeight.w600,
           color: green,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRegionPill(BuildContext context, String region) {
+    final ink = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ink.withValues(alpha: 0.45), width: 0.8),
+      ),
+      child: Text(
+        region,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.w600,
+          color: ink,
           height: 1.2,
         ),
       ),

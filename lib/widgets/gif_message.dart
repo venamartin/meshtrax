@@ -28,6 +28,17 @@ class _GifMessageState extends State<GifMessage> {
   ImageStreamListener? _listener;
   ImageStreamCompleterHandle? _keepAlive;
   ui.Image? _image;
+
+  /// The frame [_image] came in: each one a listener is handed is its own
+  /// to dispose, or its picture stays in memory.
+  ImageInfo? _frame;
+
+  void _showFrame(ImageInfo? frame) {
+    _frame?.dispose();
+    _frame = frame;
+    _image = frame?.image;
+  }
+
   Object? _error;
   bool _isLoading = true;
   bool _isPaused = false;
@@ -44,7 +55,7 @@ class _GifMessageState extends State<GifMessage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
       _unsubscribe();
-      _image = null;
+      _showFrame(null);
       _error = null;
       _isLoading = true;
       _isPaused = !context.read<UiViewStateService>().autoPlayGifs;
@@ -55,6 +66,7 @@ class _GifMessageState extends State<GifMessage> {
   @override
   void dispose() {
     _unsubscribe();
+    _showFrame(null);
     super.dispose();
   }
 
@@ -68,11 +80,12 @@ class _GifMessageState extends State<GifMessage> {
     _imageStream = stream;
     _listener = ImageStreamListener(
       (imageInfo, _) {
-        if (_isPaused && _image != null) {
+        if (!mounted || (_isPaused && _image != null)) {
+          imageInfo.dispose();
           return;
         }
         setState(() {
-          _image = imageInfo.image;
+          _showFrame(imageInfo);
           _isLoading = false;
         });
         // Not playing yet: the first frame stays until a tap.
@@ -90,7 +103,7 @@ class _GifMessageState extends State<GifMessage> {
 
   void _retryLoad() {
     _unsubscribe();
-    _image = null;
+    _showFrame(null);
     _isPaused = false;
     _resolveImage();
   }

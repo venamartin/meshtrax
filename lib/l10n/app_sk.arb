@@ -2291,6 +2291,7 @@
   "offlineMaps_findMaps": "Nájsť mapy",
   "offlineMaps_deleteTitle": "Odstrániť {name}?",
   "offlineMaps_deleteBody": "Uvoľní sa {size}. Neskôr ho môžete stiahnuť znova.",
+  "offlineMaps_deleteOtherBody": "Uvoľní sa {size}. Nie je v katalógu máp, preto ho nemožno znova stiahnuť.",
   "offlineMaps_deleted": "{name} odstránené",
   "offlineMaps_bytesProgress": "{done} z {total}",
   "offlineMaps_kindMap": "Mapa",

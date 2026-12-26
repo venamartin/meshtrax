@@ -2329,6 +2329,7 @@
   "offlineMaps_findMaps": "지도 찾기",
   "offlineMaps_deleteTitle": "{name}을(를) 삭제할까요?",
   "offlineMaps_deleteBody": "{size}의 공간이 확보됩니다. 나중에 다시 다운로드할 수 있습니다.",
+  "offlineMaps_deleteOtherBody": "{size}가 확보됩니다. 지도 카탈로그에 없으므로 다시 다운로드할 수 없습니다.",
   "offlineMaps_deleted": "{name} 삭제됨",
   "offlineMaps_bytesProgress": "{done} / {total}",
   "offlineMaps_kindMap": "지도",

@@ -7,9 +7,11 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/connector/meshcore_protocol.dart';
 import 'package:meshtrax/helpers/reaction_helper.dart';
 import 'package:meshtrax/models/channel.dart';
+import 'package:meshtrax/models/channel_message.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/message_retry_service.dart';
 import 'package:meshtrax/storage/app_database.dart';
+import 'package:meshtrax/storage/channel_message_store.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 import 'package:meshtrax/utils/app_logger.dart';
 import 'package:pointycastle/export.dart';
@@ -169,5 +171,123 @@ void main() {
     final rows = await c.loadChannelMessagesFor(channel);
     expect(rows.map((m) => m.text), ['Pine cones are free']);
     expect(rows.single.reactions, {'👍': 1});
+  });
+
+  // A voice note's reaction hash is of its sender and id, and the id comes
+  // round again after 256 transfers.
+  group('a reaction parked for a voice note', () {
+    const prefix = 0x1234;
+    const id = 77;
+    final hash = ReactionHelper.computeTransferHash('voice', prefix, id);
+
+    Future<void> noteComes() async {
+      await c.ingestPhotoMessage(
+        channelIndex: channel.index,
+        senderName: 'Ann',
+        text: '🎙 0:02 4d',
+        isOutgoing: false,
+        packetHash: 'voice:$prefix:$id:${DateTime.now().millisecondsSinceEpoch}',
+        notify: false,
+      );
+      await pumpEventQueue(times: 400);
+    }
+
+    test('lands on the note when it is filed', () async {
+      c.handleFrameForTest(_heardCopy(now - 10, 'Bob', '@[Ann]🍻\n$hash'));
+      await pumpEventQueue(times: 400);
+      await noteComes();
+
+      final rows = await c.loadChannelMessagesFor(channel);
+      expect(rows.map((m) => m.text), ['🎙 0:02 4d']);
+      expect(rows.single.reactions, {'🍻': 1});
+    });
+
+    ChannelMessageStore store() =>
+        ChannelMessageStore()..setPublicKeyHex = '77' * 32;
+
+    /// Ann's note with this sender and id, as filed here at [at].
+    Future<ChannelMessage> noteFiled(DateTime at) async {
+      final note = ChannelMessage(
+        senderName: 'Ann',
+        text: '🎙 0:02 4d',
+        timestamp: at,
+        isOutgoing: false,
+        channelIndex: channel.index,
+        packetHash: 'voice:$prefix:$id:${at.millisecondsSinceEpoch}',
+      );
+      await store().insertIfNew(channel.idKey, note);
+      return note;
+    }
+
+    Future<Map<String, int>> reactionsOnTheNote() async {
+      final rows = await c.loadChannelMessagesFor(channel);
+      expect(rows, hasLength(2), reason: 'the reaction stays its own line');
+      return rows.singleWhere((m) => m.text.startsWith('🎙')).reactions;
+    }
+
+    test('weeks ago is not taken for a new note with the same sender and id',
+        () async {
+      await store().insertIfNew(
+        channel.idKey,
+        ChannelMessage(
+          senderName: 'Bob',
+          text: '@[Ann]🍻\n$hash',
+          timestamp: DateTime.now().subtract(const Duration(days: 20)),
+          isOutgoing: false,
+          channelIndex: channel.index,
+        ),
+      );
+      await noteComes();
+      expect(await reactionsOnTheNote(), isEmpty);
+    });
+
+    // Second review, 2026-12-24: the pass over history picks its rows by the
+    // reaction's wire time, its sender's clock, and matched them whatever
+    // the time between them here.
+    test('weeks ago by a radio whose clock ran 20 days fast is not taken for '
+        'a new note', () async {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      await store().insertIfNew(
+        channel.idKey,
+        ChannelMessage(
+          senderName: 'Bob',
+          text: '@[Ann]🍻\n$hash',
+          timestamp: DateTime.now().subtract(const Duration(days: 20)),
+          isOutgoing: false,
+          channelIndex: channel.index,
+          messageId: '${nowMs}_bob_fast',
+        ),
+      );
+      await noteComes();
+      expect(await reactionsOnTheNote(), isEmpty);
+    });
+
+    test('by a radio whose clock runs 20 days behind is not taken for a note '
+        'of 20 days ago', () async {
+      const days20 = Duration(days: 20);
+      await noteFiled(DateTime.now().subtract(days20));
+      c.handleFrameForTest(
+        _heardCopy(now - days20.inSeconds, 'Bob', '@[Ann]🍻\n$hash'),
+      );
+      await pumpEventQueue(times: 400);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(await reactionsOnTheNote(), isEmpty);
+    });
+
+    // Second review, 2026-12-24: my own tap names the row tapped, whatever
+    // its age; the window is for reactions that name a note by its hash.
+    test('my own reaction shows on a note older than the window', () async {
+      final note = await noteFiled(
+        DateTime.now().subtract(const Duration(days: 3)),
+      );
+      await c.sendChannelMessage(
+        channel,
+        MeshCoreConnector.channelReactionText(note, '👍'),
+      );
+      await pumpEventQueue(times: 400);
+
+      final rows = await c.loadChannelMessagesFor(channel);
+      expect(rows.single.reactions, {'👍': 1});
+    });
   });
 }

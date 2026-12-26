@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart' as epf;
-import 'package:emoji_picker_flutter/locales/default_emoji_set_locale.dart'
-    as epf_locale;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -59,7 +57,7 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
       });
 
   static List<epf.CategoryEmoji> _keywords(Locale locale) {
-    final local = epf_locale.getDefaultEmojiLocale(locale);
+    final local = epf.getEmojiSetFromAllLocales(locale);
     if (identical(local, epf.emojiSetEnglish)) return local;
     final english = {
       for (final c in epf.emojiSetEnglish)

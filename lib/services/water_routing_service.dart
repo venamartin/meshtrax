@@ -18,6 +18,7 @@ import 'package:traxwater/traxwater.dart';
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
 import 'routing_service.dart' show RoutingDriveBlock;
+import '../utils/work_queue.dart';
 
 /// Routes on the water: the water-routing tiles per chart area (from the
 /// catalogue's `water_routing` entry, FINDINGS 1.11) and trips on them,
@@ -42,7 +43,7 @@ class WaterRoutingService extends ChangeNotifier {
   int? _catalogVersion;
   List<String> _notices = const [];
   StreamSubscription<PackDownload>? _downloads;
-  var _work = Future<void>.value();
+  final _work = WorkQueue('Water routing');
   final _recovering = <String>{};
 
   /// Per build, the areas [download] asked for, so a new build waits for
@@ -204,7 +205,7 @@ class WaterRoutingService extends ChangeNotifier {
 
   /// Removes [area]'s water routing. It waits behind any install, since a
   /// new build deletes the old build's tiles.
-  Future<void> remove(String area) => _work = _work.then((_) async {
+  Future<void> remove(String area) => _work.add(() async {
     if (!isInstalled(area)) return;
     try {
       await store.remove(area);
@@ -230,13 +231,7 @@ class WaterRoutingService extends ChangeNotifier {
 
   /// Completes once every install and retry queued so far has run.
   @visibleForTesting
-  Future<void> get idle async {
-    Future<void>? seen;
-    while (seen != _work) {
-      seen = _work;
-      await seen;
-    }
-  }
+  Future<void> get idle => _work.idle;
 
   void _followDownloads() {
     _downloads = maps.downloader.updates.listen(_onDownload);
@@ -249,14 +244,14 @@ class WaterRoutingService extends ChangeNotifier {
     if (d.file?.kind != downloadKind) return;
     switch (d.state) {
       case PackDownloadState.downloaded:
-        _work = _work.then((_) => _installDownloaded());
+        _work.add(_installDownloaded);
       // A canceled bundle may be the last one a new build was waiting for.
       case PackDownloadState.canceled:
         _expected[d.file!.payload['build']]?.remove(d.file!.region);
-        _work = _work.then((_) => _installDownloaded());
+        _work.add(_installDownloaded);
       // A bundle gone from the server: it has moved on to a newer build.
       case PackDownloadState.failed when d.error == 'HTTP 404':
-        _work = _work.then((_) => _retryFromCatalog(d));
+        _work.add(() => _retryFromCatalog(d));
       default:
     }
   }
@@ -299,8 +294,17 @@ class WaterRoutingService extends ChangeNotifier {
         error = '$e';
       }
       for (final MapEntry(key: area, value: (file, _)) in bundles.entries) {
-        if (file.existsSync()) file.deleteSync();
-        await maps.downloader.finish(downloadId(area), error: error);
+        // Each is finished, whatever happens to the one before it.
+        try {
+          if (file.existsSync()) file.deleteSync();
+        } on FileSystemException catch (e) {
+          appLogger.warn('Water routing: $e', tag: 'Routing');
+        }
+        try {
+          await maps.downloader.finish(downloadId(area), error: error);
+        } on Object catch (e) {
+          appLogger.warn('Water routing: $e', tag: 'Routing');
+        }
       }
     }
     _readNotices();

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meshtrax/helpers/reaction_helper.dart';
 import 'package:meshtrax/models/channel_datagram.dart';
 import 'package:meshtrax/models/channel_request.dart';
 import 'package:meshtrax/models/radio_settings.dart';
@@ -112,6 +113,15 @@ void main() {
     final row = radio.filed.single;
     expect(row.outgoing, isTrue);
     expect(row.hash, startsWith('voice:own:'));
+    // A receiver files it under my key's prefix and its id: reactions to
+    // either row carry one hash.
+    expect(
+      ReactionHelper.fixedHashOf(row.hash),
+      ReactionHelper.fixedHashOf(
+        'voice:${0xAABB}:${row.hash.split(':')[2]}:1',
+      ),
+    );
+    expect(ReactionHelper.fixedHashOf(row.hash), hasLength(8));
     expect(row.text, startsWith('🎙 0:12 '));
     expect(row.readable, isNotNull, reason: 'packets kept before the row');
     expect(radio.sent.single, hasLength(bodies.length + 1), reason: 'repair');

@@ -64,6 +64,30 @@ void main() {
     expect(index.skipped.first, startsWith('${(packs[0] as Map)['id']}:'));
   });
 
+  // Review, 2026-12-22: an id names the file a pack is kept in: a file
+  // name, never a path.
+  test('skips an entry whose id is a path', () {
+    for (final id in ['../../x', 'a/b', r'a\b', '..', '', 'a\nb']) {
+      final root = jsonDecode(sample) as Map<String, Object?>;
+      ((root['packs'] as List<Object?>)[0] as Map<String, Object?>)['id'] = id;
+      final index = PackIndex.parse(jsonEncode(root));
+      expect(index.packs.map((p) => p.id), isNot(contains(id)), reason: id);
+      expect(index.skipped, hasLength(1), reason: id);
+    }
+  });
+
+  test('a drive path that would leave its folder is refused', () async {
+    final dir = Directory.systemTemp.createTempSync('drive');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.parent.path}/outside.json').writeAsStringSync('{}');
+    addTearDown(() => File('${dir.parent.path}/outside.json').deleteSync());
+    final drive = IoMapDrive(dir);
+    await expectLater(
+      drive.readText('../outside.json'),
+      throwsA(isA<FileSystemException>()),
+    );
+  });
+
   test('ignores other modules and tolerates a missing packs key', () {
     final index = PackIndex.parse(
       jsonEncode({

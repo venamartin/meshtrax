@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../models/chat_icon.dart';
+
 /// Photos chosen as chat icons: small square PNGs in the app's own folder,
 /// named in `ChatIcon.photo`. Never sent anywhere.
 class ChatIconPhotos {
@@ -17,8 +19,11 @@ class ChatIconPhotos {
   @visibleForTesting
   static set dir(Directory? dir) => _dir = dir;
 
-  static File? file(String name) =>
-      _dir == null ? null : File('${_dir!.path}/$name');
+  /// The photo [name] names in the folder; null for a name that isn't a
+  /// bare file name ([ChatIcon.isPhotoName]), or before [initialize].
+  static File? file(String name) => _dir == null || !ChatIcon.isPhotoName(name)
+      ? null
+      : File('${_dir!.path}/$name');
 
   static Future<String> save(Uint8List png) async {
     final dir = _dir!;

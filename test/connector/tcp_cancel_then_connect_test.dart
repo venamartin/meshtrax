@@ -55,7 +55,10 @@ void main() {
     test('a cancelled connect that ${fails ? 'fails' : 'opens'} late leaves '
         'the next one up', () async {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((_) {});
+      // Held: a Socket nothing keeps is closed when it is garbage collected,
+      // and the link under test then ends with "Connection reset by peer".
+      final accepted = <Socket>[];
+      server.listen(accepted.add);
       final c = MeshCoreConnector()
         ..initialize(retryService: MessageRetryService());
       const host = '127.0.0.1';
@@ -71,7 +74,10 @@ void main() {
           unawaited(
             c.connectTcp(host: host, port: server.port).catchError((_) {}),
           );
-          await Future<void>.delayed(const Duration(milliseconds: 300));
+          // Up before the first one ends, 800 ms after it began.
+          for (var i = 0; i < 30 && !c.isTcpTransportConnected; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
           expect(c.isTcpTransportConnected, isTrue);
 
           // The first one ends now.
@@ -81,6 +87,9 @@ void main() {
         }, _FirstOpensLate(const Duration(milliseconds: 800), fails: fails));
       } finally {
         await c.disconnect();
+        for (final socket in accepted) {
+          socket.destroy();
+        }
         await server.close();
         c.dispose();
       }
