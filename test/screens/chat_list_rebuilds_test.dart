@@ -250,6 +250,7 @@ void main() {
   testWidgets('chat: a notify keeps the list; a renamed contact rebuilds it',
       (tester) async {
     final radio = _Radio(dms: [for (var i = 0; i < 5; i++) _dm(i)]);
+    addTearDown(radio.dispose);
     radio.handleFrameForTest(_contactFrame('Whale'));
     final peer = radio.contacts.single;
     await _pumpScreen(tester, radio, ChatScreen(contact: peer));

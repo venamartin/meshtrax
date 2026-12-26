@@ -320,6 +320,7 @@ void main() {
 
   testWidgets('DM: a received row and our send are followed', (tester) async {
     final radio = _Radio();
+    addTearDown(radio.dispose);
     addTearDown(radio.posts.close);
     addTearDown(radio.dms.close);
     radio.handleFrameForTest(_contactFrame('Whale'));

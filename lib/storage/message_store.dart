@@ -345,9 +345,24 @@ class MessageStore {
     return newest?.receivedAtUs ?? 0;
   }
 
+  /// Read marks known to exist, by scope and contact. Nothing deletes one, and
+  /// every contact sync asks again for each contact.
+  final Set<String> _readMarksPresent = {};
+
   /// First-use initialization so pre-existing history never floods unread.
   Future<void> initializeReadMarkIfAbsent(String contactKeyHex) async {
     if (publicKeyHex.isEmpty) return;
+    final present = '$publicKeyHex:$contactKeyHex';
+    if (!_readMarksPresent.add(present)) return;
+    try {
+      await _insertReadMarkIfAbsent(contactKeyHex);
+    } catch (_) {
+      _readMarksPresent.remove(present);
+      rethrow;
+    }
+  }
+
+  Future<void> _insertReadMarkIfAbsent(String contactKeyHex) async {
     final newest =
         await (_db.select(_db.contactMessageRows)
               ..where(
