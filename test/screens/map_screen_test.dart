@@ -138,6 +138,27 @@ class _PinConnector extends _FakeConnector {
   ) async => pins;
 }
 
+/// A radio whose database is slow to hand over the messages that may hold
+/// pins, from DMs and from its one channel.
+class _SlowPinConnector extends _FakeConnector {
+  _SlowPinConnector({required super.nodes});
+
+  final direct = Completer<Map<String, List<Message>>>();
+  final channel = Completer<Map<String, List<ChannelMessage>>>();
+  final hike = Channel(index: 1, name: '#hike', psk: Uint8List(16));
+
+  @override
+  List<Channel> get channels => [hike];
+  @override
+  Future<Map<String, List<Message>>> loadPossiblePinMessages(
+    Iterable<Contact> contacts,
+  ) => direct.future;
+  @override
+  Future<Map<String, List<ChannelMessage>>> loadPossiblePinChannelMessages(
+    Iterable<Channel> channels,
+  ) => channel.future;
+}
+
 /// A radio that messaged some people lately and heard some repeaters
 /// directly.
 class _KnownConnector extends _FakeConnector {
@@ -514,6 +535,66 @@ void main() {
       await settle(tester);
       expect(find.byType(BottomSheet), findsNothing);
       expect(pin(), isNull);
+    });
+  });
+
+  // Review, 2026-12-22: a scan for pins that ended after the map had closed
+  // named its pins from the closed map, and failed.
+  group('a pin scan that ends after the map closed', () {
+    final ana = _node('Ana', advTypeChat, 1, 41.82, -71.41);
+    final pin = const LocationMessage(position: ll.LatLng(41.8, -71.4))
+        .toWire();
+
+    Future<void> openAndClose(
+      WidgetTester tester,
+      _SlowPinConnector radio,
+    ) async {
+      await pumpMap(tester, radio);
+      Navigator.of(tester.element(find.byType(MapScreen))).pop();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(MapScreen), findsNothing);
+    }
+
+    testWidgets('in DMs', (tester) async {
+      final radio = _SlowPinConnector(nodes: [ana]);
+      await openAndClose(tester, radio);
+      radio.direct.complete({
+        ana.publicKeyHex: [
+          Message(
+            senderKey: ana.publicKey,
+            text: pin,
+            timestamp: DateTime.now(),
+            isOutgoing: false,
+          ),
+        ],
+      });
+      radio.channel.complete(const {});
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('in a channel', (tester) async {
+      final radio = _SlowPinConnector(nodes: [ana]);
+      radio.direct.complete(const {});
+      await openAndClose(tester, radio);
+      radio.channel.complete({
+        radio.hike.idKey: [
+          ChannelMessage(
+            senderKey: null,
+            senderName: 'Ana',
+            text: pin,
+            timestamp: DateTime.now(),
+            isOutgoing: false,
+            status: ChannelMessageStatus.sent,
+            channelIndex: 1,
+            messageId: 'p1',
+          ),
+        ],
+      });
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 

@@ -2380,6 +2380,7 @@ class _MapScreenState extends State<MapScreen> {
 
     final contacts = connector.contacts;
     final candidates = await connector.loadPossiblePinMessages(contacts);
+    if (!mounted) return scanned;
     for (final contact in contacts) {
       final messages = candidates[contact.publicKeyHex] ?? const [];
       scanned += messages.length;
@@ -2438,10 +2439,12 @@ class _MapScreenState extends State<MapScreen> {
       final sw = Stopwatch()..start();
       final markers = <_SharedMarker>[];
       var scanned = await _collectContactMarkers(connector, markers);
+      if (!mounted) return;
       final channels = connector.channels.where((c) => !c.isEmpty).toList();
       final candidates = await connector.loadPossiblePinChannelMessages(
         channels,
       );
+      if (!mounted) return;
       for (final channel in channels) {
         final isPublic = _isPublicChannel(channel);
         final messages = candidates[channel.idKey] ?? const [];
