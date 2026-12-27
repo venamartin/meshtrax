@@ -441,6 +441,19 @@ void main() {
       expect(hers.pathLength, 0);
     });
 
+    test('a copy whose length byte names no code width changes nothing',
+        () async {
+      final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      await hear(secs, 'Ann', const [0x42, 0x04, 0x01, 0x68, 0x7B]);
+      await hear(secs, 'Ann', const [0xC0]);
+      await hear(secs, 'Ann', const [0x41, 0x04, 0x01]);
+
+      final hers = await row();
+      expect(hers.repeatCount, 1);
+      expect(hers.viaPath, '0401,687B');
+      expect(hers.displayPathVariants, ['0401,687B', '0401']);
+    });
+
     test('is not kept on a message the queue says came direct', () async {
       final secs = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       await frame(secs, 0x40);

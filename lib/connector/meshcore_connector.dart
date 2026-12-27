@@ -11829,10 +11829,6 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         parsed.timestamp.millisecondsSinceEpoch ~/ 1000,
         '${parsed.senderName}: ${parsed.text}',
       );
-      // fromFrame already decoded path_len fully: the wire byte is
-      // (hashSize-1)<<6 | HOP COUNT (firmware Packet.h getPathHashCount),
-      // so no rescaling by hash width — dividing again halved every hop
-      // count on 2-byte-hash networks.
       final message = parsed.copyWith(packetHash: contentHash);
       _updateContactLastMessageAtByName(
         message.senderName,
@@ -17358,6 +17354,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (hasTransport) reader.skipBytes(2);
       final pathLenRaw = reader.readByte();
       final pathByteLen = PathHelper.pathLenBytes(pathLenRaw);
+      // The radio logs a packet before it checks this, then drops it
+      // (firmware Packet::isValidPathLen): 4-byte codes are reserved.
+      if (pathLenRaw >> 6 == 3 || pathByteLen > maxPathSize) return null;
       final pathBytes = reader.readBytes(pathByteLen);
       final payload = reader.readBytes(reader.remaining);
 
