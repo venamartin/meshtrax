@@ -644,6 +644,24 @@ void main() {
       expect(await acks(1), hasLength(1));
     });
 
+    test('the second ACK for a copy the radio drops, after its stand-in '
+        'went', () async {
+      await start(pathfinder: true);
+      await identify(radioExtraAcks: 0);
+      contactsEnd();
+      drainEnd();
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      expect(await acks(1), hasLength(1), reason: 'the stand-in');
+      drop();
+
+      await relink();
+      c.handleFrameForTest(_rxLog(dmFromAd77));
+      final sent = await acks(2);
+      expect(sent, hasLength(2), reason: 'the second ACK, and no stand-in');
+      final want = _secondAck(pf2.pathBytes);
+      expect(sent[1].sublist(0, want.length), want);
+    });
+
     test('the second ACK for a flooded DM', () async {
       await start(pathfinder: true);
       await identify(radioExtraAcks: 0);
