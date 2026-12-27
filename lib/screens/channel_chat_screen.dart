@@ -513,7 +513,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           });
         }
       }
-      connector.setActiveChannel(widget.channel.index);
+      if (_viewing) connector.setActiveChannel(widget.channel.index);
     }());
   }
 
