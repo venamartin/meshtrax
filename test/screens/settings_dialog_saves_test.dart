@@ -89,10 +89,10 @@ Future<void> _openSettings(WidgetTester tester, _Radio radio) async {
   addTearDown(() => tester.pump(const Duration(minutes: 1)));
 }
 
-/// Taps Save in the dialog, and lets the radio answer after a slow link's
-/// two seconds.
+/// Taps Save in the dialog, its full-colour answer, and lets the radio
+/// answer after a slow link's two seconds.
 Future<void> _save(WidgetTester tester, _Radio radio) async {
-  await tester.tap(find.text('Save'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
   await tester.pumpAndSettle();
   await tester.pump(const Duration(seconds: 2));
   if (!radio.link.isCompleted) radio.link.complete();

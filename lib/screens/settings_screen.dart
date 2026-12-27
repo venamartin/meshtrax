@@ -950,7 +950,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text(l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () async {
               Navigator.pop(context);
               await connector.setNodeName(controller.text);
@@ -1143,7 +1143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.pop(context),
               child: Text(l10n.common_cancel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () async {
                 Navigator.pop(context);
 
@@ -1292,7 +1292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () => Navigator.pop(context),
               child: Text(l10n.common_cancel),
             ),
-            TextButton(
+            FilledButton(
               onPressed: () async {
                 Navigator.pop(context);
                 final mode = currentMode;
@@ -2051,7 +2051,7 @@ void showPrivacySettings(BuildContext context, MeshCoreConnector connector) {
             onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.common_cancel),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () async {
               Navigator.pop(dialogContext);
               await connector.setTelemetryModeBase(
