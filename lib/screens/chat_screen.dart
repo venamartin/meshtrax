@@ -2425,7 +2425,9 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
   }
 
   /// A post the room server authored (room.post): an announcement card,
-  /// and the only post that pins or updates an alert there.
+  /// and the only post that pins or updates an alert there. The radio names
+  /// a room post's author by the first 4 bytes of their key only, so this
+  /// matches those 4 bytes, not the whole key.
   bool _isServerPost(Message message, MeshCoreConnector connector) =>
       _isRoom &&
       !message.isOutgoing &&
