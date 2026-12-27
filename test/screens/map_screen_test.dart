@@ -2801,6 +2801,7 @@ void main() {
   });
 
   // Review, 2026-12-22: the Last Seen slider at its far left meant All Time.
+  // Its 15 minutes then kept every node heard within the hour (2026-12-27).
   testWidgets('the Last Seen slider at its far left keeps the nodes heard '
       'last', (tester) async {
     final heard = _node('Heard', advTypeRepeater, 4, 41.82, -71.41);
@@ -2815,7 +2816,12 @@ void main() {
       longitude: -71.42,
       lastSeen: DateTime.now().subtract(const Duration(hours: 3)),
     );
-    await pumpMap(tester, _FakeConnector(nodes: [heard, earlier]));
+    final lately = earlier.copyWith(
+      publicKey: Uint8List.fromList(List.filled(32, 6)),
+      name: 'Lately',
+      lastSeen: DateTime.now().subtract(const Duration(minutes: 40)),
+    );
+    await pumpMap(tester, _FakeConnector(nodes: [heard, earlier, lately]));
     final settings = tester
         .element(find.byType(MapScreen))
         .read<AppSettingsService>();

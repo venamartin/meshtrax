@@ -925,8 +925,8 @@ class _MapScreenState extends State<MapScreen> {
         final filteredByTime = settings.mapTimeFilterHours == 0
             ? contacts
             : contacts.where((c) {
-                final hoursSinceLastSeen = now.difference(c.lastSeen).inHours;
-                return hoursSinceLastSeen <= settings.mapTimeFilterHours;
+                final minutes = now.difference(c.lastSeen).inMinutes;
+                return minutes <= settings.mapTimeFilterHours * 60;
               }).toList();
 
         // Filter by key prefix

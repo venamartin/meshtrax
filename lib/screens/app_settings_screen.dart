@@ -727,6 +727,7 @@ class AppSettingsScreen extends StatelessWidget {
     BuildContext context,
     AppSettingsService settingsService,
   ) {
+    final hours = settingsService.settings.mapTimeFilterHours;
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -772,11 +773,11 @@ class AppSettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.timer_outlined),
             title: Text(context.l10n.appSettings_timeFilter),
             subtitle: Text(
-              settingsService.settings.mapTimeFilterHours == 0
+              hours == 0
                   ? context.l10n.appSettings_timeFilterShowAll
-                  : context.l10n.appSettings_timeFilterShowLast(
-                      settingsService.settings.mapTimeFilterHours.toInt(),
-                    ),
+                  : hours < 1
+                  ? '${(hours * 60).round()} ${context.l10n.time_minutes}'
+                  : context.l10n.appSettings_timeFilterShowLast(hours.toInt()),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showTimeFilterDialog(context, settingsService),
