@@ -298,6 +298,7 @@ const int respCodeCliReply = 29;
 
 const int errCodeNotFound = 2;
 const int errCodeTableFull = 3;
+const int errCodeBadState = 4;
 
 const int statsTypeCore = 0;
 const int statsTypeRadio = 1;

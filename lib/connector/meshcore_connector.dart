@@ -887,6 +887,15 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   bool _fullContactSyncAfterStream = false;
   // During a full download, the saved contacts the radio has not re-sent yet.
   Set<String>? _unconfirmedContactKeys;
+  // Why what the download did not send proves nothing, if it does not. A
+  // contact removed while it streams makes the radio skip the next one
+  // (firmware removeContact shifts the list under its iterator); one added
+  // is sent over the total it began with; and a radio that says it is busy
+  // refused a second download, maybe this app's, so the list may be another
+  // app's.
+  String? _downloadDoubt;
+  // The distinct contacts the download brought, to set against its total.
+  final Set<String> _downloadedContactKeys = {};
   // DMs from a sender not in the list yet; the radio has no other copy.
   final List<Uint8List> _heldContactMessages = [];
   // Sender prefixes a whole list showed the radio no longer holds, so the rest
@@ -1695,6 +1704,19 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     _secondAppDetector.onSent(frame);
     if (frame.isEmpty) return;
     final code = frame[0];
+    if (_isLoadingContacts) {
+      if (code == cmdRemoveContact) {
+        _downloadDoubt ??= 'a contact was removed while it streamed';
+      } else if (code == cmdImportContact ||
+          (code == cmdAddUpdateContact &&
+              frame.length > pubKeySize &&
+              !_downloadedContactKeys.contains(
+                pubKeyToHex(frame.sublist(1, 1 + pubKeySize)),
+              ))) {
+        // Until the list has sent a contact, a write for it may add it back.
+        _downloadDoubt ??= 'a contact was added while it streamed';
+      }
+    }
     if (code != cmdSendTxtMsg &&
         !_requestCommandsAnsweredBySent.contains(code)) {
       return;
@@ -6751,7 +6773,11 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
 
     _isLoadingContacts = true;
     _contactStreamStarted = false;
+    _downloadDoubt = null;
+    _downloadedContactKeys.clear();
     _preserveContactsOnRefresh = preserveExisting;
+    // A full download covers any full one asked for before it.
+    if (since == null && !preserveExisting) _fullContactSyncAfterStream = false;
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
     try {
@@ -9390,6 +9416,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         break;
       case respCodeContactsStart:
         debugPrint('Got CONTACTS_START');
+        // This app asks only while loading, so this list is another app's (a
+        // BLE+WiFi radio writes every reply to every app), maybe of changes
+        // alone. It is merged and proves nothing, and a full download asked
+        // for meanwhile runs after it.
+        if (!_isLoadingContacts) _preserveContactsOnRefresh = true;
         _contactStreamStarted = true;
         // The list stays on screen while the radio re-sends it; END_OF_CONTACTS
         // removes what the radio did not. A contact added meanwhile is not on
@@ -9409,6 +9440,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         _expectedContactsCount =
             _contactSyncSince > 0 ? 0 : _contactSyncRadioTotal;
         _loadedContactsCount = 0;
+        _downloadedContactKeys.clear();
         _isLoadingContacts = true;
         notifyListeners();
         break;
@@ -9438,6 +9470,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
             !(_unconfirmedContactKeys?.contains(pubKeyHex) ?? false);
         if (!known || sharedCopy) {
           if (_isLoadingContacts) {
+            // The radio may have saved this contact over the total the list
+            // began with, if its table had room. A full one only overwrites a
+            // row in place, and a push before the list began is in its total.
+            // (A max the radio never reported stays at its default.)
+            if (_contactStreamStarted &&
+                (_contactSyncRadioTotal < _maxContacts ||
+                    _maxContacts == _defaultMaxContacts) &&
+                !_downloadedContactKeys.contains(pubKeyHex)) {
+              _downloadDoubt ??= 'the radio added a contact while it streamed';
+            }
             _fetchAfterDownload[pubKeyHex] = pubKey;
           } else {
             appLogger.info(
@@ -9462,12 +9504,16 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         break;
       case respCodeEndOfContacts:
         debugPrint('Got END_OF_CONTACTS');
-        // Whatever the radio did not re-send no longer exists there.
+        // Whatever the radio did not re-send no longer exists there: it was
+        // overwritten, or deleted, while no app was connected. The app keeps
+        // it as a discovered row, as it does when the radio says so live.
         final unconfirmed = _unconfirmedContactKeys
           ?..removeAll(_fetchAfterDownload.keys);
         _unconfirmedContactKeys = null;
-        if (unconfirmed != null && unconfirmed.isNotEmpty) {
-          _contacts.removeWhere((c) => unconfirmed.contains(c.publicKeyHex));
+        if (unconfirmed != null) {
+          for (final key in _droppedWhileAway(unconfirmed)) {
+            _moveSavedToDiscovered(key, atDownloadEnd: true);
+          }
         }
         final syncElapsedMs = _contactSyncStopwatch?.elapsedMilliseconds;
         _contactSyncStopwatch = null;
@@ -9665,7 +9711,71 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     unawaited(_persistContacts());
   }
 
-  void _moveSavedToDiscovered(String key) {
+  /// Of the saved contacts a full download did not send ([unconfirmed]), the
+  /// ones the radio no longer has: all of them when the radio sent exactly
+  /// as many contacts as it said it holds and nothing changed the list while
+  /// it streamed. A list short of that proves nothing on its own: a frame may
+  /// have been lost, or it may be another app's list of changes (a BLE+WiFi
+  /// radio writes every reply to every app). But rows the radio counts and
+  /// never sends usefully (lastmod 0, a damaged row) keep every download
+  /// short by the same few: a contact missing from two of those in a row is
+  /// gone.
+  Set<String> _droppedWhileAway(Set<String> unconfirmed) {
+    final sent = _downloadedContactKeys.length;
+    final total = _contactSyncRadioTotal;
+    final shortBy = total - sent;
+    final doubt =
+        _downloadDoubt ??
+        switch (shortBy) {
+          < 0 => 'the radio sent $sent of $total',
+          0 => null,
+          _ when _secondAppSeen => 'another app is connected',
+          // Too short for rows a radio never sends: in field logs every full
+          // download came whole, and every list of changes missed 38% or more.
+          _ when shortBy * 10 > total => 'the radio sent only $sent of $total',
+          _ => null,
+        };
+    // A list that proves nothing leaves the last short one standing.
+    if (doubt != null) {
+      if (unconfirmed.isNotEmpty) {
+        _appDebugLogService?.warn(
+          'Contact sync: ${unconfirmed.length} not re-sent, but $doubt; kept',
+          tag: 'Connector',
+        );
+      }
+      return const {};
+    }
+    if (shortBy == 0) {
+      unawaited(_contactStore.saveShortList(null));
+      return unconfirmed;
+    }
+    final last = _contactStore.loadShortList();
+    unawaited(
+      _contactStore.saveShortList((shortBy: shortBy, missing: unconfirmed)),
+    );
+    final gone = last != null && last.shortBy == shortBy
+        ? unconfirmed.intersection(last.missing)
+        : const <String>{};
+    if (gone.isNotEmpty) {
+      _appDebugLogService?.info(
+        'Contact sync: ${gone.length} missing from two downloads in a row, '
+        'each short by $shortBy; moved to discovered',
+        tag: 'Connector',
+      );
+    }
+    if (unconfirmed.length > gone.length) {
+      _appDebugLogService?.warn(
+        'Contact sync: ${unconfirmed.length - gone.length} not re-sent, but '
+        'the radio sent $sent of $total; kept until a download comes as '
+        'short again',
+        tag: 'Connector',
+      );
+    }
+    return gone;
+  }
+
+  /// [atDownloadEnd]: one of many, and the download's end saves and notifies.
+  void _moveSavedToDiscovered(String key, {bool atDownloadEnd = false}) {
     final removed = _contacts.where((c) => c.publicKeyHex == key).firstOrNull;
     final row = _discoveredContacts
         .where((c) => c.publicKeyHex == key)
@@ -9676,9 +9786,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     // only a snapshot from when the contact was first heard.
     final listed = removed ?? row;
     if (listed != null) {
-      _handleDiscovery(listed, row?.rawPacket ?? Uint8List(0), noNotify: true);
+      _handleDiscovery(
+        listed,
+        row?.rawPacket ?? Uint8List(0),
+        noNotify: true,
+        rebuild: !atDownloadEnd,
+      );
     }
-    if (removed != null) unawaited(_persistContacts());
+    if (removed != null && !atDownloadEnd) unawaited(_persistContacts());
   }
 
   void _handleErrorFrame(Uint8List frame) {
@@ -9690,6 +9805,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _errorStreamController.add(errCode);
     if (errCode == errCodeTableFull && contactTableFull && !_shareReplyPending) {
       _contactTableFullController.add(null);
+    }
+    if (errCode == errCodeBadState && _isLoadingContacts) {
+      _downloadDoubt ??= 'the radio said it was busy';
     }
 
     _dropLostAcks();
@@ -10585,6 +10703,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (isContact) {
         _loadedContactsCount++;
         _unconfirmedContactKeys?.remove(contactTmp.publicKeyHex);
+        if (_isLoadingContacts) {
+          _downloadedContactKeys.add(contactTmp.publicKeyHex);
+        }
       }
       if (listEquals(contactTmp.publicKey, _selfPublicKey)) {
         appLogger.info(
@@ -19338,10 +19459,18 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         timeout: ackTimeout,
         expectsGenericAck: true,
       );
-      if (ok) report.contactsRemoved++;
+      if (ok) {
+        report.contactsRemoved++;
+        // Removed on purpose: not one the download's end keeps as discovered.
+        _contacts.removeWhere((c) => c.publicKeyHex == stale[i]);
+        _knownContactKeys.remove(stale[i]);
+      }
       await Future.delayed(frameGap);
     }
     onProgress?.call(RestoreStep.removeContacts, stale.length, stale.length);
+    // Saved now: the SELF_INFO below reloads the list from the saved copy, and
+    // a contact removed here must not come back as one the radio dropped.
+    if (report.contactsRemoved > 0) await _persistContacts();
 
     // Null means a pre-1.14 radio, which only had 1-byte path hashes.
     final hashWidth = (backup.pathHashMode ?? 0) + 1;
@@ -19792,6 +19921,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     Contact contact,
     Uint8List rawPacket, {
     bool noNotify = false,
+    bool rebuild = true,
   }) {
     final existingIndex = _discoveredContacts.indexWhere(
       (c) => c.publicKeyHex == contact.publicKeyHex,
@@ -19818,7 +19948,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         isActive: false,
       );
       _discoveredContacts[existingIndex] = updated;
-      notifyListeners();
+      if (rebuild) notifyListeners();
       unawaited(_discoveryContactStore.upsertContacts([updated]));
       return;
     }
