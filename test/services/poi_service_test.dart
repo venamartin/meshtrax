@@ -190,6 +190,31 @@ void main() {
     expect(manifest(), isEmpty);
   });
 
+  // Review, 2026-12-22: the Downloaded tab, rebuilt on every download
+  // progress update, had each region's files measured on the storage each
+  // time.
+  test("a region's size is measured when its files change, not each time "
+      'it is asked', () async {
+    final body = utf8.encode('SQLite format 3 stand-in');
+    points(body);
+    final (service, _) = await services();
+    await service.download('test/a', {PoiDownload.points});
+    await service.idle;
+    expect(service.sizeOf('test/a'), body.length);
+
+    final file = File('${tmp.path}/maps/poi/test_a/points-of-interest.sqlite')
+      ..writeAsStringSync('a longer stand-in, written behind its back');
+    expect(service.sizeOf('test/a'), body.length);
+    expect(service.totalBytes, body.length);
+
+    final (next, _) = await services();
+    expect(next.sizeOf('test/a'), file.lengthSync(), reason: 'the next run');
+
+    await next.remove('test/a');
+    expect(next.sizeOf('test/a'), 0);
+    expect(next.totalBytes, 0);
+  });
+
   // Review, 2026-12-22: a remove while the file unpacked ran at once, and
   // the install put the region back after it.
   test('a remove while the file installs waits for it, and the region stays '

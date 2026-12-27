@@ -33,6 +33,9 @@ class PoiService extends ChangeNotifier {
   PoiCatalog? _catalog;
   int? _catalogVersion;
   final Map<String, PoiRegion> _open = {};
+
+  /// What each region's files take, measured as they come and go.
+  final Map<String, int> _sizes = {};
   Map<String, Map<String, String>> _manifest = {};
   StreamSubscription<PackDownload>? _downloads;
   final _work = WorkQueue('Poi');
@@ -102,10 +105,7 @@ class PoiService extends ChangeNotifier {
   /// Regions with either download on the device.
   Set<String> get installedRegions => _manifest.keys.toSet();
 
-  int sizeOf(String region) => [
-    for (final w in PoiDownload.values)
-      File('${root.path}/${_slug(region)}/${_fileName(w)}'),
-  ].where((f) => f.existsSync()).fold(0, (sum, f) => sum + f.lengthSync());
+  int sizeOf(String region) => _sizes[region] ?? 0;
 
   int get totalBytes => installedRegions.fold(0, (sum, r) => sum + sizeOf(r));
 
@@ -240,6 +240,10 @@ class PoiService extends ChangeNotifier {
     final dir = '${root.path}/${_slug(region)}';
     final points = File('$dir/${_fileName(PoiDownload.points)}');
     final addresses = File('$dir/${_fileName(PoiDownload.addresses)}');
+    _sizes[region] = [
+      points,
+      addresses,
+    ].where((f) => f.existsSync()).fold(0, (sum, f) => sum + f.lengthSync());
     if (!points.existsSync() && !addresses.existsSync()) return;
     _open[region] = PoiRegion.open(
       points: points.existsSync() ? points : null,
