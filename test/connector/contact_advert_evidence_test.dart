@@ -18,8 +18,14 @@ class _Connector extends MeshCoreConnector {
   /// What the radio answers a remove with; null for no answer.
   int? removeReply = respCodeOk;
 
+  /// Called once the radio has answered a remove.
+  void Function()? onRemoveAnswered;
+
+  /// Whether the link is up.
+  bool linked = true;
+
   @override
-  bool get isConnected => true;
+  bool get isConnected => linked;
 
   @override
   Future<void> sendFrame(
@@ -34,9 +40,10 @@ class _Connector extends MeshCoreConnector {
     }
     final reply = removeReply;
     if (data[0] == cmdRemoveContact && reply != null) {
-      scheduleMicrotask(
-        () => handleFrameForTest(reply == respCodeErr ? [reply, 2] : [reply]),
-      );
+      scheduleMicrotask(() {
+        handleFrameForTest(reply == respCodeErr ? [reply, 2] : [reply]);
+        onRemoveAnswered?.call();
+      });
     }
   }
 }
@@ -77,6 +84,7 @@ Uint8List _selfInfo() =>
 
 /// A contact record, as RESP_CODE_CONTACT or PUSH_CODE_NEW_ADVERT carries it.
 Uint8List _record({
+  Uint8List? key,
   int code = respCodeContact,
   int type = advTypeChat,
   double? lat,
@@ -92,7 +100,7 @@ Uint8List _record({
   final name = Uint8List(maxNameSize)..setRange(0, 4, 'NODE'.codeUnits);
   return (BytesBuilder()
         ..addByte(code)
-        ..add(_key)
+        ..add(key ?? _key)
         ..addByte(type)
         ..addByte(0)
         ..addByte(0xFF)
@@ -1226,6 +1234,30 @@ void main() {
       },
     );
 
+    test('a channel post under its name is saved with the next save, not on '
+        'its own', () async {
+      final at = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest([
+        respCodeChannelMsgRecvV3,
+        40,
+        0,
+        0,
+        0,
+        0,
+        txtTypePlain,
+        ...(ByteData(4)..setUint32(0, at, Endian.little)).buffer.asUint8List(),
+        ...'NODE: hi'.codeUnits,
+      ]);
+      await pumpEventQueue(times: 200);
+      int secs(Contact x) => x.lastMessageAt.millisecondsSinceEpoch ~/ 1000;
+      expect(secs(saved()!), at);
+      expect(secs((await cached())!), lessThan(at));
+
+      await c.disconnect();
+      await pumpEventQueue(times: 200);
+      expect(secs((await cached())!), at);
+    });
+
     test('a disconnect saves it, and does not empty the cache', () async {
       c.handleFrameForTest(
         _heard(
@@ -1715,4 +1747,43 @@ void main() {
       expect(c.radioAutoAdds(advTypeChat), isFalse);
     });
   });
+
+  // The list stays over a drop, so what the radio removed is saved as gone.
+  // Left in the cache, it came back at the next connect, and that download,
+  // which leaves it out, moved it to a discovered row.
+  test(
+    'a purge the link drops part way saves the contacts it removed',
+    () async {
+      final other = Uint8List.fromList(List.filled(32, 0x55));
+      final otherHex = pubKeyToHex(other);
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      c.handleFrameForTest([respCodeContactsStart, 2, 0, 0, 0]);
+      c.handleFrameForTest(_record());
+      c.handleFrameForTest(_record(key: other));
+      c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
+      await pumpEventQueue(times: 200);
+      expect(c.contacts, hasLength(2));
+
+      c.onRemoveAnswered = () => c.linked = false;
+      await c.purgeContacts();
+      await pumpEventQueue(times: 200);
+      expect(c.contacts.map((x) => x.publicKeyHex), [otherHex]);
+      final store = ContactStore()..setPublicKeyHex = pubKeyToHex(_selfKey);
+      expect((await store.loadContacts()).map((x) => x.publicKeyHex), [
+        otherHex,
+      ]);
+
+      // The same radio again: it sends the contact it still holds.
+      c.linked = true;
+      c.handleFrameForTest(_selfInfo());
+      await pumpEventQueue(times: 200);
+      c.handleFrameForTest([respCodeContactsStart, 1, 0, 0, 0]);
+      c.handleFrameForTest(_record(key: other));
+      c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
+      await pumpEventQueue(times: 200);
+      expect(listed(), isEmpty);
+      expect(c.contacts.map((x) => x.publicKeyHex), [otherHex]);
+    },
+  );
 }

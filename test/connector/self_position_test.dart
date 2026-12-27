@@ -524,6 +524,23 @@ void main() {
       });
     });
 
+    test('a report of the GPS off on the same link waits for the restart to '
+        'end', () {
+      fakeAsync((async) {
+        radio(verCode: 9, gps: '1');
+        reading(34.3);
+        reading(-1169);
+        async.flushMicrotasks();
+        radio(verCode: 9, gps: '0');
+        async.flushMicrotasks();
+        expect(gpsSets('gps:1'), 0);
+        expect(c.gpsOn, isTrue, reason: "the app's setting stays on");
+
+        async.elapse(MeshCoreConnector.gpsRestartOffFor);
+        expect(gpsSets('gps:1'), 1);
+      });
+    });
+
     test('a GPS setting the user made meanwhile is left as it is', () {
       fakeAsync((async) {
         radio(verCode: 9, gps: '1');

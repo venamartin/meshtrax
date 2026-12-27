@@ -1004,6 +1004,9 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   // Per message (contact, sender's timestamp, text type), the routes its
   // ACKs have taken; a resend keeps all three.
   final Map<String, Set<String>> _ackRoutesTried = {};
+  // By ACK code, a second ACK that never reached the radio, and whether it
+  // was its message's first ([_secondAckPackets]).
+  final Map<String, bool> _secondAckUnsent = {};
   // By ACK code, the app's queued stand-ins for the radio's ACK to a copy it
   // picked up on its way: dropped if the radio opens its own copy first.
   final Map<String, List<Timer>> _standInAcks = {};
@@ -6781,6 +6784,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     if (since == null && !preserveExisting) {
       _fullContactSyncAfterStream = false;
       _newestAdvertSecs.clear();
+      _inboundPathSecs.clear();
     }
     _contactSyncSince = since ?? 0;
     _contactSyncStopwatch = Stopwatch()..start();
@@ -7846,7 +7850,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
         .where((c) => includesFavorites || !c.isFavorite)
         .toList();
     // As removeContact: only a contact the radio answered for goes, with its
-    // history. A drop mid-run leaves the rest, and the list is not saved.
+    // history. A drop mid-run leaves the rest.
     final removed = <String>{};
     for (final contact in toRemove) {
       if (!isConnected) break;
@@ -7868,7 +7872,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
       _noteHistoryClear('contact', key, 'clear');
     }
     notifyListeners();
-    if (isConnected) unawaited(_persistContacts());
+    unawaited(_persistContacts());
     unawaited(_discoveryContactStore.removeContacts(removed));
   }
 
@@ -8563,25 +8567,27 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
   /// Off and on at the radio only: the app's own GPS setting stays on, so
   /// the screen does not flicker and the position is still asked for.
   Future<void> _restartGps() async {
+    final off = (radio: selfPublicKeyHex, link: _linksGone);
     try {
       await sendFrame(buildSetCustomVarFrame('gps:0'), expectsGenericAck: true);
     } catch (e) {
       appLogger.warn('GPS off and on not sent: $e', tag: 'GPS');
       return;
     }
-    _gpsOffFor = selfPublicKeyHex;
+    _gpsOffFor = off;
     await Future<void>.delayed(gpsRestartOffFor);
     await _gpsOnAgain();
   }
 
-  /// The radio whose GPS [_restartGps] turned off, until it is on again.
-  String? _gpsOffFor;
+  /// The radio whose GPS [_restartGps] turned off, and the link it was
+  /// turned off on ([_linksGone]), until it is on again.
+  ({String radio, int link})? _gpsOffFor;
 
   /// The second half of [_restartGps]. A link that went while the GPS was
   /// off turns it on when that radio next reports its settings
   /// ([_handleCustomVars]); a GPS setting the user made since is left.
   Future<void> _gpsOnAgain() async {
-    if (_gpsOffFor == null || _gpsOffFor != selfPublicKeyHex) return;
+    if (_gpsOffFor?.radio != selfPublicKeyHex) return;
     if (!isConnected) {
       appLogger.warn(
         'Radio gone while its GPS was off: it goes on again at the next '
@@ -9381,7 +9387,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   }
 
   Future<void> deleteChannel(int index) async {
-    if (!isConnected) return;
+    if (!isConnected) throw StateError('No radio to delete channel $index');
 
     // Resolve the slot's identity before zeroing it so the right history
     // is deleted with it.
@@ -10105,6 +10111,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       _slotsToRequery.clear();
       _processedChannelReactions.clear();
       _newestAdvertSecs.clear();
+      _inboundPathSecs.clear();
       _channelSmazEnabled.clear();
       // Orphan caches point at rows in the previous node's stores.
       _channelOrphanRows.clear();
@@ -12101,6 +12108,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _passingCopyAcked.clear();
     _secondAckSent.clear();
     _ackRoutesTried.clear();
+    _secondAckUnsent.clear();
     _meshTraxAcked.clear();
     _meshTraxTriesArrived.clear();
   }
@@ -14709,6 +14717,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       // link took back goes for this one.
       if (contact != null &&
           _appSendsSecondAck &&
+          _secondAckUnsent.containsKey(id) &&
           _remember(_secondAckSent, id)) {
         _queueSecondAck(
           id,
@@ -15011,7 +15020,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   /// whichever doorstep Pathfinder ranks first for a message. It is
   /// listened for from [delayMs] on, when the caller hands it over
   /// ([_watchAck]). [untry] takes the routes this added back out of the
-  /// message's record, for an ACK that never reached the radio.
+  /// message's record, for an ACK that never reached the radio; a first
+  /// copy's leaves the copy answered in its place a first copy too.
   ({List<Uint8List> packets, void Function() untry}) _secondAckPackets(
     PassingCopy copy,
     Contact contact, {
@@ -15026,9 +15036,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     if (_ackRoutesTried.length > 64) {
       _ackRoutesTried.remove(_ackRoutesTried.keys.first);
     }
-    final firstCopy = tried.isEmpty;
+    final ack = pubKeyToHex(copy.ack.sublist(0, 4));
+    final firstCopy = (_secondAckUnsent.remove(ack) ?? false) || tried.isEmpty;
     final added = <String>[];
-    void untry() => added.forEach(tried.remove);
+    void untry() {
+      added.forEach(tried.remove);
+      _secondAckUnsent[ack] = firstCopy;
+      _cap(_secondAckUnsent);
+    }
+
     void addTried(PathSelection? r) {
       if (tried.add(_ackRouteKey(r))) added.add(_ackRouteKey(r));
     }
@@ -18821,10 +18837,12 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     final buf = BufferReader(frame.sublist(1));
     try {
       _currentCustomVars = _parseKeyValueString(buf.readCString());
-      // Off only for its restart: the app's setting stays on.
-      if (_gpsOffFor == selfPublicKeyHex && _currentCustomVars!['gps'] == '0') {
+      // Off only for its restart: the app's setting stays on. On the link
+      // it went off on, the restart's own wait turns it on again.
+      final off = _gpsOffFor;
+      if (off?.radio == selfPublicKeyHex && _currentCustomVars!['gps'] == '0') {
         _currentCustomVars = {..._currentCustomVars!, 'gps': '1'};
-        unawaited(_gpsOnAgain());
+        if (off!.link != _linksGone) unawaited(_gpsOnAgain());
       }
       _updateGpsPolling();
       notifyListeners();
@@ -19704,7 +19722,8 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
   /// The advert time whose path each contact's inbound path is. Another copy
   /// of that advert, through other repeaters, leaves it: the radio keeps the
-  /// first copy's too (Mesh.cpp drops the later ones as seen).
+  /// first copy's too (Mesh.cpp drops the later ones as seen). Dropped with
+  /// [_newestAdvertSecs] at a full download and for another radio.
   final Map<String, int> _inboundPathSecs = {};
 
   /// An advert heard live can't be older (or newer) than mesh transit time,

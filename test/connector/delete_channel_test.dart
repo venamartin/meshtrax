@@ -19,8 +19,11 @@ class _Connector extends MeshCoreConnector {
   /// What the radio answers the delete with; null for no answer.
   List<int>? reply = [respCodeOk];
 
+  /// Whether the link is up.
+  bool linked = true;
+
   @override
-  bool get isConnected => true;
+  bool get isConnected => linked;
 
   @override
   Future<void> sendFrame(
@@ -99,6 +102,14 @@ void main() {
 
   test('refused by the radio: it fails, and the history stays', () async {
     c.reply = [respCodeErr, 2];
+    await expectLater(c.deleteChannel(channel.index), throwsStateError);
+    expect(await c.loadChannelMessagesFor(channel), hasLength(1));
+  });
+
+  // The chats screen stays open while the radio is away, and clears the
+  // history itself once the delete returns.
+  test('with the link down: it fails, and the history stays', () async {
+    c.linked = false;
     await expectLater(c.deleteChannel(channel.index), throwsStateError);
     expect(await c.loadChannelMessagesFor(channel), hasLength(1));
   });
