@@ -138,6 +138,41 @@ void main() {
     expect(find.text('❤️'), findsWidgets);
   });
 
+  // Review, 2026-12-22: 5.0 also brought emoji from Unicode 15.1 on, which
+  // an iPhone before iOS 17.4, Windows 10 or Ubuntu 22.04 draws as empty
+  // boxes. Only on Android does the picker ask which ones the system draws.
+  // In Spanish, which no other test here searches in.
+  testWidgets('off Android, emoji from Unicode 15.1 on are left out', (
+    tester,
+  ) async {
+    await pump(tester, locale: const Locale('es'));
+    final picker = tester.widget<epf.EmojiPicker>(find.byType(epf.EmojiPicker));
+    final offered = [
+      for (final c in picker.config.emojiSet!(const Locale('en')))
+        for (final e in c.emoji) e.emoji,
+    ];
+    expect(offered, contains('🧄'));
+    expect(offered, contains('🫚'), reason: 'ginger, Unicode 15.0');
+    expect(offered, isNot(contains('🪉')), reason: 'harp, Unicode 16.0');
+    expect(
+      offered,
+      isNot(contains('\u{1F426}\u{200D}\u{1F525}')),
+      reason: 'phoenix, Unicode 15.1',
+    );
+    expect(
+      offered.where((e) => e.contains('\u{200D}\u{27A1}')),
+      isEmpty,
+      reason: 'people facing right, Unicode 15.1',
+    );
+
+    await tester.enterText(find.byType(TextField), 'harp');
+    await tester.pumpAndSettle();
+    expect(find.text('🪉'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'ginger');
+    await tester.pumpAndSettle();
+    expect(find.text('🫚'), findsOneWidget);
+  });
+
   testWidgets('a desktop window keeps rows of emoji below the quick grid',
       (tester) async {
     await pump(tester, desktop: true);
