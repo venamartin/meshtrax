@@ -1579,6 +1579,45 @@ void main() {
     expect(saved()!.latitude, 10);
   });
 
+  // A contact only heard has its row for a record, as after a restart.
+  test('a contact only heard, from a clock that ran ahead, takes newer '
+      'adverts again once its row is removed', () async {
+    c.handleFrameForTest(
+      _heard(
+        route: _routeFlood,
+        timestamp: _secondsAgo(const Duration(days: -3)),
+        name: 'Fast',
+      ),
+    );
+    await c.removeDiscoveredContact(row()!);
+    for (final (minutes, name) in const [(10, 'Ann'), (1, 'Ada')]) {
+      c.handleFrameForTest(
+        _heard(
+          route: _routeFlood,
+          timestamp: _secondsAgo(Duration(minutes: minutes)),
+          name: name,
+        ),
+      );
+    }
+    expect(row()!.name, 'Ada');
+  });
+
+  test(
+    'a saved contact whose heard row is removed keeps its newest advert',
+    () async {
+      await savedWithFrozenRow();
+      final newer = _secondsAgo(const Duration(minutes: 1));
+      c.handleFrameForTest(
+        _heard(route: _routeFlood, timestamp: newer, name: 'Ann'),
+      );
+      c.removeAllDiscoveredContacts();
+      c.handleFrameForTest(
+        _heard(route: _routeFlood, timestamp: newer - 60, name: 'Old name'),
+      );
+      expect(saved()!.name, 'Ann');
+    },
+  );
+
   // The radio's request or its END_OF_CONTACTS lost: the download ends by
   // itself, and the next one is asked for.
   group('a contact download the radio goes quiet on', () {
@@ -1625,6 +1664,20 @@ void main() {
       expect(c.isLoadingContacts, isTrue);
       c.handleFrameForTest([respCodeEndOfContacts, 0, 0, 0, 0]);
       expect(c.isLoadingContacts, isFalse);
+    });
+
+    test('fails a backup instead of saving what came so far', () async {
+      c.markChannelsVerifiedForTest();
+      await expectLater(
+        c.gatherDeviceBackup().timeout(const Duration(seconds: 2)),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            contains('full contact sync'),
+          ),
+        ),
+      );
     });
   });
 

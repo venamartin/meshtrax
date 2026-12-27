@@ -22,6 +22,8 @@ class _Connector extends MeshCoreConnector {
   /// Whether the link is up.
   bool linked = true;
 
+  final sent = <int>[];
+
   @override
   bool get isConnected => linked;
 
@@ -31,6 +33,7 @@ class _Connector extends MeshCoreConnector {
     String? channelSendQueueId,
     bool expectsGenericAck = false,
   }) async {
+    sent.add(data[0]);
     final answer = reply;
     if (data[0] == cmdSetChannel && answer != null) {
       scheduleMicrotask(() => handleFrameForTest(answer));
@@ -112,6 +115,16 @@ void main() {
     c.linked = false;
     await expectLater(c.deleteChannel(channel.index), throwsStateError);
     expect(await c.loadChannelMessagesFor(channel), hasLength(1));
+  });
+
+  // An OK later than the wait still deleted it.
+  test('with no answer: it fails, the history stays, and the channels are '
+      'read again', () async {
+    c.reply = null;
+    c.sent.clear();
+    await expectLater(c.deleteChannel(channel.index), throwsStateError);
+    expect(await c.loadChannelMessagesFor(channel), hasLength(1));
+    expect(c.sent, contains(cmdGetChannel));
   });
 
   test('with OK from the radio: the history goes', () async {

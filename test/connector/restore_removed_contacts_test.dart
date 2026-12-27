@@ -177,4 +177,36 @@ void main() {
     expect(_names(radio.allContacts), ['Friend']);
     expect(radio.discoveredContacts, isEmpty);
   });
+
+  test(
+    'a restore whose contact list goes quiet says it did not sync back',
+    () async {
+      final radio = await synced([_contact(_friendKey, 'Friend')]);
+      final friend = radio.contacts.single;
+      radio.stream = [_contactsStart(1), _contact(_friendKey, 'Friend')];
+      MeshCoreConnector.contactDownloadQuietLimit = const Duration(
+        milliseconds: 200,
+      );
+      addTearDown(
+        () => MeshCoreConnector.contactDownloadQuietLimit = const Duration(
+          seconds: 15,
+        ),
+      );
+
+      final report = await radio.restoreDeviceBackup(
+        DeviceBackup(
+          publicKeyHex: pubKeyToHex(_selfKey),
+          name: 'Gus',
+          contacts: [BackupContact(contact: friend)],
+        ),
+      );
+
+      expect(
+        report.failures,
+        contains(
+          'Contact list was still syncing back when the restore finished',
+        ),
+      );
+    },
+  );
 }

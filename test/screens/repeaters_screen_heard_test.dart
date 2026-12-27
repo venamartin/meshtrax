@@ -181,6 +181,7 @@ void main() {
   testWidgets('deleting one during a download still asks the radio', (
     tester,
   ) async {
+    addTearDown(radio.dispose);
     await radio.getContacts();
     await open(tester);
     await tester.longPress(find.text('Hilltop'));

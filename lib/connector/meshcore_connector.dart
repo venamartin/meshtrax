@@ -6775,6 +6775,7 @@ class MeshCoreConnector extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     _isLoadingContacts = true;
+    _contactDownloadCut = false;
     _contactStreamStarted = false;
     _downloadDoubt = null;
     _downloadedContactKeys.clear();
@@ -9399,13 +9400,14 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       timeout: const Duration(seconds: 10),
       expectsGenericAck: true,
     );
-    if (!deleted) throw StateError('The radio did not delete channel $index');
-    if (channel != null) {
+    if (deleted && channel != null) {
       await _channelMessageStore.clearChannelMessages(channel.idKey);
       _noteHistoryClear('channel', channel.idKey, 'channel_deleted');
     }
-    // Refresh channels after deleting
+    // Refresh channels after deleting, and after a delete with no answer:
+    // the radio may still have done it.
     await getChannels(force: true);
+    if (!deleted) throw StateError('The radio did not delete channel $index');
   }
 
   /// Feeds one radio frame through the normal dispatch, for tests that
@@ -9804,6 +9806,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   static Duration contactDownloadQuietLimit = const Duration(seconds: 15);
   Timer? _contactDownloadWatch;
 
+  /// Whether the last contact download went quiet instead of ending with the
+  /// radio's END_OF_CONTACTS.
+  bool _contactDownloadCut = false;
+
   void _watchContactDownload() {
     _contactDownloadWatch?.cancel();
     _contactDownloadWatch = Timer(
@@ -9818,6 +9824,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
   void _contactDownloadWentQuiet() {
     _contactDownloadWatch = null;
     if (!_isLoadingContacts || !isConnected) return;
+    _contactDownloadCut = true;
     appLogger.warn(
       'Contact download: nothing from the radio for '
       '${contactDownloadQuietLimit.inSeconds} s; ended with '
@@ -19322,6 +19329,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     _contactFullResyncPending = false;
     await getContacts();
     await waitWhile(() => _isLoadingContacts, 'full contact sync');
+    if (_contactDownloadCut) {
+      throw StateError(
+        'Backup aborted: full contact sync did not finish in time',
+      );
+    }
     final total = _contactSyncRadioTotal;
     if (total != 0 && _contacts.length != total) {
       appLogger.warn(
@@ -19689,7 +19701,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     while (_isLoadingContacts && DateTime.now().isBefore(contactsDeadline)) {
       await Future.delayed(const Duration(milliseconds: 250));
     }
-    if (_isLoadingContacts) {
+    if (_isLoadingContacts || _contactDownloadCut) {
       report.failures.add(
         'Contact list was still syncing back when the restore finished',
       );
@@ -19819,13 +19831,13 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         .where((c) => c.publicKeyHex == contactKeyHex)
         .firstOrNull;
     // An unsaved contact's row keeps the newest advert taken from it: its
-    // record, over a restart too.
+    // record, over a restart too. A row removed takes its record with it.
     final rowAdvert = existingIndex < 0 ? row?.rawPacket : null;
     // A record of 0 is a contact no advert has reached yet.
     final newest = shared
         ? null
         : [
-            _newestAdvertSecs[contactKeyHex],
+            if (!isNewContact || row != null) _newestAdvertSecs[contactKeyHex],
             if (existingIndex >= 0) _contacts[existingIndex].lastAdvertSecs,
             if (rowAdvert != null) _advertTimestampFromBlob(rowAdvert),
           ].nonNulls.where((secs) => secs > 0).fold<int?>(
