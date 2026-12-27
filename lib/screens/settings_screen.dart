@@ -955,9 +955,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Navigator.pop(context);
               await connector.setNodeName(controller.text);
               unawaited(connector.refreshRadioSettings());
-              if (!context.mounted) return;
+              if (!mounted) return;
               showDismissibleSnackBar(
-                context,
+                this.context,
                 content: Text(l10n.settings_nodeNameUpdated),
               );
             },
@@ -1170,17 +1170,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? double.tryParse(lonText)
                     : currentLon;
                 if (lat == null || lon == null) {
-                  if (!context.mounted) return;
+                  if (!mounted) return;
                   showDismissibleSnackBar(
-                    context,
+                    this.context,
                     content: Text(l10n.settings_locationBothRequired),
                   );
                   return;
                 }
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-                  if (!context.mounted) return;
+                  if (!mounted) return;
                   showDismissibleSnackBar(
-                    context,
+                    this.context,
                     content: Text(l10n.settings_locationInvalid),
                   );
                   return;
@@ -1188,9 +1188,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 await connector.setNodeLocation(lat: lat, lon: lon);
                 unawaited(connector.refreshRadioSettings());
-                if (!context.mounted) return;
+                if (!mounted) return;
                 showDismissibleSnackBar(
-                  context,
+                  this.context,
                   content: Text(l10n.settings_locationUpdated),
                 );
               },
@@ -1297,9 +1297,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await connector.setPathHashMode(currentMode);
                 await Future.delayed(const Duration(milliseconds: 200));
                 unawaited(connector.refreshRadioSettings());
-                if (!context.mounted) return;
+                if (!mounted) return;
                 showDismissibleSnackBar(
-                  context,
+                  this.context,
                   content: const Text("Path hash size updated."),
                 );
               },
@@ -1981,7 +1981,7 @@ void showPrivacySettings(BuildContext context, MeshCoreConnector connector) {
   showDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
+      builder: (_, setDialogState) => AlertDialog(
         title: Text(l10n.settings_privacy),
         content: SingleChildScrollView(
           child: Column(
@@ -2045,12 +2045,12 @@ void showPrivacySettings(BuildContext context, MeshCoreConnector connector) {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.common_cancel),
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               await connector.setTelemetryModeBase(
                 telemetryMode,
                 telemetryLocMode,
