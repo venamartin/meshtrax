@@ -196,6 +196,45 @@ void main() {
     });
   });
 
+  group('keepHeardPaths', () {
+    final a277 = Uint8List.fromList([0xA2, 0x77]);
+    final route = Uint8List.fromList(_twoByteRoute);
+    // The same route after a repeater rewrote its length as a count of
+    // bytes and a 1-byte repeater added itself.
+    final rewritten = Uint8List.fromList([..._twoByteRoute, 0x67]);
+
+    test('adds a copy in the same codes once, first heard first', () {
+      final kept = PathHelper.keepHeardPaths([a277], 2, [route, a277], 2);
+      expect(kept.paths, [a277, route]);
+      expect(kept.width, 2);
+    });
+
+    test('leaves out a copy in narrower codes', () {
+      final kept = PathHelper.keepHeardPaths([a277], 2, [rewritten], 1);
+      expect(kept.paths, [a277]);
+      expect(kept.width, 2);
+      expect(PathHelper.keepHeardPaths([], 2, [rewritten], 1).paths, isEmpty);
+    });
+
+    test('a copy in wider codes takes the place of what was kept', () {
+      final kept = PathHelper.keepHeardPaths([rewritten], 1, [route], 2);
+      expect(kept.paths, [route]);
+      expect(kept.width, 2);
+    });
+
+    test('a copy with no path still says which codes the sender used', () {
+      final same = PathHelper.keepHeardPaths([a277], 2, [], 2);
+      expect(same.paths, [a277]);
+      expect(same.width, 2);
+      final narrower = PathHelper.keepHeardPaths([a277], 2, [], 1);
+      expect(narrower.paths, [a277]);
+      expect(narrower.width, 2);
+      final wider = PathHelper.keepHeardPaths([rewritten], 1, [], 2);
+      expect(wider.paths, isEmpty);
+      expect(wider.width, 2);
+    });
+  });
+
   group('parsePathHex', () {
     test('parses tokens at the given width', () {
       final parsed = PathHelper.parsePathHex('A277, BEEF', stride: 2);
