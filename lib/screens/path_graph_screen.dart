@@ -1069,8 +1069,14 @@ class _PathGraphScreenState extends State<PathGraphScreen> {
                   style: TextStyle(
                       fontFamily: 'monospace', color: Colors.grey[600])),
               const Divider(),
-              _infoRow('Public key',
-                  pubkey == null ? '—' : '${pubkey.substring(0, 12).toUpperCase()}…'),
+              _infoRow(
+                'Public key',
+                pubkey == null
+                    ? '—'
+                    : pubkey.length > 12
+                    ? '${pubkey.substring(0, 12).toUpperCase()}…'
+                    : pubkey.toUpperCase(),
+              ),
               if (row case final c?) ...[
                 _infoRow('Confidence', _pct(graph.doorstepConfidence(c))),
                 _infoRow('Weight', c.weight.toStringAsFixed(2)),
