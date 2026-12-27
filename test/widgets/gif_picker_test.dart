@@ -20,7 +20,8 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => GifPicker.show(context, onGifSelected: (_) {}),
+              onPressed: () =>
+                  GifPicker.show(context, onGifSelected: (_) {}),
               child: const Text('open'),
             ),
           ),
