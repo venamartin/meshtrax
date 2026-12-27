@@ -100,7 +100,19 @@ void main() {
     await PrefsManager.initialize();
   });
 
+  // Review, 2026-12-22: Save on a radio at 3-byte hashes, which the dialog
+  // doesn't offer, set it to 2 bytes.
   group('Path Hash Size', () {
+    testWidgets('Save leaves a 3-byte radio at 3 bytes', (tester) async {
+      final radio = _Radio()..width = 3;
+      await _openSettings(tester, radio);
+      await tester.tap(find.text('Path Hash Size'));
+      await tester.pumpAndSettle();
+      await _save(tester, radio);
+
+      expect(radio.modes, isEmpty);
+    });
+
     testWidgets('a new size is saved, and the screen says so', (tester) async {
       final radio = _Radio();
       await _openSettings(tester, radio);

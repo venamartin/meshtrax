@@ -1256,8 +1256,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _editPathHashSize(BuildContext context, MeshCoreConnector connector) {
-    int currentMode = PathHelper.hashModeFromWidth(connector.pathHashByteWidth)
-        .clamp(0, 1); // dialog only offers 1- and 2-byte widths
+    final radioMode = PathHelper.hashModeFromWidth(connector.pathHashByteWidth);
+    // The dialog only offers 1- and 2-byte widths: a radio at 3 shows none.
+    int? currentMode = radioMode <= 1 ? radioMode : null;
     final l10n = context.l10n;
     showDialog(
       context: context,
@@ -1294,7 +1295,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(context);
-                await connector.setPathHashMode(currentMode);
+                final mode = currentMode;
+                if (mode == null || mode == radioMode) return;
+                await connector.setPathHashMode(mode);
                 await Future.delayed(const Duration(milliseconds: 200));
                 unawaited(connector.refreshRadioSettings());
                 if (!mounted) return;
