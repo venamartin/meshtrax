@@ -196,6 +196,28 @@ void main() {
     expect(files, ['b1/tiles.tar', 'manifest.json']);
   });
 
+  // Review, 2026-12-27: the Downloaded tab, built again on every download
+  // update, had the manifest read and parsed for each region's row.
+  test('the manifest is read once, then kept as the store writes it', () async {
+    await store.install('b1', {
+      'test/a': (await bundle('a', [shared, a1], 'b1'), entry('sha-a')),
+    });
+    final manifest = File('${tmp.path}/routing/manifest.json');
+    void writeBehindItsBack(String build) => manifest.writeAsStringSync(
+      '{"build": "$build", "regions": {}, "sizes": {}}',
+    );
+
+    writeBehindItsBack('b0');
+    expect(store.build, 'b1');
+    expect(store.regions.keys, ['test/a']);
+    expect(store.sizeOf('test/a'), 'b1 $shared'.length + 'b1 $a1'.length);
+
+    final next = RoutingStore(Directory('${tmp.path}/routing'));
+    expect(next.build, 'b0', reason: 'the next run reads the file');
+    writeBehindItsBack('b2');
+    expect(next.build, 'b0');
+  });
+
   test("each region's credits stay on the device with it", () async {
     const osm = '© OpenStreetMap contributors; USGS 3DEP';
     await store.install('b1', {
