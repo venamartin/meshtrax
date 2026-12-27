@@ -5280,7 +5280,7 @@ class _MapScreenState extends State<MapScreen> {
     if (value >= 99.5) return 0; // All time
 
     if (value <= 40) {
-      return (value / 40) * 24; // 0-24 hours
+      return max(0.25, (value / 40) * 24); // 15 minutes - 24 hours
     } else if (value <= 60) {
       return 24 + ((value - 40) / 20) * (168 - 24); // 1-7 days
     } else if (value <= 80) {

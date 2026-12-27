@@ -2800,6 +2800,46 @@ void main() {
     expect(find.byTooltip('Filter Nodes'), findsOneWidget);
   });
 
+  // Review, 2026-12-22: the Last Seen slider at its far left meant All Time.
+  testWidgets('the Last Seen slider at its far left keeps the nodes heard '
+      'last', (tester) async {
+    final heard = _node('Heard', advTypeRepeater, 4, 41.82, -71.41);
+    final earlier = Contact(
+      publicKey: Uint8List.fromList(List.filled(32, 5)),
+      name: 'Earlier',
+      type: advTypeRepeater,
+      pathLength: 0,
+      path: Uint8List(0),
+      pathHashSize: 1,
+      latitude: 41.81,
+      longitude: -71.42,
+      lastSeen: DateTime.now().subtract(const Duration(hours: 3)),
+    );
+    await pumpMap(tester, _FakeConnector(nodes: [heard, earlier]));
+    final settings = tester
+        .element(find.byType(MapScreen))
+        .read<AppSettingsService>();
+    await tester.tap(find.byTooltip('Filter Nodes'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.byType(Slider));
+    await tester.drag(find.byType(Slider), const Offset(-1000, 0));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(settings.settings.mapTimeFilterHours, greaterThan(0));
+    expect(find.text('All Time'), findsNothing);
+    expect(find.text('15 minutes'), findsOneWidget);
+    Iterable<String> nodes() =>
+        overlays(tester)
+            .whereType<MapMarker>()
+            .map((o) => o.id)
+            .where((id) => id.startsWith('node:'));
+    expect(nodes(), ['node:${heard.publicKeyHex}']);
+  });
+
   testWidgets('the layers Charts tile, not downloaded, opens the Charts tab', (
     tester,
   ) async {
