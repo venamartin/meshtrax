@@ -52,4 +52,19 @@ void main() {
       reason: 'every line ends where the format says, and only there',
     );
   });
+
+  test('Unicode line breaks are written as \\n, other controls left out', () {
+    final ics = CalendarExport.buildIcs(
+      title: 'A\vB\fC\u0085D\u2028E\u2029F',
+      start: DateTime(2026, 10, 18, 14, 0),
+      end: DateTime(2026, 10, 18, 16, 0),
+      allDay: false,
+      description: 'Bell\u0007, nul\u0000, bs\u0008, so\u000E, us\u001F, del\u007F and\ttab',
+    );
+    expect(ics, contains('SUMMARY:A\\nB\\nC\\nD\\nE\\nF\r\n'));
+    expect(
+      ics,
+      contains('DESCRIPTION:Bell\\, nul\\, bs\\, so\\, us\\, del and\ttab\r\n'),
+    );
+  });
 }
