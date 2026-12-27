@@ -90,9 +90,14 @@ class CalendarExport {
   static String _local(DateTime d) =>
       '${_date(d)}T${_two(d.hour)}${_two(d.minute)}00';
   static String _utcStamp(DateTime d) => '${_local(d)}Z';
+
+  /// Every kind of line break is written as `\n` and other control
+  /// characters are left out, as the calendar format requires of text in a
+  /// field.
   static String _escape(String s) => s
       .replaceAll('\\', '\\\\')
       .replaceAll(';', '\\;')
       .replaceAll(',', '\\,')
-      .replaceAll('\n', '\\n');
+      .replaceAll(RegExp(r'\r\n?|[\n\v\f\u0085\u2028\u2029]'), '\\n')
+      .replaceAll(RegExp(r'[\x00-\x08\x0E-\x1F\x7F]'), '');
 }
