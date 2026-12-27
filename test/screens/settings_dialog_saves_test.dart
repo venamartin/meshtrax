@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,12 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:traxmap/traxmap.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/screens/settings_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
+import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/ui_view_state_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
+
+import '../helpers/los_fakes.dart';
+import '../helpers/map_fakes.dart';
 
 /// A radio over a slow link: each save waits for [link].
 class _Radio extends MeshCoreConnector {
@@ -45,6 +52,10 @@ class _Radio extends MeshCoreConnector {
   Future<void> setNodeName(String name) => link.future;
 
   @override
+  Future<void> setNodeLocation({required double lat, required double lon}) =>
+      link.future;
+
+  @override
   Future<void> setTelemetryModeBase(
     int base,
     int location,
@@ -52,6 +63,8 @@ class _Radio extends MeshCoreConnector {
     int advert,
   ) => link.future;
 }
+
+late MapPacksService _maps;
 
 Future<void> _openSettings(WidgetTester tester, _Radio radio) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -62,6 +75,8 @@ Future<void> _openSettings(WidgetTester tester, _Radio radio) async {
       providers: [
         ChangeNotifierProvider<MeshCoreConnector>.value(value: radio),
         ChangeNotifierProvider(create: (_) => AppSettingsService()),
+        ChangeNotifierProvider.value(value: UiViewStateService()),
+        ChangeNotifierProvider<MapPacksService>.value(value: _maps),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -98,6 +113,14 @@ void main() {
     );
     PrefsManager.reset();
     await PrefsManager.initialize();
+    final tmp = await Directory.systemTemp.createTemp('dialogsaves');
+    addTearDown(() => tmp.delete(recursive: true));
+    _maps = MapPacksService(
+      manager: PackManager(Directory('${tmp.path}/packs')),
+      downloader: RecordingDownloads(),
+      cacheDir: tmp,
+      styles: StyleRegistry(MemoryStyles()),
+    );
   });
 
   // Review, 2026-12-22: Save on a radio at 3-byte hashes, which the dialog
@@ -140,6 +163,21 @@ void main() {
     await _save(tester, radio);
 
     expect(find.text('Name updated'), findsOneWidget);
+  });
+
+  testWidgets('a location saved over a slow link is confirmed', (tester) async {
+    final radio = _Radio();
+    await _openSettings(tester, radio);
+    await tester.tap(find.text('Location'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Latitude'), '41.82');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Longitude'),
+      '-71.41',
+    );
+    await _save(tester, radio);
+
+    expect(find.text('Location and GPS settings updated'), findsOneWidget);
   });
 
   testWidgets('privacy settings saved over a slow link are confirmed', (
