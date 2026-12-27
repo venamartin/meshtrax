@@ -203,8 +203,25 @@ class _PhotoSendScreenState extends State<PhotoSendScreen> {
       return;
     }
     if (file == null) return;
-    final codec = await ui.instantiateImageCodec(await file.readAsBytes());
-    final frame = await codec.getNextFrame();
+    final ui.FrameInfo frame;
+    try {
+      final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+      try {
+        frame = await codec.getNextFrame();
+      } finally {
+        codec.dispose();
+      }
+    } on Object catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.photo_pickFailed('$e'))),
+      );
+      return;
+    }
+    if (!mounted) {
+      frame.image.dispose();
+      return;
+    }
     setState(() {
       _source?.dispose();
       _source = frame.image;
