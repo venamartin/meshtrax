@@ -378,8 +378,7 @@ class RoutingService extends ChangeNotifier {
     try {
       await maps.refresh();
       final current = bundleFor(region);
-      if (!_removed.contains(region) &&
-          stillFailed(maps.downloader, d) &&
+      if (stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
         final regions = (await _dropOlderBuild()).regions;

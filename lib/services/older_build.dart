@@ -96,11 +96,9 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
       // Stopped earlier: its region comes at [current] if asked for there.
       case PackDownloadState.canceled || PackDownloadState.failed:
         if (expected[current]?.contains(region) ?? false) regions.add(region);
-      // Being checked, which the downloader can't cancel: it is held next,
-      // and deleted then, as the newer downloads asked for meanwhile still
-      // give its build up.
-      case PackDownloadState.verifying:
-        regions.add(region);
+      // Held or on its way. One being checked can't be canceled: it is held
+      // next, and deleted then, as the newer downloads asked for meanwhile
+      // still give its build up.
       default:
         regions.add(region);
         appLogger.info(

@@ -356,8 +356,7 @@ class WaterRoutingService extends ChangeNotifier {
     try {
       await maps.refresh();
       final current = bundleFor(area);
-      if (!_removed.contains(area) &&
-          stillFailed(maps.downloader, d) &&
+      if (stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
         final areas = (await _dropOlderBuild()).regions;
