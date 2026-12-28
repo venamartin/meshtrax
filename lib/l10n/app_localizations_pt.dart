@@ -11652,4 +11652,578 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get common_unknown => 'Desconhecido';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Cópia de segurança interrompida: o rádio não está conectado';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Cópia de segurança interrompida: $step não terminou a tempo';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'a sincronização de canais';
+
+  @override
+  String get backup_stepContactSync => 'a sincronização de contatos';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'a sincronização completa de contatos';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'A chave de identidade do rádio não foi aceita';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Não aceito: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'O comando \"$command\" não foi aceito';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'O comando \"$command\" não recebeu resposta';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'O canal \"$name\" não foi aceito';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'A posição de canal $slot não foi aceita';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'A posição de canal $slot não foi limpa';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'O contato \"$name\" não foi aceito';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'O rádio não confirmou a tempo a identidade restaurada';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'A lista de contatos ainda estava sincronizando quando a restauração terminou';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'A posição $slot tem chave, mas não tem nome.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Canal duplicado: as posições $slots compartilham a mesma chave ($name). Exclua a posição a mais.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Os canais $names compartilham o mesmo hash no ar — a entrega ainda funciona, mas a decodificação fica mais lenta e o tráfego parece idêntico para quem escuta.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'não está na cópia de segurança';
+
+  @override
+  String get restore_whyUnsupported =>
+      'não suportado pelo firmware deste rádio';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'este rádio só pode ligá-lo ou desligá-lo, e a cópia de segurança permite alguns tipos, mas não outros';
+
+  @override
+  String get restore_whyNoWifi => 'este rádio não tem Wi‑Fi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'A repetição do cliente foi desligada: a frequência salva não permite repetir';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Senha do Wi‑Fi (as cópias de segurança nunca a guardam: digite-a nas configurações de Wi‑Fi e reinicie o rádio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Configurações de rádio';
+
+  @override
+  String get restore_labelTxPower => 'Potência de transmissão';
+
+  @override
+  String get restore_labelPathHashSize => 'Tamanho do hash de caminho';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Configurações de telemetria e anúncios';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Configurações de adição automática de contatos';
+
+  @override
+  String get restore_labelFloodScope => 'Região de inundação padrão';
+
+  @override
+  String get restore_labelTuning => 'Configurações de ajuste';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Configuração $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Repetição do cliente';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Compartilhamento de telemetria';
+
+  @override
+  String get restore_labelAutoAdd => 'Adição automática de contatos';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Limite de saltos da adição automática';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Configurações de rádio $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Configurações de linha de comando';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'compartilhamento de telemetria';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'localização nos anúncios';
+
+  @override
+  String get backup_notSavedMultiAcks => 'confirmações múltiplas';
+
+  @override
+  String get backup_notSavedAutoAdd => 'adição automática de contatos';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'limite de saltos da adição automática';
+
+  @override
+  String get backup_notSavedClientRepeat => 'repetição do cliente';
+
+  @override
+  String get backup_notSavedPathHash => 'tamanho do hash de caminho';
+
+  @override
+  String get backup_notSavedFloodScope => 'região de inundação padrão';
+
+  @override
+  String get backup_notSavedTuning => 'ajuste';
+
+  @override
+  String get backup_notSavedCli => 'configurações de linha de comando';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Versão do firmware';
+
+  @override
+  String get settings_infoProtocolVersion => 'Versão do protocolo';
+
+  @override
+  String get settings_infoTransportType => 'Tipo de conexão';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Potência de transmissão atual';
+
+  @override
+  String get settings_infoMaxTxPower => 'Potência de transmissão máxima';
+
+  @override
+  String get settings_infoFrequency => 'Frequência';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Fator de espalhamento (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Taxa de codificação (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Tamanho do hash de caminho';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Configure o tamanho do hash de caminho (1-2 bytes)';
+
+  @override
+  String get settings_forgetRoutes => 'Esquecer todas as rotas';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Reaprende cada rota com o tamanho de hash atual. A próxima mensagem para cada contato é enviada uma vez por inundação.';
+
+  @override
+  String get settings_purgeContacts => 'Limpar contatos';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Remover do dispositivo os contatos que não são favoritos';
+
+  @override
+  String get settings_backUp => 'Fazer cópia de segurança deste rádio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Salvar em um arquivo a identidade, as configurações, os canais e os contatos do rádio e as configurações do app';
+
+  @override
+  String get settings_restore => 'Restaurar este rádio';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Configurar o rádio a partir de um arquivo de cópia de segurança';
+
+  @override
+  String get settings_noLearnedRoutes => 'O rádio não tem rotas aprendidas.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'O rádio guarda $routes rotas aprendidas',
+      one: 'O rádio guarda 1 rota aprendida',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bytes',
+      one: '1 byte',
+    );
+    return '$_temp0, cada uma com o tamanho de hash com que foi aprendida. Esquecê-las faz a próxima mensagem para cada contato ser enviada uma vez por inundação e reaprender a rota com $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Esquecer';
+
+  @override
+  String get settings_forgettingRoutes => 'Esquecendo rotas…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rotas esquecidas.',
+      one: '1 rota esquecida.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Escolha o número de bytes por salto. Hashes maiores reduzem colisões, mas diminuem o número máximo de saltos (1 byte ≈ 64 saltos, 2 bytes ≈ 32 saltos).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bytes',
+      one: '1 byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Tamanho do hash de caminho atualizado.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Isso removerá contatos da memória do dispositivo. Não é possível desfazer, a menos que você tenha uma cópia de segurança.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Incluir favoritos';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Se marcado, até os contatos com estrela serão removidos.';
+
+  @override
+  String get settings_purge => 'Limpar';
+
+  @override
+  String get settings_backUpConfirmTitle =>
+      'Fazer cópia de segurança deste rádio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'A cópia de segurança salva a identidade, o nome, as configurações de rádio, os canais e os contatos do rádio, além das configurações deste app.\n\nO arquivo contém a chave privada do rádio, as chaves dos canais e as senhas salvas dos repetidores. Qualquer pessoa com o arquivo pode ler suas mensagens e enviar como este rádio, então guarde-o em um lugar seguro.\n\nSó são salvas as configurações que o firmware deste rádio informa. As que existem apenas na própria tela do rádio (como o bipe) não são incluídas.';
+
+  @override
+  String get settings_backUpAction => 'Fazer cópia';
+
+  @override
+  String get settings_backupReadingSettings =>
+      'Lendo as configurações do rádio...';
+
+  @override
+  String get settings_backingUp => 'Fazendo cópia de segurança';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Lendo contato $done de $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Falha na cópia de segurança: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Cópia de segurança salva em: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'versão desconhecida';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Cópia de segurança salva sem a chave de identidade';
+
+  @override
+  String get settings_backupSaved => 'Cópia de segurança salva';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'O firmware deste rádio não permite exportar a chave de identidade. Restaurar esta cópia configura um rádio com uma nova identidade, e seus contatos precisarão ouvi-lo antes de poder enviar mensagens a ele.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'O firmware deste rádio ($firmware) não informa estas configurações, então elas não foram salvas: $settings. Restaurar esta cópia as deixa como estão no rádio.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Não foi possível ler os dados da cópia de segurança. Verifique se é um arquivo de cópia de segurança válido do MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restaurando $count contatos...',
+      one: 'Restaurando 1 contato...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Contatos restaurados com sucesso.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Restaurar este rádio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatos',
+      one: '1 contato',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canais',
+      one: '1 canal',
+    );
+    return 'Cópia de segurança de \"$name\", com $_temp0 e $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatos',
+      one: '1 contato',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canais',
+      one: '1 canal',
+    );
+    return 'Cópia de segurança de \"$name\", feita em $made, com $_temp0 e $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Isso substitui tudo no rádio conectado: identidade, nome, configurações de rádio, canais e contatos. Não é possível desfazer.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Isso substitui tudo no rádio conectado: identidade, nome, configurações de rádio, canais e contatos. Você também pode substituir as configurações deste app pelas da cópia. Não é possível desfazer.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Esta cópia não tem chave de identidade, então o rádio mantém a identidade atual.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'A cópia veio de um rádio com firmware mais novo ($backup) que este ($radio). As configurações que este rádio não tem ficam como estão.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Só o rádio';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Rádio + configurações do app';
+
+  @override
+  String get settings_restoreAction => 'Restaurar';
+
+  @override
+  String get settings_restoreStarting => 'Iniciando...';
+
+  @override
+  String get settings_restoring => 'Restaurando';
+
+  @override
+  String get settings_restoreStepIdentity => 'Restaurando a identidade...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Gravando configurações ($done de $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Gravando canais ($done de $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Removendo contatos que não estão na cópia ($done de $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Gravando contatos ($done de $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Lendo o rádio novamente...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Falha na restauração: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contatos',
+      one: '1 contato',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canais',
+      one: '1 canal',
+    );
+    return '$_temp0 e $_temp1 restaurados.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'O rádio agora usa a identidade da cópia. Se o rádio original ainda estiver configurado, mantenha só um deles ligado.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'O firmware deste rádio não permite importar uma chave de identidade, então ele mantém a própria.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'A cópia não tem chave de identidade, então o rádio mantém a própria.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count contatos que não estavam na cópia foram removidos do rádio.',
+      one: '1 contato que não estava na cópia foi removido do rádio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count canais não couberam neste rádio e foram ignorados.',
+      one: '1 canal não coube neste rádio e foi ignorado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problemas:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Sem alteração:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Reinicie o app para aplicar todas as configurações restauradas.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Restauração concluída com problemas';
+
+  @override
+  String get settings_restoreComplete => 'Restauração concluída';
+
+  @override
+  String get settings_restoreRestartRadio => 'Reiniciar o rádio';
+
+  @override
+  String get settings_restoreDone => 'Concluído';
 }

@@ -2596,7 +2596,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get channels_hashtagChannel => 'Hashtag-ok közössége';
 
   @override
-  String get channels_public => 'A nyilvánosság számára';
+  String get channels_public => 'Nyilvános';
 
   @override
   String get channels_private => 'Személyes';
@@ -11668,4 +11668,575 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get common_unknown => 'Ismeretlen';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'A mentés megszakadt: a rádió nincs csatlakoztatva';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'A mentés megszakadt: $step nem fejeződött be időben';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'a csatornák szinkronizálása';
+
+  @override
+  String get backup_stepContactSync => 'a kapcsolatok szinkronizálása';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'a kapcsolatok teljes szinkronizálása';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'A rádió nem fogadta el az azonosító kulcsot';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'A rádió nem fogadta el: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'A rádió nem fogadta el: „$command”';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Nem jött válasz erre: „$command”';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'A rádió nem fogadta el a csatornát: „$name”';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'A rádió nem fogadta el a csatornahelyet: $slot';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Nem sikerült kiüríteni a csatornahelyet: $slot';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'A rádió nem fogadta el a kapcsolatot: „$name”';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'A rádió nem igazolta időben a visszaállított azonosítót';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'A kapcsolatlista még szinkronizált, amikor a visszaállítás befejeződött';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '$slot. hely: van kulcsa, de nincs neve.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Ismétlődő csatorna: ezeknek a helyeknek azonos a kulcsa: $slots ($name). Törölje a felesleges helyet.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Ezeknek a csatornáknak azonos az adási hash-e: $names. A kézbesítés működik, de lassabb a dekódolás, és a lehallgatók számára a forgalom egyformának látszik.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'nincs a mentésben';
+
+  @override
+  String get restore_whyUnsupported => 'a rádió firmware-e nem támogatja';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'ez a rádió csak be- vagy kikapcsolni tudja, a mentés pedig egyes típusokat enged, másokat nem';
+
+  @override
+  String get restore_whyNoWifi => 'ennek a rádiónak nincs Wi‑Fi-je';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'A kliens általi ismétlés ki lett kapcsolva: a mentett frekvencián nem szabad ismételni';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi-jelszó (a mentések sosem tárolják: adja meg a Wi‑Fi-beállításokban, majd indítsa újra a rádiót)';
+
+  @override
+  String get restore_labelRadioSettings => 'Rádióbeállítások';
+
+  @override
+  String get restore_labelTxPower => 'Adóteljesítmény';
+
+  @override
+  String get restore_labelPathHashSize => 'Útvonal-hash mérete';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Telemetria- és bejelentésbeállítások';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Kapcsolatok automatikus hozzáadásának beállításai';
+
+  @override
+  String get restore_labelFloodScope => 'Alapértelmezett elárasztási régió';
+
+  @override
+  String get restore_labelTuning => 'Finomhangolási beállítások';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '$key beállítás';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Kliens általi ismétlés';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetria megosztása';
+
+  @override
+  String get restore_labelAutoAdd => 'Kapcsolatok automatikus hozzáadása';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Ugráskorlát az automatikus hozzáadáshoz';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Rádióbeállítások: $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Parancssori beállítások';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'telemetria megosztása';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'helyzet a bejelentésekben';
+
+  @override
+  String get backup_notSavedMultiAcks => 'többszörös nyugták';
+
+  @override
+  String get backup_notSavedAutoAdd => 'kapcsolatok automatikus hozzáadása';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'ugráskorlát az automatikus hozzáadáshoz';
+
+  @override
+  String get backup_notSavedClientRepeat => 'kliens általi ismétlés';
+
+  @override
+  String get backup_notSavedPathHash => 'útvonal-hash mérete';
+
+  @override
+  String get backup_notSavedFloodScope => 'alapértelmezett elárasztási régió';
+
+  @override
+  String get backup_notSavedTuning => 'finomhangolás';
+
+  @override
+  String get backup_notSavedCli => 'parancssori beállítások';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmware-verzió';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollverzió';
+
+  @override
+  String get settings_infoTransportType => 'Kapcsolat típusa';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Jelenlegi adóteljesítmény';
+
+  @override
+  String get settings_infoMaxTxPower => 'Legnagyobb adóteljesítmény';
+
+  @override
+  String get settings_infoFrequency => 'Frekvencia';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Szórási tényező (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kódolási arány (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Útvonal-hash mérete';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Az útvonal-hash méretének beállítása (1–2 bájt)';
+
+  @override
+  String get settings_forgetRoutes => 'Összes útvonal elfelejtése';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Minden útvonalat újratanul a jelenlegi hash-mérettel. A következő üzenet minden kapcsolathoz egyszer elárasztással megy.';
+
+  @override
+  String get settings_purgeContacts => 'Kapcsolatok törlése';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'A nem kedvenc kapcsolatok eltávolítása az eszközről';
+
+  @override
+  String get settings_backUp => 'A rádió mentése';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'A rádió azonosítójának, beállításainak, csatornáinak, kapcsolatainak és az alkalmazás beállításainak mentése fájlba';
+
+  @override
+  String get settings_restore => 'A rádió visszaállítása';
+
+  @override
+  String get settings_restoreSubtitle => 'A rádió beállítása mentésfájlból';
+
+  @override
+  String get settings_noLearnedRoutes => 'A rádióban nincs megtanult útvonal.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'A rádió $routes megtanult útvonalat tárol',
+      one: 'A rádió 1 megtanult útvonalat tárol',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bájttal',
+      one: '1 bájttal',
+    );
+    return '$_temp0, mindegyiket azzal a hash-mérettel, amellyel megtanulta. Ha elfelejti őket, a következő üzenet minden kapcsolathoz egyszer elárasztással megy, és az útvonalat $_temp1 tanulja újra.';
+  }
+
+  @override
+  String get settings_forget => 'Elfelejtés';
+
+  @override
+  String get settings_forgettingRoutes => 'Útvonalak elfelejtése…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count útvonal elfelejtve.',
+      one: '1 útvonal elfelejtve.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Válassza ki az ugrásonkénti bájtok számát. A nagyobb hash kevesebb ütközést okoz, de csökkenti az ugrások legnagyobb számát (1 bájt ≈ 64 ugrás, 2 bájt ≈ 32 ugrás).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bájt',
+      one: '1 bájt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Az útvonal-hash mérete frissítve.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Ez kapcsolatokat töröl az eszköz memóriájából. Mentés nélkül nem vonható vissza.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Kedvencekkel együtt';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Ha be van jelölve, a csillagozott kapcsolatok is törlődnek.';
+
+  @override
+  String get settings_purge => 'Törlés';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Menti a rádiót?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'A mentés tartalmazza a rádió azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait, valamint ennek az alkalmazásnak a beállításait.\n\nA fájlban benne van a rádió privát kulcsa, a csatornák kulcsai és a mentett átjátszójelszavak. Aki hozzájut a fájlhoz, elolvashatja az üzeneteit, és ennek a rádiónak a nevében küldhet, ezért tartsa biztonságos helyen.\n\nCsak azok a beállítások kerülnek mentésre, amelyeket a rádió firmware-e jelent. A csak a rádió saját kijelzőjén elérhető beállítások (például a hangjelző) nincsenek benne.';
+
+  @override
+  String get settings_backUpAction => 'Mentés';
+
+  @override
+  String get settings_backupReadingSettings => 'Rádióbeállítások olvasása...';
+
+  @override
+  String get settings_backingUp => 'Mentés folyamatban';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Kapcsolat olvasása: $done/$total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'A mentés nem sikerült: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'A mentés helye: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'ismeretlen verzió';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'A mentés azonosító kulcs nélkül készült el';
+
+  @override
+  String get settings_backupSaved => 'A mentés elkészült';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'A rádió firmware-e nem engedi az azonosító kulcs exportálását. A mentés visszaállítása új azonosítóval állítja be a rádiót, és a kapcsolatainak előbb hallaniuk kell róla, mielőtt üzenhetnének neki.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'A rádió firmware-e ($firmware) nem jelenti ezeket a beállításokat, ezért nem kerültek mentésre: $settings. A mentés visszaállítása úgy hagyja őket, ahogy a rádión vannak.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'A mentés adatai nem olvashatók. Ellenőrizze, hogy érvényes MeshTrax-mentésfájlról van-e szó.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kapcsolat visszaállítása...',
+      one: '1 kapcsolat visszaállítása...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored =>
+      'A kapcsolatok visszaállítása sikerült.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Visszaállítja a rádiót?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolattal',
+      one: '1 kapcsolattal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatornával',
+      one: '1 csatornával',
+    );
+    return '„$name” mentése, $_temp0 és $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolattal',
+      one: '1 kapcsolattal',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatornával',
+      one: '1 csatornával',
+    );
+    return '„$name” mentése ($made), $_temp0 és $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Ez mindent lecserél a csatlakoztatott rádión – az azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait. Nem vonható vissza.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Ez mindent lecserél a csatlakoztatott rádión – az azonosítóját, nevét, rádióbeállításait, csatornáit és kapcsolatait. Az alkalmazás beállításait is felülírhatja a mentésben lévőkkel. Nem vonható vissza.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Ebben a mentésben nincs azonosító kulcs, ezért a rádió megtartja a jelenlegi azonosítóját.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'A mentés újabb firmware-ű rádióról ($backup) származik, mint ez ($radio). Az ebből a rádióból hiányzó beállítások változatlanok maradnak.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Csak a rádió';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Rádió + alkalmazásbeállítások';
+
+  @override
+  String get settings_restoreAction => 'Visszaállítás';
+
+  @override
+  String get settings_restoreStarting => 'Indítás...';
+
+  @override
+  String get settings_restoring => 'Visszaállítás folyamatban';
+
+  @override
+  String get settings_restoreStepIdentity => 'Azonosító visszaállítása...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Beállítások írása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Csatornák írása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'A mentésben nem szereplő kapcsolatok eltávolítása ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Kapcsolatok írása ($done/$total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'A rádió újraolvasása...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'A visszaállítás nem sikerült: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kapcsolat',
+      one: '1 kapcsolat',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels csatorna',
+      one: '1 csatorna',
+    );
+    return '$_temp0 és $_temp1 visszaállítva.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'A rádió mostantól a mentett azonosítót használja. Ha az eredeti rádió még be van állítva, egyszerre csak az egyiket tartsa bekapcsolva.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'A rádió firmware-e nem engedi azonosító kulcs importálását, ezért megtartja a saját azonosítóját.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'A mentésben nincs azonosító kulcs, ezért a rádió megtartja a saját azonosítóját.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kapcsolat, amely nem volt a mentésben, törlődött a rádióról.',
+      one: '1 kapcsolat, amely nem volt a mentésben, törlődött a rádióról.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count csatorna nem fért el ezen a rádión, ezért kimaradt.',
+      one: '1 csatorna nem fért el ezen a rádión, ezért kimaradt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problémák:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Változatlanul maradt:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Indítsa újra az alkalmazást, hogy minden visszaállított beállítás érvénybe lépjen.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'A visszaállítás problémákkal fejeződött be';
+
+  @override
+  String get settings_restoreComplete => 'A visszaállítás kész';
+
+  @override
+  String get settings_restoreRestartRadio => 'Rádió újraindítása';
+
+  @override
+  String get settings_restoreDone => 'Kész';
 }

@@ -19210,6 +19210,779 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown'**
   String get common_unknown;
+
+  /// A radio backup stopped because the radio disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup aborted: the radio is not connected'**
+  String get backup_abortedNotConnected;
+
+  /// A radio backup stopped because a step took too long. step is one of the backup_step texts.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup aborted: {step} did not finish in time'**
+  String backup_abortedTimeout(String step);
+
+  /// Step of a radio backup, inside backup_abortedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'channel sync'**
+  String get backup_stepChannelSync;
+
+  /// Step of a radio backup, inside backup_abortedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'contact sync'**
+  String get backup_stepContactSync;
+
+  /// Step of a radio backup, inside backup_abortedTimeout: all contacts read again from the radio.
+  ///
+  /// In en, this message translates to:
+  /// **'full contact sync'**
+  String get backup_stepFullContactSync;
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio identity key was not accepted'**
+  String get restore_identityNotAccepted;
+
+  /// A problem listed after a radio restore: the radio refused a setting. what is a restore_label text.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} was not accepted'**
+  String restore_notAccepted(String what);
+
+  /// A problem listed after a radio restore: the radio refused a command-line setting (the command as sent).
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" was not accepted'**
+  String restore_commandNotAccepted(String command);
+
+  /// A problem listed after a radio restore: a command-line setting got no answer.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{command}\" got no reply'**
+  String restore_commandNoReply(String command);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel \"{name}\" was not accepted'**
+  String restore_channelNotAccepted(String name);
+
+  /// A problem listed after a radio restore: a channel with no name, by its slot number.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slot {slot} was not accepted'**
+  String restore_channelSlotNotAccepted(int slot);
+
+  /// A problem listed after a radio restore: a slot the backup leaves empty could not be emptied.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slot {slot} was not cleared'**
+  String restore_channelSlotNotCleared(int slot);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact \"{name}\" was not accepted'**
+  String restore_contactNotAccepted(String name);
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio did not confirm the restored identity in time'**
+  String get restore_identityNotConfirmed;
+
+  /// A problem listed after a radio restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact list was still syncing back when the restore finished'**
+  String get restore_contactsStillSyncing;
+
+  /// Health check detail: a radio channel slot with a key and no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {slot} is keyed but has no name.'**
+  String channelHealth_noName(int slot);
+
+  /// Health check detail. slots is a list of slot numbers; name is the channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate channel: slots {slots} share the same key ({name}). Delete the extra slot.'**
+  String channelHealth_duplicate(String slots, String name);
+
+  /// Health check detail. names is a list of channel names.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels {names} share an on-air hash — delivery still works, but expect slower decode and identical-looking traffic to sniffers.'**
+  String channelHealth_sharedHash(String names);
+
+  /// Why a restore left a setting unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'not in the backup'**
+  String get restore_whyNotInBackup;
+
+  /// Why a restore left a setting unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'not supported by this radio\'s firmware'**
+  String get restore_whyUnsupported;
+
+  /// Why a restore left contact auto-add unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'this radio can only turn it on or off, and the backup allows some types but not others'**
+  String get restore_whyOnOffOnly;
+
+  /// Why a restore left the WiFi settings unchanged, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'this radio has no WiFi'**
+  String get restore_whyNoWifi;
+
+  /// One line of what a restore left unchanged: the setting, and why.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} ({why})'**
+  String restore_settingNote(String what, String why);
+
+  /// Shown after a restore: the radio refused repeat on the backup's frequency, so the radio settings went without it.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat was turned off: the backed-up frequency is not allowed for repeating'**
+  String get restore_repeatTurnedOff;
+
+  /// What a restore left unchanged: the WiFi password, which no backup holds.
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi password (backups never keep it: enter it in WiFi settings, then restart the radio)'**
+  String get restore_wifiPasswordNote;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio settings'**
+  String get restore_labelRadioSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Transmit power'**
+  String get restore_labelTxPower;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Path hash size'**
+  String get restore_labelPathHashSize;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry and advert settings'**
+  String get restore_labelTelemetryAdvert;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact auto-add settings'**
+  String get restore_labelAutoAddSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Default flood scope'**
+  String get restore_labelFloodScope;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuning settings'**
+  String get restore_labelTuning;
+
+  /// A radio setting a restore writes, by its own name on the radio (such as gps).
+  ///
+  /// In en, this message translates to:
+  /// **'Setting {key}'**
+  String restore_labelSetting(String key);
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat'**
+  String get restore_labelClientRepeat;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Telemetry sharing'**
+  String get restore_labelTelemetrySharing;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact auto-add'**
+  String get restore_labelAutoAdd;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add hop limit'**
+  String get restore_labelAutoAddHops;
+
+  /// Radio settings a restore can't write, by their own names on the radio, inside restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio settings {names}'**
+  String restore_labelRadioSettingsNamed(String names);
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Command-line settings'**
+  String get restore_labelCliSettings;
+
+  /// A radio setting a restore writes, inside restore_notAccepted or restore_settingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi'**
+  String get restore_labelWifi;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'telemetry sharing'**
+  String get backup_notSavedTelemetry;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'location in adverts'**
+  String get backup_notSavedAdvertLocation;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'multiple acks'**
+  String get backup_notSavedMultiAcks;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'contact auto-add'**
+  String get backup_notSavedAutoAdd;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'auto-add hop limit'**
+  String get backup_notSavedAutoAddHops;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'client repeat'**
+  String get backup_notSavedClientRepeat;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'path hash size'**
+  String get backup_notSavedPathHash;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'default flood scope'**
+  String get backup_notSavedFloodScope;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'tuning'**
+  String get backup_notSavedTuning;
+
+  /// A radio setting a backup could not save, in the list inside settings_backupNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'command-line settings'**
+  String get backup_notSavedCli;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Firmware Version'**
+  String get settings_infoFirmwareVersion;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol Version'**
+  String get settings_infoProtocolVersion;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport Type'**
+  String get settings_infoTransportType;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Current TX Power'**
+  String get settings_infoCurrentTxPower;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Max TX Power'**
+  String get settings_infoMaxTxPower;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get settings_infoFrequency;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreading Factor (SF)'**
+  String get settings_infoSpreadingFactor;
+
+  /// Label of a row in Settings, device info.
+  ///
+  /// In en, this message translates to:
+  /// **'Coding Rate (CR)'**
+  String get settings_infoCodingRate;
+
+  /// Settings row and dialog title: how many bytes name each hop of a route.
+  ///
+  /// In en, this message translates to:
+  /// **'Path Hash Size'**
+  String get settings_pathHashSize;
+
+  /// No description provided for @settings_pathHashSizeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure the path hash size (1-2 bytes)'**
+  String get settings_pathHashSizeSubtitle;
+
+  /// Settings row and dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget all routes'**
+  String get settings_forgetRoutes;
+
+  /// No description provided for @settings_forgetRoutesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relearn every route at the current path hash size. The next message to each contact floods once.'**
+  String get settings_forgetRoutesSubtitle;
+
+  /// Settings row and dialog title: remove many contacts from the radio at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge Contacts'**
+  String get settings_purgeContacts;
+
+  /// No description provided for @settings_purgeContactsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove non-favorite contacts from device'**
+  String get settings_purgeContactsSubtitle;
+
+  /// Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up this radio'**
+  String get settings_backUp;
+
+  /// No description provided for @settings_backUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the radio\'s identity, settings, channels, contacts, and app settings to a file'**
+  String get settings_backUpSubtitle;
+
+  /// Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this radio'**
+  String get settings_restore;
+
+  /// No description provided for @settings_restoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up the radio from a backup file'**
+  String get settings_restoreSubtitle;
+
+  /// No description provided for @settings_noLearnedRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio holds no learned routes.'**
+  String get settings_noLearnedRoutes;
+
+  /// Forget all routes, before the user confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'{routes, plural, =1{The radio keeps 1 learned route} other{The radio keeps {routes} learned routes}}, each at the hash size it was learned with. Forgetting them makes the next message to each contact flood once and relearn the route at {bytes, plural, =1{1 byte} other{{bytes} bytes}}.'**
+  String settings_forgetRoutesConfirm(int routes, int bytes);
+
+  /// Button: forget all routes.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get settings_forget;
+
+  /// No description provided for @settings_forgettingRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgetting routes…'**
+  String get settings_forgettingRoutes;
+
+  /// No description provided for @settings_forgotRoutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Forgot 1 route.} other{Forgot {count} routes.}}'**
+  String settings_forgotRoutes(int count);
+
+  /// No description provided for @settings_pathHashSizeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the number of bytes per hop. Larger hashes reduce collisions but decrease the maximum hop count (1 byte ≈ 64 hops, 2 bytes ≈ 32 hops).'**
+  String get settings_pathHashSizeHelp;
+
+  /// A path hash size in the Path Hash Size dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Byte} other{{count} Bytes}}'**
+  String settings_pathHashBytes(int count);
+
+  /// No description provided for @settings_pathHashSizeUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Path hash size updated.'**
+  String get settings_pathHashSizeUpdated;
+
+  /// No description provided for @settings_purgeContactsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove contacts from the device memory. This cannot be undone unless you have a backup.'**
+  String get settings_purgeContactsConfirm;
+
+  /// No description provided for @settings_purgeIncludeFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Include Favorites'**
+  String get settings_purgeIncludeFavorites;
+
+  /// No description provided for @settings_purgeIncludeFavoritesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If checked, even starred contacts will be removed.'**
+  String get settings_purgeIncludeFavoritesSubtitle;
+
+  /// Button: purge contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Purge'**
+  String get settings_purge;
+
+  /// No description provided for @settings_backUpConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up this radio?'**
+  String get settings_backUpConfirmTitle;
+
+  /// Before a radio backup: what the file holds, and why to keep it safe.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup saves the radio\'s identity, name, radio settings, channels, contacts, and this app\'s settings.\n\nThe file contains the radio\'s private key, channel keys, and saved repeater passwords. Anyone with the file can read your messages and send as this radio, so store it somewhere safe.\n\nOnly settings this radio\'s firmware reports are saved. Settings that only exist on the radio\'s own screen (such as the buzzer) are not included.'**
+  String get settings_backUpConfirm;
+
+  /// Button: start the radio backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get settings_backUpAction;
+
+  /// No description provided for @settings_backupReadingSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading radio settings...'**
+  String get settings_backupReadingSettings;
+
+  /// Title of the progress dialog during a radio backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up'**
+  String get settings_backingUp;
+
+  /// No description provided for @settings_backupReadingContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading contact {done} of {total}...'**
+  String settings_backupReadingContact(int done, int total);
+
+  /// No description provided for @settings_backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup failed: {error}'**
+  String settings_backupFailed(String error);
+
+  /// No description provided for @settings_backupSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved to: {path}'**
+  String settings_backupSavedTo(String path);
+
+  /// Inside settings_backupNotSaved, when the radio didn't say its firmware version.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown version'**
+  String get settings_backupUnknownFirmware;
+
+  /// No description provided for @settings_backupSavedNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved without identity key'**
+  String get settings_backupSavedNoKey;
+
+  /// No description provided for @settings_backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get settings_backupSaved;
+
+  /// No description provided for @settings_backupNoKeyExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware does not allow exporting its identity key. Restoring this backup will set up a radio with a new identity, and your contacts will need to hear from it before they can message it.'**
+  String get settings_backupNoKeyExplained;
+
+  /// After a backup: settings the firmware does not report. settings is a list of backup_notSaved texts.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware ({firmware}) does not report these settings, so they were not saved: {settings}. Restoring this backup leaves them as they are on the radio.'**
+  String settings_backupNotSaved(String firmware, String settings);
+
+  /// No description provided for @settings_backupParseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to parse backup data. Ensure it is a valid MeshTrax backup file.'**
+  String get settings_backupParseFailed;
+
+  /// No description provided for @settings_restoringContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restoring 1 contact...} other{Restoring {count} contacts...}}'**
+  String settings_restoringContacts(int count);
+
+  /// No description provided for @settings_contactsRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts restored successfully.'**
+  String get settings_contactsRestored;
+
+  /// No description provided for @settings_restoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this radio?'**
+  String get settings_restoreConfirmTitle;
+
+  /// Before a restore: which backup it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of \"{name}\", with {contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}}.'**
+  String settings_restoreBackupOf(String name, int contacts, int channels);
+
+  /// Before a restore: which backup it is, and when it was made (date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of \"{name}\", made {made}, with {contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}}.'**
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  );
+
+  /// No description provided for @settings_restoreReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. This can\'t be undone.'**
+  String get settings_restoreReplaces;
+
+  /// settings_restoreReplaces, for a backup that also holds app settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces everything on the connected radio — its identity, name, radio settings, channels, and contacts. You can also overwrite this app\'s settings with the ones in the backup. This can\'t be undone.'**
+  String get settings_restoreReplacesOrApp;
+
+  /// No description provided for @settings_restoreNoIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup has no identity key, so the radio keeps its current identity.'**
+  String get settings_restoreNoIdentity;
+
+  /// No description provided for @settings_restoreNewerFirmware.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup came from a radio with newer firmware ({backup}) than this one ({radio}). Settings this radio does not have are left as they are.'**
+  String settings_restoreNewerFirmware(String backup, String radio);
+
+  /// Button: restore the radio, keep this app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio only'**
+  String get settings_restoreRadioOnly;
+
+  /// Button: restore the radio and this app's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio + app settings'**
+  String get settings_restoreRadioAndApp;
+
+  /// Button: start the restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get settings_restoreAction;
+
+  /// No description provided for @settings_restoreStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting...'**
+  String get settings_restoreStarting;
+
+  /// Title of the progress dialog during a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring'**
+  String get settings_restoring;
+
+  /// No description provided for @settings_restoreStepIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring identity...'**
+  String get settings_restoreStepIdentity;
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing settings ({done} of {total})...'**
+  String settings_restoreStepSettings(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing channels ({done} of {total})...'**
+  String settings_restoreStepChannels(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing contacts not in the backup ({done} of {total})...'**
+  String settings_restoreStepRemoveContacts(int done, int total);
+
+  /// Restore progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing contacts ({done} of {total})...'**
+  String settings_restoreStepContacts(int done, int total);
+
+  /// No description provided for @settings_restoreStepResync.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-reading the radio...'**
+  String get settings_restoreStepResync;
+
+  /// No description provided for @settings_restoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore failed: {error}'**
+  String settings_restoreFailed(String error);
+
+  /// After a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'{contacts, plural, =1{1 contact} other{{contacts} contacts}} and {channels, plural, =1{1 channel} other{{channels} channels}} restored.'**
+  String settings_restoreSummaryCounts(int contacts, int channels);
+
+  /// No description provided for @settings_restoreIdentityRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio now uses the backed-up identity. If the original radio is still set up, keep only one of them powered on.'**
+  String get settings_restoreIdentityRestored;
+
+  /// No description provided for @settings_restoreIdentityUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio\'s firmware does not allow importing an identity key, so it keeps its own identity.'**
+  String get settings_restoreIdentityUnsupported;
+
+  /// No description provided for @settings_restoreIdentityMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup has no identity key, so the radio keeps its own identity.'**
+  String get settings_restoreIdentityMissing;
+
+  /// No description provided for @settings_restoreContactsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 contact that was not in the backup was removed from the radio.} other{{count} contacts that were not in the backup were removed from the radio.}}'**
+  String settings_restoreContactsRemoved(int count);
+
+  /// No description provided for @settings_restoreChannelsDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 channel did not fit on this radio and was skipped.} other{{count} channels did not fit on this radio and were skipped.}}'**
+  String settings_restoreChannelsDropped(int count);
+
+  /// After a restore: a bulleted list of what went wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems:\n{list}'**
+  String settings_restoreProblems(String list);
+
+  /// After a restore: a bulleted list of settings it did not change.
+  ///
+  /// In en, this message translates to:
+  /// **'Left unchanged:\n{list}'**
+  String settings_restoreLeftUnchanged(String list);
+
+  /// No description provided for @settings_restoreRestartApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the app to apply all restored app settings.'**
+  String get settings_restoreRestartApp;
+
+  /// No description provided for @settings_restoreFinishedWithProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore finished with problems'**
+  String get settings_restoreFinishedWithProblems;
+
+  /// No description provided for @settings_restoreComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore complete'**
+  String get settings_restoreComplete;
+
+  /// Button after a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart radio'**
+  String get settings_restoreRestartRadio;
+
+  /// Button: close the restore summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get settings_restoreDone;
 }
 
 class _AppLocalizationsDelegate

@@ -2614,7 +2614,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get channels_hashtagChannel => 'Канал с хаштаг';
 
   @override
-  String get channels_public => 'Публично';
+  String get channels_public => 'Публичен';
 
   @override
   String get channels_private => 'Личен';
@@ -11675,4 +11675,577 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get common_unknown => 'Неизвестно';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Архивирането е прекъснато: радиото не е свързано';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Архивирането е прекъснато: $step не завърши навреме';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'синхронизацията на каналите';
+
+  @override
+  String get backup_stepContactSync => 'синхронизацията на контактите';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'пълната синхронизация на контактите';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Ключът за самоличност на радиото не беше приет';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Не беше прието: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Командата „$command“ не беше приета';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Командата „$command“ не получи отговор';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Каналът „$name“ не беше приет';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Каналът в слот $slot не беше приет';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Слот $slot за канал не беше изчистен';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Контактът „$name“ не беше приет';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Радиото не потвърди навреме възстановената самоличност';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Списъкът с контакти още се синхронизираше, когато възстановяването приключи';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Слот $slot има ключ, но няма име.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Дублиран канал: слотове $slots използват един и същ ключ ($name). Изтрийте излишния слот.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Каналите $names имат еднакъв ефирен хеш — доставката работи, но очаквайте по-бавно декодиране и еднакво изглеждащ трафик за подслушващите.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'липсва в резервното копие';
+
+  @override
+  String get restore_whyUnsupported =>
+      'не се поддържа от фърмуера на това радио';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'това радио може само да го включва и изключва, а резервното копие позволява някои типове, но не и други';
+
+  @override
+  String get restore_whyNoWifi => 'това радио няма Wi‑Fi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Препредаването от радиото беше изключено: честотата от резервното копие не позволява препредаване';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Парола за Wi‑Fi (резервните копия никога не я пазят: въведете я в настройките на Wi‑Fi, след това рестартирайте радиото)';
+
+  @override
+  String get restore_labelRadioSettings => 'Радионастройки';
+
+  @override
+  String get restore_labelTxPower => 'Мощност на предаване';
+
+  @override
+  String get restore_labelPathHashSize => 'Размер на хеша на пътя';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Настройки за телеметрия и анонси';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Настройки за автоматично добавяне на контакти';
+
+  @override
+  String get restore_labelFloodScope => 'Регион по подразбиране за разпращане';
+
+  @override
+  String get restore_labelTuning => 'Настройки за фина настройка';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Настройка $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Препредаване от радиото';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Споделяне на телеметрия';
+
+  @override
+  String get restore_labelAutoAdd => 'Автоматично добавяне на контакти';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Ограничение на скоковете за автоматично добавяне';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Радионастройки $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Настройки от командния ред';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'споделяне на телеметрия';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'местоположение в анонсите';
+
+  @override
+  String get backup_notSavedMultiAcks => 'многократни потвърждения';
+
+  @override
+  String get backup_notSavedAutoAdd => 'автоматично добавяне на контакти';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'ограничение на скоковете за автоматично добавяне';
+
+  @override
+  String get backup_notSavedClientRepeat => 'препредаване от радиото';
+
+  @override
+  String get backup_notSavedPathHash => 'размер на хеша на пътя';
+
+  @override
+  String get backup_notSavedFloodScope =>
+      'регион по подразбиране за разпращане';
+
+  @override
+  String get backup_notSavedTuning => 'фина настройка';
+
+  @override
+  String get backup_notSavedCli => 'настройки от командния ред';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Версия на фърмуера';
+
+  @override
+  String get settings_infoProtocolVersion => 'Версия на протокола';
+
+  @override
+  String get settings_infoTransportType => 'Вид връзка';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Текуща мощност на предаване';
+
+  @override
+  String get settings_infoMaxTxPower => 'Максимална мощност на предаване';
+
+  @override
+  String get settings_infoFrequency => 'Честота';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Фактор на разпространение (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Скорост на кодиране (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Размер на хеша на пътя';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Задайте размера на хеша на пътя (1–2 байта)';
+
+  @override
+  String get settings_forgetRoutes => 'Забравяне на всички маршрути';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Научава всеки маршрут наново с текущия размер на хеша на пътя. Следващото съобщение до всеки контакт се разпраща веднъж до цялата мрежа.';
+
+  @override
+  String get settings_purgeContacts => 'Изчистване на контакти';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Премахване на контактите, които не са любими, от устройството';
+
+  @override
+  String get settings_backUp => 'Архивиране на това радио';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Запазване на самоличността, настройките, каналите и контактите на радиото и настройките на приложението във файл';
+
+  @override
+  String get settings_restore => 'Възстановяване на това радио';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Настройване на радиото от файл с резервно копие';
+
+  @override
+  String get settings_noLearnedRoutes => 'Радиото няма научени маршрути.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Радиото пази $routes научени маршрута',
+      one: 'Радиото пази 1 научен маршрут',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes байта',
+      one: '1 байт',
+    );
+    return '$_temp0, всеки с размера на хеша, с който е научен. Ако ги забравите, следващото съобщение до всеки контакт се разпраща веднъж до цялата мрежа и научава маршрута наново с $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Забрави';
+
+  @override
+  String get settings_forgettingRoutes => 'Забравяне на маршрутите…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Забравени са $count маршрута.',
+      one: 'Забравен е 1 маршрут.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Изберете броя байтове на скок. По-големият хеш намалява съвпаденията, но и максималния брой скокове (1 байт ≈ 64 скока, 2 байта ≈ 32 скока).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count байта',
+      one: '1 байт',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Размерът на хеша на пътя е обновен.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Това ще премахне контакти от паметта на устройството. Не може да се отмени, освен ако нямате резервно копие.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Включително любимите';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Ако е отметнато, ще бъдат премахнати и контактите със звезда.';
+
+  @override
+  String get settings_purge => 'Изчисти';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Да се архивира ли това радио?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Резервното копие запазва самоличността, името, радионастройките, каналите и контактите на радиото, както и настройките на това приложение.\n\nФайлът съдържа частния ключ на радиото, ключовете на каналите и запазените пароли за повторители. Всеки с файла може да чете съобщенията ви и да изпраща като това радио, затова го пазете на сигурно място.\n\nЗапазват се само настройките, които фърмуерът на радиото съобщава. Настройки, които съществуват само на екрана на самото радио (например зумерът), не се включват.';
+
+  @override
+  String get settings_backUpAction => 'Архивирай';
+
+  @override
+  String get settings_backupReadingSettings => 'Четене на радионастройките...';
+
+  @override
+  String get settings_backingUp => 'Архивиране';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Четене на контакт $done от $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Архивирането не успя: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Резервното копие е запазено в: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'неизвестна версия';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Резервното копие е запазено без ключ за самоличност';
+
+  @override
+  String get settings_backupSaved => 'Резервното копие е запазено';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Фърмуерът на това радио не позволява изнасяне на ключа за самоличност. Възстановяването на това копие ще настрои радио с нова самоличност и контактите ви ще трябва да го чуят, преди да могат да му пишат.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Фърмуерът на това радио ($firmware) не съобщава тези настройки, затова не бяха запазени: $settings. Възстановяването на това копие ги оставя такива, каквито са на радиото.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Данните от резервното копие не могат да бъдат прочетени. Уверете се, че това е валиден файл с резервно копие на MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Възстановяване на $count контакта...',
+      one: 'Възстановяване на 1 контакт...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Контактите са възстановени успешно.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Да се възстанови ли това радио?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      one: '1 контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      one: '1 канал',
+    );
+    return 'Резервно копие на „$name“ с $_temp0 и $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      one: '1 контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      one: '1 канал',
+    );
+    return 'Резервно копие на „$name“ от $made с $_temp0 и $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Това заменя всичко на свързаното радио — самоличността, името, радионастройките, каналите и контактите му. Не може да се отмени.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Това заменя всичко на свързаното радио — самоличността, името, радионастройките, каналите и контактите му. Можете също да замените настройките на това приложение с тези от резервното копие. Не може да се отмени.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Това резервно копие няма ключ за самоличност, затова радиото запазва сегашната си самоличност.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Резервното копие е от радио с по-нов фърмуер ($backup) от това ($radio). Настройките, които това радио няма, остават непроменени.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Само радиото';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Радио + настройки на приложението';
+
+  @override
+  String get settings_restoreAction => 'Възстанови';
+
+  @override
+  String get settings_restoreStarting => 'Започване...';
+
+  @override
+  String get settings_restoring => 'Възстановяване';
+
+  @override
+  String get settings_restoreStepIdentity =>
+      'Възстановяване на самоличността...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Записване на настройките ($done от $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Записване на каналите ($done от $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Премахване на контакти, които липсват в резервното копие ($done от $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Записване на контактите ($done от $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Повторно четене на радиото...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Възстановяването не успя: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts контакта',
+      one: '1 контакт',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels канала',
+      one: '1 канал',
+    );
+    return 'Възстановени: $_temp0 и $_temp1.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Радиото вече използва самоличността от резервното копие. Ако оригиналното радио все още е настроено, дръжте включено само едното от тях.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Фърмуерът на това радио не позволява внасяне на ключ за самоличност, затова то запазва своята.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Резервното копие няма ключ за самоличност, затова радиото запазва своята.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count контакта, които липсват в резервното копие, бяха премахнати от радиото.',
+      one: '1 контакт, който липсва в резервното копие, беше премахнат от радиото.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count канала не се побраха на това радио и бяха пропуснати.',
+      one: '1 канал не се побра на това радио и беше пропуснат.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Проблеми:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Без промяна:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Рестартирайте приложението, за да влязат в сила всички възстановени настройки.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Възстановяването завърши с проблеми';
+
+  @override
+  String get settings_restoreComplete => 'Възстановяването завърши';
+
+  @override
+  String get settings_restoreRestartRadio => 'Рестартирай радиото';
+
+  @override
+  String get settings_restoreDone => 'Готово';
 }

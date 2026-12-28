@@ -11731,4 +11731,605 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get common_unknown => 'Neznano';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Varnostno kopiranje prekinjeno: radio ni povezan';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Varnostno kopiranje prekinjeno: $step se ni pravočasno končala';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'sinhronizacija kanalov';
+
+  @override
+  String get backup_stepContactSync => 'sinhronizacija stikov';
+
+  @override
+  String get backup_stepFullContactSync => 'popolna sinhronizacija stikov';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Ključ identitete radia ni bil sprejet';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Ni bilo sprejeto: $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'Ukaz »$command« ni bil sprejet';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Na ukaz »$command« ni bilo odgovora';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanal »$name« ni bil sprejet';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Mesto kanala $slot ni bilo sprejeto';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Mesto kanala $slot ni bilo izpraznjeno';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Stik »$name« ni bil sprejet';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Radio ni pravočasno potrdil obnovljene identitete';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Seznam stikov se je še sinhroniziral, ko se je obnovitev končala';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Mesto $slot ima ključ, nima pa imena.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Podvojen kanal: mesta $slots imajo isti ključ ($name). Izbrišite odvečno mesto.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Kanali $names imajo isto zgoščeno vrednost v etru — dostava še deluje, vendar je dekodiranje počasnejše, prisluškovalcem pa je promet videti enak.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'ni v varnostni kopiji';
+
+  @override
+  String get restore_whyUnsupported =>
+      'vdelana programska oprema tega radia tega ne podpira';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'ta radio ga lahko le vklopi ali izklopi, varnostna kopija pa dovoljuje nekatere vrste, drugih pa ne';
+
+  @override
+  String get restore_whyNoWifi => 'ta radio nima WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Ponavljanje odjemalca je bilo izklopljeno: na shranjeni frekvenci ponavljanje ni dovoljeno';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Geslo WiFi (varnostne kopije ga nikoli ne hranijo: vnesite ga v nastavitvah WiFi in nato znova zaženite radio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Nastavitve radia';
+
+  @override
+  String get restore_labelTxPower => 'Moč oddajanja';
+
+  @override
+  String get restore_labelPathHashSize => 'Velikost zgoščene vrednosti poti';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'Nastavitve telemetrije in objav';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Nastavitve samodejnega dodajanja stikov';
+
+  @override
+  String get restore_labelFloodScope => 'Privzeta regija poplavnih paketov';
+
+  @override
+  String get restore_labelTuning => 'Nastavitve uglaševanja';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Nastavitev $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Ponavljanje odjemalca';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Deljenje telemetrije';
+
+  @override
+  String get restore_labelAutoAdd => 'Samodejno dodajanje stikov';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Omejitev skokov za samodejno dodajanje';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Nastavitve radia $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Nastavitve ukazne vrstice';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'deljenje telemetrije';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'lokacija v objavah';
+
+  @override
+  String get backup_notSavedMultiAcks => 'večkratne potrditve';
+
+  @override
+  String get backup_notSavedAutoAdd => 'samodejno dodajanje stikov';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'omejitev skokov za samodejno dodajanje';
+
+  @override
+  String get backup_notSavedClientRepeat => 'ponavljanje odjemalca';
+
+  @override
+  String get backup_notSavedPathHash => 'velikost zgoščene vrednosti poti';
+
+  @override
+  String get backup_notSavedFloodScope => 'privzeta regija poplavnih paketov';
+
+  @override
+  String get backup_notSavedTuning => 'uglaševanje';
+
+  @override
+  String get backup_notSavedCli => 'nastavitve ukazne vrstice';
+
+  @override
+  String get settings_infoFirmwareVersion =>
+      'Različica vdelane programske opreme';
+
+  @override
+  String get settings_infoProtocolVersion => 'Različica protokola';
+
+  @override
+  String get settings_infoTransportType => 'Vrsta povezave';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Trenutna moč oddajanja';
+
+  @override
+  String get settings_infoMaxTxPower => 'Največja moč oddajanja';
+
+  @override
+  String get settings_infoFrequency => 'Frekvenca';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Faktor razširjanja (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Hitrost kodiranja (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Velikost zgoščene vrednosti poti';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Nastavite velikost zgoščene vrednosti poti (1–2 bajta)';
+
+  @override
+  String get settings_forgetRoutes => 'Pozabi vse poti';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Vsako pot se nauči znova s trenutno velikostjo zgoščene vrednosti poti. Naslednje sporočilo vsakemu stiku gre enkrat s poplavljanjem.';
+
+  @override
+  String get settings_purgeContacts => 'Počisti stike';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Odstrani stike, ki niso priljubljeni, iz naprave';
+
+  @override
+  String get settings_backUp => 'Varnostno kopiraj ta radio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Shrani identiteto, nastavitve, kanale in stike radia ter nastavitve aplikacije v datoteko';
+
+  @override
+  String get settings_restore => 'Obnovi ta radio';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Nastavi radio iz datoteke varnostne kopije';
+
+  @override
+  String get settings_noLearnedRoutes => 'Radio nima naučenih poti.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Radio hrani $routes naučenih poti',
+      few: 'Radio hrani $routes naučene poti',
+      two: 'Radio hrani $routes naučeni poti',
+      one: 'Radio hrani $routes naučeno pot',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes bajti',
+      few: '$bytes bajti',
+      two: '$bytes bajtoma',
+      one: '$bytes bajtom',
+    );
+    return '$_temp0, vsako z velikostjo zgoščene vrednosti, s katero se jo je naučil. Če jih pozabite, gre naslednje sporočilo vsakemu stiku enkrat s poplavljanjem in se pot nauči znova z $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Pozabi';
+
+  @override
+  String get settings_forgettingRoutes => 'Pozabljanje poti…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pozabljenih $count poti.',
+      few: 'Pozabljene $count poti.',
+      two: 'Pozabljeni $count poti.',
+      one: 'Pozabljena $count pot.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Izberite število bajtov na skok. Večja zgoščena vrednost zmanjša trke, a tudi največje število skokov (1 bajt ≈ 64 skokov, 2 bajta ≈ 32 skokov).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajtov',
+      few: '$count bajti',
+      two: '$count bajta',
+      one: '$count bajt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Velikost zgoščene vrednosti poti je posodobljena.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'S tem boste odstranili stike iz pomnilnika naprave. Brez varnostne kopije tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Vključi priljubljene';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Če je označeno, bodo odstranjeni tudi stiki z zvezdico.';
+
+  @override
+  String get settings_purge => 'Počisti';
+
+  @override
+  String get settings_backUpConfirmTitle =>
+      'Želite varnostno kopirati ta radio?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Varnostna kopija shrani identiteto, ime, nastavitve radia, kanale in stike radia ter nastavitve te aplikacije.\n\nDatoteka vsebuje zasebni ključ radia, ključe kanalov in shranjena gesla repetitorjev. Kdor ima datoteko, lahko bere vaša sporočila in pošilja kot ta radio, zato jo hranite na varnem mestu.\n\nShranijo se le nastavitve, ki jih sporoča vdelana programska oprema radia. Nastavitve, ki obstajajo samo na zaslonu radia (na primer brenčalo), niso vključene.';
+
+  @override
+  String get settings_backUpAction => 'Varnostno kopiraj';
+
+  @override
+  String get settings_backupReadingSettings => 'Branje nastavitev radia...';
+
+  @override
+  String get settings_backingUp => 'Varnostno kopiranje';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Branje stika $done od $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Varnostno kopiranje ni uspelo: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Varnostna kopija shranjena v: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'neznana različica';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Varnostna kopija shranjena brez ključa identitete';
+
+  @override
+  String get settings_backupSaved => 'Varnostna kopija shranjena';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Vdelana programska oprema tega radia ne dovoli izvoza ključa identitete. Obnovitev te varnostne kopije bo radio nastavila z novo identiteto, vaši stiki pa ga bodo morali najprej slišati, preden mu bodo lahko pisali.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Vdelana programska oprema tega radia ($firmware) teh nastavitev ne sporoča, zato niso bile shranjene: $settings. Obnovitev te varnostne kopije jih pusti takšne, kot so na radiu.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Podatkov varnostne kopije ni bilo mogoče prebrati. Preverite, ali je to veljavna datoteka varnostne kopije MeshTrax.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Obnavljanje $count stikov...',
+      few: 'Obnavljanje $count stikov...',
+      two: 'Obnavljanje $count stikov...',
+      one: 'Obnavljanje $count stika...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Stiki so bili uspešno obnovljeni.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Želite obnoviti ta radio?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stiki',
+      few: '$contacts stiki',
+      two: '$contacts stikoma',
+      one: '$contacts stikom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanali',
+      few: '$channels kanali',
+      two: '$channels kanaloma',
+      one: '$channels kanalom',
+    );
+    return 'Varnostna kopija »$name« z $_temp0 in $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stiki',
+      few: '$contacts stiki',
+      two: '$contacts stikoma',
+      one: '$contacts stikom',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanali',
+      few: '$channels kanali',
+      two: '$channels kanaloma',
+      one: '$channels kanalom',
+    );
+    return 'Varnostna kopija »$name«, ustvarjena $made, z $_temp0 in $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'To zamenja vse na povezanem radiu — identiteto, ime, nastavitve radia, kanale in stike. Tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'To zamenja vse na povezanem radiu — identiteto, ime, nastavitve radia, kanale in stike. Nastavitve te aplikacije lahko tudi prepišete s tistimi iz varnostne kopije. Tega ni mogoče razveljaviti.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Ta varnostna kopija nima ključa identitete, zato radio ohrani trenutno identiteto.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Varnostna kopija je z radia z novejšo programsko opremo ($backup) od tega ($radio). Nastavitve, ki jih ta radio nima, ostanejo nespremenjene.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Samo radio';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + nastavitve aplikacije';
+
+  @override
+  String get settings_restoreAction => 'Obnovi';
+
+  @override
+  String get settings_restoreStarting => 'Začenjanje...';
+
+  @override
+  String get settings_restoring => 'Obnavljanje';
+
+  @override
+  String get settings_restoreStepIdentity => 'Obnavljanje identitete...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Zapisovanje nastavitev ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Zapisovanje kanalov ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Odstranjevanje stikov, ki jih ni v varnostni kopiji ($done od $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Zapisovanje stikov ($done od $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Ponovno branje radia...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Obnovitev ni uspela: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts stikov',
+      few: '$contacts stiki',
+      two: '$contacts stika',
+      one: '$contacts stik',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanalov',
+      few: '$channels kanali',
+      two: '$channels kanala',
+      one: '$channels kanal',
+    );
+    return 'Obnovljeno: $_temp0 in $_temp1.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Radio zdaj uporablja identiteto iz varnostne kopije. Če je izvirni radio še nastavljen, imejte vklopljenega le enega.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Vdelana programska oprema tega radia ne dovoli uvoza ključa identitete, zato ohrani svojo identiteto.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Varnostna kopija nima ključa identitete, zato radio ohrani svojo identiteto.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Z radia je bilo odstranjenih $count stikov, ki jih ni bilo v varnostni kopiji.',
+      few:
+          'Z radia so bili odstranjeni $count stiki, ki jih ni bilo v varnostni kopiji.',
+      two:
+          'Z radia sta bila odstranjena $count stika, ki ju ni bilo v varnostni kopiji.',
+      one:
+          'Z radia je bil odstranjen $count stik, ki ga ni bilo v varnostni kopiji.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kanalov ni šlo na ta radio in so bili izpuščeni.',
+      few: '$count kanali niso šli na ta radio in so bili izpuščeni.',
+      two: '$count kanala nista šla na ta radio in sta bila izpuščena.',
+      one: '$count kanal ni šel na ta radio in je bil izpuščen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Težave:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Ostalo nespremenjeno:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Znova zaženite aplikacijo, da začnejo veljati vse obnovljene nastavitve.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Obnovitev se je končala s težavami';
+
+  @override
+  String get settings_restoreComplete => 'Obnovitev je končana';
+
+  @override
+  String get settings_restoreRestartRadio => 'Znova zaženi radio';
+
+  @override
+  String get settings_restoreDone => 'Končano';
 }

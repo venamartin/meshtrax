@@ -250,7 +250,7 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
               name: l10n.voice_title,
               trailing: const ExperimentalTitle(SizedBox.shrink()),
               facts: [
-                widget.channel.displayName,
+                widget.channel.displayNameIn(l10n),
                 switch (_step) {
                   _Step.starting => l10n.voice_starting,
                   _Step.recording => l10n.voice_recording,
@@ -325,7 +325,7 @@ class _VoiceRecordSheetState extends State<VoiceRecordSheet> {
                   ),
                 if (widget.openChannel)
                   Text(
-                    l10n.voice_openChannel(widget.channel.displayName),
+                    l10n.voice_openChannel(widget.channel.displayNameIn(l10n)),
                     style: quiet,
                   ),
                 const SizedBox(height: 12),

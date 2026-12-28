@@ -207,19 +207,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         : l10n.common_disconnected,
                   ),
                   _buildInfoRow(
-                    'Firmware Version',
+                    l10n.settings_infoFirmwareVersion,
                     connector.firmwareVersion ??
                         (connector.firmwareVerCode != null
                             ? 'v${connector.firmwareVerCode}'
-                            : 'Unknown'),
+                            : l10n.common_unknown),
                   ),
                   if (connector.firmwareVerCode != null)
                     _buildInfoRow(
-                      'Protocol Version',
+                      l10n.settings_infoProtocolVersion,
                       'v${connector.firmwareVerCode}',
                     ),
                   _buildInfoRow(
-                    'Transport Type',
+                    l10n.settings_infoTransportType,
                     connector.activeTransport.name,
                   ),
                   _buildBatteryInfoRow(context, connector),
@@ -232,32 +232,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   if (connector.currentTxPower != null)
                     _buildInfoRow(
-                      'Current TX Power',
+                      l10n.settings_infoCurrentTxPower,
                       '${connector.currentTxPower} dBm',
                     ),
                   if (connector.maxTxPower != null)
-                    _buildInfoRow('Max TX Power', '${connector.maxTxPower} dBm'),
+                    _buildInfoRow(
+                      l10n.settings_infoMaxTxPower,
+                      '${connector.maxTxPower} dBm',
+                    ),
                   if (connector.currentFreqHz != null)
                     _buildInfoRow(
-                      'Frequency',
+                      l10n.settings_infoFrequency,
                       '${(connector.currentFreqHz! / 1000).toStringAsFixed(3)} MHz',
                     ),
                   if (connector.currentBwHz != null)
                     _buildInfoRow(
-                      'Bandwidth',
+                      l10n.settings_bandwidth,
                       '${connector.currentBwHz! / 1000} kHz',
                     ),
                   if (connector.currentSf != null)
                     _buildInfoRow(
-                      'Spreading Factor (SF)',
+                      l10n.settings_infoSpreadingFactor,
                       '${connector.currentSf}',
                     ),
                   if (connector.currentCr != null)
-                    _buildInfoRow('Coding Rate (CR)', '4/${connector.currentCr}'),
+                    _buildInfoRow(
+                      l10n.settings_infoCodingRate,
+                      '4/${connector.currentCr}',
+                    ),
                   if (connector.selfLatitude != null &&
                       connector.selfLongitude != null)
                     _buildInfoRow(
-                      'Location',
+                      l10n.settings_location,
                       '${connector.selfLatitude!.toStringAsFixed(4)}, ${connector.selfLongitude!.toStringAsFixed(4)}',
                     ),
                   _buildInfoRow(
@@ -469,8 +475,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           ListTile(
             leading: const Icon(Icons.share_location_outlined),
-            title: const Text("Path Hash Size"),
-            subtitle: const Text("Configure the path hash size (1-2 bytes)"),
+            title: Text(l10n.settings_pathHashSize),
+            subtitle: Text(l10n.settings_pathHashSizeSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _editPathHashSize(context, connector),
           ),
@@ -566,11 +572,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
           ListTile(
             leading: const Icon(Icons.route_outlined),
-            title: const Text("Forget all routes"),
-            subtitle: const Text(
-              "Relearn every route at the current path hash size. "
-              "The next message to each contact floods once.",
-            ),
+            title: Text(l10n.settings_forgetRoutes),
+            subtitle: Text(l10n.settings_forgetRoutesSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _forgetAllRoutes(context, connector),
           ),
@@ -615,8 +618,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.delete_sweep, color: Colors.red),
-            title: const Text('Purge Contacts'),
-            subtitle: const Text('Remove non-favorite contacts from device'),
+            title: Text(l10n.settings_purgeContacts),
+            subtitle: Text(l10n.settings_purgeContactsSubtitle),
             onTap: () => _confirmPurgeContacts(context, connector),
           ),
           const Divider(height: 1),
@@ -738,18 +741,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
-            title: const Text('Back up this radio'),
-            subtitle: const Text(
-              'Save the radio\'s identity, settings, channels, contacts, and app settings to a file',
-            ),
+            title: Text(l10n.settings_backUp),
+            subtitle: Text(l10n.settings_backUpSubtitle),
             enabled: connector.isConnected,
             onTap: () => _startBackup(context, connector),
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.restore),
-            title: const Text('Restore this radio'),
-            subtitle: const Text('Set up the radio from a backup file'),
+            title: Text(l10n.settings_restore),
+            subtitle: Text(l10n.settings_restoreSubtitle),
             enabled: connector.isConnected,
             onTap: () async {
               final XFile? file = await openFile(
@@ -1251,20 +1252,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (routed == 0) {
       showDismissibleSnackBar(
         context,
-        content: const Text("The radio holds no learned routes."),
+        content: Text(l10n.settings_noLearnedRoutes),
       );
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Forget all routes"),
+        title: Text(l10n.settings_forgetRoutes),
         content: Text(
-          "The radio keeps $routed learned route${routed == 1 ? '' : 's'}, "
-          "each at the hash size it was learned with. Forgetting them makes "
-          "the next message to each contact flood once and relearn the route "
-          "at ${connector.pathHashByteWidth} byte"
-          "${connector.pathHashByteWidth == 1 ? '' : 's'}.",
+          l10n.settings_forgetRoutesConfirm(
+            routed,
+            connector.pathHashByteWidth,
+          ),
         ),
         actions: [
           TextButton(
@@ -1273,7 +1273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text("Forget"),
+            child: Text(l10n.settings_forget),
           ),
         ],
       ),
@@ -1283,15 +1283,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final navigator = Navigator.of(context);
     _showProgressDialog(
       context,
-      "Forget all routes",
-      ValueNotifier<String>("Forgetting routes…"),
+      l10n.settings_forgetRoutes,
+      ValueNotifier<String>(l10n.settings_forgettingRoutes),
     );
     final done = await connector.forgetAllRoutes();
     navigator.pop();
     if (!context.mounted) return;
     showDismissibleSnackBar(
       context,
-      content: Text("Forgot $done route${done == 1 ? '' : 's'}."),
+      content: Text(l10n.settings_forgotRoutes(done)),
     );
   }
 
@@ -1304,20 +1304,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text("Path Hash Size"),
+          title: Text(l10n.settings_pathHashSize),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Select the number of bytes per hop. Larger hashes reduce collisions but decrease the maximum hop count (1 byte \u2248 64 hops, 2 bytes \u2248 32 hops)."),
+              Text(l10n.settings_pathHashSizeHelp),
               const SizedBox(height: 16),
               DropdownButtonFormField<int>(
                 initialValue: currentMode,
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('1 Byte')),
-                  DropdownMenuItem(value: 1, child: Text('2 Bytes')),
+                items: [
+                  DropdownMenuItem(
+                    value: 0,
+                    child: Text(l10n.settings_pathHashBytes(1)),
+                  ),
+                  DropdownMenuItem(
+                    value: 1,
+                    child: Text(l10n.settings_pathHashBytes(2)),
+                  ),
                 ],
                 onChanged: (value) {
                   if (value != null) {
@@ -1343,7 +1349,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (!mounted) return;
                 showDismissibleSnackBar(
                   this.context,
-                  content: const Text("Path hash size updated."),
+                  content: Text(l10n.settings_pathHashSizeUpdated),
                 );
               },
               child: Text(l10n.common_save),
@@ -1391,20 +1397,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _confirmPurgeContacts(BuildContext context, MeshCoreConnector connector) {
+    final l10n = context.l10n;
     bool includeFavorites = false;
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Purge Contacts'),
+          title: Text(l10n.settings_purgeContacts),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('This will remove contacts from the device memory. This cannot be undone unless you have a backup.'),
+              Text(l10n.settings_purgeContactsConfirm),
               const SizedBox(height: 16),
               CheckboxListTile(
-                title: const Text('Include Favorites'),
-                subtitle: const Text('If checked, even starred contacts will be removed.'),
+                title: Text(l10n.settings_purgeIncludeFavorites),
+                subtitle: Text(l10n.settings_purgeIncludeFavoritesSubtitle),
                 value: includeFavorites,
                 onChanged: (val) {
                   setDialogState(() {
@@ -1419,16 +1426,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(l10n.common_cancel),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(context);
                 connector.purgeContacts(includesFavorites: includeFavorites);
               },
-              child: const Text(
-                'Purge',
-                style: TextStyle(color: Colors.red),
+              child: Text(
+                l10n.settings_purge,
+                style: const TextStyle(color: Colors.red),
               ),
             ),
           ],
@@ -1716,20 +1723,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     MeshCoreConnector connector,
   ) async {
+    final l10n = context.l10n;
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Back up this radio?'),
-        content: const Text(
-          'The backup saves the radio\'s identity, name, radio settings, '
-          'channels, contacts, and this app\'s settings.\n\n'
-          'The file contains the radio\'s private key, channel keys, and '
-          'saved repeater passwords. Anyone with the file can read your '
-          'messages and send as this radio, so store it somewhere safe.\n\n'
-          'Only settings this radio\'s firmware reports are saved. Settings '
-          'that only exist on the radio\'s own screen (such as the buzzer) '
-          'are not included.',
-        ),
+        title: Text(l10n.settings_backUpConfirmTitle),
+        content: Text(l10n.settings_backUpConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -1737,27 +1736,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Back up'),
+            child: Text(l10n.settings_backUpAction),
           ),
         ],
       ),
     );
     if (proceed != true || !context.mounted) return;
 
-    final progress = ValueNotifier<String>('Reading radio settings...');
-    _showProgressDialog(context, 'Backing up', progress);
+    final progress = ValueNotifier<String>(l10n.settings_backupReadingSettings);
+    _showProgressDialog(context, l10n.settings_backingUp, progress);
     final String json;
     final DeviceBackup backup;
     try {
       backup = await connector.gatherDeviceBackup(
         onContactProgress: (done, total) =>
-            progress.value = 'Reading contact $done of $total...',
+            progress.value = l10n.settings_backupReadingContact(done, total),
       );
       json = await BackupService.createBackupJson(backup);
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
-        showDismissibleSnackBar(context, content: Text('Backup failed: $e'));
+        showDismissibleSnackBar(
+          context,
+          content: Text(
+            l10n.settings_backupFailed(e is StateError ? e.message : '$e'),
+          ),
+        );
       }
       return;
     }
@@ -1782,34 +1786,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!context.mounted || savedPath == null) return;
     showDismissibleSnackBar(
       context,
-      content: Text('Backup saved to: $savedPath'),
+      content: Text(l10n.settings_backupSavedTo(savedPath)),
     );
     final notSaved = backup.notSaved;
     if (connector.privateKeyExportDisabled || notSaved.isNotEmpty) {
       final noKey = connector.privateKeyExportDisabled;
-      final firmware = backup.firmwareVersion ?? 'unknown version';
+      final firmware =
+          backup.firmwareVersion ?? l10n.settings_backupUnknownFirmware;
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
-            noKey ? 'Backup saved without identity key' : 'Backup saved',
+            noKey ? l10n.settings_backupSavedNoKey : l10n.settings_backupSaved,
           ),
-          content: Text([
-            if (noKey)
-              'This radio\'s firmware does not allow exporting its identity '
-                  'key. Restoring this backup will set up a radio with a new '
-                  'identity, and your contacts will need to hear from it '
-                  'before they can message it.',
-            if (notSaved.isNotEmpty)
-              'This radio\'s firmware ($firmware) does not report these '
-                  'settings, so they were not saved: ${notSaved.join(', ')}. '
-                  'Restoring this backup leaves them as they are on the '
-                  'radio.',
-          ].join('\n\n')),
+          content: Text(
+            [
+              if (noKey) l10n.settings_backupNoKeyExplained,
+              if (notSaved.isNotEmpty)
+                l10n.settings_backupNotSaved(firmware, notSaved.join(', ')),
+            ].join('\n\n'),
+          ),
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+              child: Text(l10n.common_ok),
             ),
           ],
         ),
@@ -1825,24 +1825,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final parsed = await BackupService.parseBackupFromPath(path);
 
     if (!context.mounted) return;
+    final l10n = context.l10n;
     switch (parsed) {
       case null:
         showDismissibleSnackBar(
           context,
-          content: const Text(
-            'Failed to parse backup data. Ensure it is a valid MeshTrax backup file.',
-          ),
+          content: Text(l10n.settings_backupParseFailed),
         );
       case LegacyContactsBackup(:final contacts):
         showDismissibleSnackBar(
           context,
-          content: Text('Restoring ${contacts.length} contacts...'),
+          content: Text(l10n.settings_restoringContacts(contacts.length)),
         );
         await connector.restoreContacts(contacts);
         if (context.mounted) {
           showDismissibleSnackBar(
             context,
-            content: const Text('Contacts restored successfully.'),
+            content: Text(l10n.settings_contactsRestored),
           );
         }
       case FullBackup():
@@ -1855,6 +1854,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     MeshCoreConnector connector,
     FullBackup backup,
   ) async {
+    final l10n = context.l10n;
     final device = backup.device;
     final created = backup.createdAt?.toLocal().toString().split('.')[0];
     final hasIdentity = device.privateKeyHex != null;
@@ -1865,24 +1865,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final includeApp = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Restore this radio?'),
-        content: Text([
-          'Backup of "${device.name}"${created != null ? ', made $created' : ''}, '
-              'with ${device.contacts.length} contacts and '
-              '${device.channels.length} channels.',
-          'This replaces everything on the connected radio — its identity, '
-              'name, radio settings, channels, and contacts. '
-              '${hasAppSettings ? 'You can also overwrite this app\'s settings with the ones in the backup. ' : ''}'
-              'This can\'t be undone.',
-          if (!hasIdentity)
-            'This backup has no identity key, so the radio keeps its '
-                'current identity.',
-          if (newerBackup)
-            'The backup came from a radio with newer firmware '
-                '(${device.firmwareVersion ?? ''}) than this one '
-                '(${connector.firmwareVersion ?? ''}). Settings this radio '
-                'does not have are left as they are.',
-        ].join('\n\n')),
+        title: Text(l10n.settings_restoreConfirmTitle),
+        content: Text(
+          [
+            created != null
+                ? l10n.settings_restoreBackupOfMade(
+                    device.name,
+                    created,
+                    device.contacts.length,
+                    device.channels.length,
+                  )
+                : l10n.settings_restoreBackupOf(
+                    device.name,
+                    device.contacts.length,
+                    device.channels.length,
+                  ),
+            hasAppSettings
+                ? l10n.settings_restoreReplacesOrApp
+                : l10n.settings_restoreReplaces,
+            if (!hasIdentity) l10n.settings_restoreNoIdentity,
+            if (newerBackup)
+              l10n.settings_restoreNewerFirmware(
+                device.firmwareVersion ?? '',
+                connector.firmwareVersion ?? '',
+              ),
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -1891,32 +1899,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (hasAppSettings)
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Radio only'),
+              child: Text(l10n.settings_restoreRadioOnly),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(context, hasAppSettings),
-            child: Text(hasAppSettings ? 'Radio + app settings' : 'Restore'),
+            child: Text(
+              hasAppSettings
+                  ? l10n.settings_restoreRadioAndApp
+                  : l10n.settings_restoreAction,
+            ),
           ),
         ],
       ),
     );
     if (includeApp == null || !context.mounted) return;
 
-    final progress = ValueNotifier<String>('Starting...');
-    _showProgressDialog(context, 'Restoring', progress);
+    final progress = ValueNotifier<String>(l10n.settings_restoreStarting);
+    _showProgressDialog(context, l10n.settings_restoring, progress);
     final RestoreReport report;
     try {
       report = await connector.restoreDeviceBackup(
         device,
         onProgress: (step, done, total) {
           progress.value = switch (step) {
-            RestoreStep.identity => 'Restoring identity...',
-            RestoreStep.settings => 'Writing settings ($done of $total)...',
-            RestoreStep.channels => 'Writing channels ($done of $total)...',
+            RestoreStep.identity => l10n.settings_restoreStepIdentity,
+            RestoreStep.settings => l10n.settings_restoreStepSettings(
+              done,
+              total,
+            ),
+            RestoreStep.channels => l10n.settings_restoreStepChannels(
+              done,
+              total,
+            ),
             RestoreStep.removeContacts =>
-              'Removing contacts not in the backup ($done of $total)...',
-            RestoreStep.contacts => 'Writing contacts ($done of $total)...',
-            RestoreStep.resync => 'Re-reading the radio...',
+              l10n.settings_restoreStepRemoveContacts(done, total),
+            RestoreStep.contacts => l10n.settings_restoreStepContacts(
+              done,
+              total,
+            ),
+            RestoreStep.resync => l10n.settings_restoreStepResync,
           };
         },
       );
@@ -1930,7 +1951,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
-        showDismissibleSnackBar(context, content: Text('Restore failed: $e'));
+        showDismissibleSnackBar(
+          context,
+          content: Text(l10n.settings_restoreFailed('$e')),
+        );
       }
       return;
     }
@@ -1950,37 +1974,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
     RestoreReport report, {
     required bool appSettingsRestored,
   }) {
+    final l10n = context.l10n;
     final lines = <String>[
-      '${report.contactsWritten} contacts and ${report.channelsWritten} '
-          'channels restored.',
-      if (report.identityRestored)
-        'The radio now uses the backed-up identity. If the original radio '
-            'is still set up, keep only one of them powered on.',
-      if (report.identityUnsupported)
-        'This radio\'s firmware does not allow importing an identity key, '
-            'so it keeps its own identity.',
-      if (report.identityMissing)
-        'The backup has no identity key, so the radio keeps its own identity.',
+      l10n.settings_restoreSummaryCounts(
+        report.contactsWritten,
+        report.channelsWritten,
+      ),
+      if (report.identityRestored) l10n.settings_restoreIdentityRestored,
+      if (report.identityUnsupported) l10n.settings_restoreIdentityUnsupported,
+      if (report.identityMissing) l10n.settings_restoreIdentityMissing,
       if (report.contactsRemoved > 0)
-        '${report.contactsRemoved} contacts that were not in the backup '
-            'were removed from the radio.',
+        l10n.settings_restoreContactsRemoved(report.contactsRemoved),
       if (report.channelsDropped > 0)
-        '${report.channelsDropped} channels did not fit on this radio and '
-            'were skipped.',
+        l10n.settings_restoreChannelsDropped(report.channelsDropped),
       if (report.hasFailures)
-        'Problems:\n${report.failures.map((f) => '• $f').join('\n')}',
+        l10n.settings_restoreProblems(
+          report.failures.map((f) => '• $f').join('\n'),
+        ),
       if (report.notes.isNotEmpty)
-        'Left unchanged:\n${report.notes.map((n) => '• $n').join('\n')}',
-      if (appSettingsRestored)
-        'Restart the app to apply all restored app settings.',
+        l10n.settings_restoreLeftUnchanged(
+          report.notes.map((n) => '• $n').join('\n'),
+        ),
+      if (appSettingsRestored) l10n.settings_restoreRestartApp,
     ];
     return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
           report.hasFailures
-              ? 'Restore finished with problems'
-              : 'Restore complete',
+              ? l10n.settings_restoreFinishedWithProblems
+              : l10n.settings_restoreComplete,
         ),
         content: SingleChildScrollView(child: Text(lines.join('\n\n'))),
         actions: [
@@ -1989,11 +2012,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               connector.rebootDevice();
               Navigator.pop(context);
             },
-            child: const Text('Restart radio'),
+            child: Text(l10n.settings_restoreRestartRadio),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Done'),
+            child: Text(l10n.settings_restoreDone),
           ),
         ],
       ),

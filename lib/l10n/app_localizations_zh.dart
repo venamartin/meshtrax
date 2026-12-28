@@ -11013,4 +11013,537 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get common_unknown => '未知';
+
+  @override
+  String get backup_abortedNotConnected => '备份已中止：电台未连接';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return '备份已中止：$step未能及时完成';
+  }
+
+  @override
+  String get backup_stepChannelSync => '频道同步';
+
+  @override
+  String get backup_stepContactSync => '联系人同步';
+
+  @override
+  String get backup_stepFullContactSync => '完整联系人同步';
+
+  @override
+  String get restore_identityNotAccepted => '电台的身份密钥未被接受';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what未被接受';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '命令“$command”未被接受';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '命令“$command”没有回应';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return '频道“$name”未被接受';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return '频道槽位 $slot 未被接受';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return '频道槽位 $slot 未被清空';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '联系人“$name”未被接受';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '电台未能及时确认恢复的身份';
+
+  @override
+  String get restore_contactsStillSyncing => '恢复完成时，联系人列表仍在同步';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '槽位 $slot 有密钥但没有名称。';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '重复的频道：槽位 $slots 使用同一个密钥（$name）。请删除多余的槽位。';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return '频道 $names 的空中哈希相同——消息仍能送达，但解码会更慢，且在旁听者看来流量完全一样。';
+  }
+
+  @override
+  String get restore_whyNotInBackup => '备份中没有';
+
+  @override
+  String get restore_whyUnsupported => '此电台的固件不支持';
+
+  @override
+  String get restore_whyOnOffOnly => '此电台只能整体开启或关闭，而备份只允许部分类型';
+
+  @override
+  String get restore_whyNoWifi => '此电台没有 Wi‑Fi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what（$why）';
+  }
+
+  @override
+  String get restore_repeatTurnedOff => '已关闭客户端转发：备份中的频率不允许转发';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi 密码（备份从不保存它：请在 Wi‑Fi 设置中输入，然后重启电台）';
+
+  @override
+  String get restore_labelRadioSettings => '无线电设置';
+
+  @override
+  String get restore_labelTxPower => '发射功率';
+
+  @override
+  String get restore_labelPathHashSize => '路径哈希大小';
+
+  @override
+  String get restore_labelTelemetryAdvert => '遥测和广播设置';
+
+  @override
+  String get restore_labelAutoAddSettings => '自动添加联系人设置';
+
+  @override
+  String get restore_labelFloodScope => '默认泛洪范围';
+
+  @override
+  String get restore_labelTuning => '调优设置';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '设置 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => '客户端转发';
+
+  @override
+  String get restore_labelTelemetrySharing => '遥测共享';
+
+  @override
+  String get restore_labelAutoAdd => '自动添加联系人';
+
+  @override
+  String get restore_labelAutoAddHops => '自动添加跳数限制';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '无线电设置 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => '命令行设置';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => '遥测共享';
+
+  @override
+  String get backup_notSavedAdvertLocation => '广播中的位置';
+
+  @override
+  String get backup_notSavedMultiAcks => '多重确认';
+
+  @override
+  String get backup_notSavedAutoAdd => '自动添加联系人';
+
+  @override
+  String get backup_notSavedAutoAddHops => '自动添加跳数限制';
+
+  @override
+  String get backup_notSavedClientRepeat => '客户端转发';
+
+  @override
+  String get backup_notSavedPathHash => '路径哈希大小';
+
+  @override
+  String get backup_notSavedFloodScope => '默认泛洪范围';
+
+  @override
+  String get backup_notSavedTuning => '调优';
+
+  @override
+  String get backup_notSavedCli => '命令行设置';
+
+  @override
+  String get settings_infoFirmwareVersion => '固件版本';
+
+  @override
+  String get settings_infoProtocolVersion => '协议版本';
+
+  @override
+  String get settings_infoTransportType => '连接方式';
+
+  @override
+  String get settings_infoCurrentTxPower => '当前发射功率';
+
+  @override
+  String get settings_infoMaxTxPower => '最大发射功率';
+
+  @override
+  String get settings_infoFrequency => '频率';
+
+  @override
+  String get settings_infoSpreadingFactor => '扩频因子（SF）';
+
+  @override
+  String get settings_infoCodingRate => '编码率（CR）';
+
+  @override
+  String get settings_pathHashSize => '路径哈希大小';
+
+  @override
+  String get settings_pathHashSizeSubtitle => '设置路径哈希大小（1-2 字节）';
+
+  @override
+  String get settings_forgetRoutes => '忘记所有路由';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      '按当前路径哈希大小重新学习每条路由。发给每个联系人的下一条消息会泛洪一次。';
+
+  @override
+  String get settings_purgeContacts => '清除联系人';
+
+  @override
+  String get settings_purgeContactsSubtitle => '从设备中删除非收藏联系人';
+
+  @override
+  String get settings_backUp => '备份此电台';
+
+  @override
+  String get settings_backUpSubtitle => '将电台的身份、设置、频道、联系人以及应用设置保存到文件';
+
+  @override
+  String get settings_restore => '恢复此电台';
+
+  @override
+  String get settings_restoreSubtitle => '从备份文件设置电台';
+
+  @override
+  String get settings_noLearnedRoutes => '电台中没有已学习的路由。';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '电台保存着 $routes 条已学习的路由',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes 字节',
+    );
+    return '$_temp0，每条都保持学习时的哈希大小。忘记后，发给每个联系人的下一条消息会泛洪一次，并以 $_temp1重新学习路由。';
+  }
+
+  @override
+  String get settings_forget => '忘记';
+
+  @override
+  String get settings_forgettingRoutes => '正在忘记路由…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已忘记 $count 条路由。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '选择每跳的字节数。哈希越大，冲突越少，但最大跳数也越少（1 字节 ≈ 64 跳，2 字节 ≈ 32 跳）。';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 字节',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => '路径哈希大小已更新。';
+
+  @override
+  String get settings_purgeContactsConfirm => '这会从设备内存中删除联系人。除非有备份，否则无法撤销。';
+
+  @override
+  String get settings_purgeIncludeFavorites => '包括收藏';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle => '勾选后，加星标的联系人也会被删除。';
+
+  @override
+  String get settings_purge => '清除';
+
+  @override
+  String get settings_backUpConfirmTitle => '要备份此电台吗？';
+
+  @override
+  String get settings_backUpConfirm =>
+      '备份会保存电台的身份、名称、无线电设置、频道和联系人，以及本应用的设置。\n\n文件中包含电台的私钥、频道密钥和已保存的中继器密码。任何拿到文件的人都能读取你的消息并以此电台的身份发送，请妥善保管。\n\n只保存此电台固件报告的设置。只存在于电台自身屏幕上的设置（如蜂鸣器）不包括在内。';
+
+  @override
+  String get settings_backUpAction => '备份';
+
+  @override
+  String get settings_backupReadingSettings => '正在读取无线电设置...';
+
+  @override
+  String get settings_backingUp => '正在备份';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '正在读取联系人 $done/$total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return '备份失败：$error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return '备份已保存到：$path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '未知版本';
+
+  @override
+  String get settings_backupSavedNoKey => '备份已保存，但不含身份密钥';
+
+  @override
+  String get settings_backupSaved => '备份已保存';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      '此电台的固件不允许导出身份密钥。恢复此备份会让电台使用新身份，你的联系人需要先收到它的信号，才能给它发消息。';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return '此电台的固件（$firmware）不报告以下设置，因此未保存：$settings。恢复此备份时，电台上的这些设置保持不变。';
+  }
+
+  @override
+  String get settings_backupParseFailed => '无法解析备份数据。请确认这是有效的 MeshTrax 备份文件。';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在恢复 $count 个联系人...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '联系人已成功恢复。';
+
+  @override
+  String get settings_restoreConfirmTitle => '要恢复此电台吗？';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '“$name”的备份，包含 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '“$name”的备份，创建于 $made，包含 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '这会替换所连接电台上的一切——身份、名称、无线电设置、频道和联系人。此操作无法撤销。';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '这会替换所连接电台上的一切——身份、名称、无线电设置、频道和联系人。你也可以用备份中的设置覆盖本应用的设置。此操作无法撤销。';
+
+  @override
+  String get settings_restoreNoIdentity => '此备份没有身份密钥，因此电台保留当前身份。';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return '此备份来自固件（$backup）比本电台（$radio）更新的电台。本电台没有的设置保持不变。';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '仅电台';
+
+  @override
+  String get settings_restoreRadioAndApp => '电台 + 应用设置';
+
+  @override
+  String get settings_restoreAction => '恢复';
+
+  @override
+  String get settings_restoreStarting => '正在开始...';
+
+  @override
+  String get settings_restoring => '正在恢复';
+
+  @override
+  String get settings_restoreStepIdentity => '正在恢复身份...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '正在写入设置（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return '正在写入频道（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return '正在删除备份中没有的联系人（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '正在写入联系人（$done/$total）...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '正在重新读取电台...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '恢复失败：$error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts 个联系人',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels 个频道',
+    );
+    return '已恢复 $_temp0和 $_temp1。';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '电台现在使用备份中的身份。如果原来的电台仍在使用，请只让其中一台开机。';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      '此电台的固件不允许导入身份密钥，因此保留自己的身份。';
+
+  @override
+  String get settings_restoreIdentityMissing => '备份中没有身份密钥，因此电台保留自己的身份。';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已从电台删除 $count 个备份中没有的联系人。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个频道无法放入此电台，已跳过。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '问题：\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '保持不变：\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp => '重启应用以应用所有恢复的应用设置。';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '恢复已完成，但有问题';
+
+  @override
+  String get settings_restoreComplete => '恢复完成';
+
+  @override
+  String get settings_restoreRestartRadio => '重启电台';
+
+  @override
+  String get settings_restoreDone => '完成';
 }

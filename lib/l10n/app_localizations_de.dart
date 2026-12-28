@@ -11701,4 +11701,581 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get common_unknown => 'Unbekannt';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Sicherung abgebrochen: Das Funkgerät ist nicht verbunden';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Sicherung abgebrochen: Zeitüberschreitung beim $step';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'Synchronisieren der Kanäle';
+
+  @override
+  String get backup_stepContactSync => 'Synchronisieren der Kontakte';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'vollständigen Synchronisieren der Kontakte';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Der Identitätsschlüssel des Funkgeräts wurde nicht angenommen';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what wurde nicht angenommen';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '„$command“ wurde nicht angenommen';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Keine Antwort auf „$command“';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanal „$name“ wurde nicht angenommen';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Kanalplatz $slot wurde nicht angenommen';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Kanalplatz $slot wurde nicht geleert';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Kontakt „$name“ wurde nicht angenommen';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Das Funkgerät hat die wiederhergestellte Identität nicht rechtzeitig bestätigt';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Die Kontaktliste wurde noch synchronisiert, als die Wiederherstellung fertig war';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Platz $slot hat einen Schlüssel, aber keinen Namen.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Doppelter Kanal: Die Plätze $slots haben denselben Schlüssel ($name). Löschen Sie den überzähligen Platz.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Die Kanäle $names haben denselben Funk-Hash – die Zustellung funktioniert weiter, aber das Entschlüsseln dauert länger, und für Mithörende sieht der Verkehr gleich aus.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'nicht in der Sicherung';
+
+  @override
+  String get restore_whyUnsupported =>
+      'von der Firmware dieses Funkgeräts nicht unterstützt';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'dieses Funkgerät kann es nur ein- oder ausschalten, und die Sicherung erlaubt manche Typen, andere nicht';
+
+  @override
+  String get restore_whyNoWifi => 'dieses Funkgerät hat kein WLAN';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Die Weiterleitung durch das Funkgerät wurde ausgeschaltet: Auf der gesicherten Frequenz ist Weiterleiten nicht erlaubt';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'WLAN-Passwort (Sicherungen enthalten es nie: Geben Sie es in den WLAN-Einstellungen ein und starten Sie dann das Funkgerät neu)';
+
+  @override
+  String get restore_labelRadioSettings => 'Funkeinstellungen';
+
+  @override
+  String get restore_labelTxPower => 'Sendeleistung';
+
+  @override
+  String get restore_labelPathHashSize => 'Pfad-Hash-Größe';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Telemetrie- und Ankündigungseinstellungen';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Einstellungen zum automatischen Hinzufügen von Kontakten';
+
+  @override
+  String get restore_labelFloodScope => 'Standardregion für geflutete Pakete';
+
+  @override
+  String get restore_labelTuning => 'Feinabstimmung';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Einstellung $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Weiterleitung durch das Funkgerät';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetrie-Freigabe';
+
+  @override
+  String get restore_labelAutoAdd => 'Kontakte automatisch hinzufügen';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Hop-Grenze für automatisches Hinzufügen';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Funkeinstellungen $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Befehlszeilen-Einstellungen';
+
+  @override
+  String get restore_labelWifi => 'WLAN';
+
+  @override
+  String get backup_notSavedTelemetry => 'Telemetrie-Freigabe';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'Standort in Ankündigungen';
+
+  @override
+  String get backup_notSavedMultiAcks => 'Mehrfachbestätigungen';
+
+  @override
+  String get backup_notSavedAutoAdd => 'automatisches Hinzufügen von Kontakten';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'Hop-Grenze für automatisches Hinzufügen';
+
+  @override
+  String get backup_notSavedClientRepeat => 'Weiterleitung durch das Funkgerät';
+
+  @override
+  String get backup_notSavedPathHash => 'Pfad-Hash-Größe';
+
+  @override
+  String get backup_notSavedFloodScope => 'Standardregion für geflutete Pakete';
+
+  @override
+  String get backup_notSavedTuning => 'Feinabstimmung';
+
+  @override
+  String get backup_notSavedCli => 'Befehlszeilen-Einstellungen';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmware-Version';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollversion';
+
+  @override
+  String get settings_infoTransportType => 'Verbindungsart';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Aktuelle Sendeleistung';
+
+  @override
+  String get settings_infoMaxTxPower => 'Maximale Sendeleistung';
+
+  @override
+  String get settings_infoFrequency => 'Frequenz';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Spreizfaktor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kodierrate (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Pfad-Hash-Größe';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Pfad-Hash-Größe festlegen (1–2 Bytes)';
+
+  @override
+  String get settings_forgetRoutes => 'Alle Routen vergessen';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Lernt jede Route mit der aktuellen Pfad-Hash-Größe neu. Die nächste Nachricht an jeden Kontakt wird einmal geflutet.';
+
+  @override
+  String get settings_purgeContacts => 'Kontakte bereinigen';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Nicht favorisierte Kontakte vom Gerät entfernen';
+
+  @override
+  String get settings_backUp => 'Dieses Funkgerät sichern';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Identität, Einstellungen, Kanäle und Kontakte des Funkgeräts sowie die App-Einstellungen in einer Datei speichern';
+
+  @override
+  String get settings_restore => 'Dieses Funkgerät wiederherstellen';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Funkgerät aus einer Sicherungsdatei einrichten';
+
+  @override
+  String get settings_noLearnedRoutes =>
+      'Das Funkgerät hat keine gelernten Routen.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Das Funkgerät kennt $routes gelernte Routen',
+      one: 'Das Funkgerät kennt 1 gelernte Route',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes Bytes',
+      one: '1 Byte',
+    );
+    return '$_temp0, jede mit der Hash-Größe, mit der sie gelernt wurde. Wenn Sie sie vergessen, wird die nächste Nachricht an jeden Kontakt einmal geflutet und lernt die Route mit $_temp1 neu.';
+  }
+
+  @override
+  String get settings_forget => 'Vergessen';
+
+  @override
+  String get settings_forgettingRoutes => 'Routen werden vergessen…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Routen vergessen.',
+      one: '1 Route vergessen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Wählen Sie die Anzahl Bytes pro Hop. Größere Hashes verringern Kollisionen, aber auch die maximale Hop-Zahl (1 Byte ≈ 64 Hops, 2 Bytes ≈ 32 Hops).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Bytes',
+      one: '1 Byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'Pfad-Hash-Größe aktualisiert.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Dadurch werden Kontakte aus dem Gerätespeicher entfernt. Ohne Sicherung lässt sich das nicht rückgängig machen.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Favoriten einbeziehen';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Wenn aktiviert, werden auch markierte Kontakte entfernt.';
+
+  @override
+  String get settings_purge => 'Bereinigen';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Dieses Funkgerät sichern?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Die Sicherung speichert Identität, Namen, Funkeinstellungen, Kanäle und Kontakte des Funkgeräts sowie die Einstellungen dieser App.\n\nDie Datei enthält den privaten Schlüssel des Funkgeräts, die Kanalschlüssel und gespeicherte Repeater-Passwörter. Wer die Datei hat, kann Ihre Nachrichten lesen und als dieses Funkgerät senden. Bewahren Sie sie daher sicher auf.\n\nGespeichert werden nur Einstellungen, die die Firmware dieses Funkgeräts meldet. Einstellungen, die es nur auf dem eigenen Bildschirm des Funkgeräts gibt (etwa der Summer), sind nicht enthalten.';
+
+  @override
+  String get settings_backUpAction => 'Sichern';
+
+  @override
+  String get settings_backupReadingSettings =>
+      'Funkeinstellungen werden gelesen...';
+
+  @override
+  String get settings_backingUp => 'Sicherung läuft';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Kontakt $done von $total wird gelesen...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Sicherung fehlgeschlagen: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Sicherung gespeichert unter: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'unbekannte Version';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Sicherung ohne Identitätsschlüssel gespeichert';
+
+  @override
+  String get settings_backupSaved => 'Sicherung gespeichert';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Die Firmware dieses Funkgeräts erlaubt nicht, den Identitätsschlüssel zu exportieren. Beim Wiederherstellen dieser Sicherung erhält das Funkgerät eine neue Identität, und Ihre Kontakte müssen erst von ihm hören, bevor sie ihm schreiben können.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Die Firmware dieses Funkgeräts ($firmware) meldet diese Einstellungen nicht, daher wurden sie nicht gespeichert: $settings. Beim Wiederherstellen dieser Sicherung bleiben sie auf dem Funkgerät, wie sie sind.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Die Sicherungsdaten konnten nicht gelesen werden. Stellen Sie sicher, dass es eine gültige MeshTrax-Sicherungsdatei ist.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Kontakte werden wiederhergestellt...',
+      one: '1 Kontakt wird wiederhergestellt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored =>
+      'Kontakte erfolgreich wiederhergestellt.';
+
+  @override
+  String get settings_restoreConfirmTitle =>
+      'Dieses Funkgerät wiederherstellen?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakten',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanälen',
+      one: '1 Kanal',
+    );
+    return 'Sicherung von „$name“ mit $_temp0 und $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakten',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanälen',
+      one: '1 Kanal',
+    );
+    return 'Sicherung von „$name“ vom $made mit $_temp0 und $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Dadurch wird alles auf dem verbundenen Funkgerät ersetzt – Identität, Name, Funkeinstellungen, Kanäle und Kontakte. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Dadurch wird alles auf dem verbundenen Funkgerät ersetzt – Identität, Name, Funkeinstellungen, Kanäle und Kontakte. Sie können auch die Einstellungen dieser App mit denen aus der Sicherung überschreiben. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Diese Sicherung enthält keinen Identitätsschlüssel, daher behält das Funkgerät seine jetzige Identität.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Die Sicherung stammt von einem Funkgerät mit neuerer Firmware ($backup) als dieses ($radio). Einstellungen, die dieses Funkgerät nicht hat, bleiben, wie sie sind.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Nur Funkgerät';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Funkgerät + App-Einstellungen';
+
+  @override
+  String get settings_restoreAction => 'Wiederherstellen';
+
+  @override
+  String get settings_restoreStarting => 'Wird gestartet...';
+
+  @override
+  String get settings_restoring => 'Wiederherstellung läuft';
+
+  @override
+  String get settings_restoreStepIdentity =>
+      'Identität wird wiederhergestellt...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Einstellungen werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Kanäle werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Kontakte, die nicht in der Sicherung sind, werden entfernt ($done von $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Kontakte werden geschrieben ($done von $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Funkgerät wird neu eingelesen...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Wiederherstellung fehlgeschlagen: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts Kontakte',
+      one: '1 Kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels Kanäle',
+      one: '1 Kanal',
+    );
+    return '$_temp0 und $_temp1 wiederhergestellt.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Das Funkgerät nutzt jetzt die gesicherte Identität. Ist das ursprüngliche Funkgerät noch eingerichtet, lassen Sie nur eines von beiden eingeschaltet.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Die Firmware dieses Funkgeräts erlaubt keinen Import eines Identitätsschlüssels, daher behält es seine eigene Identität.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Die Sicherung enthält keinen Identitätsschlüssel, daher behält das Funkgerät seine eigene Identität.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Kontakte, die nicht in der Sicherung waren, wurden vom Funkgerät entfernt.',
+      one: '1 Kontakt, der nicht in der Sicherung war, wurde vom Funkgerät entfernt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Kanäle passten nicht auf dieses Funkgerät und wurden übersprungen.',
+      one: '1 Kanal passte nicht auf dieses Funkgerät und wurde übersprungen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Probleme:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Unverändert:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Starten Sie die App neu, damit alle wiederhergestellten App-Einstellungen wirksam werden.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Wiederherstellung mit Problemen abgeschlossen';
+
+  @override
+  String get settings_restoreComplete => 'Wiederherstellung abgeschlossen';
+
+  @override
+  String get settings_restoreRestartRadio => 'Funkgerät neu starten';
+
+  @override
+  String get settings_restoreDone => 'Fertig';
 }

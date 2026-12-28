@@ -2482,7 +2482,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get channels_hashtagChannel => '해시태그 채널';
 
   @override
-  String get channels_public => '대중의';
+  String get channels_public => '공개';
 
   @override
   String get channels_private => '사립';
@@ -11209,4 +11209,541 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get common_unknown => '알 수 없음';
+
+  @override
+  String get backup_abortedNotConnected => '백업이 중단되었습니다: 무전기가 연결되어 있지 않습니다';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return '백업이 중단되었습니다: $step가 제시간에 끝나지 않았습니다';
+  }
+
+  @override
+  String get backup_stepChannelSync => '채널 동기화';
+
+  @override
+  String get backup_stepContactSync => '연락처 동기화';
+
+  @override
+  String get backup_stepFullContactSync => '전체 연락처 동기화';
+
+  @override
+  String get restore_identityNotAccepted => '무전기의 신원 키가 적용되지 않았습니다';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '\"$command\" 명령이 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '\"$command\" 명령에 응답이 없었습니다';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return '채널 \"$name\"이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return '채널 슬롯 $slot이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return '채널 슬롯 $slot을(를) 비우지 못했습니다';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '연락처 \"$name\"이(가) 적용되지 않았습니다';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '무전기가 복원된 신원을 제시간에 확인하지 않았습니다';
+
+  @override
+  String get restore_contactsStillSyncing => '복원이 끝났을 때 연락처 목록이 아직 동기화 중이었습니다';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return '슬롯 $slot에 키는 있지만 이름이 없습니다.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '중복 채널: 슬롯 $slots이(가) 같은 키($name)를 쓰고 있습니다. 남는 슬롯을 삭제하세요.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return '채널 $names의 전파상 해시가 같습니다. 전달은 되지만 복호화가 느려지고, 엿듣는 사람에게는 트래픽이 똑같아 보입니다.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => '백업에 없음';
+
+  @override
+  String get restore_whyUnsupported => '이 무전기의 펌웨어가 지원하지 않음';
+
+  @override
+  String get restore_whyOnOffOnly => '이 무전기는 켜거나 끄기만 할 수 있는데, 백업은 일부 유형만 허용합니다';
+
+  @override
+  String get restore_whyNoWifi => '이 무전기에는 Wi‑Fi가 없음';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff => '클라이언트 중계를 껐습니다: 백업된 주파수에서는 중계할 수 없습니다';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fi 비밀번호 (백업에는 저장되지 않습니다. Wi‑Fi 설정에서 입력한 뒤 무전기를 다시 시작하세요)';
+
+  @override
+  String get restore_labelRadioSettings => '무선 설정';
+
+  @override
+  String get restore_labelTxPower => '송신 출력';
+
+  @override
+  String get restore_labelPathHashSize => '경로 해시 크기';
+
+  @override
+  String get restore_labelTelemetryAdvert => '텔레메트리 및 광고 설정';
+
+  @override
+  String get restore_labelAutoAddSettings => '연락처 자동 추가 설정';
+
+  @override
+  String get restore_labelFloodScope => '기본 플러드 범위';
+
+  @override
+  String get restore_labelTuning => '튜닝 설정';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '설정 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => '클라이언트 중계';
+
+  @override
+  String get restore_labelTelemetrySharing => '텔레메트리 공유';
+
+  @override
+  String get restore_labelAutoAdd => '연락처 자동 추가';
+
+  @override
+  String get restore_labelAutoAddHops => '자동 추가 홉 제한';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '무선 설정 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => '명령줄 설정';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => '텔레메트리 공유';
+
+  @override
+  String get backup_notSavedAdvertLocation => '광고의 위치';
+
+  @override
+  String get backup_notSavedMultiAcks => '다중 ACK';
+
+  @override
+  String get backup_notSavedAutoAdd => '연락처 자동 추가';
+
+  @override
+  String get backup_notSavedAutoAddHops => '자동 추가 홉 제한';
+
+  @override
+  String get backup_notSavedClientRepeat => '클라이언트 중계';
+
+  @override
+  String get backup_notSavedPathHash => '경로 해시 크기';
+
+  @override
+  String get backup_notSavedFloodScope => '기본 플러드 범위';
+
+  @override
+  String get backup_notSavedTuning => '튜닝';
+
+  @override
+  String get backup_notSavedCli => '명령줄 설정';
+
+  @override
+  String get settings_infoFirmwareVersion => '펌웨어 버전';
+
+  @override
+  String get settings_infoProtocolVersion => '프로토콜 버전';
+
+  @override
+  String get settings_infoTransportType => '연결 방식';
+
+  @override
+  String get settings_infoCurrentTxPower => '현재 송신 출력';
+
+  @override
+  String get settings_infoMaxTxPower => '최대 송신 출력';
+
+  @override
+  String get settings_infoFrequency => '주파수';
+
+  @override
+  String get settings_infoSpreadingFactor => '확산 계수(SF)';
+
+  @override
+  String get settings_infoCodingRate => '코딩 레이트(CR)';
+
+  @override
+  String get settings_pathHashSize => '경로 해시 크기';
+
+  @override
+  String get settings_pathHashSizeSubtitle => '경로 해시 크기 설정(1~2바이트)';
+
+  @override
+  String get settings_forgetRoutes => '모든 경로 잊기';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      '현재 경로 해시 크기로 모든 경로를 다시 학습합니다. 각 연락처에 보내는 다음 메시지는 한 번 플러드로 전송됩니다.';
+
+  @override
+  String get settings_purgeContacts => '연락처 일괄 삭제';
+
+  @override
+  String get settings_purgeContactsSubtitle => '즐겨찾기가 아닌 연락처를 장치에서 삭제';
+
+  @override
+  String get settings_backUp => '이 무전기 백업';
+
+  @override
+  String get settings_backUpSubtitle => '무전기의 신원, 설정, 채널, 연락처와 앱 설정을 파일로 저장';
+
+  @override
+  String get settings_restore => '이 무전기 복원';
+
+  @override
+  String get settings_restoreSubtitle => '백업 파일로 무전기 설정';
+
+  @override
+  String get settings_noLearnedRoutes => '무전기에 학습된 경로가 없습니다.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '무전기에 학습된 경로가 $routes개 있으며',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes바이트',
+    );
+    return '$_temp0, 각각 학습할 때의 해시 크기로 저장되어 있습니다. 잊으면 각 연락처에 보내는 다음 메시지가 한 번 플러드로 전송되고 경로를 $_temp1로 다시 학습합니다.';
+  }
+
+  @override
+  String get settings_forget => '잊기';
+
+  @override
+  String get settings_forgettingRoutes => '경로를 잊는 중…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '경로 $count개를 잊었습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '홉당 바이트 수를 선택하세요. 해시가 클수록 충돌은 줄지만 최대 홉 수도 줄어듭니다(1바이트 ≈ 64홉, 2바이트 ≈ 32홉).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count바이트',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => '경로 해시 크기를 업데이트했습니다.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      '장치 메모리에서 연락처를 삭제합니다. 백업이 없으면 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_purgeIncludeFavorites => '즐겨찾기 포함';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle => '선택하면 별표한 연락처도 삭제됩니다.';
+
+  @override
+  String get settings_purge => '삭제';
+
+  @override
+  String get settings_backUpConfirmTitle => '이 무전기를 백업할까요?';
+
+  @override
+  String get settings_backUpConfirm =>
+      '백업에는 무전기의 신원, 이름, 무선 설정, 채널, 연락처와 이 앱의 설정이 저장됩니다.\n\n파일에는 무전기의 개인 키, 채널 키, 저장된 리피터 비밀번호가 들어 있습니다. 파일을 가진 사람은 누구나 메시지를 읽고 이 무전기로 보낼 수 있으니 안전한 곳에 보관하세요.\n\n이 무전기의 펌웨어가 알려 주는 설정만 저장됩니다. 무전기 자체 화면에만 있는 설정(예: 부저)은 포함되지 않습니다.';
+
+  @override
+  String get settings_backUpAction => '백업';
+
+  @override
+  String get settings_backupReadingSettings => '무선 설정을 읽는 중...';
+
+  @override
+  String get settings_backingUp => '백업 중';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '연락처 읽는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return '백업 실패: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return '백업 저장 위치: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '알 수 없는 버전';
+
+  @override
+  String get settings_backupSavedNoKey => '신원 키 없이 백업을 저장했습니다';
+
+  @override
+  String get settings_backupSaved => '백업을 저장했습니다';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      '이 무전기의 펌웨어는 신원 키 내보내기를 허용하지 않습니다. 이 백업을 복원하면 무전기가 새 신원으로 설정되며, 연락처가 메시지를 보내려면 먼저 이 무전기의 신호를 받아야 합니다.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return '이 무전기의 펌웨어($firmware)가 다음 설정을 알려 주지 않아 저장되지 않았습니다: $settings. 이 백업을 복원해도 무전기의 해당 설정은 그대로 유지됩니다.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      '백업 데이터를 읽지 못했습니다. 올바른 MeshTrax 백업 파일인지 확인하세요.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '연락처 $count개 복원 중...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '연락처를 복원했습니다.';
+
+  @override
+  String get settings_restoreConfirmTitle => '이 무전기를 복원할까요?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '\"$name\"의 백업(연락처 $_temp0, 채널 $_temp1).';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '\"$name\"의 백업($made 생성, 연락처 $_temp0, 채널 $_temp1).';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '연결된 무전기의 신원, 이름, 무선 설정, 채널, 연락처가 모두 바뀝니다. 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '연결된 무전기의 신원, 이름, 무선 설정, 채널, 연락처가 모두 바뀝니다. 이 앱의 설정도 백업에 있는 설정으로 덮어쓸 수 있습니다. 되돌릴 수 없습니다.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      '이 백업에는 신원 키가 없으므로 무전기는 현재 신원을 유지합니다.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return '이 백업은 이 무전기($radio)보다 새 펌웨어($backup)를 쓰는 무전기에서 만들었습니다. 이 무전기에 없는 설정은 그대로 둡니다.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '무전기만';
+
+  @override
+  String get settings_restoreRadioAndApp => '무전기 + 앱 설정';
+
+  @override
+  String get settings_restoreAction => '복원';
+
+  @override
+  String get settings_restoreStarting => '시작하는 중...';
+
+  @override
+  String get settings_restoring => '복원 중';
+
+  @override
+  String get settings_restoreStepIdentity => '신원 복원 중...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '설정 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return '채널 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return '백업에 없는 연락처 삭제 중 ($done/$total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '연락처 쓰는 중 ($done/$total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '무전기를 다시 읽는 중...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '복원 실패: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts개',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels개',
+    );
+    return '연락처 $_temp0와 채널 $_temp1를 복원했습니다.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '이제 무전기가 백업된 신원을 사용합니다. 원래 무전기가 아직 설정되어 있다면 둘 중 하나만 켜 두세요.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      '이 무전기의 펌웨어는 신원 키 가져오기를 허용하지 않으므로 자체 신원을 유지합니다.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      '백업에 신원 키가 없으므로 무전기는 자체 신원을 유지합니다.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '백업에 없던 연락처 $count개를 무전기에서 삭제했습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '채널 $count개가 이 무전기에 들어가지 않아 건너뛰었습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '문제:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '변경하지 않음:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp => '복원한 앱 설정을 모두 적용하려면 앱을 다시 시작하세요.';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '복원이 끝났지만 문제가 있습니다';
+
+  @override
+  String get settings_restoreComplete => '복원 완료';
+
+  @override
+  String get settings_restoreRestartRadio => '무전기 다시 시작';
+
+  @override
+  String get settings_restoreDone => '완료';
 }

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 
 import '../connector/meshcore_protocol.dart';
+import '../l10n/app_localizations.dart';
 
 class Channel {
   final int index;
@@ -52,11 +53,19 @@ class Channel {
 
   /// Human-friendly name for display in the UI and notifications.
   /// The public channel has no stored name, so show "Public" instead of a
-  /// bare index-based label.
+  /// bare index-based label. Always English: older versions saved mutes by
+  /// it. Screens show [displayNameIn].
   String get displayName {
     if (isPublicChannel) return 'Public';
     if (name.isEmpty) return 'Channel $index';
     return name.startsWith('#') ? name.substring(1) : name;
+  }
+
+  /// [displayName] in the app's language.
+  String displayNameIn(AppLocalizations l10n) {
+    if (isPublicChannel) return l10n.channels_public;
+    if (name.isEmpty) return l10n.channels_channelIndex(index);
+    return displayName;
   }
 
   static Channel? fromFrame(Uint8List frame) {

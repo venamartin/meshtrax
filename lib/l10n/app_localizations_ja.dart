@@ -2480,7 +2480,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get channels_hashtagChannel => 'ハッシュタグチャンネル';
 
   @override
-  String get channels_public => '一般の人々';
+  String get channels_public => '公開';
 
   @override
   String get channels_private => '個人の';
@@ -11175,4 +11175,545 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get common_unknown => '不明';
+
+  @override
+  String get backup_abortedNotConnected => 'バックアップを中止しました: 無線機が接続されていません';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'バックアップを中止しました: $stepが時間内に終わりませんでした';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'チャンネルの同期';
+
+  @override
+  String get backup_stepContactSync => '連絡先の同期';
+
+  @override
+  String get backup_stepFullContactSync => '連絡先の完全同期';
+
+  @override
+  String get restore_identityNotAccepted => '無線機のIDキーが受け付けられませんでした';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$whatが受け付けられませんでした';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '「$command」が受け付けられませんでした';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return '「$command」に応答がありませんでした';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'チャンネル「$name」が受け付けられませんでした';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'チャンネルスロット$slotが受け付けられませんでした';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'チャンネルスロット$slotを空にできませんでした';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return '連絡先「$name」が受け付けられませんでした';
+  }
+
+  @override
+  String get restore_identityNotConfirmed => '無線機が復元したIDを時間内に確認しませんでした';
+
+  @override
+  String get restore_contactsStillSyncing => '復元の完了時に、連絡先リストはまだ同期中でした';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'スロット$slotにはキーがありますが、名前がありません。';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return '重複したチャンネル: スロット$slotsが同じキー（$name）を使っています。余分なスロットを削除してください。';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'チャンネル$namesは電波上のハッシュが同じです。配信はできますが、復号が遅くなり、傍受する人には同じに見える通信になります。';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'バックアップにありません';
+
+  @override
+  String get restore_whyUnsupported => 'この無線機のファームウェアは非対応';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'この無線機はオン／オフしかできず、バックアップでは一部の種類だけが許可されています';
+
+  @override
+  String get restore_whyNoWifi => 'この無線機にはWi‑Fiがありません';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what（$why）';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'クライアントの中継をオフにしました: バックアップの周波数では中継できません';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wi‑Fiのパスワード（バックアップには保存されません。Wi‑Fi設定で入力してから無線機を再起動してください）';
+
+  @override
+  String get restore_labelRadioSettings => '無線設定';
+
+  @override
+  String get restore_labelTxPower => '送信出力';
+
+  @override
+  String get restore_labelPathHashSize => 'パスハッシュのサイズ';
+
+  @override
+  String get restore_labelTelemetryAdvert => 'テレメトリとアドバートの設定';
+
+  @override
+  String get restore_labelAutoAddSettings => '連絡先の自動追加の設定';
+
+  @override
+  String get restore_labelFloodScope => '既定のフラッド範囲';
+
+  @override
+  String get restore_labelTuning => 'チューニング設定';
+
+  @override
+  String restore_labelSetting(String key) {
+    return '設定 $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'クライアントの中継';
+
+  @override
+  String get restore_labelTelemetrySharing => 'テレメトリの共有';
+
+  @override
+  String get restore_labelAutoAdd => '連絡先の自動追加';
+
+  @override
+  String get restore_labelAutoAddHops => '自動追加のホップ数上限';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return '無線設定 $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'コマンドライン設定';
+
+  @override
+  String get restore_labelWifi => 'Wi‑Fi';
+
+  @override
+  String get backup_notSavedTelemetry => 'テレメトリの共有';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'アドバートの位置情報';
+
+  @override
+  String get backup_notSavedMultiAcks => '複数のACK';
+
+  @override
+  String get backup_notSavedAutoAdd => '連絡先の自動追加';
+
+  @override
+  String get backup_notSavedAutoAddHops => '自動追加のホップ数上限';
+
+  @override
+  String get backup_notSavedClientRepeat => 'クライアントの中継';
+
+  @override
+  String get backup_notSavedPathHash => 'パスハッシュのサイズ';
+
+  @override
+  String get backup_notSavedFloodScope => '既定のフラッド範囲';
+
+  @override
+  String get backup_notSavedTuning => 'チューニング';
+
+  @override
+  String get backup_notSavedCli => 'コマンドライン設定';
+
+  @override
+  String get settings_infoFirmwareVersion => 'ファームウェアのバージョン';
+
+  @override
+  String get settings_infoProtocolVersion => 'プロトコルのバージョン';
+
+  @override
+  String get settings_infoTransportType => '接続方式';
+
+  @override
+  String get settings_infoCurrentTxPower => '現在の送信出力';
+
+  @override
+  String get settings_infoMaxTxPower => '最大送信出力';
+
+  @override
+  String get settings_infoFrequency => '周波数';
+
+  @override
+  String get settings_infoSpreadingFactor => '拡散率（SF）';
+
+  @override
+  String get settings_infoCodingRate => '符号化率（CR）';
+
+  @override
+  String get settings_pathHashSize => 'パスハッシュのサイズ';
+
+  @override
+  String get settings_pathHashSizeSubtitle => 'パスハッシュのサイズを設定（1〜2バイト）';
+
+  @override
+  String get settings_forgetRoutes => 'すべての経路を消去';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'すべての経路を現在のパスハッシュのサイズで覚え直します。各連絡先への次のメッセージは一度だけフラッドで送られます。';
+
+  @override
+  String get settings_purgeContacts => '連絡先を一括削除';
+
+  @override
+  String get settings_purgeContactsSubtitle => 'お気に入り以外の連絡先をデバイスから削除';
+
+  @override
+  String get settings_backUp => 'この無線機をバックアップ';
+
+  @override
+  String get settings_backUpSubtitle => '無線機のID、設定、チャンネル、連絡先とアプリの設定をファイルに保存';
+
+  @override
+  String get settings_restore => 'この無線機を復元';
+
+  @override
+  String get settings_restoreSubtitle => 'バックアップファイルから無線機を設定';
+
+  @override
+  String get settings_noLearnedRoutes => '無線機に学習済みの経路はありません。';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '無線機には学習済みの経路が$routes件あり',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytesバイト',
+    );
+    return '$_temp0、それぞれ学習したときのハッシュサイズのままです。消去すると、各連絡先への次のメッセージは一度フラッドで送られ、経路を$_temp1で覚え直します。';
+  }
+
+  @override
+  String get settings_forget => '消去';
+
+  @override
+  String get settings_forgettingRoutes => '経路を消去しています…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の経路を消去しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      '1ホップあたりのバイト数を選んでください。ハッシュが大きいほど衝突は減りますが、最大ホップ数も減ります（1バイト≈64ホップ、2バイト≈32ホップ）。';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countバイト',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated => 'パスハッシュのサイズを更新しました。';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'デバイスのメモリから連絡先を削除します。バックアップがない限り元に戻せません。';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'お気に入りも含める';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'オンにすると、スター付きの連絡先も削除されます。';
+
+  @override
+  String get settings_purge => '削除';
+
+  @override
+  String get settings_backUpConfirmTitle => 'この無線機をバックアップしますか？';
+
+  @override
+  String get settings_backUpConfirm =>
+      'バックアップには、無線機のID、名前、無線設定、チャンネル、連絡先と、このアプリの設定が保存されます。\n\nファイルには無線機の秘密鍵、チャンネルの鍵、保存済みのリピーターのパスワードが含まれます。ファイルを持つ人は誰でもあなたのメッセージを読み、この無線機として送信できるため、安全な場所に保管してください。\n\n保存されるのは、この無線機のファームウェアが報告する設定だけです。無線機本体の画面にしかない設定（ブザーなど）は含まれません。';
+
+  @override
+  String get settings_backUpAction => 'バックアップ';
+
+  @override
+  String get settings_backupReadingSettings => '無線設定を読み込み中...';
+
+  @override
+  String get settings_backingUp => 'バックアップ中';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return '連絡先を読み込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'バックアップに失敗しました: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'バックアップの保存先: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => '不明なバージョン';
+
+  @override
+  String get settings_backupSavedNoKey => 'IDキーなしでバックアップを保存しました';
+
+  @override
+  String get settings_backupSaved => 'バックアップを保存しました';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'この無線機のファームウェアはIDキーの書き出しに対応していません。このバックアップを復元すると無線機は新しいIDになり、連絡先がメッセージを送れるのは、その無線機からの信号を受け取った後になります。';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'この無線機のファームウェア（$firmware）は次の設定を報告しないため、保存されませんでした: $settings。このバックアップを復元しても、無線機上のこれらの設定はそのままです。';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'バックアップデータを読み取れませんでした。有効なMeshTraxのバックアップファイルか確認してください。';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count件の連絡先を復元中...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => '連絡先を復元しました。';
+
+  @override
+  String get settings_restoreConfirmTitle => 'この無線機を復元しますか？';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '「$name」のバックアップ（連絡先$_temp0、チャンネル$_temp1）。';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '「$name」のバックアップ（$made作成、連絡先$_temp0、チャンネル$_temp1）。';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      '接続中の無線機のID、名前、無線設定、チャンネル、連絡先がすべて置き換えられます。元に戻すことはできません。';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      '接続中の無線機のID、名前、無線設定、チャンネル、連絡先がすべて置き換えられます。このアプリの設定もバックアップのもので上書きできます。元に戻すことはできません。';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'このバックアップにはIDキーがないため、無線機は現在のIDのままです。';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'このバックアップは、この無線機（$radio）より新しいファームウェア（$backup）の無線機のものです。この無線機にない設定はそのままになります。';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => '無線機のみ';
+
+  @override
+  String get settings_restoreRadioAndApp => '無線機＋アプリの設定';
+
+  @override
+  String get settings_restoreAction => '復元';
+
+  @override
+  String get settings_restoreStarting => '開始しています...';
+
+  @override
+  String get settings_restoring => '復元中';
+
+  @override
+  String get settings_restoreStepIdentity => 'IDを復元中...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return '設定を書き込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'チャンネルを書き込み中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'バックアップにない連絡先を削除中（$done/$total）...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return '連絡先を書き込み中（$done/$total）...';
+  }
+
+  @override
+  String get settings_restoreStepResync => '無線機を再読み込み中...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return '復元に失敗しました: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts件',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels個',
+    );
+    return '連絡先$_temp0とチャンネル$_temp1を復元しました。';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      '無線機はバックアップのIDを使うようになりました。元の無線機がまだ設定されている場合は、どちらか一方だけ電源を入れておいてください。';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'この無線機のファームウェアはIDキーの取り込みに対応していないため、無線機自身のIDのままです。';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'バックアップにIDキーがないため、無線機自身のIDのままです。';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'バックアップにない連絡先$count件を無線機から削除しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'チャンネル$count個がこの無線機に収まらず、スキップされました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return '問題:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return '変更しなかった項目:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      '復元したアプリの設定をすべて反映するには、アプリを再起動してください。';
+
+  @override
+  String get settings_restoreFinishedWithProblems => '復元は完了しましたが問題がありました';
+
+  @override
+  String get settings_restoreComplete => '復元が完了しました';
+
+  @override
+  String get settings_restoreRestartRadio => '無線機を再起動';
+
+  @override
+  String get settings_restoreDone => '完了';
 }

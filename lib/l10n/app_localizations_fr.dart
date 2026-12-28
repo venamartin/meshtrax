@@ -11715,4 +11715,577 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get common_unknown => 'Inconnu';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Sauvegarde interrompue : la radio n\'est pas connectée';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Sauvegarde interrompue : $step ne s\'est pas terminée à temps';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'la synchronisation des canaux';
+
+  @override
+  String get backup_stepContactSync => 'la synchronisation des contacts';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'la synchronisation complète des contacts';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'La clé d\'identité de la radio n\'a pas été acceptée';
+
+  @override
+  String restore_notAccepted(String what) {
+    return 'Non accepté : $what';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return 'La commande « $command » n\'a pas été acceptée';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'La commande « $command » n\'a reçu aucune réponse';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Le canal « $name » n\'a pas été accepté';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'L\'emplacement de canal $slot n\'a pas été accepté';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'L\'emplacement de canal $slot n\'a pas été vidé';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Le contact « $name » n\'a pas été accepté';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'La radio n\'a pas confirmé à temps l\'identité restaurée';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'La liste des contacts était encore en cours de synchronisation à la fin de la restauration';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'L\'emplacement $slot a une clé mais pas de nom.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Canal en double : les emplacements $slots partagent la même clé ($name). Supprimez l\'emplacement en trop.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Les canaux $names partagent le même hash radio : la remise fonctionne toujours, mais le décodage est plus lent et le trafic paraît identique à qui écoute.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'absent de la sauvegarde';
+
+  @override
+  String get restore_whyUnsupported =>
+      'non pris en charge par le firmware de cette radio';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'cette radio ne peut que l\'activer ou le désactiver, et la sauvegarde autorise certains types mais pas d\'autres';
+
+  @override
+  String get restore_whyNoWifi => 'cette radio n\'a pas de WiFi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'La répétition par le client a été désactivée : la fréquence sauvegardée n\'autorise pas la répétition';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Mot de passe WiFi (les sauvegardes ne le gardent jamais : saisissez-le dans les réglages WiFi, puis redémarrez la radio)';
+
+  @override
+  String get restore_labelRadioSettings => 'Réglages radio';
+
+  @override
+  String get restore_labelTxPower => 'Puissance d\'émission';
+
+  @override
+  String get restore_labelPathHashSize => 'Taille du hash de chemin';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Réglages de télémétrie et des annonces';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Réglages d\'ajout automatique des contacts';
+
+  @override
+  String get restore_labelFloodScope => 'Région de diffusion par défaut';
+
+  @override
+  String get restore_labelTuning => 'Réglages d\'ajustement';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Réglage $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Répétition par le client';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Partage de la télémétrie';
+
+  @override
+  String get restore_labelAutoAdd => 'Ajout automatique des contacts';
+
+  @override
+  String get restore_labelAutoAddHops =>
+      'Limite de sauts pour l\'ajout automatique';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Réglages radio $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Réglages en ligne de commande';
+
+  @override
+  String get restore_labelWifi => 'WiFi';
+
+  @override
+  String get backup_notSavedTelemetry => 'partage de la télémétrie';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'position dans les annonces';
+
+  @override
+  String get backup_notSavedMultiAcks => 'accusés de réception multiples';
+
+  @override
+  String get backup_notSavedAutoAdd => 'ajout automatique des contacts';
+
+  @override
+  String get backup_notSavedAutoAddHops =>
+      'limite de sauts pour l\'ajout automatique';
+
+  @override
+  String get backup_notSavedClientRepeat => 'répétition par le client';
+
+  @override
+  String get backup_notSavedPathHash => 'taille du hash de chemin';
+
+  @override
+  String get backup_notSavedFloodScope => 'région de diffusion par défaut';
+
+  @override
+  String get backup_notSavedTuning => 'ajustement';
+
+  @override
+  String get backup_notSavedCli => 'réglages en ligne de commande';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Version du firmware';
+
+  @override
+  String get settings_infoProtocolVersion => 'Version du protocole';
+
+  @override
+  String get settings_infoTransportType => 'Type de connexion';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Puissance d\'émission actuelle';
+
+  @override
+  String get settings_infoMaxTxPower => 'Puissance d\'émission maximale';
+
+  @override
+  String get settings_infoFrequency => 'Fréquence';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Facteur d\'étalement (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Taux de codage (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Taille du hash de chemin';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Régler la taille du hash de chemin (1 à 2 octets)';
+
+  @override
+  String get settings_forgetRoutes => 'Oublier toutes les routes';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Réapprend chaque route avec la taille de hash actuelle. Le prochain message à chaque contact part une fois à tout le réseau.';
+
+  @override
+  String get settings_purgeContacts => 'Purger les contacts';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Retirer de l\'appareil les contacts non favoris';
+
+  @override
+  String get settings_backUp => 'Sauvegarder cette radio';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Enregistrer dans un fichier l\'identité, les réglages, les canaux et les contacts de la radio, ainsi que les réglages de l\'appli';
+
+  @override
+  String get settings_restore => 'Restaurer cette radio';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Configurer la radio à partir d\'un fichier de sauvegarde';
+
+  @override
+  String get settings_noLearnedRoutes => 'La radio n\'a aucune route apprise.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'La radio garde $routes routes apprises',
+      one: 'La radio garde 1 route apprise',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes octets',
+      one: '1 octet',
+    );
+    return '$_temp0, chacune avec la taille de hash avec laquelle elle a été apprise. Les oublier fait partir le prochain message à chaque contact une fois à tout le réseau, puis réapprendre la route sur $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Oublier';
+
+  @override
+  String get settings_forgettingRoutes => 'Oubli des routes…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count routes oubliées.',
+      one: '1 route oubliée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Choisissez le nombre d\'octets par saut. Un hash plus grand réduit les collisions mais diminue le nombre maximal de sauts (1 octet ≈ 64 sauts, 2 octets ≈ 32 sauts).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count octets',
+      one: '1 octet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Taille du hash de chemin mise à jour.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Cela retire des contacts de la mémoire de l\'appareil. Impossible d\'annuler sans sauvegarde.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Inclure les favoris';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Si coché, même les contacts marqués d\'une étoile seront retirés.';
+
+  @override
+  String get settings_purge => 'Purger';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Sauvegarder cette radio ?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'La sauvegarde enregistre l\'identité, le nom, les réglages radio, les canaux et les contacts de la radio, ainsi que les réglages de cette appli.\n\nLe fichier contient la clé privée de la radio, les clés des canaux et les mots de passe enregistrés des relais. Toute personne qui a le fichier peut lire vos messages et envoyer en tant que cette radio : rangez-le en lieu sûr.\n\nSeuls les réglages que le firmware de cette radio indique sont enregistrés. Ceux qui n\'existent que sur l\'écran de la radio elle-même (comme le buzzer) ne sont pas inclus.';
+
+  @override
+  String get settings_backUpAction => 'Sauvegarder';
+
+  @override
+  String get settings_backupReadingSettings => 'Lecture des réglages radio...';
+
+  @override
+  String get settings_backingUp => 'Sauvegarde en cours';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Lecture du contact $done sur $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Échec de la sauvegarde : $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Sauvegarde enregistrée dans : $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'version inconnue';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Sauvegarde enregistrée sans clé d\'identité';
+
+  @override
+  String get settings_backupSaved => 'Sauvegarde enregistrée';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Le firmware de cette radio ne permet pas d\'exporter sa clé d\'identité. Restaurer cette sauvegarde donnera à la radio une nouvelle identité, et vos contacts devront d\'abord la recevoir avant de pouvoir lui écrire.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Le firmware de cette radio ($firmware) n\'indique pas ces réglages, ils n\'ont donc pas été enregistrés : $settings. Restaurer cette sauvegarde les laisse tels qu\'ils sont sur la radio.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Impossible de lire les données de la sauvegarde. Vérifiez que c\'est un fichier de sauvegarde MeshTrax valide.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restauration de $count contacts...',
+      one: 'Restauration de 1 contact...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Contacts restaurés.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Restaurer cette radio ?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canaux',
+      one: '1 canal',
+    );
+    return 'Sauvegarde de « $name », avec $_temp0 et $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canaux',
+      one: '1 canal',
+    );
+    return 'Sauvegarde de « $name », faite le $made, avec $_temp0 et $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Cela remplace tout sur la radio connectée : son identité, son nom, ses réglages radio, ses canaux et ses contacts. C\'est irréversible.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Cela remplace tout sur la radio connectée : son identité, son nom, ses réglages radio, ses canaux et ses contacts. Vous pouvez aussi remplacer les réglages de cette appli par ceux de la sauvegarde. C\'est irréversible.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Cette sauvegarde n\'a pas de clé d\'identité : la radio garde son identité actuelle.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'La sauvegarde vient d\'une radio au firmware plus récent ($backup) que celle-ci ($radio). Les réglages que cette radio n\'a pas restent tels quels.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Radio seulement';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + réglages de l\'appli';
+
+  @override
+  String get settings_restoreAction => 'Restaurer';
+
+  @override
+  String get settings_restoreStarting => 'Démarrage...';
+
+  @override
+  String get settings_restoring => 'Restauration en cours';
+
+  @override
+  String get settings_restoreStepIdentity => 'Restauration de l\'identité...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Écriture des réglages ($done sur $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Écriture des canaux ($done sur $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Retrait des contacts absents de la sauvegarde ($done sur $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Écriture des contacts ($done sur $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Relecture de la radio...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Échec de la restauration : $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts contacts',
+      one: '1 contact',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels canaux',
+      one: '1 canal',
+    );
+    return '$_temp0 et $_temp1 restaurés.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'La radio utilise maintenant l\'identité sauvegardée. Si la radio d\'origine est toujours configurée, n\'en laissez qu\'une allumée.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Le firmware de cette radio ne permet pas d\'importer une clé d\'identité : elle garde la sienne.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'La sauvegarde n\'a pas de clé d\'identité : la radio garde la sienne.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count contacts absents de la sauvegarde ont été retirés de la radio.',
+      one: '1 contact absent de la sauvegarde a été retiré de la radio.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count canaux ne tenaient pas sur cette radio et ont été ignorés.',
+      one: '1 canal ne tenait pas sur cette radio et a été ignoré.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problèmes :\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Inchangé :\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Redémarrez l\'appli pour appliquer tous les réglages restaurés.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Restauration terminée avec des problèmes';
+
+  @override
+  String get settings_restoreComplete => 'Restauration terminée';
+
+  @override
+  String get settings_restoreRestartRadio => 'Redémarrer la radio';
+
+  @override
+  String get settings_restoreDone => 'Terminé';
 }

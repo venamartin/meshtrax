@@ -2571,7 +2571,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get channels_hashtagChannel => 'Hashtagkanal';
 
   @override
-  String get channels_public => 'Offentligt';
+  String get channels_public => 'Offentlig';
 
   @override
   String get channels_private => 'Privat';
@@ -11587,4 +11587,575 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get common_unknown => 'Okänd';
+
+  @override
+  String get backup_abortedNotConnected =>
+      'Säkerhetskopieringen avbröts: radion är inte ansluten';
+
+  @override
+  String backup_abortedTimeout(String step) {
+    return 'Säkerhetskopieringen avbröts: $step blev inte klar i tid';
+  }
+
+  @override
+  String get backup_stepChannelSync => 'kanalsynkroniseringen';
+
+  @override
+  String get backup_stepContactSync => 'kontaktsynkroniseringen';
+
+  @override
+  String get backup_stepFullContactSync =>
+      'den fullständiga kontaktsynkroniseringen';
+
+  @override
+  String get restore_identityNotAccepted =>
+      'Radions identitetsnyckel godtogs inte';
+
+  @override
+  String restore_notAccepted(String what) {
+    return '$what godtogs inte';
+  }
+
+  @override
+  String restore_commandNotAccepted(String command) {
+    return '”$command” godtogs inte';
+  }
+
+  @override
+  String restore_commandNoReply(String command) {
+    return 'Inget svar på ”$command”';
+  }
+
+  @override
+  String restore_channelNotAccepted(String name) {
+    return 'Kanalen ”$name” godtogs inte';
+  }
+
+  @override
+  String restore_channelSlotNotAccepted(int slot) {
+    return 'Kanalplats $slot godtogs inte';
+  }
+
+  @override
+  String restore_channelSlotNotCleared(int slot) {
+    return 'Kanalplats $slot tömdes inte';
+  }
+
+  @override
+  String restore_contactNotAccepted(String name) {
+    return 'Kontakten ”$name” godtogs inte';
+  }
+
+  @override
+  String get restore_identityNotConfirmed =>
+      'Radion bekräftade inte den återställda identiteten i tid';
+
+  @override
+  String get restore_contactsStillSyncing =>
+      'Kontaktlistan synkroniserades fortfarande när återställningen var klar';
+
+  @override
+  String channelHealth_noName(int slot) {
+    return 'Plats $slot har en nyckel men inget namn.';
+  }
+
+  @override
+  String channelHealth_duplicate(String slots, String name) {
+    return 'Dubblerad kanal: platserna $slots har samma nyckel ($name). Ta bort den extra platsen.';
+  }
+
+  @override
+  String channelHealth_sharedHash(String names) {
+    return 'Kanalerna $names har samma hash i etern — leveransen fungerar fortfarande, men avkodningen blir långsammare och för den som lyssnar ser trafiken likadan ut.';
+  }
+
+  @override
+  String get restore_whyNotInBackup => 'finns inte i säkerhetskopian';
+
+  @override
+  String get restore_whyUnsupported => 'stöds inte av den här radions firmware';
+
+  @override
+  String get restore_whyOnOffOnly =>
+      'den här radion kan bara slå på eller av det, och säkerhetskopian tillåter vissa typer men inte andra';
+
+  @override
+  String get restore_whyNoWifi => 'den här radion har inget wifi';
+
+  @override
+  String restore_settingNote(String what, String why) {
+    return '$what ($why)';
+  }
+
+  @override
+  String get restore_repeatTurnedOff =>
+      'Klientrepetering stängdes av: den säkerhetskopierade frekvensen tillåter inte repetering';
+
+  @override
+  String get restore_wifiPasswordNote =>
+      'Wifi-lösenord (säkerhetskopior sparar det aldrig: ange det i wifi-inställningarna och starta sedan om radion)';
+
+  @override
+  String get restore_labelRadioSettings => 'Radioinställningar';
+
+  @override
+  String get restore_labelTxPower => 'Sändeffekt';
+
+  @override
+  String get restore_labelPathHashSize => 'Storlek på sökvägshash';
+
+  @override
+  String get restore_labelTelemetryAdvert =>
+      'Inställningar för telemetri och annonsering';
+
+  @override
+  String get restore_labelAutoAddSettings =>
+      'Inställningar för att lägga till kontakter automatiskt';
+
+  @override
+  String get restore_labelFloodScope => 'Standardregion för översvämningspaket';
+
+  @override
+  String get restore_labelTuning => 'Finjusteringsinställningar';
+
+  @override
+  String restore_labelSetting(String key) {
+    return 'Inställning $key';
+  }
+
+  @override
+  String get restore_labelClientRepeat => 'Klientrepetering';
+
+  @override
+  String get restore_labelTelemetrySharing => 'Telemetridelning';
+
+  @override
+  String get restore_labelAutoAdd => 'Lägg till kontakter automatiskt';
+
+  @override
+  String get restore_labelAutoAddHops => 'Hoppgräns för automatiskt tillägg';
+
+  @override
+  String restore_labelRadioSettingsNamed(String names) {
+    return 'Radioinställningar $names';
+  }
+
+  @override
+  String get restore_labelCliSettings => 'Kommandoradsinställningar';
+
+  @override
+  String get restore_labelWifi => 'Wifi';
+
+  @override
+  String get backup_notSavedTelemetry => 'telemetridelning';
+
+  @override
+  String get backup_notSavedAdvertLocation => 'plats i annonseringar';
+
+  @override
+  String get backup_notSavedMultiAcks => 'flera kvittenser';
+
+  @override
+  String get backup_notSavedAutoAdd => 'automatiskt tillägg av kontakter';
+
+  @override
+  String get backup_notSavedAutoAddHops => 'hoppgräns för automatiskt tillägg';
+
+  @override
+  String get backup_notSavedClientRepeat => 'klientrepetering';
+
+  @override
+  String get backup_notSavedPathHash => 'storlek på sökvägshash';
+
+  @override
+  String get backup_notSavedFloodScope =>
+      'standardregion för översvämningspaket';
+
+  @override
+  String get backup_notSavedTuning => 'finjustering';
+
+  @override
+  String get backup_notSavedCli => 'kommandoradsinställningar';
+
+  @override
+  String get settings_infoFirmwareVersion => 'Firmwareversion';
+
+  @override
+  String get settings_infoProtocolVersion => 'Protokollversion';
+
+  @override
+  String get settings_infoTransportType => 'Anslutningstyp';
+
+  @override
+  String get settings_infoCurrentTxPower => 'Aktuell sändeffekt';
+
+  @override
+  String get settings_infoMaxTxPower => 'Högsta sändeffekt';
+
+  @override
+  String get settings_infoFrequency => 'Frekvens';
+
+  @override
+  String get settings_infoSpreadingFactor => 'Spridningsfaktor (SF)';
+
+  @override
+  String get settings_infoCodingRate => 'Kodningshastighet (CR)';
+
+  @override
+  String get settings_pathHashSize => 'Storlek på sökvägshash';
+
+  @override
+  String get settings_pathHashSizeSubtitle =>
+      'Ställ in storleken på sökvägshashen (1–2 byte)';
+
+  @override
+  String get settings_forgetRoutes => 'Glöm alla rutter';
+
+  @override
+  String get settings_forgetRoutesSubtitle =>
+      'Lär om varje rutt med nuvarande hashstorlek. Nästa meddelande till varje kontakt översvämmas en gång.';
+
+  @override
+  String get settings_purgeContacts => 'Rensa kontakter';
+
+  @override
+  String get settings_purgeContactsSubtitle =>
+      'Ta bort kontakter som inte är favoriter från enheten';
+
+  @override
+  String get settings_backUp => 'Säkerhetskopiera den här radion';
+
+  @override
+  String get settings_backUpSubtitle =>
+      'Spara radions identitet, inställningar, kanaler och kontakter samt appens inställningar i en fil';
+
+  @override
+  String get settings_restore => 'Återställ den här radion';
+
+  @override
+  String get settings_restoreSubtitle =>
+      'Konfigurera radion från en säkerhetskopia';
+
+  @override
+  String get settings_noLearnedRoutes => 'Radion har inga inlärda rutter.';
+
+  @override
+  String settings_forgetRoutesConfirm(int routes, int bytes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: 'Radion har $routes inlärda rutter',
+      one: 'Radion har 1 inlärd rutt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      bytes,
+      locale: localeName,
+      other: '$bytes byte',
+      one: '1 byte',
+    );
+    return '$_temp0, var och en med den hashstorlek den lärdes in med. Om du glömmer dem översvämmas nästa meddelande till varje kontakt en gång och rutten lärs in igen med $_temp1.';
+  }
+
+  @override
+  String get settings_forget => 'Glöm';
+
+  @override
+  String get settings_forgettingRoutes => 'Glömmer rutter…';
+
+  @override
+  String settings_forgotRoutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Glömde $count rutter.',
+      one: 'Glömde 1 rutt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeHelp =>
+      'Välj antal byte per hopp. Större hashar minskar kollisionerna men sänker det högsta antalet hopp (1 byte ≈ 64 hopp, 2 byte ≈ 32 hopp).';
+
+  @override
+  String settings_pathHashBytes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count byte',
+      one: '1 byte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_pathHashSizeUpdated =>
+      'Storleken på sökvägshashen har uppdaterats.';
+
+  @override
+  String get settings_purgeContactsConfirm =>
+      'Det här tar bort kontakter från enhetens minne. Det går inte att ångra om du inte har en säkerhetskopia.';
+
+  @override
+  String get settings_purgeIncludeFavorites => 'Inkludera favoriter';
+
+  @override
+  String get settings_purgeIncludeFavoritesSubtitle =>
+      'Om markerat tas även stjärnmärkta kontakter bort.';
+
+  @override
+  String get settings_purge => 'Rensa';
+
+  @override
+  String get settings_backUpConfirmTitle => 'Säkerhetskopiera den här radion?';
+
+  @override
+  String get settings_backUpConfirm =>
+      'Säkerhetskopian sparar radions identitet, namn, radioinställningar, kanaler och kontakter samt den här appens inställningar.\n\nFilen innehåller radions privata nyckel, kanalnycklar och sparade repeaterlösenord. Den som har filen kan läsa dina meddelanden och skicka som den här radion, så förvara den på ett säkert ställe.\n\nBara inställningar som den här radions firmware rapporterar sparas. Inställningar som bara finns på radions egen skärm (till exempel summern) ingår inte.';
+
+  @override
+  String get settings_backUpAction => 'Säkerhetskopiera';
+
+  @override
+  String get settings_backupReadingSettings => 'Läser radioinställningar...';
+
+  @override
+  String get settings_backingUp => 'Säkerhetskopierar';
+
+  @override
+  String settings_backupReadingContact(int done, int total) {
+    return 'Läser kontakt $done av $total...';
+  }
+
+  @override
+  String settings_backupFailed(String error) {
+    return 'Säkerhetskopieringen misslyckades: $error';
+  }
+
+  @override
+  String settings_backupSavedTo(String path) {
+    return 'Säkerhetskopian sparades i: $path';
+  }
+
+  @override
+  String get settings_backupUnknownFirmware => 'okänd version';
+
+  @override
+  String get settings_backupSavedNoKey =>
+      'Säkerhetskopian sparades utan identitetsnyckel';
+
+  @override
+  String get settings_backupSaved => 'Säkerhetskopian sparades';
+
+  @override
+  String get settings_backupNoKeyExplained =>
+      'Den här radions firmware tillåter inte export av identitetsnyckeln. Om du återställer den här säkerhetskopian får radion en ny identitet, och dina kontakter måste höra den innan de kan skicka meddelanden till den.';
+
+  @override
+  String settings_backupNotSaved(String firmware, String settings) {
+    return 'Den här radions firmware ($firmware) rapporterar inte de här inställningarna, så de sparades inte: $settings. Om du återställer säkerhetskopian lämnas de som de är på radion.';
+  }
+
+  @override
+  String get settings_backupParseFailed =>
+      'Det gick inte att läsa säkerhetskopians data. Kontrollera att det är en giltig MeshTrax-säkerhetskopia.';
+
+  @override
+  String settings_restoringContacts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Återställer $count kontakter...',
+      one: 'Återställer 1 kontakt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settings_contactsRestored => 'Kontakterna har återställts.';
+
+  @override
+  String get settings_restoreConfirmTitle => 'Återställ den här radion?';
+
+  @override
+  String settings_restoreBackupOf(String name, int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return 'Säkerhetskopia av ”$name”, med $_temp0 och $_temp1.';
+  }
+
+  @override
+  String settings_restoreBackupOfMade(
+    String name,
+    String made,
+    int contacts,
+    int channels,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return 'Säkerhetskopia av ”$name”, gjord $made, med $_temp0 och $_temp1.';
+  }
+
+  @override
+  String get settings_restoreReplaces =>
+      'Det här ersätter allt på den anslutna radion — identitet, namn, radioinställningar, kanaler och kontakter. Det går inte att ångra.';
+
+  @override
+  String get settings_restoreReplacesOrApp =>
+      'Det här ersätter allt på den anslutna radion — identitet, namn, radioinställningar, kanaler och kontakter. Du kan också skriva över appens inställningar med dem i säkerhetskopian. Det går inte att ångra.';
+
+  @override
+  String get settings_restoreNoIdentity =>
+      'Den här säkerhetskopian saknar identitetsnyckel, så radion behåller sin nuvarande identitet.';
+
+  @override
+  String settings_restoreNewerFirmware(String backup, String radio) {
+    return 'Säkerhetskopian kommer från en radio med nyare firmware ($backup) än den här ($radio). Inställningar som den här radion saknar lämnas som de är.';
+  }
+
+  @override
+  String get settings_restoreRadioOnly => 'Bara radion';
+
+  @override
+  String get settings_restoreRadioAndApp => 'Radio + appinställningar';
+
+  @override
+  String get settings_restoreAction => 'Återställ';
+
+  @override
+  String get settings_restoreStarting => 'Startar...';
+
+  @override
+  String get settings_restoring => 'Återställer';
+
+  @override
+  String get settings_restoreStepIdentity => 'Återställer identiteten...';
+
+  @override
+  String settings_restoreStepSettings(int done, int total) {
+    return 'Skriver inställningar ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepChannels(int done, int total) {
+    return 'Skriver kanaler ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepRemoveContacts(int done, int total) {
+    return 'Tar bort kontakter som inte finns i säkerhetskopian ($done av $total)...';
+  }
+
+  @override
+  String settings_restoreStepContacts(int done, int total) {
+    return 'Skriver kontakter ($done av $total)...';
+  }
+
+  @override
+  String get settings_restoreStepResync => 'Läser radion igen...';
+
+  @override
+  String settings_restoreFailed(String error) {
+    return 'Återställningen misslyckades: $error';
+  }
+
+  @override
+  String settings_restoreSummaryCounts(int contacts, int channels) {
+    String _temp0 = intl.Intl.pluralLogic(
+      contacts,
+      locale: localeName,
+      other: '$contacts kontakter',
+      one: '1 kontakt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      channels,
+      locale: localeName,
+      other: '$channels kanaler',
+      one: '1 kanal',
+    );
+    return '$_temp0 och $_temp1 återställdes.';
+  }
+
+  @override
+  String get settings_restoreIdentityRestored =>
+      'Radion använder nu den säkerhetskopierade identiteten. Om den ursprungliga radion fortfarande är konfigurerad ska bara en av dem vara påslagen.';
+
+  @override
+  String get settings_restoreIdentityUnsupported =>
+      'Den här radions firmware tillåter inte import av en identitetsnyckel, så den behåller sin egen identitet.';
+
+  @override
+  String get settings_restoreIdentityMissing =>
+      'Säkerhetskopian saknar identitetsnyckel, så radion behåller sin egen identitet.';
+
+  @override
+  String settings_restoreContactsRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kontakter som inte fanns i säkerhetskopian togs bort från radion.',
+      one: '1 kontakt som inte fanns i säkerhetskopian togs bort från radion.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreChannelsDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kanaler fick inte plats på den här radion och hoppades över.',
+      one: '1 kanal fick inte plats på den här radion och hoppades över.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settings_restoreProblems(String list) {
+    return 'Problem:\n$list';
+  }
+
+  @override
+  String settings_restoreLeftUnchanged(String list) {
+    return 'Lämnades oförändrat:\n$list';
+  }
+
+  @override
+  String get settings_restoreRestartApp =>
+      'Starta om appen för att tillämpa alla återställda appinställningar.';
+
+  @override
+  String get settings_restoreFinishedWithProblems =>
+      'Återställningen slutfördes med problem';
+
+  @override
+  String get settings_restoreComplete => 'Återställningen är klar';
+
+  @override
+  String get settings_restoreRestartRadio => 'Starta om radion';
+
+  @override
+  String get settings_restoreDone => 'Klar';
 }

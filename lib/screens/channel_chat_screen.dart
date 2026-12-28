@@ -1147,7 +1147,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.channel.displayName,
+                    widget.channel.displayNameIn(context.l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 18),
@@ -2753,7 +2753,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
   Future<void> _cancelPublicSos(ChannelMessage sos) async {
     final connector = context.read<MeshCoreConnector>();
     final service = context.read<SosService>();
-    final chat = widget.channel.displayName;
+    final chat = widget.channel.displayNameIn(context.l10n);
     if (!await ActiveSosBar.confirmCancel(context, chat)) return;
     if (!mounted || !_warnIfDisconnected(connector)) return;
     await service.cancelOnce(widget.channel, sos);

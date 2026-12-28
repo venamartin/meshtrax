@@ -166,7 +166,8 @@ class _TraxSheetState extends State<TraxSheet> {
     final subtitle = on
         ? [
             if (end != null) l10n.trax_until(traxTimeText(context, end)),
-            if (trax.tripChannel case final channel?) channel.displayName,
+            if (trax.tripChannel case final channel?)
+              channel.displayNameIn(l10n),
           ].join(' · ')
         : '';
     return Row(
@@ -263,7 +264,7 @@ class _TraxSheetState extends State<TraxSheet> {
           Icons.forum_outlined,
           !setup.tellGroup
               ? l10n.trax_tellsNot
-              : channel?.displayName ?? l10n.trax_none,
+              : channel?.displayNameIn(l10n) ?? l10n.trax_none,
           name: l10n.trax_tripChannel,
           named: setup.tellGroup && channel == null,
           color: setup.tellGroup && channel == null ? error : null,

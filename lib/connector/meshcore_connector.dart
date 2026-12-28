@@ -13,6 +13,7 @@ import 'package:flutter_blue_plus_platform_interface/flutter_blue_plus_platform_
 import 'package:path_graph/path_graph.dart' show StartState, TryStart;
 import 'package:traxproto/traxproto.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/channel.dart';
 import '../models/channel_datagram.dart';
 import '../models/channel_load.dart';
@@ -17520,18 +17521,17 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       byPsk.putIfAbsent(c.pskHex, () => []).add(c.index);
       byHash.putIfAbsent(_computeChannelHash(c.psk), () => []).add(c);
       if (c.name.trim().isEmpty && !c.isPublicChannel) {
-        _channelHealthWarnings.add(
-          'Slot ${c.index} is keyed but has no name.',
-        );
+        _channelHealthWarnings.add(_l10n.channelHealth_noName(c.index));
       }
     }
 
     byPsk.forEach((psk, slots) {
       if (slots.length > 1) {
         _channelHealthWarnings.add(
-          'Duplicate channel: slots ${slots.join(", ")} share the same key '
-          '(${_channels.firstWhere((c) => c.pskHex == psk).displayName}). '
-          'Delete the extra slot.',
+          _l10n.channelHealth_duplicate(
+            slots.join(', '),
+            _channels.firstWhere((c) => c.pskHex == psk).displayNameIn(_l10n),
+          ),
         );
       }
     });
@@ -17540,9 +17540,9 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       final distinct = {for (final c in group) c.pskHex};
       if (distinct.length > 1) {
         _channelHealthWarnings.add(
-          'Channels ${group.map((c) => c.displayName).join(" and ")} share '
-          'an on-air hash — delivery still works, but expect slower '
-          'decode and identical-looking traffic to sniffers.',
+          _l10n.channelHealth_sharedHash(
+            group.map((c) => c.displayNameIn(_l10n)).join(', '),
+          ),
         );
       }
     });
@@ -19270,6 +19270,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     }
   }
 
+  /// The app's language, for the backup, restore and channel health texts.
+  static AppLocalizations get _l10n =>
+      lookupAppLocalizations(NotificationService().locale);
+
   /// Contact and channel lists are eventually consistent after connect: the
   /// incremental sync path serves the cached list plus a delta first. A
   /// backup must never snapshot that interim state, so this waits out any
@@ -19283,10 +19287,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
     Future<void> waitWhile(bool Function() busy, String what) async {
       while (busy()) {
         if (!isConnected) {
-          throw StateError('Backup aborted: the radio is not connected');
+          throw StateError(_l10n.backup_abortedNotConnected);
         }
         if (DateTime.now().isAfter(deadline)) {
-          throw StateError('Backup aborted: $what did not finish in time');
+          throw StateError(_l10n.backup_abortedTimeout(what));
         }
         await Future.delayed(const Duration(milliseconds: 250));
       }
@@ -19294,15 +19298,15 @@ final frame = buildRepeaterDiscoveryFrame(tag);
 
     await waitWhile(
       () => !_channelsVerified || _isLoadingChannels,
-      'channel sync',
+      _l10n.backup_stepChannelSync,
     );
-    await waitWhile(() => _isLoadingContacts, 'contact sync');
+    await waitWhile(() => _isLoadingContacts, _l10n.backup_stepContactSync);
     _contactFullResyncPending = false;
     await getContacts();
-    await waitWhile(() => _isLoadingContacts, 'full contact sync');
+    await waitWhile(() => _isLoadingContacts, _l10n.backup_stepFullContactSync);
     if (_contactDownloadCut) {
       throw StateError(
-        'Backup aborted: full contact sync did not finish in time',
+        _l10n.backup_abortedTimeout(_l10n.backup_stepFullContactSync),
       );
     }
     final total = _contactSyncRadioTotal;
@@ -19444,7 +19448,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
           report.identityUnsupported = true;
           break;
         case PrivateKeyImportResult.error:
-          report.failures.add('Radio identity key was not accepted');
+          report.failures.add(_l10n.restore_identityNotAccepted);
           break;
       }
     } else {
@@ -19487,7 +19491,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (ok && w.frame[0] == cmdSetDefaultFloodScope) {
         _defaultScopeWritten(w.frame);
       }
-      if (!ok) report.failures.add('${w.label} was not accepted');
+      if (!ok) report.failures.add(_l10n.restore_notAccepted(w.label));
       await Future.delayed(frameGap);
     }
     final cliPlan = planRestoreCliSettings(
@@ -19501,10 +19505,10 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       try {
         final kind = CliReply(await companionCli.run(command)).kind;
         if (kind == CliReplyKind.error || kind == CliReplyKind.unknown) {
-          report.failures.add('"$command" was not accepted');
+          report.failures.add(_l10n.restore_commandNotAccepted(command));
         }
       } catch (_) {
-        report.failures.add('"$command" got no reply');
+        report.failures.add(_l10n.restore_commandNoReply(command));
       }
     }
     onProgress?.call(RestoreStep.settings, writes.length, writes.length);
@@ -19528,9 +19532,11 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         if (ch != null) report.channelsWritten++;
       } else {
         report.failures.add(
-          ch != null
-              ? 'Channel "${ch.name.isEmpty ? 'slot $slot' : ch.name}" was not accepted'
-              : 'Channel slot $slot was not cleared',
+          ch == null
+              ? _l10n.restore_channelSlotNotCleared(slot)
+              : ch.name.isEmpty
+              ? _l10n.restore_channelSlotNotAccepted(slot)
+              : _l10n.restore_channelNotAccepted(ch.name),
         );
       }
       await Future.delayed(frameGap);
@@ -19620,7 +19626,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       if (ok) {
         report.contactsWritten++;
       } else {
-        report.failures.add('Contact "${contact.name}" was not accepted');
+        report.failures.add(_l10n.restore_contactNotAccepted(contact.name));
       }
       await Future.delayed(frameGap);
       if (ok && bc.rawAdvert != null) {
@@ -19660,9 +19666,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
         await Future.delayed(const Duration(milliseconds: 250));
       }
       if (selfPublicKeyHex != backup.publicKeyHex) {
-        report.failures.add(
-          'Radio did not confirm the restored identity in time',
-        );
+        report.failures.add(_l10n.restore_identityNotConfirmed);
       }
     }
     await getContacts();
@@ -19673,9 +19677,7 @@ final frame = buildRepeaterDiscoveryFrame(tag);
       await Future.delayed(const Duration(milliseconds: 250));
     }
     if (_isLoadingContacts || _contactDownloadCut) {
-      report.failures.add(
-        'Contact list was still syncing back when the restore finished',
-      );
+      report.failures.add(_l10n.restore_contactsStillSyncing);
     }
     await getChannels(force: true);
     onProgress?.call(RestoreStep.resync, 1, 1);
