@@ -40,6 +40,9 @@ class ChatRadio extends MeshCoreConnector {
   /// [again] gave nothing didn't go.
   final went = <List<Uint8List>>[];
 
+  /// When each group was handed over.
+  final wentAt = <DateTime>[];
+
   /// Whether each group went once ([sendChannelPackets]'s once).
   final once = <bool>[];
   bool? delivered;
@@ -200,6 +203,7 @@ class ChatRadio extends MeshCoreConnector {
     this.once.add(once);
     final copies = <Uint8List>[];
     went.add(copies);
+    wentAt.add(DateTime.now());
     this.again ??= again;
     this.same ??= same;
     for (var i = 0; i < packets.length; i++) {
