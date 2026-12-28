@@ -503,6 +503,36 @@ void main() {
     expect(service.store.build, 'b1');
   });
 
+  test('an update that comes whole installs, though the catalogue has moved '
+      'on meanwhile', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2 comes out: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // b3 comes out while the server still has b2, and the catalogue is read
+    // again, as the Offline maps screen does when it opens.
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    await maps.refresh();
+    final started = downloader.started.length;
+    await downloader.release(b);
+    await service.idle;
+
+    expect(service.store.build, 'b2');
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(downloader.started, hasLength(started));
+    expect(service.updateAvailable('test/a'), isTrue);
+    expect(leftovers(), isEmpty);
+  });
+
   test('a bundle still on its way when its build goes from the server is '
       'canceled, and comes at the new build', () async {
     const regions = ['test/a', 'test/b', 'test/c'];
@@ -601,6 +631,122 @@ void main() {
     expect(leftovers(), isEmpty);
     again.dispose();
   });
+
+  group('at the next start, after an update moved to a newer build', () {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    final c = RoutingService.downloadId('test/c');
+
+    /// b1 installed, and b2's update moved to b3 when test/b's bundle was
+    /// gone from the server: test/a's and test/b's bundles of b3 are in,
+    /// and test/c's download of b2 is being canceled.
+    Future<(MapPacksService, RoutingService, _FakeDownloader)> moved() async {
+      catalogue = routing('b1', regions);
+      final (maps, service, downloader) = await services();
+      await service.download(regions.toSet());
+      await service.idle;
+      catalogue = routing('b2', regions);
+      await maps.refresh();
+      final b = RoutingService.downloadId('test/b');
+      downloader.held.addAll([b, c]);
+      await service.download(const {});
+      await service.idle;
+      files.removeWhere((path, _) => path.contains('/b2/'));
+      catalogue = routing('b3', regions);
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, 'b1');
+      return (maps, service, downloader);
+    }
+
+    test('a region whose download of the older build was canceled comes at '
+        'the new build', () async {
+      final (maps, service, downloader) = await moved();
+      service.dispose();
+      // The cancel lands while the app is closed.
+      downloader.landCancels();
+
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, regions.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+
+    test('a region whose download of the older build failed comes at the '
+        'new build', () async {
+      final (maps, service, downloader) = await moved();
+      // It fails before the cancel lands.
+      downloader.fail(c, error: BackgroundPackDownloader.connectionError);
+      await service.idle;
+      service.dispose();
+
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, regions.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  test(
+    'a held bundle of a given-up build never installs on its own, and is let '
+    'go even when its file cannot be deleted',
+    () async {
+      catalogue = routing('b1', ['test/a', 'test/b']);
+      final (maps, service, downloader) = await services();
+      await service.download({'test/a', 'test/b'});
+      await service.idle;
+
+      // b2 comes out: test/a's bundle is in, in a folder it can't be
+      // deleted from, and test/b's on its way.
+      catalogue = routing('b2', ['test/a', 'test/b']);
+      await maps.refresh();
+      final a = RoutingService.downloadId('test/a');
+      final b = RoutingService.downloadId('test/b');
+      downloader.held.addAll([a, b]);
+      await service.download(const {});
+      final item = downloader.latest(a)!.item;
+      final locked = Directory('${tmp.path}/locked')..createSync();
+      final held = File('${locked.path}/$a')
+        ..writeAsBytesSync(files[item.url.path.substring(1)]!);
+      Process.runSync('chmod', ['a-w', locked.path]);
+      addTearDown(() => Process.runSync('chmod', ['u+w', locked.path]));
+      downloader.held.remove(a);
+      downloader._emit(
+        PackDownload(
+          item,
+          PackDownloadState.downloaded,
+          progress: 1,
+          path: held.path,
+        ),
+      );
+      await service.idle;
+
+      // test/b's bundle is gone from the server, which lists b3 now, and
+      // telling the downloader test/a's bundle is done fails too.
+      files.removeWhere((path, _) => path.contains('/b2/'));
+      catalogue = routing('b3', ['test/a', 'test/b']);
+      downloader.finishFails = true;
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, 'b1');
+      expect(service.installedRegions, {'test/a', 'test/b'});
+
+      // At the next start telling the downloader works: test/a's bundle of
+      // b2 is let go, though its file stays, and test/a comes at b3.
+      downloader.finishFails = false;
+      service.dispose();
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, {'test/a', 'test/b'});
+      expect(held.existsSync(), isTrue);
+      again.dispose();
+    },
+    skip: Platform.isLinux || Platform.isMacOS ? false : 'needs chmod',
+  );
 
   test(
     'a region removed while a new build installs waits for the install',

@@ -410,6 +410,24 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('an update that comes whole installs, though the catalogue has moved '
+      'on meanwhile', () async {
+    final (service, downloader) = await updating();
+
+    // b3 comes out while the server still has b2, and the catalogue is read
+    // again, as the Offline maps screen does when it opens.
+    catalogue = waterBuild(b3, areas);
+    await service.maps.refresh();
+    final started = downloader.started.length;
+    await downloader.release(b);
+    await service.idle;
+
+    expect(service.store.build, b2);
+    expect(service.installedRegions, areas.toSet());
+    expect(downloader.started, hasLength(started));
+    expect(leftovers(), isEmpty);
+  });
+
   test('at the next start, a held bundle of a build the catalogue has moved '
       'past is not installed on its own', () async {
     final (service, downloader) = await updating();
@@ -432,6 +450,107 @@ void main() {
     expect(leftovers(), isEmpty);
     again.dispose();
   });
+
+  group('at the next start, after an update moved to a newer build', () {
+    /// The service started again after the last run moved b2's update to
+    /// b3 when b2's files went: test/a's bundle of b2 was let go and its
+    /// bundle of b3 is in, and test/b's download of b2 ended by [stop]
+    /// before its download of b3 was asked for.
+    Future<WaterRoutingService> restarted(
+      Future<void> Function(_FakeDownloader downloader) stop,
+    ) async {
+      final (service, downloader) = await updating();
+      final maps = service.maps;
+      service.dispose();
+      files.removeWhere((path, _) => path.contains('/$b2/'));
+      catalogue = waterBuild(b3, areas);
+      await maps.refresh();
+      final a = WaterRoutingService.downloadId('test/a');
+      File(downloader.latest(a)!.path!).deleteSync();
+      await downloader.finish(a);
+      await downloader.start(bundleOf(maps, 'test/a'));
+      await stop(downloader);
+      downloader.held.remove(b);
+      final again = WaterRoutingService.create(maps);
+      await again.idle;
+      return again;
+    }
+
+    test('an area whose download of the older build was canceled comes at '
+        'the new build', () async {
+      final again = await restarted((downloader) => downloader.cancel(b));
+      expect(again.store.build, b3);
+      expect(again.installedRegions, areas.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+
+    test('an area whose download of the older build failed comes at the new '
+        'build', () async {
+      final again = await restarted((downloader) async => downloader.fail(b));
+      expect(again.store.build, b3);
+      expect(again.installedRegions, areas.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  test(
+    'a held bundle of a given-up build never installs on its own, and is let '
+    'go even when its file cannot be deleted',
+    () async {
+      final (service, downloader) = await services(waterBuild(b1, areas));
+      final maps = service.maps;
+      await service.download(areas.toSet());
+      await service.idle;
+
+      // b2 comes out: test/a's bundle is in, in a folder it can't be
+      // deleted from, and test/b's on its way.
+      catalogue = waterBuild(b2, areas);
+      await maps.refresh();
+      final a = WaterRoutingService.downloadId('test/a');
+      downloader.held.addAll([a, b]);
+      await service.download(const {});
+      final item = downloader.latest(a)!.item;
+      final locked = Directory('${tmp.path}/locked')..createSync();
+      final held = File('${locked.path}/$a')
+        ..writeAsBytesSync(files[item.url.path.substring(1)]!);
+      Process.runSync('chmod', ['a-w', locked.path]);
+      addTearDown(() => Process.runSync('chmod', ['u+w', locked.path]));
+      downloader.held.remove(a);
+      downloader._emit(
+        PackDownload(
+          item,
+          PackDownloadState.downloaded,
+          progress: 1,
+          path: held.path,
+        ),
+      );
+      await service.idle;
+
+      // test/b's bundle is gone from the server, which lists b3 now, and
+      // telling the downloader test/a's bundle is done fails too.
+      files.removeWhere((path, _) => path.contains('/$b2/'));
+      catalogue = waterBuild(b3, areas);
+      downloader.finishFails = true;
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, b1);
+      expect(service.installedRegions, areas.toSet());
+
+      // At the next start telling the downloader works: test/a's bundle of
+      // b2 is let go, though its file stays, and test/a comes at b3.
+      downloader.finishFails = false;
+      service.dispose();
+      final again = WaterRoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, b3);
+      expect(again.installedRegions, areas.toSet());
+      expect(held.existsSync(), isTrue);
+      again.dispose();
+    },
+    skip: Platform.isLinux || Platform.isMacOS ? false : 'needs chmod',
+  );
 
   test('a bundle handed over while the catalogue is not known installs at '
       'start', () async {

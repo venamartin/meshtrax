@@ -278,10 +278,11 @@ class RoutingService extends ChangeNotifier {
 
   /// Installs everything the downloader has handed over, in one rewrite of
   /// the tile file per build. An update to a build the catalogue has moved
-  /// past goes on at the catalogue's build instead.
+  /// past that can no longer come whole goes on at the catalogue's build
+  /// instead.
   Future<void> _installDownloaded() async {
-    final moved = await _dropOlderBuild();
-    if (moved.isNotEmpty) await download(moved);
+    final (:dropped, :regions) = await _dropOlderBuild();
+    if (regions.isNotEmpty) await download(regions);
     final byBuild = <String, Map<String, (File, RoutingBundle)>>{};
     for (final d in maps.downloader.downloads) {
       final file = d.file;
@@ -307,8 +308,9 @@ class RoutingService extends ChangeNotifier {
       // A new build replaces the installed one in one step, keeping only
       // the regions it's given, so it waits for every bundle of it still
       // on its way: installing early would drop their regions meanwhile,
-      // and for good if one failed.
-      if (store.build != null && build != store.build && _waiting(build)) {
+      // and for good if one failed. One given up above never installs.
+      if (dropped.contains(build) ||
+          store.build != null && build != store.build && _waiting(build)) {
         continue;
       }
       String? error;
@@ -365,22 +367,24 @@ class RoutingService extends ChangeNotifier {
       await maps.refresh();
       final current = bundleFor(region);
       if (current != null && current.url != d.item.url) {
-        await download({region, ...await _dropOlderBuild()});
+        await download({region, ...(await _dropOlderBuild()).regions});
       }
     } finally {
       _recovering.remove(region);
     }
   }
 
-  /// Gives up an update to a build the catalogue has moved past
-  /// ([dropOlderBuild]), and returns its regions.
-  Future<Set<String>> _dropOlderBuild() => dropOlderBuild(
-    maps.downloader,
-    downloadKind,
-    installed: store.build,
-    current: _catalog?.build,
-    expected: _expected,
-  );
+  /// Gives up an update to a build the catalogue has moved past that can no
+  /// longer come whole ([dropOlderBuild]).
+  Future<({Set<String> dropped, Set<String> regions})> _dropOlderBuild() =>
+      dropOlderBuild(
+        maps.downloader,
+        downloadKind,
+        installed: store.build,
+        installedRegions: installedRegions,
+        current: _catalog?.build,
+        expected: _expected,
+      );
 
   Future<void> _openEngine() async {
     final e = engine;
