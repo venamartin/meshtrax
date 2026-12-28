@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:traxmap/traxmap.dart' show PackDownloadState, PackDownloader;
+import 'package:traxmap/traxmap.dart'
+    show PackDownload, PackDownloadState, PackDownloader;
 
 import '../utils/app_logger.dart';
 
@@ -142,3 +143,14 @@ void forgetRegion(Map<String, Set<String>> expected, String region) {
     regions.remove(region);
   }
 }
+
+/// Whether [failed] is still its region's download, so a retry from the
+/// catalogue may replace it: one the user canceled or started again while
+/// the catalogue was read stays as it is.
+bool stillFailed(PackDownloader downloader, PackDownload failed) =>
+    downloader.downloads.any(
+      (d) =>
+          d.id == failed.id &&
+          d.state == PackDownloadState.failed &&
+          d.item.url == failed.item.url,
+    );

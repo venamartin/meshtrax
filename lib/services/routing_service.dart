@@ -363,14 +363,17 @@ class RoutingService extends ChangeNotifier {
 
   /// Reads the catalogue again and takes the current build of [d]'s region:
   /// a new build has a new URL, so the same URL would only 404 again. The
-  /// regions of an update to an older build come with it.
+  /// regions of an update to an older build come with it. A download the
+  /// user canceled or retried meanwhile stays as it is.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final region = d.item.region!;
     if (!_recovering.add(region)) return;
     try {
       await maps.refresh();
       final current = bundleFor(region);
-      if (current != null && current.url != d.item.url) {
+      if (stillFailed(maps.downloader, d) &&
+          current != null &&
+          current.url != d.item.url) {
         await download({region, ...(await _dropOlderBuild()).regions});
       }
     } finally {

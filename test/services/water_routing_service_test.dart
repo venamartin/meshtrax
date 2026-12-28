@@ -171,9 +171,14 @@ void main() {
   late Directory tmp;
   late Map<String, Uint8List> files;
   late Map<String, Object> catalogue;
+
+  /// Runs while the catalogue is read, before it is answered.
+  Future<void> Function()? reading;
+
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('water_routing');
     files = {};
+    reading = null;
   });
   tearDown(() => tmp.delete(recursive: true));
 
@@ -247,6 +252,7 @@ void main() {
     final client = MockClient((request) async {
       final path = request.url.path.substring(1);
       if (path == 'index.json') {
+        await reading?.call();
         return http.Response.bytes(
           utf8.encode(jsonEncode({..._index, 'water_routing': catalogue})),
           200,
@@ -756,6 +762,27 @@ void main() {
       expect(leftovers(), isEmpty);
       again.dispose();
     });
+  });
+
+  test('a bundle gone from the server and canceled while the catalogue is '
+      'read again stays canceled', () async {
+    final (service, downloader) = await updating();
+
+    // test/b's bundle is gone from the server, which lists b3 now, and the
+    // user cancels it while the catalogue is read again.
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, areas);
+    reading = () => downloader.cancel(b);
+    final started = downloader.started.length;
+    downloader.fail(b, error: 'HTTP 404');
+    await service.idle;
+
+    // Canceling it is choosing b2 without test/b.
+    expect(downloader.started, hasLength(started));
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(service.store.build, b2);
+    expect(service.installedRegions, {'test/a'});
+    expect(leftovers(), isEmpty);
   });
 
   test('a bundle of an older build never installs over a newer build '

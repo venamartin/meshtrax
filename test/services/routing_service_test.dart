@@ -158,9 +158,13 @@ void main() {
   late Map<String, Object> catalogue;
   late Map<String, Uint8List> files;
 
+  /// Runs while the catalogue is read, before it is answered.
+  Future<void> Function()? reading;
+
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('routing');
     files = {};
+    reading = null;
   });
   tearDown(() => tmp.delete(recursive: true));
 
@@ -197,6 +201,7 @@ void main() {
     final client = MockClient((request) async {
       final path = request.url.path.substring(1);
       if (path == 'index.json') {
+        await reading?.call();
         return http.Response.bytes(
           utf8.encode(jsonEncode({..._index, 'routing': catalogue})),
           200,
@@ -909,6 +914,38 @@ void main() {
     expect(service.store.build, 'b3');
     expect(service.installedRegions, {'test/a', 'test/b'});
     expect(downloader.latest(c)!.state, PackDownloadState.canceled);
+    expect(leftovers(), isEmpty);
+  });
+
+  test('a bundle gone from the server and canceled while the catalogue is '
+      'read again stays canceled', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now, and the
+    // user cancels it while the catalogue is read again.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    reading = () => downloader.cancel(b);
+    final started = downloader.started.length;
+    downloader.fail(b, error: 'HTTP 404');
+    await service.idle;
+
+    // Canceling it is choosing b2 without test/b.
+    expect(downloader.started, hasLength(started));
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(service.store.build, 'b2');
+    expect(service.installedRegions, {'test/a'});
     expect(leftovers(), isEmpty);
   });
 
