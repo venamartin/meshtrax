@@ -170,10 +170,14 @@ void main() {
   /// Runs while the catalogue is read, before it is answered.
   Future<void> Function()? reading;
 
+  /// Runs while maps checks the room for a download, before it starts any.
+  Future<void> Function()? starting;
+
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('routing');
     files = {};
     reading = null;
+    starting = null;
   });
   tearDown(() => tmp.delete(recursive: true));
 
@@ -231,6 +235,10 @@ void main() {
       cacheDir: Directory('${tmp.path}/maps'),
       indexUrl: Uri.parse('https://maps.example/index.json'),
       client: client,
+      freeBytes: () async {
+        await starting?.call();
+        return null;
+      },
     );
     await maps.refresh();
     return (maps, downloader);
@@ -1057,6 +1065,61 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('a region deleted while its retry starts the downloads of the newer '
+      'build stays deleted', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await maps.start();
+    final map = File('${tmp.path}/map.pmtiles')
+      ..writeAsBytesSync(
+        fakePmTiles(metadata: {'kind': 'osm', 'region': 'test/b'}),
+      );
+    await maps.manager.install(map, id: 'test-b-osm');
+    await maps.reloadInstalled();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final a = RoutingService.downloadId('test/a');
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now. The
+    // retry asks for both regions at b3, and the user deletes test/b while
+    // their downloads start, which takes a while.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    late final Future<void> deleting;
+    starting = () async {
+      starting = null;
+      downloader.held.addAll([a, b]);
+      deleting = deleteRegionEverywhere(maps, 'test/b', routing: service);
+    };
+    await downloader.release(b);
+    await service.idle;
+    await deleting;
+    downloader.landCancels();
+    await service.idle;
+    // What is still on its way comes in.
+    for (final id in [a, b]) {
+      if (downloader.latest(id)!.state == PackDownloadState.running) {
+        await downloader.release(id);
+      }
+    }
+    await service.idle;
+    await maps.reloadInstalled();
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a'});
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(maps.installed, isEmpty);
+    expect(leftovers(), isEmpty);
+  });
+
   group('a region deleted at the next start, after the catalogue moved past '
       'an update under way, stays deleted', () {
     final b = RoutingService.downloadId('test/b');
@@ -1123,6 +1186,40 @@ void main() {
       expect([for (final d in downloader.started.skip(started)) d.id], isEmpty);
       expect(again.store.build, 'b2');
       expect(again.installedRegions, {'test/a'});
+      expect(maps.installed, isEmpty);
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+
+    test('when its download of the update found the file gone, while the '
+        'update starts again at the newer build', () async {
+      final (maps, downloader) = await closed();
+      downloader.fail(b, error: 'HTTP 404');
+      final a = RoutingService.downloadId('test/a');
+      late final RoutingService again;
+      late final Future<void> deleting;
+      starting = () async {
+        starting = null;
+        downloader.held.addAll([a, b]);
+        deleting = deleteRegionEverywhere(maps, 'test/b', routing: again);
+      };
+      again = await RoutingService.create(maps);
+      await again.idle;
+      await deleting;
+      downloader.landCancels();
+      await again.idle;
+      // What is still on its way comes in.
+      for (final id in [a, b]) {
+        if (downloader.latest(id)!.state == PackDownloadState.running) {
+          await downloader.release(id);
+        }
+      }
+      await again.idle;
+      await maps.reloadInstalled();
+
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, {'test/a'});
+      expect(downloader.latest(b)!.state, PackDownloadState.canceled);
       expect(maps.installed, isEmpty);
       expect(leftovers(), isEmpty);
       again.dispose();

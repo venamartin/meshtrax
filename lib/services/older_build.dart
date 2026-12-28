@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:traxmap/traxmap.dart'
-    show PackDownload, PackDownloadState, PackDownloader;
+    show DownloadItem, PackDownload, PackDownloadState, PackDownloader;
 
 import '../utils/app_logger.dart';
 
@@ -156,3 +156,20 @@ bool stillFailed(PackDownloader downloader, PackDownload failed) =>
           d.state == PackDownloadState.failed &&
           d.item.url == failed.item.url,
     );
+
+/// Cancels each of [items] whose region was [removed] while the downloader
+/// started them. Starting waits on the platform, and a region's delete
+/// cancels only the downloads it finds, so one started after it would bring
+/// the region back with its build.
+Future<void> cancelRemoved(
+  PackDownloader downloader,
+  List<DownloadItem> items,
+  Set<String> removed,
+) async {
+  for (final item in items) {
+    if (removed.contains(item.region) &&
+        downloader.downloads.any((d) => d.id == item.id && !d.state.isFinal)) {
+      await downloader.cancel(item.id);
+    }
+  }
+}

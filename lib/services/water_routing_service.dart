@@ -180,9 +180,11 @@ class WaterRoutingService extends ChangeNotifier {
     _removed.removeAll(areas);
     final todo = downloadsFor(areas).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
-    await maps.download([
+    final items = [
       for (final area in todo) ...[?chartFor(area), _item(area, c)],
-    ]);
+    ];
+    await maps.download(items);
+    await cancelRemoved(maps.downloader, items, _removed);
   }
 
   DownloadFile _item(String area, WaterCatalog c) {

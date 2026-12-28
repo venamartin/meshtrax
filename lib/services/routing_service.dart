@@ -197,7 +197,9 @@ class RoutingService extends ChangeNotifier {
     _removed.removeAll(regions);
     final todo = downloadsFor(regions).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
-    await maps.download([for (final region in todo) _item(region, c)]);
+    final items = [for (final region in todo) _item(region, c)];
+    await maps.download(items);
+    await cancelRemoved(maps.downloader, items, _removed);
   }
 
   DownloadFile _item(String region, RoutingCatalog c) {

@@ -184,10 +184,14 @@ void main() {
   /// Runs while the catalogue is read, before it is answered.
   Future<void> Function()? reading;
 
+  /// Runs while maps checks the room for a download, before it starts any.
+  Future<void> Function()? starting;
+
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('water_routing');
     files = {};
     reading = null;
+    starting = null;
   });
   tearDown(() => tmp.delete(recursive: true));
 
@@ -282,6 +286,10 @@ void main() {
       cacheDir: Directory('${tmp.path}/maps'),
       indexUrl: Uri.parse('https://maps.example/index.json'),
       client: client,
+      freeBytes: () async {
+        await starting?.call();
+        return null;
+      },
     );
     await maps.refresh();
     return (WaterRoutingService.create(maps), downloader);
@@ -776,6 +784,91 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('an area deleted while its retry starts the downloads of the newer '
+      'build stays deleted', () async {
+    final (service, downloader) = await services(waterBuild(b1, areas));
+    final maps = service.maps;
+    await maps.start();
+    final chart = File('${tmp.path}/chart.pmtiles')
+      ..writeAsBytesSync(
+        fakePmTiles(metadata: {'kind': 'charts', 'region': 'test/b'}),
+      );
+    await maps.manager.install(chart, id: 'test-b-charts');
+    await maps.reloadInstalled();
+    await service.download(areas.toSet());
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's on its way.
+    catalogue = waterBuild(b2, areas);
+    await maps.refresh();
+    final a = WaterRoutingService.downloadId('test/a');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now. The
+    // retry asks for both areas at b3, and the user deletes test/b while
+    // their downloads start, which takes a while.
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, areas);
+    late final Future<void> deleting;
+    starting = () async {
+      starting = null;
+      downloader.held.addAll([a, b]);
+      deleting = deleteRegionEverywhere(maps, 'test/b', water: service);
+    };
+    await downloader.release(b);
+    await service.idle;
+    await deleting;
+    downloader.landCancels();
+    await service.idle;
+    // What is still on its way comes in.
+    for (final id in [a, b]) {
+      if (downloader.latest(id)!.state == PackDownloadState.running) {
+        await downloader.release(id);
+      }
+    }
+    await service.idle;
+    await maps.reloadInstalled();
+
+    expect(service.store.build, b3);
+    expect(service.installedRegions, {'test/a'});
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(maps.installed, isEmpty);
+    expect(leftovers(), isEmpty);
+  });
+
+  test('an area deleted while its downloads start has its chart and its '
+      'routing canceled', () async {
+    final (service, downloader) = await services(
+      waterRouting(_chart['sha256'] as String),
+    );
+    final maps = service.maps;
+    final chart = _chart['id'] as String;
+    final routing = WaterRoutingService.downloadId(_area);
+    late final Future<void> deleting;
+    starting = () async {
+      starting = null;
+      downloader.held.addAll([chart, routing]);
+      deleting = deleteRegionEverywhere(maps, _area, water: service);
+    };
+    await service.download({_area});
+    await deleting;
+    downloader.landCancels();
+    await service.idle;
+    // What is still on its way comes in.
+    for (final id in [chart, routing]) {
+      if (downloader.latest(id)!.state == PackDownloadState.running) {
+        await downloader.release(id);
+      }
+    }
+    await service.idle;
+
+    expect(downloader.latest(chart)!.state, PackDownloadState.canceled);
+    expect(downloader.latest(routing)!.state, PackDownloadState.canceled);
+    expect(service.installedRegions, isEmpty);
+  });
+
   group('an area deleted at the next start, after the catalogue moved past '
       'an update under way, stays deleted', () {
     /// [areas] installed at b1, test/b with its chart, and b2's update under
@@ -840,6 +933,40 @@ void main() {
       expect([for (final d in downloader.started.skip(started)) d.id], isEmpty);
       expect(again.store.build, b2);
       expect(again.installedRegions, {'test/a'});
+      expect(maps.installed, isEmpty);
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+
+    test('when its download of the update found the file gone, while the '
+        'update starts again at the newer build', () async {
+      final (maps, downloader) = await closed();
+      downloader.fail(b, error: 'HTTP 404');
+      final a = WaterRoutingService.downloadId('test/a');
+      late final WaterRoutingService again;
+      late final Future<void> deleting;
+      starting = () async {
+        starting = null;
+        downloader.held.addAll([a, b]);
+        deleting = deleteRegionEverywhere(maps, 'test/b', water: again);
+      };
+      again = WaterRoutingService.create(maps);
+      await again.idle;
+      await deleting;
+      downloader.landCancels();
+      await again.idle;
+      // What is still on its way comes in.
+      for (final id in [a, b]) {
+        if (downloader.latest(id)!.state == PackDownloadState.running) {
+          await downloader.release(id);
+        }
+      }
+      await again.idle;
+      await maps.reloadInstalled();
+
+      expect(again.store.build, b3);
+      expect(again.installedRegions, {'test/a'});
+      expect(downloader.latest(b)!.state, PackDownloadState.canceled);
       expect(maps.installed, isEmpty);
       expect(leftovers(), isEmpty);
       again.dispose();
