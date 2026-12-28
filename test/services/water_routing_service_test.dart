@@ -640,6 +640,39 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('an area deleted while its download of an update is on its way '
+      'stays deleted when the update moves to a newer build', () async {
+    final (service, downloader) = await services(waterBuild(b1, three));
+    final maps = service.maps;
+    await maps.start();
+    await service.download(three.toSet());
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's and test/c's on their
+    // way. test/c is deleted, and its cancel has not landed yet.
+    catalogue = waterBuild(b2, three);
+    await maps.refresh();
+    final c = WaterRoutingService.downloadId('test/c');
+    downloader.held.addAll([b, c]);
+    await service.download(const {});
+    await service.idle;
+    await maps.deleteRegion('test/c');
+    await service.remove('test/c');
+
+    // The update moves to b3 when test/b's bundle is gone from the server.
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, three);
+    await downloader.release(b);
+    await service.idle;
+    downloader.landCancels();
+    await service.idle;
+
+    expect(service.store.build, b3);
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(downloader.latest(c)!.state, PackDownloadState.canceled);
+    expect(leftovers(), isEmpty);
+  });
+
   test('an area deleted after its bundle was gone from the server stays '
       'deleted at the next start', () async {
     final (service, downloader) = await services(waterBuild(b2, areas));
@@ -666,6 +699,32 @@ void main() {
     expect(again.store.build, b2);
     expect(again.installedRegions, {'test/a'});
     again.dispose();
+  });
+
+  test('an area deleted while the catalogue is read again for another stays '
+      'deleted until it is downloaded again', () async {
+    final (service, _) = await services(waterBuild(b2, three));
+    final maps = service.maps;
+    await service.download({'test/a', 'test/c'});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now, and the
+    // user deletes test/c while the catalogue is read again.
+    files.remove('water-routing/wrm-2/$b2/test/b.tar.gz');
+    catalogue = waterBuild(b3, three);
+    reading = () async {
+      await maps.deleteRegion('test/c');
+      unawaited(service.remove('test/c'));
+    };
+    await service.download({'test/b'});
+    await service.idle;
+    expect(service.store.build, b3);
+    expect(service.installedRegions, {'test/a', 'test/b'});
+
+    await service.download({'test/c'});
+    await service.idle;
+    expect(service.installedRegions, three.toSet());
+    expect(leftovers(), isEmpty);
   });
 
   group('on a device with no water routing yet, a bundle gone from the '

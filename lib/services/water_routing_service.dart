@@ -51,6 +51,10 @@ class WaterRoutingService extends ChangeNotifier {
   /// those the downloader hasn't started yet.
   final _expected = <String, Set<String>>{};
 
+  /// Areas [remove]d since [download] last asked for them, so neither a
+  /// retry nor an update brings them back meanwhile.
+  final _removed = <String>{};
+
   static WaterRoutingService create(MapPacksService maps) {
     final service = WaterRoutingService(
       maps: maps,
@@ -173,7 +177,8 @@ class WaterRoutingService extends ChangeNotifier {
   Future<void> download(Set<String> areas) async {
     final c = _catalog;
     if (c == null) return;
-    final todo = downloadsFor(areas);
+    _removed.removeAll(areas);
+    final todo = downloadsFor(areas).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
     await maps.download([
       for (final area in todo) ...[?chartFor(area), _item(area, c)],
@@ -209,6 +214,7 @@ class WaterRoutingService extends ChangeNotifier {
   /// old build's tiles.
   Future<void> remove(String area) {
     forgetRegion(_expected, area);
+    _removed.add(area);
     return _work.add(() async {
       if (!isInstalled(area)) return;
       try {
@@ -342,14 +348,16 @@ class WaterRoutingService extends ChangeNotifier {
 
   /// Reads the catalogue again and takes the current build of [d]'s area.
   /// The areas of an update to an older build come with it. A download the
-  /// user canceled or retried meanwhile stays as it is.
+  /// user canceled or retried meanwhile stays as it is, and an area removed
+  /// meanwhile stays removed.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final area = d.item.region!;
     if (!_recovering.add(area)) return;
     try {
       await maps.refresh();
       final current = bundleFor(area);
-      if (stillFailed(maps.downloader, d) &&
+      if (!_removed.contains(area) &&
+          stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
         await download({area, ...(await _dropOlderBuild()).regions});
@@ -369,6 +377,7 @@ class WaterRoutingService extends ChangeNotifier {
         installedRegions: installedRegions,
         current: _catalog?.build,
         expected: _expected,
+        removed: _removed,
       );
 
   void _readNotices() =>

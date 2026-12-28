@@ -25,6 +25,10 @@ import '../utils/app_logger.dart';
 ///
 /// After a restart nothing says what [current] must bring either, so every
 /// installed region is asked for again before a bundle of it installs.
+///
+/// A region the user removed ([removed]) is never asked for again here,
+/// though a download of it may still be on its way, or its removal may
+/// still wait behind an install.
 Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
   PackDownloader downloader,
   String kind, {
@@ -32,6 +36,7 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
   required Set<String> installedRegions,
   required String? current,
   required Map<String, Set<String>> expected,
+  required Set<String> removed,
 }) async {
   final dropped = <String>{};
   final regions = <String>{};
@@ -132,12 +137,11 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
       )) {
     regions.addAll(installedRegions);
   }
-  return (dropped: dropped, regions: regions);
+  return (dropped: dropped, regions: regions.difference(removed));
 }
 
-/// Forgets [region] in what each build must bring ([expected]), as soon as
-/// it is removed: a download of it that ends later, such as an older
-/// build's canceled one, then doesn't ask for it again.
+/// Forgets [region] in what each build must bring ([expected]) as soon as
+/// it is removed, so no build waits for it.
 void forgetRegion(Map<String, Set<String>> expected, String region) {
   for (final regions in expected.values) {
     regions.remove(region);

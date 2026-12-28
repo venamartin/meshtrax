@@ -917,6 +917,41 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('a region deleted while its download of an update is on its way '
+      'stays deleted when the update moves to a newer build', () async {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    catalogue = routing('b1', regions);
+    final (maps, service, downloader) = await services();
+    await maps.start();
+    await service.download(regions.toSet());
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's and test/c's on their
+    // way. test/c is deleted, and its cancel has not landed yet.
+    catalogue = routing('b2', regions);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    final c = RoutingService.downloadId('test/c');
+    downloader.held.addAll([b, c]);
+    await service.download(const {});
+    await service.idle;
+    await maps.deleteRegion('test/c');
+    await service.remove('test/c');
+
+    // The update moves to b3 when test/b's bundle is gone from the server.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', regions);
+    await downloader.release(b);
+    await service.idle;
+    downloader.landCancels();
+    await service.idle;
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(downloader.latest(c)!.state, PackDownloadState.canceled);
+    expect(leftovers(), isEmpty);
+  });
+
   test('a region deleted after its bundle was gone from the server stays '
       'deleted at the next start', () async {
     catalogue = routing('b2', ['test/a', 'test/b']);
@@ -943,6 +978,33 @@ void main() {
     expect(again.store.build, 'b2');
     expect(again.installedRegions, {'test/a'});
     again.dispose();
+  });
+
+  test('a region deleted while the catalogue is read again for another '
+      'stays deleted until it is downloaded again', () async {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    catalogue = routing('b2', regions);
+    final (maps, service, _) = await services();
+    await service.download({'test/a', 'test/c'});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now, and the
+    // user deletes test/c while the catalogue is read again.
+    files.remove('routing/valhalla-3.9/b2/test/b.tar.gz');
+    catalogue = routing('b3', regions);
+    reading = () async {
+      await maps.deleteRegion('test/c');
+      unawaited(service.remove('test/c'));
+    };
+    await service.download({'test/b'});
+    await service.idle;
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a', 'test/b'});
+
+    await service.download({'test/c'});
+    await service.idle;
+    expect(service.installedRegions, regions.toSet());
+    expect(leftovers(), isEmpty);
   });
 
   test('a bundle gone from the server and canceled while the catalogue is '

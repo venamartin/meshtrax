@@ -63,6 +63,10 @@ class RoutingService extends ChangeNotifier {
   /// those the downloader hasn't started yet.
   final _expected = <String, Set<String>>{};
 
+  /// Regions [remove]d since [download] last asked for them, so neither a
+  /// retry nor an update brings them back meanwhile.
+  final _removed = <String>{};
+
   RoutingService({
     required this.maps,
     required this.store,
@@ -190,7 +194,8 @@ class RoutingService extends ChangeNotifier {
   Future<void> download(Set<String> regions) async {
     final c = _catalog;
     if (c == null) return;
-    final todo = downloadsFor(regions);
+    _removed.removeAll(regions);
+    final todo = downloadsFor(regions).difference(_removed);
     (_expected[c.build] ??= {}).addAll(todo);
     await maps.download([for (final region in todo) _item(region, c)]);
   }
@@ -218,6 +223,7 @@ class RoutingService extends ChangeNotifier {
   /// a new build deletes the old build's folder.
   Future<void> remove(String region) {
     forgetRegion(_expected, region);
+    _removed.add(region);
     return _work.add(() async {
       if (!isInstalled(region)) return;
       try {
@@ -364,14 +370,16 @@ class RoutingService extends ChangeNotifier {
   /// Reads the catalogue again and takes the current build of [d]'s region:
   /// a new build has a new URL, so the same URL would only 404 again. The
   /// regions of an update to an older build come with it. A download the
-  /// user canceled or retried meanwhile stays as it is.
+  /// user canceled or retried meanwhile stays as it is, and a region
+  /// removed meanwhile stays removed.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final region = d.item.region!;
     if (!_recovering.add(region)) return;
     try {
       await maps.refresh();
       final current = bundleFor(region);
-      if (stillFailed(maps.downloader, d) &&
+      if (!_removed.contains(region) &&
+          stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
         await download({region, ...(await _dropOlderBuild()).regions});
@@ -391,6 +399,7 @@ class RoutingService extends ChangeNotifier {
         installedRegions: installedRegions,
         current: _catalog?.build,
         expected: _expected,
+        removed: _removed,
       );
 
   Future<void> _openEngine() async {
