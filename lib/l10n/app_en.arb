@@ -5535,5 +5535,13 @@
   "@terms_decline": {"description": "Button: refuse the community guidelines (the app closes)."},
   "terms_agree": "Agree",
   "@terms_agree": {"description": "Button: agree to the community guidelines."},
-  "report_noEmailApp": "No email app available to send the report."
+  "report_noEmailApp": "No email app available to send the report.",
+  "offlineMaps_fileMissing": "The downloaded file is missing",
+  "@offlineMaps_fileMissing": {"description": "Why a map download failed, inside offlineMaps_failed."},
+  "offlineMaps_checkFailed": "The file did not pass its check",
+  "@offlineMaps_checkFailed": {"description": "Why a map download failed, inside offlineMaps_failed: the file's checksum did not match."},
+  "offlineMaps_notOnDrive": "The file is not on the drive",
+  "@offlineMaps_notOnDrive": {"description": "Why a copy from a USB drive or SD card failed, inside offlineMaps_failed."},
+  "offlineMaps_copyFailed": "Could not copy from the drive",
+  "@offlineMaps_copyFailed": {"description": "Why a copy from a USB drive or SD card failed, inside offlineMaps_failed."}
 }

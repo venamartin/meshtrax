@@ -12513,4 +12513,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Нет почтового приложения, чтобы отправить жалобу.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Загруженный файл не найден';
+
+  @override
+  String get offlineMaps_checkFailed => 'Файл не прошёл проверку';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Файла нет на накопителе';
+
+  @override
+  String get offlineMaps_copyFailed => 'Не удалось скопировать с накопителя';
 }

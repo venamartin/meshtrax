@@ -12395,4 +12395,18 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Няма имейл приложение, с което да се изпрати сигналът.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Изтегленият файл липсва';
+
+  @override
+  String get offlineMaps_checkFailed => 'Файлът не премина проверката';
+
+  @override
+  String get offlineMaps_notOnDrive =>
+      'Файлът не е на устройството за съхранение';
+
+  @override
+  String get offlineMaps_copyFailed =>
+      'Копирането от устройството за съхранение не успя';
 }

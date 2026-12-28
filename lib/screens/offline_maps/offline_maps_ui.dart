@@ -73,6 +73,20 @@ String itemLabel(AppLocalizations l10n, DownloadItem item) => switch (item) {
   _ => item.name,
 };
 
+/// Why a download failed, in the app's language when the downloader names
+/// the reason.
+String? downloadError(AppLocalizations l10n, String? error) => switch (error) {
+  BackgroundPackDownloader.startError => l10n.offlineMaps_startFailed,
+  BackgroundPackDownloader.restartError => l10n.offlineMaps_restartFailed,
+  BackgroundPackDownloader.missingError => l10n.offlineMaps_fileMissing,
+  PackManager.installError => l10n.offlineMaps_installFailed,
+  PackManager.checksumError => l10n.offlineMaps_checkFailed,
+  DrivePackDownloader.removedError => l10n.offlineMaps_copyDriveRemoved,
+  DrivePackDownloader.notOnDriveError => l10n.offlineMaps_notOnDrive,
+  DrivePackDownloader.copyError => l10n.offlineMaps_copyFailed,
+  _ => error,
+};
+
 /// The mockup's download-size bands: tints of the primary colour, and
 /// orange from 1 GB, where a region is worth splitting.
 Color sizeBandColor(ColorScheme scheme, int bytes) => bytes >= 1e9
@@ -274,13 +288,9 @@ class PackRow extends StatelessWidget {
         formatBytes(download?.bytesDone ?? 0),
         formatBytes(bytes),
       ),
-      PackStatus.failed => l10n.offlineMaps_failed(switch (download?.error) {
-        BackgroundPackDownloader.startError => l10n.offlineMaps_startFailed,
-        BackgroundPackDownloader.restartError => l10n.offlineMaps_restartFailed,
-        PackManager.installError => l10n.offlineMaps_installFailed,
-        DrivePackDownloader.removedError => l10n.offlineMaps_copyDriveRemoved,
-        final error => error ?? '',
-      }),
+      PackStatus.failed => l10n.offlineMaps_failed(
+        downloadError(l10n, download?.error) ?? '',
+      ),
       PackStatus.installed =>
         installedAt == null
             ? detail

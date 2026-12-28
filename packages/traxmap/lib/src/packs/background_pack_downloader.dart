@@ -41,6 +41,9 @@ class BackgroundPackDownloader implements PackDownloader {
   /// Why a download the app was killed in the middle of failed to go on.
   static const restartError = 'Could not restart the download';
 
+  /// Why a finished download could not be installed: its file is gone.
+  static const missingError = 'Downloaded file is missing';
+
   /// Whether a download in [scope] is queued, running, paused or finished
   /// but not yet installed: each writes to the folder it was queued with,
   /// so the app's folders must not move under it. Failed and cancelled ones
@@ -327,7 +330,7 @@ class BackgroundPackDownloader implements PackDownloader {
           await _downloader.database.deleteRecordWithId(task.taskId);
           return;
         }
-        throw const PackException('Downloaded file is missing');
+        throw const PackException(missingError);
       }
       if (item is PackIndexEntry) {
         await manager.install(
@@ -341,7 +344,7 @@ class BackgroundPackDownloader implements PackDownloader {
       } else {
         // The app installs it, and says so through [finish].
         if (!await PackManager.matchesSha256(file, item.sha256)) {
-          throw PackException('Checksum mismatch for "${item.id}"');
+          throw const PackException(PackManager.checksumError);
         }
         _emit(
           PackDownload(
@@ -358,7 +361,8 @@ class BackgroundPackDownloader implements PackDownloader {
         PackDownload(
           item,
           PackDownloadState.failed,
-          error: e is PackException ? e.message : '$e',
+          error: e is PackException ? e.message : PackManager.installError,
+          detail: '$e',
         ),
       );
     } finally {

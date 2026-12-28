@@ -12513,4 +12513,16 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Brak aplikacji pocztowej do wysłania zgłoszenia.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Brak pobranego pliku';
+
+  @override
+  String get offlineMaps_checkFailed => 'Plik nie przeszedł sprawdzenia';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Pliku nie ma na nośniku';
+
+  @override
+  String get offlineMaps_copyFailed => 'Nie udało się skopiować z nośnika';
 }

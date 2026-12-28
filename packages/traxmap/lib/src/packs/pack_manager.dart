@@ -43,6 +43,9 @@ class PackManager {
   /// Why an install failed; the [PackException.cause] says what went wrong.
   static const installError = 'Could not install the pack';
 
+  /// Why a file was rejected: its SHA-256 is not the one expected.
+  static const checksumError = 'Checksum mismatch';
+
   static const String extension = '.pmtiles';
   static const String _partial = '.part';
   static const String _deleted = '.deleted';
@@ -187,7 +190,7 @@ class PackManager {
       }
       await PmTilesHeader.read(temp);
       if (sha256 != null && !await matchesSha256(temp, sha256)) {
-        throw PackException('Checksum mismatch for "$id"');
+        throw const PackException(checksumError);
       }
       await temp.rename(target.path);
       await _deleteQuietly(File('${target.path}$_deleted'));

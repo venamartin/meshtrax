@@ -12454,4 +12454,16 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Nie je k dispozícii žiadna e-mailová aplikácia na odoslanie nahlásenia.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Stiahnutý súbor chýba';
+
+  @override
+  String get offlineMaps_checkFailed => 'Súbor neprešiel kontrolou';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Súbor nie je na jednotke';
+
+  @override
+  String get offlineMaps_copyFailed => 'Z jednotky sa nepodarilo kopírovať';
 }

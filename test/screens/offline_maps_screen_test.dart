@@ -11,6 +11,7 @@ import 'package:traxmap/traxmap.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
@@ -87,6 +88,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     String? region,
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -103,8 +105,8 @@ void main() {
           ChangeNotifierProvider<MapPacksService>.value(value: maps),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: OfflineMapsScreen(initialRegionPath: region),
         ),
@@ -289,6 +291,30 @@ void main() {
     downloader.emit(PackDownload(osm, PackDownloadState.canceled));
     await tester.pumpAndSettle();
     expect(find.text('Download failed: Not enough storage'), findsNothing);
+  });
+
+  testWidgets('a failed download says why in the app language', (
+    tester,
+  ) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.startError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Download fehlgeschlagen: Der Download konnte nicht gestartet werden',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a download with no region shows its name once', (tester) async {

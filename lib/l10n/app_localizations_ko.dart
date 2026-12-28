@@ -11885,4 +11885,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get report_noEmailApp => '신고를 보낼 이메일 앱이 없습니다.';
+
+  @override
+  String get offlineMaps_fileMissing => '다운로드한 파일이 없습니다';
+
+  @override
+  String get offlineMaps_checkFailed => '파일 확인에 실패했습니다';
+
+  @override
+  String get offlineMaps_notOnDrive => '파일이 드라이브에 없습니다';
+
+  @override
+  String get offlineMaps_copyFailed => '드라이브에서 복사하지 못했습니다';
 }

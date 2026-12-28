@@ -12427,4 +12427,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Keine E-Mail-App zum Senden der Meldung vorhanden.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Die heruntergeladene Datei fehlt';
+
+  @override
+  String get offlineMaps_checkFailed =>
+      'Die Datei hat die Prüfung nicht bestanden';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Die Datei ist nicht auf dem Laufwerk';
+
+  @override
+  String get offlineMaps_copyFailed =>
+      'Die Datei konnte nicht vom Laufwerk kopiert werden';
 }

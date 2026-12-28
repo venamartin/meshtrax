@@ -11855,4 +11855,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get report_noEmailApp => '報告を送信できるメールアプリがありません。';
+
+  @override
+  String get offlineMaps_fileMissing => 'ダウンロードしたファイルが見つかりません';
+
+  @override
+  String get offlineMaps_checkFailed => 'ファイルの確認に失敗しました';
+
+  @override
+  String get offlineMaps_notOnDrive => 'ファイルがドライブにありません';
+
+  @override
+  String get offlineMaps_copyFailed => 'ドライブからコピーできませんでした';
 }

@@ -4228,5 +4228,9 @@
   "terms_body": "MeshTrax vous permet d'échanger des messages sur un réseau maillé LoRa décentralisé. En continuant, vous acceptez nos Conditions d'utilisation :\n\n• Aucun contenu choquant, injurieux, harcelant ou illégal.\n• Tolérance zéro pour ce type de contenu et de comportement.\n• Vous pouvez signaler un contenu et bloquer un utilisateur depuis n'importe quel message.\n\nLe contenu circule de pair à pair ; le développeur ne l'héberge ni ne le contrôle, mais il donne suite aux signalements. Les Conditions complètes sont dans Paramètres → Confidentialité.",
   "terms_decline": "Refuser",
   "terms_agree": "J'accepte",
-  "report_noEmailApp": "Aucune appli de messagerie pour envoyer le signalement."
+  "report_noEmailApp": "Aucune appli de messagerie pour envoyer le signalement.",
+  "offlineMaps_fileMissing": "Le fichier téléchargé est introuvable",
+  "offlineMaps_checkFailed": "Le fichier n'a pas passé la vérification",
+  "offlineMaps_notOnDrive": "Le fichier n'est pas sur le lecteur",
+  "offlineMaps_copyFailed": "Impossible de copier depuis le lecteur"
 }

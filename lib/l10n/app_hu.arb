@@ -4266,5 +4266,9 @@
   "terms_body": "A MeshTraxszal decentralizált LoRa-hálózaton válthat üzeneteket. A folytatással elfogadja a Felhasználási feltételeinket:\n\n• Tilos a kifogásolható, sértő, zaklató vagy jogellenes tartalom.\n• Az ilyen tartalommal és viselkedéssel szemben nincs tolerancia.\n• Bármelyik üzenetnél jelentheti a tartalmat és letilthatja a felhasználót.\n\nA tartalom közvetlenül az eszközök között halad; a fejlesztő nem tárolja és nem ellenőrzi, de a jelentések alapján intézkedik. A teljes feltételeket a Beállítások → Adatvédelem alatt találja.",
   "terms_decline": "Elutasítom",
   "terms_agree": "Elfogadom",
-  "report_noEmailApp": "Nincs e-mail-alkalmazás a jelentés elküldéséhez."
+  "report_noEmailApp": "Nincs e-mail-alkalmazás a jelentés elküldéséhez.",
+  "offlineMaps_fileMissing": "A letöltött fájl hiányzik",
+  "offlineMaps_checkFailed": "A fájl nem ment át az ellenőrzésen",
+  "offlineMaps_notOnDrive": "A fájl nincs a meghajtón",
+  "offlineMaps_copyFailed": "Nem sikerült másolni a meghajtóról"
 }

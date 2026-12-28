@@ -12385,4 +12385,16 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Nincs e-mail-alkalmazás a jelentés elküldéséhez.';
+
+  @override
+  String get offlineMaps_fileMissing => 'A letöltött fájl hiányzik';
+
+  @override
+  String get offlineMaps_checkFailed => 'A fájl nem ment át az ellenőrzésen';
+
+  @override
+  String get offlineMaps_notOnDrive => 'A fájl nincs a meghajtón';
+
+  @override
+  String get offlineMaps_copyFailed => 'Nem sikerült másolni a meghajtóról';
 }

@@ -12525,4 +12525,16 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Немає поштового застосунку, щоб надіслати скаргу.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Завантажений файл не знайдено';
+
+  @override
+  String get offlineMaps_checkFailed => 'Файл не пройшов перевірку';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Файлу немає на накопичувачі';
+
+  @override
+  String get offlineMaps_copyFailed => 'Не вдалося скопіювати з накопичувача';
 }

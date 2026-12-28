@@ -12481,4 +12481,16 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Ni aplikacije za e-pošto, s katero bi poslali prijavo.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Prenesena datoteka manjka';
+
+  @override
+  String get offlineMaps_checkFailed => 'Datoteka ni prestala preverjanja';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Datoteke ni na pogonu';
+
+  @override
+  String get offlineMaps_copyFailed => 'Kopiranje s pogona ni uspelo';
 }

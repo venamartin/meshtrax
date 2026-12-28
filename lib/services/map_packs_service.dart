@@ -554,6 +554,14 @@ class MapPacksService extends ChangeNotifier {
     }
     final verifying =
         _downloads[download.id]?.state == PackDownloadState.verifying;
+    if (download.state == PackDownloadState.failed &&
+        _downloads[download.id]?.state != PackDownloadState.failed) {
+      appLogger.warn(
+        'Download ${download.id} failed: '
+        '${download.detail ?? download.error}',
+        tag: 'Maps',
+      );
+    }
     _downloads[download.id] = download;
     final busy = downloader.drive.downloads.any(
       (d) => switch (d.state) {

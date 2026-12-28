@@ -4228,5 +4228,9 @@
   "terms_body": "O MeshTrax permite trocar mensagens por uma rede mesh LoRa descentralizada. Ao continuar, você concorda com nossos Termos de Uso:\n\n• Nada de conteúdo censurável, ofensivo, de assédio ou ilegal.\n• Há tolerância zero com esse tipo de conteúdo e comportamento.\n• Você pode denunciar conteúdo e bloquear usuários a partir de qualquer mensagem.\n\nO conteúdo passa de um dispositivo para outro; o desenvolvedor não o hospeda nem o controla, mas age sobre as denúncias. Os Termos completos estão em Configurações → Privacidade.",
   "terms_decline": "Recusar",
   "terms_agree": "Concordo",
-  "report_noEmailApp": "Nenhum app de e-mail disponível para enviar a denúncia."
+  "report_noEmailApp": "Nenhum app de e-mail disponível para enviar a denúncia.",
+  "offlineMaps_fileMissing": "O arquivo baixado não foi encontrado",
+  "offlineMaps_checkFailed": "O arquivo não passou na verificação",
+  "offlineMaps_notOnDrive": "O arquivo não está na unidade",
+  "offlineMaps_copyFailed": "Não foi possível copiar da unidade"
 }

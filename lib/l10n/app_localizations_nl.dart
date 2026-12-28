@@ -12351,4 +12351,17 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Geen e-mailapp beschikbaar om de melding te versturen.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Het gedownloade bestand ontbreekt';
+
+  @override
+  String get offlineMaps_checkFailed =>
+      'Het bestand is niet door de controle gekomen';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Het bestand staat niet op de schijf';
+
+  @override
+  String get offlineMaps_copyFailed => 'Kopiëren van de schijf is mislukt';
 }

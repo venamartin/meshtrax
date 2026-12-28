@@ -20193,6 +20193,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No email app available to send the report.'**
   String get report_noEmailApp;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file is missing'**
+  String get offlineMaps_fileMissing;
+
+  /// Why a map download failed, inside offlineMaps_failed: the file's checksum did not match.
+  ///
+  /// In en, this message translates to:
+  /// **'The file did not pass its check'**
+  String get offlineMaps_checkFailed;
+
+  /// Why a copy from a USB drive or SD card failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not on the drive'**
+  String get offlineMaps_notOnDrive;
+
+  /// Why a copy from a USB drive or SD card failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy from the drive'**
+  String get offlineMaps_copyFailed;
 }
 
 class _AppLocalizationsDelegate

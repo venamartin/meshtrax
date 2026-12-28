@@ -11684,4 +11684,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get report_noEmailApp => '没有可用于发送举报的电子邮件应用。';
+
+  @override
+  String get offlineMaps_fileMissing => '找不到已下载的文件';
+
+  @override
+  String get offlineMaps_checkFailed => '文件未通过检查';
+
+  @override
+  String get offlineMaps_notOnDrive => '驱动器上没有此文件';
+
+  @override
+  String get offlineMaps_copyFailed => '无法从驱动器复制';
 }

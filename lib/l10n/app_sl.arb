@@ -4228,5 +4228,9 @@
   "terms_body": "MeshTrax vam omogoča izmenjavo sporočil prek decentraliziranega omrežja LoRa mesh. Z nadaljevanjem se strinjate z našimi Pogoji uporabe:\n\n• Brez spornih, žaljivih, nadlegovalnih ali nezakonitih vsebin.\n• Za take vsebine in vedenje velja ničelna toleranca.\n• Iz vsakega sporočila lahko prijavite vsebino in blokirate uporabnika.\n\nVsebina potuje neposredno med napravami; razvijalec je ne gosti in ne nadzoruje, vendar ukrepa ob prijavah. Celotne pogoje najdete v Nastavitve → Zasebnost.",
   "terms_decline": "Zavrni",
   "terms_agree": "Strinjam se",
-  "report_noEmailApp": "Ni aplikacije za e-pošto, s katero bi poslali prijavo."
+  "report_noEmailApp": "Ni aplikacije za e-pošto, s katero bi poslali prijavo.",
+  "offlineMaps_fileMissing": "Prenesena datoteka manjka",
+  "offlineMaps_checkFailed": "Datoteka ni prestala preverjanja",
+  "offlineMaps_notOnDrive": "Datoteke ni na pogonu",
+  "offlineMaps_copyFailed": "Kopiranje s pogona ni uspelo"
 }

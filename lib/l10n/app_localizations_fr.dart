@@ -12436,4 +12436,17 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Aucune appli de messagerie pour envoyer le signalement.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Le fichier téléchargé est introuvable';
+
+  @override
+  String get offlineMaps_checkFailed =>
+      'Le fichier n\'a pas passé la vérification';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Le fichier n\'est pas sur le lecteur';
+
+  @override
+  String get offlineMaps_copyFailed => 'Impossible de copier depuis le lecteur';
 }

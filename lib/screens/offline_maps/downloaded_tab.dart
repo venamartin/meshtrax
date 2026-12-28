@@ -340,7 +340,9 @@ class _DownloadRow extends StatelessWidget {
       PackDownloadState.waitingToRetry => l10n.offlineMaps_retrying,
       PackDownloadState.verifying ||
       PackDownloadState.downloaded => l10n.offlineMaps_checking,
-      PackDownloadState.failed => l10n.offlineMaps_failed(download.error ?? ''),
+      PackDownloadState.failed => l10n.offlineMaps_failed(
+        downloadError(l10n, download.error) ?? '',
+      ),
       _ => l10n.offlineMaps_bytesProgress(
         formatBytes(download.bytesDone),
         formatBytes(item.bytes),

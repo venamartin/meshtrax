@@ -12306,4 +12306,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get report_noEmailApp =>
       'Det finns ingen e-postapp för att skicka anmälan.';
+
+  @override
+  String get offlineMaps_fileMissing => 'Den nedladdade filen saknas';
+
+  @override
+  String get offlineMaps_checkFailed => 'Filen klarade inte kontrollen';
+
+  @override
+  String get offlineMaps_notOnDrive => 'Filen finns inte på enheten';
+
+  @override
+  String get offlineMaps_copyFailed => 'Det gick inte att kopiera från enheten';
 }

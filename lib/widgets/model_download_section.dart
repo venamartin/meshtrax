@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:traxmap/traxmap.dart' show PackDownloadState;
 
 import '../l10n/l10n.dart';
+import '../screens/offline_maps/offline_maps_ui.dart';
 import '../services/app_settings_service.dart';
 import '../services/model_downloads.dart';
 import '../utils/format_bytes.dart';
@@ -69,7 +70,9 @@ class ModelDownloadSection extends StatelessWidget {
         : models.installed
         ? l10n.photo_modelInstalled(formatBytes(total))
         : failed != null
-        ? l10n.photo_modelFailed(failed.error ?? l10n.photo_modelNoReason)
+        ? l10n.photo_modelFailed(
+            downloadError(l10n, failed.error) ?? l10n.photo_modelNoReason,
+          )
         : needed(formatBytes(total));
 
     Future<void> download() => models.download(l10n);
