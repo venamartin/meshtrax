@@ -4277,6 +4277,7 @@
   "offlineMaps_badAddress": "Nieprawidłowy adres pobierania",
   "offlineMaps_resumeFailed": "Nie udało się kontynuować pobierania od miejsca, w którym zostało przerwane",
   "offlineMaps_unknownError": "Nieznany błąd",
+  "offlineMaps_fileInstallFailed": "Nie udało się zainstalować pobranego pliku",
   "healthRule_radioNameTitle": "Radio wciąż ma domyślną nazwę",
   "healthRule_radioNameWhy": "Twoje radio wciąż używa domyślnej nazwy, ciągu liter i cyfr, więc nikt nie wie, kim jesteś.",
   "healthRule_radioFrequencyTitle": "Radio nie korzysta z regionalnego presetu",

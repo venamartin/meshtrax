@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Неправильна адреса завантаження",
   "offlineMaps_resumeFailed": "Не вдалося продовжити завантаження з місця зупинки",
   "offlineMaps_unknownError": "Невідома помилка",
+  "offlineMaps_fileInstallFailed": "Не вдалося встановити завантажений файл",
   "healthRule_radioNameTitle": "Радіо досі має стандартну назву",
   "healthRule_radioNameWhy": "Ваше радіо досі використовує стандартну назву — набір літер і цифр, тож ніхто не знає, хто ви.",
   "healthRule_radioFrequencyTitle": "Радіо не на регіональному пресеті",

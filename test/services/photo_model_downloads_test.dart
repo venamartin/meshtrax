@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' show Locale;
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/services/photo_model_downloads.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/utils/app_logger.dart';
 import 'package:traxmap/traxmap.dart';
 import 'package:traxpix_litert/traxpix_litert.dart';
 
@@ -166,6 +167,24 @@ void main() {
     await pumpEventQueue();
     await models.idle;
     expect(fake.finished, {item.id: null});
+  });
+
+  test('a file that will not install fails with a reason the app words, '
+      'and the log says what went wrong', () async {
+    final models = await follow();
+    await models.download(en);
+    final logged = <String>[];
+    AppLogger.tap = (level, tag, message) => logged.add(message);
+    addTearDown(() => AppLogger.tap = null);
+    final item = itemFor('aeic_cdf_ft8.bin');
+    // Handed over, but its file is gone and the model has no copy of it.
+    final d = handover(item, [1, 2, 3]);
+    File(d.path!).deleteSync();
+    fake.emit(d);
+    await pumpEventQueue();
+    await models.idle;
+    expect(fake.finished, {item.id: MapPacksService.fileInstallError});
+    expect(logged, contains(contains('install failed: FileSystemException')));
   });
 
   test('downloads only what is missing, and deletes only the model', () async {

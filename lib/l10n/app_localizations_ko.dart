@@ -11917,6 +11917,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get offlineMaps_unknownError => '알 수 없는 오류';
 
   @override
+  String get offlineMaps_fileInstallFailed => '다운로드한 파일을 설치하지 못했습니다';
+
+  @override
   String get healthRule_radioNameTitle => '무전기가 아직 기본 이름을 쓰고 있습니다';
 
   @override

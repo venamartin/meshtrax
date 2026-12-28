@@ -4277,6 +4277,7 @@
   "offlineMaps_badAddress": "ダウンロードのアドレスが無効です",
   "offlineMaps_resumeFailed": "中断したところからダウンロードを続けられませんでした",
   "offlineMaps_unknownError": "不明なエラー",
+  "offlineMaps_fileInstallFailed": "ダウンロードしたファイルをインストールできませんでした",
   "healthRule_radioNameTitle": "無線機の名前が初期設定のままです",
   "healthRule_radioNameWhy": "無線機が初期設定の名前（英数字の羅列）のままなので、相手にはあなたが誰か分かりません。",
   "healthRule_radioFrequencyTitle": "無線機が地域のプリセットに合っていません",

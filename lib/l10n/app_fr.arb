@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Adresse de téléchargement non valide",
   "offlineMaps_resumeFailed": "Impossible de poursuivre le téléchargement là où il s'est arrêté",
   "offlineMaps_unknownError": "Erreur inconnue",
+  "offlineMaps_fileInstallFailed": "Impossible d'installer le fichier téléchargé",
   "healthRule_radioNameTitle": "La radio porte encore son nom par défaut",
   "healthRule_radioNameWhy": "Votre radio utilise encore son nom par défaut, une suite de lettres et de chiffres, si bien que personne ne sait qui vous êtes.",
   "healthRule_radioFrequencyTitle": "La radio n'utilise pas de préréglage régional",

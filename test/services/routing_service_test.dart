@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/routing_service.dart';
+import 'package:meshtrax/utils/app_logger.dart';
 import 'package:traxmap/traxmap.dart';
 
 final _index = jsonDecode(
@@ -418,13 +419,17 @@ void main() {
         '../../evil.gph',
       );
       final (_, service, downloader) = await services();
+      final logged = <String>[];
+      AppLogger.tap = (level, tag, message) => logged.add(message);
+      addTearDown(() => AppLogger.tap = null);
 
       await service.download({'test/a'});
       await service.idle;
 
       final failed = downloader.latest(RoutingService.downloadId('test/a'))!;
       expect(failed.state, PackDownloadState.failed);
-      expect(failed.error, contains('Not a routing tile'));
+      expect(failed.error, MapPacksService.fileInstallError);
+      expect(logged, contains(contains('Not a routing tile')));
       expect(service.installedRegions, isEmpty);
       expect(leftovers(), isEmpty);
     },

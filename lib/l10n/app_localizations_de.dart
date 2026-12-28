@@ -12464,6 +12464,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get offlineMaps_unknownError => 'Unbekannter Fehler';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Die heruntergeladene Datei konnte nicht installiert werden';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Das Funkgerät hat noch seinen Standardnamen';
 

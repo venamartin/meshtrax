@@ -4267,6 +4267,7 @@
   "offlineMaps_badAddress": "Dirección de descarga no válida",
   "offlineMaps_resumeFailed": "No se pudo continuar la descarga donde se detuvo",
   "offlineMaps_unknownError": "Error desconocido",
+  "offlineMaps_fileInstallFailed": "No se pudo instalar el archivo descargado",
   "healthRule_radioNameTitle": "La radio aún tiene su nombre predeterminado",
   "healthRule_radioNameWhy": "Tu radio sigue usando su nombre predeterminado, una serie de letras y números, así que nadie sabe quién eres.",
   "healthRule_radioFrequencyTitle": "La radio no usa un preajuste regional",

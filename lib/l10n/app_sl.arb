@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Neveljaven naslov za prenos",
   "offlineMaps_resumeFailed": "Prenosa ni bilo mogoče nadaljevati tam, kjer se je ustavil",
   "offlineMaps_unknownError": "Neznana napaka",
+  "offlineMaps_fileInstallFailed": "Prenesene datoteke ni bilo mogoče namestiti",
   "healthRule_radioNameTitle": "Radio ima še vedno privzeto ime",
   "healthRule_radioNameWhy": "Vaš radio še vedno uporablja privzeto ime, niz črk in številk, zato nihče ne ve, kdo ste.",
   "healthRule_radioFrequencyTitle": "Radio ne uporablja regionalne prednastavitve",

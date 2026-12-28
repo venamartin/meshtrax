@@ -12488,6 +12488,10 @@ class AppLocalizationsSk extends AppLocalizations {
   String get offlineMaps_unknownError => 'Neznáma chyba';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Stiahnutý súbor sa nepodarilo nainštalovať';
+
+  @override
   String get healthRule_radioNameTitle => 'Rádio má stále predvolený názov';
 
   @override

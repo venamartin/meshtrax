@@ -84,6 +84,11 @@ class MapPacksService extends ChangeNotifier {
   /// packs are installed (to find updates).
   static const updateCheckInterval = Duration(days: 1);
 
+  /// Why a download failed when the app could not install the file it was
+  /// handed: what the routing, places and model installers tell
+  /// [PackDownloader.finish]. They log what went wrong.
+  static const fileInstallError = 'Could not install the downloaded file';
+
   static bool _never() => false;
   static Future<int?> _unknown() async => null;
 

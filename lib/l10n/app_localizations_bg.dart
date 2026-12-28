@@ -12432,6 +12432,10 @@ class AppLocalizationsBg extends AppLocalizations {
   String get offlineMaps_unknownError => 'Неизвестна грешка';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Изтегленият файл не можа да се инсталира';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Радиото все още има името си по подразбиране';
 

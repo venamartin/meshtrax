@@ -91,6 +91,7 @@ String? downloadError(AppLocalizations l10n, String? error) => switch (error) {
   DrivePackDownloader.removedError => l10n.offlineMaps_copyDriveRemoved,
   DrivePackDownloader.notOnDriveError => l10n.offlineMaps_notOnDrive,
   DrivePackDownloader.copyError => l10n.offlineMaps_copyFailed,
+  MapPacksService.fileInstallError => l10n.offlineMaps_fileInstallFailed,
   _ => error,
 };
 

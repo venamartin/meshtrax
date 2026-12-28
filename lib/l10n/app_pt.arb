@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Endereço de download inválido",
   "offlineMaps_resumeFailed": "Não foi possível continuar o download de onde ele parou",
   "offlineMaps_unknownError": "Erro desconhecido",
+  "offlineMaps_fileInstallFailed": "Não foi possível instalar o arquivo baixado",
   "healthRule_radioNameTitle": "O rádio ainda tem o nome padrão",
   "healthRule_radioNameWhy": "Seu rádio ainda usa o nome padrão, uma sequência de letras e números, então ninguém sabe quem você é.",
   "healthRule_radioFrequencyTitle": "O rádio não está em uma predefinição regional",

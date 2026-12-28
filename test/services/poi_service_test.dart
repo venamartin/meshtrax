@@ -259,6 +259,7 @@ void main() {
 
       final id = PoiService.downloadId('test/a', PoiDownload.points);
       expect(downloader.latest(id)!.state, PackDownloadState.failed);
+      expect(downloader.latest(id)!.error, MapPacksService.fileInstallError);
       expect(service.isInstalled('test/a', PoiDownload.points), isFalse);
       expect(leftovers(), isEmpty);
     },

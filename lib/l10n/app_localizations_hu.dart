@@ -12419,6 +12419,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get offlineMaps_unknownError => 'Ismeretlen hiba';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'A letöltött fájlt nem sikerült telepíteni';
+
+  @override
   String get healthRule_radioNameTitle =>
       'A rádió még az alapértelmezett nevét használja';
 

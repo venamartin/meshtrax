@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Невалиден адрес за изтегляне",
   "offlineMaps_resumeFailed": "Изтеглянето не можа да продължи оттам, където спря",
   "offlineMaps_unknownError": "Неизвестна грешка",
+  "offlineMaps_fileInstallFailed": "Изтегленият файл не можа да се инсталира",
   "healthRule_radioNameTitle": "Радиото все още има името си по подразбиране",
   "healthRule_radioNameWhy": "Радиото ви все още използва името си по подразбиране — поредица от букви и цифри, така че никой не знае кой сте.",
   "healthRule_radioFrequencyTitle": "Радиото не е на регионална предварителна настройка",

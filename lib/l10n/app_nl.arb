@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Ongeldig downloadadres",
   "offlineMaps_resumeFailed": "De download kon niet verdergaan waar hij was gestopt",
   "offlineMaps_unknownError": "Onbekende fout",
+  "offlineMaps_fileInstallFailed": "Het gedownloade bestand kon niet worden geïnstalleerd",
   "healthRule_radioNameTitle": "De radio heeft nog zijn standaardnaam",
   "healthRule_radioNameWhy": "Je radio gebruikt nog zijn standaardnaam, een reeks letters en cijfers, dus niemand weet wie je bent.",
   "healthRule_radioFrequencyTitle": "De radio staat niet op een regionale voorinstelling",

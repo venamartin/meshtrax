@@ -4277,6 +4277,7 @@
   "offlineMaps_badAddress": "Érvénytelen letöltési cím",
   "offlineMaps_resumeFailed": "A letöltést nem sikerült ott folytatni, ahol megállt",
   "offlineMaps_unknownError": "Ismeretlen hiba",
+  "offlineMaps_fileInstallFailed": "A letöltött fájlt nem sikerült telepíteni",
   "healthRule_radioNameTitle": "A rádió még az alapértelmezett nevét használja",
   "healthRule_radioNameWhy": "A rádiója még mindig az alapértelmezett nevét használja, egy betűkből és számokból álló sort, így senki sem tudja, ki Ön.",
   "healthRule_radioFrequencyTitle": "A rádió nem regionális előbeállításon van",

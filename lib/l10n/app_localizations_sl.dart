@@ -12515,6 +12515,10 @@ class AppLocalizationsSl extends AppLocalizations {
   String get offlineMaps_unknownError => 'Neznana napaka';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Prenesene datoteke ni bilo mogoče namestiti';
+
+  @override
   String get healthRule_radioNameTitle => 'Radio ima še vedno privzeto ime';
 
   @override

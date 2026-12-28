@@ -12386,6 +12386,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get offlineMaps_unknownError => 'Onbekende fout';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Het gedownloade bestand kon niet worden geïnstalleerd';
+
+  @override
   String get healthRule_radioNameTitle =>
       'De radio heeft nog zijn standaardnaam';
 

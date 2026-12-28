@@ -12340,6 +12340,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get offlineMaps_unknownError => 'Okänt fel';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Det gick inte att installera den nedladdade filen';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Radion har fortfarande sitt standardnamn';
 

@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Neplatná adresa na stiahnutie",
   "offlineMaps_resumeFailed": "V sťahovaní sa nepodarilo pokračovať tam, kde sa zastavilo",
   "offlineMaps_unknownError": "Neznáma chyba",
+  "offlineMaps_fileInstallFailed": "Stiahnutý súbor sa nepodarilo nainštalovať",
   "healthRule_radioNameTitle": "Rádio má stále predvolený názov",
   "healthRule_radioNameWhy": "Vaše rádio stále používa predvolený názov, reťazec písmen a číslic, takže nikto nevie, kto ste.",
   "healthRule_radioFrequencyTitle": "Rádio nepoužíva regionálnu predvoľbu",

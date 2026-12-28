@@ -3631,6 +3631,7 @@
   "offlineMaps_badAddress": "Неверный адрес загрузки",
   "offlineMaps_resumeFailed": "Не удалось продолжить загрузку с места остановки",
   "offlineMaps_unknownError": "Неизвестная ошибка",
+  "offlineMaps_fileInstallFailed": "Не удалось установить загруженный файл",
   "healthRule_radioNameTitle": "У радио всё ещё стандартное имя",
   "healthRule_radioNameWhy": "Ваше радио всё ещё использует стандартное имя — набор букв и цифр, поэтому никто не знает, кто вы.",
   "healthRule_radioFrequencyTitle": "Радио не на региональном пресете",

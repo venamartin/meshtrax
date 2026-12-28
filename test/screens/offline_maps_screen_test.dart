@@ -16,6 +16,7 @@ import 'package:meshtrax/screens/offline_maps/offline_maps_ui.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
+import 'package:meshtrax/services/routing_service.dart';
 
 import '../../packages/traxmap/test/support/fake_pmtiles.dart';
 import '../helpers/map_fakes.dart';
@@ -363,6 +364,37 @@ void main() {
         matching: find.text(
           'Download fehlgeschlagen: Speicher- oder Netzwerkfehler',
         ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a file that would not install says why in the app language', (
+    tester,
+  ) async {
+    const region = 'north-america/us/rhode-island';
+    downloader.emit(
+      PackDownload(
+        DownloadFile(
+          id: RoutingService.downloadId(region),
+          name: 'Trail routing',
+          region: region,
+          url: Uri.parse('https://maps.example/dev/routing/b1/ri.tar.gz'),
+          bytes: 1000,
+          sha256: '0' * 64,
+          kind: RoutingService.downloadKind,
+        ),
+        PackDownloadState.failed,
+        error: MapPacksService.fileInstallError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Download fehlgeschlagen: '
+        'Die heruntergeladene Datei konnte nicht installiert werden',
       ),
       findsOneWidget,
     );

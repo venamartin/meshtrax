@@ -4244,6 +4244,7 @@
   "offlineMaps_badAddress": "下载地址无效",
   "offlineMaps_resumeFailed": "无法从中断处继续下载",
   "offlineMaps_unknownError": "未知错误",
+  "offlineMaps_fileInstallFailed": "无法安装已下载的文件",
   "healthRule_radioNameTitle": "电台仍在使用默认名称",
   "healthRule_radioNameWhy": "你的电台仍在使用默认名称，也就是一串字母和数字，别人无法知道你是谁。",
   "healthRule_radioFrequencyTitle": "电台未使用地区预设",

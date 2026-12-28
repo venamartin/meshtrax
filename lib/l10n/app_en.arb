@@ -5556,6 +5556,8 @@
   "@offlineMaps_resumeFailed": {"description": "Why a download failed, inside offlineMaps_failed or photo_modelFailed: a paused or interrupted download could not go on from where it stopped (its partial file is gone, or the file on the server changed). Not offlineMaps_restartFailed, which is about a download the app was closed in the middle of."},
   "offlineMaps_unknownError": "Unknown error",
   "@offlineMaps_unknownError": {"description": "Why a download failed, inside offlineMaps_failed or photo_modelFailed, when the downloader gives no kind of failure."},
+  "offlineMaps_fileInstallFailed": "Could not install the downloaded file",
+  "@offlineMaps_fileInstallFailed": {"description": "Why the download of a file that is not a map (trail or water routing, places, the photo or voice model) failed, inside offlineMaps_failed or photo_modelFailed: the file was downloaded and checked, but the app could not install it."},
   "healthRule_radioNameTitle": "Radio still has its default name",
   "healthRule_radioNameWhy": "Your radio is still using its default name, a string of letters and numbers, so people can't tell who you are.",
   "healthRule_radioFrequencyTitle": "Radio is not on a regional preset",

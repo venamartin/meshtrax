@@ -12472,6 +12472,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get offlineMaps_unknownError => 'Erreur inconnue';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Impossible d\'installer le fichier téléchargé';
+
+  @override
   String get healthRule_radioNameTitle =>
       'La radio porte encore son nom par défaut';
 

@@ -20254,6 +20254,12 @@ abstract class AppLocalizations {
   /// **'Unknown error'**
   String get offlineMaps_unknownError;
 
+  /// Why the download of a file that is not a map (trail or water routing, places, the photo or voice model) failed, inside offlineMaps_failed or photo_modelFailed: the file was downloaded and checked, but the app could not install it.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not install the downloaded file'**
+  String get offlineMaps_fileInstallFailed;
+
   /// No description provided for @healthRule_radioNameTitle.
   ///
   /// In en, this message translates to:

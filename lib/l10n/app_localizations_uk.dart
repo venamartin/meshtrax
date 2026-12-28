@@ -12559,6 +12559,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get offlineMaps_unknownError => 'Невідома помилка';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Не вдалося встановити завантажений файл';
+
+  @override
   String get healthRule_radioNameTitle => 'Радіо досі має стандартну назву';
 
   @override

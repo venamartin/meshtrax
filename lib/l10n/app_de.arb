@@ -4267,6 +4267,7 @@
   "offlineMaps_badAddress": "Ungültige Download-Adresse",
   "offlineMaps_resumeFailed": "Der Download konnte nicht dort fortgesetzt werden, wo er unterbrochen wurde",
   "offlineMaps_unknownError": "Unbekannter Fehler",
+  "offlineMaps_fileInstallFailed": "Die heruntergeladene Datei konnte nicht installiert werden",
   "healthRule_radioNameTitle": "Das Funkgerät hat noch seinen Standardnamen",
   "healthRule_radioNameWhy": "Ihr Funkgerät trägt noch seinen Standardnamen, eine Folge aus Buchstaben und Ziffern, sodass niemand erkennt, wer Sie sind.",
   "healthRule_radioFrequencyTitle": "Das Funkgerät nutzt keine regionale Voreinstellung",

@@ -214,7 +214,7 @@ class PoiService extends ChangeNotifier {
       _writeManifest();
     } on Object catch (e) {
       appLogger.warn('Points of interest install failed: $e', tag: 'Poi');
-      error = '$e';
+      error = MapPacksService.fileInstallError;
     }
     try {
       if (gz.existsSync()) gz.deleteSync();

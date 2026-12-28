@@ -11716,6 +11716,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineMaps_unknownError => '未知错误';
 
   @override
+  String get offlineMaps_fileInstallFailed => '无法安装已下载的文件';
+
+  @override
   String get healthRule_radioNameTitle => '电台仍在使用默认名称';
 
   @override

@@ -12547,6 +12547,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get offlineMaps_unknownError => 'Неизвестная ошибка';
 
   @override
+  String get offlineMaps_fileInstallFailed =>
+      'Не удалось установить загруженный файл';
+
+  @override
   String get healthRule_radioNameTitle => 'У радио всё ещё стандартное имя';
 
   @override

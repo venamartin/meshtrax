@@ -4239,6 +4239,7 @@
   "offlineMaps_badAddress": "Ogiltig nedladdningsadress",
   "offlineMaps_resumeFailed": "Det gick inte att fortsätta nedladdningen där den avbröts",
   "offlineMaps_unknownError": "Okänt fel",
+  "offlineMaps_fileInstallFailed": "Det gick inte att installera den nedladdade filen",
   "healthRule_radioNameTitle": "Radion har fortfarande sitt standardnamn",
   "healthRule_radioNameWhy": "Din radio använder fortfarande sitt standardnamn, en rad bokstäver och siffror, så ingen kan se vem du är.",
   "healthRule_radioFrequencyTitle": "Radion använder ingen regional förinställning",
