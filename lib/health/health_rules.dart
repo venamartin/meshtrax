@@ -14,26 +14,30 @@ import '../services/trax_service.dart';
 import '../utils/platform_info.dart';
 
 /// The health check's rule list. Edit this file to change what the check
-/// looks for.
+/// looks for. The words it shows are not here: they are the healthRule_*
+/// keys in the ARB files (lib/l10n/app_*.arb), read in the app's language.
+/// A new or changed text goes in all 18 ARB files, English and the 17
+/// translations, then run `flutter gen-l10n`.
 ///
 /// Each [HealthRule] has:
 ///   enabled   - false leaves the rule out of the check entirely
 ///   severity  - problem (red, listed first), suggestion (amber), tip (grey)
-///   title     - short line shown on the finding
-///   why       - one or two plain sentences shown under the title
+///   title     - the short line shown on the finding:
+///               (l10n) => its healthRule_*Title key
+///   why       - one or two plain sentences shown under the title:
+///               (l10n) => its healthRule_*Why key
 ///   notes     - for us, never shown; what needs doing beyond on/off
 ///   check     - returns true when the finding applies
 ///   fix       - what the Fix button does; null = report only.
 ///               HealthFix.apply runs [apply] after a confirm dialog, which
-///               shows [fixDescription].
+///               shows [fixDescription]: (l10n) => its healthRule_*Fix key.
 ///               HealthFix.ask needs a value from the user, so the screen
 ///               opens [dialog] instead.
-///   details   - optional extra lines shown under the why
-///   linkLabel, linkUrl - optional button that opens a web page
+///   details   - optional extra lines shown under the why:
+///               (ctx, l10n) => the lines
+///   linkLabel, linkUrl - optional button that opens a web page; linkLabel
+///               is (l10n) => a healthRule_* key
 ///   canFix    - optional; false hides the Fix button for this finding
-///
-/// The texts the user sees (title, why, fixDescription, details, linkLabel)
-/// come from the healthRule_* keys in lib/l10n, in the app's language.
 
 // ---------------------------------------------------------------------------
 // Plumbing
