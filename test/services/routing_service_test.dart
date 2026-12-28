@@ -7,11 +7,15 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:meshtrax/screens/offline_maps/offline_maps_ui.dart'
+    show deleteRegionEverywhere;
 import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/routing_service.dart';
 import 'package:meshtrax/utils/app_logger.dart';
 import 'package:traxmap/traxmap.dart';
 import 'package:traxroute/traxroute.dart' show RoutingCatalog;
+
+import '../../packages/traxmap/test/support/fake_pmtiles.dart';
 
 final _index = jsonDecode(
   File('packages/traxmap/test/support/sample_index.json').readAsStringSync(),
@@ -906,8 +910,7 @@ void main() {
 
     // test/c is deleted, as the Offline maps screen does, before that
     // cancel lands.
-    await maps.deleteRegion('test/c');
-    await service.remove('test/c');
+    await deleteRegionEverywhere(maps, 'test/c', routing: service);
     downloader.landCancels();
     await service.idle;
 
@@ -935,8 +938,7 @@ void main() {
     downloader.held.addAll([b, c]);
     await service.download(const {});
     await service.idle;
-    await maps.deleteRegion('test/c');
-    await service.remove('test/c');
+    await deleteRegionEverywhere(maps, 'test/c', routing: service);
 
     // The update moves to b3 when test/b's bundle is gone from the server.
     files.removeWhere((path, _) => path.contains('/b2/'));
@@ -965,8 +967,7 @@ void main() {
     files.remove('routing/valhalla-3.9/b2/test/b.tar.gz');
     await service.download({'test/b'});
     await service.idle;
-    await maps.deleteRegion('test/b');
-    await service.remove('test/b');
+    await deleteRegionEverywhere(maps, 'test/b', routing: service);
     service.dispose();
 
     // The server moves on to b3 before the next start.
@@ -993,8 +994,7 @@ void main() {
     files.remove('routing/valhalla-3.9/b2/test/b.tar.gz');
     catalogue = routing('b3', regions);
     reading = () async {
-      await maps.deleteRegion('test/c');
-      unawaited(service.remove('test/c'));
+      unawaited(deleteRegionEverywhere(maps, 'test/c', routing: service));
     };
     await service.download({'test/b'});
     await service.idle;
@@ -1005,6 +1005,78 @@ void main() {
     await service.idle;
     expect(service.installedRegions, regions.toSet());
     expect(leftovers(), isEmpty);
+  });
+
+  group('a region deleted at the next start, after the catalogue moved past '
+      'an update under way, stays deleted', () {
+    final b = RoutingService.downloadId('test/b');
+
+    /// test/a and test/b installed at b1, test/b with its map, and b2's
+    /// update under way when the app closed: test/a's bundle is in, test/b's
+    /// on its way. The catalogue lists b3 at the next start.
+    Future<(MapPacksService, _FakeDownloader)> closed() async {
+      catalogue = routing('b1', ['test/a', 'test/b']);
+      final (maps, service, downloader) = await services();
+      await maps.start();
+      final map = File('${tmp.path}/map.pmtiles')
+        ..writeAsBytesSync(
+          fakePmTiles(metadata: {'kind': 'osm', 'region': 'test/b'}),
+        );
+      await maps.manager.install(map, id: 'test-b-osm');
+      await maps.reloadInstalled();
+      await service.download({'test/a', 'test/b'});
+      await service.idle;
+      catalogue = routing('b2', ['test/a', 'test/b']);
+      await maps.refresh();
+      downloader.held.add(b);
+      await service.download(const {});
+      await service.idle;
+      service.dispose();
+      catalogue = routing('b3', ['test/a', 'test/b']);
+      await maps.refresh();
+      return (maps, downloader);
+    }
+
+    test('when its download of the update failed', () async {
+      final (maps, downloader) = await closed();
+      downloader.fail(b, error: BackgroundPackDownloader.connectionError);
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      final started = downloader.started.length;
+
+      await deleteRegionEverywhere(maps, 'test/b', routing: again);
+      await again.idle;
+      await maps.reloadInstalled();
+
+      // Nothing downloads again: b2 comes without test/b.
+      expect([for (final d in downloader.started.skip(started)) d.id], isEmpty);
+      expect(again.store.build, 'b2');
+      expect(again.installedRegions, {'test/a'});
+      expect(maps.installed, isEmpty);
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+
+    test('when its download of the update is on its way, and its cancel '
+        'lands before the delete is done', () async {
+      final (maps, downloader) = await closed();
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      final started = downloader.started.length;
+
+      final deleting = deleteRegionEverywhere(maps, 'test/b', routing: again);
+      downloader.landCancels();
+      await deleting;
+      await again.idle;
+      await maps.reloadInstalled();
+
+      expect([for (final d in downloader.started.skip(started)) d.id], isEmpty);
+      expect(again.store.build, 'b2');
+      expect(again.installedRegions, {'test/a'});
+      expect(maps.installed, isEmpty);
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
   });
 
   test('a bundle gone from the server and canceled while the catalogue is '

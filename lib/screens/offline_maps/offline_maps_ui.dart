@@ -202,28 +202,49 @@ Future<void> confirmDeleteRegion(
   );
   if (ok != true) return;
   if (!context.mounted) return;
-  final routing = context.read<RoutingService?>();
-  final poi = context.read<PoiService?>();
-  final water = context.read<WaterRoutingService?>();
-  // Each goes, whatever happens to the one before it.
-  for (final remove in <Future<void>? Function()>[
-    () => maps.deleteRegion(path),
-    () => routing?.remove(path),
-    () => poi?.remove(path),
-    () => water?.remove(path),
-  ]) {
-    try {
-      await remove();
-    } on Object catch (e) {
-      appLogger.warn('Deleting $path: $e', tag: 'Maps');
-    }
-  }
+  await deleteRegionEverywhere(
+    maps,
+    path,
+    routing: context.read<RoutingService?>(),
+    water: context.read<WaterRoutingService?>(),
+    poi: context.read<PoiService?>(),
+  );
   if (context.mounted) {
     showDismissibleSnackBar(
       context,
       content: Text(l10n.offlineMaps_deleted(name)),
     );
   }
+}
+
+/// Deletes the region at [path]: its packs, routing, water routing and
+/// places. Each goes, whatever happens to the one before it.
+Future<void> deleteRegionEverywhere(
+  MapPacksService maps,
+  String path, {
+  RoutingService? routing,
+  WaterRoutingService? water,
+  PoiService? poi,
+}) async {
+  Future<void> step(Future<void>? Function() run) async {
+    try {
+      await run();
+    } on Object catch (e) {
+      appLogger.warn('Deleting $path: $e', tag: 'Maps');
+    }
+  }
+
+  // Routing and water routing are told first. Deleting the packs cancels
+  // the region's downloads, which can move an update on to a newer build;
+  // by then they must know the region is going, or that build brings it
+  // back.
+  final removals = [
+    step(() => routing?.remove(path)),
+    step(() => water?.remove(path)),
+  ];
+  await step(() => maps.deleteRegion(path));
+  await step(() => poi?.remove(path));
+  await Future.wait(removals);
 }
 
 /// A pack, or a region's routing or places file: tick box (or its state),
