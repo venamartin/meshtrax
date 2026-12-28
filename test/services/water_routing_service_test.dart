@@ -24,7 +24,10 @@ final _chart = (_index['packs'] as List).firstWhere(
 
 /// Serves [files] by URL path at once, as checked downloads, and remembers
 /// what it started. As the real downloader, it leaves alone a download not
-/// yet finished. Ids in [held] stay running until [release]d.
+/// yet finished. Ids in [held] stay running until [release]d; canceling a
+/// running one is reported only at [landCancels], as the plugin reports it
+/// later, and canceling one downloaded or being checked does nothing, as
+/// the plugin's task has ended.
 class _FakeDownloader implements PackDownloader {
   _FakeDownloader(this.files, this.dir);
 
@@ -32,6 +35,7 @@ class _FakeDownloader implements PackDownloader {
   final Directory dir;
   final started = <DownloadItem>[];
   final held = <String>{};
+  final _canceling = <String>{};
 
   /// Telling the downloader a file is done fails, as a locked file would.
   bool finishFails = false;
@@ -56,14 +60,23 @@ class _FakeDownloader implements PackDownloader {
     _serve(_latest[id]!.item);
   }
 
-  /// A held download that failed for good.
-  void fail(String id) => _emit(
-    PackDownload(
-      _latest[id]!.item,
-      PackDownloadState.failed,
-      error: 'HTTP 500',
-    ),
+  /// A held download that failed for good, with [error].
+  void fail(String id, {String error = 'HTTP 500'}) => _emit(
+    PackDownload(_latest[id]!.item, PackDownloadState.failed, error: error),
   );
+
+  /// [item], downloaded and being checked, as the plugin restores one that
+  /// finished while the app was closed; [release] hands it over.
+  void checking(DownloadItem item) =>
+      _emit(PackDownload(item, PackDownloadState.verifying, progress: 1));
+
+  /// Reports the cancels of running downloads.
+  void landCancels() {
+    for (final id in _canceling) {
+      _emit(PackDownload(_latest[id]!.item, PackDownloadState.canceled));
+    }
+    _canceling.clear();
+  }
 
   @override
   Future<void> start(DownloadItem item) async {
@@ -99,8 +112,19 @@ class _FakeDownloader implements PackDownloader {
   @override
   Future<void> resume(String id) async {}
   @override
-  Future<void> cancel(String id) async =>
-      _emit(PackDownload(_latest[id]!.item, PackDownloadState.canceled));
+  Future<void> cancel(String id) async {
+    final d = _latest[id]!;
+    switch (d.state) {
+      case PackDownloadState.running:
+        held.remove(id);
+        _canceling.add(id);
+      case PackDownloadState.downloaded || PackDownloadState.verifying:
+        break;
+      default:
+        _emit(PackDownload(d.item, PackDownloadState.canceled));
+    }
+  }
+
   @override
   Future<void> finish(String id, {String? error}) async {
     if (finishFails) throw const FileSystemException('locked');
@@ -478,7 +502,11 @@ void main() {
 
     test('an area whose download of the older build was canceled comes at '
         'the new build', () async {
-      final again = await restarted((downloader) => downloader.cancel(b));
+      // The cancel lands while the app is closed.
+      final again = await restarted((downloader) async {
+        await downloader.cancel(b);
+        downloader.landCancels();
+      });
       expect(again.store.build, b3);
       expect(again.installedRegions, areas.toSet());
       expect(leftovers(), isEmpty);
@@ -551,6 +579,40 @@ void main() {
     },
     skip: Platform.isLinux || Platform.isMacOS ? false : 'needs chmod',
   );
+
+  const three = ['test/a', 'test/b', 'test/c'];
+
+  /// [three] installed at b1, and b2's update moved to b3 when test/b's
+  /// bundle was gone from the server: test/a's and test/b's bundles of b3
+  /// are in, and test/c's download of b2 is being canceled.
+  Future<(WaterRoutingService, _FakeDownloader)> moved() async {
+    final (service, downloader) = await services(waterBuild(b1, three));
+    await service.download(three.toSet());
+    await service.idle;
+    catalogue = waterBuild(b2, three);
+    await service.maps.refresh();
+    downloader.held.addAll([b, WaterRoutingService.downloadId('test/c')]);
+    await service.download(const {});
+    await service.idle;
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, three);
+    await downloader.release(b);
+    await service.idle;
+    return (service, downloader);
+  }
+
+  test('a bundle still on its way when its build goes from the server is '
+      'canceled, and comes at the new build', () async {
+    final (service, downloader) = await moved();
+    // test/c's cancel has not landed yet: b3 waits for it.
+    expect(service.store.build, b1);
+
+    downloader.landCancels();
+    await service.idle;
+    expect(service.store.build, b3);
+    expect(service.installedRegions, three.toSet());
+    expect(leftovers(), isEmpty);
+  });
 
   test('a bundle handed over while the catalogue is not known installs at '
       'start', () async {

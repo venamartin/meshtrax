@@ -21,7 +21,8 @@ final _index = jsonDecode(
 /// once, as checked downloads, and remembers what it started. As the real
 /// one, it leaves alone a download not yet finished. Ids in [held] stay
 /// running until [release]d; canceling a running one is reported only at
-/// [landCancels], as the plugin reports it later.
+/// [landCancels], as the plugin reports it later, and canceling one
+/// downloaded or being checked does nothing, as the plugin's task has ended.
 class _FakeDownloader implements PackDownloader {
   final Map<String, Uint8List> files;
   final Directory dir;
@@ -109,12 +110,15 @@ class _FakeDownloader implements PackDownloader {
   @override
   Future<void> cancel(String id) async {
     final d = _latest[id]!;
-    if (d.state == PackDownloadState.running) {
-      held.remove(id);
-      _canceling.add(id);
-      return;
+    switch (d.state) {
+      case PackDownloadState.running:
+        held.remove(id);
+        _canceling.add(id);
+      case PackDownloadState.downloaded || PackDownloadState.verifying:
+        break;
+      default:
+        _emit(PackDownload(d.item, PackDownloadState.canceled));
     }
-    _emit(PackDownload(d.item, PackDownloadState.canceled));
   }
 
   @override
