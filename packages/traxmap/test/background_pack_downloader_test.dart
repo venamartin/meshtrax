@@ -6,39 +6,51 @@ import 'package:traxmap/traxmap.dart';
 
 void main() {
   const failureOf = BackgroundPackDownloader.failureOf;
+  ({String? error, String? detail}) failed(TaskException e) =>
+      failureOf(TaskStatus.failed, e);
 
   test('a failure the plugin reports is named by its kind', () {
-    expect(failureOf(TaskConnectionException('Connection timed out')), (
+    expect(failed(TaskConnectionException('Connection timed out')), (
       error: BackgroundPackDownloader.connectionError,
       detail: 'TaskConnectionException: Connection timed out',
     ));
     const full =
         "FileSystemException: Cannot open file, path = '/maps/x.download' "
         '(OS Error: No space left on device, errno = 28)';
-    expect(failureOf(TaskFileSystemException(full)), (
+    expect(failed(TaskFileSystemException(full)), (
       error: BackgroundPackDownloader.fileSystemError,
       detail: 'TaskFileSystemException: $full',
     ));
     expect(
-      failureOf(TaskUrlException('Invalid url')).error,
+      failed(TaskUrlException('Invalid url')).error,
       BackgroundPackDownloader.urlError,
     );
     expect(
-      failureOf(TaskResumeException('Temp file not found')).error,
+      failed(TaskResumeException('Temp file not found')).error,
       BackgroundPackDownloader.resumeError,
     );
-    expect(failureOf(TaskException('None')), (
+    expect(failed(TaskException('None')), (
       error: BackgroundPackDownloader.unknownError,
       detail: 'TaskException: None',
     ));
   });
 
   test('an HTTP failure keeps its status code, without the error page', () {
-    expect(failureOf(TaskHttpException('<html>Range Not Satisfiable', 416)), (
+    expect(failed(TaskHttpException('<html>Range Not Satisfiable', 416)), (
       error: 'HTTP 416',
       detail: null,
     ));
-    expect(failureOf(null), (error: null, detail: null));
+    expect(failureOf(TaskStatus.canceled, null), (error: null, detail: null));
+  });
+
+  // The plugin makes an exception only for a failed download: a 404 ends as
+  // notFound with none, on every platform (background_downloader 9.6.6).
+  test('a file the server does not have is HTTP 404, which the routing '
+      'services read as gone from the server', () {
+    expect(failureOf(TaskStatus.notFound, null), (
+      error: 'HTTP 404',
+      detail: null,
+    ));
   });
 
   test('a download that will not install is named by what it is', () {
