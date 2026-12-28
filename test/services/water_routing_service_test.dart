@@ -614,6 +614,156 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  group('on a device with no water routing yet, a bundle gone from the '
+      'server while the other is being checked', () {
+    final a = WaterRoutingService.downloadId('test/a');
+
+    /// A first download of test/a and test/b at b2, both on their way.
+    Future<(WaterRoutingService, _FakeDownloader)> downloading() async {
+      final (service, downloader) = await services(waterBuild(b2, areas));
+      downloader.held.addAll([a, b]);
+      await service.download(areas.toSet());
+      await service.idle;
+      return (service, downloader);
+    }
+
+    /// test/a's bundle is in and being checked, and test/b's is gone from
+    /// the server, which moves on to b3. test/b's bundle of b3 takes a
+    /// while.
+    void move(_FakeDownloader downloader) {
+      downloader.checking(downloader.latest(a)!.item);
+      files.remove('water-routing/wrm-2/$b2/test/b.tar.gz');
+      catalogue = waterBuild(b3, areas);
+      downloader.fail(b, error: 'HTTP 404');
+    }
+
+    test('both come at the new build', () async {
+      final (service, downloader) = await downloading();
+      move(downloader);
+      await service.idle;
+
+      // test/a's check ends: its bundle of b2 is let go for one of b3.
+      await downloader.release(a);
+      await service.idle;
+      expect(downloader.latest(a)!.file!.payload['build'], b3);
+
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, b3);
+      expect(service.installedRegions, areas.toSet());
+      expect(leftovers(), isEmpty);
+    });
+
+    test('at the next start, both come at the new build', () async {
+      final (service, downloader) = await downloading();
+      final maps = service.maps;
+      service.dispose();
+      // While the app is closed. At the start test/a's bundle is checked
+      // again, and test/b's comes back failed at once.
+      move(downloader);
+      final again = WaterRoutingService.create(maps);
+      await again.idle;
+
+      await downloader.release(a);
+      await again.idle;
+      expect(downloader.latest(a)!.file!.payload['build'], b3);
+
+      await downloader.release(b);
+      await again.idle;
+      expect(again.store.build, b3);
+      expect(again.installedRegions, areas.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  group('an update bringing a new area, whose bundle is gone from the '
+      "server while the installed area's is being checked", () {
+    const an = ['test/a', 'test/n'];
+    final a = WaterRoutingService.downloadId('test/a');
+    final n = WaterRoutingService.downloadId('test/n');
+
+    /// test/a installed at b1, and b2's update bringing test/n under way,
+    /// both bundles on their way.
+    Future<(WaterRoutingService, _FakeDownloader)> adding() async {
+      final (service, downloader) = await services(waterBuild(b1, an));
+      await service.download({'test/a'});
+      await service.idle;
+      catalogue = waterBuild(b2, an);
+      await service.maps.refresh();
+      downloader.held.addAll([a, n]);
+      await service.download({'test/n'});
+      await service.idle;
+      return (service, downloader);
+    }
+
+    /// test/a's bundle is in and being checked, and test/n's is gone from
+    /// the server, which moves on to b3.
+    void move(_FakeDownloader downloader) {
+      downloader.checking(downloader.latest(a)!.item);
+      files.remove('water-routing/wrm-2/$b2/test/n.tar.gz');
+      catalogue = waterBuild(b3, an);
+      downloader.held.remove(n);
+      downloader.fail(n, error: 'HTTP 404');
+    }
+
+    test('both come at the new build', () async {
+      final (service, downloader) = await adding();
+      move(downloader);
+      await service.idle;
+      expect(service.store.build, b1);
+
+      await downloader.release(a);
+      await service.idle;
+      expect(service.store.build, b3);
+      expect(service.installedRegions, an.toSet());
+      expect(leftovers(), isEmpty);
+    });
+
+    test('at the next start, both come at the new build', () async {
+      final (service, downloader) = await adding();
+      final maps = service.maps;
+      service.dispose();
+      move(downloader);
+      final again = WaterRoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, b1);
+
+      await downloader.release(a);
+      await again.idle;
+      expect(again.store.build, b3);
+      expect(again.installedRegions, an.toSet());
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  test('a bundle of an older build never installs over a newer build '
+      'installed meanwhile', () async {
+    final (service, downloader) = await services(waterBuild(b2, three));
+
+    // A first download: test/a's bundle installs, test/b's is on its way.
+    downloader.held.add(b);
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+    expect(service.store.build, b2);
+
+    // b3 comes out and test/c is downloaded: b3 installs with test/a.
+    catalogue = waterBuild(b3, three);
+    await service.maps.refresh();
+    await service.download({'test/c'});
+    await service.idle;
+    expect(service.store.build, b3);
+    expect(service.installedRegions, {'test/a', 'test/c'});
+
+    // test/b's bundle of b2 comes: test/b comes at b3 instead.
+    await downloader.release(b);
+    await service.idle;
+    expect(service.store.build, b3);
+    expect(service.installedRegions, three.toSet());
+    expect(leftovers(), isEmpty);
+  });
+
   test('a bundle handed over while the catalogue is not known installs at '
       'start', () async {
     final (service, downloader) = await services(waterBuild(b1, ['test/a']));

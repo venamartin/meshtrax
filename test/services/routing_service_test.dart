@@ -752,6 +752,160 @@ void main() {
     skip: Platform.isLinux || Platform.isMacOS ? false : 'needs chmod',
   );
 
+  group('on a device with no routing yet, a bundle gone from the server '
+      'while the other is being checked', () {
+    final a = RoutingService.downloadId('test/a');
+    final b = RoutingService.downloadId('test/b');
+
+    /// A first download of test/a and test/b at b2, both on their way.
+    Future<(MapPacksService, RoutingService, _FakeDownloader)>
+    downloading() async {
+      catalogue = routing('b2', ['test/a', 'test/b']);
+      final (maps, service, downloader) = await services();
+      downloader.held.addAll([a, b]);
+      await service.download({'test/a', 'test/b'});
+      await service.idle;
+      return (maps, service, downloader);
+    }
+
+    /// test/a's bundle is in and being checked, and test/b's is gone from
+    /// the server, which moves on to b3. test/b's bundle of b3 takes a
+    /// while.
+    void move(_FakeDownloader downloader) {
+      downloader.checking(downloader.latest(a)!.item);
+      files.remove('routing/valhalla-3.9/b2/test/b.tar.gz');
+      catalogue = routing('b3', ['test/a', 'test/b']);
+      downloader.fail(b, error: 'HTTP 404');
+    }
+
+    test('both come at the new build', () async {
+      final (_, service, downloader) = await downloading();
+      move(downloader);
+      await service.idle;
+
+      // test/a's check ends: its bundle of b2 is let go for one of b3.
+      await downloader.release(a);
+      await service.idle;
+      expect(downloader.latest(a)!.file!.payload['build'], 'b3');
+
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, 'b3');
+      expect(service.installedRegions, {'test/a', 'test/b'});
+      expect(leftovers(), isEmpty);
+    });
+
+    test('at the next start, both come at the new build', () async {
+      final (maps, service, downloader) = await downloading();
+      service.dispose();
+      // While the app is closed. At the start test/a's bundle is checked
+      // again, and test/b's comes back failed at once.
+      move(downloader);
+      final again = await RoutingService.create(maps);
+      await again.idle;
+
+      await downloader.release(a);
+      await again.idle;
+      expect(downloader.latest(a)!.file!.payload['build'], 'b3');
+
+      await downloader.release(b);
+      await again.idle;
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, {'test/a', 'test/b'});
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  group('an update bringing a new region, whose bundle is gone from the '
+      "server while the installed region's is being checked", () {
+    final a = RoutingService.downloadId('test/a');
+    final n = RoutingService.downloadId('test/n');
+
+    /// test/a installed at b1, and b2's update bringing test/n under way,
+    /// both bundles on their way.
+    Future<(MapPacksService, RoutingService, _FakeDownloader)> adding() async {
+      catalogue = routing('b1', ['test/a', 'test/n']);
+      final (maps, service, downloader) = await services();
+      await service.download({'test/a'});
+      await service.idle;
+      catalogue = routing('b2', ['test/a', 'test/n']);
+      await maps.refresh();
+      downloader.held.addAll([a, n]);
+      await service.download({'test/n'});
+      await service.idle;
+      return (maps, service, downloader);
+    }
+
+    /// test/a's bundle is in and being checked, and test/n's is gone from
+    /// the server, which moves on to b3.
+    void move(_FakeDownloader downloader) {
+      downloader.checking(downloader.latest(a)!.item);
+      files.remove('routing/valhalla-3.9/b2/test/n.tar.gz');
+      catalogue = routing('b3', ['test/a', 'test/n']);
+      downloader.held.remove(n);
+      downloader.fail(n, error: 'HTTP 404');
+    }
+
+    test('both come at the new build', () async {
+      final (_, service, downloader) = await adding();
+      move(downloader);
+      await service.idle;
+      expect(service.store.build, 'b1');
+
+      await downloader.release(a);
+      await service.idle;
+      expect(service.store.build, 'b3');
+      expect(service.installedRegions, {'test/a', 'test/n'});
+      expect(leftovers(), isEmpty);
+    });
+
+    test('at the next start, both come at the new build', () async {
+      final (maps, service, downloader) = await adding();
+      service.dispose();
+      move(downloader);
+      final again = await RoutingService.create(maps);
+      await again.idle;
+      expect(again.store.build, 'b1');
+
+      await downloader.release(a);
+      await again.idle;
+      expect(again.store.build, 'b3');
+      expect(again.installedRegions, {'test/a', 'test/n'});
+      expect(leftovers(), isEmpty);
+      again.dispose();
+    });
+  });
+
+  test('a bundle of an older build never installs over a newer build '
+      'installed meanwhile', () async {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    catalogue = routing('b2', regions);
+    final (maps, service, downloader) = await services();
+
+    // A first download: test/a's bundle installs, test/b's is on its way.
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+    expect(service.store.build, 'b2');
+
+    // b3 comes out and test/c is downloaded: b3 installs with test/a.
+    catalogue = routing('b3', regions);
+    await maps.refresh();
+    await service.download({'test/c'});
+    await service.idle;
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a', 'test/c'});
+
+    // test/b's bundle of b2 comes: test/b comes at b3 instead.
+    await downloader.release(b);
+    await service.idle;
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, regions.toSet());
+    expect(leftovers(), isEmpty);
+  });
+
   test(
     'a region removed while a new build installs waits for the install',
     () async {

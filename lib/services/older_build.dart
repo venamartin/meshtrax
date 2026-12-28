@@ -11,15 +11,16 @@ import '../utils/app_logger.dart';
 ///
 /// This keeps the installed regions. A new build replaces the installed one
 /// ([installed]) in one step, keeping only the regions it is given, so it
-/// must bring every region asked for at it ([expected]), or after a
-/// restart, when that is gone, every installed one. An older build can't
-/// when one of those has no bundle of it held, being checked, on its way,
-/// or failed for a reason a retry may get past: the region's download holds
-/// another build or none, was canceled, or found the file gone from the
-/// server, and new downloads are only asked for at [current]. So none of it
-/// installs: its held bundles are deleted, those on their way canceled, and
-/// [expected] forgets it. An older build that can still come whole installs
-/// as before.
+/// must bring every region asked for at it ([expected]), or, when that is
+/// gone (after a restart, or once the build was given up), every installed
+/// one. An older build can't when one of those has no bundle of it held,
+/// being checked, on its way, or failed for a reason a retry may get past:
+/// the region's download holds another build or none, was canceled, or
+/// found the file gone from the server, and new downloads are only asked
+/// for at [current]. Nor can it once any region has a download of a newer
+/// build that was not canceled. So none of it installs: its held bundles
+/// are deleted, those on their way canceled, and [expected] forgets it. An
+/// older build that can still come whole installs as before.
 ///
 /// After a restart nothing says what [current] must bring either, so every
 /// installed region is asked for again before a bundle of it installs.
@@ -48,6 +49,22 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
           _ => true,
         },
   );
+  // A region with a download of a newer build that was not canceled (held,
+  // on its way, failed or installed) has left [build] for good, installed
+  // or not. This keeps a build given up for a region that is not installed
+  // (a first download, or a new region in an update) from looking whole
+  // again, so a bundle of it still being checked doesn't install on its
+  // own, and keeps an older build from installing over a newer one. A
+  // catalogue read alone starts no newer download, so an update that comes
+  // whole still installs.
+  bool overtaken(String build) => downloads.any(
+    (d) =>
+        d.state != PackDownloadState.canceled &&
+        switch (d.file!.payload['build']) {
+          final String newer => newer.compareTo(build) > 0,
+          _ => false,
+        },
+  );
   for (final build in {
     ...expected.keys,
     for (final d in downloads)
@@ -55,7 +72,10 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
   }) {
     if (build != installed &&
         build.compareTo(current) < 0 &&
-        !(expected[build] ?? installedRegions).every((r) => coming(r, build))) {
+        (overtaken(build) ||
+            !(expected[build] ?? installedRegions).every(
+              (r) => coming(r, build),
+            ))) {
       dropped.add(build);
       regions.addAll(expected.remove(build) ?? const {});
     }
@@ -70,7 +90,9 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
       // Stopped earlier: its region comes at [current] if asked for there.
       case PackDownloadState.canceled || PackDownloadState.failed:
         if (expected[current]?.contains(region) ?? false) regions.add(region);
-      // Being checked: it is held next, and deleted then.
+      // Being checked, which the downloader can't cancel: it is held next,
+      // and deleted then, as the newer downloads asked for meanwhile still
+      // give its build up.
       case PackDownloadState.verifying:
         regions.add(region);
       default:
