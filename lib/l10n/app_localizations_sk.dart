@@ -12468,6 +12468,26 @@ class AppLocalizationsSk extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Z jednotky sa nepodarilo kopírovať';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Stiahnutý súbor sa nepodarilo skontrolovať';
+
+  @override
+  String get offlineMaps_noConnection => 'Žiadne pripojenie k serveru';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Chyba úložiska alebo siete';
+
+  @override
+  String get offlineMaps_badAddress => 'Neplatná adresa na stiahnutie';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'V sťahovaní sa nepodarilo pokračovať tam, kde sa zastavilo';
+
+  @override
+  String get offlineMaps_unknownError => 'Neznáma chyba';
+
+  @override
   String get healthRule_radioNameTitle => 'Rádio má stále predvolený názov';
 
   @override

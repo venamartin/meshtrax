@@ -12539,6 +12539,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Не вдалося скопіювати з накопичувача';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Не вдалося перевірити завантажений файл';
+
+  @override
+  String get offlineMaps_noConnection => 'Немає з\'єднання з сервером';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Помилка сховища або мережі';
+
+  @override
+  String get offlineMaps_badAddress => 'Неправильна адреса завантаження';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Не вдалося продовжити завантаження з місця зупинки';
+
+  @override
+  String get offlineMaps_unknownError => 'Невідома помилка';
+
+  @override
   String get healthRule_radioNameTitle => 'Радіо досі має стандартну назву';
 
   @override

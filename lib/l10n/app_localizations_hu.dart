@@ -12399,6 +12399,26 @@ class AppLocalizationsHu extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Nem sikerült másolni a meghajtóról';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'A letöltött fájlt nem sikerült ellenőrizni';
+
+  @override
+  String get offlineMaps_noConnection => 'Nincs kapcsolat a szerverrel';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Tárhely- vagy hálózati hiba';
+
+  @override
+  String get offlineMaps_badAddress => 'Érvénytelen letöltési cím';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'A letöltést nem sikerült ott folytatni, ahol megállt';
+
+  @override
+  String get offlineMaps_unknownError => 'Ismeretlen hiba';
+
+  @override
   String get healthRule_radioNameTitle =>
       'A rádió még az alapértelmezett nevét használja';
 

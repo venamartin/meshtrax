@@ -12527,6 +12527,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Не удалось скопировать с накопителя';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Не удалось проверить загруженный файл';
+
+  @override
+  String get offlineMaps_noConnection => 'Нет соединения с сервером';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Ошибка хранилища или сети';
+
+  @override
+  String get offlineMaps_badAddress => 'Неверный адрес загрузки';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Не удалось продолжить загрузку с места остановки';
+
+  @override
+  String get offlineMaps_unknownError => 'Неизвестная ошибка';
+
+  @override
   String get healthRule_radioNameTitle => 'У радио всё ещё стандартное имя';
 
   @override

@@ -12,6 +12,7 @@ import 'package:traxmap/traxmap.dart';
 import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
 import 'package:meshtrax/l10n/l10n.dart';
+import 'package:meshtrax/screens/offline_maps/offline_maps_ui.dart';
 import 'package:meshtrax/screens/offline_maps_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/services/map_packs_service.dart';
@@ -293,9 +294,7 @@ void main() {
     expect(find.text('Download failed: Not enough storage'), findsNothing);
   });
 
-  testWidgets('a failed download says why in the app language', (
-    tester,
-  ) async {
+  testWidgets('a failed download says why in the app language', (tester) async {
     final osm = maps.index!.packs.firstWhere(
       (e) => e.id == 'us-rhode-island-osm',
     );
@@ -314,6 +313,82 @@ void main() {
         'Download fehlgeschlagen: Der Download konnte nicht gestartet werden',
       ),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('a download with no connection says so in the app language', (
+    tester,
+  ) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.connectionError,
+      ),
+    );
+    await open(tester, size: const Size(400, 900), locale: const Locale('de'));
+    await tester.tap(find.widgetWithText(Tab, 'Heruntergeladen'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Download fehlgeschlagen: Keine Verbindung zum Server'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed pack in a region says why in the app language', (
+    tester,
+  ) async {
+    final osm = maps.index!.packs.firstWhere(
+      (e) => e.id == 'us-rhode-island-osm',
+    );
+    downloader.emit(
+      PackDownload(
+        osm,
+        PackDownloadState.failed,
+        error: BackgroundPackDownloader.fileSystemError,
+      ),
+    );
+    await open(
+      tester,
+      size: const Size(400, 900),
+      region: 'north-america/us/rhode-island',
+      locale: const Locale('de'),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(PackRow),
+        matching: find.text(
+          'Download fehlgeschlagen: Speicher- oder Netzwerkfehler',
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  test('each reason the downloaders name is worded in the app language', () {
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(
+      [
+        for (final error in [
+          BackgroundPackDownloader.checkError,
+          BackgroundPackDownloader.urlError,
+          BackgroundPackDownloader.resumeError,
+          BackgroundPackDownloader.unknownError,
+          'HTTP 416',
+        ])
+          downloadError(de, error),
+      ],
+      [
+        'Die heruntergeladene Datei konnte nicht geprüft werden',
+        'Ungültige Download-Adresse',
+        'Der Download konnte nicht dort fortgesetzt werden, wo er '
+            'unterbrochen wurde',
+        'Unbekannter Fehler',
+        'HTTP 416',
+      ],
     );
   });
 

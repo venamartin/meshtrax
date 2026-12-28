@@ -12443,6 +12443,27 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Datei konnte nicht vom Laufwerk kopiert werden';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Die heruntergeladene Datei konnte nicht geprüft werden';
+
+  @override
+  String get offlineMaps_noConnection => 'Keine Verbindung zum Server';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Speicher- oder Netzwerkfehler';
+
+  @override
+  String get offlineMaps_badAddress => 'Ungültige Download-Adresse';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Der Download konnte nicht dort fortgesetzt werden, wo er unterbrochen wurde';
+
+  @override
+  String get offlineMaps_unknownError => 'Unbekannter Fehler';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Das Funkgerät hat noch seinen Standardnamen';
 

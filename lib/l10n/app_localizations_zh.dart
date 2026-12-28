@@ -11698,6 +11698,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get offlineMaps_copyFailed => '无法从驱动器复制';
 
   @override
+  String get offlineMaps_couldNotCheck => '无法检查已下载的文件';
+
+  @override
+  String get offlineMaps_noConnection => '无法连接到服务器';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => '存储或网络错误';
+
+  @override
+  String get offlineMaps_badAddress => '下载地址无效';
+
+  @override
+  String get offlineMaps_resumeFailed => '无法从中断处继续下载';
+
+  @override
+  String get offlineMaps_unknownError => '未知错误';
+
+  @override
   String get healthRule_radioNameTitle => '电台仍在使用默认名称';
 
   @override

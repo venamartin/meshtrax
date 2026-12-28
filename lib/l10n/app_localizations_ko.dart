@@ -11899,6 +11899,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get offlineMaps_copyFailed => '드라이브에서 복사하지 못했습니다';
 
   @override
+  String get offlineMaps_couldNotCheck => '다운로드한 파일을 확인하지 못했습니다';
+
+  @override
+  String get offlineMaps_noConnection => '서버에 연결할 수 없습니다';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => '저장 공간 또는 네트워크 오류';
+
+  @override
+  String get offlineMaps_badAddress => '다운로드 주소가 올바르지 않습니다';
+
+  @override
+  String get offlineMaps_resumeFailed => '멈춘 곳부터 다운로드를 이어 가지 못했습니다';
+
+  @override
+  String get offlineMaps_unknownError => '알 수 없는 오류';
+
+  @override
   String get healthRule_radioNameTitle => '무전기가 아직 기본 이름을 쓰고 있습니다';
 
   @override

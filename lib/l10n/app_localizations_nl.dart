@@ -12366,6 +12366,26 @@ class AppLocalizationsNl extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Kopiëren van de schijf is mislukt';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Het gedownloade bestand kon niet worden gecontroleerd';
+
+  @override
+  String get offlineMaps_noConnection => 'Geen verbinding met de server';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Opslag- of netwerkfout';
+
+  @override
+  String get offlineMaps_badAddress => 'Ongeldig downloadadres';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'De download kon niet verdergaan waar hij was gestopt';
+
+  @override
+  String get offlineMaps_unknownError => 'Onbekende fout';
+
+  @override
   String get healthRule_radioNameTitle =>
       'De radio heeft nog zijn standaardnaam';
 

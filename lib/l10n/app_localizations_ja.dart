@@ -11869,6 +11869,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get offlineMaps_copyFailed => 'ドライブからコピーできませんでした';
 
   @override
+  String get offlineMaps_couldNotCheck => 'ダウンロードしたファイルを確認できませんでした';
+
+  @override
+  String get offlineMaps_noConnection => 'サーバーに接続できません';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'ストレージまたはネットワークのエラー';
+
+  @override
+  String get offlineMaps_badAddress => 'ダウンロードのアドレスが無効です';
+
+  @override
+  String get offlineMaps_resumeFailed => '中断したところからダウンロードを続けられませんでした';
+
+  @override
+  String get offlineMaps_unknownError => '不明なエラー';
+
+  @override
   String get healthRule_radioNameTitle => '無線機の名前が初期設定のままです';
 
   @override

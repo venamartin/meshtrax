@@ -12411,6 +12411,27 @@ class AppLocalizationsBg extends AppLocalizations {
       'Копирането от устройството за съхранение не успя';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Изтегленият файл не можа да се провери';
+
+  @override
+  String get offlineMaps_noConnection => 'Няма връзка със сървъра';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Грешка в хранилището или в мрежата';
+
+  @override
+  String get offlineMaps_badAddress => 'Невалиден адрес за изтегляне';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Изтеглянето не можа да продължи оттам, където спря';
+
+  @override
+  String get offlineMaps_unknownError => 'Неизвестна грешка';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Радиото все още има името си по подразбиране';
 

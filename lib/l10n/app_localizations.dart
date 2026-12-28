@@ -20218,6 +20218,42 @@ abstract class AppLocalizations {
   /// **'Could not copy from the drive'**
   String get offlineMaps_copyFailed;
 
+  /// Why the download of a file that is not a map (trail routing, places, the photo or voice model) failed, inside offlineMaps_failed or photo_modelFailed: the file could not be read to check it.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the downloaded file'**
+  String get offlineMaps_couldNotCheck;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the connection to the server was lost, could not be made, or timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server'**
+  String get offlineMaps_noConnection;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the downloader could not read or write. It reports many network errors this way too, so it may be either.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage or network error'**
+  String get offlineMaps_storageOrNetworkError;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: the file's web address is not a valid one.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid download address'**
+  String get offlineMaps_badAddress;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed: a paused or interrupted download could not go on from where it stopped (its partial file is gone, or the file on the server changed). Not offlineMaps_restartFailed, which is about a download the app was closed in the middle of.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not continue the download where it stopped'**
+  String get offlineMaps_resumeFailed;
+
+  /// Why a download failed, inside offlineMaps_failed or photo_modelFailed, when the downloader gives no kind of failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown error'**
+  String get offlineMaps_unknownError;
+
   /// No description provided for @healthRule_radioNameTitle.
   ///
   /// In en, this message translates to:

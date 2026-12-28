@@ -79,6 +79,13 @@ String? downloadError(AppLocalizations l10n, String? error) => switch (error) {
   BackgroundPackDownloader.startError => l10n.offlineMaps_startFailed,
   BackgroundPackDownloader.restartError => l10n.offlineMaps_restartFailed,
   BackgroundPackDownloader.missingError => l10n.offlineMaps_fileMissing,
+  BackgroundPackDownloader.checkError => l10n.offlineMaps_couldNotCheck,
+  BackgroundPackDownloader.connectionError => l10n.offlineMaps_noConnection,
+  BackgroundPackDownloader.fileSystemError =>
+    l10n.offlineMaps_storageOrNetworkError,
+  BackgroundPackDownloader.urlError => l10n.offlineMaps_badAddress,
+  BackgroundPackDownloader.resumeError => l10n.offlineMaps_resumeFailed,
+  BackgroundPackDownloader.unknownError => l10n.offlineMaps_unknownError,
   PackManager.installError => l10n.offlineMaps_installFailed,
   PackManager.checksumError => l10n.offlineMaps_checkFailed,
   DrivePackDownloader.removedError => l10n.offlineMaps_copyDriveRemoved,

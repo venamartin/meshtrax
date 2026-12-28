@@ -12451,6 +12451,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Impossible de copier depuis le lecteur';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Impossible de vérifier le fichier téléchargé';
+
+  @override
+  String get offlineMaps_noConnection => 'Pas de connexion au serveur';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Erreur de stockage ou de réseau';
+
+  @override
+  String get offlineMaps_badAddress => 'Adresse de téléchargement non valide';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Impossible de poursuivre le téléchargement là où il s\'est arrêté';
+
+  @override
+  String get offlineMaps_unknownError => 'Erreur inconnue';
+
+  @override
   String get healthRule_radioNameTitle =>
       'La radio porte encore son nom par défaut';
 

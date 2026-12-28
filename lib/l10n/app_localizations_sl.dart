@@ -12495,6 +12495,26 @@ class AppLocalizationsSl extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Kopiranje s pogona ni uspelo';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Prenesene datoteke ni bilo mogoče preveriti';
+
+  @override
+  String get offlineMaps_noConnection => 'Ni povezave s strežnikom';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Napaka shrambe ali omrežja';
+
+  @override
+  String get offlineMaps_badAddress => 'Neveljaven naslov za prenos';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Prenosa ni bilo mogoče nadaljevati tam, kjer se je ustavil';
+
+  @override
+  String get offlineMaps_unknownError => 'Neznana napaka';
+
+  @override
   String get healthRule_radioNameTitle => 'Radio ima še vedno privzeto ime';
 
   @override

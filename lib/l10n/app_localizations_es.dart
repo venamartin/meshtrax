@@ -12391,6 +12391,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineMaps_copyFailed => 'No se pudo copiar desde la unidad';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'No se pudo comprobar el archivo descargado';
+
+  @override
+  String get offlineMaps_noConnection => 'Sin conexión con el servidor';
+
+  @override
+  String get offlineMaps_storageOrNetworkError =>
+      'Error de almacenamiento o de red';
+
+  @override
+  String get offlineMaps_badAddress => 'Dirección de descarga no válida';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'No se pudo continuar la descarga donde se detuvo';
+
+  @override
+  String get offlineMaps_unknownError => 'Error desconocido';
+
+  @override
   String get healthRule_radioNameTitle =>
       'La radio aún tiene su nombre predeterminado';
 

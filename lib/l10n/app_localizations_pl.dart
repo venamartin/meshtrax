@@ -12527,6 +12527,26 @@ class AppLocalizationsPl extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Nie udało się skopiować z nośnika';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Nie udało się sprawdzić pobranego pliku';
+
+  @override
+  String get offlineMaps_noConnection => 'Brak połączenia z serwerem';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Błąd pamięci lub sieci';
+
+  @override
+  String get offlineMaps_badAddress => 'Nieprawidłowy adres pobierania';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Nie udało się kontynuować pobierania od miejsca, w którym zostało przerwane';
+
+  @override
+  String get offlineMaps_unknownError => 'Nieznany błąd';
+
+  @override
   String get healthRule_radioNameTitle => 'Radio wciąż ma domyślną nazwę';
 
   @override

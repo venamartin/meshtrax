@@ -12320,6 +12320,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get offlineMaps_copyFailed => 'Det gick inte att kopiera från enheten';
 
   @override
+  String get offlineMaps_couldNotCheck =>
+      'Det gick inte att kontrollera den nedladdade filen';
+
+  @override
+  String get offlineMaps_noConnection => 'Ingen anslutning till servern';
+
+  @override
+  String get offlineMaps_storageOrNetworkError => 'Lagrings- eller nätverksfel';
+
+  @override
+  String get offlineMaps_badAddress => 'Ogiltig nedladdningsadress';
+
+  @override
+  String get offlineMaps_resumeFailed =>
+      'Det gick inte att fortsätta nedladdningen där den avbröts';
+
+  @override
+  String get offlineMaps_unknownError => 'Okänt fel';
+
+  @override
   String get healthRule_radioNameTitle =>
       'Radion har fortfarande sitt standardnamn';
 
