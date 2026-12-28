@@ -10,19 +10,24 @@ import 'package:meshtrax/connector/meshcore_connector.dart';
 import 'package:meshtrax/health/health_check.dart';
 import 'package:meshtrax/health/health_rules.dart';
 import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/screens/health_check_screen.dart';
 import 'package:meshtrax/services/app_settings_service.dart';
 import 'package:meshtrax/storage/prefs_manager.dart';
 
 class _Radio extends MeshCoreConnector {
-  _Radio(this.connected, {this.answers = true});
+  _Radio(this.connected, {this.answers = true, this.clockAhead = false});
   bool connected;
   final bool answers;
+  final bool clockAhead;
   int reads = 0;
   int waits = 0;
 
   @override
   bool get isConnected => connected;
+
+  @override
+  bool get deviceClockStuckAhead => clockAhead;
 
   @override
   bool get isSynced => true;
@@ -52,6 +57,8 @@ class _Radio extends MeshCoreConnector {
   }) async {}
 }
 
+final _en = lookupAppLocalizations(const Locale('en'));
+
 HealthRule _rule(
   String id,
   HealthSeverity severity, {
@@ -66,17 +73,37 @@ HealthRule _rule(
   id: id,
   enabled: true,
   severity: severity,
-  title: 'title $id',
-  why: 'why $id',
+  title: (_) => 'title $id',
+  why: (_) => 'why $id',
   needsRadio: needsRadio,
   check: (_) async => finding,
   fix: fix,
   apply: apply,
-  fixDescription: 'does $id',
+  fixDescription: (_) => 'does $id',
   dialog: dialog,
   canFix: (_) => canFix,
-  details: (_) => details,
+  details: (_, _) => details,
 );
+
+/// A real rule that always finds something.
+HealthRule _real(String id) {
+  final rule = healthRules.firstWhere((r) => r.id == id);
+  return HealthRule(
+    id: rule.id,
+    enabled: true,
+    severity: rule.severity,
+    title: rule.title,
+    why: rule.why,
+    needsRadio: rule.needsRadio,
+    check: (_) async => true,
+    fix: rule.fix,
+    fixDescription: rule.fixDescription,
+    apply: (_) async {},
+    details: rule.details,
+    linkLabel: rule.linkLabel,
+    linkUrl: rule.linkUrl,
+  );
+}
 
 void main() {
   late AppSettingsService settings;
@@ -96,13 +123,15 @@ void main() {
     List<HealthRule> rules, {
     bool connected = true,
     bool answers = true,
+    bool clockAhead = false,
     Size size = const Size(360, 640),
+    Locale locale = const Locale('en'),
     Future<void> Function(BuildContext, HealthDialog)? openDialog,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    radio = _Radio(connected, answers: answers);
+    radio = _Radio(connected, answers: answers, clockAhead: clockAhead);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -110,8 +139,8 @@ void main() {
           ChangeNotifierProvider.value(value: settings),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: locale,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: HealthCheckScreen(
             rules: rules,
@@ -191,11 +220,11 @@ void main() {
         id: 'a',
         enabled: true,
         severity: HealthSeverity.suggestion,
-        title: 'title a',
-        why: 'why a',
+        title: (_) => 'title a',
+        why: (_) => 'why a',
         check: (_) async => !fixed,
         fix: HealthFix.apply,
-        fixDescription: 'does a',
+        fixDescription: (_) => 'does a',
         apply: (_) async => fixed = true,
       ),
     ]);
@@ -289,11 +318,53 @@ void main() {
     ], size: const Size(360, 16000));
     expect(tester.takeException(), isNull);
     expect(
-      find.text(healthRules.firstWhere((r) => r.enabled).title),
+      find.text(healthRules.firstWhere((r) => r.enabled).title(_en)),
       findsOneWidget,
     );
     expect(find.textContaining('Checks passed'), findsOneWidget);
     expect(find.text('Problems'), findsOneWidget);
+  });
+
+  testWidgets('the findings read in the app language', (tester) async {
+    await pump(
+      tester,
+      [_real('radio_firmware'), _real('app_debug_log')],
+      size: const Size(360, 2000),
+      locale: const Locale('de'),
+    );
+    expect(
+      find.text('Die Firmware des Funkgeräts ist älter als 1.17.1'),
+      findsOneWidget,
+    );
+    expect(find.text('Firmware-Flasher öffnen'), findsOneWidget);
+    expect(find.text('Das App-Debug-Log ist an'), findsOneWidget);
+    expect(find.textContaining('20.000 Zeilen'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Beheben'));
+    await tester.pumpAndSettle();
+    expect(find.text('Das Debug-Log ausschalten.'), findsOneWidget);
+  });
+
+  testWidgets('a radio clock ahead of the phone is explained in the app '
+      'language', (tester) async {
+    await pump(
+      tester,
+      [_real('radio_clock')],
+      clockAhead: true,
+      size: const Size(360, 2000),
+      locale: const Locale('de'),
+    );
+    expect(
+      find.text('Die Uhr des Funkgeräts geht stark falsch'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Die Uhr des Funkgeräts geht gegenüber diesem Gerät vor. Die Firmware '
+        'stellt eine Uhr nicht zurück, daher kann die App das nicht beheben.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a hidden finding stays hidden until shown again', (
@@ -416,10 +487,10 @@ void main() {
         id: 'a',
         enabled: true,
         severity: HealthSeverity.suggestion,
-        title: 'title a',
-        why: 'why a',
+        title: (_) => 'title a',
+        why: (_) => 'why a',
         check: (_) async => true,
-        linkLabel: 'Open the page',
+        linkLabel: (_) => 'Open the page',
         linkUrl: 'https://example.com',
       ),
     ]);
@@ -515,8 +586,8 @@ void main() {
         id: 'a',
         enabled: true,
         severity: HealthSeverity.problem,
-        title: 'title a',
-        why: 'why a',
+        title: (_) => 'title a',
+        why: (_) => 'why a',
         check: (_) async => blocked,
       ),
     ]);
@@ -597,8 +668,8 @@ void main() {
           id: 'boom',
           enabled: true,
           severity: HealthSeverity.problem,
-          title: 't',
-          why: 'w',
+          title: (_) => 't',
+          why: (_) => 'w',
           check: (_) async => throw Exception('no plugin'),
         ),
         _rule('a', HealthSeverity.tip),
@@ -610,11 +681,11 @@ void main() {
 
   test('every enabled rule is ready to show and to fix', () {
     for (final rule in healthRules.where((r) => r.enabled)) {
-      expect(rule.title, isNotEmpty, reason: rule.id);
-      expect(rule.why, isNotEmpty, reason: rule.id);
+      expect(rule.title(_en), isNotEmpty, reason: rule.id);
+      expect(rule.why(_en), isNotEmpty, reason: rule.id);
       if (rule.fix == HealthFix.apply) {
         expect(rule.apply, isNotNull, reason: rule.id);
-        expect(rule.fixDescription, isNotEmpty, reason: rule.id);
+        expect(rule.fixDescription(_en), isNotEmpty, reason: rule.id);
       }
       if (rule.fix == HealthFix.ask) {
         expect(rule.dialog, isNotNull, reason: rule.id);

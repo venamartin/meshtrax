@@ -12318,4 +12318,438 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Det gick inte att kopiera från enheten';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'Radion har fortfarande sitt standardnamn';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Din radio använder fortfarande sitt standardnamn, en rad bokstäver och siffror, så ingen kan se vem du är.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Radion använder ingen regional förinställning';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Radions inställningar matchar ingen regional förinställning i appen. Om ditt lokala mesh använder en förinställning kanske du inte hör det eller blir hörd av det.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Radion är fortfarande på sin fabriksfrekvens';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Utanför EU, Storbritannien och Schweiz väljer du din regions förinställning så att du hör ditt lokala mesh och blir hörd av det. Om detta redan matchar ditt lokala mesh trycker du på ”Visa inte igen”.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Radion har ingen position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS är av';
+
+  @override
+  String get healthRule_radioGpsFix => 'Slå på GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Lägg till användare automatiskt är av';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Personer du hör sparas inte i din radio, och den kan bara läsa direktmeddelanden från sparade kontakter. Någon ny kan inte nå dig förrän du lägger till personen.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Slå på automatiskt tillägg av användare.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Lägg till repeatrar automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Varje repeater du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till en när du behöver den.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Slå av automatiskt tillägg av repeatrar.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Lägg till rumsservrar automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Varje rumsserver du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till dem du använder.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Slå av automatiskt tillägg av rumsservrar.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Lägg till sensorer automatiskt är på';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Varje sensor du hör tar en plats i radions begränsade kontaktlista, så det blir mindre plats för personer. Appen listar ändå de den hör, så du kan lägga till dem du använder.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Slå av automatiskt tillägg av sensorer.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Skriv över äldsta kontakt är av';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'När kontaktlistan är full sparas inte nya kontakter. Den här inställningen gör plats genom att ersätta den äldsta kontakten som inte är en favorit. En ersatt kontakt försvinner från dina chattar när dess meddelanden är lästa, och meddelandena sparas. Ett svar lägger till den igen.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Slå på Skriv över äldsta kontakt.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Den här radion repeterar andras trafik';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Klientrepetering är på. En telefonansluten radio som repeterar lägger till brus i meshen och tömmer sitt batteri snabbare.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Radion använder repeaterkoder på 1 byte';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder kan inte lära sig av koder på 1 byte eftersom för många repeatrar delar samma, så det fungerar inte ordentligt. Byt till koder på 2 byte. Repeatrar med firmware äldre än 1.14 vidarebefordrar dem inte.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Byt den här radion till repeaterkoder på 2 byte.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Radions firmware är äldre än $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Nyare firmware rättar fel och lägger till funktioner som den här appen kan använda. För att uppdatera behövs en dator med Chrome eller Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Öppna firmware-flashern';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Den här radion kan inte vidarebefordra, så TRAX-läget fungerar inte';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX-läget kräver att radion vidarebefordrar för gruppen, och det kräver firmware 1.13 eller nyare. Ute i fält finns inget internet att uppdatera med, så uppdatera före turen.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Radions klocka går mycket fel';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Radion sätter sin egen tid på sina annonseringar och på när den senast hörde varje kontakt. När klockan går mycket fel kan andra radioapparater visa fel tid för dig och kanske ignorera dina annonseringar.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Ställ radions klocka efter den här enheten.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Radions klocka går före den här enheten. Firmwaren ställer inte tillbaka en klocka, så appen kan inte åtgärda det.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Kontakttabellen är nästan full';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'När radions kontaktlista är full kan den inte lägga till någon ny, om den inte skriver över den äldsta kontakten som inte är en favorit.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Radions lagring är nästan full';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Radion sparar kontakter och inställningar i ett litet flashminne. När det blir fullt kan sparningar misslyckas.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Radions batteri är svagt';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'Kanalplatser behöver ses över';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Två platser delar en nyckel, en plats med nyckel saknar namn, eller två kanaler ser likadana ut i etern. Detaljerna står nedan.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'En annan app verkar använda den här radion';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Meddelanden och inställningar kan blandas ihop. Stäng den andra appen. Varningen finns kvar tills du ansluter igen.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Repeatrar i närheten repeterar bara meddelanden med en region';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Repeatrarna som nyligen svarade på din Discover skickar inte vidare meddelanden utan region, som Public. Lägg dina kanaler i en region som de bär: Inställningar → Regioner listar dem.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'En kanals region bärs inte i närheten';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Ingen repeater som nyligen svarade på din Discover bär de här regionerna, så de här kanalernas meddelanden når inte längre än till radioapparater inom räckhåll.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Nedladdningar tillåts via mobildata';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Ladda bara ned via wifi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Karttema';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Använd det ljusa karttemat.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Aviseringar är av';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Du får inte veta om nya meddelanden om inte appen är öppen.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Slå på aviseringar.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Den här enheten blockerar aviseringar';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Aviseringar är på i MeshTrax, men den här enheten tillåter inte alla, så några eller alla visas inte.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS-larm tar sig inte igenom Stör ej';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Om någon i din grupp skickar ett SOS på natten medan telefonen står på Stör ej, håller telefonen det tyst eller visar det inte alls, så det väcker dig inte. Låt SOS-larm åsidosätta Stör ej.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => 'Larmvolymen är av eller låg';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Ett SOS-larm ljuder med telefonens larmvolym, den som väckarklockan använder, inte med ringsignalens eller mediernas volym. Är den av eller låg kanske ett SOS på natten inte väcker dig.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Aviseringar för direktmeddelanden är av';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Du får inte veta att någon skickat ett direktmeddelande till dig om inte appen är öppen.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Slå på aviseringar för direktmeddelanden.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Aviseringar för kanalmeddelanden är av';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Du får inte veta om nya meddelanden i dina kanaler om inte appen är öppen. Om en kanal är för livlig kan du tysta just den kanalen i stället.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Slå på aviseringar för kanalmeddelanden.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Aviseringar för omnämnanden är av';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Du får inte veta när någon nämner dig eller svarar dig. Med dem på får du veta det även i kanaler du har tystat.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Slå på aviseringar för omnämnanden.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Aviseringar för annonseringar är på';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Du får en avisering varje gång en ny radio eller repeater hörs, och det blir snabbt många i ett livligt mesh.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Slå av aviseringar för annonseringar.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanalen Public skickar aviseringar till dig';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Alla i meshen kan skriva i Public, så den kan avisera dig ofta. Tysta den och låt aviseringar för omnämnanden vara på: du får ändå veta när någon pratar med dig eller om dig.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Tysta kanalen Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'Meddelandespårning är av';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Slå på meddelandespårning.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Direktmeddelanden får för få försök';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Med färre än 4 försök får ett direktmeddelande ett försök på en rutt innan appen skickar det till hela meshen. Med 4 eller 5 kan det först få ett andra försök på en rutt, om appen har en att pröva, så fler meddelanden kommer fram utan att skickas till alla. Om inte, skickas det extra försöket till hela meshen.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Sätt försök för direktmeddelanden till 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Nya försök för kanalmeddelanden';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Sätt nya försök för kanalmeddelanden till 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Ge ohörda kanalmeddelanden fler försök';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'När din radio inte hör någon repeater skicka vidare ett kanalmeddelande skickar MeshTrax det igen högst en gång. Med ”Kontrollera sändningar med observatörer” på frågar appen först observatörsservern och skickar aldrig om ett meddelande som en observatör har hört, så extra försök går bara till meddelanden som verkligen inte kom ut. ”Åtgärda” sätter nya försök för kanaler till 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Sätt nya försök för kanalmeddelanden till 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Nya chattar markeras inte som favoriter';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'När kontaktlistan är full kan radion skriva över en kontakt som inte är en favorit. Om du markerar personer som favoriter när du startar en chatt stannar de kvar på radion.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Markera nya chattar som favoriter automatiskt.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chattar öppnas vid det senaste meddelandet';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'En chatt med olästa meddelanden öppnas vid det nyaste, så du kan missa de tidigare. Med Gå till äldsta olästa börjar du vid det första du inte har läst.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Slå på Gå till äldsta olästa.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Alla avsändare i kanaler har samma namnfärg';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Om varje avsändare får en egen färg blir det lättare att se vem som sa vad i en livlig kanal.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Slå på färgglada avsändarnamn.';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'Textformatering är av';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Meddelanden visar de råa tecknen, som **fet**, i stället för formateringen de står för.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Slå på textformatering.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatisk anslutning till den senaste radion är av';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Slå på automatisk anslutning till den senaste radion.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakter laddas ned helt vid varje anslutning';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Varje gång appen ansluter laddar den ned hela din kontaktlista, vilket kan ta 25 sekunder med några hundra kontakter. Inkrementell synk frågar bara efter det som ändrats, så återanslutningen går mycket snabbare.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Slå på inkrementell kontaktsynk.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder är av';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Din radio minns en rutt till varje kontakt och skickar till hela meshen när den rutten misslyckas. Pathfinder lär sig rutter från allt radion hör, provar sina bästa först och skickar till hela meshen bara som en sista utväg. Det behöver några timmars lyssnande innan det hjälper, och tills det har lärt sig en rutt skickas meddelanden till den kontakten till hela meshen.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Slå på Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Appens felsökningslogg är på';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Felsökningsloggen sparar upp till 20 000 rader, i minnet och i en fil. Slå av den om du inte håller på att felsöka ett problem.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Slå av felsökningsloggen.';
+
+  @override
+  String get healthRule_appBatterySleepTitle => 'Din telefon kan söva MeshTrax';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Den här telefonen kan stoppa appar i bakgrunden för att spara batteri, vilket kopplar bort din radio. Meddelanden kan sluta komma fram när skärmen är avstängd.';
 }

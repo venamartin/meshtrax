@@ -12397,4 +12397,449 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Nem sikerült másolni a meghajtóról';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'A rádió még az alapértelmezett nevét használja';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'A rádiója még mindig az alapértelmezett nevét használja, egy betűkből és számokból álló sort, így senki sem tudja, ki Ön.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'A rádió nem regionális előbeállításon van';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'A rádió beállításai egyetlen regionális előbeállításnak sem felelnek meg az alkalmazásban. Ha a helyi hálózata előbeállítást használ, lehet, hogy nem hallja, vagy az nem hallja Önt.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'A rádió még a gyári frekvencián van';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Az EU-n, az Egyesült Királyságon és Svájcon kívül válassza ki a régiója előbeállítását, hogy hallja a helyi hálózatot, és az is hallja Önt. Ha ez már megfelel a helyi hálózatának, koppintson a „Ne jelenjen meg többé” gombra.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'A rádiónak nincs pozíciója';
+
+  @override
+  String get healthRule_radioGpsTitle => 'A GPS ki van kapcsolva';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS bekapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'A felhasználók automatikus hozzáadása ki van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Akiket hall, azokat nem menti el a rádió, és csak mentett kapcsolatoktól tud közvetlen üzeneteket olvasni. Egy új személy nem éri el Önt, amíg fel nem veszi.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'A felhasználók automatikus hozzáadásának bekapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'A repeaterek automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Minden hallott repeater helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felvehet egyet, amikor szüksége van rá.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'A repeaterek automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'A szobaszerverek automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Minden hallott szobaszerver helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felveheti azokat, amelyeket használ.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'A szobaszerverek automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Az érzékelők automatikus hozzáadása be van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Minden hallott érzékelő helyet foglal a rádió korlátozott kapcsolatlistáján, így kevesebb hely marad az embereknek. Az alkalmazás így is listázza a hallottakat, így felveheti azokat, amelyeket használ.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Az érzékelők automatikus hozzáadásának kikapcsolása.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'A legrégebbi kapcsolat felülírása ki van kapcsolva';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ha a kapcsolatlista megtelt, az új kapcsolatok nem mentődnek el. Ez a beállítás helyet csinál úgy, hogy lecseréli a legrégebbi kapcsolatot, amely nem kedvenc. A lecserélt kapcsolat eltűnik a csevegései közül, amint az üzenetei olvasottak, és az üzenetek megmaradnak. Egy válasz visszaveszi.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'A legrégebbi kapcsolat felülírásának bekapcsolása.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Ez a rádió mások forgalmát ismétli';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'A kliensismétlés be van kapcsolva. Egy telefonhoz csatlakoztatott, ismétlő rádió zajt visz a hálózatba, és gyorsabban meríti az akkumulátorát.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'A rádió 1 bájtos repeaterkódokat használ';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'A Pathfinder nem tud tanulni az 1 bájtos kódokból, mert túl sok repeater osztozik ugyanazon, ezért nem fog megfelelően működni. Váltson 2 bájtos kódokra. Az 1.14-nél régebbi firmware-t futtató repeaterek nem továbbítják őket.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'A rádió átállítása 2 bájtos repeaterkódokra.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'A rádió firmware-e régebbi, mint $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Az újabb firmware hibákat javít, és olyan funkciókat hoz, amelyeket ez az alkalmazás használni tud. A frissítéshez Chrome-ot vagy Edge-et futtató számítógép kell.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'A firmware-frissítő megnyitása';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Ez a rádió nem tud továbbítani, ezért a TRAX mód nem fog működni';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'A TRAX módhoz a rádiónak továbbítania kell a csoport számára, ehhez 1.13-as vagy újabb firmware kell. Terepen nincs internet a frissítéshez, ezért frissítsen az út előtt.';
+
+  @override
+  String get healthRule_radioClockTitle => 'A rádió órája nagyon pontatlan';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'A rádió a saját idejét teszi a bejelentéseire, és arra is, mikor hallotta utoljára az egyes kapcsolatokat. Ha az óra nagyon pontatlan, más rádiók rossz időt mutathatnak Önnél, és figyelmen kívül hagyhatják a bejelentéseit.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'A rádió órájának beállítása erről az eszközről.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'A rádió órája siet ehhez az eszközhöz képest. A firmware nem állít vissza órát, ezért az alkalmazás ezt nem tudja kijavítani.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'A kapcsolattábla majdnem megtelt';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ha a rádió kapcsolatlistája megtelt, nem tud új személyt felvenni, csak ha felülírja a legrégebbi kapcsolatot, amely nem kedvenc.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'A rádió tárhelye majdnem megtelt';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'A rádió egy kis flash-tárolóban tartja a kapcsolatokat és a beállításokat. Ha megtelik, a mentések meghiúsulhatnak.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'A rádió akkumulátora lemerülőben van';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'A csatornahelyek figyelmet igényelnek';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Két hely ugyanazt a kulcsot használja, egy kulccsal rendelkező helynek nincs neve, vagy két csatorna ugyanúgy néz ki az éterben. A részletek lent láthatók.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Úgy tűnik, egy másik alkalmazás használja ezt a rádiót';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Az üzenetek és a beállítások összekeveredhetnek. Zárja be a másik alkalmazást. Ez a figyelmeztetés az újracsatlakozásig megmarad.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'A közeli repeaterek csak régióval ellátott üzeneteket ismételnek';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'A Discoverre nemrég válaszoló repeaterek nem továbbítják a régió nélküli üzeneteket, például a Public üzeneteit. Tegye a csatornáit egy olyan régióba, amelyet továbbítanak: a Beállítások → Régiók felsorolja őket.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Egy csatorna régióját a közelben nem továbbítják';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'A Discoverre nemrég válaszoló repeaterek egyike sem továbbítja ezeket a régiókat, így ezeknek a csatornáknak az üzenetei nem jutnak tovább a hatótávon belüli rádióknál.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Letöltés mobiladat-kapcsolaton engedélyezve';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Letöltés csak Wi-Fi-n.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Térképtéma';
+
+  @override
+  String get healthRule_appMapThemeFix => 'A világos térképtéma használata.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Az értesítések ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Nem értesül az új üzenetekről, amíg az alkalmazás nincs megnyitva.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Értesítések bekapcsolása.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Ez az eszköz letiltja az értesítéseket';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Az értesítések be vannak kapcsolva a MeshTraxban, de ez az eszköz nem engedi mindet, így néhány vagy mind nem jelenik meg.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Az SOS-riasztások nem jutnak át a Ne zavarjanak módon';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Ha valaki a csoportjából éjjel SOS-t küld, miközben ez a telefon Ne zavarjanak módban van, a telefon némán tartja, vagy meg sem jeleníti, így nem ébreszti fel Önt. Engedélyezze, hogy az SOS-riasztások felülbírálják a Ne zavarjanak módot.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Az ébresztő hangereje ki van kapcsolva vagy alacsony';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Az SOS-riasztás a telefon ébresztési hangerején szól, azon, amelyet az ébresztőóra használ, nem a csengőhang vagy a média hangerején. Ha ki van kapcsolva vagy alacsony, egy éjszakai SOS talán nem ébreszti fel.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'A közvetlen üzenetek értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Nem tudja meg, hogy valaki közvetlen üzenetet küldött Önnek, amíg az alkalmazás nincs megnyitva.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'A közvetlen üzenetek értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'A csatornaüzenetek értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Nem értesül a csatornái új üzeneteiről, amíg az alkalmazás nincs megnyitva. Ha egy csatorna túl forgalmas, inkább azt a csatornát némítsa.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'A csatornaüzenetek értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Az említések értesítései ki vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Nem tudja meg, ha valaki megemlíti vagy válaszol Önnek. Ha be vannak kapcsolva, még a némított csatornákon is értesül róla.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Az említések értesítéseinek bekapcsolása.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'A bejelentések értesítései be vannak kapcsolva';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Minden alkalommal értesítést kap, amikor egy új rádió vagy repeater hallható, és ez egy forgalmas hálózaton gyorsan összeadódik.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'A bejelentések értesítéseinek kikapcsolása.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'A Public csatorna értesítéseket küld Önnek';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'A hálózaton bárki írhat a Public csatornára, ezért gyakran értesítheti Önt. Némítsa el, és hagyja bekapcsolva az említések értesítéseit: így is tudni fogja, ha valaki Önhöz vagy Önről beszél.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'A Public csatorna némítása.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Az üzenetkövetés ki van kapcsolva';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Az üzenetkövetés bekapcsolása.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'A közvetlen üzenetek túl kevés próbálkozást kapnak';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '4-nél kevesebb próbálkozással egy közvetlen üzenet egy próbát kap egy útvonalon, mielőtt az alkalmazás elárasztással az egész hálózatra küldi. 4 vagy 5 próbálkozással előbb kaphat egy második próbát egy útvonalon, ha az alkalmazásnak van mit kipróbálnia, így több üzenet érkezik meg elárasztás nélkül. Ha nincs, a további próba elárasztással megy.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'A közvetlen üzenetek próbálkozásainak beállítása 4-re.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Csatornaüzenetek újrapróbálásai';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'A csatornaüzenetek újrapróbálásainak beállítása 1-re.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Több próbálkozás a meg nem hallott csatornaüzeneteknek';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Ha a rádiója nem hall egyetlen repeatert sem továbbítani egy csatornaüzenetet, a MeshTrax legfeljebb egyszer küldi el újra. Bekapcsolt „Küldések ellenőrzése megfigyelőknél” mellett előbb a megfigyelőszervert kérdezi meg, és soha nem küld újra olyan üzenetet, amelyet egy megfigyelő hallott, így a további próbálkozások csak a valóban ki nem jutott üzenetekre mennek. A „Javítás” 2-re állítja a csatornák újrapróbálásait.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'A csatornaüzenetek újrapróbálásainak beállítása 2-re.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Az új csevegések nem lesznek kedvencek';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ha a kapcsolatlista megtelt, a rádió felülírhat egy olyan kapcsolatot, amely nem kedvenc. Ha a csevegés indításakor kedvencnek jelöli az embereket, a rádión maradnak.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Az új csevegések automatikus kedvencnek jelölése.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'A csevegések a legújabb üzenetnél nyílnak meg';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Az olvasatlan üzeneteket tartalmazó csevegés a legújabbnál nyílik meg, így lemaradhat a korábbiakról. A legrégebbi olvasatlanra ugrás az első olyan üzenetnél kezd, amelyet még nem olvasott.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'A legrégebbi olvasatlanra ugrás bekapcsolása.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'A csatorna minden feladója ugyanolyan színű nevet kap';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Ha minden feladó saját színt kap, egy forgalmas csatornán könnyebb látni, ki mit mondott.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'A színes feladónevek bekapcsolása.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'A szövegformázás ki van kapcsolva';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Az üzenetek a nyers karaktereket mutatják, például **félkövér**, a formázás helyett, amelyet jelölnek.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'A szövegformázás bekapcsolása.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Az automatikus csatlakozás az utolsó rádióhoz ki van kapcsolva';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Az automatikus csatlakozás bekapcsolása az utolsó rádióhoz.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'A kapcsolatok minden csatlakozáskor teljesen letöltődnek';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Az alkalmazás minden csatlakozáskor letölti a teljes kapcsolatlistáját, ami néhány száz kapcsolatnál 25 másodpercig is tarthat. A növekményes szinkronizálás csak a változásokat kéri, így az újracsatlakozás sokkal gyorsabb.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'A növekményes kapcsolatszinkronizálás bekapcsolása.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'A Pathfinder ki van kapcsolva';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'A rádiója minden kapcsolathoz egy útvonalat jegyez meg, és elárasztja az egész hálózatot, ha az az útvonal nem működik. A Pathfinder mindenből útvonalakat tanul, amit a rádió hall, először a legjobbakat próbálja, és csak végső esetben használ elárasztást. Néhány óra hallgatásra van szüksége, mielőtt segít, és amíg meg nem tanul egy útvonalat, az adott kapcsolatnak szóló üzenetek elárasztással mennek.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'A Pathfinder bekapcsolása.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Az alkalmazás hibakeresési naplója be van kapcsolva';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'A hibakeresési napló legfeljebb 20 000 sort tárol, a memóriában és egy fájlban. Kapcsolja ki, hacsak nem éppen egy hibát keres.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'A hibakeresési napló kikapcsolása.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'A telefonja altathatja a MeshTraxot';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Ez a telefon az akkumulátor kímélése érdekében leállíthatja a háttérben futó alkalmazásokat, ami megszakítja a kapcsolatot a rádióval. Kikapcsolt képernyőnél előfordulhat, hogy nem érkeznek üzenetek.';
 }

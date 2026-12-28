@@ -12409,4 +12409,452 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get offlineMaps_copyFailed =>
       'Копирането от устройството за съхранение не успя';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'Радиото все още има името си по подразбиране';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Радиото ви все още използва името си по подразбиране — поредица от букви и цифри, така че никой не знае кой сте.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Радиото не е на регионална предварителна настройка';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Настройките на радиото не съвпадат с никоя регионална предварителна настройка в приложението. Ако местната ви мрежа използва предварителна настройка, може да не я чувате или тя да не чува вас.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Радиото все още е на фабричната си честота';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Извън ЕС, Обединеното кралство и Швейцария изберете предварителната настройка за вашия регион, за да чувате местната си мрежа и тя да чува вас. Ако това вече съвпада с местната ви мрежа, докоснете „Да не се показва повече“.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Радиото няма позиция';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS е изключен';
+
+  @override
+  String get healthRule_radioGpsFix => 'Включване на GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Автоматичното добавяне на потребители е изключено';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Хората, които чувате, не се запазват в радиото, а то може да чете лични съобщения само от запазени контакти. Някой нов не може да се свърже с вас, докато не го добавите.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Включване на автоматичното добавяне на потребители.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Автоматичното добавяне на повторители е включено';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Всеки чут повторител заема място в ограничения списък с контакти на радиото и остава по-малко място за хора. Приложението все пак показва тези, които чува, така че можете да добавите един, когато ви трябва.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Изключване на автоматичното добавяне на повторители.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Автоматичното добавяне на сървъри на стаи е включено';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Всеки чут сървър на стая заема място в ограничения списък с контакти на радиото и остава по-малко място за хора. Приложението все пак показва тези, които чува, така че можете да добавите тези, които използвате.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Изключване на автоматичното добавяне на сървъри на стаи.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Автоматичното добавяне на датчици е включено';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Всеки чут датчик заема място в ограничения списък с контакти на радиото и остава по-малко място за хора. Приложението все пак показва тези, които чува, така че можете да добавите тези, които използвате.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Изключване на автоматичното добавяне на датчици.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Презаписването на най-стария контакт е изключено';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Когато списъкът с контакти е пълен, новите контакти не се запазват. Тази настройка освобождава място, като заменя най-стария контакт, който не е любим. Замененият контакт изчезва от чатовете ви, след като съобщенията му бъдат прочетени, а самите съобщения се запазват. Отговор го добавя обратно.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Включване на презаписването на най-стария контакт.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Това радио повтаря чуждия трафик';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Повторението от клиента е включено. Свързано с телефон радио, което повтаря, добавя шум в мрежата и изтощава батерията си по-бързо.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Радиото използва 1-байтови кодове на повторители';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder не може да се учи от 1-байтови кодове, защото твърде много повторители имат един и същ код, затова няма да работи правилно. Преминете към 2-байтови кодове. Повторителите с фърмуер, по-стар от 1.14, не ги препращат.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Превключване на това радио към 2-байтови кодове на повторители.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Фърмуерът на радиото е по-стар от $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'По-новият фърмуер поправя грешки и добавя функции, които това приложение може да използва. За обновяването е нужен компютър с Chrome или Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Отваряне на инструмента за запис на фърмуер';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Това радио не може да препраща, затова режимът TRAX няма да работи';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Режимът TRAX изисква радиото да препраща за групата, а за това е нужен фърмуер 1.13 или по-нов. На терен няма интернет за обновяване, затова обновете преди пътуването.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'Часовникът на радиото е силно разминат';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Радиото поставя собственото си време в анонсите си и в момента, в който за последно е чуло всеки контакт. Когато часовникът е силно разминат, други радиа може да показват грешно време за вас и да пренебрегват анонсите ви.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Сверяване на часовника на радиото с това устройство.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Часовникът на радиото избързва спрямо това устройство. Фърмуерът не връща часовника назад, затова приложението не може да поправи това.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Таблицата с контакти е почти пълна';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Когато списъкът с контакти на радиото е пълен, то не може да добави никого нов, освен ако не презапише най-стария контакт, който не е любим.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Паметта на радиото е почти пълна';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Радиото пази контактите и настройките в малка флаш памет. Когато се напълни, записването може да не успее.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'Батерията на радиото е изтощена';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Слотовете на каналите се нуждаят от внимание';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Два слота имат един и същ ключ, слот с ключ няма име или два канала изглеждат еднакво в ефира. Подробностите са по-долу.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Изглежда, че друго приложение използва това радио';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Съобщенията и настройките може да се объркат. Затворете другото приложение. Това предупреждение остава до повторното свързване.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Близките повторители повтарят само съобщения с регион';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Повторителите, които наскоро отговориха на вашия Discover, не препращат съобщения без регион, като тези в Public. Поставете каналите си в регион, който те пренасят: Настройки → Региони ги показва.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Регионът на канал не се пренася наблизо';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Нито един повторител, отговорил наскоро на вашия Discover, не пренася тези региони, затова съобщенията на тези канали не стигат по-далеч от радиата в обхват.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Изтеглянията са разрешени през мобилни данни';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Изтегляне само през Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Тема на картата';
+
+  @override
+  String get healthRule_appMapThemeFix =>
+      'Използване на светлата тема на картата.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Известията са изключени';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Няма да разберете за нови съобщения, освен ако приложението не е отворено.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Включване на известията.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Това устройство блокира известията';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Известията са включени в MeshTrax, но това устройство не разрешава всички, затова някои или всички няма да се появят.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Сигналите SOS не минават през „Не безпокойте“';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Ако някой от групата ви изпрати SOS през нощта, докато този телефон е на „Не безпокойте“, телефонът го оставя без звук или изобщо не го показва, така че няма да ви събуди. Разрешете на сигналите SOS да заобикалят „Не безпокойте“.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Силата на звука на алармата е изключена или ниска';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Сигналът SOS звъни със силата на звука на алармата на този телефон — тази, която използва будилникът му, а не със силата на звънене или на медиите. Ако е изключена или ниска, нощен SOS може да не ви събуди.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Известията за лични съобщения са изключени';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Няма да разберете, че някой ви е изпратил лично съобщение, освен ако приложението не е отворено.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Включване на известията за лични съобщения.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Известията за съобщения в канали са изключени';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Няма да разберете за нови съобщения в каналите си, освен ако приложението не е отворено. Ако даден канал е твърде оживен, заглушете само него.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Включване на известията за съобщения в канали.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Известията за споменавания са изключени';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Няма да разберете, когато някой ви спомене или ви отговори. Когато са включени, научавате за това дори в заглушените канали.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Включване на известията за споменавания.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Известията за анонси са включени';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Получавате известие всеки път, когато се чуе ново радио или повторител, а в натоварена мрежа те бързо се трупат.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Изключване на известията за анонси.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Каналът Public ви изпраща известия';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Всеки в мрежата може да пише в Public, затова той може често да ви известява. Заглушете го и оставете известията за споменавания включени: пак ще знаете, когато някой говори с вас или за вас.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Заглушаване на канала Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Проследяването на съобщения е изключено';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Включване на проследяването на съобщения.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Личните съобщения имат твърде малко опити';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'С по-малко от 4 опита личното съобщение получава един опит по маршрут, преди приложението да го изпрати до цялата мрежа. С 4 или 5 то може първо да получи втори опит по маршрут, ако приложението има какво да опита, така че повече съобщения пристигат, без да се пращат до цялата мрежа. Ако няма, допълнителният опит отива до цялата мрежа.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Задаване на 4 опита за лични съобщения.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Повторни опити за съобщения в канали';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Задаване на 1 повторен опит за съобщения в канали.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Повече опити за нечути съобщения в канали';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Когато радиото ви не чуе нито един повторител да препрати съобщение в канал, MeshTrax го изпраща отново най-много веднъж. Когато „Проверка на изпращанията при наблюдатели“ е включено, приложението първо пита сървъра на наблюдателите и никога не изпраща повторно съобщение, което наблюдател е чул, така че допълнителните опити отиват само за съобщения, които наистина не са излезли. „Поправи“ задава 2 повторни опита за каналите.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Задаване на 2 повторни опита за съобщения в канали.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Новите чатове не се отбелязват като любими';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Когато списъкът с контакти е пълен, радиото може да презапише контакт, който не е любим. Ако отбелязвате хората като любими, когато започнете чат, те остават в радиото.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Автоматично отбелязване на новите чатове като любими.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Чатовете се отварят на последното съобщение';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Чат с непрочетени съобщения се отваря на най-новото, така че може да пропуснете предишните. Преминаването към най-старото непрочетено започва от първото, което не сте прочели.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Включване на преминаването към най-старото непрочетено.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Всички податели в каналите имат един и същ цвят на името';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Ако всеки подател има свой цвят, в оживен канал е по-лесно да видите кой какво е казал.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Включване на цветните имена на подателите.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Форматирането на текста е изключено';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Съобщенията показват суровите знаци, например **удебелен**, вместо форматирането, което означават.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Включване на форматирането на текста.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Автоматичното свързване с последното радио е изключено';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Включване на автоматичното свързване с последното радио.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Контактите се изтеглят изцяло при всяко свързване';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'При всяко свързване приложението изтегля целия ви списък с контакти, което при няколкостотин контакта може да отнеме 25 секунди. Частичната синхронизация пита само за промените, така че повторното свързване е много по-бързо.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Включване на частичната синхронизация на контактите.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder е изключен';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Радиото ви помни един маршрут до всеки контакт и праща до цялата мрежа, когато този маршрут се провали. Pathfinder научава маршрути от всичко, което радиото чува, първо опитва най-добрите и праща до цялата мрежа само в краен случай. Нужни са му няколко часа слушане, преди да помогне, а докато не научи маршрут, съобщенията до този контакт отиват до цялата мрежа.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Включване на Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Дневникът за отстраняване на грешки е включен';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Дневникът за отстраняване на грешки пази до 20 000 реда — в паметта и във файл. Изключете го, освен ако не търсите причината за проблем.';
+
+  @override
+  String get healthRule_appDebugLogFix =>
+      'Изключване на дневника за отстраняване на грешки.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Телефонът ви може да приспива MeshTrax';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Този телефон може да спира приложения във фонов режим, за да пести батерия, което прекъсва връзката с радиото ви. При изключен екран съобщенията може да спрат да пристигат.';
 }

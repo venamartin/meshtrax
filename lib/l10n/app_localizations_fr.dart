@@ -12449,4 +12449,452 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Impossible de copier depuis le lecteur';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'La radio porte encore son nom par défaut';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Votre radio utilise encore son nom par défaut, une suite de lettres et de chiffres, si bien que personne ne sait qui vous êtes.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'La radio n\'utilise pas de préréglage régional';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Les réglages de la radio ne correspondent à aucun préréglage régional de l\'application. Si votre réseau local utilise un préréglage, vous risquez de ne pas l\'entendre ou de ne pas être entendu.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'La radio est encore sur sa fréquence d\'usine';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'En dehors de l\'UE, du Royaume-Uni et de la Suisse, choisissez le préréglage de votre région pour entendre votre réseau local et être entendu. Si ces réglages correspondent déjà à votre réseau local, touchez « Ne plus afficher ».';
+
+  @override
+  String get healthRule_radioPositionTitle => 'La radio n\'a pas de position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'Le GPS est désactivé';
+
+  @override
+  String get healthRule_radioGpsFix => 'Activer le GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'L\'ajout automatique des utilisateurs est désactivé';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Les personnes que vous entendez ne sont pas enregistrées sur votre radio, et elle ne peut lire les messages privés que des contacts enregistrés. Une nouvelle personne ne peut pas vous joindre tant que vous ne l\'avez pas ajoutée.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Activer l\'ajout automatique des utilisateurs.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'L\'ajout automatique des répéteurs est activé';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Chaque répéteur entendu prend une place dans la liste de contacts limitée de la radio, et il en reste moins pour les personnes. L\'application liste quand même ceux qu\'elle entend : vous pouvez en ajouter un quand vous en avez besoin.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Désactiver l\'ajout automatique des répéteurs.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'L\'ajout automatique des room servers est activé';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Chaque room server entendu prend une place dans la liste de contacts limitée de la radio, et il en reste moins pour les personnes. L\'application liste quand même ceux qu\'elle entend : vous pouvez ajouter ceux que vous utilisez.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Désactiver l\'ajout automatique des room servers.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'L\'ajout automatique des capteurs est activé';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Chaque capteur entendu prend une place dans la liste de contacts limitée de la radio, et il en reste moins pour les personnes. L\'application liste quand même ceux qu\'elle entend : vous pouvez ajouter ceux que vous utilisez.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Désactiver l\'ajout automatique des capteurs.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'L\'écrasement du contact le plus ancien est désactivé';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Quand la liste de contacts est pleine, les nouveaux contacts ne sont pas enregistrés. Ce réglage fait de la place en remplaçant le contact le plus ancien qui n\'est pas un favori. Un contact remplacé quitte vos discussions une fois ses messages lus, et ceux-ci sont conservés. Lui répondre le rajoute.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Activer l\'écrasement du contact le plus ancien.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Cette radio répète le trafic des autres';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'La répétition client est activée. Une radio reliée à un téléphone qui répète ajoute du bruit au réseau et vide sa batterie plus vite.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'La radio utilise des codes de répéteur de 1 octet';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder ne peut pas apprendre à partir de codes de 1 octet, car trop de répéteurs partagent le même ; il ne fonctionnera donc pas correctement. Passez aux codes de 2 octets. Les répéteurs dont le firmware est antérieur à 1.14 ne les relaient pas.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Passer cette radio aux codes de répéteur de 2 octets.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Le firmware de la radio est antérieur à $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Un firmware plus récent corrige des bugs et ajoute des fonctions que cette application sait utiliser. La mise à jour demande un ordinateur avec Chrome ou Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Ouvrir l\'outil de flashage du firmware';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Cette radio ne peut pas relayer, le mode TRAX ne fonctionnera donc pas';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Le mode TRAX a besoin que la radio relaie pour le groupe, ce qui demande le firmware 1.13 ou plus récent. Il n\'y a pas d\'internet sur le terrain pour la mettre à jour : faites-le avant le départ.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'L\'horloge de la radio est très décalée';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'La radio inscrit sa propre heure sur ses annonces et sur le moment où elle a entendu chaque contact pour la dernière fois. Quand l\'horloge est très décalée, les autres radios peuvent afficher une heure fausse pour vous et risquent d\'ignorer vos annonces.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Régler l\'horloge de la radio sur celle de cet appareil.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'L\'horloge de la radio est en avance sur cet appareil. Le firmware ne recule pas une horloge, l\'application ne peut donc pas corriger cela.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'La table des contacts est presque pleine';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Quand la liste de contacts de la radio est pleine, elle ne peut ajouter personne de nouveau, sauf en écrasant le contact le plus ancien qui n\'est pas un favori.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'La mémoire de la radio est presque pleine';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'La radio garde les contacts et les réglages dans une petite mémoire flash. Quand elle est pleine, les enregistrements peuvent échouer.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'La batterie de la radio est faible';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Des emplacements de canal demandent votre attention';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Deux emplacements partagent une clé, un emplacement avec une clé n\'a pas de nom, ou deux canaux se ressemblent sur les ondes. Le détail figure ci-dessous.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Une autre application semble utiliser cette radio';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Les messages et les réglages peuvent se mélanger. Fermez l\'autre application. Cet avertissement reste affiché jusqu\'à votre prochaine connexion.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Les répéteurs proches ne répètent que les messages avec une région';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Les répéteurs qui ont répondu récemment à votre Discover ne relaient pas les messages sans région, comme Public. Placez vos canaux dans une région qu\'ils relaient : Paramètres → Régions les liste.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'La région d\'un canal n\'est pas relayée à proximité';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Aucun répéteur ayant répondu récemment à votre Discover ne relaie ces régions : les messages de ces canaux ne vont donc pas plus loin que les radios à portée.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Téléchargements autorisés sur les données mobiles';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Télécharger uniquement en Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Thème de la carte';
+
+  @override
+  String get healthRule_appMapThemeFix =>
+      'Utiliser le thème clair de la carte.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Les notifications sont désactivées';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Vous ne serez pas averti des nouveaux messages tant que l\'application n\'est pas ouverte.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Activer les notifications.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Cet appareil bloque les notifications';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Les notifications sont activées dans MeshTrax, mais cet appareil ne les autorise pas toutes : certaines, voire toutes, n\'apparaîtront pas.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Les alertes SOS ne passent pas le mode Ne pas déranger';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Si quelqu\'un de votre groupe envoie un SOS la nuit alors que ce téléphone est en mode Ne pas déranger, le téléphone le garde silencieux, voire ne l\'affiche pas du tout, et il ne vous réveillera pas. Autorisez les alertes SOS à passer outre le mode Ne pas déranger.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Le volume de l\'alarme est coupé ou faible';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Une alerte SOS sonne au volume d\'alarme de ce téléphone, celui de son réveil, et non au volume de la sonnerie ou des médias. S\'il est coupé ou faible, un SOS la nuit risque de ne pas vous réveiller.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Les notifications des messages privés sont désactivées';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Vous ne saurez pas que quelqu\'un vous a envoyé un message privé tant que l\'application n\'est pas ouverte.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Activer les notifications des messages privés.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Les notifications des messages de canal sont désactivées';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Vous ne serez pas averti des nouveaux messages dans vos canaux tant que l\'application n\'est pas ouverte. Si un canal est trop actif, mettez plutôt ce canal en sourdine.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Activer les notifications des messages de canal.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Les notifications de mention sont désactivées';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Vous ne saurez pas quand quelqu\'un vous mentionne ou vous répond. Avec ces notifications, vous êtes averti même dans les canaux que vous avez mis en sourdine.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Activer les notifications de mention.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Les notifications d\'annonce sont activées';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Vous recevez une notification chaque fois qu\'une nouvelle radio ou un nouveau répéteur est entendu, ce qui s\'accumule vite sur un réseau chargé.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Désactiver les notifications d\'annonce.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Le canal Public vous envoie des notifications';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Tout le monde sur le réseau peut écrire dans Public, il peut donc vous notifier souvent. Mettez-le en sourdine et laissez les notifications de mention activées : vous saurez toujours quand quelqu\'un vous parle ou parle de vous.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Mettre le canal Public en sourdine.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Le traçage des messages est désactivé';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Activer le traçage des messages.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Les messages privés ont trop peu d\'essais';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Avec moins de 4 essais, un message privé a un essai sur un itinéraire avant que l\'application ne l\'envoie vers tout le réseau. Avec 4 ou 5, il peut d\'abord avoir un deuxième essai sur un itinéraire, si l\'application en a un à essayer, et plus de messages arrivent sans partir vers tout le réseau. Sinon, l\'essai supplémentaire part vers tout le réseau.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Régler les essais des messages privés sur 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Nouveaux essais des messages de canal';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Régler les nouveaux essais des messages de canal sur 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Donner plus d\'essais aux messages de canal non entendus';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Quand votre radio n\'entend aucun répéteur relayer un message de canal, MeshTrax le renvoie au plus une fois. Avec « Vérifier les envois auprès d\'observateurs » activé, l\'application interroge d\'abord le serveur d\'observateurs et ne renvoie jamais un message qu\'un observateur a entendu : les essais supplémentaires ne vont donc qu\'aux messages vraiment pas partis. « Corriger » règle les nouveaux essais de canal sur 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Régler les nouveaux essais des messages de canal sur 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Les nouvelles discussions ne sont pas mises en favori';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Quand la liste de contacts est pleine, la radio peut écraser un contact qui n\'est pas un favori. Mettre les personnes en favori quand vous démarrez une discussion les garde sur la radio.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Mettre automatiquement les nouvelles discussions en favori.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Les discussions s\'ouvrent au dernier message';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Une discussion avec des messages non lus s\'ouvre au plus récent, et vous risquez de manquer ceux d\'avant. L\'accès au plus ancien non lu vous place au premier message que vous n\'avez pas lu.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Activer l\'accès au plus ancien message non lu.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Les expéditeurs d\'un canal ont tous la même couleur de nom';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Donner à chaque expéditeur sa propre couleur permet de voir plus facilement qui a dit quoi dans un canal animé.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Activer les noms d\'expéditeurs en couleur.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'La mise en forme du texte est désactivée';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Les messages montrent les caractères bruts, comme **gras**, au lieu de la mise en forme qu\'ils représentent.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Activer la mise en forme du texte.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'La connexion automatique à la dernière radio est désactivée';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Activer la connexion automatique à la dernière radio.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Les contacts sont téléchargés en entier à chaque connexion';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'À chaque connexion, l\'application télécharge toute votre liste de contacts, ce qui peut prendre 25 secondes avec quelques centaines de contacts. La synchronisation incrémentale ne demande que ce qui a changé, et la reconnexion est bien plus rapide.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Activer la synchronisation incrémentale des contacts.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder est désactivé';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Votre radio retient un itinéraire vers chaque contact et envoie vers tout le réseau quand cet itinéraire échoue. Pathfinder apprend des itinéraires à partir de tout ce que la radio entend, essaie d\'abord les meilleurs et n\'envoie vers tout le réseau qu\'en dernier recours. Il lui faut quelques heures d\'écoute avant d\'aider, et tant qu\'il n\'a pas appris d\'itinéraire, les messages vers ce contact partent vers tout le réseau.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Activer Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Le journal de débogage de l\'application est activé';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Le journal de débogage garde jusqu\'à 20 000 lignes, en mémoire et dans un fichier. Désactivez-le, sauf si vous cherchez la cause d\'un problème.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Désactiver le journal de débogage.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Votre téléphone risque de mettre MeshTrax en veille';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Ce téléphone peut arrêter les applications en arrière-plan pour économiser la batterie, ce qui coupe votre radio. Les messages peuvent cesser d\'arriver quand l\'écran est éteint.';
 }

@@ -12466,4 +12466,441 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Z jednotky sa nepodarilo kopírovať';
+
+  @override
+  String get healthRule_radioNameTitle => 'Rádio má stále predvolený názov';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Vaše rádio stále používa predvolený názov, reťazec písmen a číslic, takže nikto nevie, kto ste.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Rádio nepoužíva regionálnu predvoľbu';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Nastavenia rádia nezodpovedajú žiadnej regionálnej predvoľbe v aplikácii. Ak vaša miestna sieť používa predvoľbu, možno ju nebudete počuť alebo ona nebude počuť vás.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Rádio je stále na výrobnej frekvencii';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Mimo EÚ, Spojeného kráľovstva a Švajčiarska si vyberte predvoľbu svojho regiónu, aby ste počuli miestnu sieť a ona počula vás. Ak to už zodpovedá vašej miestnej sieti, ťuknite na „Už nezobrazovať“.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Rádio nemá polohu';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS je vypnuté';
+
+  @override
+  String get healthRule_radioGpsFix => 'Zapnúť GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Automatické pridávanie používateľov je vypnuté';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Ľudia, ktorých počujete, sa do rádia neukladajú a rádio dokáže čítať priame správy len od uložených kontaktov. Niekto nový sa k vám nedostane, kým ho nepridáte.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Zapnúť automatické pridávanie používateľov.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Automatické pridávanie opakovačov je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Každý opakovač, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete jeden pridať, keď ho budete potrebovať.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Vypnúť automatické pridávanie opakovačov.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Automatické pridávanie serverov miestností je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Každý server miestnosti, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete pridať tie, ktoré používate.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Vypnúť automatické pridávanie serverov miestností.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Automatické pridávanie senzorov je zapnuté';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Každý senzor, ktorý počujete, zaberie miesto v obmedzenom zozname kontaktov rádia, takže zostane menej miesta pre ľudí. Aplikácia tie, ktoré počuje, aj tak zobrazuje, takže môžete pridať tie, ktoré používate.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Vypnúť automatické pridávanie senzorov.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Prepisovanie najstaršieho kontaktu je vypnuté';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Keď je zoznam kontaktov plný, nové kontakty sa neukladajú. Toto nastavenie uvoľní miesto tak, že nahradí najstarší kontakt, ktorý nie je obľúbený. Nahradený kontakt zmizne z vašich četov, keď sú jeho správy prečítané, a správy zostanú. Odpoveď ho pridá späť.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Zapnúť prepisovanie najstaršieho kontaktu.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Toto rádio opakuje prevádzku iných';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Opakovanie klientom je zapnuté. Rádio pripojené k telefónu, ktoré opakuje, pridáva do siete šum a rýchlejšie vybíja batériu.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Rádio používa 1-bajtové kódy opakovačov';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder sa nemôže učiť z 1-bajtových kódov, pretože príliš veľa opakovačov má rovnaký, takže nebude fungovať správne. Prejdite na 2-bajtové kódy. Opakovače s firmvérom starším ako 1.14 ich ďalej neposielajú.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Prepnúť toto rádio na 2-bajtové kódy opakovačov.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Firmvér rádia je starší ako $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Novší firmvér opravuje chyby a pridáva funkcie, ktoré táto aplikácia vie využiť. Na aktualizáciu potrebujete počítač s Chrome alebo Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Otvoriť nástroj na nahratie firmvéru';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Toto rádio nedokáže preposielať, takže režim TRAX nebude fungovať';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Režim TRAX potrebuje, aby rádio preposielalo pre skupinu, a na to treba firmvér 1.13 alebo novší. V teréne nie je internet na aktualizáciu, takže ho aktualizujte pred výletom.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Hodiny rádia idú veľmi nepresne';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Rádio dáva vlastný čas na svoje oznámenia a na údaj, kedy naposledy počulo každý kontakt. Keď hodiny idú veľmi nepresne, iné rádiá môžu pri vás ukazovať nesprávny čas a môžu ignorovať vaše oznámenia.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Nastaviť hodiny rádia podľa tohto zariadenia.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Hodiny rádia sa oproti tomuto zariadeniu predchádzajú. Firmvér hodiny späť neposúva, takže aplikácia to nedokáže opraviť.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Tabuľka kontaktov je takmer plná';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Keď je zoznam kontaktov rádia plný, nedokáže pridať nikoho nového, iba ak prepíše najstarší kontakt, ktorý nie je obľúbený.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Úložisko rádia je takmer plné';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Rádio uchováva kontakty a nastavenia v malej pamäti flash. Keď sa zaplní, ukladanie môže zlyhať.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => 'Batéria rádia je slabá';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Sloty kanálov si vyžadujú pozornosť';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Dva sloty majú rovnaký kľúč, slot s kľúčom nemá názov alebo dva kanály vyzerajú vo vysielaní rovnako. Podrobnosti sú nižšie.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Zdá sa, že toto rádio používa iná aplikácia';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Správy a nastavenia sa môžu pomiešať. Zatvorte druhú aplikáciu. Toto upozornenie zostane, kým sa znova nepripojíte.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Opakovače v okolí opakujú len správy s regiónom';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Opakovače, ktoré nedávno odpovedali na váš Discover, neposielajú ďalej správy bez regiónu, napríklad Public. Dajte svoje kanály do regiónu, ktorý nesú: Nastavenia → Regióny ich zobrazia.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Región kanála sa v okolí nenesie';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Žiadny opakovač, ktorý nedávno odpovedal na váš Discover, tieto regióny nenesie, takže správy týchto kanálov sa nedostanú ďalej ako k rádiám v dosahu.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Sťahovanie je povolené cez mobilné dáta';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Sťahovať len cez Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Motív mapy';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Použiť svetlý motív mapy.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Upozornenia sú vypnuté';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'O nových správach sa nedozviete, kým nie je aplikácia otvorená.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Zapnúť upozornenia.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Toto zariadenie blokuje upozornenia';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Upozornenia sú v MeshTrax zapnuté, ale toto zariadenie nepovoľuje všetky, takže niektoré alebo všetky sa nezobrazia.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Upozornenia SOS sa nedostanú cez režim Nerušiť';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Ak niekto z vašej skupiny pošle v noci SOS, keď je tento telefón v režime Nerušiť, telefón ho stíši alebo ho vôbec nezobrazí, takže vás nezobudí. Povoľte upozorneniam SOS obísť režim Nerušiť.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Hlasitosť budíka je vypnutá alebo nízka';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Upozornenie SOS zvoní hlasitosťou budíka tohto telefónu, tou, ktorú používa jeho budík, nie hlasitosťou zvonenia ani médií. Ak je vypnutá alebo nízka, SOS v noci vás nemusí zobudiť.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Upozornenia na priame správy sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Nedozviete sa, že vám niekto poslal priamu správu, kým nie je aplikácia otvorená.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Zapnúť upozornenia na priame správy.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Upozornenia na správy v kanáloch sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'O nových správach vo vašich kanáloch sa nedozviete, kým nie je aplikácia otvorená. Ak je kanál príliš rušný, stlmte radšej tento kanál.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Zapnúť upozornenia na správy v kanáloch.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Upozornenia na zmienky sú vypnuté';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Nedozviete sa, keď vás niekto spomenie alebo vám odpovie. Keď sú zapnuté, dozviete sa o tom aj v kanáloch, ktoré ste stlmili.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'Zapnúť upozornenia na zmienky.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Upozornenia na oznámenia sú zapnuté';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Upozornenie dostanete zakaždým, keď je počuť nové rádio alebo opakovač, a v rušnej sieti sa to rýchlo nazbiera.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Vypnúť upozornenia na oznámenia.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanál Public vám posiela upozornenia';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Do Public môže písať každý v sieti, takže vás môže upozorňovať často. Stlmte ho a nechajte upozornenia na zmienky zapnuté: stále sa dozviete, keď sa s vami alebo o vás niekto rozpráva.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Stlmiť kanál Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'Sledovanie správ je vypnuté';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Zapnúť sledovanie správ.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Priame správy majú príliš málo pokusov';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Pri menej ako 4 pokusoch dostane priama správa jeden pokus po trase, kým ju aplikácia pošle záplavou do celej siete. Pri 4 alebo 5 môže najprv dostať druhý pokus po trase, ak má aplikácia nejakú na vyskúšanie, takže viac správ dorazí bez záplavy. Ak nie, ďalší pokus ide záplavou.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Nastaviť pokusy pre priame správy na 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'Opakovania správ v kanáloch';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Nastaviť opakovania správ v kanáloch na 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Dať nepočutým správam v kanáloch viac pokusov';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Keď vaše rádio nepočuje žiadny opakovač posielať ďalej správu v kanáli, MeshTrax ju pošle znova najviac raz. So zapnutým „Kontrolovať odoslanie u pozorovateľov“ sa najprv opýta servera pozorovateľov a nikdy znova nepošle správu, ktorú pozorovateľ počul, takže ďalšie pokusy idú len správam, ktoré naozaj nevyšli. „Opraviť“ nastaví opakovania v kanáloch na 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Nastaviť opakovania správ v kanáloch na 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Nové čety sa neoznačujú ako obľúbené';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Keď je zoznam kontaktov plný, rádio môže prepísať kontakt, ktorý nie je obľúbený. Ak ľudí označíte ako obľúbených, keď s nimi začnete čet, zostanú v rádiu.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Automaticky označovať nové čety ako obľúbené.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Čety sa otvárajú pri najnovšej správe';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Čet s neprečítanými správami sa otvorí pri najnovšej, takže tie predtým môžete prehliadnuť. Skok na najstaršiu neprečítanú vás privedie k prvej, ktorú ste ešte nečítali.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Zapnúť skok na najstaršiu neprečítanú správu.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Všetci odosielatelia v kanáli majú rovnakú farbu mena';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Keď má každý odosielateľ vlastnú farbu, v rušnom kanáli ľahšie vidíte, kto čo povedal.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Zapnúť farebné mená odosielateľov.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Formátovanie textu je vypnuté';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Správy ukazujú surové znaky, napríklad **tučné**, namiesto formátovania, ktoré predstavujú.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Zapnúť formátovanie textu.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatické pripojenie k poslednému rádiu je vypnuté';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Zapnúť automatické pripojenie k poslednému rádiu.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakty sa pri každom pripojení sťahujú celé';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Pri každom pripojení aplikácia stiahne celý váš zoznam kontaktov, čo môže pri niekoľkých stovkách kontaktov trvať 25 sekúnd. Prírastková synchronizácia sa pýta len na zmeny, takže opätovné pripojenie je oveľa rýchlejšie.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Zapnúť prírastkovú synchronizáciu kontaktov.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder je vypnutý';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Vaše rádio si pamätá jednu trasu ku každému kontaktu a zaplaví celú sieť, keď táto trasa zlyhá. Pathfinder sa učí trasy zo všetkého, čo rádio počuje, najprv skúša tie najlepšie a záplavu používa len ako poslednú možnosť. Kým začne pomáhať, potrebuje niekoľko hodín počúvania, a kým sa trasu nenaučí, správy pre tento kontakt idú záplavou.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Zapnúť Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Ladiaci denník aplikácie je zapnutý';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Ladiaci denník uchováva až 20 000 riadkov, v pamäti a v súbore. Vypnite ho, ak práve nehľadáte príčinu problému.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Vypnúť ladiaci denník.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Váš telefón môže MeshTrax uspávať';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Tento telefón môže zastavovať aplikácie na pozadí, aby šetril batériu, a tým odpojí vaše rádio. Pri vypnutej obrazovke môžu správy prestať prichádzať.';
 }

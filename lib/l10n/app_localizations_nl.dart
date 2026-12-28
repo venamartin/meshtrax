@@ -12364,4 +12364,444 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Kopiëren van de schijf is mislukt';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'De radio heeft nog zijn standaardnaam';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Je radio gebruikt nog zijn standaardnaam, een reeks letters en cijfers, dus niemand weet wie je bent.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'De radio staat niet op een regionale voorinstelling';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'De instellingen van de radio komen niet overeen met een regionale voorinstelling in de app. Als je lokale mesh een voorinstelling gebruikt, hoor je die misschien niet of hoort die jou niet.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'De radio staat nog op zijn fabrieksfrequentie';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Buiten de EU, het VK en Zwitserland kies je de voorinstelling van je regio, zodat je je lokale mesh hoort en erdoor gehoord wordt. Past dit al bij je lokale mesh, tik dan op ‘Niet meer tonen’.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'De radio heeft geen positie';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS staat uit';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS aanzetten.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Gebruikers automatisch toevoegen staat uit';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Mensen die je hoort worden niet op je radio opgeslagen, en die kan alleen directe berichten van opgeslagen contacten lezen. Iemand nieuw kan je pas bereiken als je diegene toevoegt.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Gebruikers automatisch toevoegen aanzetten.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Repeaters automatisch toevoegen staat aan';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Elke repeater die je hoort neemt een plek in de beperkte contactenlijst van de radio in, waardoor er minder ruimte voor mensen overblijft. De app toont de repeaters die hij hoort toch, dus je kunt er een toevoegen wanneer je die nodig hebt.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Repeaters automatisch toevoegen uitzetten.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Roomservers automatisch toevoegen staat aan';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Elke roomserver die je hoort neemt een plek in de beperkte contactenlijst van de radio in, waardoor er minder ruimte voor mensen overblijft. De app toont de roomservers die hij hoort toch, dus je kunt de servers toevoegen die je gebruikt.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Roomservers automatisch toevoegen uitzetten.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Sensoren automatisch toevoegen staat aan';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Elke sensor die je hoort neemt een plek in de beperkte contactenlijst van de radio in, waardoor er minder ruimte voor mensen overblijft. De app toont de sensoren die hij hoort toch, dus je kunt de sensoren toevoegen die je gebruikt.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Sensoren automatisch toevoegen uitzetten.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Oudste contact overschrijven staat uit';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Als de contactenlijst vol is, worden nieuwe contacten niet opgeslagen. Deze instelling maakt ruimte door het oudste contact te vervangen dat geen favoriet is. Een vervangen contact verdwijnt uit je chats zodra de berichten ervan gelezen zijn, en die blijven bewaard. Een antwoord voegt het weer toe.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Oudste contact overschrijven aanzetten.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Deze radio herhaalt het verkeer van anderen';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Clientherhaling staat aan. Een radio die aan een telefoon hangt en herhaalt, voegt ruis toe aan de mesh en trekt zijn batterij sneller leeg.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'De radio gebruikt repeatercodes van 1 byte';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder kan niet leren van codes van 1 byte, omdat te veel repeaters dezelfde delen, dus werkt het niet goed. Schakel over naar codes van 2 bytes. Repeaters met firmware ouder dan 1.14 sturen die niet door.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Deze radio overschakelen naar repeatercodes van 2 bytes.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'De firmware van de radio is ouder dan $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Nieuwere firmware lost fouten op en voegt functies toe die deze app kan gebruiken. Voor het bijwerken heb je een computer met Chrome of Edge nodig.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'De firmwareflasher openen';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Deze radio kan niet doorgeven, dus de TRAX-modus werkt niet';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Voor de TRAX-modus moet de radio voor de groep doorgeven, en daarvoor is firmware 1.13 of nieuwer nodig. In het veld is er geen internet om bij te werken, dus werk hem bij vóór de tocht.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'De klok van de radio loopt flink verkeerd';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'De radio zet zijn eigen tijd op zijn aankondigingen en op wanneer hij elk contact het laatst hoorde. Als de klok flink verkeerd loopt, tonen andere radio\'s misschien de verkeerde tijd voor jou en negeren ze mogelijk je aankondigingen.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'De klok van de radio gelijkzetten met dit apparaat.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'De klok van de radio loopt voor op dit apparaat. De firmware zet een klok niet terug, dus de app kan dit niet oplossen.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'De contacttabel is bijna vol';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Als de contactenlijst van de radio vol is, kan hij niemand nieuw toevoegen, tenzij hij het oudste contact overschrijft dat geen favoriet is.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'De opslag van de radio is bijna vol';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'De radio bewaart contacten en instellingen in een klein flashgeheugen. Als dat vol raakt, kan opslaan mislukken.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'De batterij van de radio is bijna leeg';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'Kanaalplaatsen vragen aandacht';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Twee plaatsen delen een sleutel, een plaats met een sleutel heeft geen naam, of twee kanalen lijken in de ether op elkaar. De details staan hieronder.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Een andere app lijkt deze radio te gebruiken';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Berichten en instellingen kunnen door elkaar raken. Sluit de andere app. Deze waarschuwing blijft staan tot je opnieuw verbindt.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Repeaters in de buurt herhalen alleen berichten met een regio';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'De repeaters die onlangs op je Discover antwoordden, geven berichten zonder regio, zoals Public, niet door. Zet je kanalen in een regio die ze doorgeven: Instellingen → Regio\'s toont ze.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'De regio van een kanaal wordt in de buurt niet doorgegeven';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Geen enkele repeater die onlangs op je Discover antwoordde, geeft deze regio\'s door, dus de berichten van deze kanalen komen niet verder dan radio\'s binnen bereik.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Downloads toegestaan via mobiele data';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Alleen via wifi downloaden.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Kaartthema';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Het lichte kaartthema gebruiken.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Meldingen staan uit';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Je hoort niets over nieuwe berichten, tenzij de app open is.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Meldingen aanzetten.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Dit apparaat blokkeert meldingen';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Meldingen staan aan in MeshTrax, maar dit apparaat staat ze niet allemaal toe, dus sommige of alle verschijnen niet.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS-meldingen komen niet door Niet storen heen';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Als iemand uit je groep \'s nachts een SOS stuurt terwijl deze telefoon op Niet storen staat, houdt de telefoon het stil of toont hij het helemaal niet, dus word je er niet wakker van. Laat SOS-meldingen Niet storen negeren.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Het alarmvolume staat uit of laag';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Een SOS-melding klinkt op het alarmvolume van deze telefoon, dat van zijn wekker, niet op het belvolume of mediavolume. Staat het uit of laag, dan maakt een SOS je \'s nachts misschien niet wakker.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Meldingen voor directe berichten staan uit';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Je weet niet dat iemand je een direct bericht stuurde, tenzij de app open is.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Meldingen voor directe berichten aanzetten.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Meldingen voor kanaalberichten staan uit';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Je weet niets van nieuwe berichten in je kanalen, tenzij de app open is. Is een kanaal te druk, demp dan dat kanaal.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Meldingen voor kanaalberichten aanzetten.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Meldingen voor vermeldingen staan uit';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Je weet niet wanneer iemand je vermeldt of je antwoordt. Staan ze aan, dan hoor je het zelfs in kanalen die je hebt gedempt.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Meldingen voor vermeldingen aanzetten.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Meldingen voor aankondigingen staan aan';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Je krijgt een melding telkens als er een nieuwe radio of repeater wordt gehoord, en dat loopt in een drukke mesh snel op.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Meldingen voor aankondigingen uitzetten.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Het Public-kanaal stuurt je meldingen';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Iedereen in de mesh kan in Public posten, dus het kan je vaak melden. Demp het en laat meldingen voor vermeldingen aan: je weet dan nog steeds wanneer iemand met of over je praat.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Het Public-kanaal dempen.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Berichten traceren staat uit';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Berichten traceren aanzetten.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Directe berichten krijgen te weinig pogingen';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Met minder dan 4 pogingen krijgt een direct bericht één poging via een route voordat de app de hele mesh floodt. Met 4 of 5 kan het eerst een tweede poging via een route krijgen, als de app er een heeft om te proberen, dus komen meer berichten aan zonder flood. Zo niet, dan gaat de extra poging als flood.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Pogingen voor directe berichten op 4 zetten.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Herhalingen van kanaalberichten';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Herhalingen van kanaalberichten op 1 zetten.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Geef ongehoorde kanaalberichten meer pogingen';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Als je radio geen repeater een kanaalbericht hoort doorgeven, verstuurt MeshTrax het hoogstens één keer opnieuw. Met ‘Verzendingen controleren bij waarnemers’ aan vraagt de app eerst de waarnemersserver en verstuurt hij nooit een bericht opnieuw dat een waarnemer hoorde, dus extra pogingen gaan alleen naar berichten die echt niet weg zijn gekomen. ‘Oplossen’ zet de kanaalherhalingen op 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Herhalingen van kanaalberichten op 2 zetten.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Nieuwe chats worden niet als favoriet gemarkeerd';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Als de contactenlijst vol is, kan de radio een contact overschrijven dat geen favoriet is. Mensen als favoriet markeren als je een chat begint, houdt ze op de radio.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Nieuwe chats automatisch als favoriet markeren.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chats openen bij het nieuwste bericht';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Een chat met ongelezen berichten opent bij het nieuwste, dus je kunt de eerdere missen. Met naar het oudste ongelezen bericht gaan begin je bij het eerste dat je nog niet hebt gelezen.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Naar het oudste ongelezen bericht gaan aanzetten.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Alle afzenders in kanalen hebben dezelfde naamkleur';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Als elke afzender een eigen kleur krijgt, zie je in een druk kanaal makkelijker wie wat zei.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Kleurrijke afzendernamen aanzetten.';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'Tekstopmaak staat uit';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Berichten tonen de ruwe tekens, zoals **vet**, in plaats van de opmaak waar ze voor staan.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Tekstopmaak aanzetten.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatisch verbinden met de laatste radio staat uit';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Automatisch verbinden met de laatste radio aanzetten.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Contacten worden bij elke verbinding volledig gedownload';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Elke keer dat de app verbindt, downloadt hij je hele contactenlijst, wat met een paar honderd contacten 25 seconden kan duren. Incrementele synchronisatie vraagt alleen wat er veranderd is, dus opnieuw verbinden gaat veel sneller.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Incrementele contactsynchronisatie aanzetten.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder staat uit';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Je radio onthoudt één route naar elk contact en floodt de hele mesh als die route faalt. Pathfinder leert routes van alles wat de radio hoort, probeert eerst de beste en floodt alleen als laatste redmiddel. Het heeft een paar uur luisteren nodig voordat het helpt, en tot het een route heeft geleerd, gaan berichten naar dat contact als flood.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinder aanzetten.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Het debuglog van de app staat aan';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Het debuglog houdt tot 20.000 regels bij, in het geheugen en in een bestand. Zet het uit, tenzij je een probleem aan het uitzoeken bent.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Het debuglog uitzetten.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Je telefoon kan MeshTrax in slaap brengen';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Deze telefoon kan apps op de achtergrond stoppen om batterij te sparen, waardoor je radio wordt losgekoppeld. Berichten kunnen dan niet meer aankomen als het scherm uit is.';
 }

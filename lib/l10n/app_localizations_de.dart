@@ -12441,4 +12441,451 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get offlineMaps_copyFailed =>
       'Die Datei konnte nicht vom Laufwerk kopiert werden';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'Das Funkgerät hat noch seinen Standardnamen';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Ihr Funkgerät trägt noch seinen Standardnamen, eine Folge aus Buchstaben und Ziffern, sodass niemand erkennt, wer Sie sind.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Das Funkgerät nutzt keine regionale Voreinstellung';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Die Einstellungen des Funkgeräts passen zu keiner regionalen Voreinstellung der App. Nutzt Ihr lokales Mesh eine Voreinstellung, hören Sie es womöglich nicht oder werden nicht gehört.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Das Funkgerät ist noch auf seiner Werksfrequenz';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Außerhalb der EU, des Vereinigten Königreichs und der Schweiz wählen Sie die Voreinstellung Ihrer Region, damit Sie Ihr lokales Mesh hören und von ihm gehört werden. Passt dies schon zu Ihrem lokalen Mesh, tippen Sie auf „Nicht mehr anzeigen“.';
+
+  @override
+  String get healthRule_radioPositionTitle =>
+      'Das Funkgerät hat keine Position';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS ist aus';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPS einschalten.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Automatisches Hinzufügen von Benutzern ist aus';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Personen, die Sie hören, werden nicht auf Ihrem Funkgerät gespeichert, und es kann Direktnachrichten nur von gespeicherten Kontakten lesen. Jemand Neues erreicht Sie erst, wenn Sie ihn hinzufügen.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Automatisches Hinzufügen von Benutzern einschalten.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Automatisches Hinzufügen von Repeatern ist an';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Jeder Repeater, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Repeater trotzdem auf, sodass Sie einen hinzufügen können, wenn Sie ihn brauchen.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Automatisches Hinzufügen von Repeatern ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Automatisches Hinzufügen von Raumservern ist an';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Jeder Raumserver, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Raumserver trotzdem auf, sodass Sie die hinzufügen können, die Sie nutzen.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Automatisches Hinzufügen von Raumservern ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Automatisches Hinzufügen von Sensoren ist an';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Jeder Sensor, den Sie hören, belegt einen Platz in der begrenzten Kontaktliste des Funkgeräts, sodass weniger Platz für Personen bleibt. Die App listet die gehörten Sensoren trotzdem auf, sodass Sie die hinzufügen können, die Sie nutzen.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Automatisches Hinzufügen von Sensoren ausschalten.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Das Überschreiben des ältesten Kontakts ist aus';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ist die Kontaktliste voll, werden neue Kontakte nicht gespeichert. Diese Einstellung schafft Platz, indem sie den ältesten Kontakt ersetzt, der kein Favorit ist. Ein ersetzter Kontakt verschwindet aus Ihren Chats, sobald seine Nachrichten gelesen sind, und die Nachrichten bleiben erhalten. Eine Antwort fügt ihn wieder hinzu.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Das Überschreiben des ältesten Kontakts einschalten.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Dieses Funkgerät wiederholt den Funkverkehr anderer';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Die Client-Wiederholung ist an. Ein mit dem Telefon verbundenes Funkgerät, das wiederholt, bringt zusätzliches Rauschen ins Mesh und leert seinen Akku schneller.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Das Funkgerät nutzt 1-Byte-Repeater-Codes';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder kann aus 1-Byte-Codes nicht lernen, weil zu viele Repeater denselben Code haben, und funktioniert deshalb nicht richtig. Wechseln Sie zu 2-Byte-Codes. Repeater mit einer Firmware älter als 1.14 leiten diese nicht weiter.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Dieses Funkgerät auf 2-Byte-Repeater-Codes umstellen.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Die Firmware des Funkgeräts ist älter als $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Neuere Firmware behebt Fehler und bringt Funktionen, die diese App nutzen kann. Für das Update brauchen Sie einen Computer mit Chrome oder Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Firmware-Flasher öffnen';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Dieses Funkgerät kann nicht weiterleiten, daher funktioniert der TRAX-Modus nicht';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Im TRAX-Modus muss das Funkgerät für die Gruppe weiterleiten, und das braucht Firmware 1.13 oder neuer. Unterwegs gibt es kein Internet für ein Update, aktualisieren Sie es also vor der Tour.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'Die Uhr des Funkgeräts geht stark falsch';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Das Funkgerät versieht seine Ankündigungen mit seiner eigenen Uhrzeit, ebenso die Angabe, wann es jeden Kontakt zuletzt gehört hat. Geht die Uhr stark falsch, zeigen andere Funkgeräte für Sie womöglich eine falsche Zeit an und ignorieren unter Umständen Ihre Ankündigungen.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Die Uhr des Funkgeräts nach diesem Gerät stellen.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Die Uhr des Funkgeräts geht gegenüber diesem Gerät vor. Die Firmware stellt eine Uhr nicht zurück, daher kann die App das nicht beheben.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Die Kontakttabelle ist fast voll';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ist die Kontaktliste des Funkgeräts voll, kann es niemanden Neues hinzufügen, außer es überschreibt den ältesten Kontakt, der kein Favorit ist.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Der Speicher des Funkgeräts ist fast voll';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Das Funkgerät speichert Kontakte und Einstellungen in einem kleinen Flash-Speicher. Ist er voll, kann das Speichern fehlschlagen.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'Der Akku des Funkgeräts ist schwach';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Kanalplätze müssen geprüft werden';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Zwei Plätze haben denselben Schlüssel, ein Platz mit Schlüssel hat keinen Namen, oder zwei Kanäle sehen auf Funk gleich aus. Die Einzelheiten stehen unten.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Eine andere App scheint dieses Funkgerät zu nutzen';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Nachrichten und Einstellungen können durcheinandergeraten. Schließen Sie die andere App. Diese Warnung bleibt, bis Sie neu verbinden.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Repeater in der Nähe wiederholen nur Nachrichten mit Region';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Die Repeater, die zuletzt auf Ihr Discover geantwortet haben, geben Nachrichten ohne Region wie Public nicht weiter. Legen Sie Ihre Kanäle in eine Region, die sie weitergeben: Einstellungen → Regionen zeigt sie.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Die Region eines Kanals wird in der Nähe nicht weitergegeben';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Kein Repeater, der zuletzt auf Ihr Discover geantwortet hat, gibt diese Regionen weiter, daher kommen die Nachrichten dieser Kanäle nicht weiter als bis zu den Funkgeräten in Reichweite.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Downloads über mobile Daten erlaubt';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Nur über WLAN herunterladen.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Kartenstil';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Den hellen Kartenstil verwenden.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Benachrichtigungen sind aus';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'Sie erfahren nichts von neuen Nachrichten, solange die App nicht geöffnet ist.';
+
+  @override
+  String get healthRule_appNotificationsOffFix =>
+      'Benachrichtigungen einschalten.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Dieses Gerät blockiert Benachrichtigungen';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Benachrichtigungen sind in MeshTrax an, aber dieses Gerät lässt nicht alle zu, daher erscheinen einige oder alle nicht.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'SOS-Alarme kommen nicht durch „Bitte nicht stören“';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Sendet jemand aus Ihrer Gruppe nachts ein SOS, während dieses Telefon auf „Bitte nicht stören“ steht, bleibt es stumm oder erscheint gar nicht und weckt Sie nicht. Erlauben Sie SOS-Alarmen, „Bitte nicht stören“ zu übergehen.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Die Weckerlautstärke ist aus oder leise';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Ein SOS-Alarm klingelt mit der Weckerlautstärke dieses Telefons, die auch sein Wecker nutzt, nicht mit der Klingelton- oder Medienlautstärke. Ist sie aus oder leise, weckt Sie ein SOS in der Nacht womöglich nicht.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Benachrichtigungen für Direktnachrichten sind aus';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Sie erfahren nicht, dass Ihnen jemand eine Direktnachricht geschickt hat, solange die App nicht geöffnet ist.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Benachrichtigungen für Direktnachrichten einschalten.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Benachrichtigungen für Kanalnachrichten sind aus';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'Sie erfahren nichts von neuen Nachrichten in Ihren Kanälen, solange die App nicht geöffnet ist. Ist ein Kanal zu lebhaft, schalten Sie stattdessen diesen Kanal stumm.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Benachrichtigungen für Kanalnachrichten einschalten.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Benachrichtigungen für Erwähnungen sind aus';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Sie erfahren nicht, wenn jemand Sie erwähnt oder Ihnen antwortet. Sind sie an, erfahren Sie davon sogar in Kanälen, die Sie stummgeschaltet haben.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Benachrichtigungen für Erwähnungen einschalten.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Benachrichtigungen für Ankündigungen sind an';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Sie bekommen jedes Mal eine Benachrichtigung, wenn ein neues Funkgerät oder ein neuer Repeater gehört wird, und in einem belebten Mesh summiert sich das schnell.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Benachrichtigungen für Ankündigungen ausschalten.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Der Public-Kanal schickt Ihnen Benachrichtigungen';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Jeder im Mesh kann in Public schreiben, daher kann er Sie oft benachrichtigen. Schalten Sie ihn stumm und lassen Sie die Benachrichtigungen für Erwähnungen an: Sie erfahren trotzdem, wenn jemand mit Ihnen oder über Sie spricht.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Den Public-Kanal stummschalten.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Die Nachrichtenverfolgung ist aus';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Die Nachrichtenverfolgung einschalten.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Direktnachrichten bekommen zu wenige Versuche';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Mit weniger als 4 Versuchen bekommt eine Direktnachricht einen Versuch auf einer Route, bevor die App das ganze Mesh flutet. Mit 4 oder 5 kann sie zuerst einen zweiten Versuch auf einer Route bekommen, falls die App eine zum Versuchen hat, sodass mehr Nachrichten ohne Fluten ankommen. Falls nicht, flutet der zusätzliche Versuch.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Versuche für Direktnachrichten auf 4 setzen.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Wiederholungen für Kanalnachrichten';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Wiederholungen für Kanalnachrichten auf 1 setzen.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Ungehörten Kanalnachrichten mehr Versuche geben';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Hört Ihr Funkgerät keinen Repeater, der eine Kanalnachricht weitergibt, sendet MeshTrax sie höchstens einmal erneut. Ist „Sendungen bei Beobachtern prüfen“ an, fragt es zuerst den Beobachter-Server und sendet nie eine Nachricht erneut, die ein Beobachter gehört hat, sodass zusätzliche Versuche nur an Nachrichten gehen, die wirklich nicht hinausgekommen sind. „Beheben“ setzt die Kanalwiederholungen auf 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Wiederholungen für Kanalnachrichten auf 2 setzen.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Neue Chats werden nicht als Favoriten markiert';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ist die Kontaktliste voll, kann das Funkgerät einen Kontakt überschreiben, der kein Favorit ist. Markieren Sie Personen beim Start eines Chats als Favoriten, bleiben sie auf dem Funkgerät.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Neue Chats automatisch als Favoriten markieren.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Chats öffnen bei der neuesten Nachricht';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Ein Chat mit ungelesenen Nachrichten öffnet bei der neuesten, sodass Sie die davor verpassen können. Mit dem Sprung zur ältesten ungelesenen Nachricht beginnen Sie bei der ersten, die Sie noch nicht gelesen haben.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Den Sprung zur ältesten ungelesenen Nachricht einschalten.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Alle Absender in Kanälen haben dieselbe Namensfarbe';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Bekommt jeder Absender seine eigene Farbe, sehen Sie in einem lebhaften Kanal leichter, wer was gesagt hat.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Farbige Absendernamen einschalten.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Die Textformatierung ist aus';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Nachrichten zeigen die rohen Zeichen, etwa **fett**, statt der Formatierung, für die sie stehen.';
+
+  @override
+  String get healthRule_appTextFormattingFix =>
+      'Die Textformatierung einschalten.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Automatisches Verbinden mit dem letzten Funkgerät ist aus';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Automatisches Verbinden mit dem letzten Funkgerät einschalten.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Kontakte werden bei jeder Verbindung vollständig geladen';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Bei jeder Verbindung lädt die App Ihre ganze Kontaktliste herunter, was mit ein paar hundert Kontakten 25 Sekunden dauern kann. Der inkrementelle Kontaktabgleich fragt nur nach Änderungen, sodass das erneute Verbinden viel schneller geht.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Den inkrementellen Kontaktabgleich einschalten.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder ist aus';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Ihr Funkgerät merkt sich eine Route zu jedem Kontakt und flutet das ganze Mesh, wenn diese Route versagt. Pathfinder lernt Routen aus allem, was das Funkgerät hört, versucht zuerst seine besten und flutet nur als letzten Ausweg. Es braucht einige Stunden Zuhören, bevor es hilft, und bis es eine Route gelernt hat, werden Nachrichten an diesen Kontakt geflutet.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinder einschalten.';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'Das App-Debug-Log ist an';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Das Debug-Log hält bis zu 20.000 Zeilen, im Speicher und in einer Datei. Schalten Sie es aus, außer Sie gehen gerade einem Problem nach.';
+
+  @override
+  String get healthRule_appDebugLogFix => 'Das Debug-Log ausschalten.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Ihr Telefon schickt MeshTrax womöglich in den Ruhezustand';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Dieses Telefon kann Apps im Hintergrund beenden, um Akku zu sparen, und trennt damit Ihr Funkgerät. Bei ausgeschaltetem Bildschirm kommen dann womöglich keine Nachrichten mehr an.';
 }

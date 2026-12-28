@@ -11696,4 +11696,383 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => '无法从驱动器复制';
+
+  @override
+  String get healthRule_radioNameTitle => '电台仍在使用默认名称';
+
+  @override
+  String get healthRule_radioNameWhy => '你的电台仍在使用默认名称，也就是一串字母和数字，别人无法知道你是谁。';
+
+  @override
+  String get healthRule_radioFrequencyTitle => '电台未使用地区预设';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      '电台的设置与应用中的任何地区预设都不匹配。如果你所在的本地网络使用某个预设，你可能听不到它，它也可能听不到你。';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle => '电台仍在使用出厂频率';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      '在欧盟、英国和瑞士以外，请选择你所在地区的预设，这样才能听到本地网络，也能被它听到。如果这已经与你的本地网络一致，请点按“不再显示”。';
+
+  @override
+  String get healthRule_radioPositionTitle => '电台没有位置';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS 已关闭';
+
+  @override
+  String get healthRule_radioGpsFix => '打开 GPS。';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => '自动添加用户已关闭';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      '你听到的人不会保存到电台中，而电台只能读取已保存联系人的私信。新的人在你添加之前无法联系到你。';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => '打开自动添加用户。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle => '自动添加转发节点已开启';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      '每听到一个转发节点，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的转发节点，需要时你可以添加。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix => '关闭自动添加转发节点。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => '自动添加房间服务器已开启';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      '每听到一个房间服务器，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的房间服务器，你可以只添加自己用的。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix => '关闭自动添加房间服务器。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => '自动添加传感器已开启';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      '每听到一个传感器，都会占用电台有限的联系人列表中的一个位置，留给人的位置就更少了。应用仍会列出它听到的传感器，你可以只添加自己用的。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix => '关闭自动添加传感器。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle => '覆盖最旧联系人已关闭';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      '联系人列表满了以后，新联系人不会被保存。此设置会替换最旧的非收藏联系人来腾出位置。被替换的联系人在其消息读完后会从你的聊天中消失，但消息会保留。回复后它会被重新添加。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix => '打开覆盖最旧联系人。';
+
+  @override
+  String get healthRule_radioClientRepeatTitle => '此电台正在转发其他人的流量';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      '客户端转发已开启。连接手机的电台进行转发，会给网络增加噪声，也会更快耗电。';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle => '电台使用 1 字节转发节点代码';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      '因为太多转发节点共用同一个 1 字节代码，Pathfinder 无法从中学习，所以无法正常工作。请改用 2 字节代码。固件早于 1.14 的转发节点不会转发这种代码。';
+
+  @override
+  String get healthRule_radioPathHashWidthFix => '将此电台改为 2 字节转发节点代码。';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return '电台固件早于 $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      '新固件修复了错误，并增加了本应用可以使用的功能。更新需要一台装有 Chrome 或 Edge 的电脑。';
+
+  @override
+  String get healthRule_firmwareFlasher => '打开固件刷写工具';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle => '此电台无法转发，因此 TRAX 模式无法使用';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAX 模式需要电台为小组转发，这需要 1.13 或更新的固件。野外没有网络可以更新，请在出发前更新。';
+
+  @override
+  String get healthRule_radioClockTitle => '电台时钟偏差很大';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      '电台会在自己的广播和最后一次听到每个联系人的时间上使用自己的时间。时钟偏差很大时，其他电台可能会为你显示错误的时间，还可能忽略你的广播。';
+
+  @override
+  String get healthRule_radioClockFix => '按此设备设置电台时钟。';
+
+  @override
+  String get healthRule_radioClockAhead => '电台时钟比此设备快。固件不会把时钟往回调，所以应用无法修复这一点。';
+
+  @override
+  String get healthRule_radioContactsFullTitle => '联系人表快满了';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      '电台的联系人列表满了以后，除非覆盖最旧的非收藏联系人，否则无法添加任何新的人。';
+
+  @override
+  String get healthRule_radioStorageFullTitle => '电台存储空间快满了';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      '电台把联系人和设置保存在一块很小的闪存中。存满后，保存可能会失败。';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => '电台电量低';
+
+  @override
+  String get healthRule_radioChannelsTitle => '频道槽位需要处理';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      '有两个槽位使用同一个密钥、有密钥的槽位没有名称，或者两个频道在空中看起来一样。详情列在下方。';
+
+  @override
+  String get healthRule_radioSecondAppTitle => '似乎有另一个应用正在使用此电台';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      '消息和设置可能会混乱。请关闭另一个应用。此警告会一直显示，直到你重新连接。';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle => '附近的转发节点只转发带区域的消息';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      '最近回应你的 Discover 的转发节点不会转发没有区域的消息，例如 Public 中的消息。请把你的频道放到它们承载的区域中：设置 → 区域里列出了这些区域。';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle => '频道的区域在附近没有转发';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      '最近回应你的 Discover 的转发节点都不承载这些区域，因此这些频道的消息只能传到范围内的电台。';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle => '允许使用移动数据下载';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => '仅通过 Wi-Fi 下载。';
+
+  @override
+  String get healthRule_appMapThemeTitle => '地图主题';
+
+  @override
+  String get healthRule_appMapThemeFix => '使用浅色地图主题。';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => '通知已关闭';
+
+  @override
+  String get healthRule_appNotificationsOffWhy => '除非应用处于打开状态，否则你不会知道有新消息。';
+
+  @override
+  String get healthRule_appNotificationsOffFix => '打开通知。';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle => '此设备正在阻止通知';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'MeshTrax 中的通知已开启，但此设备没有允许全部通知，因此部分或全部通知不会显示。';
+
+  @override
+  String get healthRule_appSosDndTitle => 'SOS 警报无法穿透勿扰模式';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      '如果小组中有人在夜里发送 SOS，而这部手机处于勿扰模式，手机会让它保持静音，甚至根本不显示，所以不会把你叫醒。请允许 SOS 警报覆盖勿扰模式。';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => '闹钟音量已关闭或过低';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'SOS 警报使用这部手机的闹钟音量响铃，也就是闹钟所用的音量，而不是铃声或媒体音量。如果它已关闭或过低，夜里的 SOS 可能叫不醒你。';
+
+  @override
+  String get healthRule_appNotifyDmTitle => '私信通知已关闭';
+
+  @override
+  String get healthRule_appNotifyDmWhy => '除非应用处于打开状态，否则你不会知道有人给你发了私信。';
+
+  @override
+  String get healthRule_appNotifyDmFix => '打开私信通知。';
+
+  @override
+  String get healthRule_appNotifyChannelTitle => '频道消息通知已关闭';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      '除非应用处于打开状态，否则你不会知道频道中有新消息。如果某个频道太热闹，请改为将该频道静音。';
+
+  @override
+  String get healthRule_appNotifyChannelFix => '打开频道消息通知。';
+
+  @override
+  String get healthRule_appNotifyMentionTitle => '提及通知已关闭';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      '有人提及你或回复你时，你不会知道。打开后，即使在已静音的频道中你也会收到通知。';
+
+  @override
+  String get healthRule_appNotifyMentionFix => '打开提及通知。';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => '广播通知已开启';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      '每听到一个新的电台或转发节点，你都会收到通知，在繁忙的网络中很快就会积累很多。';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => '关闭广播通知。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle => 'Public 频道正在向你发送通知';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      '网络中的任何人都可以在 Public 发帖，所以它可能经常通知你。将它静音，并保持提及通知开启：有人在跟你说话或谈论你时，你仍然会知道。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => '将 Public 频道静音。';
+
+  @override
+  String get healthRule_appMessageTracingTitle => '消息追踪已关闭';
+
+  @override
+  String get healthRule_appMessageTracingFix => '打开消息追踪。';
+
+  @override
+  String get healthRule_appDmRetriesTitle => '私信的尝试次数太少';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '尝试次数少于 4 次时，私信会先按路由尝试一次，然后应用就会向整个网络泛洪。设为 4 或 5 次时，如果应用有可尝试的路由，私信可以先按路由进行第二次尝试，因此会有更多消息无需泛洪即可送达。如果没有，额外的尝试会泛洪。';
+
+  @override
+  String get healthRule_appDmRetriesFix => '将私信尝试次数设为 4 次。';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => '频道消息重试';
+
+  @override
+  String get healthRule_appChannelRetriesFix => '将频道消息重试次数设为 1 次。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle => '给未被听到的频道消息更多尝试';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      '当你的电台没有听到任何转发节点转发某条频道消息时，MeshTrax 最多会再发送一次。开启“通过观测站确认发送”后，它会先询问观测站服务器，并且从不重发观测站已听到的消息，因此额外的尝试只会用于真正没有发出去的消息。“修复”会把频道重试次数设为 2 次。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix => '将频道消息重试次数设为 2 次。';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle => '新聊天不会设为收藏';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      '联系人列表满了以后，电台可能会覆盖非收藏的联系人。开始聊天时把对方设为收藏，就能让他们留在电台上。';
+
+  @override
+  String get healthRule_appAutoFavoriteFix => '自动将新聊天设为收藏。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle => '聊天会在最新消息处打开';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      '有未读消息的聊天会在最新的一条处打开，因此你可能错过之前的消息。跳转到最早的未读消息后，会从你尚未读过的第一条开始。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix => '打开跳转到最早的未读消息。';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle => '频道中的发送者名称都是同一种颜色';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      '给每个发送者分配自己的颜色，能让你在热闹的频道里更容易看出谁说了什么。';
+
+  @override
+  String get healthRule_appSenderNameColorsFix => '打开彩色发送者名称。';
+
+  @override
+  String get healthRule_appTextFormattingTitle => '文本格式已关闭';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      '消息会显示原始字符，例如 **粗体**，而不是它们所代表的格式。';
+
+  @override
+  String get healthRule_appTextFormattingFix => '打开文本格式。';
+
+  @override
+  String get healthRule_appAutoConnectTitle => '自动连接上次的电台已关闭';
+
+  @override
+  String get healthRule_appAutoConnectFix => '打开自动连接上次的电台。';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle => '每次连接都会完整下载联系人';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      '应用每次连接时都会下载你的完整联系人列表，联系人有几百个时可能需要 25 秒。增量同步只请求变化的部分，所以重新连接会快得多。';
+
+  @override
+  String get healthRule_appIncrementalSyncFix => '打开增量同步联系人。';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder 已关闭';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      '你的电台为每个联系人只记住一条路由，这条路由失败时就会向整个网络泛洪。Pathfinder 会从电台听到的所有内容中学习路由，先尝试最好的路由，只把泛洪作为最后手段。它需要监听几个小时才能发挥作用，在学会某条路由之前，发给该联系人的消息会泛洪。';
+
+  @override
+  String get healthRule_appPathfinderFix => '打开 Pathfinder。';
+
+  @override
+  String get healthRule_appDebugLogTitle => '应用调试日志已开启';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      '调试日志在内存和文件中最多保存 20,000 行。除非你在排查问题，否则请将其关闭。';
+
+  @override
+  String get healthRule_appDebugLogFix => '关闭调试日志。';
+
+  @override
+  String get healthRule_appBatterySleepTitle => '你的手机可能会让 MeshTrax 休眠';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      '这部手机可能会为了省电而停止后台应用，从而断开与电台的连接。屏幕关闭时，消息可能会停止送达。';
 }

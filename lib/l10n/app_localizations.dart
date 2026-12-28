@@ -20217,6 +20217,690 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not copy from the drive'**
   String get offlineMaps_copyFailed;
+
+  /// No description provided for @healthRule_radioNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio still has its default name'**
+  String get healthRule_radioNameTitle;
+
+  /// No description provided for @healthRule_radioNameWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio is still using its default name, a string of letters and numbers, so people can\'t tell who you are.'**
+  String get healthRule_radioNameWhy;
+
+  /// No description provided for @healthRule_radioFrequencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio is not on a regional preset'**
+  String get healthRule_radioFrequencyTitle;
+
+  /// No description provided for @healthRule_radioFrequencyWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s settings do not match any regional preset in the app. If your local mesh uses a preset, you may not hear it or be heard by it.'**
+  String get healthRule_radioFrequencyWhy;
+
+  /// No description provided for @healthRule_radioFactorySettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio is still on its factory frequency'**
+  String get healthRule_radioFactorySettingsTitle;
+
+  /// No description provided for @healthRule_radioFactorySettingsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the EU, the UK and Switzerland, choose your region\'s preset so you can hear your local mesh and be heard by it. If this already matches your local mesh, tap Don\'t show again.'**
+  String get healthRule_radioFactorySettingsWhy;
+
+  /// No description provided for @healthRule_radioPositionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio has no position'**
+  String get healthRule_radioPositionTitle;
+
+  /// No description provided for @healthRule_radioGpsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is off'**
+  String get healthRule_radioGpsTitle;
+
+  /// No description provided for @healthRule_radioGpsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn GPS on.'**
+  String get healthRule_radioGpsFix;
+
+  /// No description provided for @healthRule_radioAutoAddUsersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add users is off'**
+  String get healthRule_radioAutoAddUsersTitle;
+
+  /// No description provided for @healthRule_radioAutoAddUsersWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'People you hear are not saved to your radio, and it can only read direct messages from saved contacts. Someone new cannot reach you until you add them.'**
+  String get healthRule_radioAutoAddUsersWhy;
+
+  /// No description provided for @healthRule_radioAutoAddUsersFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on auto-add for users.'**
+  String get healthRule_radioAutoAddUsersFix;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add repeaters is on'**
+  String get healthRule_radioAutoAddRepeatersTitle;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every repeater you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add one when you need it.'**
+  String get healthRule_radioAutoAddRepeatersWhy;
+
+  /// No description provided for @healthRule_radioAutoAddRepeatersFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for repeaters.'**
+  String get healthRule_radioAutoAddRepeatersFix;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add room servers is on'**
+  String get healthRule_radioAutoAddRoomsTitle;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every room server you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.'**
+  String get healthRule_radioAutoAddRoomsWhy;
+
+  /// No description provided for @healthRule_radioAutoAddRoomsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for room servers.'**
+  String get healthRule_radioAutoAddRoomsFix;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-add sensors is on'**
+  String get healthRule_radioAutoAddSensorsTitle;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Every sensor you hear takes a place in the radio\'s limited contact list, leaving less room for people. The app still lists the ones it hears, so you can add the ones you use.'**
+  String get healthRule_radioAutoAddSensorsWhy;
+
+  /// No description provided for @healthRule_radioAutoAddSensorsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off auto-add for sensors.'**
+  String get healthRule_radioAutoAddSensorsFix;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite oldest contact is off'**
+  String get healthRule_radioAutoAddOverwriteOldestTitle;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the contact list is full, new contacts are not saved. This setting makes room by replacing the oldest contact that is not a favorite. A replaced contact leaves your chats once its messages are read, and they are kept. Replying adds it back.'**
+  String get healthRule_radioAutoAddOverwriteOldestWhy;
+
+  /// No description provided for @healthRule_radioAutoAddOverwriteOldestFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on overwrite oldest contact.'**
+  String get healthRule_radioAutoAddOverwriteOldestFix;
+
+  /// No description provided for @healthRule_radioClientRepeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio is repeating other people\'s traffic'**
+  String get healthRule_radioClientRepeatTitle;
+
+  /// No description provided for @healthRule_radioClientRepeatWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Client repeat is on. A phone-connected radio that repeats adds noise to the mesh and drains its battery faster.'**
+  String get healthRule_radioClientRepeatWhy;
+
+  /// No description provided for @healthRule_radioPathHashWidthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio uses 1-byte repeater codes'**
+  String get healthRule_radioPathHashWidthTitle;
+
+  /// No description provided for @healthRule_radioPathHashWidthWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder cannot learn from 1-byte codes because too many repeaters share the same one, so it will not work properly. Switch to 2-byte codes. Repeaters on firmware older than 1.14 do not forward them.'**
+  String get healthRule_radioPathHashWidthWhy;
+
+  /// No description provided for @healthRule_radioPathHashWidthFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch this radio to 2-byte repeater codes.'**
+  String get healthRule_radioPathHashWidthFix;
+
+  /// A Health check finding. version is the oldest firmware version that passes, such as 1.17.1.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio firmware is older than {version}'**
+  String healthRule_radioFirmwareTitle(String version);
+
+  /// No description provided for @healthRule_radioFirmwareWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Newer firmware fixes bugs and adds features this app can use. Updating needs a computer with Chrome or Edge.'**
+  String get healthRule_radioFirmwareWhy;
+
+  /// Health check button that opens the web page that updates a radio's firmware.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the firmware flasher'**
+  String get healthRule_firmwareFlasher;
+
+  /// No description provided for @healthRule_radioTraxFirmwareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This radio can\'t relay, so TRAX mode won\'t work'**
+  String get healthRule_radioTraxFirmwareTitle;
+
+  /// No description provided for @healthRule_radioTraxFirmwareWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'TRAX mode needs the radio to relay for the group, which takes firmware 1.13 or newer. There\'s no internet in the field to update it, so update before the trip.'**
+  String get healthRule_radioTraxFirmwareWhy;
+
+  /// No description provided for @healthRule_radioClockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio clock is far off'**
+  String get healthRule_radioClockTitle;
+
+  /// No description provided for @healthRule_radioClockWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio puts its own time on its adverts and on when it last heard each contact. When the clock is far off, other radios can show the wrong time for you and may ignore your adverts.'**
+  String get healthRule_radioClockWhy;
+
+  /// No description provided for @healthRule_radioClockFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the radio\'s clock from this device.'**
+  String get healthRule_radioClockFix;
+
+  /// Health check detail under healthRule_radioClockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio\'s clock is ahead of this device. The firmware will not wind a clock back, so the app cannot fix this.'**
+  String get healthRule_radioClockAhead;
+
+  /// No description provided for @healthRule_radioContactsFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact table is nearly full'**
+  String get healthRule_radioContactsFullTitle;
+
+  /// No description provided for @healthRule_radioContactsFullWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the radio\'s contact list is full, it cannot add anyone new unless it overwrites the oldest contact that is not a favorite.'**
+  String get healthRule_radioContactsFullWhy;
+
+  /// No description provided for @healthRule_radioStorageFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio storage is nearly full'**
+  String get healthRule_radioStorageFullTitle;
+
+  /// No description provided for @healthRule_radioStorageFullWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The radio keeps contacts and settings in a small flash store. When it fills, saves can fail.'**
+  String get healthRule_radioStorageFullWhy;
+
+  /// No description provided for @healthRule_radioBatteryLowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio battery is low'**
+  String get healthRule_radioBatteryLowTitle;
+
+  /// No description provided for @healthRule_radioChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel slots need attention'**
+  String get healthRule_radioChannelsTitle;
+
+  /// No description provided for @healthRule_radioChannelsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Two slots share a key, a keyed slot has no name, or two channels look the same on the air. The details are listed below.'**
+  String get healthRule_radioChannelsWhy;
+
+  /// No description provided for @healthRule_radioSecondAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app seems to be using this radio'**
+  String get healthRule_radioSecondAppTitle;
+
+  /// No description provided for @healthRule_radioSecondAppWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and settings can get mixed up. Close the other app. This warning stays until you reconnect.'**
+  String get healthRule_radioSecondAppWhy;
+
+  /// No description provided for @healthRule_regionsNoPlainNearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby repeaters only repeat messages in a region'**
+  String get healthRule_regionsNoPlainNearbyTitle;
+
+  /// No description provided for @healthRule_regionsNoPlainNearbyWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The repeaters that answered your Discover lately don\'t pass on messages without a region, like Public. Put your channels in a region they carry: Settings → Regions lists them.'**
+  String get healthRule_regionsNoPlainNearbyWhy;
+
+  /// No description provided for @healthRule_regionsChannelNotCarriedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A channel\'s region isn\'t carried nearby'**
+  String get healthRule_regionsChannelNotCarriedTitle;
+
+  /// No description provided for @healthRule_regionsChannelNotCarriedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater that answered your Discover lately carries these regions, so these channels\' messages go no further than radios in range.'**
+  String get healthRule_regionsChannelNotCarriedWhy;
+
+  /// No description provided for @healthRule_appMapWifiOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads allowed on mobile data'**
+  String get healthRule_appMapWifiOnlyTitle;
+
+  /// No description provided for @healthRule_appMapWifiOnlyFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Download on Wi-Fi only.'**
+  String get healthRule_appMapWifiOnlyFix;
+
+  /// No description provided for @healthRule_appMapThemeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map theme'**
+  String get healthRule_appMapThemeTitle;
+
+  /// No description provided for @healthRule_appMapThemeFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the light map theme.'**
+  String get healthRule_appMapThemeFix;
+
+  /// No description provided for @healthRule_appNotificationsOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get healthRule_appNotificationsOffTitle;
+
+  /// No description provided for @healthRule_appNotificationsOffWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not hear about new messages unless the app is open.'**
+  String get healthRule_appNotificationsOffWhy;
+
+  /// No description provided for @healthRule_appNotificationsOffFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn notifications on.'**
+  String get healthRule_appNotificationsOffFix;
+
+  /// No description provided for @healthRule_appNotificationsBlockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is blocking notifications'**
+  String get healthRule_appNotificationsBlockedTitle;
+
+  /// No description provided for @healthRule_appNotificationsBlockedWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are on in MeshTrax, but this device is not allowing all of them, so some or all will not appear.'**
+  String get healthRule_appNotificationsBlockedWhy;
+
+  /// No description provided for @healthRule_appSosDndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS alerts can\'t get through Do Not Disturb'**
+  String get healthRule_appSosDndTitle;
+
+  /// No description provided for @healthRule_appSosDndWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone in your group sends an SOS at night while this phone is on Do Not Disturb, the phone keeps it silent, or does not show it at all, so it will not wake you. Let SOS alerts override Do Not Disturb.'**
+  String get healthRule_appSosDndWhy;
+
+  /// No description provided for @healthRule_appSosAlarmVolumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm volume is off or low'**
+  String get healthRule_appSosAlarmVolumeTitle;
+
+  /// No description provided for @healthRule_appSosAlarmVolumeWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'An SOS alert sounds at this phone\'s alarm volume, the one its alarm clock uses, not the ringer or media volume. With it off or low, an SOS at night may not wake you.'**
+  String get healthRule_appSosAlarmVolumeWhy;
+
+  /// No description provided for @healthRule_appNotifyDmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct message notifications are off'**
+  String get healthRule_appNotifyDmTitle;
+
+  /// No description provided for @healthRule_appNotifyDmWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know someone sent you a direct message unless the app is open.'**
+  String get healthRule_appNotifyDmWhy;
+
+  /// No description provided for @healthRule_appNotifyDmFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on direct message notifications.'**
+  String get healthRule_appNotifyDmFix;
+
+  /// No description provided for @healthRule_appNotifyChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel message notifications are off'**
+  String get healthRule_appNotifyChannelTitle;
+
+  /// No description provided for @healthRule_appNotifyChannelWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know about new messages in your channels unless the app is open. If a channel is too busy, mute that channel instead.'**
+  String get healthRule_appNotifyChannelWhy;
+
+  /// No description provided for @healthRule_appNotifyChannelFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on channel message notifications.'**
+  String get healthRule_appNotifyChannelFix;
+
+  /// No description provided for @healthRule_appNotifyMentionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention notifications are off'**
+  String get healthRule_appNotifyMentionTitle;
+
+  /// No description provided for @healthRule_appNotifyMentionWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You will not know when someone mentions you or replies to you. With these on, you hear about it even in channels you have muted.'**
+  String get healthRule_appNotifyMentionWhy;
+
+  /// No description provided for @healthRule_appNotifyMentionFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on mention notifications.'**
+  String get healthRule_appNotifyMentionFix;
+
+  /// No description provided for @healthRule_appNotifyAdvertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert notifications are on'**
+  String get healthRule_appNotifyAdvertTitle;
+
+  /// No description provided for @healthRule_appNotifyAdvertWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'You get a notification each time a new radio or repeater is heard, which adds up quickly on a busy mesh.'**
+  String get healthRule_appNotifyAdvertWhy;
+
+  /// No description provided for @healthRule_appNotifyAdvertFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off advert notifications.'**
+  String get healthRule_appNotifyAdvertFix;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Public channel sends you notifications'**
+  String get healthRule_appNotifyPublicChannelTitle;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone on the mesh can post in Public, so it can notify you often. Mute it, and leave mention notifications on: you will still know when someone is talking to you or about you.'**
+  String get healthRule_appNotifyPublicChannelWhy;
+
+  /// No description provided for @healthRule_appNotifyPublicChannelFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute the Public channel.'**
+  String get healthRule_appNotifyPublicChannelFix;
+
+  /// No description provided for @healthRule_appMessageTracingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message tracing is off'**
+  String get healthRule_appMessageTracingTitle;
+
+  /// No description provided for @healthRule_appMessageTracingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn message tracing on.'**
+  String get healthRule_appMessageTracingFix;
+
+  /// No description provided for @healthRule_appDmRetriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct messages get too few tries'**
+  String get healthRule_appDmRetriesTitle;
+
+  /// No description provided for @healthRule_appDmRetriesWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'With fewer than 4 tries, a direct message gets one try on a route before the app floods the whole mesh. With 4 or 5, it can get a second try on a route first, if the app has one to try, so more messages can arrive without flooding. If not, the extra try floods.'**
+  String get healthRule_appDmRetriesWhy;
+
+  /// No description provided for @healthRule_appDmRetriesFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set direct message tries to 4.'**
+  String get healthRule_appDmRetriesFix;
+
+  /// No description provided for @healthRule_appChannelRetriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel message retries'**
+  String get healthRule_appChannelRetriesTitle;
+
+  /// No description provided for @healthRule_appChannelRetriesFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set channel message retries to 1.'**
+  String get healthRule_appChannelRetriesFix;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give unheard channel messages more tries'**
+  String get healthRule_appChannelRetriesObserversTitle;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When your radio hears no repeater pass a channel message on, MeshTrax sends it again at most once. With Check sends with observers on, it asks the observer server first and never resends a message an observer heard, so extra tries only go to messages that really didn\'t get out. Fix sets channel retries to 2.'**
+  String get healthRule_appChannelRetriesObserversWhy;
+
+  /// No description provided for @healthRule_appChannelRetriesObserversFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set channel message retries to 2.'**
+  String get healthRule_appChannelRetriesObserversFix;
+
+  /// No description provided for @healthRule_appAutoFavoriteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New chats are not set as favorites'**
+  String get healthRule_appAutoFavoriteTitle;
+
+  /// No description provided for @healthRule_appAutoFavoriteWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When the contact list is full, the radio can overwrite a contact that is not a favorite. Marking people as favorites when you start a chat keeps them on the radio.'**
+  String get healthRule_appAutoFavoriteWhy;
+
+  /// No description provided for @healthRule_appAutoFavoriteFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new chats as favorites automatically.'**
+  String get healthRule_appAutoFavoriteFix;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats open at the latest message'**
+  String get healthRule_appJumpToOldestUnreadTitle;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'A chat with unread messages opens at the newest one, so you can miss the ones before it. Jump to oldest unread starts you at the first one you have not read.'**
+  String get healthRule_appJumpToOldestUnreadWhy;
+
+  /// No description provided for @healthRule_appJumpToOldestUnreadFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on jump to oldest unread.'**
+  String get healthRule_appJumpToOldestUnreadFix;
+
+  /// No description provided for @healthRule_appSenderNameColorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel senders all share one name color'**
+  String get healthRule_appSenderNameColorsTitle;
+
+  /// No description provided for @healthRule_appSenderNameColorsWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Giving each sender their own color makes it easier to see who said what in a busy channel.'**
+  String get healthRule_appSenderNameColorsWhy;
+
+  /// No description provided for @healthRule_appSenderNameColorsFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on colorful sender names.'**
+  String get healthRule_appSenderNameColorsFix;
+
+  /// No description provided for @healthRule_appTextFormattingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text formatting is off'**
+  String get healthRule_appTextFormattingTitle;
+
+  /// No description provided for @healthRule_appTextFormattingWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages show the raw characters, such as **bold**, instead of the formatting they stand for.'**
+  String get healthRule_appTextFormattingWhy;
+
+  /// No description provided for @healthRule_appTextFormattingFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn text formatting on.'**
+  String get healthRule_appTextFormattingFix;
+
+  /// No description provided for @healthRule_appAutoConnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-connect to the last radio is off'**
+  String get healthRule_appAutoConnectTitle;
+
+  /// No description provided for @healthRule_appAutoConnectFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on auto-connect to the last radio.'**
+  String get healthRule_appAutoConnectFix;
+
+  /// No description provided for @healthRule_appIncrementalSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts download in full on every connect'**
+  String get healthRule_appIncrementalSyncTitle;
+
+  /// No description provided for @healthRule_appIncrementalSyncWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Each time the app connects it downloads your whole contact list, which can take 25 seconds with a few hundred contacts. Incremental sync asks only for what changed, so reconnecting is much faster.'**
+  String get healthRule_appIncrementalSyncWhy;
+
+  /// No description provided for @healthRule_appIncrementalSyncFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on incremental contact sync.'**
+  String get healthRule_appIncrementalSyncFix;
+
+  /// No description provided for @healthRule_appPathfinderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pathfinder is off'**
+  String get healthRule_appPathfinderTitle;
+
+  /// No description provided for @healthRule_appPathfinderWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your radio remembers one route to each contact and floods the whole mesh when that route fails. Pathfinder learns routes from everything the radio hears, tries its best ones first, and floods only as a last resort. It needs some hours of listening before it helps, and until it has learned a route, messages to that contact flood.'**
+  String get healthRule_appPathfinderWhy;
+
+  /// No description provided for @healthRule_appPathfinderFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Pathfinder on.'**
+  String get healthRule_appPathfinderFix;
+
+  /// No description provided for @healthRule_appDebugLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App debug log is on'**
+  String get healthRule_appDebugLogTitle;
+
+  /// No description provided for @healthRule_appDebugLogWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'The debug log keeps up to 20,000 lines, in memory and in a file. Turn it off unless you are chasing a problem.'**
+  String get healthRule_appDebugLogWhy;
+
+  /// No description provided for @healthRule_appDebugLogFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the debug log off.'**
+  String get healthRule_appDebugLogFix;
+
+  /// No description provided for @healthRule_appBatterySleepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone may put MeshTrax to sleep'**
+  String get healthRule_appBatterySleepTitle;
+
+  /// No description provided for @healthRule_appBatterySleepWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone can stop apps in the background to save battery, which cuts off your radio. Messages can stop arriving when the screen is off.'**
+  String get healthRule_appBatterySleepWhy;
 }
 
 class _AppLocalizationsDelegate

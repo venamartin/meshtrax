@@ -12389,4 +12389,450 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'No se pudo copiar desde la unidad';
+
+  @override
+  String get healthRule_radioNameTitle =>
+      'La radio aún tiene su nombre predeterminado';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Tu radio sigue usando su nombre predeterminado, una serie de letras y números, así que nadie sabe quién eres.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'La radio no usa un preajuste regional';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Los ajustes de la radio no coinciden con ningún preajuste regional de la app. Si tu red local usa un preajuste, puede que no la oigas o que no te oigan.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'La radio sigue en su frecuencia de fábrica';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Fuera de la UE, el Reino Unido y Suiza, elige el preajuste de tu región para oír tu red local y que te oigan. Si esto ya coincide con tu red local, toca «No volver a mostrar».';
+
+  @override
+  String get healthRule_radioPositionTitle => 'La radio no tiene posición';
+
+  @override
+  String get healthRule_radioGpsTitle => 'El GPS está desactivado';
+
+  @override
+  String get healthRule_radioGpsFix => 'Activar el GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Agregar usuarios automáticamente está desactivado';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Las personas que oyes no se guardan en tu radio, y solo puede leer mensajes directos de contactos guardados. Alguien nuevo no puede contactarte hasta que lo agregues.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Activar agregar usuarios automáticamente.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Agregar repetidores automáticamente está activado';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Cada repetidor que oyes ocupa un lugar en la lista de contactos limitada de la radio y deja menos espacio para personas. La app sigue mostrando los que oye, así que puedes agregar uno cuando lo necesites.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Desactivar agregar repetidores automáticamente.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Agregar servidores de sala automáticamente está activado';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Cada servidor de sala que oyes ocupa un lugar en la lista de contactos limitada de la radio y deja menos espacio para personas. La app sigue mostrando los que oye, así que puedes agregar los que uses.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Desactivar agregar servidores de sala automáticamente.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Agregar sensores automáticamente está activado';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Cada sensor que oyes ocupa un lugar en la lista de contactos limitada de la radio y deja menos espacio para personas. La app sigue mostrando los que oye, así que puedes agregar los que uses.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Desactivar agregar sensores automáticamente.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Sobrescribir el contacto más antiguo está desactivado';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Cuando la lista de contactos está llena, los contactos nuevos no se guardan. Este ajuste hace sitio reemplazando el contacto más antiguo que no es favorito. Un contacto reemplazado sale de tus chats cuando se leen sus mensajes, y estos se conservan. Responderle lo vuelve a agregar.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Activar sobrescribir el contacto más antiguo.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Esta radio está repitiendo el tráfico de otros';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'La repetición de cliente está activada. Una radio conectada a un teléfono que repite añade ruido a la red y gasta su batería más rápido.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'La radio usa códigos de repetidor de 1 byte';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder no puede aprender de códigos de 1 byte porque demasiados repetidores comparten el mismo, así que no funcionará bien. Cambia a códigos de 2 bytes. Los repetidores con firmware anterior a 1.14 no los reenvían.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Cambiar esta radio a códigos de repetidor de 2 bytes.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'El firmware de la radio es anterior a $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'El firmware más reciente corrige errores y añade funciones que esta app puede usar. Para actualizar hace falta una computadora con Chrome o Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher => 'Abrir el actualizador de firmware';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Esta radio no puede retransmitir, así que el modo TRAX no funcionará';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'El modo TRAX necesita que la radio retransmita para el grupo, y eso requiere firmware 1.13 o más reciente. En el campo no hay internet para actualizarla, así que hazlo antes del viaje.';
+
+  @override
+  String get healthRule_radioClockTitle =>
+      'El reloj de la radio está muy desajustado';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'La radio pone su propia hora en sus anuncios y en cuándo oyó por última vez a cada contacto. Cuando el reloj está muy desajustado, otras radios pueden mostrar una hora equivocada para ti y pueden ignorar tus anuncios.';
+
+  @override
+  String get healthRule_radioClockFix =>
+      'Poner en hora el reloj de la radio con este dispositivo.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'El reloj de la radio va adelantado respecto a este dispositivo. El firmware no atrasa un reloj, así que la app no puede corregirlo.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'La tabla de contactos está casi llena';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Cuando la lista de contactos de la radio está llena, no puede agregar a nadie nuevo a menos que sobrescriba el contacto más antiguo que no es favorito.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'El almacenamiento de la radio está casi lleno';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'La radio guarda los contactos y los ajustes en una pequeña memoria flash. Cuando se llena, guardar puede fallar.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'La batería de la radio está baja';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Las posiciones de canal necesitan atención';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Dos posiciones comparten una clave, una posición con clave no tiene nombre, o dos canales se ven iguales en el aire. Los detalles aparecen abajo.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Otra app parece estar usando esta radio';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Los mensajes y los ajustes pueden mezclarse. Cierra la otra app. Este aviso sigue hasta que vuelvas a conectar.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Los repetidores cercanos solo repiten mensajes con una región';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Los repetidores que respondieron últimamente a tu Discover no reenvían mensajes sin región, como Public. Pon tus canales en una región que ellos lleven: Configuración → Regiones las muestra.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'La región de un canal no se lleva por aquí';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Ningún repetidor que respondió últimamente a tu Discover lleva estas regiones, así que los mensajes de estos canales no pasan de las radios que están al alcance.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Descargas permitidas con datos móviles';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Descargar solo con Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Tema del mapa';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Usar el tema claro del mapa.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle =>
+      'Las notificaciones están desactivadas';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'No sabrás de los mensajes nuevos a menos que la app esté abierta.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Activar las notificaciones.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Este dispositivo está bloqueando las notificaciones';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Las notificaciones están activadas en MeshTrax, pero este dispositivo no permite todas, así que algunas o todas no aparecerán.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Las alertas SOS no atraviesan No molestar';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Si alguien de tu grupo envía un SOS de noche mientras este teléfono está en No molestar, el teléfono lo silencia o ni siquiera lo muestra, así que no te despertará. Permite que las alertas SOS se salten No molestar.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'El volumen de la alarma está apagado o bajo';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Una alerta SOS suena con el volumen de alarma de este teléfono, el que usa su despertador, no con el del timbre ni el multimedia. Si está apagado o bajo, un SOS de noche puede no despertarte.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Las notificaciones de mensajes directos están desactivadas';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'No sabrás que alguien te envió un mensaje directo a menos que la app esté abierta.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Activar las notificaciones de mensajes directos.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Las notificaciones de mensajes de canal están desactivadas';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'No sabrás de los mensajes nuevos en tus canales a menos que la app esté abierta. Si un canal tiene demasiado movimiento, silencia ese canal.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Activar las notificaciones de mensajes de canal.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Las notificaciones de menciones están desactivadas';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'No sabrás cuándo alguien te menciona o te responde. Con ellas activadas, te enteras incluso en los canales que silenciaste.';
+
+  @override
+  String get healthRule_appNotifyMentionFix =>
+      'Activar las notificaciones de menciones.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Las notificaciones de anuncios están activadas';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Recibes una notificación cada vez que se oye una radio o un repetidor nuevo, y en una red con mucho tráfico se acumulan rápido.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix =>
+      'Desactivar las notificaciones de anuncios.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'El canal Public te envía notificaciones';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Todos en la red pueden publicar en Public, así que puede notificarte a menudo. Siléncialo y deja activadas las notificaciones de menciones: seguirás sabiendo cuándo alguien te habla o habla de ti.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix =>
+      'Silenciar el canal Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'El rastreo de mensajes está desactivado';
+
+  @override
+  String get healthRule_appMessageTracingFix =>
+      'Activar el rastreo de mensajes.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Los mensajes directos tienen muy pocos intentos';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Con menos de 4 intentos, un mensaje directo tiene un intento por una ruta antes de que la app lo envíe por inundación a toda la red. Con 4 o 5, puede tener primero un segundo intento por una ruta, si la app tiene una que probar, así que más mensajes llegan sin inundación. Si no, el intento extra va por inundación.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Poner los intentos de mensajes directos en 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Reintentos de mensajes de canal';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Poner los reintentos de mensajes de canal en 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Dar más intentos a los mensajes de canal no oídos';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Cuando tu radio no oye a ningún repetidor reenviar un mensaje de canal, MeshTrax lo vuelve a enviar como mucho una vez. Con «Comprobar envíos con observadores» activado, primero pregunta al servidor de observadores y nunca reenvía un mensaje que un observador oyó, así que los intentos extra solo van a mensajes que de verdad no salieron. «Corregir» pone los reintentos de canal en 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Poner los reintentos de mensajes de canal en 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Los chats nuevos no se marcan como favoritos';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Cuando la lista de contactos está llena, la radio puede sobrescribir un contacto que no es favorito. Marcar a las personas como favoritas al empezar un chat las mantiene en la radio.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Marcar automáticamente los chats nuevos como favoritos.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Los chats se abren en el último mensaje';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Un chat con mensajes sin leer se abre en el más reciente, así que puedes perderte los anteriores. Saltar al más antiguo sin leer te lleva al primero que no has leído.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Activar saltar al más antiguo sin leer.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Todos los remitentes del canal comparten un color de nombre';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Dar a cada remitente su propio color hace más fácil ver quién dijo qué en un canal con mucho movimiento.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Activar los nombres de remitente en color.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'El formato de texto está desactivado';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Los mensajes muestran los caracteres sin procesar, como **negrita**, en lugar del formato que representan.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Activar el formato de texto.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'La conexión automática a la última radio está desactivada';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Activar la conexión automática a la última radio.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Los contactos se descargan completos en cada conexión';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Cada vez que la app se conecta, descarga toda tu lista de contactos, lo que puede tardar 25 segundos con unos cientos de contactos. La sincronización incremental pide solo lo que cambió, así que reconectar es mucho más rápido.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Activar la sincronización incremental de contactos.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder está desactivado';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Tu radio recuerda una ruta a cada contacto e inunda toda la red cuando esa ruta falla. Pathfinder aprende rutas de todo lo que oye la radio, prueba primero las mejores y solo inunda como último recurso. Necesita unas horas de escucha antes de ayudar, y hasta que aprende una ruta, los mensajes a ese contacto van por inundación.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Activar Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'El registro de depuración de la app está activado';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'El registro de depuración guarda hasta 20.000 líneas, en memoria y en un archivo. Desactívalo salvo que estés buscando un problema.';
+
+  @override
+  String get healthRule_appDebugLogFix =>
+      'Desactivar el registro de depuración.';
+
+  @override
+  String get healthRule_appBatterySleepTitle =>
+      'Tu teléfono puede poner MeshTrax en reposo';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Este teléfono puede detener apps en segundo plano para ahorrar batería, lo que corta la conexión con tu radio. Los mensajes pueden dejar de llegar con la pantalla apagada.';
 }

@@ -11867,4 +11867,392 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'ドライブからコピーできませんでした';
+
+  @override
+  String get healthRule_radioNameTitle => '無線機の名前が初期設定のままです';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      '無線機が初期設定の名前（英数字の羅列）のままなので、相手にはあなたが誰か分かりません。';
+
+  @override
+  String get healthRule_radioFrequencyTitle => '無線機が地域のプリセットに合っていません';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      '無線機の設定が、アプリにあるどの地域プリセットとも一致しません。地元のメッシュがプリセットを使っている場合、その電波が聞こえなかったり、こちらの電波が届かなかったりすることがあります。';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle => '無線機が工場出荷時の周波数のままです';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'EU、英国、スイス以外では、地元のメッシュを受信でき、相手にも届くよう、お住まいの地域のプリセットを選んでください。すでに地元のメッシュに合っている場合は、「今後表示しない」をタップしてください。';
+
+  @override
+  String get healthRule_radioPositionTitle => '無線機に位置情報がありません';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPSがオフです';
+
+  @override
+  String get healthRule_radioGpsFix => 'GPSをオンにします。';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle => 'ユーザーの自動追加がオフです';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      '受信した相手が無線機に保存されません。無線機は保存済みの連絡先からのダイレクトメッセージしか読めないため、新しい相手はあなたが追加するまで連絡できません。';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix => 'ユーザーの自動追加をオンにします。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle => 'リピーターの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      '受信したリピーターがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したリピーターを一覧に表示し続けるので、必要なときに追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix => 'リピーターの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle => 'ルームサーバーの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      '受信したルームサーバーがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したものを一覧に表示し続けるので、使うものだけ追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix => 'ルームサーバーの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle => 'センサーの自動追加がオンです';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      '受信したセンサーがすべて無線機の限られた連絡先リストの枠を使うため、人のための枠が減ります。アプリは受信したものを一覧に表示し続けるので、使うものだけ追加できます。';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix => 'センサーの自動追加をオフにします。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle => '最も古い連絡先の上書きがオフです';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      '連絡先リストがいっぱいになると、新しい連絡先は保存されません。この設定は、お気に入りでない最も古い連絡先を置き換えて空きを作ります。置き換えられた連絡先は、メッセージを読み終えるとチャットから消えますが、メッセージは残ります。返信するとまた追加されます。';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix => '最も古い連絡先の上書きをオンにします。';
+
+  @override
+  String get healthRule_radioClientRepeatTitle => 'この無線機は他の人の通信を中継しています';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'クライアントリピートがオンです。スマートフォンにつないだ無線機が中継すると、メッシュにノイズが増え、電池の減りも早くなります。';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle => '無線機が1バイトのリピーターコードを使っています';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      '1バイトのコードは多くのリピーターで重複するため、Pathfinderはそこから学習できず、正しく動作しません。2バイトのコードに切り替えてください。ファームウェアが1.14より古いリピーターは、それを転送しません。';
+
+  @override
+  String get healthRule_radioPathHashWidthFix => 'この無線機を2バイトのリピーターコードに切り替えます。';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return '無線機のファームウェアが$versionより古いです';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      '新しいファームウェアでは不具合が直り、このアプリで使える機能が追加されます。更新にはChromeかEdgeが入ったパソコンが必要です。';
+
+  @override
+  String get healthRule_firmwareFlasher => 'ファームウェア書き込みツールを開く';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'この無線機は中継できないため、TRAXモードは使えません';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'TRAXモードでは無線機がグループのために中継する必要があり、それにはファームウェア1.13以降が必要です。現地ではインターネットで更新できないので、出発前に更新してください。';
+
+  @override
+  String get healthRule_radioClockTitle => '無線機の時計が大きくずれています';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      '無線機は自分のアドバートと、各連絡先を最後に受信した時刻に、自分の時計の時刻を付けます。時計が大きくずれていると、ほかの無線機であなたの時刻が誤って表示されたり、アドバートが無視されたりすることがあります。';
+
+  @override
+  String get healthRule_radioClockFix => '無線機の時計をこの端末に合わせます。';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      '無線機の時計がこの端末より進んでいます。ファームウェアは時計を戻さないため、アプリではこれを直せません。';
+
+  @override
+  String get healthRule_radioContactsFullTitle => '連絡先テーブルがほぼいっぱいです';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      '無線機の連絡先リストがいっぱいになると、お気に入りでない最も古い連絡先を上書きしない限り、新しい相手を追加できません。';
+
+  @override
+  String get healthRule_radioStorageFullTitle => '無線機のストレージがほぼいっぱいです';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      '無線機は連絡先と設定を小さなフラッシュメモリに保存しています。いっぱいになると、保存に失敗することがあります。';
+
+  @override
+  String get healthRule_radioBatteryLowTitle => '無線機の電池残量が少なくなっています';
+
+  @override
+  String get healthRule_radioChannelsTitle => 'チャンネルスロットの確認が必要です';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      '2つのスロットが同じキーを使っている、キーのあるスロットに名前がない、または2つのチャンネルが電波上で同じに見えます。詳細は下に表示されています。';
+
+  @override
+  String get healthRule_radioSecondAppTitle => '別のアプリがこの無線機を使っているようです';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'メッセージや設定が混ざることがあります。もう一方のアプリを閉じてください。この警告は再接続するまで表示されます。';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      '近くのリピーターはリージョン付きのメッセージしか中継しません';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      '最近あなたのDiscoverに応答したリピーターは、Publicのようにリージョンのないメッセージを中継しません。チャンネルを、それらが扱うリージョンに入れてください。設定 → リージョンに一覧があります。';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'チャンネルのリージョンが近くで中継されていません';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      '最近あなたのDiscoverに応答したリピーターのどれも、これらのリージョンを扱っていないため、これらのチャンネルのメッセージは電波の届く範囲の無線機までしか届きません。';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle => 'モバイルデータでのダウンロードが許可されています';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Wi-Fiでのみダウンロードします。';
+
+  @override
+  String get healthRule_appMapThemeTitle => '地図のテーマ';
+
+  @override
+  String get healthRule_appMapThemeFix => '地図を明るいテーマにします。';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => '通知がオフです';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'アプリを開いていないと、新しいメッセージに気づけません。';
+
+  @override
+  String get healthRule_appNotificationsOffFix => '通知をオンにします。';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle => 'この端末が通知をブロックしています';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'MeshTraxでは通知がオンですが、この端末がすべての通知を許可していないため、一部またはすべてが表示されません。';
+
+  @override
+  String get healthRule_appSosDndTitle => 'SOS通知がサイレントモードを通過できません';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'この電話がサイレントモードのときに、グループの誰かが夜にSOSを送ると、電話はそれを鳴らさないか、まったく表示しないため、あなたは目を覚ましません。SOS通知がサイレントモードを無視できるようにしてください。';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle => 'アラームの音量がオフか小さくなっています';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'SOS通知は、着信音やメディアの音量ではなく、この電話のアラーム音量（目覚まし時計が使う音量）で鳴ります。オフや小さい音量だと、夜のSOSで目を覚まさないかもしれません。';
+
+  @override
+  String get healthRule_appNotifyDmTitle => 'ダイレクトメッセージの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'アプリを開いていないと、誰かからダイレクトメッセージが届いても気づけません。';
+
+  @override
+  String get healthRule_appNotifyDmFix => 'ダイレクトメッセージの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyChannelTitle => 'チャンネルメッセージの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'アプリを開いていないと、チャンネルの新しいメッセージに気づけません。にぎやかすぎるチャンネルは、そのチャンネルだけミュートしてください。';
+
+  @override
+  String get healthRule_appNotifyChannelFix => 'チャンネルメッセージの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyMentionTitle => 'メンションの通知がオフです';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      '誰かがあなたをメンションしたり返信したりしても気づけません。オンにすると、ミュートしたチャンネルでも通知されます。';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'メンションの通知をオンにします。';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle => 'アドバートの通知がオンです';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      '新しい無線機やリピーターを受信するたびに通知が届き、にぎやかなメッシュではすぐに数が増えます。';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => 'アドバートの通知をオフにします。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle => 'Publicチャンネルから通知が届きます';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'Publicにはメッシュ上の誰でも投稿できるため、通知が頻繁に届くことがあります。ミュートして、メンションの通知はオンのままにしておけば、誰かがあなたに話しかけたり、あなたのことを話したりしたときには分かります。';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Publicチャンネルをミュートします。';
+
+  @override
+  String get healthRule_appMessageTracingTitle => 'メッセージの追跡がオフです';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'メッセージの追跡をオンにします。';
+
+  @override
+  String get healthRule_appDmRetriesTitle => 'ダイレクトメッセージの試行回数が少なすぎます';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      '試行回数が4回未満だと、ダイレクトメッセージはルートで1回試したあと、アプリがメッシュ全体にフラッドします。4回か5回なら、試せるルートがあれば先にルートで2回目を試せるので、フラッドせずに届くメッセージが増えます。ルートがなければ、追加の試行はフラッドになります。';
+
+  @override
+  String get healthRule_appDmRetriesFix => 'ダイレクトメッセージの試行回数を4回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesTitle => 'チャンネルメッセージの再送回数';
+
+  @override
+  String get healthRule_appChannelRetriesFix => 'チャンネルメッセージの再送回数を1回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      '受信されなかったチャンネルメッセージの試行を増やしましょう';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'チャンネルメッセージをリピーターが中継するのを無線機が受信しなかった場合、MeshTraxはそのメッセージを最大1回だけ再送します。「オブザーバーで送信を確認」がオンなら、まずオブザーバーサーバーに問い合わせ、オブザーバーが受信したメッセージは再送しないため、追加の試行は本当に届かなかったメッセージだけに使われます。「修正」でチャンネルの再送回数を2回にします。';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'チャンネルメッセージの再送回数を2回にします。';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle => '新しいチャットがお気に入りになりません';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      '連絡先リストがいっぱいになると、無線機はお気に入りでない連絡先を上書きすることがあります。チャットを始めるときに相手をお気に入りにしておくと、無線機に残ります。';
+
+  @override
+  String get healthRule_appAutoFavoriteFix => '新しいチャットを自動でお気に入りにします。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle => 'チャットが最新のメッセージで開きます';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      '未読メッセージのあるチャットは最新のメッセージで開くため、それより前のものを見逃すことがあります。最も古い未読へ移動すると、まだ読んでいない最初のメッセージから表示されます。';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix => '最も古い未読への移動をオンにします。';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle => 'チャンネルの送信者名がすべて同じ色です';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      '送信者ごとに色を分けると、にぎやかなチャンネルで誰が何を言ったか分かりやすくなります。';
+
+  @override
+  String get healthRule_appSenderNameColorsFix => '送信者名の色分けをオンにします。';
+
+  @override
+  String get healthRule_appTextFormattingTitle => 'テキストの書式設定がオフです';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'メッセージが、書式ではなく **太字** のような元の文字のまま表示されます。';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'テキストの書式設定をオンにします。';
+
+  @override
+  String get healthRule_appAutoConnectTitle => '最後の無線機への自動接続がオフです';
+
+  @override
+  String get healthRule_appAutoConnectFix => '最後の無線機への自動接続をオンにします。';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle => '接続のたびに連絡先をすべてダウンロードしています';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'アプリは接続するたびに連絡先リスト全体をダウンロードするため、連絡先が数百件あると25秒かかることがあります。差分同期なら変更分だけを取得するので、再接続がずっと速くなります。';
+
+  @override
+  String get healthRule_appIncrementalSyncFix => '連絡先の差分同期をオンにします。';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinderがオフです';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      '無線機は連絡先ごとにルートを1つだけ覚えていて、そのルートが失敗するとメッシュ全体にフラッドします。Pathfinderは無線機が受信するすべてからルートを学習し、最も良いルートから試して、フラッドは最後の手段にします。役立つまでには数時間の受信が必要で、ルートを学習するまでは、その連絡先へのメッセージはフラッドになります。';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Pathfinderをオンにします。';
+
+  @override
+  String get healthRule_appDebugLogTitle => 'アプリのデバッグログがオンです';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'デバッグログはメモリとファイルに最大20,000行を保存します。問題を調べているとき以外はオフにしてください。';
+
+  @override
+  String get healthRule_appDebugLogFix => 'デバッグログをオフにします。';
+
+  @override
+  String get healthRule_appBatterySleepTitle => '電話がMeshTraxをスリープさせることがあります';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'この電話は電池を節約するためにバックグラウンドのアプリを止めることがあり、そうなると無線機との接続が切れます。画面がオフの間、メッセージが届かなくなることがあります。';
 }

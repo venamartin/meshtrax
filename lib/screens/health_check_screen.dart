@@ -163,8 +163,8 @@ class _HealthCheckScreenState extends State<HealthCheckScreen>
   }
 
   Future<void> _fix(HealthRule rule) => _once(() async {
+    final l10n = context.l10n;
     if (rule.fix == HealthFix.ask) {
-      final l10n = context.l10n;
       try {
         await widget.openDialog(context, rule.dialog!);
       } catch (_) {
@@ -179,9 +179,9 @@ class _HealthCheckScreenState extends State<HealthCheckScreen>
       return;
     }
     final confirmed = await _confirm(
-      rule.title,
-      Text(rule.fixDescription),
-      context.l10n.healthCheck_fix,
+      rule.title(l10n),
+      Text(rule.fixDescription(l10n)),
+      l10n.healthCheck_fix,
     );
     if (confirmed) await _apply([rule]);
   });
@@ -197,7 +197,7 @@ class _HealthCheckScreenState extends State<HealthCheckScreen>
           for (final rule in rules)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(rule.fixDescription),
+              child: Text(rule.fixDescription(l10n)),
             ),
         ],
       ),
@@ -383,15 +383,16 @@ class _HealthCheckScreenState extends State<HealthCheckScreen>
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    rule.title,
+                    rule.title(l10n),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(rule.why),
-            for (final line in rule.details?.call(ctx) ?? const <String>[])
+            Text(rule.why(l10n)),
+            for (final line
+                in rule.details?.call(ctx, l10n) ?? const <String>[])
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(line),
@@ -411,7 +412,7 @@ class _HealthCheckScreenState extends State<HealthCheckScreen>
                       Uri.parse(link),
                       mode: LaunchMode.externalApplication,
                     ),
-                    child: Text(rule.linkLabel ?? link),
+                    child: Text(rule.linkLabel?.call(l10n) ?? link),
                   ),
                 if (showFix)
                   FilledButton.tonal(

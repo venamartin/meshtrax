@@ -12493,4 +12493,442 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get offlineMaps_copyFailed => 'Kopiranje s pogona ni uspelo';
+
+  @override
+  String get healthRule_radioNameTitle => 'Radio ima še vedno privzeto ime';
+
+  @override
+  String get healthRule_radioNameWhy =>
+      'Vaš radio še vedno uporablja privzeto ime, niz črk in številk, zato nihče ne ve, kdo ste.';
+
+  @override
+  String get healthRule_radioFrequencyTitle =>
+      'Radio ne uporablja regionalne prednastavitve';
+
+  @override
+  String get healthRule_radioFrequencyWhy =>
+      'Nastavitve radia se ne ujemajo z nobeno regionalno prednastavitvijo v aplikaciji. Če vaše lokalno omrežje uporablja prednastavitev, ga morda ne slišite ali vas ono ne sliši.';
+
+  @override
+  String get healthRule_radioFactorySettingsTitle =>
+      'Radio je še vedno na tovarniški frekvenci';
+
+  @override
+  String get healthRule_radioFactorySettingsWhy =>
+      'Zunaj EU, Združenega kraljestva in Švice izberite prednastavitev svoje regije, da boste slišali lokalno omrežje in bo ono slišalo vas. Če se to že ujema z vašim lokalnim omrežjem, tapnite »Ne prikaži več«.';
+
+  @override
+  String get healthRule_radioPositionTitle => 'Radio nima položaja';
+
+  @override
+  String get healthRule_radioGpsTitle => 'GPS je izklopljen';
+
+  @override
+  String get healthRule_radioGpsFix => 'Vklopi GPS.';
+
+  @override
+  String get healthRule_radioAutoAddUsersTitle =>
+      'Samodejno dodajanje uporabnikov je izklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddUsersWhy =>
+      'Ljudje, ki jih slišite, se ne shranijo v radio, ta pa lahko bere neposredna sporočila samo od shranjenih stikov. Nekdo nov vas ne more doseči, dokler ga ne dodate.';
+
+  @override
+  String get healthRule_radioAutoAddUsersFix =>
+      'Vklopi samodejno dodajanje uporabnikov.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersTitle =>
+      'Samodejno dodajanje ponoviteljev je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersWhy =>
+      'Vsak ponovitelj, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko enega dodate, ko ga potrebujete.';
+
+  @override
+  String get healthRule_radioAutoAddRepeatersFix =>
+      'Izklopi samodejno dodajanje ponoviteljev.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsTitle =>
+      'Samodejno dodajanje strežnikov sob je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddRoomsWhy =>
+      'Vsak strežnik sobe, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko dodate tiste, ki jih uporabljate.';
+
+  @override
+  String get healthRule_radioAutoAddRoomsFix =>
+      'Izklopi samodejno dodajanje strežnikov sob.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsTitle =>
+      'Samodejno dodajanje senzorjev je vklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddSensorsWhy =>
+      'Vsak senzor, ki ga slišite, zasede mesto na omejenem seznamu stikov radia, zato ostane manj prostora za ljudi. Aplikacija tiste, ki jih sliši, vseeno navede, zato lahko dodate tiste, ki jih uporabljate.';
+
+  @override
+  String get healthRule_radioAutoAddSensorsFix =>
+      'Izklopi samodejno dodajanje senzorjev.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestTitle =>
+      'Prepisovanje najstarejšega stika je izklopljeno';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestWhy =>
+      'Ko je seznam stikov poln, se novi stiki ne shranijo. Ta nastavitev naredi prostor tako, da zamenja najstarejši stik, ki ni priljubljen. Zamenjani stik izgine iz vaših klepetov, ko so njegova sporočila prebrana, sporočila pa ostanejo. Odgovor ga spet doda.';
+
+  @override
+  String get healthRule_radioAutoAddOverwriteOldestFix =>
+      'Vklopi prepisovanje najstarejšega stika.';
+
+  @override
+  String get healthRule_radioClientRepeatTitle =>
+      'Ta radio ponavlja promet drugih';
+
+  @override
+  String get healthRule_radioClientRepeatWhy =>
+      'Ponavljanje odjemalca je vklopljeno. Radio, povezan s telefonom, ki ponavlja, dodaja šum v omrežje in hitreje prazni baterijo.';
+
+  @override
+  String get healthRule_radioPathHashWidthTitle =>
+      'Radio uporablja 1-bajtne kode ponoviteljev';
+
+  @override
+  String get healthRule_radioPathHashWidthWhy =>
+      'Pathfinder se ne more učiti iz 1-bajtnih kod, ker si preveč ponoviteljev deli isto, zato ne bo deloval pravilno. Preklopite na 2-bajtne kode. Ponovitelji z vdelano programsko opremo, starejšo od 1.14, jih ne posredujejo.';
+
+  @override
+  String get healthRule_radioPathHashWidthFix =>
+      'Preklopi ta radio na 2-bajtne kode ponoviteljev.';
+
+  @override
+  String healthRule_radioFirmwareTitle(String version) {
+    return 'Vdelana programska oprema radia je starejša od $version';
+  }
+
+  @override
+  String get healthRule_radioFirmwareWhy =>
+      'Novejša vdelana programska oprema odpravlja napake in dodaja funkcije, ki jih ta aplikacija zna uporabiti. Za posodobitev potrebujete računalnik s Chrome ali Edge.';
+
+  @override
+  String get healthRule_firmwareFlasher =>
+      'Odpri orodje za nalaganje vdelane programske opreme';
+
+  @override
+  String get healthRule_radioTraxFirmwareTitle =>
+      'Ta radio ne more posredovati, zato način TRAX ne bo deloval';
+
+  @override
+  String get healthRule_radioTraxFirmwareWhy =>
+      'Način TRAX potrebuje, da radio posreduje za skupino, za to pa je potrebna vdelana programska oprema 1.13 ali novejša. Na terenu ni interneta za posodobitev, zato jo posodobite pred izletom.';
+
+  @override
+  String get healthRule_radioClockTitle => 'Ura radia je močno napačna';
+
+  @override
+  String get healthRule_radioClockWhy =>
+      'Radio na svoje objave in na čas, ko je zadnjič slišal posamezni stik, zapiše svoj čas. Ko je ura močno napačna, lahko drugi radii za vas prikazujejo napačen čas in morda prezrejo vaše objave.';
+
+  @override
+  String get healthRule_radioClockFix => 'Nastavi uro radia po tej napravi.';
+
+  @override
+  String get healthRule_radioClockAhead =>
+      'Ura radia prehiteva to napravo. Vdelana programska oprema ure ne prestavi nazaj, zato aplikacija tega ne more popraviti.';
+
+  @override
+  String get healthRule_radioContactsFullTitle =>
+      'Tabela stikov je skoraj polna';
+
+  @override
+  String get healthRule_radioContactsFullWhy =>
+      'Ko je seznam stikov radia poln, ne more dodati nikogar novega, razen če prepiše najstarejši stik, ki ni priljubljen.';
+
+  @override
+  String get healthRule_radioStorageFullTitle =>
+      'Pomnilnik radia je skoraj poln';
+
+  @override
+  String get healthRule_radioStorageFullWhy =>
+      'Radio hrani stike in nastavitve v majhnem pomnilniku flash. Ko se napolni, shranjevanje morda ne uspe.';
+
+  @override
+  String get healthRule_radioBatteryLowTitle =>
+      'Baterija radia je skoraj prazna';
+
+  @override
+  String get healthRule_radioChannelsTitle =>
+      'Mesta kanalov potrebujejo pozornost';
+
+  @override
+  String get healthRule_radioChannelsWhy =>
+      'Dve mesti si delita ključ, mesto s ključem nima imena ali pa sta dva kanala v etru videti enako. Podrobnosti so spodaj.';
+
+  @override
+  String get healthRule_radioSecondAppTitle =>
+      'Videti je, da ta radio uporablja druga aplikacija';
+
+  @override
+  String get healthRule_radioSecondAppWhy =>
+      'Sporočila in nastavitve se lahko pomešajo. Zaprite drugo aplikacijo. To opozorilo ostane, dokler se znova ne povežete.';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyTitle =>
+      'Bližnji ponovitelji ponavljajo samo sporočila z regijo';
+
+  @override
+  String get healthRule_regionsNoPlainNearbyWhy =>
+      'Ponovitelji, ki so nedavno odgovorili na vaš Discover, ne posredujejo sporočil brez regije, kot je Public. Kanale postavite v regijo, ki jo prenašajo: Nastavitve → Regije jih navedejo.';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedTitle =>
+      'Regija kanala se v bližini ne prenaša';
+
+  @override
+  String get healthRule_regionsChannelNotCarriedWhy =>
+      'Noben ponovitelj, ki je nedavno odgovoril na vaš Discover, ne prenaša teh regij, zato sporočila teh kanalov ne pridejo dlje od radiev v dosegu.';
+
+  @override
+  String get healthRule_appMapWifiOnlyTitle =>
+      'Prenosi so dovoljeni prek mobilnih podatkov';
+
+  @override
+  String get healthRule_appMapWifiOnlyFix => 'Prenašaj samo prek Wi-Fi.';
+
+  @override
+  String get healthRule_appMapThemeTitle => 'Tema zemljevida';
+
+  @override
+  String get healthRule_appMapThemeFix => 'Uporabi svetlo temo zemljevida.';
+
+  @override
+  String get healthRule_appNotificationsOffTitle => 'Obvestila so izklopljena';
+
+  @override
+  String get healthRule_appNotificationsOffWhy =>
+      'O novih sporočilih ne boste izvedeli, če aplikacija ni odprta.';
+
+  @override
+  String get healthRule_appNotificationsOffFix => 'Vklopi obvestila.';
+
+  @override
+  String get healthRule_appNotificationsBlockedTitle =>
+      'Ta naprava blokira obvestila';
+
+  @override
+  String get healthRule_appNotificationsBlockedWhy =>
+      'Obvestila so v MeshTrax vklopljena, vendar ta naprava ne dovoli vseh, zato se nekatera ali vsa ne bodo prikazala.';
+
+  @override
+  String get healthRule_appSosDndTitle =>
+      'Opozorila SOS ne pridejo skozi način Ne moti';
+
+  @override
+  String get healthRule_appSosDndWhy =>
+      'Če nekdo iz vaše skupine ponoči pošlje SOS, ko je ta telefon v načinu Ne moti, ga telefon utiša ali sploh ne prikaže, zato vas ne bo zbudil. Dovolite opozorilom SOS, da preglasijo način Ne moti.';
+
+  @override
+  String get healthRule_appSosAlarmVolumeTitle =>
+      'Glasnost alarma je izklopljena ali nizka';
+
+  @override
+  String get healthRule_appSosAlarmVolumeWhy =>
+      'Opozorilo SOS zazvoni z glasnostjo alarma tega telefona, tisto, ki jo uporablja budilka, ne z glasnostjo zvonjenja ali predstavnosti. Če je izklopljena ali nizka, vas SOS ponoči morda ne bo zbudil.';
+
+  @override
+  String get healthRule_appNotifyDmTitle =>
+      'Obvestila o neposrednih sporočilih so izklopljena';
+
+  @override
+  String get healthRule_appNotifyDmWhy =>
+      'Ne boste vedeli, da vam je kdo poslal neposredno sporočilo, če aplikacija ni odprta.';
+
+  @override
+  String get healthRule_appNotifyDmFix =>
+      'Vklopi obvestila o neposrednih sporočilih.';
+
+  @override
+  String get healthRule_appNotifyChannelTitle =>
+      'Obvestila o sporočilih v kanalih so izklopljena';
+
+  @override
+  String get healthRule_appNotifyChannelWhy =>
+      'O novih sporočilih v svojih kanalih ne boste izvedeli, če aplikacija ni odprta. Če je kanal preveč živahen, raje utišajte ta kanal.';
+
+  @override
+  String get healthRule_appNotifyChannelFix =>
+      'Vklopi obvestila o sporočilih v kanalih.';
+
+  @override
+  String get healthRule_appNotifyMentionTitle =>
+      'Obvestila o omembah so izklopljena';
+
+  @override
+  String get healthRule_appNotifyMentionWhy =>
+      'Ne boste vedeli, ko vas kdo omeni ali vam odgovori. Ko so vklopljena, izveste za to celo v kanalih, ki ste jih utišali.';
+
+  @override
+  String get healthRule_appNotifyMentionFix => 'Vklopi obvestila o omembah.';
+
+  @override
+  String get healthRule_appNotifyAdvertTitle =>
+      'Obvestila o objavah so vklopljena';
+
+  @override
+  String get healthRule_appNotifyAdvertWhy =>
+      'Obvestilo dobite vsakič, ko se sliši nov radio ali ponovitelj, kar se v živahnem omrežju hitro nabere.';
+
+  @override
+  String get healthRule_appNotifyAdvertFix => 'Izklopi obvestila o objavah.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelTitle =>
+      'Kanal Public vam pošilja obvestila';
+
+  @override
+  String get healthRule_appNotifyPublicChannelWhy =>
+      'V Public lahko piše vsak v omrežju, zato vas lahko pogosto obvešča. Utišajte ga in pustite obvestila o omembah vklopljena: še vedno boste vedeli, ko kdo govori z vami ali o vas.';
+
+  @override
+  String get healthRule_appNotifyPublicChannelFix => 'Utišaj kanal Public.';
+
+  @override
+  String get healthRule_appMessageTracingTitle =>
+      'Sledenje sporočilom je izklopljeno';
+
+  @override
+  String get healthRule_appMessageTracingFix => 'Vklopi sledenje sporočilom.';
+
+  @override
+  String get healthRule_appDmRetriesTitle =>
+      'Neposredna sporočila dobijo premalo poskusov';
+
+  @override
+  String get healthRule_appDmRetriesWhy =>
+      'Z manj kot 4 poskusi dobi neposredno sporočilo en poskus po poti, preden ga aplikacija poplavno pošlje po vsem omrežju. S 4 ali 5 lahko najprej dobi drugi poskus po poti, če ima aplikacija kakšno za poskusiti, zato več sporočil pride brez poplave. Če je nima, gre dodatni poskus poplavno.';
+
+  @override
+  String get healthRule_appDmRetriesFix =>
+      'Nastavi poskuse za neposredna sporočila na 4.';
+
+  @override
+  String get healthRule_appChannelRetriesTitle =>
+      'Ponovitve sporočil v kanalih';
+
+  @override
+  String get healthRule_appChannelRetriesFix =>
+      'Nastavi ponovitve sporočil v kanalih na 1.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversTitle =>
+      'Neslišanim sporočilom v kanalih dajte več poskusov';
+
+  @override
+  String get healthRule_appChannelRetriesObserversWhy =>
+      'Ko vaš radio ne sliši nobenega ponovitelja, da bi posredoval sporočilo v kanalu, ga MeshTrax pošlje znova največ enkrat. Z vklopljenim »Preverjaj pošiljanje pri opazovalcih« najprej vpraša strežnik opazovalcev in nikoli znova ne pošlje sporočila, ki ga je opazovalec slišal, zato gredo dodatni poskusi samo sporočilom, ki res niso odšla. »Popravi« nastavi ponovitve v kanalih na 2.';
+
+  @override
+  String get healthRule_appChannelRetriesObserversFix =>
+      'Nastavi ponovitve sporočil v kanalih na 2.';
+
+  @override
+  String get healthRule_appAutoFavoriteTitle =>
+      'Novi klepeti niso označeni kot priljubljeni';
+
+  @override
+  String get healthRule_appAutoFavoriteWhy =>
+      'Ko je seznam stikov poln, lahko radio prepiše stik, ki ni priljubljen. Če ljudi označite kot priljubljene, ko z njimi začnete klepet, ostanejo na radiu.';
+
+  @override
+  String get healthRule_appAutoFavoriteFix =>
+      'Samodejno označi nove klepete kot priljubljene.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadTitle =>
+      'Klepeti se odprejo pri najnovejšem sporočilu';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadWhy =>
+      'Klepet z neprebranimi sporočili se odpre pri najnovejšem, zato lahko prejšnja zgrešite. Skok na najstarejše neprebrano vas postavi na prvo, ki ga še niste prebrali.';
+
+  @override
+  String get healthRule_appJumpToOldestUnreadFix =>
+      'Vklopi skok na najstarejše neprebrano sporočilo.';
+
+  @override
+  String get healthRule_appSenderNameColorsTitle =>
+      'Vsi pošiljatelji v kanalu imajo isto barvo imena';
+
+  @override
+  String get healthRule_appSenderNameColorsWhy =>
+      'Če ima vsak pošiljatelj svojo barvo, v živahnem kanalu laže vidite, kdo je kaj rekel.';
+
+  @override
+  String get healthRule_appSenderNameColorsFix =>
+      'Vklopi barvna imena pošiljateljev.';
+
+  @override
+  String get healthRule_appTextFormattingTitle =>
+      'Oblikovanje besedila je izklopljeno';
+
+  @override
+  String get healthRule_appTextFormattingWhy =>
+      'Sporočila prikazujejo surove znake, na primer **krepko**, namesto oblikovanja, ki ga predstavljajo.';
+
+  @override
+  String get healthRule_appTextFormattingFix => 'Vklopi oblikovanje besedila.';
+
+  @override
+  String get healthRule_appAutoConnectTitle =>
+      'Samodejna povezava z zadnjim radiem je izklopljena';
+
+  @override
+  String get healthRule_appAutoConnectFix =>
+      'Vklopi samodejno povezavo z zadnjim radiem.';
+
+  @override
+  String get healthRule_appIncrementalSyncTitle =>
+      'Stiki se ob vsaki povezavi prenesejo v celoti';
+
+  @override
+  String get healthRule_appIncrementalSyncWhy =>
+      'Ob vsaki povezavi aplikacija prenese ves vaš seznam stikov, kar lahko pri nekaj sto stikih traja 25 sekund. Postopna sinhronizacija vpraša samo po spremembah, zato je ponovna povezava veliko hitrejša.';
+
+  @override
+  String get healthRule_appIncrementalSyncFix =>
+      'Vklopi postopno sinhronizacijo stikov.';
+
+  @override
+  String get healthRule_appPathfinderTitle => 'Pathfinder je izklopljen';
+
+  @override
+  String get healthRule_appPathfinderWhy =>
+      'Vaš radio si zapomni eno pot do vsakega stika in poplavi vse omrežje, ko ta pot odpove. Pathfinder se uči poti iz vsega, kar radio sliši, najprej poskusi najboljše in poplavi samo v skrajnem primeru. Preden začne pomagati, potrebuje nekaj ur poslušanja, in dokler se poti ne nauči, gredo sporočila temu stiku poplavno.';
+
+  @override
+  String get healthRule_appPathfinderFix => 'Vklopi Pathfinder.';
+
+  @override
+  String get healthRule_appDebugLogTitle =>
+      'Dnevnik za odpravljanje napak aplikacije je vklopljen';
+
+  @override
+  String get healthRule_appDebugLogWhy =>
+      'Dnevnik za odpravljanje napak hrani do 20.000 vrstic, v pomnilniku in v datoteki. Izklopite ga, razen če iščete vzrok težave.';
+
+  @override
+  String get healthRule_appDebugLogFix =>
+      'Izklopi dnevnik za odpravljanje napak.';
+
+  @override
+  String get healthRule_appBatterySleepTitle => 'Telefon lahko MeshTrax uspava';
+
+  @override
+  String get healthRule_appBatterySleepWhy =>
+      'Ta telefon lahko ustavi aplikacije v ozadju, da prihrani baterijo, s tem pa prekine povezavo z radiem. Pri izklopljenem zaslonu sporočila morda ne prihajajo več.';
 }
