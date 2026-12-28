@@ -2614,7 +2614,7 @@ class AppLocalizationsBg extends AppLocalizations {
   String get channels_hashtagChannel => 'Канал с хаштаг';
 
   @override
-  String get channels_public => 'Публичен';
+  String get channels_public => 'Публично';
 
   @override
   String get channels_private => 'Личен';

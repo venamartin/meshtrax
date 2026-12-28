@@ -2480,7 +2480,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get channels_hashtagChannel => 'ハッシュタグチャンネル';
 
   @override
-  String get channels_public => '公開';
+  String get channels_public => '一般の人々';
 
   @override
   String get channels_private => '個人の';

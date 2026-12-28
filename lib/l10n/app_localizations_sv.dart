@@ -2571,7 +2571,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get channels_hashtagChannel => 'Hashtagkanal';
 
   @override
-  String get channels_public => 'Offentlig';
+  String get channels_public => 'Offentligt';
 
   @override
   String get channels_private => 'Privat';

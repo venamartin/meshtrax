@@ -2613,7 +2613,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get channels_hashtagChannel => 'Kanál s hashtagom';
 
   @override
-  String get channels_public => 'Verejný';
+  String get channels_public => 'Veľké verejné';
 
   @override
   String get channels_private => 'Osobné';

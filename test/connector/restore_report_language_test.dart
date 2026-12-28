@@ -125,7 +125,7 @@ void main() {
     );
   });
 
-  test('an unnamed channel is named in the app language', () {
+  test('an unnamed channel is named in the app language, Public as it is', () {
     final de = lookupAppLocalizations(const Locale('de'));
     final unnamed = Channel(
       index: 3,
@@ -137,9 +137,15 @@ void main() {
       name: '#hike',
       psk: Channel.parsePskHex('ffeeddccbbaa99887766554433221100'),
     );
+    final public = Channel(
+      index: 0,
+      name: 'Public',
+      psk: Channel.parsePskHex(Channel.publicChannelPsk),
+    );
 
     expect(unnamed.displayNameIn(de), 'Kanal 3');
     expect(named.displayNameIn(de), 'hike');
+    expect(public.displayNameIn(de), 'Public');
     expect(unnamed.displayName, 'Channel 3');
   });
 }

@@ -613,7 +613,7 @@
     }
   },
   "channels_hashtagChannel": "Hashtagkanal",
-  "channels_public": "Offentlig",
+  "channels_public": "Offentligt",
   "channels_private": "Privat",
   "channels_publicChannel": "Allmänt kanal",
   "channels_privateChannel": "Privat kanal",

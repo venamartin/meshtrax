@@ -2596,7 +2596,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get channels_hashtagChannel => 'Hashtag-ok közössége';
 
   @override
-  String get channels_public => 'Nyilvános';
+  String get channels_public => 'A nyilvánosság számára';
 
   @override
   String get channels_private => 'Személyes';

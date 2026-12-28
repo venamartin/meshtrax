@@ -743,7 +743,7 @@
     }
   },
   "channels_hashtagChannel": "ハッシュタグチャンネル",
-  "channels_public": "公開",
+  "channels_public": "一般の人々",
   "channels_private": "個人の",
   "channels_publicChannel": "一般チャンネル",
   "channels_privateChannel": "プライベートチャンネル",

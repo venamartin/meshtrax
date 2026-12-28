@@ -743,7 +743,7 @@
     }
   },
   "channels_hashtagChannel": "Hashtag-ok közössége",
-  "channels_public": "Nyilvános",
+  "channels_public": "A nyilvánosság számára",
   "channels_private": "Személyes",
   "channels_publicChannel": "Össztávos csatorna",
   "channels_privateChannel": "Személyes csatorna",

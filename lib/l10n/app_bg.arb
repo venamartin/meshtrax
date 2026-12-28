@@ -613,7 +613,7 @@
     }
   },
   "channels_hashtagChannel": "Канал с хаштаг",
-  "channels_public": "Публичен",
+  "channels_public": "Публично",
   "channels_private": "Личен",
   "channels_publicChannel": "Публичен канал",
   "channels_privateChannel": "Частен канал",

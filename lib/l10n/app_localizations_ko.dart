@@ -2482,7 +2482,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get channels_hashtagChannel => '해시태그 채널';
 
   @override
-  String get channels_public => '공개';
+  String get channels_public => '대중의';
 
   @override
   String get channels_private => '사립';

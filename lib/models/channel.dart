@@ -61,12 +61,12 @@ class Channel {
     return name.startsWith('#') ? name.substring(1) : name;
   }
 
-  /// [displayName] in the app's language.
-  String displayNameIn(AppLocalizations l10n) {
-    if (isPublicChannel) return l10n.channels_public;
-    if (name.isEmpty) return l10n.channels_channelIndex(index);
-    return displayName;
-  }
+  /// [displayName], with an unnamed slot's number in the app's language.
+  /// Public keeps its name, the one the radio and every language give it.
+  String displayNameIn(AppLocalizations l10n) =>
+      name.isEmpty && !isPublicChannel
+      ? l10n.channels_channelIndex(index)
+      : displayName;
 
   static Channel? fromFrame(Uint8List frame) {
     // CHANNEL_INFO format:
