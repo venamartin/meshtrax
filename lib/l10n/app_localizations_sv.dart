@@ -965,7 +965,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Anslutningen har tidsutgått. Se till att enheten har rätt USB-firmware.';
 
   @override
-  String get usbFallbackDeviceName => 'Web-serieenhet';
+  String get usbFallbackDeviceName => 'Seriell USB-enhet';
 
   @override
   String get usbStatus_notConnected => 'Välj en USB-enhet';
@@ -5332,7 +5332,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Ta bort alla upptäckta kontakter';
+      'Ta bort upptäckta kontakter';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11424,4 +11424,167 @@ class AppLocalizationsSv extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Nyckelkonflikt med $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'GIF:en kan inte laddas\nTryck för att försöka igen';
+
+  @override
+  String get gif_tapToLoad => 'Tryck för att ladda GIF:en';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Avsändarens klocka går fel — visar tiden då det togs emot';
+
+  @override
+  String get appSettings_privacy => 'Integritet';
+
+  @override
+  String get appSettings_termsOfUse => 'Användarvillkor';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Inga blockerade användare. Tryck länge på ett meddelande för att blockera eller rapportera avsändaren.';
+
+  @override
+  String get appSettings_blockedContact => 'Blockerad kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Blockerad kanalavsändare';
+
+  @override
+  String get appSettings_unblock => 'Avblockera';
+
+  @override
+  String get appSettings_connection => 'Anslutning';
+
+  @override
+  String get appSettings_autoConnect => 'Anslut automatiskt vid start';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Ansluter automatiskt till den senaste Bluetooth-enheten när appen öppnas. Koppla från i menyn för att välja en annan enhet.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Gör automatiskt till favorit vid chatt';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Markerar automatiskt en kontakt som favorit när du startar en chatt. Radion kan skriva över en kontakt som inte är favorit, så det rekommenderas att låta detta vara på.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatisk favorit på';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatisk favorit av';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF:ar i chatten';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Visar Giphy-länkar som animerade GIF:ar i chatten';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Skicka GIF:ar som länkar';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Skickar en https-länk till Giphy i stället för en g:-kod. Den som har en app som inte kan läsa g:-koder kan trycka på länken för att se GIF:en.';
+
+  @override
+  String get signal_wait => 'Vänta';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reagerade med $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Skickade en GIF';
+
+  @override
+  String get notification_sentDrawing => 'Skickade en teckning';
+
+  @override
+  String get background_title => 'MeshTrax körs';
+
+  @override
+  String get background_text => 'Håller radion ansluten';
+
+  @override
+  String get background_channelName => 'MeshTrax i bakgrunden';
+
+  @override
+  String get background_channelDescription =>
+      'Håller MeshTrax igång i bakgrunden.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Tar bort upptäckta kontakter från den här enheten.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Ta med repeatrar';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Äldre än $days dagar',
+      one: 'Äldre än 1 dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Upptäckta kontakter äldre än $days dagar har tagits bort.',
+      one: 'Upptäckta kontakter äldre än 1 dag har tagits bort.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Alla upptäckta kontakter';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Alla upptäckta kontakter har tagits bort.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed av $total misslyckades: $first',
+      one: '1 av $total misslyckades: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Försöker igen ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'via $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Okänd [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 't.ex. ab12';
+
+  @override
+  String get common_unknown => 'Okänd';
 }

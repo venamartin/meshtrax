@@ -936,7 +936,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '接続がタイムアウトしました。デバイスにUSBコンパニオンファームウェアがインストールされていることを確認してください。';
 
   @override
-  String get usbFallbackDeviceName => 'ウェブシリアルデバイス';
+  String get usbFallbackDeviceName => 'USBシリアルデバイス';
 
   @override
   String get usbStatus_notConnected => 'USBデバイスを選択する';
@@ -5134,7 +5134,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoveredContacts_deleteContact => '発見された連絡先を削除';
 
   @override
-  String get discoveredContacts_deleteContactAll => '発見されたすべての連絡先を削除';
+  String get discoveredContacts_deleteContactAll => '発見した連絡先を削除';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11021,4 +11021,158 @@ class AppLocalizationsJa extends AppLocalizations {
   String keyClash_with(String names) {
     return '$namesと鍵が衝突しています';
   }
+
+  @override
+  String get gif_cantLoad => 'GIFを読み込めません\nタップして再試行';
+
+  @override
+  String get gif_tapToLoad => 'タップしてGIFを読み込む';
+
+  @override
+  String get contacts_clockCorrected => '送信者の時計がずれています — 受信時刻を表示しています';
+
+  @override
+  String get appSettings_privacy => 'プライバシー';
+
+  @override
+  String get appSettings_termsOfUse => '利用規約';
+
+  @override
+  String get appSettings_noBlocked =>
+      'ブロック中のユーザーはいません。メッセージを長押しすると送信者をブロックまたは報告できます。';
+
+  @override
+  String get appSettings_blockedContact => 'ブロック中の連絡先';
+
+  @override
+  String get appSettings_blockedChannelSender => 'ブロック中のチャンネル送信者';
+
+  @override
+  String get appSettings_unblock => 'ブロック解除';
+
+  @override
+  String get appSettings_connection => '接続';
+
+  @override
+  String get appSettings_autoConnect => '起動時に自動接続';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'アプリを開いたときに最後のBluetoothデバイスへ自動的に接続します。別のデバイスを選ぶには、メニューから切断してください。';
+
+  @override
+  String get appSettings_autoFavorite => 'チャット時に自動でお気に入りに追加';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'チャットを始めたときに連絡先を自動でお気に入りにします。無線機はお気に入りでない連絡先を上書きすることがあるため、オンのままにすることをおすすめします。';
+
+  @override
+  String get appSettings_autoFavoriteOn => '自動お気に入りをオンにしました';
+
+  @override
+  String get appSettings_autoFavoriteOff => '自動お気に入りをオフにしました';
+
+  @override
+  String get appSettings_inlineGifs => 'チャット内のGIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'GiphyのリンクをチャットでアニメーションGIFとして表示します';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIFをリンクとして送信';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g:コードの代わりにGiphyのhttpsリンクを送信します。g:コードを読めないアプリの人も、リンクをタップするとGIFを見られます。';
+
+  @override
+  String get signal_wait => '待機中';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '$emoji でリアクションしました';
+  }
+
+  @override
+  String get notification_sentGif => 'GIFを送信しました';
+
+  @override
+  String get notification_sentDrawing => '絵を送信しました';
+
+  @override
+  String get background_title => 'MeshTrax 実行中';
+
+  @override
+  String get background_text => '無線機との接続を維持しています';
+
+  @override
+  String get background_channelName => 'MeshTrax バックグラウンド';
+
+  @override
+  String get background_channelDescription => 'MeshTrax をバックグラウンドで動作させ続けます。';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '発見した連絡先をこのデバイスから削除します。';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'リピーターも含める';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日より前',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days日より前に発見した連絡先を削除しました。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '発見したすべての連絡先';
+
+  @override
+  String get discoveredContacts_deletedAll => '発見したすべての連絡先を削除しました。';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total件中$failed件が失敗しました: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '再試行中 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path 経由';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '不明 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '例: ab12';
+
+  @override
+  String get common_unknown => '不明';
 }

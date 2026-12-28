@@ -990,8 +990,7 @@ class AppLocalizationsBg extends AppLocalizations {
       'Връзката прекъсна. Уверете се, че устройството има софтуер за USB връзка.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Устройство за четене на уеб серийни данни';
+  String get usbFallbackDeviceName => 'USB серийно устройство';
 
   @override
   String get usbStatus_notConnected => 'Изберете USB устройство';
@@ -5393,7 +5392,7 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Изтриване на Всички Открити Контакти';
+      'Изтриване на открити контакти';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11511,4 +11510,169 @@ class AppLocalizationsBg extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Конфликт на ключа с $names';
   }
+
+  @override
+  String get gif_cantLoad => 'GIF не може да се зареди\nДокоснете за нов опит';
+
+  @override
+  String get gif_tapToLoad => 'Докоснете, за да заредите GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Часовникът на подателя е грешен — показва се часът на получаване';
+
+  @override
+  String get appSettings_privacy => 'Поверителност';
+
+  @override
+  String get appSettings_termsOfUse => 'Условия за ползване';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Няма блокирани потребители. Задръжте съобщение, за да блокирате или докладвате подателя.';
+
+  @override
+  String get appSettings_blockedContact => 'Блокиран контакт';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Блокиран подател в канал';
+
+  @override
+  String get appSettings_unblock => 'Отблокирай';
+
+  @override
+  String get appSettings_connection => 'Връзка';
+
+  @override
+  String get appSettings_autoConnect => 'Автоматично свързване при стартиране';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Автоматично свързване с последното Bluetooth устройство при отваряне на приложението. Прекъснете връзката от менюто, за да изберете друго устройство.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Автоматично добавяне в любими при чат';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Автоматично отбелязва контакт като любим, когато започнете чат с него. Радиото може да презапише контакт, който не е любим, затова е препоръчително това да остане включено.';
+
+  @override
+  String get appSettings_autoFavoriteOn =>
+      'Автоматичното добавяне в любими е включено';
+
+  @override
+  String get appSettings_autoFavoriteOff =>
+      'Автоматичното добавяне в любими е изключено';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF в чата';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Показва връзките към Giphy като анимирани GIF в чата';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Изпращане на GIF като връзки';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Изпраща https връзка към Giphy вместо код g:. Хората с приложения, които не разчитат кодове g:, могат да докоснат връзката, за да видят GIF.';
+
+  @override
+  String get signal_wait => 'Изчакайте';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Реагира с $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Изпрати GIF';
+
+  @override
+  String get notification_sentDrawing => 'Изпрати рисунка';
+
+  @override
+  String get background_title => 'MeshTrax работи';
+
+  @override
+  String get background_text => 'Поддържа връзката с радиото';
+
+  @override
+  String get background_channelName => 'MeshTrax във фонов режим';
+
+  @override
+  String get background_channelDescription =>
+      'Поддържа MeshTrax да работи във фонов режим.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Премахва откритите контакти от това устройство.';
+
+  @override
+  String get discoveredContacts_includeRepeaters =>
+      'Включително ретранслаторите';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'По-стари от $days дни',
+      one: 'По-стари от 1 ден',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Изтрити са откритите контакти, по-стари от $days дни.',
+      one: 'Изтрити са откритите контакти, по-стари от 1 ден.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Всички открити контакти';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Всички открити контакти са изтрити.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed от $total неуспешни: $first',
+      one: '1 от $total неуспешна: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Нов опит ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'през $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Неизвестен [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'напр. ab12';
+
+  @override
+  String get common_unknown => 'Неизвестно';
 }

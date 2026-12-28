@@ -996,8 +996,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Połączenie nie zostało nawiązane. Upewnij się, że urządzenie posiada oprogramowanie \"USB Companion\".';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Urządzenie do komunikacji przez sieć (seria)';
+  String get usbFallbackDeviceName => 'Urządzenie szeregowe USB';
 
   @override
   String get usbStatus_notConnected => 'Wybierz urządzenie USB';
@@ -5416,8 +5415,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Usuń kontakt';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Usuń wszystkie odkryte kontakty';
+  String get discoveredContacts_deleteContactAll => 'Usuń odkryte kontakty';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11598,4 +11596,173 @@ class AppLocalizationsPl extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt klucza z $names';
   }
+
+  @override
+  String get gif_cantLoad => 'Nie można wczytać GIF-a\nStuknij, aby ponowić';
+
+  @override
+  String get gif_tapToLoad => 'Stuknij, aby wczytać GIF-a';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Zegar nadawcy jest błędny — pokazano czas odebrania';
+
+  @override
+  String get appSettings_privacy => 'Prywatność';
+
+  @override
+  String get appSettings_termsOfUse => 'Warunki korzystania';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Brak zablokowanych użytkowników. Przytrzymaj wiadomość, aby zablokować lub zgłosić nadawcę.';
+
+  @override
+  String get appSettings_blockedContact => 'Zablokowany kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Zablokowany nadawca na kanale';
+
+  @override
+  String get appSettings_unblock => 'Odblokuj';
+
+  @override
+  String get appSettings_connection => 'Połączenie';
+
+  @override
+  String get appSettings_autoConnect => 'Łącz automatycznie przy uruchomieniu';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Po otwarciu aplikacji automatycznie łączy się z ostatnim urządzeniem Bluetooth. Rozłącz się w menu, aby wybrać inne urządzenie.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Automatycznie dodawaj do ulubionych przy czacie';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Automatycznie oznacza kontakt jako ulubiony, gdy zaczynasz z nim czat. Radio może nadpisać kontakt, który nie jest ulubiony, dlatego zaleca się pozostawienie tej opcji włączonej.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatyczne ulubione włączone';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatyczne ulubione wyłączone';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF-y w czacie';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Wyświetla linki Giphy jako animowane GIF-y w czacie';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Wysyłaj GIF-y jako linki';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Wysyła link https do Giphy zamiast kodu g:. Osoby, których aplikacje nie odczytują kodów g:, mogą stuknąć link, aby zobaczyć GIF-a.';
+
+  @override
+  String get signal_wait => 'Czekaj';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Zareagowano: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Wysłano GIF-a';
+
+  @override
+  String get notification_sentDrawing => 'Wysłano rysunek';
+
+  @override
+  String get background_title => 'MeshTrax działa';
+
+  @override
+  String get background_text => 'Utrzymuje połączenie z radiem';
+
+  @override
+  String get background_channelName => 'MeshTrax w tle';
+
+  @override
+  String get background_channelDescription =>
+      'Utrzymuje działanie MeshTrax w tle.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Usuwa odkryte kontakty z tego urządzenia.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Uwzględnij przekaźniki';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Starsze niż $days dnia',
+      many: 'Starsze niż $days dni',
+      few: 'Starsze niż $days dni',
+      one: 'Starsze niż 1 dzień',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Usunięto odkryte kontakty starsze niż $days dnia.',
+      many: 'Usunięto odkryte kontakty starsze niż $days dni.',
+      few: 'Usunięto odkryte kontakty starsze niż $days dni.',
+      one: 'Usunięto odkryte kontakty starsze niż 1 dzień.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Wszystkie odkryte kontakty';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Usunięto wszystkie odkryte kontakty.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Nie powiodło się $failed z $total: $first',
+      many: 'Nie powiodło się $failed z $total: $first',
+      few: 'Nie powiodły się $failed z $total: $first',
+      one: 'Nie powiodło się 1 z $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Ponawianie ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'przez $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Nieznany [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'np. ab12';
+
+  @override
+  String get common_unknown => 'Nieznany';
 }

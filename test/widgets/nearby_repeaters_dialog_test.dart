@@ -14,6 +14,8 @@ import 'package:meshtrax/widgets/nearby_repeaters_dialog.dart';
 import 'package:meshtrax/widgets/snr_indicator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+final _english = lookupAppLocalizations(const Locale('en'));
+
 class _Connector extends MeshCoreConnector {
   _Connector(
     this.rows, {
@@ -87,7 +89,10 @@ void main() {
       final hearsMe = _repeater(0x30, 2.0, up: 6.5, scan: 2);
       final hearsMeLess = _repeater(0x50, 4.0, up: 1.0, scan: 2);
       final c = _Connector([loud, hearsMeLess, hearsMe], scan: 2);
-      expect(SNRIndicator.textsFor(c).repeaters, startsWith('3: 3031:'));
+      expect(
+        SNRIndicator.textsFor(c, _english).repeaters,
+        startsWith('3: 3031:'),
+      );
     });
 
     test('the one heard loudest when none answered the latest Discover', () {
@@ -95,7 +100,10 @@ void main() {
         [_repeater(0x10, 9.0), _repeater(0x50, 4.0, up: 8.0, scan: 1)],
         scan: 2,
       );
-      expect(SNRIndicator.textsFor(c).repeaters, startsWith('2: 1011:'));
+      expect(
+        SNRIndicator.textsFor(c, _english).repeaters,
+        startsWith('2: 1011:'),
+      );
     });
   });
 

@@ -281,12 +281,14 @@ class _NewChatScreenState extends State<NewChatScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: const Text('Delete Discovered Contacts'),
+              title: Text(context.l10n.discoveredContacts_deleteContactAll),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CheckboxListTile(
-                    title: const Text('Include Repeaters'),
+                    title: Text(
+                      context.l10n.discoveredContacts_includeRepeaters,
+                    ),
                     value: includeRepeaters,
                     onChanged: (value) {
                       setState(() {
@@ -298,35 +300,58 @@ class _NewChatScreenState extends State<NewChatScreen> {
                   ),
                   const Divider(),
                   ListTile(
-                    title: const Text('Older than 1 day'),
+                    title: Text(context.l10n.discoveredContacts_olderThan(1)),
                     onTap: () {
                       Navigator.pop(context);
                       connector.removeDiscoveredContactsOlderThan(const Duration(days: 1), includeRepeaters: includeRepeaters);
-                      showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 1 day.'));
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(
+                          context.l10n.discoveredContacts_deletedOlderThan(1),
+                        ),
+                      );
                     },
                   ),
                   ListTile(
-                    title: const Text('Older than 7 days'),
+                    title: Text(context.l10n.discoveredContacts_olderThan(7)),
                     onTap: () {
                       Navigator.pop(context);
                       connector.removeDiscoveredContactsOlderThan(const Duration(days: 7), includeRepeaters: includeRepeaters);
-                      showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 7 days.'));
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(
+                          context.l10n.discoveredContacts_deletedOlderThan(7),
+                        ),
+                      );
                     },
                   ),
                   ListTile(
-                    title: const Text('Older than 30 days'),
+                    title: Text(context.l10n.discoveredContacts_olderThan(30)),
                     onTap: () {
                       Navigator.pop(context);
                       connector.removeDiscoveredContactsOlderThan(const Duration(days: 30), includeRepeaters: includeRepeaters);
-                      showDismissibleSnackBar(context, content: const Text('Deleted discovered contacts older than 30 days.'));
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(
+                          context.l10n.discoveredContacts_deletedOlderThan(30),
+                        ),
+                      );
                     },
                   ),
                   ListTile(
-                    title: const Text('All Discovered Contacts', style: TextStyle(color: Colors.red)),
+                    title: Text(
+                      context.l10n.discoveredContacts_all,
+                      style: const TextStyle(color: Colors.red),
+                    ),
                     onTap: () {
                       Navigator.pop(context);
                       connector.removeAllDiscoveredContacts(includeRepeaters: includeRepeaters);
-                      showDismissibleSnackBar(context, content: const Text('Deleted all discovered contacts.'));
+                      showDismissibleSnackBar(
+                        context,
+                        content: Text(
+                          context.l10n.discoveredContacts_deletedAll,
+                        ),
+                      );
                     },
                   ),
                 ],

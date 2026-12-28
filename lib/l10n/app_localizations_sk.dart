@@ -1002,7 +1002,7 @@ class AppLocalizationsSk extends AppLocalizations {
       'Pripojenie nebolo úspešné. Uistite sa, že zariadenie má nainštalovaný firmware USB Companion.';
 
   @override
-  String get usbFallbackDeviceName => 'Webový sériový zariadenie';
+  String get usbFallbackDeviceName => 'Sériové zariadenie USB';
 
   @override
   String get usbStatus_notConnected => 'Vyberte USB zariadenie';
@@ -5383,8 +5383,7 @@ class AppLocalizationsSk extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Zmazať kontakt';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Zmazať všetky objavené kontakty';
+  String get discoveredContacts_deleteContactAll => 'Zmazať objavené kontakty';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11545,4 +11544,170 @@ class AppLocalizationsSk extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt kľúča s $names';
   }
+
+  @override
+  String get gif_cantLoad => 'GIF sa nedá načítať\nKlepnutím to skúste znova';
+
+  @override
+  String get gif_tapToLoad => 'Klepnutím načítate GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Hodiny odosielateľa idú nesprávne — zobrazuje sa čas prijatia';
+
+  @override
+  String get appSettings_privacy => 'Súkromie';
+
+  @override
+  String get appSettings_termsOfUse => 'Podmienky používania';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Žiadni zablokovaní používatelia. Podržte správu, ak chcete odosielateľa zablokovať alebo nahlásiť.';
+
+  @override
+  String get appSettings_blockedContact => 'Zablokovaný kontakt';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Zablokovaný odosielateľ v kanáli';
+
+  @override
+  String get appSettings_unblock => 'Odblokovať';
+
+  @override
+  String get appSettings_connection => 'Pripojenie';
+
+  @override
+  String get appSettings_autoConnect => 'Automaticky pripojiť pri spustení';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Po otvorení aplikácie sa automaticky pripojí k poslednému zariadeniu Bluetooth. Ak chcete vybrať iné zariadenie, odpojte sa v ponuke.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Automaticky pridať k obľúbeným pri chate';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Pri začatí chatu automaticky označí kontakt ako obľúbený. Rádio môže prepísať kontakt, ktorý nie je obľúbený, preto odporúčame nechať to zapnuté.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatické obľúbené zapnuté';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatické obľúbené vypnuté';
+
+  @override
+  String get appSettings_inlineGifs => 'GIFy v chate';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Zobrazí odkazy Giphy v chate ako animované GIFy';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Posielať GIFy ako odkazy';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Namiesto kódu g: pošle https odkaz na Giphy. Ľudia s aplikáciami, ktoré kódy g: nevedia prečítať, si GIF pozrú klepnutím na odkaz.';
+
+  @override
+  String get signal_wait => 'Čakajte';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reakcia: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Poslal(a) GIF';
+
+  @override
+  String get notification_sentDrawing => 'Poslal(a) kresbu';
+
+  @override
+  String get background_title => 'MeshTrax beží';
+
+  @override
+  String get background_text => 'Udržiava rádio pripojené';
+
+  @override
+  String get background_channelName => 'MeshTrax na pozadí';
+
+  @override
+  String get background_channelDescription =>
+      'Udržiava MeshTrax v chode na pozadí.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Odstráni objavené kontakty z tohto zariadenia.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Vrátane opakovačov';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Staršie ako $days dní',
+      few: 'Staršie ako $days dni',
+      one: 'Staršie ako 1 deň',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Objavené kontakty staršie ako $days dní boli zmazané.',
+      few: 'Objavené kontakty staršie ako $days dni boli zmazané.',
+      one: 'Objavené kontakty staršie ako 1 deň boli zmazané.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Všetky objavené kontakty';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Všetky objavené kontakty boli zmazané.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Zlyhalo $failed z $total: $first',
+      few: 'Zlyhali $failed z $total: $first',
+      one: 'Zlyhala 1 z $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Opakuje sa ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'cez $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Neznámy [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'napr. ab12';
+
+  @override
+  String get common_unknown => 'Neznámy';
 }

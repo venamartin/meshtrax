@@ -1001,8 +1001,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'Vzpostavitve ni bilo mogo. Prosimo, da se prepričate, da ima naprave trenutno nameštan firmware USB Companion.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Naprave za serijsko komunikacijo preko spleta';
+  String get usbFallbackDeviceName => 'Serijska naprava USB';
 
   @override
   String get usbStatus_notConnected => 'Izberite USB naprave.';
@@ -5387,8 +5386,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get discoveredContacts_deleteContact => 'Izbriši stik';
 
   @override
-  String get discoveredContacts_deleteContactAll =>
-      'Izbriši vse odkrite kontakte';
+  String get discoveredContacts_deleteContactAll => 'Izbriši odkrite stike';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11563,4 +11561,174 @@ class AppLocalizationsSl extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Konflikt ključa: $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'GIF-a ni mogoče naložiti\nTapnite za ponovni poskus';
+
+  @override
+  String get gif_tapToLoad => 'Tapnite za nalaganje GIF-a';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Ura pošiljatelja ni pravilna — prikazan je čas prejema';
+
+  @override
+  String get appSettings_privacy => 'Zasebnost';
+
+  @override
+  String get appSettings_termsOfUse => 'Pogoji uporabe';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Ni blokiranih uporabnikov. Pridržite sporočilo, da pošiljatelja blokirate ali prijavite.';
+
+  @override
+  String get appSettings_blockedContact => 'Blokiran stik';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Blokiran pošiljatelj v kanalu';
+
+  @override
+  String get appSettings_unblock => 'Odblokiraj';
+
+  @override
+  String get appSettings_connection => 'Povezava';
+
+  @override
+  String get appSettings_autoConnect => 'Samodejna povezava ob zagonu';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Ob odprtju aplikacije se samodejno poveže z zadnjo napravo Bluetooth. Za izbiro druge naprave prekinite povezavo v meniju.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Samodejno dodaj med priljubljene ob klepetu';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Ob začetku klepeta stik samodejno označi kot priljubljen. Radio lahko prepiše stik, ki ni priljubljen, zato priporočamo, da to ostane vklopljeno.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Samodejno priljubljeni vklopljeno';
+
+  @override
+  String get appSettings_autoFavoriteOff =>
+      'Samodejno priljubljeni izklopljeno';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF-i v klepetu';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Povezave Giphy v klepetu prikaže kot animirane GIF-e';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Pošlji GIF-e kot povezave';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Namesto kode g: pošlje povezavo https do Giphyja. Kdor uporablja aplikacijo, ki kod g: ne zna prebrati, lahko tapne povezavo in si ogleda GIF.';
+
+  @override
+  String get signal_wait => 'Počakajte';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Odziv: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Poslan GIF';
+
+  @override
+  String get notification_sentDrawing => 'Poslana risba';
+
+  @override
+  String get background_title => 'MeshTrax deluje';
+
+  @override
+  String get background_text => 'Ohranja povezavo z radiem';
+
+  @override
+  String get background_channelName => 'MeshTrax v ozadju';
+
+  @override
+  String get background_channelDescription =>
+      'Ohranja delovanje MeshTraxa v ozadju.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Odstrani odkrite stike s te naprave.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Vključi repetitorje';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Starejši od $days dni',
+      few: 'Starejši od $days dni',
+      two: 'Starejši od $days dni',
+      one: 'Starejši od $days dneva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      few: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      two: 'Odkriti stiki, starejši od $days dni, so izbrisani.',
+      one: 'Odkriti stiki, starejši od $days dneva, so izbrisani.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Vsi odkriti stiki';
+
+  @override
+  String get discoveredContacts_deletedAll => 'Vsi odkriti stiki so izbrisani.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Ni uspelo $failed od $total: $first',
+      few: 'Niso uspeli $failed od $total: $first',
+      two: 'Nista uspela $failed od $total: $first',
+      one: 'Ni uspel $failed od $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Ponovni poskus ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'prek $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Neznan [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'npr. ab12';
+
+  @override
+  String get common_unknown => 'Neznano';
 }

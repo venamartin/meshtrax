@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../services/ui_view_state_service.dart';
 
 class GifMessage extends StatefulWidget {
@@ -178,7 +179,7 @@ class _GifMessageState extends State<GifMessage> {
     if (_error != null) {
       content = Center(
         child: Text(
-          "Can't load GIF\nTap to retry",
+          context.l10n.gif_cantLoad,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: widget.fallbackTextColor),
         ),
@@ -194,7 +195,7 @@ class _GifMessageState extends State<GifMessage> {
     } else if (_image == null) {
       content = Center(
         child: Text(
-          'Tap to load GIF',
+          context.l10n.gif_tapToLoad,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: widget.fallbackTextColor),
         ),

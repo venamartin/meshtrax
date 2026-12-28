@@ -1017,8 +1017,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Соединение не установлено. Убедитесь, что устройство имеет установленное программное обеспечение USB Companion.';
 
   @override
-  String get usbFallbackDeviceName =>
-      'Устройство для последовательного подключения к сети';
+  String get usbFallbackDeviceName => 'Последовательное USB-устройство';
 
   @override
   String get usbStatus_notConnected => 'Выберите USB-устройство';
@@ -5430,7 +5429,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Удалить Все Обнаруженные Контакты';
+      'Удалить обнаруженные контакты';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11599,4 +11598,174 @@ class AppLocalizationsRu extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Конфликт ключа с $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'Не удаётся загрузить GIF\nНажмите, чтобы повторить';
+
+  @override
+  String get gif_tapToLoad => 'Нажмите, чтобы загрузить GIF';
+
+  @override
+  String get contacts_clockCorrected =>
+      'Часы отправителя идут неверно — показано время получения';
+
+  @override
+  String get appSettings_privacy => 'Конфиденциальность';
+
+  @override
+  String get appSettings_termsOfUse => 'Условия использования';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Заблокированных пользователей нет. Удерживайте сообщение, чтобы заблокировать отправителя или пожаловаться на него.';
+
+  @override
+  String get appSettings_blockedContact => 'Заблокированный контакт';
+
+  @override
+  String get appSettings_blockedChannelSender =>
+      'Заблокированный отправитель в канале';
+
+  @override
+  String get appSettings_unblock => 'Разблокировать';
+
+  @override
+  String get appSettings_connection => 'Подключение';
+
+  @override
+  String get appSettings_autoConnect => 'Автоподключение при запуске';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'При открытии приложения автоматически подключаться к последнему Bluetooth-устройству. Чтобы выбрать другое устройство, отключитесь через меню.';
+
+  @override
+  String get appSettings_autoFavorite =>
+      'Автоматически добавлять в избранное при переписке';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Автоматически отмечать контакт как избранный, когда вы начинаете с ним переписку. Радио может перезаписать контакт, который не в избранном, поэтому рекомендуется оставить это включённым.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Автоизбранное включено';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Автоизбранное выключено';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF в чате';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'Показывать ссылки Giphy в чате как анимированные GIF';
+
+  @override
+  String get appSettings_gifsAsLinks => 'Отправлять GIF ссылками';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'Отправляет https-ссылку на Giphy вместо кода g:. Люди, чьи приложения не читают коды g:, могут нажать на ссылку, чтобы увидеть GIF.';
+
+  @override
+  String get signal_wait => 'Ждите';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Реакция: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'Отправлен GIF';
+
+  @override
+  String get notification_sentDrawing => 'Отправлен рисунок';
+
+  @override
+  String get background_title => 'MeshTrax работает';
+
+  @override
+  String get background_text => 'Поддерживает связь с радио';
+
+  @override
+  String get background_channelName => 'MeshTrax в фоне';
+
+  @override
+  String get background_channelDescription =>
+      'Поддерживает работу MeshTrax в фоне.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Удалить обнаруженные контакты с этого устройства.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Включая репитеры';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Старше $days дня',
+      many: 'Старше $days дней',
+      few: 'Старше $days дней',
+      one: 'Старше $days дня',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Удалены обнаруженные контакты старше $days дня.',
+      many: 'Удалены обнаруженные контакты старше $days дней.',
+      few: 'Удалены обнаруженные контакты старше $days дней.',
+      one: 'Удалены обнаруженные контакты старше $days дня.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Все обнаруженные контакты';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Все обнаруженные контакты удалены.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: 'Не удалось $failed из $total: $first',
+      many: 'Не удалось $failed из $total: $first',
+      few: 'Не удалось $failed из $total: $first',
+      one: 'Не удалось $failed из $total: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Повтор ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return 'через $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Неизвестный [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'напр., ab12';
+
+  @override
+  String get common_unknown => 'Неизвестно';
 }

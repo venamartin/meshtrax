@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../connector/meshcore_connector.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n.dart';
 import 'nearby_repeaters_dialog.dart';
 import 'signal_ui.dart';
 
@@ -106,6 +108,7 @@ class SNRIndicator extends StatelessWidget {
   /// signal line, and the repeater line when a repeater has been heard.
   static ({SNRUi ui, String text, String? repeaters}) textsFor(
     MeshCoreConnector connector,
+    AppLocalizations l10n,
   ) {
     final directRepeaters = connector.directRepeaters;
     // The repeater that heard this radio best in the latest Discover, as
@@ -124,7 +127,7 @@ class SNRIndicator extends StatelessWidget {
     final ui = snrUiFromSNR(directRepeater?.snr, connector.currentSf);
     return (
       ui: ui,
-      text: connector.isDiscovering ? 'Wait' : ui.text,
+      text: connector.isDiscovering ? l10n.signal_wait : ui.text,
       repeaters: directRepeater == null
           ? null
           : '${directRepeaters.length}: ${directRepeater.prefixHex}: '
@@ -138,7 +141,7 @@ class SNRIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:ui, :text, :repeaters) = textsFor(connector);
+    final (:ui, :text, :repeaters) = textsFor(connector, context.l10n);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: _minWidth, minHeight: 40),

@@ -925,7 +925,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usbErrorConnectTimedOut => '连接超时。请确保设备已安装 USB 伴侣固件。';
 
   @override
-  String get usbFallbackDeviceName => 'Web 串流设备';
+  String get usbFallbackDeviceName => 'USB 串口设备';
 
   @override
   String get usbStatus_notConnected => '选择一个 USB 设备';
@@ -5017,7 +5017,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoveredContacts_deleteContact => '删除联系人';
 
   @override
-  String get discoveredContacts_deleteContactAll => '删除所有发现的联系人';
+  String get discoveredContacts_deleteContactAll => '删除已发现的联系人';
 
   @override
   String get discoveredContacts_deleteContactAllContent => '您确定要删除所有发现的联系人吗？';
@@ -10861,4 +10861,156 @@ class AppLocalizationsZh extends AppLocalizations {
   String keyClash_with(String names) {
     return '与 $names 公钥冲突';
   }
+
+  @override
+  String get gif_cantLoad => '无法加载 GIF\n点按重试';
+
+  @override
+  String get gif_tapToLoad => '点按加载 GIF';
+
+  @override
+  String get contacts_clockCorrected => '发送者的时钟不准 — 显示接收时间';
+
+  @override
+  String get appSettings_privacy => '隐私';
+
+  @override
+  String get appSettings_termsOfUse => '使用条款';
+
+  @override
+  String get appSettings_noBlocked => '没有已屏蔽的用户。长按一条消息即可屏蔽或举报发送者。';
+
+  @override
+  String get appSettings_blockedContact => '已屏蔽的联系人';
+
+  @override
+  String get appSettings_blockedChannelSender => '已屏蔽的频道发送者';
+
+  @override
+  String get appSettings_unblock => '取消屏蔽';
+
+  @override
+  String get appSettings_connection => '连接';
+
+  @override
+  String get appSettings_autoConnect => '启动时自动连接';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      '打开应用时自动连接上次使用的蓝牙设备。要选择其他设备，请从菜单断开连接。';
+
+  @override
+  String get appSettings_autoFavorite => '聊天时自动设为收藏';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      '开始聊天时自动将联系人设为收藏。电台可能会覆盖未收藏的联系人，建议保持开启。';
+
+  @override
+  String get appSettings_autoFavoriteOn => '已开启自动收藏';
+
+  @override
+  String get appSettings_autoFavoriteOff => '已关闭自动收藏';
+
+  @override
+  String get appSettings_inlineGifs => '聊天内 GIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle => '在聊天中将 Giphy 链接显示为动态 GIF';
+
+  @override
+  String get appSettings_gifsAsLinks => '以链接发送 GIF';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      '发送 Giphy https 链接而不是 g: 代码。使用无法识别 g: 代码的应用的人可以点按链接查看 GIF。';
+
+  @override
+  String get signal_wait => '请稍候';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '回应了 $emoji';
+  }
+
+  @override
+  String get notification_sentGif => '发送了一个 GIF';
+
+  @override
+  String get notification_sentDrawing => '发送了一幅绘图';
+
+  @override
+  String get background_title => 'MeshTrax 正在运行';
+
+  @override
+  String get background_text => '正在保持电台连接';
+
+  @override
+  String get background_channelName => 'MeshTrax 后台';
+
+  @override
+  String get background_channelDescription => '让 MeshTrax 在后台保持运行。';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '从此设备移除已发现的联系人。';
+
+  @override
+  String get discoveredContacts_includeRepeaters => '包括转发节点';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '超过 $days 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '已删除超过 $days 天的已发现联系人。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '所有已发现的联系人';
+
+  @override
+  String get discoveredContacts_deletedAll => '已删除所有已发现的联系人。';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total 项中有 $failed 项失败：$first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '正在重试 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '经 $path';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '未知 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '例如 ab12';
+
+  @override
+  String get common_unknown => '未知';
 }

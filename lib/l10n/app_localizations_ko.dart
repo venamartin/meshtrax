@@ -937,7 +937,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '연결이 시간 초과되었습니다. 장치가 USB Companion 펌웨어를 가지고 있는지 확인해 주세요.';
 
   @override
-  String get usbFallbackDeviceName => '웹 시리얼 장치';
+  String get usbFallbackDeviceName => 'USB 시리얼 장치';
 
   @override
   String get usbStatus_notConnected => 'USB 장치를 선택합니다.';
@@ -5146,7 +5146,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoveredContacts_deleteContact => '발견된 연락처 삭제';
 
   @override
-  String get discoveredContacts_deleteContactAll => '발견된 모든 연락처 삭제';
+  String get discoveredContacts_deleteContactAll => '발견된 연락처 삭제';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11056,4 +11056,157 @@ class AppLocalizationsKo extends AppLocalizations {
   String keyClash_with(String names) {
     return '키 충돌: $names';
   }
+
+  @override
+  String get gif_cantLoad => 'GIF를 불러올 수 없습니다\n탭하여 다시 시도';
+
+  @override
+  String get gif_tapToLoad => '탭하여 GIF 불러오기';
+
+  @override
+  String get contacts_clockCorrected => '보낸 사람의 시계가 틀렸습니다 — 받은 시각을 표시합니다';
+
+  @override
+  String get appSettings_privacy => '개인정보';
+
+  @override
+  String get appSettings_termsOfUse => '이용 약관';
+
+  @override
+  String get appSettings_noBlocked =>
+      '차단한 사용자가 없습니다. 메시지를 길게 눌러 보낸 사람을 차단하거나 신고하세요.';
+
+  @override
+  String get appSettings_blockedContact => '차단한 연락처';
+
+  @override
+  String get appSettings_blockedChannelSender => '차단한 채널 발신자';
+
+  @override
+  String get appSettings_unblock => '차단 해제';
+
+  @override
+  String get appSettings_connection => '연결';
+
+  @override
+  String get appSettings_autoConnect => '시작 시 자동 연결';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      '앱을 열면 마지막 Bluetooth 기기에 자동으로 연결합니다. 다른 기기를 선택하려면 메뉴에서 연결을 끊으세요.';
+
+  @override
+  String get appSettings_autoFavorite => '채팅 시 자동으로 즐겨찾기에 추가';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      '채팅을 시작하면 연락처를 자동으로 즐겨찾기로 표시합니다. 무전기는 즐겨찾기가 아닌 연락처를 덮어쓸 수 있으므로 켜 두는 것이 좋습니다.';
+
+  @override
+  String get appSettings_autoFavoriteOn => '자동 즐겨찾기 켜짐';
+
+  @override
+  String get appSettings_autoFavoriteOff => '자동 즐겨찾기 꺼짐';
+
+  @override
+  String get appSettings_inlineGifs => '채팅 내 GIF';
+
+  @override
+  String get appSettings_inlineGifsSubtitle => 'Giphy 링크를 채팅에서 움직이는 GIF로 표시합니다';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIF를 링크로 보내기';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g: 코드 대신 Giphy https 링크를 보냅니다. g: 코드를 읽지 못하는 앱을 쓰는 사람도 링크를 탭하면 GIF를 볼 수 있습니다.';
+
+  @override
+  String get signal_wait => '대기';
+
+  @override
+  String notification_reacted(String emoji) {
+    return '$emoji(으)로 반응함';
+  }
+
+  @override
+  String get notification_sentGif => 'GIF를 보냄';
+
+  @override
+  String get notification_sentDrawing => '그림을 보냄';
+
+  @override
+  String get background_title => 'MeshTrax 실행 중';
+
+  @override
+  String get background_text => '무전기 연결 유지 중';
+
+  @override
+  String get background_channelName => 'MeshTrax 백그라운드';
+
+  @override
+  String get background_channelDescription => 'MeshTrax를 백그라운드에서 계속 실행합니다.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle => '이 기기에서 발견된 연락처를 제거합니다.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => '리피터 포함';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days일 이전',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days일 이전에 발견된 연락처를 삭제했습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => '발견된 모든 연락처';
+
+  @override
+  String get discoveredContacts_deletedAll => '발견된 모든 연락처를 삭제했습니다.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total개 중 $failed개 실패: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return '재시도 중 ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path 경유';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return '알 수 없음 [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => '예: ab12';
+
+  @override
+  String get common_unknown => '알 수 없음';
 }

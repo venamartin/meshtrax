@@ -972,8 +972,11 @@ class _RepeaterSettingsScreenState extends State<RepeaterSettingsScreen> {
       content: Text(failures.isEmpty
           ? l10n.repeater_settingsSaved
           : l10n.repeater_errorSavingSettings(
-              '${failures.length} of ${sent + failures.length} failed: '
-              '${failures.first}')),
+              l10n.repeater_settingsFailedCount(
+                failures.length,
+                sent + failures.length,
+                failures.first,
+              ))),
       backgroundColor: failures.isEmpty ? Colors.green : Colors.red,
     );
   }

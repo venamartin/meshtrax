@@ -1634,7 +1634,7 @@ abstract class AppLocalizations {
   /// No description provided for @usbFallbackDeviceName.
   ///
   /// In en, this message translates to:
-  /// **'Web Serial Device'**
+  /// **'USB Serial Device'**
   String get usbFallbackDeviceName;
 
   /// No description provided for @usbStatus_notConnected.
@@ -18970,6 +18970,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key clash with {names}'**
   String keyClash_with(String names);
+
+  /// In a chat bubble whose GIF did not load; a tap tries again.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t load GIF\nTap to retry'**
+  String get gif_cantLoad;
+
+  /// In a chat bubble whose GIF is not loaded yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load GIF'**
+  String get gif_tapToLoad;
+
+  /// Tooltip of the clock icon on a contact's row: its last-seen time is when the app heard it, since its own clock is wrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender\'s clock is wrong — showing time received'**
+  String get contacts_clockCorrected;
+
+  /// Card title in App settings: terms of use and blocked senders.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get appSettings_privacy;
+
+  /// No description provided for @appSettings_termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get appSettings_termsOfUse;
+
+  /// No description provided for @appSettings_noBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocked users. Long-press a message to block or report a sender.'**
+  String get appSettings_noBlocked;
+
+  /// No description provided for @appSettings_blockedContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked contact'**
+  String get appSettings_blockedContact;
+
+  /// No description provided for @appSettings_blockedChannelSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked channel sender'**
+  String get appSettings_blockedChannelSender;
+
+  /// No description provided for @appSettings_unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get appSettings_unblock;
+
+  /// Card title in App settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get appSettings_connection;
+
+  /// Switch in App settings and item in the scanner menu: connect to the last radio when the app opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-connect on startup'**
+  String get appSettings_autoConnect;
+
+  /// No description provided for @appSettings_autoConnectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically connect to the last Bluetooth device when the app opens. Disconnect from the menu to choose a different device.'**
+  String get appSettings_autoConnectSubtitle;
+
+  /// No description provided for @appSettings_autoFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto set as favorite on chat'**
+  String get appSettings_autoFavorite;
+
+  /// No description provided for @appSettings_autoFavoriteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically mark a contact as a favorite when starting a chat. The hardware will possibly overwrite a contact that is not a favorite, so it is recommended to keep this enabled.'**
+  String get appSettings_autoFavoriteSubtitle;
+
+  /// No description provided for @appSettings_autoFavoriteOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-favorite enabled'**
+  String get appSettings_autoFavoriteOn;
+
+  /// No description provided for @appSettings_autoFavoriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-favorite disabled'**
+  String get appSettings_autoFavoriteOff;
+
+  /// No description provided for @appSettings_inlineGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Inline GIFs'**
+  String get appSettings_inlineGifs;
+
+  /// No description provided for @appSettings_inlineGifsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Render Giphy links as animated GIFs in chat'**
+  String get appSettings_inlineGifsSubtitle;
+
+  /// No description provided for @appSettings_gifsAsLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Send GIFs as links'**
+  String get appSettings_gifsAsLinks;
+
+  /// No description provided for @appSettings_gifsAsLinksSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends a Giphy https link instead of a g: code. People on apps that can\'t decode g: codes can tap the link to see the GIF.'**
+  String get appSettings_gifsAsLinksSubtitle;
+
+  /// The top bar's signal readout while Discover runs; one short word.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait'**
+  String get signal_wait;
+
+  /// A reaction as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Reacted {emoji}'**
+  String notification_reacted(String emoji);
+
+  /// A GIF message as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a GIF'**
+  String get notification_sentGif;
+
+  /// A drawing message as a notification or a chat-list preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent a drawing'**
+  String get notification_sentDrawing;
+
+  /// Title of Android's ongoing notification while the app keeps the radio connected.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax running'**
+  String get background_title;
+
+  /// No description provided for @background_text.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping radio connected'**
+  String get background_text;
+
+  /// Name of the app's ongoing-notification category in Android's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax Background'**
+  String get background_channelName;
+
+  /// No description provided for @background_channelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps MeshTrax running in the background.'**
+  String get background_channelDescription;
+
+  /// No description provided for @discoveredContacts_deleteSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove discovered contacts from this device.'**
+  String get discoveredContacts_deleteSubtitle;
+
+  /// No description provided for @discoveredContacts_includeRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'Include Repeaters'**
+  String get discoveredContacts_includeRepeaters;
+
+  /// No description provided for @discoveredContacts_olderThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Older than 1 day} other{Older than {days} days}}'**
+  String discoveredContacts_olderThan(int days);
+
+  /// No description provided for @discoveredContacts_deletedOlderThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Deleted discovered contacts older than 1 day.} other{Deleted discovered contacts older than {days} days.}}'**
+  String discoveredContacts_deletedOlderThan(int days);
+
+  /// No description provided for @discoveredContacts_all.
+  ///
+  /// In en, this message translates to:
+  /// **'All Discovered Contacts'**
+  String get discoveredContacts_all;
+
+  /// No description provided for @discoveredContacts_deletedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted all discovered contacts.'**
+  String get discoveredContacts_deletedAll;
+
+  /// After a repeater's settings save: how many of the commands failed, and the first failure (a command and the repeater's reply).
+  ///
+  /// In en, this message translates to:
+  /// **'{failed, plural, =1{1 of {total} failed: {first}} other{{failed} of {total} failed: {first}}}'**
+  String repeater_settingsFailedCount(int failed, int total, String first);
+
+  /// Under a channel message being sent again: the attempt and the most attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Retrying ({attempt}/{max})'**
+  String chat_retryingCount(int attempt, int max);
+
+  /// Under a message: the repeaters it came through.
+  ///
+  /// In en, this message translates to:
+  /// **'via {path}'**
+  String chat_via(String path);
+
+  /// A room post whose author the app doesn't know: the first bytes of their key.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown [{id}]'**
+  String chat_unknownAuthor(String id);
+
+  /// Hint in the map filter field for the start of a public key, in hex.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. ab12'**
+  String get map_publicKeyPrefixHint;
+
+  /// A name or value the app does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get common_unknown;
 }
 
 class _AppLocalizationsDelegate

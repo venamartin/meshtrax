@@ -971,7 +971,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Kapcsolódás sikertelen. Ellenőrizze, hogy a eszköz rendelkezik-e USB-hez tartozó firmware-rel.';
 
   @override
-  String get usbFallbackDeviceName => 'Web-szériás eszköz';
+  String get usbFallbackDeviceName => 'Soros USB-eszköz';
 
   @override
   String get usbStatus_notConnected => 'Válasszon egy USB-es eszközt';
@@ -5384,7 +5384,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get discoveredContacts_deleteContactAll =>
-      'Törölj minden megtalált kapcsolatot';
+      'Megtalált kapcsolatok törlése';
 
   @override
   String get discoveredContacts_deleteContactAllContent =>
@@ -11506,4 +11506,166 @@ class AppLocalizationsHu extends AppLocalizations {
   String keyClash_with(String names) {
     return 'Kulcsütközés: $names';
   }
+
+  @override
+  String get gif_cantLoad =>
+      'A GIF nem tölthető be\nKoppintson az újrapróbáláshoz';
+
+  @override
+  String get gif_tapToLoad => 'Koppintson a GIF betöltéséhez';
+
+  @override
+  String get contacts_clockCorrected =>
+      'A feladó órája rosszul jár – a fogadás ideje látható';
+
+  @override
+  String get appSettings_privacy => 'Adatvédelem';
+
+  @override
+  String get appSettings_termsOfUse => 'Felhasználási feltételek';
+
+  @override
+  String get appSettings_noBlocked =>
+      'Nincs letiltott felhasználó. Tartson nyomva egy üzenetet a feladó letiltásához vagy jelentéséhez.';
+
+  @override
+  String get appSettings_blockedContact => 'Letiltott kapcsolat';
+
+  @override
+  String get appSettings_blockedChannelSender => 'Letiltott csatornafeladó';
+
+  @override
+  String get appSettings_unblock => 'Letiltás feloldása';
+
+  @override
+  String get appSettings_connection => 'Kapcsolat';
+
+  @override
+  String get appSettings_autoConnect => 'Automatikus csatlakozás indításkor';
+
+  @override
+  String get appSettings_autoConnectSubtitle =>
+      'Az alkalmazás megnyitásakor automatikusan csatlakozik az utoljára használt Bluetooth-eszközhöz. Másik eszköz választásához bontsa a kapcsolatot a menüből.';
+
+  @override
+  String get appSettings_autoFavorite => 'Automatikus kedvenc csevegéskor';
+
+  @override
+  String get appSettings_autoFavoriteSubtitle =>
+      'Csevegés indításakor automatikusan kedvencnek jelöli a kapcsolatot. A rádió felülírhatja a nem kedvenc kapcsolatokat, ezért ajánlott bekapcsolva hagyni.';
+
+  @override
+  String get appSettings_autoFavoriteOn => 'Automatikus kedvenc bekapcsolva';
+
+  @override
+  String get appSettings_autoFavoriteOff => 'Automatikus kedvenc kikapcsolva';
+
+  @override
+  String get appSettings_inlineGifs => 'GIF-ek a csevegésben';
+
+  @override
+  String get appSettings_inlineGifsSubtitle =>
+      'A Giphy-linkeket animált GIF-ként jeleníti meg a csevegésben';
+
+  @override
+  String get appSettings_gifsAsLinks => 'GIF-ek küldése linkként';
+
+  @override
+  String get appSettings_gifsAsLinksSubtitle =>
+      'g: kód helyett https Giphy-linket küld. Akiknek az alkalmazása nem tudja értelmezni a g: kódokat, a linkre koppintva láthatják a GIF-et.';
+
+  @override
+  String get signal_wait => 'Várjon';
+
+  @override
+  String notification_reacted(String emoji) {
+    return 'Reagált: $emoji';
+  }
+
+  @override
+  String get notification_sentGif => 'GIF-et küldött';
+
+  @override
+  String get notification_sentDrawing => 'Rajzot küldött';
+
+  @override
+  String get background_title => 'A MeshTrax fut';
+
+  @override
+  String get background_text => 'Fenntartja a kapcsolatot a rádióval';
+
+  @override
+  String get background_channelName => 'MeshTrax a háttérben';
+
+  @override
+  String get background_channelDescription =>
+      'A MeshTrax futva tartása a háttérben.';
+
+  @override
+  String get discoveredContacts_deleteSubtitle =>
+      'Eltávolítja a megtalált kapcsolatokat erről az eszközről.';
+
+  @override
+  String get discoveredContacts_includeRepeaters => 'Átjátszókkal együtt';
+
+  @override
+  String discoveredContacts_olderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days napnál régebbiek',
+      one: '1 napnál régebbiek',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discoveredContacts_deletedOlderThan(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'A(z) $days napnál régebbi megtalált kapcsolatok törölve.',
+      one: 'Az 1 napnál régebbi megtalált kapcsolatok törölve.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get discoveredContacts_all => 'Összes megtalált kapcsolat';
+
+  @override
+  String get discoveredContacts_deletedAll =>
+      'Minden megtalált kapcsolat törölve.';
+
+  @override
+  String repeater_settingsFailedCount(int failed, int total, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$total közül $failed sikertelen: $first',
+      one: '$total közül 1 sikertelen: $first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chat_retryingCount(int attempt, int max) {
+    return 'Újrapróbálás ($attempt/$max)';
+  }
+
+  @override
+  String chat_via(String path) {
+    return '$path útján';
+  }
+
+  @override
+  String chat_unknownAuthor(String id) {
+    return 'Ismeretlen [$id]';
+  }
+
+  @override
+  String get map_publicKeyPrefixHint => 'pl. ab12';
+
+  @override
+  String get common_unknown => 'Ismeretlen';
 }
