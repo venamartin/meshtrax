@@ -360,7 +360,11 @@ class WaterRoutingService extends ChangeNotifier {
           stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
-        await download({area, ...(await _dropOlderBuild()).regions});
+        final areas = (await _dropOlderBuild()).regions;
+        // Giving the older build up waits on the downloader: the area may have
+        // been removed meanwhile.
+        if (!_removed.contains(area)) areas.add(area);
+        if (areas.isNotEmpty) await download(areas);
       }
     } finally {
       _recovering.remove(area);

@@ -382,7 +382,11 @@ class RoutingService extends ChangeNotifier {
           stillFailed(maps.downloader, d) &&
           current != null &&
           current.url != d.item.url) {
-        await download({region, ...(await _dropOlderBuild()).regions});
+        final regions = (await _dropOlderBuild()).regions;
+        // Giving the older build up waits on the downloader: the region may
+        // have been removed meanwhile.
+        if (!_removed.contains(region)) regions.add(region);
+        if (regions.isNotEmpty) await download(regions);
       }
     } finally {
       _recovering.remove(region);

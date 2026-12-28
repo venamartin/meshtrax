@@ -34,6 +34,9 @@ class _FakeDownloader implements PackDownloader {
 
   /// Telling the downloader a file is done fails, as a locked file would.
   bool finishFails = false;
+
+  /// Runs while a download is being finished, before it is.
+  Future<void> Function(String id)? finishing;
   final _updates = StreamController<PackDownload>.broadcast(sync: true);
   final _latest = <String, PackDownload>{};
 
@@ -127,6 +130,8 @@ class _FakeDownloader implements PackDownloader {
 
   @override
   Future<void> finish(String id, {String? error}) async {
+    final hook = finishing;
+    if (hook != null) await hook(id);
     if (finishFails) throw const FileSystemException('locked');
     _finish(id, error: error);
   }
@@ -1004,6 +1009,51 @@ void main() {
     await service.download({'test/c'});
     await service.idle;
     expect(service.installedRegions, regions.toSet());
+    expect(leftovers(), isEmpty);
+  });
+
+  test('a region deleted while its retry from the catalogue gives up the '
+      'older build stays deleted', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await maps.start();
+    final map = File('${tmp.path}/map.pmtiles')
+      ..writeAsBytesSync(
+        fakePmTiles(metadata: {'kind': 'osm', 'region': 'test/b'}),
+      );
+    await maps.manager.install(map, id: 'test-b-osm');
+    await maps.reloadInstalled();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final a = RoutingService.downloadId('test/a');
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now, and the
+    // user deletes test/b while test/a's bundle of b2 is let go.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    late final Future<void> deleting;
+    downloader.finishing = (id) async {
+      if (id != a) return;
+      downloader.finishing = null;
+      deleting = deleteRegionEverywhere(maps, 'test/b', routing: service);
+    };
+    await downloader.release(b);
+    await service.idle;
+    await deleting;
+    await maps.reloadInstalled();
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a'});
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(maps.installed, isEmpty);
     expect(leftovers(), isEmpty);
   });
 
