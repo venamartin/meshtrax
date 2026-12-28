@@ -11,14 +11,16 @@ import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/routing_service.dart';
 import 'package:meshtrax/utils/app_logger.dart';
 import 'package:traxmap/traxmap.dart';
+import 'package:traxroute/traxroute.dart' show RoutingCatalog;
 
 final _index = jsonDecode(
   File('packages/traxmap/test/support/sample_index.json').readAsStringSync(),
 ) as Map<String, dynamic>;
 
 /// Stands in for the background downloader: serves [files] by URL path at
-/// once, as checked downloads, and remembers what it was asked. Ids in
-/// [held] stay running until [release]d.
+/// once, as checked downloads, and remembers what it started. As the real
+/// one, it leaves alone a download not yet finished. Ids in [held] stay
+/// running until [release]d.
 class _FakeDownloader implements PackDownloader {
   final Map<String, Uint8List> files;
   final Directory dir;
@@ -48,7 +50,7 @@ class _FakeDownloader implements PackDownloader {
   /// Lets a held download finish.
   Future<void> release(String id) async {
     held.remove(id);
-    await start(_latest[id]!.item);
+    _serve(_latest[id]!.item);
   }
 
   /// A held download that failed for good.
@@ -62,11 +64,17 @@ class _FakeDownloader implements PackDownloader {
 
   @override
   Future<void> start(DownloadItem item) async {
+    final current = _latest[item.id];
+    if (current != null && !current.state.isFinal) return;
+    started.add(item);
     if (held.contains(item.id)) {
       _emit(PackDownload(item, PackDownloadState.running, progress: 0.5));
       return;
     }
-    started.add(item);
+    _serve(item);
+  }
+
+  void _serve(DownloadItem item) {
     final bytes = files[item.url.path.substring(1)];
     if (bytes == null) {
       _emit(PackDownload(item, PackDownloadState.failed, error: 'HTTP 404'));
@@ -200,6 +208,22 @@ void main() {
   List<FileSystemEntity> leftovers() =>
       Directory('${tmp.path}/downloads').listSync();
 
+  /// [region]'s bundle in the catalogue, as the service asks for it.
+  DownloadFile bundleOf(MapPacksService maps, String region) {
+    final c = RoutingCatalog.fromIndex(maps.catalogue!, maps.indexUrl)!;
+    final b = c.regions[region]!;
+    return DownloadFile(
+      id: RoutingService.downloadId(region),
+      name: region,
+      region: region,
+      url: b.url,
+      bytes: b.bytes,
+      sha256: b.sha256,
+      kind: RoutingService.downloadKind,
+      payload: {'build': c.build},
+    );
+  }
+
   test('bundles download through the map downloader and install as they '
       'arrive', () async {
     catalogue = routing('b1', ['test/a']);
@@ -252,6 +276,20 @@ void main() {
       downloader.latest(RoutingService.downloadId('test/a'))!.state,
       PackDownloadState.installed,
     );
+  });
+
+  test('a bundle gone from the server while the catalogue still lists it '
+      'is tried once', () async {
+    catalogue = routing('b1', ['test/a']);
+    final (_, service, downloader) = await services();
+    files.clear();
+    await service.download({'test/a'});
+    await service.idle;
+
+    expect(downloader.started, hasLength(1));
+    final d = downloader.latest(RoutingService.downloadId('test/a'))!;
+    expect((d.state, d.error), (PackDownloadState.failed, 'HTTP 404'));
+    expect(service.installedRegions, isEmpty);
   });
 
   test('a catalogue that lists nothing keeps what is installed', () async {
@@ -463,6 +501,37 @@ void main() {
       expect(downloader.latest(item.id)!.state, PackDownloadState.installed);
     },
   );
+
+  test('a bundle handed over while the catalogue is not known installs at '
+      'start', () async {
+    catalogue = routing('b1', ['test/a']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a'});
+    await service.idle;
+    service.dispose();
+
+    // b2's bundle comes while the app is closed.
+    catalogue = routing('b2', ['test/a']);
+    await maps.refresh();
+    await downloader.start(bundleOf(maps, 'test/a'));
+
+    // The next start is offline, with no catalogue kept.
+    File('${tmp.path}/maps/index.json').deleteSync();
+    final offline = await RoutingService.create(
+      MapPacksService(
+        manager: maps.manager,
+        downloader: downloader,
+        cacheDir: maps.cacheDir,
+        indexUrl: maps.indexUrl,
+      ),
+    );
+    await offline.idle;
+    expect(offline.catalog, isNull);
+    expect(offline.store.build, 'b2');
+    expect(offline.installedRegions, {'test/a'});
+    expect(leftovers(), isEmpty);
+    offline.dispose();
+  });
 
   test('routing only for a newer engine needs a newer app', () async {
     catalogue = {

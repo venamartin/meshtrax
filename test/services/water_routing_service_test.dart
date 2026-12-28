@@ -11,7 +11,7 @@ import 'package:meshtrax/services/map_packs_service.dart';
 import 'package:meshtrax/services/water_routing_service.dart';
 import 'package:traxmap/traxmap.dart';
 import 'package:traxwater/traxwater.dart'
-    show WaterRoutingException, WaterRoutingProblem;
+    show WaterCatalog, WaterRoutingException, WaterRoutingProblem;
 
 final _index = jsonDecode(
   File('packages/traxmap/test/support/sample_index.json').readAsStringSync(),
@@ -23,18 +23,22 @@ final _chart = (_index['packs'] as List).firstWhere(
 );
 
 /// Serves [files] by URL path at once, as checked downloads, and remembers
-/// what it was asked.
+/// what it started. As the real downloader, it leaves alone a download not
+/// yet finished. Ids in [held] stay running until [release]d.
 class _FakeDownloader implements PackDownloader {
   _FakeDownloader(this.files, this.dir);
 
   final Map<String, Uint8List> files;
   final Directory dir;
   final started = <DownloadItem>[];
+  final held = <String>{};
 
   /// Telling the downloader a file is done fails, as a locked file would.
   bool finishFails = false;
   final _updates = StreamController<PackDownload>.broadcast(sync: true);
   final _latest = <String, PackDownload>{};
+
+  PackDownload? latest(String id) => _latest[id];
 
   void _emit(PackDownload d) {
     _latest[d.id] = d;
@@ -46,9 +50,34 @@ class _FakeDownloader implements PackDownloader {
   @override
   List<PackDownload> get downloads => _latest.values.toList();
 
+  /// Lets a held download finish.
+  Future<void> release(String id) async {
+    held.remove(id);
+    _serve(_latest[id]!.item);
+  }
+
+  /// A held download that failed for good.
+  void fail(String id) => _emit(
+    PackDownload(
+      _latest[id]!.item,
+      PackDownloadState.failed,
+      error: 'HTTP 500',
+    ),
+  );
+
   @override
   Future<void> start(DownloadItem item) async {
+    final current = _latest[item.id];
+    if (current != null && !current.state.isFinal) return;
     started.add(item);
+    if (held.contains(item.id)) {
+      _emit(PackDownload(item, PackDownloadState.running, progress: 0.5));
+      return;
+    }
+    _serve(item);
+  }
+
+  void _serve(DownloadItem item) {
     final bytes = files[item.url.path.substring(1)];
     if (bytes == null) {
       _emit(PackDownload(item, PackDownloadState.failed, error: 'HTTP 404'));
@@ -88,14 +117,17 @@ class _FakeDownloader implements PackDownloader {
   );
 }
 
-/// A gzipped bundle of the Monterey fixture's two tiles.
-Uint8List _bundle() {
+/// A gzipped bundle of the Monterey fixture's two tiles, as tiles of
+/// [build].
+Uint8List _bundle([String build = _build]) {
   final tar = BytesBuilder();
   for (final name in ['506_232.wrm', '507_232.wrm']) {
-    final data = gzip.decode(
-      File('packages/traxwater/test/fixture/monterey/$name.gz')
-          .readAsBytesSync(),
-    );
+    final data = Uint8List.fromList(
+      gzip.decode(
+        File('packages/traxwater/test/fixture/monterey/$name.gz')
+            .readAsBytesSync(),
+      ),
+    )..setAll(26, build.padRight(16, '\u0000').codeUnits);
     final size = data.length.toRadixString(8).padLeft(11, '0');
     tar
       ..add(
@@ -114,6 +146,7 @@ Uint8List _bundle() {
 void main() {
   late Directory tmp;
   late Map<String, Uint8List> files;
+  late Map<String, Object> catalogue;
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('water_routing');
     files = {};
@@ -142,14 +175,56 @@ void main() {
     };
   }
 
+  /// The catalogue's water routing for [build], with a bundle for each of
+  /// [areas] (areas without charts), which the server then holds.
+  Map<String, Object> waterBuild(String build, List<String> areas) {
+    final entries = <String, Object>{};
+    for (final area in areas) {
+      final path = 'water-routing/wrm-2/$build/$area.tar.gz';
+      final bytes = files[path] = _bundle(build);
+      entries[area] = {
+        'url': path,
+        'bytes': bytes.length,
+        'unpacked_bytes': 2048,
+        'sha256': sha256.convert(bytes).toString(),
+      };
+    }
+    return {
+      'wrm-2': {'build': build, 'regions': entries},
+    };
+  }
+
+  /// Files the downloader handed over that nobody cleaned up.
+  List<FileSystemEntity> leftovers() =>
+      Directory('${tmp.path}/downloads').listSync();
+
+  /// [area]'s bundle in the catalogue, as the service asks for it.
+  DownloadFile bundleOf(MapPacksService maps, String area) {
+    final c = WaterCatalog.fromIndex(maps.catalogue!, maps.indexUrl)!;
+    final b = c.regions[area]!;
+    return DownloadFile(
+      id: WaterRoutingService.downloadId(area),
+      name: area,
+      region: area,
+      url: b.url,
+      bytes: b.bytes,
+      sha256: b.sha256,
+      kind: WaterRoutingService.downloadKind,
+      payload: {'build': c.build},
+    );
+  }
+
+  /// The service, and the downloader behind it, with [water] as the
+  /// catalogue's water routing until [catalogue] changes.
   Future<(WaterRoutingService, _FakeDownloader)> services(
     Map<String, Object> water,
   ) async {
+    catalogue = water;
     final client = MockClient((request) async {
       final path = request.url.path.substring(1);
       if (path == 'index.json') {
         return http.Response.bytes(
-          utf8.encode(jsonEncode({..._index, 'water_routing': water})),
+          utf8.encode(jsonEncode({..._index, 'water_routing': catalogue})),
           200,
         );
       }
@@ -259,5 +334,95 @@ void main() {
     downloader.finishFails = false;
     await service.remove(_area);
     expect(service.installedRegions, isEmpty);
+  });
+
+  const b1 = '2026120101', b2 = '2026120201';
+  const areas = ['test/a', 'test/b'];
+  final b = WaterRoutingService.downloadId('test/b');
+
+  /// The service with [areas] installed at b1, and b2 out: its update has
+  /// started, test/a's bundle is in and test/b's on its way.
+  Future<(WaterRoutingService, _FakeDownloader)> updating() async {
+    final (service, downloader) = await services(waterBuild(b1, areas));
+    await service.download(areas.toSet());
+    await service.idle;
+    catalogue = waterBuild(b2, areas);
+    await service.maps.refresh();
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+    return (service, downloader);
+  }
+
+  test(
+    'a new build replaces the old one once every bundle of it is in',
+    () async {
+      final (service, downloader) = await updating();
+      expect(service.store.build, b1);
+      expect(service.installedRegions, areas.toSet());
+
+      await downloader.release(b);
+      await service.idle;
+      expect(service.store.build, b2);
+      expect(service.installedRegions, areas.toSet());
+      expect(leftovers(), isEmpty);
+    },
+  );
+
+  test('a failed bundle keeps the old build until it is canceled', () async {
+    final (service, downloader) = await updating();
+    downloader.fail(b);
+    await service.idle;
+    expect(service.store.build, b1);
+    expect(service.installedRegions, areas.toSet());
+
+    await downloader.cancel(b);
+    await service.idle;
+    expect(service.store.build, b2);
+    expect(service.installedRegions, {'test/a'});
+  });
+
+  test('a bundle gone from the server while the catalogue still lists it '
+      'is tried once', () async {
+    final (service, downloader) = await services(waterBuild(b1, ['test/a']));
+    files.clear();
+    await service.download({'test/a'});
+    await service.idle;
+
+    expect(downloader.started, hasLength(1));
+    final d = downloader.latest(WaterRoutingService.downloadId('test/a'))!;
+    expect((d.state, d.error), (PackDownloadState.failed, 'HTTP 404'));
+    expect(service.installedRegions, isEmpty);
+  });
+
+  test('a bundle handed over while the catalogue is not known installs at '
+      'start', () async {
+    final (service, downloader) = await services(waterBuild(b1, ['test/a']));
+    final maps = service.maps;
+    await service.download({'test/a'});
+    await service.idle;
+    service.dispose();
+
+    // b2's bundle comes while the app is closed.
+    catalogue = waterBuild(b2, ['test/a']);
+    await maps.refresh();
+    await downloader.start(bundleOf(maps, 'test/a'));
+
+    // The next start is offline, with no catalogue kept.
+    File('${tmp.path}/maps/index.json').deleteSync();
+    final offline = WaterRoutingService.create(
+      MapPacksService(
+        manager: maps.manager,
+        downloader: downloader,
+        cacheDir: maps.cacheDir,
+        indexUrl: maps.indexUrl,
+      ),
+    );
+    await offline.idle;
+    expect(offline.catalog, isNull);
+    expect(offline.store.build, b2);
+    expect(offline.installedRegions, {'test/a'});
+    expect(leftovers(), isEmpty);
+    offline.dispose();
   });
 }
