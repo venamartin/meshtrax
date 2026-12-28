@@ -19983,6 +19983,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get settings_restoreDone;
+
+  /// Nearby repeaters: the Discover button while it waits for answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening...'**
+  String get nearby_listening;
+
+  /// Nearby repeaters: the name column.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater'**
+  String get nearby_repeater;
+
+  /// Nearby repeaters: the column of how well each repeater heard this radio. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'↑ Up'**
+  String get nearby_up;
+
+  /// Nearby repeaters: the column of how well this radio hears each repeater. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'↓ Down'**
+  String get nearby_down;
+
+  /// No description provided for @nearby_waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for answers...'**
+  String get nearby_waiting;
+
+  /// No description provided for @nearby_noneHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeaters heard yet.'**
+  String get nearby_noneHeard;
+
+  /// No description provided for @nearby_asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the repeaters that can hear you...'**
+  String get nearby_asking;
+
+  /// No description provided for @nearby_answeredSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeater answered so far...} other{{count} repeaters answered so far...}}'**
+  String nearby_answeredSoFar(int count);
+
+  /// Discover is the button name, as in nearbyHelp_discoverHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Discover to ask which repeaters can hear you right now.'**
+  String get nearby_tapDiscover;
+
+  /// ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeater answered ({ago} ago). Repeaters answer at most 4 times every 2 minutes, so try again shortly.'**
+  String nearby_noAnswer(String ago);
+
+  /// ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repeater answered ({ago} ago)} other{{count} repeaters answered ({ago} ago)}}'**
+  String nearby_answeredAgo(int count, String ago);
+
+  /// Under a nearby repeater. ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'answered {ago} ago'**
+  String nearby_rowAnswered(String ago);
+
+  /// Under a nearby repeater. ago is a short age such as 3m.
+  ///
+  /// In en, this message translates to:
+  /// **'heard {ago} ago'**
+  String nearby_rowHeard(String ago);
+
+  /// Under a nearby repeater: how many contacts share its short code.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} share {code}'**
+  String nearby_shareCode(int count, String code);
+
+  /// Under a nearby repeater whose code several contacts share: how far the nearest is.
+  ///
+  /// In en, this message translates to:
+  /// **'nearest {distance}'**
+  String nearby_nearest(String distance);
+
+  /// Instead of a distance, for a contact with no known position.
+  ///
+  /// In en, this message translates to:
+  /// **'no position'**
+  String get nearby_noPosition;
+
+  /// No description provided for @nearby_notInContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in contacts'**
+  String get nearby_notInContacts;
+
+  /// No description provided for @nearby_ambiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} contacts share this code — cannot tell which'**
+  String nearby_ambiguous(int count);
+
+  /// Discover is the button name, as in nearbyHelp_discoverHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Only its code is known — Discover to log in'**
+  String get nearby_codeOnly;
+
+  /// No description provided for @contacts_autoAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} automatically added to contacts.'**
+  String contacts_autoAdded(String name);
+
+  /// No description provided for @contacts_couldNotSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save {name} to contacts.'**
+  String contacts_couldNotSave(String name);
+
+  /// No description provided for @qr_cameraNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not supported.\nUse the gallery button.'**
+  String get qr_cameraNotSupported;
+
+  /// No description provided for @qr_cameraPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission denied.\nPlease enable camera access in settings.'**
+  String get qr_cameraPermissionDenied;
+
+  /// No description provided for @qr_cameraUnsupportedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera not supported on this device.'**
+  String get qr_cameraUnsupportedDevice;
+
+  /// details is the camera error, possibly empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start camera.\n{details}'**
+  String qr_cameraFailed(String details);
 }
 
 class _AppLocalizationsDelegate

@@ -89,7 +89,11 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.radar),
-            label: Text(connector.isDiscovering ? 'Listening...' : 'Discover'),
+            label: Text(
+              connector.isDiscovering
+                  ? context.l10n.nearby_listening
+                  : context.l10n.nearbyHelp_discoverHead,
+            ),
           ),
         ),
         TextButton(
@@ -125,9 +129,9 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         Row(
           children: [
             const SizedBox(width: 28),
-            Expanded(child: Text('Repeater', style: small)),
-            _cell('↑ Up', style: small),
-            _cell('↓ Down', style: small),
+            Expanded(child: Text(context.l10n.nearby_repeater, style: small)),
+            _cell(context.l10n.nearby_up, style: small),
+            _cell(context.l10n.nearby_down, style: small),
           ],
         ),
         const Divider(height: 12),
@@ -136,8 +140,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Text(
               connector.isDiscovering
-                  ? 'Waiting for answers...'
-                  : 'No repeaters heard yet.',
+                  ? context.l10n.nearby_waiting
+                  : context.l10n.nearby_noneHeard,
               textAlign: TextAlign.center,
             ),
           )
@@ -279,8 +283,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
   }
 
   Widget _status(BuildContext context, int answered) {
+    final l10n = context.l10n;
     final startedAt = connector.discoverStartedAt;
-    final plural = answered == 1 ? 'repeater' : 'repeaters';
     if (connector.isDiscovering && startedAt != null) {
       final elapsed = DateTime.now().difference(startedAt);
       final progress =
@@ -292,8 +296,8 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         children: [
           Text(
             answered == 0
-                ? 'Asking the repeaters that can hear you...'
-                : '$answered $plural answered so far...',
+                ? l10n.nearby_asking
+                : l10n.nearby_answeredSoFar(answered),
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: progress),
@@ -301,18 +305,13 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
       );
     }
     if (startedAt == null) {
-      return const Text(
-        'Tap Discover to ask which repeaters can hear you right now.',
-      );
+      return Text(l10n.nearby_tapDiscover);
     }
     final ago = formatAgo(startedAt);
     if (answered == 0) {
-      return Text(
-        'No repeater answered ($ago ago). Repeaters answer at most 4 times '
-        'every 2 minutes, so try again shortly.',
-      );
+      return Text(l10n.nearby_noAnswer(ago));
     }
-    return Text('$answered $plural answered ($ago ago)');
+    return Text(l10n.nearby_answeredAgo(answered, ago));
   }
 
   Widget _row(
@@ -342,15 +341,17 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
         ?.copyWith(color: Colors.grey[600]);
 
     final code = repeater.prefixHex;
+    final l10n = context.l10n;
     final when = latest
-        ? 'answered ${formatAgo(repeater.answeredAt!)} ago'
-        : 'heard ${formatAgo(repeater.lastUpdated)} ago';
+        ? l10n.nearby_rowAnswered(formatAgo(repeater.answeredAt!))
+        : l10n.nearby_rowHeard(formatAgo(repeater.lastUpdated));
     final problem = shared
         ? [
-            '${identity.candidates.length} share $code',
+            l10n.nearby_shareCode(identity.candidates.length, code),
             if (guess != null)
-              'nearest '
-                  '${GeoFormat.distanceText(guess.meters, _units(context))}',
+              l10n.nearby_nearest(
+                GeoFormat.distanceText(guess.meters, _units(context)),
+              ),
           ].join(' · ')
         : _identityProblem(repeater, identity);
     final up = repeater.uplinkSnr;
@@ -513,7 +514,7 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
                     const SizedBox(width: 8),
                     Text(
                       c.meters == null
-                          ? 'no position'
+                          ? context.l10n.nearby_noPosition
                           : GeoFormat.distanceText(c.meters!, units),
                       style: small,
                     ),
@@ -575,13 +576,14 @@ class _NearbyRepeatersDialogState extends State<NearbyRepeatersDialog> {
   /// Why a row cannot be logged into, or null when it can and is known.
   String? _identityProblem(DirectRepeater repeater, RepeaterIdentity identity) {
     if (identity.addressableKey != null) {
-      return identity.isUnknownContact ? 'Not in contacts' : null;
+      return identity.isUnknownContact
+          ? context.l10n.nearby_notInContacts
+          : null;
     }
     if (identity.isAmbiguous) {
-      return '${identity.candidates.length} contacts share this code — '
-          'cannot tell which';
+      return context.l10n.nearby_ambiguous(identity.candidates.length);
     }
-    return 'Only its code is known — Discover to log in';
+    return context.l10n.nearby_codeOnly;
   }
 
   static Widget _cell(String text, {TextStyle? style}) => SizedBox(

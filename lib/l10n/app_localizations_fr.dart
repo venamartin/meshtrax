@@ -12288,4 +12288,118 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Terminé';
+
+  @override
+  String get nearby_listening => 'Écoute...';
+
+  @override
+  String get nearby_repeater => 'Relais';
+
+  @override
+  String get nearby_up => '↑ Mont.';
+
+  @override
+  String get nearby_down => '↓ Desc.';
+
+  @override
+  String get nearby_waiting => 'En attente de réponses...';
+
+  @override
+  String get nearby_noneHeard => 'Aucun relais entendu pour l\'instant.';
+
+  @override
+  String get nearby_asking => 'Interrogation des relais qui vous entendent...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count relais ont répondu jusqu\'ici...',
+      one: '1 relais a répondu jusqu\'ici...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Touchez Discover pour demander quels relais vous entendent en ce moment.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Aucun relais n\'a répondu (il y a $ago). Les relais répondent au plus 4 fois toutes les 2 minutes : réessayez dans un instant.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count relais ont répondu (il y a $ago)',
+      one: '1 relais a répondu (il y a $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'a répondu il y a $ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'entendu il y a $ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count partagent $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'le plus proche à $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'sans position';
+
+  @override
+  String get nearby_notInContacts => 'Pas dans les contacts';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count contacts partagent ce code : impossible de savoir lequel';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Seul son code est connu : Discover pour se connecter';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name a été ajouté automatiquement aux contacts.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Impossible d\'enregistrer $name dans les contacts.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Caméra non prise en charge.\nUtilisez le bouton de la galerie.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Accès à la caméra refusé.\nAutorisez l\'accès à la caméra dans les réglages.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Caméra non prise en charge sur cet appareil.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Impossible de démarrer la caméra.\n$details';
+  }
 }

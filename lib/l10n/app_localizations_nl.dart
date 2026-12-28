@@ -12203,4 +12203,119 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Klaar';
+
+  @override
+  String get nearby_listening => 'Luisteren...';
+
+  @override
+  String get nearby_repeater => 'Repeater';
+
+  @override
+  String get nearby_up => '↑ Op';
+
+  @override
+  String get nearby_down => '↓ Neer';
+
+  @override
+  String get nearby_waiting => 'Wachten op antwoorden...';
+
+  @override
+  String get nearby_noneHeard => 'Nog geen repeaters gehoord.';
+
+  @override
+  String get nearby_asking =>
+      'De repeaters die je kunnen horen worden gevraagd...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tot nu toe hebben $count repeaters geantwoord...',
+      one: 'Tot nu toe heeft 1 repeater geantwoord...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tik op Discover om te vragen welke repeaters je nu kunnen horen.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Geen repeater heeft geantwoord ($ago geleden). Repeaters antwoorden hooguit 4 keer per 2 minuten, dus probeer het zo opnieuw.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeaters hebben geantwoord ($ago geleden)',
+      one: '1 repeater heeft geantwoord ($ago geleden)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'antwoordde $ago geleden';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago geleden gehoord';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count delen $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'dichtstbijzijnde $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'geen positie';
+
+  @override
+  String get nearby_notInContacts => 'Niet in contacten';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count contacten delen deze code — niet te zeggen welke';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Alleen de code is bekend — Discover om in te loggen';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name is automatisch aan de contacten toegevoegd.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name kon niet in de contacten worden opgeslagen.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Camera niet ondersteund.\nGebruik de galerijknop.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Cameratoestemming geweigerd.\nSta cameratoegang toe in de instellingen.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Camera niet ondersteund op dit apparaat.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Camera starten mislukt.\n$details';
+  }
 }

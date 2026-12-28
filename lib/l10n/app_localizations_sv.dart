@@ -12158,4 +12158,118 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Klar';
+
+  @override
+  String get nearby_listening => 'Lyssnar...';
+
+  @override
+  String get nearby_repeater => 'Repeater';
+
+  @override
+  String get nearby_up => '↑ Upp';
+
+  @override
+  String get nearby_down => '↓ Ned';
+
+  @override
+  String get nearby_waiting => 'Väntar på svar...';
+
+  @override
+  String get nearby_noneHeard => 'Inga repeatrar hörda än.';
+
+  @override
+  String get nearby_asking => 'Frågar repeatrarna som hör dig...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeatrar har svarat hittills...',
+      one: '1 repeater har svarat hittills...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tryck på Discover för att fråga vilka repeatrar som hör dig just nu.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Ingen repeater svarade (för $ago sedan). Repeatrar svarar högst 4 gånger varannan minut, så försök igen om en stund.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repeatrar svarade (för $ago sedan)',
+      one: '1 repeater svarade (för $ago sedan)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'svarade för $ago sedan';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'hörd för $ago sedan';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count delar $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'närmaste $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'ingen position';
+
+  @override
+  String get nearby_notInContacts => 'Inte bland kontakterna';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count kontakter delar den här koden — går inte att säga vilken';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Bara koden är känd — Discover för att logga in';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name lades automatiskt till bland kontakterna.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Det gick inte att spara $name bland kontakterna.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kameran stöds inte.\nAnvänd galleriknappen.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Kamerabehörighet nekad.\nTillåt kameraåtkomst i inställningarna.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Kameran stöds inte på den här enheten.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Det gick inte att starta kameran.\n$details';
+  }
 }

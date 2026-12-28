@@ -11546,4 +11546,111 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_restoreDone => '完成';
+
+  @override
+  String get nearby_listening => '正在监听...';
+
+  @override
+  String get nearby_repeater => '中继';
+
+  @override
+  String get nearby_up => '↑ 上行';
+
+  @override
+  String get nearby_down => '↓ 下行';
+
+  @override
+  String get nearby_waiting => '正在等待回应...';
+
+  @override
+  String get nearby_noneHeard => '还没有听到中继。';
+
+  @override
+  String get nearby_asking => '正在询问能听到你的中继...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '目前已有 $count 个中继回应...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover => '点按 Discover，询问此刻哪些中继能听到你。';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return '没有中继回应（$ago前）。中继每 2 分钟最多回应 4 次，请稍后再试。';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个中继已回应（$ago前）',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago前回应';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago前听到';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count 个共用 $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return '最近的 $distance';
+  }
+
+  @override
+  String get nearby_noPosition => '无位置';
+
+  @override
+  String get nearby_notInContacts => '不在联系人中';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count 个联系人共用此代码，无法判断是哪一个';
+  }
+
+  @override
+  String get nearby_codeOnly => '只知道它的代码——用 Discover 后再登录';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '已自动将 $name 添加到联系人。';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '无法将 $name 保存到联系人。';
+  }
+
+  @override
+  String get qr_cameraNotSupported => '不支持相机。\n请使用图库按钮。';
+
+  @override
+  String get qr_cameraPermissionDenied => '相机权限被拒绝。\n请在设置中允许访问相机。';
+
+  @override
+  String get qr_cameraUnsupportedDevice => '此设备不支持相机。';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return '无法启动相机。\n$details';
+  }
 }

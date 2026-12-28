@@ -12239,4 +12239,118 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Kész';
+
+  @override
+  String get nearby_listening => 'Figyelés...';
+
+  @override
+  String get nearby_repeater => 'Átjátszó';
+
+  @override
+  String get nearby_up => '↑ Fel';
+
+  @override
+  String get nearby_down => '↓ Le';
+
+  @override
+  String get nearby_waiting => 'Válaszokra vár...';
+
+  @override
+  String get nearby_noneHeard => 'Még nem hallatszott átjátszó.';
+
+  @override
+  String get nearby_asking => 'Az Önt halló átjátszók megkérdezése...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Eddig $count átjátszó válaszolt...',
+      one: 'Eddig 1 átjátszó válaszolt...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Koppintson a Discover gombra, hogy megtudja, mely átjátszók hallják most.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Egy átjátszó sem válaszolt ($ago ezelőtt). Az átjátszók 2 percenként legfeljebb 4-szer válaszolnak, ezért próbálja újra kicsit később.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count átjátszó válaszolt ($ago ezelőtt)',
+      one: '1 átjátszó válaszolt ($ago ezelőtt)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago ezelőtt válaszolt';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago ezelőtt hallatszott';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count osztozik ezen: $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'a legközelebbi $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'nincs helyzet';
+
+  @override
+  String get nearby_notInContacts => 'Nincs a kapcsolatok között';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '$count kapcsolat osztozik ezen a kódon – nem tudni, melyik';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Csak a kódja ismert – a belépéshez használja a Discover gombot';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name automatikusan bekerült a kapcsolatok közé.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name nem menthető a kapcsolatok közé.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'A kamera nem támogatott.\nHasználja a galéria gombot.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'A kamera használata nincs engedélyezve.\nEngedélyezze a kamerát a beállításokban.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'A kamera ezen az eszközön nem támogatott.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'A kamera nem indítható el.\n$details';
+  }
 }

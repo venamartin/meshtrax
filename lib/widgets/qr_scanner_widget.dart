@@ -248,7 +248,7 @@ class _QrScannerWidgetState extends State<QrScannerWidget>
                     const Icon(Icons.videocam_off, size: 64, color: Colors.grey),
                     const SizedBox(height: 16),
                     Text(
-                      'Camera not supported.\nUse the gallery button.',
+                      context.l10n.qr_cameraNotSupported,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey[600], fontSize: 16),
                     ),
@@ -380,17 +380,17 @@ class _QrScannerWidgetState extends State<QrScannerWidget>
 
     switch (error.errorCode) {
       case MobileScannerErrorCode.permissionDenied:
-        message =
-            'Camera permission denied.\nPlease enable camera access in settings.';
+        message = context.l10n.qr_cameraPermissionDenied;
         icon = Icons.no_photography;
         break;
       case MobileScannerErrorCode.unsupported:
-        message = 'Camera not supported on this device.';
+        message = context.l10n.qr_cameraUnsupportedDevice;
         icon = Icons.videocam_off;
         break;
       default:
-        message =
-            'Failed to start camera.\n${error.errorDetails?.message ?? ''}';
+        message = context.l10n.qr_cameraFailed(
+          error.errorDetails?.message ?? '',
+        );
         icon = Icons.error_outline;
     }
 

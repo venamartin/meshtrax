@@ -134,7 +134,7 @@ class _RoomLoginDialogState extends State<RoomLoginDialog> {
         });
         showDismissibleSnackBar(
           context,
-          content: Text(context.l10n.login_failed(e.toString())),
+          content: Text(context.l10n.login_failedMessage),
           backgroundColor: Colors.red,
         );
       }

@@ -12304,4 +12304,122 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Hotovo';
+
+  @override
+  String get nearby_listening => 'Počúva sa...';
+
+  @override
+  String get nearby_repeater => 'Opakovač';
+
+  @override
+  String get nearby_up => '↑ Hore';
+
+  @override
+  String get nearby_down => '↓ Dole';
+
+  @override
+  String get nearby_waiting => 'Čaká sa na odpovede...';
+
+  @override
+  String get nearby_noneHeard => 'Zatiaľ nebol počuť žiadny opakovač.';
+
+  @override
+  String get nearby_asking => 'Pýtajú sa opakovače, ktoré vás počujú...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zatiaľ odpovedalo $count opakovačov...',
+      many: 'Zatiaľ odpovedalo $count opakovača...',
+      few: 'Zatiaľ odpovedali $count opakovače...',
+      one: 'Zatiaľ odpovedal 1 opakovač...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Ťuknite na Discover a zistite, ktoré opakovače vás práve počujú.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Neodpovedal žiadny opakovač (pred $ago). Opakovače odpovedajú najviac 4-krát za 2 minúty, preto to skúste o chvíľu znova.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odpovedalo $count opakovačov (pred $ago)',
+      many: 'Odpovedalo $count opakovača (pred $ago)',
+      few: 'Odpovedali $count opakovače (pred $ago)',
+      one: 'Odpovedal 1 opakovač (pred $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'odpovedal pred $ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'počutý pred $ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count zdieľa $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'najbližší $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'bez polohy';
+
+  @override
+  String get nearby_notInContacts => 'Nie je v kontaktoch';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'Tento kód zdieľa $count kontaktov — nedá sa určiť ktorý';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Známy je len jeho kód — prihláste sa cez Discover';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name bol automaticky pridaný do kontaktov.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name sa nepodarilo uložiť do kontaktov.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kamera nie je podporovaná.\nPoužite tlačidlo galérie.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Prístup ku kamere bol zamietnutý.\nPovoľte prístup ku kamere v nastaveniach.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Kamera nie je na tomto zariadení podporovaná.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Kameru sa nepodarilo spustiť.\n$details';
+  }
 }

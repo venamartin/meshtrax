@@ -12332,4 +12332,121 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Končano';
+
+  @override
+  String get nearby_listening => 'Poslušanje...';
+
+  @override
+  String get nearby_repeater => 'Repetitor';
+
+  @override
+  String get nearby_up => '↑ Gor';
+
+  @override
+  String get nearby_down => '↓ Dol';
+
+  @override
+  String get nearby_waiting => 'Čakanje na odgovore...';
+
+  @override
+  String get nearby_noneHeard => 'Noben repetitor še ni bil slišan.';
+
+  @override
+  String get nearby_asking => 'Spraševanje repetitorjev, ki vas slišijo...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Doslej je odgovorilo $count repetitorjev...',
+      few: 'Doslej so odgovorili $count repetitorji...',
+      two: 'Doslej sta odgovorila $count repetitorja...',
+      one: 'Doslej je odgovoril $count repetitor...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Tapnite Discover, da vprašate, kateri repetitorji vas trenutno slišijo.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Noben repetitor ni odgovoril (pred $ago). Repetitorji odgovorijo največ 4-krat na 2 minuti, zato poskusite znova čez kratek čas.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odgovorilo je $count repetitorjev (pred $ago)',
+      few: 'Odgovorili so $count repetitorji (pred $ago)',
+      two: 'Odgovorila sta $count repetitorja (pred $ago)',
+      one: 'Odgovoril je $count repetitor (pred $ago)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'odgovoril pred $ago';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'slišan pred $ago';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count si deli $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'najbližji $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'brez položaja';
+
+  @override
+  String get nearby_notInContacts => 'Ni med stiki';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'To kodo si deli $count stikov — ni mogoče ugotoviti, kateri';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Znana je samo njegova koda — za prijavo uporabite Discover';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name je bil samodejno dodan med stike.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name ni bilo mogoče shraniti med stike.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Kamera ni podprta.\nUporabite gumb za galerijo.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Dovoljenje za kamero je zavrnjeno.\nOmogočite dostop do kamere v nastavitvah.';
+
+  @override
+  String get qr_cameraUnsupportedDevice => 'Kamera na tej napravi ni podprta.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Kamere ni bilo mogoče zagnati.\n$details';
+  }
 }

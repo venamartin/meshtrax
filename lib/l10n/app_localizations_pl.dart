@@ -12363,4 +12363,122 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Gotowe';
+
+  @override
+  String get nearby_listening => 'Nasłuchiwanie...';
+
+  @override
+  String get nearby_repeater => 'Przekaźnik';
+
+  @override
+  String get nearby_up => '↑ W górę';
+
+  @override
+  String get nearby_down => '↓ W dół';
+
+  @override
+  String get nearby_waiting => 'Oczekiwanie na odpowiedzi...';
+
+  @override
+  String get nearby_noneHeard => 'Nie usłyszano jeszcze żadnego przekaźnika.';
+
+  @override
+  String get nearby_asking => 'Pytanie przekaźników, które cię słyszą...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Na razie odpowiedziało $count przekaźnika...',
+      many: 'Na razie odpowiedziało $count przekaźników...',
+      few: 'Na razie odpowiedziały $count przekaźniki...',
+      one: 'Na razie odpowiedział 1 przekaźnik...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Stuknij Discover, aby zapytać, które przekaźniki słyszą cię w tej chwili.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Żaden przekaźnik nie odpowiedział ($ago temu). Przekaźniki odpowiadają najwyżej 4 razy na 2 minuty, więc spróbuj ponownie za chwilę.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Odpowiedziało $count przekaźnika ($ago temu)',
+      many: 'Odpowiedziało $count przekaźników ($ago temu)',
+      few: 'Odpowiedziały $count przekaźniki ($ago temu)',
+      one: 'Odpowiedział 1 przekaźnik ($ago temu)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'odpowiedział $ago temu';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'słyszany $ago temu';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count ma kod $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'najbliższy $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'brak pozycji';
+
+  @override
+  String get nearby_notInContacts => 'Brak w kontaktach';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'Ten kod ma $count kontaktów — nie wiadomo który';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Znany jest tylko jego kod — użyj Discover, aby się zalogować';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name automatycznie dodano do kontaktów.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Nie udało się zapisać $name w kontaktach.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Aparat nie jest obsługiwany.\nUżyj przycisku galerii.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Odmówiono dostępu do aparatu.\nWłącz dostęp do aparatu w ustawieniach.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Aparat nie jest obsługiwany na tym urządzeniu.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Nie udało się uruchomić aparatu.\n$details';
+  }
 }

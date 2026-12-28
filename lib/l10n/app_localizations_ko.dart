@@ -11746,4 +11746,112 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settings_restoreDone => '완료';
+
+  @override
+  String get nearby_listening => '듣는 중...';
+
+  @override
+  String get nearby_repeater => '리피터';
+
+  @override
+  String get nearby_up => '↑ 상향';
+
+  @override
+  String get nearby_down => '↓ 하향';
+
+  @override
+  String get nearby_waiting => '응답을 기다리는 중...';
+
+  @override
+  String get nearby_noneHeard => '아직 들린 리피터가 없습니다.';
+
+  @override
+  String get nearby_asking => '내 신호를 들을 수 있는 리피터에 묻는 중...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '지금까지 리피터 $count개가 응답...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover => 'Discover를 누르면 지금 내 신호를 들을 수 있는 리피터를 묻습니다.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return '응답한 리피터가 없습니다($ago 전). 리피터는 2분마다 최대 4번만 응답하므로 잠시 후 다시 시도하세요.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '리피터 $count개가 응답함($ago 전)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return '$ago 전 응답';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return '$ago 전 수신';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return '$count개가 $code 공유';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return '가장 가까운 것 $distance';
+  }
+
+  @override
+  String get nearby_noPosition => '위치 없음';
+
+  @override
+  String get nearby_notInContacts => '연락처에 없음';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return '연락처 $count개가 이 코드를 공유해 어느 것인지 알 수 없습니다';
+  }
+
+  @override
+  String get nearby_codeOnly => '코드만 알려져 있습니다. 로그인하려면 Discover를 쓰세요';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name을(를) 연락처에 자동으로 추가했습니다.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return '$name을(를) 연락처에 저장하지 못했습니다.';
+  }
+
+  @override
+  String get qr_cameraNotSupported => '카메라를 지원하지 않습니다.\n갤러리 버튼을 사용하세요.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      '카메라 권한이 거부되었습니다.\n설정에서 카메라 접근을 허용하세요.';
+
+  @override
+  String get qr_cameraUnsupportedDevice => '이 기기에서는 카메라를 지원하지 않습니다.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return '카메라를 시작하지 못했습니다.\n$details';
+  }
 }

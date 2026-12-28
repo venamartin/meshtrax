@@ -12375,4 +12375,122 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settings_restoreDone => 'Готово';
+
+  @override
+  String get nearby_listening => 'Слухаю...';
+
+  @override
+  String get nearby_repeater => 'Ретранслятор';
+
+  @override
+  String get nearby_up => '↑ Вгору';
+
+  @override
+  String get nearby_down => '↓ Вниз';
+
+  @override
+  String get nearby_waiting => 'Очікування відповідей...';
+
+  @override
+  String get nearby_noneHeard => 'Ретрансляторів поки не чути.';
+
+  @override
+  String get nearby_asking => 'Опитування ретрансляторів, які вас чують...';
+
+  @override
+  String nearby_answeredSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Поки відповіли $count ретранслятора...',
+      many: 'Поки відповіли $count ретрансляторів...',
+      few: 'Поки відповіли $count ретранслятори...',
+      one: 'Поки відповів $count ретранслятор...',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_tapDiscover =>
+      'Торкніться Discover, щоб запитати, які ретранслятори чують вас зараз.';
+
+  @override
+  String nearby_noAnswer(String ago) {
+    return 'Жоден ретранслятор не відповів ($ago тому). Ретранслятори відповідають щонайбільше 4 рази на 2 хвилини, тож спробуйте ще раз трохи згодом.';
+  }
+
+  @override
+  String nearby_answeredAgo(int count, String ago) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Відповіли $count ретранслятора ($ago тому)',
+      many: 'Відповіли $count ретрансляторів ($ago тому)',
+      few: 'Відповіли $count ретранслятори ($ago тому)',
+      one: 'Відповів $count ретранслятор ($ago тому)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearby_rowAnswered(String ago) {
+    return 'відповів $ago тому';
+  }
+
+  @override
+  String nearby_rowHeard(String ago) {
+    return 'чути $ago тому';
+  }
+
+  @override
+  String nearby_shareCode(int count, String code) {
+    return 'У $count код $code';
+  }
+
+  @override
+  String nearby_nearest(String distance) {
+    return 'найближчий $distance';
+  }
+
+  @override
+  String get nearby_noPosition => 'немає позиції';
+
+  @override
+  String get nearby_notInContacts => 'Немає в контактах';
+
+  @override
+  String nearby_ambiguous(int count) {
+    return 'Цей код у $count контактів — не зрозуміти, в якого';
+  }
+
+  @override
+  String get nearby_codeOnly =>
+      'Відомий лише код — натисніть Discover, щоб увійти';
+
+  @override
+  String contacts_autoAdded(String name) {
+    return '$name автоматично додано до контактів.';
+  }
+
+  @override
+  String contacts_couldNotSave(String name) {
+    return 'Не вдалося зберегти $name у контактах.';
+  }
+
+  @override
+  String get qr_cameraNotSupported =>
+      'Камера не підтримується.\nСкористайтеся кнопкою галереї.';
+
+  @override
+  String get qr_cameraPermissionDenied =>
+      'Немає дозволу на камеру.\nДозвольте доступ до камери в налаштуваннях.';
+
+  @override
+  String get qr_cameraUnsupportedDevice =>
+      'Камера не підтримується на цьому пристрої.';
+
+  @override
+  String qr_cameraFailed(String details) {
+    return 'Не вдалося запустити камеру.\n$details';
+  }
 }
