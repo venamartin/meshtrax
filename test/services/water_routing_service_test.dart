@@ -614,6 +614,26 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('an area deleted while its download of a given-up build is being '
+      'canceled stays deleted', () async {
+    final (service, downloader) = await moved();
+
+    // test/c is deleted, as the Offline maps screen does, before that
+    // cancel lands.
+    await service.maps.deleteRegion('test/c');
+    await service.remove('test/c');
+    downloader.landCancels();
+    await service.idle;
+
+    expect(service.store.build, b3);
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(
+      downloader.latest(WaterRoutingService.downloadId('test/c'))!.state,
+      PackDownloadState.canceled,
+    );
+    expect(leftovers(), isEmpty);
+  });
+
   group('on a device with no water routing yet, a bundle gone from the '
       'server while the other is being checked', () {
     final a = WaterRoutingService.downloadId('test/a');

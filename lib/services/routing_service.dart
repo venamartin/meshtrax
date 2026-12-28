@@ -213,19 +213,23 @@ class RoutingService extends ChangeNotifier {
     );
   }
 
-  /// Removes [region]'s routing. It waits behind any install, since both
-  /// rewrite the tile file and a new build deletes the old build's folder.
-  Future<void> remove(String region) => _work.add(() async {
-    if (!isInstalled(region)) return;
-    try {
-      await store.remove(region);
-    } on Object catch (e) {
-      appLogger.warn('Routing remove failed: $e', tag: 'Routing');
-    }
-    _readCredits();
-    await _openEngine();
-    notifyListeners();
-  });
+  /// Removes [region]'s routing; from now on no build must bring it. The
+  /// removal waits behind any install, since both rewrite the tile file and
+  /// a new build deletes the old build's folder.
+  Future<void> remove(String region) {
+    forgetRegion(_expected, region);
+    return _work.add(() async {
+      if (!isInstalled(region)) return;
+      try {
+        await store.remove(region);
+      } on Object catch (e) {
+        appLogger.warn('Routing remove failed: $e', tag: 'Routing');
+      }
+      _readCredits();
+      await _openEngine();
+      notifyListeners();
+    });
+  }
 
   /// A route from [from] to [to] with [type] and [options], or to the
   /// nearest point [type] reaches. Throws [RouteError].

@@ -877,6 +877,41 @@ void main() {
     });
   });
 
+  test('a region deleted while its download of a given-up build is being '
+      'canceled stays deleted', () async {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    catalogue = routing('b1', regions);
+    final (maps, service, downloader) = await services();
+    await service.download(regions.toSet());
+    await service.idle;
+
+    // b2's update moves to b3 when test/b's bundle is gone from the server,
+    // and test/c's download of b2 is canceled.
+    catalogue = routing('b2', regions);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    final c = RoutingService.downloadId('test/c');
+    downloader.held.addAll([b, c]);
+    await service.download(const {});
+    await service.idle;
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', regions);
+    await downloader.release(b);
+    await service.idle;
+
+    // test/c is deleted, as the Offline maps screen does, before that
+    // cancel lands.
+    await maps.deleteRegion('test/c');
+    await service.remove('test/c');
+    downloader.landCancels();
+    await service.idle;
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(downloader.latest(c)!.state, PackDownloadState.canceled);
+    expect(leftovers(), isEmpty);
+  });
+
   test('a bundle of an older build never installs over a newer build '
       'installed meanwhile', () async {
     const regions = ['test/a', 'test/b', 'test/c'];

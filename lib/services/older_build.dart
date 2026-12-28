@@ -133,3 +133,12 @@ Future<({Set<String> dropped, Set<String> regions})> dropOlderBuild(
   }
   return (dropped: dropped, regions: regions);
 }
+
+/// Forgets [region] in what each build must bring ([expected]), as soon as
+/// it is removed: a download of it that ends later, such as an older
+/// build's canceled one, then doesn't ask for it again.
+void forgetRegion(Map<String, Set<String>> expected, String region) {
+  for (final regions in expected.values) {
+    regions.remove(region);
+  }
+}

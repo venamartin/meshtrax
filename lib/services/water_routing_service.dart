@@ -204,18 +204,22 @@ class WaterRoutingService extends ChangeNotifier {
     );
   }
 
-  /// Removes [area]'s water routing. It waits behind any install, since a
-  /// new build deletes the old build's tiles.
-  Future<void> remove(String area) => _work.add(() async {
-    if (!isInstalled(area)) return;
-    try {
-      await store.remove(area);
-    } on Object catch (e) {
-      appLogger.warn('Water routing remove failed: $e', tag: 'Routing');
-    }
-    _readNotices();
-    notifyListeners();
-  });
+  /// Removes [area]'s water routing; from now on no build must bring it.
+  /// The removal waits behind any install, since a new build deletes the
+  /// old build's tiles.
+  Future<void> remove(String area) {
+    forgetRegion(_expected, area);
+    return _work.add(() async {
+      if (!isInstalled(area)) return;
+      try {
+        await store.remove(area);
+      } on Object catch (e) {
+        appLogger.warn('Water routing remove failed: $e', tag: 'Routing');
+      }
+      _readNotices();
+      notifyListeners();
+    });
+  }
 
   /// A trip from [from] to [to], worked out in an isolate. Throws a
   /// [WaterRoutingException] where there's no trip to make.
