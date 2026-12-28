@@ -12493,4 +12493,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Не вдалося запустити камеру.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Не вдалося завантажити карту.';
+
+  @override
+  String get offlineMaps_startFailed => 'Не вдалося почати завантаження';
+
+  @override
+  String get offlineMaps_restartFailed => 'Не вдалося відновити завантаження';
+
+  @override
+  String get offlineMaps_installFailed => 'Не вдалося встановити карту';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Накопичувач від\'єднано';
 }

@@ -11854,4 +11854,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return '카메라를 시작하지 못했습니다.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => '지도를 불러오지 못했습니다.';
+
+  @override
+  String get offlineMaps_startFailed => '다운로드를 시작하지 못했습니다';
+
+  @override
+  String get offlineMaps_restartFailed => '다운로드를 다시 시작하지 못했습니다';
+
+  @override
+  String get offlineMaps_installFailed => '지도를 설치하지 못했습니다';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => '드라이브가 제거되었습니다';
 }

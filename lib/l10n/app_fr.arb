@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Caméra non prise en charge.\nUtilisez le bouton de la galerie.",
   "qr_cameraPermissionDenied": "Accès à la caméra refusé.\nAutorisez l'accès à la caméra dans les réglages.",
   "qr_cameraUnsupportedDevice": "Caméra non prise en charge sur cet appareil.",
-  "qr_cameraFailed": "Impossible de démarrer la caméra.\n{details}"
+  "qr_cameraFailed": "Impossible de démarrer la caméra.\n{details}",
+  "map_failedToLoad": "La carte n'a pas pu être chargée.",
+  "offlineMaps_startFailed": "Impossible de démarrer le téléchargement",
+  "offlineMaps_restartFailed": "Impossible de reprendre le téléchargement",
+  "offlineMaps_installFailed": "Impossible d'installer la carte",
+  "offlineMaps_copyDriveRemoved": "Le lecteur a été retiré"
 }

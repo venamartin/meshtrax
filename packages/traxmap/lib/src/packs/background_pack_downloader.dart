@@ -35,6 +35,12 @@ class BackgroundPackDownloader implements PackDownloader {
   static const _group = 'packs';
   static const _suffix = '.download';
 
+  /// Why a download failed when the platform would not take it.
+  static const startError = 'Could not start the download';
+
+  /// Why a download the app was killed in the middle of failed to go on.
+  static const restartError = 'Could not restart the download';
+
   /// Whether a download in [scope] is queued, running, paused or finished
   /// but not yet installed: each writes to the folder it was queued with,
   /// so the app's folders must not move under it. Failed and cancelled ones
@@ -148,11 +154,7 @@ class BackgroundPackDownloader implements PackDownloader {
       final item = _itemOf(task);
       if (item != null) {
         _emit(
-          PackDownload(
-            item,
-            PackDownloadState.failed,
-            error: 'Could not restart the download',
-          ),
+          PackDownload(item, PackDownloadState.failed, error: restartError),
         );
       }
     }
@@ -198,13 +200,7 @@ class BackgroundPackDownloader implements PackDownloader {
     );
     _emit(PackDownload(item, PackDownloadState.queued, progress: 0));
     if (!await _downloader.enqueue(task)) {
-      _emit(
-        PackDownload(
-          item,
-          PackDownloadState.failed,
-          error: 'Could not start the download',
-        ),
-      );
+      _emit(PackDownload(item, PackDownloadState.failed, error: startError));
     }
   }
 

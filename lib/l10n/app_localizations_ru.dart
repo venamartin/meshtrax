@@ -12481,4 +12481,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Не удалось запустить камеру.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Не удалось загрузить карту.';
+
+  @override
+  String get offlineMaps_startFailed => 'Не удалось начать загрузку';
+
+  @override
+  String get offlineMaps_restartFailed => 'Не удалось возобновить загрузку';
+
+  @override
+  String get offlineMaps_installFailed => 'Не удалось установить карту';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Накопитель извлечён';
 }

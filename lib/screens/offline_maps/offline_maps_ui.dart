@@ -274,7 +274,13 @@ class PackRow extends StatelessWidget {
         formatBytes(download?.bytesDone ?? 0),
         formatBytes(bytes),
       ),
-      PackStatus.failed => l10n.offlineMaps_failed(download?.error ?? ''),
+      PackStatus.failed => l10n.offlineMaps_failed(switch (download?.error) {
+        BackgroundPackDownloader.startError => l10n.offlineMaps_startFailed,
+        BackgroundPackDownloader.restartError => l10n.offlineMaps_restartFailed,
+        PackManager.installError => l10n.offlineMaps_installFailed,
+        DrivePackDownloader.removedError => l10n.offlineMaps_copyDriveRemoved,
+        final error => error ?? '',
+      }),
       PackStatus.installed =>
         installedAt == null
             ? detail

@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Kamera nie je podporovaná.\nPoužite tlačidlo galérie.",
   "qr_cameraPermissionDenied": "Prístup ku kamere bol zamietnutý.\nPovoľte prístup ku kamere v nastaveniach.",
   "qr_cameraUnsupportedDevice": "Kamera nie je na tomto zariadení podporovaná.",
-  "qr_cameraFailed": "Kameru sa nepodarilo spustiť.\n{details}"
+  "qr_cameraFailed": "Kameru sa nepodarilo spustiť.\n{details}",
+  "map_failedToLoad": "Mapu sa nepodarilo načítať.",
+  "offlineMaps_startFailed": "Sťahovanie sa nepodarilo spustiť",
+  "offlineMaps_restartFailed": "Sťahovanie sa nepodarilo obnoviť",
+  "offlineMaps_installFailed": "Mapu sa nepodarilo nainštalovať",
+  "offlineMaps_copyDriveRemoved": "Jednotka bola odpojená"
 }

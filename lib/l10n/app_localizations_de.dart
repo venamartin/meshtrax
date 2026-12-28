@@ -12392,4 +12392,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Kamera konnte nicht gestartet werden.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Die Karte konnte nicht geladen werden.';
+
+  @override
+  String get offlineMaps_startFailed =>
+      'Der Download konnte nicht gestartet werden';
+
+  @override
+  String get offlineMaps_restartFailed =>
+      'Der Download konnte nicht fortgesetzt werden';
+
+  @override
+  String get offlineMaps_installFailed =>
+      'Die Karte konnte nicht installiert werden';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Das Laufwerk wurde entfernt';
 }

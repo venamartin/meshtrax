@@ -11824,4 +11824,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'カメラを起動できませんでした。\n$details';
   }
+
+  @override
+  String get map_failedToLoad => '地図を読み込めませんでした。';
+
+  @override
+  String get offlineMaps_startFailed => 'ダウンロードを開始できませんでした';
+
+  @override
+  String get offlineMaps_restartFailed => 'ダウンロードを再開できませんでした';
+
+  @override
+  String get offlineMaps_installFailed => '地図をインストールできませんでした';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'ドライブが取り外されました';
 }

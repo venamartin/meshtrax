@@ -12318,4 +12318,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Camera starten mislukt.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'De kaart kon niet worden geladen.';
+
+  @override
+  String get offlineMaps_startFailed => 'De download kon niet worden gestart';
+
+  @override
+  String get offlineMaps_restartFailed => 'De download kon niet worden hervat';
+
+  @override
+  String get offlineMaps_installFailed =>
+      'De kaart kon niet worden geïnstalleerd';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'De schijf is verwijderd';
 }

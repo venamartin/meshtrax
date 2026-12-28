@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Камера не підтримується.\nСкористайтеся кнопкою галереї.",
   "qr_cameraPermissionDenied": "Немає дозволу на камеру.\nДозвольте доступ до камери в налаштуваннях.",
   "qr_cameraUnsupportedDevice": "Камера не підтримується на цьому пристрої.",
-  "qr_cameraFailed": "Не вдалося запустити камеру.\n{details}"
+  "qr_cameraFailed": "Не вдалося запустити камеру.\n{details}",
+  "map_failedToLoad": "Не вдалося завантажити карту.",
+  "offlineMaps_startFailed": "Не вдалося почати завантаження",
+  "offlineMaps_restartFailed": "Не вдалося відновити завантаження",
+  "offlineMaps_installFailed": "Не вдалося встановити карту",
+  "offlineMaps_copyDriveRemoved": "Накопичувач від'єднано"
 }

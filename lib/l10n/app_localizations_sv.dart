@@ -12272,4 +12272,21 @@ class AppLocalizationsSv extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Det gick inte att starta kameran.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Kartan kunde inte läsas in.';
+
+  @override
+  String get offlineMaps_startFailed =>
+      'Det gick inte att starta nedladdningen';
+
+  @override
+  String get offlineMaps_restartFailed =>
+      'Det gick inte att återuppta nedladdningen';
+
+  @override
+  String get offlineMaps_installFailed => 'Det gick inte att installera kartan';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Enheten togs bort';
 }

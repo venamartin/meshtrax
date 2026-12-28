@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Kameran stöds inte.\nAnvänd galleriknappen.",
   "qr_cameraPermissionDenied": "Kamerabehörighet nekad.\nTillåt kameraåtkomst i inställningarna.",
   "qr_cameraUnsupportedDevice": "Kameran stöds inte på den här enheten.",
-  "qr_cameraFailed": "Det gick inte att starta kameran.\n{details}"
+  "qr_cameraFailed": "Det gick inte att starta kameran.\n{details}",
+  "map_failedToLoad": "Kartan kunde inte läsas in.",
+  "offlineMaps_startFailed": "Det gick inte att starta nedladdningen",
+  "offlineMaps_restartFailed": "Det gick inte att återuppta nedladdningen",
+  "offlineMaps_installFailed": "Det gick inte att installera kartan",
+  "offlineMaps_copyDriveRemoved": "Enheten togs bort"
 }

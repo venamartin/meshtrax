@@ -4256,5 +4256,10 @@
   "qr_cameraNotSupported": "カメラに対応していません。\nギャラリーボタンを使ってください。",
   "qr_cameraPermissionDenied": "カメラの使用が許可されていません。\n設定でカメラへのアクセスを許可してください。",
   "qr_cameraUnsupportedDevice": "この端末ではカメラに対応していません。",
-  "qr_cameraFailed": "カメラを起動できませんでした。\n{details}"
+  "qr_cameraFailed": "カメラを起動できませんでした。\n{details}",
+  "map_failedToLoad": "地図を読み込めませんでした。",
+  "offlineMaps_startFailed": "ダウンロードを開始できませんでした",
+  "offlineMaps_restartFailed": "ダウンロードを再開できませんでした",
+  "offlineMaps_installFailed": "地図をインストールできませんでした",
+  "offlineMaps_copyDriveRemoved": "ドライブが取り外されました"
 }

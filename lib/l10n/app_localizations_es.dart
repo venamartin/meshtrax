@@ -12345,4 +12345,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'No se pudo iniciar la cámara.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'No se pudo cargar el mapa.';
+
+  @override
+  String get offlineMaps_startFailed => 'No se pudo iniciar la descarga';
+
+  @override
+  String get offlineMaps_restartFailed => 'No se pudo reanudar la descarga';
+
+  @override
+  String get offlineMaps_installFailed => 'No se pudo instalar el mapa';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Se quitó la unidad';
 }

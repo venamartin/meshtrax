@@ -4256,5 +4256,10 @@
   "qr_cameraNotSupported": "카메라를 지원하지 않습니다.\n갤러리 버튼을 사용하세요.",
   "qr_cameraPermissionDenied": "카메라 권한이 거부되었습니다.\n설정에서 카메라 접근을 허용하세요.",
   "qr_cameraUnsupportedDevice": "이 기기에서는 카메라를 지원하지 않습니다.",
-  "qr_cameraFailed": "카메라를 시작하지 못했습니다.\n{details}"
+  "qr_cameraFailed": "카메라를 시작하지 못했습니다.\n{details}",
+  "map_failedToLoad": "지도를 불러오지 못했습니다.",
+  "offlineMaps_startFailed": "다운로드를 시작하지 못했습니다",
+  "offlineMaps_restartFailed": "다운로드를 다시 시작하지 못했습니다",
+  "offlineMaps_installFailed": "지도를 설치하지 못했습니다",
+  "offlineMaps_copyDriveRemoved": "드라이브가 제거되었습니다"
 }

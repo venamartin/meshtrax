@@ -4256,5 +4256,10 @@
   "qr_cameraNotSupported": "Aparat nie jest obsługiwany.\nUżyj przycisku galerii.",
   "qr_cameraPermissionDenied": "Odmówiono dostępu do aparatu.\nWłącz dostęp do aparatu w ustawieniach.",
   "qr_cameraUnsupportedDevice": "Aparat nie jest obsługiwany na tym urządzeniu.",
-  "qr_cameraFailed": "Nie udało się uruchomić aparatu.\n{details}"
+  "qr_cameraFailed": "Nie udało się uruchomić aparatu.\n{details}",
+  "map_failedToLoad": "Nie udało się wczytać mapy.",
+  "offlineMaps_startFailed": "Nie udało się rozpocząć pobierania",
+  "offlineMaps_restartFailed": "Nie udało się wznowić pobierania",
+  "offlineMaps_installFailed": "Nie udało się zainstalować mapy",
+  "offlineMaps_copyDriveRemoved": "Nośnik został odłączony"
 }

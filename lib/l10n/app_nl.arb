@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Camera niet ondersteund.\nGebruik de galerijknop.",
   "qr_cameraPermissionDenied": "Cameratoestemming geweigerd.\nSta cameratoegang toe in de instellingen.",
   "qr_cameraUnsupportedDevice": "Camera niet ondersteund op dit apparaat.",
-  "qr_cameraFailed": "Camera starten mislukt.\n{details}"
+  "qr_cameraFailed": "Camera starten mislukt.\n{details}",
+  "map_failedToLoad": "De kaart kon niet worden geladen.",
+  "offlineMaps_startFailed": "De download kon niet worden gestart",
+  "offlineMaps_restartFailed": "De download kon niet worden hervat",
+  "offlineMaps_installFailed": "De kaart kon niet worden geïnstalleerd",
+  "offlineMaps_copyDriveRemoved": "De schijf is verwijderd"
 }

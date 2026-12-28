@@ -12353,4 +12353,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'A kamera nem indítható el.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'A térképet nem sikerült betölteni.';
+
+  @override
+  String get offlineMaps_startFailed => 'A letöltést nem sikerült elindítani';
+
+  @override
+  String get offlineMaps_restartFailed => 'A letöltést nem sikerült folytatni';
+
+  @override
+  String get offlineMaps_installFailed => 'A térképet nem sikerült telepíteni';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'A meghajtót eltávolították';
 }

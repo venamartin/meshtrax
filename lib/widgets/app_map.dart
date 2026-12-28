@@ -287,6 +287,8 @@ class _AppMapState extends State<AppMap> {
           onDrag: widget.onDrag,
           onCameraChanged: _onCameraChanged,
           appPlaces: widget.appPlaces,
+          errorBuilder: (context, _) =>
+              Center(child: Text(context.l10n.map_failedToLoad)),
           hiddenGroups: {if (!settings.mapParks) 'parks'},
           lists: maps.hints?.styleLists ?? const {},
           onCoverageChanged: (covered) => setState(() {

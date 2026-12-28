@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Kamera ni podprta.\nUporabite gumb za galerijo.",
   "qr_cameraPermissionDenied": "Dovoljenje za kamero je zavrnjeno.\nOmogočite dostop do kamere v nastavitvah.",
   "qr_cameraUnsupportedDevice": "Kamera na tej napravi ni podprta.",
-  "qr_cameraFailed": "Kamere ni bilo mogoče zagnati.\n{details}"
+  "qr_cameraFailed": "Kamere ni bilo mogoče zagnati.\n{details}",
+  "map_failedToLoad": "Zemljevida ni bilo mogoče naložiti.",
+  "offlineMaps_startFailed": "Prenosa ni bilo mogoče začeti",
+  "offlineMaps_restartFailed": "Prenosa ni bilo mogoče nadaljevati",
+  "offlineMaps_installFailed": "Zemljevida ni bilo mogoče namestiti",
+  "offlineMaps_copyDriveRemoved": "Pogon je bil odstranjen"
 }

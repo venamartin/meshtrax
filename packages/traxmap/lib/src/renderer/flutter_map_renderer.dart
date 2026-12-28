@@ -70,6 +70,10 @@ class FlutterMapRenderer extends StatefulWidget {
   /// capped at 4. Costs memory and raster time in proportion to its square.
   final double? tileResolution;
 
+  /// Shown in place of a map that failed to load; nothing without it. The
+  /// app gives the words, in its own language.
+  final Widget Function(BuildContext context, Object error)? errorBuilder;
+
   const FlutterMapRenderer({
     super.key,
     required this.style,
@@ -89,6 +93,7 @@ class FlutterMapRenderer extends StatefulWidget {
     this.onLongPress,
     this.onDrag,
     this.tileResolution,
+    this.errorBuilder,
   });
 
   /// The tile bitmap density used for a screen of [devicePixelRatio].
@@ -392,8 +397,8 @@ class _FlutterMapRendererState extends State<FlutterMapRenderer>
 
   @override
   Widget build(BuildContext context) {
-    if (_error != null) {
-      return Center(child: Text('Map failed to load: $_error'));
+    if (_error case final error?) {
+      return widget.errorBuilder?.call(context, error) ?? const SizedBox();
     }
     final vectorLayer = _vectorLayer;
     if (vectorLayer == null) {

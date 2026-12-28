@@ -12362,4 +12362,20 @@ class AppLocalizationsBg extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Камерата не можа да се стартира.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Картата не можа да се зареди.';
+
+  @override
+  String get offlineMaps_startFailed => 'Изтеглянето не можа да започне';
+
+  @override
+  String get offlineMaps_restartFailed => 'Изтеглянето не можа да продължи';
+
+  @override
+  String get offlineMaps_installFailed => 'Картата не можа да се инсталира';
+
+  @override
+  String get offlineMaps_copyDriveRemoved =>
+      'Устройството за съхранение беше извадено';
 }

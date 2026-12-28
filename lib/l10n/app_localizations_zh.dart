@@ -11653,4 +11653,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return '无法启动相机。\n$details';
   }
+
+  @override
+  String get map_failedToLoad => '无法加载地图。';
+
+  @override
+  String get offlineMaps_startFailed => '无法开始下载';
+
+  @override
+  String get offlineMaps_restartFailed => '无法继续下载';
+
+  @override
+  String get offlineMaps_installFailed => '无法安装地图';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => '驱动器已被移除';
 }

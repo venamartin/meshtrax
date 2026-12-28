@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Камерата не се поддържа.\nИзползвайте бутона за галерията.",
   "qr_cameraPermissionDenied": "Достъпът до камерата е отказан.\nРазрешете достъпа до камерата в настройките.",
   "qr_cameraUnsupportedDevice": "Камерата не се поддържа на това устройство.",
-  "qr_cameraFailed": "Камерата не можа да се стартира.\n{details}"
+  "qr_cameraFailed": "Камерата не можа да се стартира.\n{details}",
+  "map_failedToLoad": "Картата не можа да се зареди.",
+  "offlineMaps_startFailed": "Изтеглянето не можа да започне",
+  "offlineMaps_restartFailed": "Изтеглянето не можа да продължи",
+  "offlineMaps_installFailed": "Картата не можа да се инсталира",
+  "offlineMaps_copyDriveRemoved": "Устройството за съхранение беше извадено"
 }

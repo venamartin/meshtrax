@@ -12481,4 +12481,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Nie udało się uruchomić aparatu.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Nie udało się wczytać mapy.';
+
+  @override
+  String get offlineMaps_startFailed => 'Nie udało się rozpocząć pobierania';
+
+  @override
+  String get offlineMaps_restartFailed => 'Nie udało się wznowić pobierania';
+
+  @override
+  String get offlineMaps_installFailed => 'Nie udało się zainstalować mapy';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Nośnik został odłączony';
 }

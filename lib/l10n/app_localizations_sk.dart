@@ -12422,4 +12422,19 @@ class AppLocalizationsSk extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Kameru sa nepodarilo spustiť.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Mapu sa nepodarilo načítať.';
+
+  @override
+  String get offlineMaps_startFailed => 'Sťahovanie sa nepodarilo spustiť';
+
+  @override
+  String get offlineMaps_restartFailed => 'Sťahovanie sa nepodarilo obnoviť';
+
+  @override
+  String get offlineMaps_installFailed => 'Mapu sa nepodarilo nainštalovať';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Jednotka bola odpojená';
 }

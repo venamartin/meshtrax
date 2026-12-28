@@ -12449,4 +12449,19 @@ class AppLocalizationsSl extends AppLocalizations {
   String qr_cameraFailed(String details) {
     return 'Kamere ni bilo mogoče zagnati.\n$details';
   }
+
+  @override
+  String get map_failedToLoad => 'Zemljevida ni bilo mogoče naložiti.';
+
+  @override
+  String get offlineMaps_startFailed => 'Prenosa ni bilo mogoče začeti';
+
+  @override
+  String get offlineMaps_restartFailed => 'Prenosa ni bilo mogoče nadaljevati';
+
+  @override
+  String get offlineMaps_installFailed => 'Zemljevida ni bilo mogoče namestiti';
+
+  @override
+  String get offlineMaps_copyDriveRemoved => 'Pogon je bil odstranjen';
 }

@@ -20133,6 +20133,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to start camera.\n{details}'**
   String qr_cameraFailed(String details);
+
+  /// Shown in place of a map whose style or tiles failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'The map could not be loaded.'**
+  String get map_failedToLoad;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the download'**
+  String get offlineMaps_startFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restart the download'**
+  String get offlineMaps_restartFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not install the map'**
+  String get offlineMaps_installFailed;
+
+  /// Why a map download failed, inside offlineMaps_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The drive was removed'**
+  String get offlineMaps_copyDriveRemoved;
 }
 
 class _AppLocalizationsDelegate

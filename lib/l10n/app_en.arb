@@ -5516,5 +5516,15 @@
   "qr_cameraPermissionDenied": "Camera permission denied.\nPlease enable camera access in settings.",
   "qr_cameraUnsupportedDevice": "Camera not supported on this device.",
   "qr_cameraFailed": "Failed to start camera.\n{details}",
-  "@qr_cameraFailed": {"description": "details is the camera error, possibly empty.", "placeholders": {"details": {"type": "String"}}}
+  "@qr_cameraFailed": {"description": "details is the camera error, possibly empty.", "placeholders": {"details": {"type": "String"}}},
+  "map_failedToLoad": "The map could not be loaded.",
+  "@map_failedToLoad": {"description": "Shown in place of a map whose style or tiles failed to load."},
+  "offlineMaps_startFailed": "Could not start the download",
+  "@offlineMaps_startFailed": {"description": "Why a map download failed, inside offlineMaps_failed."},
+  "offlineMaps_restartFailed": "Could not restart the download",
+  "@offlineMaps_restartFailed": {"description": "Why a map download failed, inside offlineMaps_failed."},
+  "offlineMaps_installFailed": "Could not install the map",
+  "@offlineMaps_installFailed": {"description": "Why a map download failed, inside offlineMaps_failed."},
+  "offlineMaps_copyDriveRemoved": "The drive was removed",
+  "@offlineMaps_copyDriveRemoved": {"description": "Why a map download failed, inside offlineMaps_failed."}
 }

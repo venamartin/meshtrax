@@ -4218,5 +4218,10 @@
   "qr_cameraNotSupported": "Câmera não suportada.\nUse o botão da galeria.",
   "qr_cameraPermissionDenied": "Permissão da câmera negada.\nAtive o acesso à câmera nas configurações.",
   "qr_cameraUnsupportedDevice": "Câmera não suportada neste dispositivo.",
-  "qr_cameraFailed": "Não foi possível iniciar a câmera.\n{details}"
+  "qr_cameraFailed": "Não foi possível iniciar a câmera.\n{details}",
+  "map_failedToLoad": "Não foi possível carregar o mapa.",
+  "offlineMaps_startFailed": "Não foi possível iniciar o download",
+  "offlineMaps_restartFailed": "Não foi possível retomar o download",
+  "offlineMaps_installFailed": "Não foi possível instalar o mapa",
+  "offlineMaps_copyDriveRemoved": "A unidade foi removida"
 }

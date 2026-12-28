@@ -4256,5 +4256,10 @@
   "qr_cameraNotSupported": "A kamera nem támogatott.\nHasználja a galéria gombot.",
   "qr_cameraPermissionDenied": "A kamera használata nincs engedélyezve.\nEngedélyezze a kamerát a beállításokban.",
   "qr_cameraUnsupportedDevice": "A kamera ezen az eszközön nem támogatott.",
-  "qr_cameraFailed": "A kamera nem indítható el.\n{details}"
+  "qr_cameraFailed": "A kamera nem indítható el.\n{details}",
+  "map_failedToLoad": "A térképet nem sikerült betölteni.",
+  "offlineMaps_startFailed": "A letöltést nem sikerült elindítani",
+  "offlineMaps_restartFailed": "A letöltést nem sikerült folytatni",
+  "offlineMaps_installFailed": "A térképet nem sikerült telepíteni",
+  "offlineMaps_copyDriveRemoved": "A meghajtót eltávolították"
 }

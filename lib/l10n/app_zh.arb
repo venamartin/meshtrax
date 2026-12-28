@@ -4223,5 +4223,10 @@
   "qr_cameraNotSupported": "不支持相机。\n请使用图库按钮。",
   "qr_cameraPermissionDenied": "相机权限被拒绝。\n请在设置中允许访问相机。",
   "qr_cameraUnsupportedDevice": "此设备不支持相机。",
-  "qr_cameraFailed": "无法启动相机。\n{details}"
+  "qr_cameraFailed": "无法启动相机。\n{details}",
+  "map_failedToLoad": "无法加载地图。",
+  "offlineMaps_startFailed": "无法开始下载",
+  "offlineMaps_restartFailed": "无法继续下载",
+  "offlineMaps_installFailed": "无法安装地图",
+  "offlineMaps_copyDriveRemoved": "驱动器已被移除"
 }

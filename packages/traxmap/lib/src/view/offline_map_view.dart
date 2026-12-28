@@ -111,6 +111,10 @@ class OfflineMapView extends StatefulWidget {
   /// whole zoom levels. Lower it to save memory on constrained devices.
   final double? tileResolution;
 
+  /// Shown in place of a map whose style or tiles failed to load (see
+  /// [FlutterMapRenderer.errorBuilder]).
+  final Widget Function(BuildContext context, Object error)? errorBuilder;
+
   const OfflineMapView({
     super.key,
     required this.styleId,
@@ -135,6 +139,7 @@ class OfflineMapView extends StatefulWidget {
     this.hiddenGroups = const {},
     this.lists = const {},
     this.tileResolution,
+    this.errorBuilder,
   });
 
   @override
@@ -266,8 +271,8 @@ class _OfflineMapViewState extends State<OfflineMapView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_styleError != null) {
-      return Center(child: Text('Style "${widget.styleId}": $_styleError'));
+    if (_styleError case final error?) {
+      return widget.errorBuilder?.call(context, error) ?? const SizedBox();
     }
     final style = _style;
     if (style == null) return const SizedBox.expand();
@@ -289,6 +294,7 @@ class _OfflineMapViewState extends State<OfflineMapView> {
       onLongPress: widget.onLongPress,
       onDrag: widget.onDrag,
       tileResolution: widget.tileResolution,
+      errorBuilder: widget.errorBuilder,
     );
   }
 }
