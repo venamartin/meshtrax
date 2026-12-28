@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:meshtrax/connector/meshcore_connector.dart';
+import 'package:meshtrax/l10n/app_localizations.dart';
+import 'package:meshtrax/l10n/l10n.dart';
 import 'package:meshtrax/widgets/app_bar.dart';
 
 // The title has first claim on the bar; the readouts give way in a fixed
@@ -47,6 +49,8 @@ void main() {
       ChangeNotifierProvider<MeshCoreConnector>.value(
         value: _Radio(),
         child: MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             appBar: AppBar(
               automaticallyImplyLeading: false,
