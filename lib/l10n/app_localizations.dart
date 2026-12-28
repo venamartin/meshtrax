@@ -20163,6 +20163,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The drive was removed'**
   String get offlineMaps_copyDriveRemoved;
+
+  /// Title of the first-launch dialog the user must agree to.
+  ///
+  /// In en, this message translates to:
+  /// **'Community Guidelines'**
+  String get terms_title;
+
+  /// Body of the first-launch dialog. Settings → Privacy names the app menus (common_settings, appSettings_privacy).
+  ///
+  /// In en, this message translates to:
+  /// **'MeshTrax lets you exchange messages over a decentralized LoRa mesh. By continuing you agree to our Terms of Use:\n\n• No objectionable, abusive, harassing, or illegal content.\n• There is zero tolerance for such content and behavior.\n• You can report content and block users from any message.\n\nContent travels peer-to-peer; the developer does not host or control it, but will act on reports. You can review the full Terms in Settings → Privacy.'**
+  String get terms_body;
+
+  /// Button: refuse the community guidelines (the app closes).
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get terms_decline;
+
+  /// Button: agree to the community guidelines.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree'**
+  String get terms_agree;
+
+  /// No description provided for @report_noEmailApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app available to send the report.'**
+  String get report_noEmailApp;
 }
 
 class _AppLocalizationsDelegate

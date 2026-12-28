@@ -12334,4 +12334,21 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'De schijf is verwijderd';
+
+  @override
+  String get terms_title => 'Communityrichtlijnen';
+
+  @override
+  String get terms_body =>
+      'Met MeshTrax wissel je berichten uit via een gedecentraliseerd LoRa-mesh. Door verder te gaan ga je akkoord met onze Gebruiksvoorwaarden:\n\n• Geen aanstootgevende, beledigende, intimiderende of illegale inhoud.\n• Voor zulke inhoud en zulk gedrag geldt nultolerantie.\n• Je kunt vanuit elk bericht inhoud melden en gebruikers blokkeren.\n\nInhoud gaat rechtstreeks van apparaat naar apparaat; de ontwikkelaar host of beheert die niet, maar handelt meldingen af. De volledige voorwaarden staan bij Instellingen → Privacy.';
+
+  @override
+  String get terms_decline => 'Weigeren';
+
+  @override
+  String get terms_agree => 'Akkoord';
+
+  @override
+  String get report_noEmailApp =>
+      'Geen e-mailapp beschikbaar om de melding te versturen.';
 }

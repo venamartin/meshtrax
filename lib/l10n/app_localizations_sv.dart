@@ -12289,4 +12289,21 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'Enheten togs bort';
+
+  @override
+  String get terms_title => 'Gemenskapsriktlinjer';
+
+  @override
+  String get terms_body =>
+      'Med MeshTrax skickar du meddelanden över ett decentraliserat LoRa-mesh. Genom att fortsätta godkänner du våra användarvillkor:\n\n• Inget stötande, kränkande, trakasserande eller olagligt innehåll.\n• Nolltolerans mot sådant innehåll och beteende.\n• Du kan anmäla innehåll och blockera användare från vilket meddelande som helst.\n\nInnehållet går direkt mellan enheterna; utvecklaren varken lagrar eller styr det, men agerar på anmälningar. De fullständiga villkoren finns under Inställningar → Integritet.';
+
+  @override
+  String get terms_decline => 'Avböj';
+
+  @override
+  String get terms_agree => 'Godkänn';
+
+  @override
+  String get report_noEmailApp =>
+      'Det finns ingen e-postapp för att skicka anmälan.';
 }

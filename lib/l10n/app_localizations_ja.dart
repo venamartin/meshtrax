@@ -11839,4 +11839,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'ドライブが取り外されました';
+
+  @override
+  String get terms_title => 'コミュニティガイドライン';
+
+  @override
+  String get terms_body =>
+      'MeshTraxでは、分散型のLoRaメッシュでメッセージをやり取りできます。続行すると、利用規約に同意したことになります。\n\n• 不快・侮辱的・嫌がらせ・違法なコンテンツは禁止です。\n• そうしたコンテンツや行為は一切容認されません。\n• どのメッセージからでも、コンテンツの報告とユーザーのブロックができます。\n\nコンテンツは端末同士で直接届きます。開発者はそれを保管も管理もしませんが、報告には対応します。規約の全文は「設定 → プライバシー」で確認できます。';
+
+  @override
+  String get terms_decline => '同意しない';
+
+  @override
+  String get terms_agree => '同意する';
+
+  @override
+  String get report_noEmailApp => '報告を送信できるメールアプリがありません。';
 }

@@ -12220,4 +12220,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'The drive was removed';
+
+  @override
+  String get terms_title => 'Community Guidelines';
+
+  @override
+  String get terms_body =>
+      'MeshTrax lets you exchange messages over a decentralized LoRa mesh. By continuing you agree to our Terms of Use:\n\n• No objectionable, abusive, harassing, or illegal content.\n• There is zero tolerance for such content and behavior.\n• You can report content and block users from any message.\n\nContent travels peer-to-peer; the developer does not host or control it, but will act on reports. You can review the full Terms in Settings → Privacy.';
+
+  @override
+  String get terms_decline => 'Decline';
+
+  @override
+  String get terms_agree => 'Agree';
+
+  @override
+  String get report_noEmailApp => 'No email app available to send the report.';
 }

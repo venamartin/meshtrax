@@ -11668,4 +11668,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => '驱动器已被移除';
+
+  @override
+  String get terms_title => '社区准则';
+
+  @override
+  String get terms_body =>
+      'MeshTrax 让你通过去中心化的 LoRa 网状网络收发消息。继续即表示你同意我们的使用条款：\n\n• 不得发布令人反感、辱骂、骚扰或违法的内容。\n• 对此类内容和行为零容忍。\n• 你可以在任何消息上举报内容并屏蔽用户。\n\n内容在设备之间直接传递；开发者不托管也不控制这些内容，但会处理举报。完整条款见“设置 → 隐私”。';
+
+  @override
+  String get terms_decline => '拒绝';
+
+  @override
+  String get terms_agree => '同意';
+
+  @override
+  String get report_noEmailApp => '没有可用于发送举报的电子邮件应用。';
 }

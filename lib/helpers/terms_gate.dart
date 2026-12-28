@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
 import '../storage/prefs_manager.dart';
 
 /// One-time, first-launch acceptance of the content policy / Terms of Use.
@@ -37,27 +38,18 @@ class TermsGate {
       builder: (dialogContext) => PopScope(
         canPop: false,
         child: AlertDialog(
-          title: const Text('Community Guidelines'),
-          content: const SingleChildScrollView(
-            child: Text(
-              'MeshTrax lets you exchange messages over a decentralized LoRa '
-              'mesh. By continuing you agree to our Terms of Use:\n\n'
-              '• No objectionable, abusive, harassing, or illegal content.\n'
-              '• There is zero tolerance for such content and behavior.\n'
-              '• You can report content and block users from any message.\n\n'
-              'Content travels peer-to-peer; the developer does not host or '
-              'control it, but will act on reports. You can review the full '
-              'Terms in Settings → Privacy.',
-            ),
+          title: Text(dialogContext.l10n.terms_title),
+          content: SingleChildScrollView(
+            child: Text(dialogContext.l10n.terms_body),
           ),
           actions: [
             TextButton(
               onPressed: () => SystemNavigator.pop(),
-              child: const Text('Decline'),
+              child: Text(dialogContext.l10n.terms_decline),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Agree'),
+              child: Text(dialogContext.l10n.terms_agree),
             ),
           ],
         ),

@@ -4223,5 +4223,10 @@
   "offlineMaps_startFailed": "Não foi possível iniciar o download",
   "offlineMaps_restartFailed": "Não foi possível retomar o download",
   "offlineMaps_installFailed": "Não foi possível instalar o mapa",
-  "offlineMaps_copyDriveRemoved": "A unidade foi removida"
+  "offlineMaps_copyDriveRemoved": "A unidade foi removida",
+  "terms_title": "Diretrizes da comunidade",
+  "terms_body": "O MeshTrax permite trocar mensagens por uma rede mesh LoRa descentralizada. Ao continuar, você concorda com nossos Termos de Uso:\n\n• Nada de conteúdo censurável, ofensivo, de assédio ou ilegal.\n• Há tolerância zero com esse tipo de conteúdo e comportamento.\n• Você pode denunciar conteúdo e bloquear usuários a partir de qualquer mensagem.\n\nO conteúdo passa de um dispositivo para outro; o desenvolvedor não o hospeda nem o controla, mas age sobre as denúncias. Os Termos completos estão em Configurações → Privacidade.",
+  "terms_decline": "Recusar",
+  "terms_agree": "Concordo",
+  "report_noEmailApp": "Nenhum app de e-mail disponível para enviar a denúncia."
 }

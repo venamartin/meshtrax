@@ -12387,4 +12387,21 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'L\'unità è stata rimossa';
+
+  @override
+  String get terms_title => 'Linee guida della community';
+
+  @override
+  String get terms_body =>
+      'MeshTrax ti permette di scambiare messaggi su una rete mesh LoRa decentralizzata. Continuando accetti i nostri Termini d\'uso:\n\n• Nessun contenuto discutibile, offensivo, molesto o illegale.\n• Tolleranza zero per questi contenuti e comportamenti.\n• Puoi segnalare contenuti e bloccare utenti da qualsiasi messaggio.\n\nI contenuti viaggiano da dispositivo a dispositivo; lo sviluppatore non li ospita né li controlla, ma interviene sulle segnalazioni. Trovi i Termini completi in Impostazioni → Privacy.';
+
+  @override
+  String get terms_decline => 'Rifiuta';
+
+  @override
+  String get terms_agree => 'Accetto';
+
+  @override
+  String get report_noEmailApp =>
+      'Nessuna app email disponibile per inviare la segnalazione.';
 }

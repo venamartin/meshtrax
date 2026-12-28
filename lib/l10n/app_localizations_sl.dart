@@ -12464,4 +12464,21 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'Pogon je bil odstranjen';
+
+  @override
+  String get terms_title => 'Smernice skupnosti';
+
+  @override
+  String get terms_body =>
+      'MeshTrax vam omogoča izmenjavo sporočil prek decentraliziranega omrežja LoRa mesh. Z nadaljevanjem se strinjate z našimi Pogoji uporabe:\n\n• Brez spornih, žaljivih, nadlegovalnih ali nezakonitih vsebin.\n• Za take vsebine in vedenje velja ničelna toleranca.\n• Iz vsakega sporočila lahko prijavite vsebino in blokirate uporabnika.\n\nVsebina potuje neposredno med napravami; razvijalec je ne gosti in ne nadzoruje, vendar ukrepa ob prijavah. Celotne pogoje najdete v Nastavitve → Zasebnost.';
+
+  @override
+  String get terms_decline => 'Zavrni';
+
+  @override
+  String get terms_agree => 'Strinjam se';
+
+  @override
+  String get report_noEmailApp =>
+      'Ni aplikacije za e-pošto, s katero bi poslali prijavo.';
 }

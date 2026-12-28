@@ -12496,4 +12496,21 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'Nośnik został odłączony';
+
+  @override
+  String get terms_title => 'Zasady społeczności';
+
+  @override
+  String get terms_body =>
+      'MeshTrax pozwala wymieniać wiadomości przez zdecentralizowaną sieć LoRa mesh. Kontynuując, akceptujesz nasze Warunki korzystania:\n\n• Żadnych treści niestosownych, obraźliwych, nękających ani nielegalnych.\n• Wobec takich treści i zachowań obowiązuje zero tolerancji.\n• Z każdej wiadomości możesz zgłosić treść i zablokować użytkownika.\n\nTreści przechodzą bezpośrednio między urządzeniami; deweloper ich nie przechowuje ani nie kontroluje, ale reaguje na zgłoszenia. Pełne warunki znajdziesz w Ustawienia → Prywatność.';
+
+  @override
+  String get terms_decline => 'Odrzuć';
+
+  @override
+  String get terms_agree => 'Akceptuję';
+
+  @override
+  String get report_noEmailApp =>
+      'Brak aplikacji pocztowej do wysłania zgłoszenia.';
 }

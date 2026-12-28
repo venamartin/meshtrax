@@ -12419,4 +12419,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'Le lecteur a été retiré';
+
+  @override
+  String get terms_title => 'Règles de la communauté';
+
+  @override
+  String get terms_body =>
+      'MeshTrax vous permet d\'échanger des messages sur un réseau maillé LoRa décentralisé. En continuant, vous acceptez nos Conditions d\'utilisation :\n\n• Aucun contenu choquant, injurieux, harcelant ou illégal.\n• Tolérance zéro pour ce type de contenu et de comportement.\n• Vous pouvez signaler un contenu et bloquer un utilisateur depuis n\'importe quel message.\n\nLe contenu circule de pair à pair ; le développeur ne l\'héberge ni ne le contrôle, mais il donne suite aux signalements. Les Conditions complètes sont dans Paramètres → Confidentialité.';
+
+  @override
+  String get terms_decline => 'Refuser';
+
+  @override
+  String get terms_agree => 'J\'accepte';
+
+  @override
+  String get report_noEmailApp =>
+      'Aucune appli de messagerie pour envoyer le signalement.';
 }

@@ -4251,5 +4251,10 @@
   "offlineMaps_startFailed": "Der Download konnte nicht gestartet werden",
   "offlineMaps_restartFailed": "Der Download konnte nicht fortgesetzt werden",
   "offlineMaps_installFailed": "Die Karte konnte nicht installiert werden",
-  "offlineMaps_copyDriveRemoved": "Das Laufwerk wurde entfernt"
+  "offlineMaps_copyDriveRemoved": "Das Laufwerk wurde entfernt",
+  "terms_title": "Community-Richtlinien",
+  "terms_body": "Mit MeshTrax tauschen Sie Nachrichten über ein dezentrales LoRa-Mesh aus. Wenn Sie fortfahren, stimmen Sie unseren Nutzungsbedingungen zu:\n\n• Keine anstößigen, beleidigenden, belästigenden oder illegalen Inhalte.\n• Für solche Inhalte und solches Verhalten gilt null Toleranz.\n• Sie können Inhalte melden und Nutzer über jede Nachricht blockieren.\n\nInhalte gehen direkt von Gerät zu Gerät; der Entwickler hostet oder kontrolliert sie nicht, geht aber Meldungen nach. Die vollständigen Bedingungen finden Sie unter Einstellungen → Datenschutz.",
+  "terms_decline": "Ablehnen",
+  "terms_agree": "Zustimmen",
+  "report_noEmailApp": "Keine E-Mail-App zum Senden der Meldung vorhanden."
 }

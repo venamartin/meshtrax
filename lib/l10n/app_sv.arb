@@ -4223,5 +4223,10 @@
   "offlineMaps_startFailed": "Det gick inte att starta nedladdningen",
   "offlineMaps_restartFailed": "Det gick inte att återuppta nedladdningen",
   "offlineMaps_installFailed": "Det gick inte att installera kartan",
-  "offlineMaps_copyDriveRemoved": "Enheten togs bort"
+  "offlineMaps_copyDriveRemoved": "Enheten togs bort",
+  "terms_title": "Gemenskapsriktlinjer",
+  "terms_body": "Med MeshTrax skickar du meddelanden över ett decentraliserat LoRa-mesh. Genom att fortsätta godkänner du våra användarvillkor:\n\n• Inget stötande, kränkande, trakasserande eller olagligt innehåll.\n• Nolltolerans mot sådant innehåll och beteende.\n• Du kan anmäla innehåll och blockera användare från vilket meddelande som helst.\n\nInnehållet går direkt mellan enheterna; utvecklaren varken lagrar eller styr det, men agerar på anmälningar. De fullständiga villkoren finns under Inställningar → Integritet.",
+  "terms_decline": "Avböj",
+  "terms_agree": "Godkänn",
+  "report_noEmailApp": "Det finns ingen e-postapp för att skicka anmälan."
 }

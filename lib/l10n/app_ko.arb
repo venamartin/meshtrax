@@ -4261,5 +4261,10 @@
   "offlineMaps_startFailed": "다운로드를 시작하지 못했습니다",
   "offlineMaps_restartFailed": "다운로드를 다시 시작하지 못했습니다",
   "offlineMaps_installFailed": "지도를 설치하지 못했습니다",
-  "offlineMaps_copyDriveRemoved": "드라이브가 제거되었습니다"
+  "offlineMaps_copyDriveRemoved": "드라이브가 제거되었습니다",
+  "terms_title": "커뮤니티 가이드라인",
+  "terms_body": "MeshTrax로 분산형 LoRa 메시에서 메시지를 주고받을 수 있습니다. 계속하면 이용 약관에 동의하게 됩니다.\n\n• 불쾌하거나 모욕적이거나 괴롭히거나 불법적인 콘텐츠는 금지됩니다.\n• 그런 콘텐츠와 행동은 절대 용납되지 않습니다.\n• 어떤 메시지에서든 콘텐츠를 신고하고 사용자를 차단할 수 있습니다.\n\n콘텐츠는 기기 사이에서 직접 전달되며, 개발자는 이를 호스팅하거나 관리하지 않지만 신고에는 대응합니다. 전체 약관은 설정 → 개인정보에서 볼 수 있습니다.",
+  "terms_decline": "거부",
+  "terms_agree": "동의",
+  "report_noEmailApp": "신고를 보낼 이메일 앱이 없습니다."
 }

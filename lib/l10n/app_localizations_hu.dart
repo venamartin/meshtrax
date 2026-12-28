@@ -12368,4 +12368,21 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get offlineMaps_copyDriveRemoved => 'A meghajtót eltávolították';
+
+  @override
+  String get terms_title => 'Közösségi irányelvek';
+
+  @override
+  String get terms_body =>
+      'A MeshTraxszal decentralizált LoRa-hálózaton válthat üzeneteket. A folytatással elfogadja a Felhasználási feltételeinket:\n\n• Tilos a kifogásolható, sértő, zaklató vagy jogellenes tartalom.\n• Az ilyen tartalommal és viselkedéssel szemben nincs tolerancia.\n• Bármelyik üzenetnél jelentheti a tartalmat és letilthatja a felhasználót.\n\nA tartalom közvetlenül az eszközök között halad; a fejlesztő nem tárolja és nem ellenőrzi, de a jelentések alapján intézkedik. A teljes feltételeket a Beállítások → Adatvédelem alatt találja.';
+
+  @override
+  String get terms_decline => 'Elutasítom';
+
+  @override
+  String get terms_agree => 'Elfogadom';
+
+  @override
+  String get report_noEmailApp =>
+      'Nincs e-mail-alkalmazás a jelentés elküldéséhez.';
 }
