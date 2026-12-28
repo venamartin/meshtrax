@@ -86,6 +86,17 @@ class BackgroundPackDownloader implements PackDownloader {
         _ => (error: unknownError, detail: '$e'),
       };
 
+  /// Why a finished download of [item] could not be installed or handed
+  /// over, for [PackDownload.error]: a [PackException]'s code, else one for
+  /// what [item] is. [e] itself goes to [PackDownload.detail].
+  @visibleForTesting
+  static String installFailureOf(Object e, DownloadItem item) =>
+      e is PackException
+      ? e.message
+      : item is PackIndexEntry
+      ? PackManager.installError
+      : checkError;
+
   /// Whether a download in [scope] is queued, running, paused or finished
   /// but not yet installed: each writes to the folder it was queued with,
   /// so the app's folders must not move under it. Failed and cancelled ones
@@ -398,11 +409,7 @@ class BackgroundPackDownloader implements PackDownloader {
         PackDownload(
           item,
           PackDownloadState.failed,
-          error: e is PackException
-              ? e.message
-              : item is PackIndexEntry
-              ? PackManager.installError
-              : checkError,
+          error: installFailureOf(e, item),
           detail: '$e',
         ),
       );

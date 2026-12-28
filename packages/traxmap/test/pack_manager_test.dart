@@ -235,6 +235,18 @@ void main() {
     expect(manager.root.listSync(), isEmpty);
   });
 
+  test('an id that cannot name a pack is refused as an install failure, '
+      'with the id in its cause', () async {
+    await expectLater(
+      manager.install(source('a.pmtiles'), id: 'x@y'),
+      throwsA(
+        isA<PackException>()
+            .having((e) => e.message, 'message', PackManager.installError)
+            .having((e) => '${e.cause}', 'cause', contains('x@y')),
+      ),
+    );
+  });
+
   test('listInstalled skips unreadable files', () async {
     await manager.install(source('ok.pmtiles'));
     File('${manager.root.path}/bad.pmtiles').writeAsStringSync('nope');

@@ -168,7 +168,10 @@ class PackManager {
   }) async {
     id ??= p.basenameWithoutExtension(source.path);
     if (id.isEmpty || id.contains(RegExp(r'[/\\@]'))) {
-      throw PackException('Invalid pack id "$id"');
+      throw PackException(
+        installError,
+        cause: ArgumentError.value(id, 'id', 'Invalid pack id'),
+      );
     }
     await root.create(recursive: true);
     final sha = sha256?.toLowerCase();
