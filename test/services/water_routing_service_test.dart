@@ -336,7 +336,7 @@ void main() {
     expect(service.installedRegions, isEmpty);
   });
 
-  const b1 = '2026120101', b2 = '2026120201';
+  const b1 = '2026120101', b2 = '2026120201', b3 = '2026120301';
   const areas = ['test/a', 'test/b'];
   final b = WaterRoutingService.downloadId('test/b');
 
@@ -393,6 +393,44 @@ void main() {
     final d = downloader.latest(WaterRoutingService.downloadId('test/a'))!;
     expect((d.state, d.error), (PackDownloadState.failed, 'HTTP 404'));
     expect(service.installedRegions, isEmpty);
+  });
+
+  test('a build gone from the server part way through an update: the '
+      'update goes on at the new build, with every area', () async {
+    final (service, downloader) = await updating();
+
+    // The server moves on to b3 and drops b2's files.
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, areas);
+    await downloader.release(b);
+    await service.idle;
+
+    expect(service.store.build, b3);
+    expect(service.installedRegions, areas.toSet());
+    expect(leftovers(), isEmpty);
+  });
+
+  test('at the next start, a held bundle of a build the catalogue has moved '
+      'past is not installed on its own', () async {
+    final (service, downloader) = await updating();
+    final maps = service.maps;
+    service.dispose();
+
+    // The server moves on to b3 and drops b2's files: test/b's bundle
+    // fails, and comes at b3 instead.
+    files.removeWhere((path, _) => path.contains('/$b2/'));
+    catalogue = waterBuild(b3, areas);
+    await maps.refresh();
+    await downloader.release(b);
+    await downloader.start(bundleOf(maps, 'test/b'));
+
+    // Only the downloader knows which bundles are on their way.
+    final again = WaterRoutingService.create(maps);
+    await again.idle;
+    expect(again.store.build, b3);
+    expect(again.installedRegions, areas.toSet());
+    expect(leftovers(), isEmpty);
+    again.dispose();
   });
 
   test('a bundle handed over while the catalogue is not known installs at '

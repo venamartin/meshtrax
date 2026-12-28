@@ -20,7 +20,8 @@ final _index = jsonDecode(
 /// Stands in for the background downloader: serves [files] by URL path at
 /// once, as checked downloads, and remembers what it started. As the real
 /// one, it leaves alone a download not yet finished. Ids in [held] stay
-/// running until [release]d.
+/// running until [release]d; canceling a running one is reported only at
+/// [landCancels], as the plugin reports it later.
 class _FakeDownloader implements PackDownloader {
   final Map<String, Uint8List> files;
   final Directory dir;
@@ -46,6 +47,7 @@ class _FakeDownloader implements PackDownloader {
   List<PackDownload> get downloads => _latest.values.toList();
 
   final held = <String>{};
+  final _canceling = <String>{};
 
   /// Lets a held download finish.
   Future<void> release(String id) async {
@@ -53,14 +55,23 @@ class _FakeDownloader implements PackDownloader {
     _serve(_latest[id]!.item);
   }
 
-  /// A held download that failed for good.
-  void fail(String id) => _emit(
-    PackDownload(
-      _latest[id]!.item,
-      PackDownloadState.failed,
-      error: 'HTTP 500',
-    ),
+  /// A held download that failed for good, with [error].
+  void fail(String id, {String error = 'HTTP 500'}) => _emit(
+    PackDownload(_latest[id]!.item, PackDownloadState.failed, error: error),
   );
+
+  /// [item], downloaded and being checked, as the plugin restores one that
+  /// finished while the app was closed; [release] hands it over.
+  void checking(DownloadItem item) =>
+      _emit(PackDownload(item, PackDownloadState.verifying, progress: 1));
+
+  /// Reports the cancels of running downloads.
+  void landCancels() {
+    for (final id in _canceling) {
+      _emit(PackDownload(_latest[id]!.item, PackDownloadState.canceled));
+    }
+    _canceling.clear();
+  }
 
   @override
   Future<void> start(DownloadItem item) async {
@@ -96,8 +107,16 @@ class _FakeDownloader implements PackDownloader {
   @override
   Future<void> resume(String id) async {}
   @override
-  Future<void> cancel(String id) async =>
-      _emit(PackDownload(_latest[id]!.item, PackDownloadState.canceled));
+  Future<void> cancel(String id) async {
+    final d = _latest[id]!;
+    if (d.state == PackDownloadState.running) {
+      held.remove(id);
+      _canceling.add(id);
+      return;
+    }
+    _emit(PackDownload(d.item, PackDownloadState.canceled));
+  }
+
   @override
   Future<void> finish(String id, {String? error}) async {
     if (finishFails) throw const FileSystemException('locked');
@@ -423,6 +442,164 @@ void main() {
     await service.idle;
     expect(service.store.build, 'b2');
     expect(service.installedRegions, {'test/a'});
+  });
+
+  test('a build gone from the server part way through an update: the '
+      'update goes on at the new build, with every region', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2 comes out: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // The server moves on to b3 and drops b2's files.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    await downloader.release(b);
+    await service.idle;
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a', 'test/b'});
+    expect(leftovers(), isEmpty);
+  });
+
+  test('a bundle gone from the server moves the whole update to the new '
+      'build at once', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final a = RoutingService.downloadId('test/a');
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now. The
+    // bundles of b3 stay on their way.
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    downloader.held.add(a);
+    downloader.fail(b, error: 'HTTP 404');
+    await service.idle;
+
+    expect(leftovers(), isEmpty);
+    for (final id in [a, b]) {
+      final d = downloader.latest(id)!;
+      expect(
+        (d.file!.payload['build'], d.state),
+        ('b3', PackDownloadState.running),
+      );
+    }
+    expect(service.store.build, 'b1');
+  });
+
+  test('a bundle still on its way when its build goes from the server is '
+      'canceled, and comes at the new build', () async {
+    const regions = ['test/a', 'test/b', 'test/c'];
+    catalogue = routing('b1', regions);
+    final (maps, service, downloader) = await services();
+    await service.download(regions.toSet());
+    await service.idle;
+
+    // b2 comes out: test/a's bundle is in, test/b's and test/c's on their
+    // way.
+    catalogue = routing('b2', regions);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    final c = RoutingService.downloadId('test/c');
+    downloader.held.addAll([b, c]);
+    await service.download(const {});
+    await service.idle;
+
+    // The server moves on to b3 and drops b2's files.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', regions);
+    await downloader.release(b);
+    await service.idle;
+    // test/c's cancel has not landed yet: b3 waits for it.
+    expect(service.store.build, 'b1');
+
+    downloader.landCancels();
+    await service.idle;
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, regions.toSet());
+    expect(leftovers(), isEmpty);
+  });
+
+  test('at the next start, a held bundle of a build the catalogue has moved '
+      'past is not installed on its own', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // An update to b2: test/a's bundle is in, test/b's on its way, when the
+    // app stops.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+    service.dispose();
+
+    // The server moves on to b3 and drops b2's files: test/b's bundle
+    // fails, and comes at b3 instead.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    await maps.refresh();
+    await downloader.release(b);
+    await downloader.start(bundleOf(maps, 'test/b'));
+
+    // Only the downloader knows which bundles are on their way.
+    final again = await RoutingService.create(maps);
+    await again.idle;
+    expect(again.store.build, 'b3');
+    expect(again.installedRegions, {'test/a', 'test/b'});
+    expect(leftovers(), isEmpty);
+    again.dispose();
+  });
+
+  test('at the next start, a bundle of an older build still being checked '
+      'keeps the newer build waiting', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+    service.dispose();
+
+    // The last run left test/a's bundle of b2 being checked, and test/b's
+    // of b3 in.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final a = bundleOf(maps, 'test/a');
+    downloader.checking(a);
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    await maps.refresh();
+    await downloader.start(bundleOf(maps, 'test/b'));
+
+    final again = await RoutingService.create(maps);
+    await again.idle;
+    expect(again.store.build, 'b1');
+    expect(again.installedRegions, {'test/a', 'test/b'});
+
+    // test/a's check ends: its bundle of b2 is handed over.
+    await downloader.release(a.id);
+    await again.idle;
+    expect(again.store.build, 'b3');
+    expect(again.installedRegions, {'test/a', 'test/b'});
+    expect(leftovers(), isEmpty);
+    again.dispose();
   });
 
   test(

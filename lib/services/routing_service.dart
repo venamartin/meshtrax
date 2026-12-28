@@ -16,6 +16,7 @@ import 'package:traxroute/traxroute.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import 'older_build.dart';
 import '../utils/work_queue.dart';
 
 /// Why routing can't come from a drive ([RoutingService.driveBlock]).
@@ -276,8 +277,11 @@ class RoutingService extends ChangeNotifier {
   }
 
   /// Installs everything the downloader has handed over, in one rewrite of
-  /// the tile file per build.
+  /// the tile file per build. An update to a build the catalogue has moved
+  /// past goes on at the catalogue's build instead.
   Future<void> _installDownloaded() async {
+    final moved = await _dropOlderBuild();
+    if (moved.isNotEmpty) await download(moved);
     final byBuild = <String, Map<String, (File, RoutingBundle)>>{};
     for (final d in maps.downloader.downloads) {
       final file = d.file;
@@ -352,7 +356,8 @@ class RoutingService extends ChangeNotifier {
   }
 
   /// Reads the catalogue again and takes the current build of [d]'s region:
-  /// a new build has a new URL, so the same URL would only 404 again.
+  /// a new build has a new URL, so the same URL would only 404 again. The
+  /// regions of an update to an older build come with it.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final region = d.item.region!;
     if (!_recovering.add(region)) return;
@@ -360,12 +365,22 @@ class RoutingService extends ChangeNotifier {
       await maps.refresh();
       final current = bundleFor(region);
       if (current != null && current.url != d.item.url) {
-        await download({region});
+        await download({region, ...await _dropOlderBuild()});
       }
     } finally {
       _recovering.remove(region);
     }
   }
+
+  /// Gives up an update to a build the catalogue has moved past
+  /// ([dropOlderBuild]), and returns its regions.
+  Future<Set<String>> _dropOlderBuild() => dropOlderBuild(
+    maps.downloader,
+    downloadKind,
+    installed: store.build,
+    current: _catalog?.build,
+    expected: _expected,
+  );
 
   Future<void> _openEngine() async {
     final e = engine;

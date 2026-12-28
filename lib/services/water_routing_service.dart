@@ -17,6 +17,7 @@ import 'package:traxwater/traxwater.dart';
 
 import '../utils/app_logger.dart';
 import 'map_packs_service.dart';
+import 'older_build.dart';
 import 'routing_service.dart' show RoutingDriveBlock;
 import '../utils/work_queue.dart';
 
@@ -256,8 +257,12 @@ class WaterRoutingService extends ChangeNotifier {
     }
   }
 
-  /// Installs everything the downloader has handed over, per build.
+  /// Installs everything the downloader has handed over, per build. An
+  /// update to a build the catalogue has moved past goes on at the
+  /// catalogue's build instead.
   Future<void> _installDownloaded() async {
+    final moved = await _dropOlderBuild();
+    if (moved.isNotEmpty) await download(moved);
     final byBuild = <String, Map<String, (File, WaterBundle)>>{};
     for (final d in maps.downloader.downloads) {
       final file = d.file;
@@ -330,6 +335,7 @@ class WaterRoutingService extends ChangeNotifier {
   }
 
   /// Reads the catalogue again and takes the current build of [d]'s area.
+  /// The areas of an update to an older build come with it.
   Future<void> _retryFromCatalog(PackDownload d) async {
     final area = d.item.region!;
     if (!_recovering.add(area)) return;
@@ -337,12 +343,22 @@ class WaterRoutingService extends ChangeNotifier {
       await maps.refresh();
       final current = bundleFor(area);
       if (current != null && current.url != d.item.url) {
-        await download({area});
+        await download({area, ...await _dropOlderBuild()});
       }
     } finally {
       _recovering.remove(area);
     }
   }
+
+  /// Gives up an update to a build the catalogue has moved past
+  /// ([dropOlderBuild]), and returns its areas.
+  Future<Set<String>> _dropOlderBuild() => dropOlderBuild(
+    maps.downloader,
+    downloadKind,
+    installed: store.build,
+    current: _catalog?.build,
+    expected: _expected,
+  );
 
   void _readNotices() =>
       _notices = noticesIn([for (final r in store.regions.values) r.notice]);
