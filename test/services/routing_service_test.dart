@@ -27,6 +27,8 @@ final _index = jsonDecode(
 /// running until [release]d; canceling a running one is reported only at
 /// [landCancels], as the plugin reports it later, and canceling one
 /// downloaded or being checked does nothing, as the plugin's task has ended.
+/// Canceling a failed one is reported once its record is deleted
+/// ([forgetting]), unless it was started again meanwhile.
 class _FakeDownloader implements PackDownloader {
   final Map<String, Uint8List> files;
   final Directory dir;
@@ -37,6 +39,18 @@ class _FakeDownloader implements PackDownloader {
 
   /// Runs while a download is being finished, before it is.
   Future<void> Function(String id)? finishing;
+
+  /// Runs while a failed download's record is deleted, before it says
+  /// canceled.
+  Future<void> Function(String id)? forgetting;
+
+  /// Runs once a held download says running, before its start returns, as
+  /// the plugin's enqueue takes a while.
+  Future<void> Function(String id)? enqueuing;
+
+  /// What each held download's task fetches: what it was started with,
+  /// whatever the downloader says about it later.
+  final _tasks = <String, DownloadItem>{};
   final _updates = StreamController<PackDownload>.broadcast(sync: true);
   final _latest = <String, PackDownload>{};
 
@@ -60,7 +74,7 @@ class _FakeDownloader implements PackDownloader {
   /// Lets a held download finish.
   Future<void> release(String id) async {
     held.remove(id);
-    _serve(_latest[id]!.item);
+    _serve(_tasks.remove(id) ?? _latest[id]!.item);
   }
 
   /// A held download that failed for good, with [error].
@@ -87,7 +101,10 @@ class _FakeDownloader implements PackDownloader {
     if (current != null && !current.state.isFinal) return;
     started.add(item);
     if (held.contains(item.id)) {
+      _tasks[item.id] = item;
       _emit(PackDownload(item, PackDownloadState.running, progress: 0.5));
+      final hook = enqueuing;
+      if (hook != null) await hook(item.id);
       return;
     }
     _serve(item);
@@ -120,9 +137,18 @@ class _FakeDownloader implements PackDownloader {
     switch (d.state) {
       case PackDownloadState.running:
         held.remove(id);
+        _tasks.remove(id);
         _canceling.add(id);
       case PackDownloadState.downloaded || PackDownloadState.verifying:
         break;
+      // Its record is deleted first; one started again meanwhile keeps its
+      // own state.
+      case PackDownloadState.failed:
+        final hook = forgetting;
+        if (hook != null) await hook(id);
+        if (identical(_latest[id], d)) {
+          _emit(PackDownload(d.item, PackDownloadState.canceled));
+        }
       default:
         _emit(PackDownload(d.item, PackDownloadState.canceled));
     }
@@ -1109,6 +1135,68 @@ void main() {
       if (downloader.latest(id)!.state == PackDownloadState.running) {
         await downloader.release(id);
       }
+    }
+    await service.idle;
+    await maps.reloadInstalled();
+
+    expect(service.store.build, 'b3');
+    expect(service.installedRegions, {'test/a'});
+    expect(downloader.latest(b)!.state, PackDownloadState.canceled);
+    expect(maps.installed, isEmpty);
+    expect(leftovers(), isEmpty);
+  });
+
+  test('a region deleted while its failed download is still being dropped '
+      'when its retry starts the newer build stays deleted', () async {
+    catalogue = routing('b1', ['test/a', 'test/b']);
+    final (maps, service, downloader) = await services();
+    await maps.start();
+    final map = File('${tmp.path}/map.pmtiles')
+      ..writeAsBytesSync(
+        fakePmTiles(metadata: {'kind': 'osm', 'region': 'test/b'}),
+      );
+    await maps.manager.install(map, id: 'test-b-osm');
+    await maps.reloadInstalled();
+    await service.download({'test/a', 'test/b'});
+    await service.idle;
+
+    // b2's update: test/a's bundle is in, test/b's on its way.
+    catalogue = routing('b2', ['test/a', 'test/b']);
+    await maps.refresh();
+    final a = RoutingService.downloadId('test/a');
+    final b = RoutingService.downloadId('test/b');
+    downloader.held.add(b);
+    await service.download(const {});
+    await service.idle;
+
+    // test/b's bundle is gone from the server, which lists b3 now. The user
+    // deletes test/b while the retry starts b3's downloads, and dropping
+    // test/b's failed download ends while test/b's own start is under way.
+    files.removeWhere((path, _) => path.contains('/b2/'));
+    catalogue = routing('b3', ['test/a', 'test/b']);
+    final dropped = Completer<void>();
+    late final Future<void> deleting;
+    starting = () async {
+      starting = null;
+      downloader
+        ..held.addAll([a, b])
+        ..forgetting = ((_) => dropped.future)
+        ..enqueuing = (id) async {
+          if (id != b) return;
+          downloader.enqueuing = null;
+          dropped.complete();
+          await pumpEventQueue();
+        };
+      deleting = deleteRegionEverywhere(maps, 'test/b', routing: service);
+    };
+    await downloader.release(b);
+    await service.idle;
+    await deleting;
+    downloader.landCancels();
+    await service.idle;
+    // What the plugin still fetches comes in.
+    for (final id in [a, b]) {
+      if (downloader.held.contains(id)) await downloader.release(id);
     }
     await service.idle;
     await maps.reloadInstalled();

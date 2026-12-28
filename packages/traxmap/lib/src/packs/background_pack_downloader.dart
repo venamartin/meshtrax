@@ -135,14 +135,15 @@ class BackgroundPackDownloader implements PackDownloader {
 
   /// [scope] isolates traxmap's tasks from the app's own background_downloader
   /// use. Notifications start with English titles; see
-  /// [configureNotifications].
+  /// [configureNotifications]. A test gives its own [plugin].
   BackgroundPackDownloader(
     this.manager, {
     String scope = 'traxmap',
     Directory? files,
+    @visibleForTesting FileDownloader? plugin,
   }) : files =
            files ?? Directory(p.join(manager.root.parent.path, 'downloads')),
-       _downloader = FileDownloader.scoped(scope) {
+       _downloader = plugin ?? FileDownloader.scoped(scope) {
     configureNotifications();
   }
 
@@ -306,6 +307,8 @@ class BackgroundPackDownloader implements PackDownloader {
       // Nothing is running: drop the plugin's record, or the failure comes
       // back at every launch.
       await _downloader.database.deleteRecordWithId(id);
+      // Started again meanwhile: that download keeps its own state.
+      if (!identical(_latest[id], latest)) return;
       _emit(PackDownload(latest!.item, PackDownloadState.canceled));
       return;
     }
