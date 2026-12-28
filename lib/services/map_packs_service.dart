@@ -1293,13 +1293,11 @@ class MapPacksService extends ChangeNotifier {
   Future<void> updateAll() => download(updates);
 
   /// Deletes the installed packs of the region at [path], cancelling any of
-  /// its downloads first (packs, routing and places). Returns the bytes
-  /// freed.
+  /// its downloads first (packs, routing and places), failed ones too, so
+  /// none is tried again. Returns the bytes freed.
   Future<int> deleteRegion(String path) async {
-    for (final download in _downloads.values.toList()) {
-      if (download.item.region == path && !download.state.isFinal) {
-        await downloader.cancel(download.id);
-      }
+    for (final download in activeDownloads) {
+      if (download.item.region == path) await downloader.cancel(download.id);
     }
     var freed = 0;
     for (final pack in _installed.where((pk) => pk.region == path).toList()) {

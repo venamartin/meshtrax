@@ -640,6 +640,34 @@ void main() {
     expect(leftovers(), isEmpty);
   });
 
+  test('an area deleted after its bundle was gone from the server stays '
+      'deleted at the next start', () async {
+    final (service, downloader) = await services(waterBuild(b2, areas));
+    final maps = service.maps;
+    await maps.start();
+    await service.download({'test/a'});
+    await service.idle;
+
+    // test/b's bundle is gone from the server while the catalogue still
+    // lists it, and the user deletes test/b.
+    files.remove('water-routing/wrm-2/$b2/test/b.tar.gz');
+    await service.download({'test/b'});
+    await service.idle;
+    await maps.deleteRegion('test/b');
+    await service.remove('test/b');
+    service.dispose();
+
+    // The server moves on to b3 before the next start.
+    catalogue = waterBuild(b3, areas);
+    final started = downloader.started.length;
+    final again = WaterRoutingService.create(maps);
+    await again.idle;
+    expect(downloader.started, hasLength(started));
+    expect(again.store.build, b2);
+    expect(again.installedRegions, {'test/a'});
+    again.dispose();
+  });
+
   group('on a device with no water routing yet, a bundle gone from the '
       'server while the other is being checked', () {
     final a = WaterRoutingService.downloadId('test/a');
