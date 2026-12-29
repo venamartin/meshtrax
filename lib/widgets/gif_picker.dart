@@ -30,6 +30,9 @@ class _GifPickerState extends State<GifPicker> {
   bool _isLoading = false;
   String? _error;
 
+  /// The last request made: the answer to an earlier one is dropped.
+  int _request = 0;
+
   // Release scripts inject the project's own Giphy API key from the untracked
   // giphy.key file via --dart-define; other builds fall back to Giphy's
   // public beta key (limited usage).
@@ -51,6 +54,7 @@ class _GifPickerState extends State<GifPicker> {
   }
 
   Future<void> _loadTrendingGifs() async {
+    final request = ++_request;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -67,20 +71,20 @@ class _GifPickerState extends State<GifPicker> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (!mounted) return;
+        if (!mounted || request != _request) return;
         setState(() {
           _gifs = List<Map<String, dynamic>>.from(data['data']);
           _isLoading = false;
         });
       } else {
-        if (!mounted) return;
+        if (!mounted || request != _request) return;
         setState(() {
           _error = context.l10n.gifPicker_failedLoad;
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _error = context.l10n.gifPicker_noInternet;
         _isLoading = false;
@@ -94,6 +98,7 @@ class _GifPickerState extends State<GifPicker> {
       return;
     }
 
+    final request = ++_request;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -110,20 +115,20 @@ class _GifPickerState extends State<GifPicker> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        if (!mounted) return;
+        if (!mounted || request != _request) return;
         setState(() {
           _gifs = List<Map<String, dynamic>>.from(data['data']);
           _isLoading = false;
         });
       } else {
-        if (!mounted) return;
+        if (!mounted || request != _request) return;
         setState(() {
           _error = context.l10n.gifPicker_failedSearch;
           _isLoading = false;
         });
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _error = context.l10n.gifPicker_noInternet;
         _isLoading = false;
@@ -223,7 +228,7 @@ class _GifPickerState extends State<GifPicker> {
             ),
             const SizedBox(height: 16),
             FilledButton.tonalIcon(
-              onPressed: _loadTrendingGifs,
+              onPressed: () => _searchGifs(_searchController.text),
               icon: const Icon(Icons.refresh),
               label: Text(context.l10n.common_retry),
             ),

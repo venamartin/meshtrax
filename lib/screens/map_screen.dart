@@ -925,8 +925,8 @@ class _MapScreenState extends State<MapScreen> {
         final filteredByTime = settings.mapTimeFilterHours == 0
             ? contacts
             : contacts.where((c) {
-                final hoursSinceLastSeen = now.difference(c.lastSeen).inHours;
-                return hoursSinceLastSeen <= settings.mapTimeFilterHours;
+                final minutes = now.difference(c.lastSeen).inMinutes;
+                return minutes <= settings.mapTimeFilterHours * 60;
               }).toList();
 
         // Filter by key prefix
@@ -2380,6 +2380,7 @@ class _MapScreenState extends State<MapScreen> {
 
     final contacts = connector.contacts;
     final candidates = await connector.loadPossiblePinMessages(contacts);
+    if (!mounted) return scanned;
     for (final contact in contacts) {
       final messages = candidates[contact.publicKeyHex] ?? const [];
       scanned += messages.length;
@@ -2438,10 +2439,12 @@ class _MapScreenState extends State<MapScreen> {
       final sw = Stopwatch()..start();
       final markers = <_SharedMarker>[];
       var scanned = await _collectContactMarkers(connector, markers);
+      if (!mounted) return;
       final channels = connector.channels.where((c) => !c.isEmpty).toList();
       final candidates = await connector.loadPossiblePinChannelMessages(
         channels,
       );
+      if (!mounted) return;
       for (final channel in channels) {
         final isPublic = _isPublicChannel(channel);
         final messages = candidates[channel.idKey] ?? const [];
@@ -5277,7 +5280,7 @@ class _MapScreenState extends State<MapScreen> {
     if (value >= 99.5) return 0; // All time
 
     if (value <= 40) {
-      return (value / 40) * 24; // 0-24 hours
+      return max(0.25, (value / 40) * 24); // 15 minutes - 24 hours
     } else if (value <= 60) {
       return 24 + ((value - 40) / 20) * (168 - 24); // 1-7 days
     } else if (value <= 80) {

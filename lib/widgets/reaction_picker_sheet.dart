@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../helpers/quick_reactions.dart';
 import '../l10n/l10n.dart';
 import '../services/app_settings_service.dart';
+import '../utils/platform_info.dart';
 
 /// Bottom sheet for picking a reaction: a search box, the twelve reactions
 /// used last, and the full system emoji picker (categories, skin tones).
@@ -51,10 +52,50 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
 
   static Future<List<epf.Emoji>> _searchSet(Locale locale) =>
       _searchSets.putIfAbsent(locale.languageCode, () async {
-        final sets =
-            await epf.EmojiPickerUtils().filterUnsupported(_keywords(locale));
+        final sets = await epf.EmojiPickerUtils().filterUnsupported(
+          _drawable(_keywords(locale)),
+        );
         return [for (final c in sets) ...c.emoji];
       });
+
+  /// Emoji from Unicode 15.1 (2023) on, besides people facing right (a ZWJ
+  /// and ➡). Only on Android does the picker ask which emoji the system can
+  /// draw ([epf.Config.checkPlatformCompatibility]); elsewhere a system a few
+  /// years old draws these as empty boxes, so they are left out there.
+  static const _newer = {
+    // 15.1: head shaking both ways, phoenix, lime, brown mushroom, broken
+    // chain.
+    '\u{1F642}\u{200D}\u{2194}\u{FE0F}', //
+    '\u{1F642}\u{200D}\u{2195}\u{FE0F}', //
+    '\u{1F426}\u{200D}\u{1F525}', '\u{1F34B}\u{200D}\u{1F7E9}', //
+    '\u{1F344}\u{200D}\u{1F7EB}', '\u{26D3}\u{FE0F}\u{200D}\u{1F4A5}', //
+    // 16.0: face with bags under eyes, fingerprint, leafless tree, root
+    // vegetable, harp, shovel, splatter, flag of Sark.
+    '\u{1FAE9}', '\u{1FAC6}', '\u{1FABE}', '\u{1FADC}', //
+    '\u{1FA89}', '\u{1FA8F}', '\u{1FADF}', '\u{1F1E8}\u{1F1F6}', //
+    // 17.0: distorted face, hairy creature, ballet dancers, fight cloud,
+    // orca, landslide, trombone, treasure chest.
+    '\u{1FAEA}', '\u{1FAC8}', '\u{1F9D1}\u{200D}\u{1FA70}', '\u{1FAEF}', //
+    '\u{1FACD}', '\u{1F6D8}', '\u{1FA8A}', '\u{1FA8E}', //
+  };
+
+  static List<epf.CategoryEmoji> _drawable(List<epf.CategoryEmoji> sets) =>
+      PlatformInfo.isAndroid
+      ? sets
+      : [
+          for (final c in sets)
+            c.copyWith(
+              emoji: [
+                for (final e in c.emoji)
+                  if (!_newer.contains(e.emoji) &&
+                      !e.emoji.contains('\u{200D}\u{27A1}'))
+                    e,
+              ],
+            ),
+        ];
+
+  static List<epf.CategoryEmoji> _pickerSet(Locale _) =>
+      _drawable(epf.emojiSetEnglish);
 
   static List<epf.CategoryEmoji> _keywords(Locale locale) {
     final local = epf.getEmojiSetFromAllLocales(locale);
@@ -279,6 +320,7 @@ class _ReactionPickerSheetState extends State<ReactionPickerSheet> {
       config: epf.Config(
         height: double.infinity,
         checkPlatformCompatibility: true,
+        emojiSet: _pickerSet,
         emojiViewConfig: epf.EmojiViewConfig(
           columns: 8,
           emojiSizeMax: 28,

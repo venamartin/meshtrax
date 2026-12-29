@@ -70,12 +70,17 @@ class _Radio extends MeshCoreConnector {
     posts.add(rows);
   }
 
+  /// Holds the oldest-unread lookup, as a busy database does.
+  Completer<void>? busy;
+
   @override
   Future<ChannelMessage?> oldestUnreadChannelMessage(
     Channel channel,
     int count,
-  ) =>
-      store.oldestUnread(channel.idKey, count);
+  ) async {
+    await busy?.future;
+    return store.oldestUnread(channel.idKey, count);
+  }
 
   @override
   void setActiveChannel(int? channelIndex) {
@@ -267,6 +272,32 @@ void main() {
 
     expect(radio.channelsActive, [1, null, 1]);
     expect(radio.unreadWhenActive, 1);
+  });
+
+  // Review, 2026-12-22: back in the app, the catch-up still reading the
+  // database when a page went on top made the chat active under it.
+  testWidgets('a page put on top during the catch-up leaves the chat unread', (
+    tester,
+  ) async {
+    final radio = await openChannel(tester);
+    await _goAway(tester);
+    await receivePosts(tester, radio, 12);
+    radio.unread = 2;
+    final busy = radio.busy = Completer<void>();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    navigator.currentState!.push(
+      MaterialPageRoute(builder: (_) => const Scaffold()),
+    );
+    await _settle(tester);
+    busy.complete();
+    await _settle(tester);
+
+    expect(radio.channelsActive, [1, null]);
+    expect(radio.unread, 2, reason: 'nobody has read the two new posts');
   });
 
   testWidgets('a dialog on top is still reading the chat', (tester) async {

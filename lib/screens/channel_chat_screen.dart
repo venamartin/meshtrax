@@ -513,7 +513,7 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
           });
         }
       }
-      connector.setActiveChannel(widget.channel.index);
+      if (_viewing) connector.setActiveChannel(widget.channel.index);
     }());
   }
 
@@ -911,8 +911,9 @@ class _ChannelChatScreenState extends State<ChannelChatScreen> with RouteAware {
         duration: const Duration(seconds: 10),
         action: SnackBarAction(
           label: context.l10n.dmChannel_openDm,
-          onPressed: () =>
-              _showDmCandidatePicker(connector, name, candidates),
+          onPressed: () {
+            if (mounted) _showDmCandidatePicker(connector, name, candidates);
+          },
         ),
       ),
     );

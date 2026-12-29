@@ -138,6 +138,27 @@ class _PinConnector extends _FakeConnector {
   ) async => pins;
 }
 
+/// A radio whose database is slow to hand over the messages that may hold
+/// pins, from DMs and from its one channel.
+class _SlowPinConnector extends _FakeConnector {
+  _SlowPinConnector({required super.nodes});
+
+  final direct = Completer<Map<String, List<Message>>>();
+  final channel = Completer<Map<String, List<ChannelMessage>>>();
+  final hike = Channel(index: 1, name: '#hike', psk: Uint8List(16));
+
+  @override
+  List<Channel> get channels => [hike];
+  @override
+  Future<Map<String, List<Message>>> loadPossiblePinMessages(
+    Iterable<Contact> contacts,
+  ) => direct.future;
+  @override
+  Future<Map<String, List<ChannelMessage>>> loadPossiblePinChannelMessages(
+    Iterable<Channel> channels,
+  ) => channel.future;
+}
+
 /// A radio that messaged some people lately and heard some repeaters
 /// directly.
 class _KnownConnector extends _FakeConnector {
@@ -514,6 +535,66 @@ void main() {
       await settle(tester);
       expect(find.byType(BottomSheet), findsNothing);
       expect(pin(), isNull);
+    });
+  });
+
+  // Review, 2026-12-22: a scan for pins that ended after the map had closed
+  // named its pins from the closed map, and failed.
+  group('a pin scan that ends after the map closed', () {
+    final ana = _node('Ana', advTypeChat, 1, 41.82, -71.41);
+    final pin = const LocationMessage(position: ll.LatLng(41.8, -71.4))
+        .toWire();
+
+    Future<void> openAndClose(
+      WidgetTester tester,
+      _SlowPinConnector radio,
+    ) async {
+      await pumpMap(tester, radio);
+      Navigator.of(tester.element(find.byType(MapScreen))).pop();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(MapScreen), findsNothing);
+    }
+
+    testWidgets('in DMs', (tester) async {
+      final radio = _SlowPinConnector(nodes: [ana]);
+      await openAndClose(tester, radio);
+      radio.direct.complete({
+        ana.publicKeyHex: [
+          Message(
+            senderKey: ana.publicKey,
+            text: pin,
+            timestamp: DateTime.now(),
+            isOutgoing: false,
+          ),
+        ],
+      });
+      radio.channel.complete(const {});
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('in a channel', (tester) async {
+      final radio = _SlowPinConnector(nodes: [ana]);
+      radio.direct.complete(const {});
+      await openAndClose(tester, radio);
+      radio.channel.complete({
+        radio.hike.idKey: [
+          ChannelMessage(
+            senderKey: null,
+            senderName: 'Ana',
+            text: pin,
+            timestamp: DateTime.now(),
+            isOutgoing: false,
+            status: ChannelMessageStatus.sent,
+            channelIndex: 1,
+            messageId: 'p1',
+          ),
+        ],
+      });
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -2717,6 +2798,52 @@ void main() {
     await settings.setMapShowChatNodes(true);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byTooltip('Filter Nodes'), findsOneWidget);
+  });
+
+  // Review, 2026-12-22: the Last Seen slider at its far left meant All Time.
+  // Its 15 minutes then kept every node heard within the hour (2026-12-27).
+  testWidgets('the Last Seen slider at its far left keeps the nodes heard '
+      'last', (tester) async {
+    final heard = _node('Heard', advTypeRepeater, 4, 41.82, -71.41);
+    final earlier = Contact(
+      publicKey: Uint8List.fromList(List.filled(32, 5)),
+      name: 'Earlier',
+      type: advTypeRepeater,
+      pathLength: 0,
+      path: Uint8List(0),
+      pathHashSize: 1,
+      latitude: 41.81,
+      longitude: -71.42,
+      lastSeen: DateTime.now().subtract(const Duration(hours: 3)),
+    );
+    final lately = earlier.copyWith(
+      publicKey: Uint8List.fromList(List.filled(32, 6)),
+      name: 'Lately',
+      lastSeen: DateTime.now().subtract(const Duration(minutes: 40)),
+    );
+    await pumpMap(tester, _FakeConnector(nodes: [heard, earlier, lately]));
+    final settings = tester
+        .element(find.byType(MapScreen))
+        .read<AppSettingsService>();
+    await tester.tap(find.byTooltip('Filter Nodes'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.byType(Slider));
+    await tester.drag(find.byType(Slider), const Offset(-1000, 0));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(settings.settings.mapTimeFilterHours, greaterThan(0));
+    expect(find.text('All Time'), findsNothing);
+    expect(find.text('15 minutes'), findsOneWidget);
+    Iterable<String> nodes() =>
+        overlays(tester)
+            .whereType<MapMarker>()
+            .map((o) => o.id)
+            .where((id) => id.startsWith('node:'));
+    expect(nodes(), ['node:${heard.publicKeyHex}']);
   });
 
   testWidgets('the layers Charts tile, not downloaded, opens the Charts tab', (

@@ -31,6 +31,10 @@ class InstalledRouting {
 class RoutingStore {
   final Directory root;
 
+  /// manifest.json as this store last read or wrote it. Nothing else
+  /// writes it.
+  _Manifest? _manifestRead;
+
   RoutingStore(this.root);
 
   File get _manifest => File('${root.path}/manifest.json');
@@ -195,6 +199,7 @@ class RoutingStore {
     final tmp = File('${_manifest.path}.tmp')
       ..writeAsStringSync(jsonEncode(manifest));
     tmp.renameSync(_manifest.path);
+    _manifestRead = _Manifest(build, Map.of(regions), Map.of(sizes));
   }
 
   void _deleteOtherBuilds(String keep) {
@@ -206,9 +211,10 @@ class RoutingStore {
   }
 
   _Manifest? _read() {
+    if (_manifestRead case final m?) return m;
     if (!_manifest.existsSync()) return null;
     final json = jsonDecode(_manifest.readAsStringSync()) as Map;
-    return _Manifest(json['build'] as String, {
+    return _manifestRead = _Manifest(json['build'] as String, {
       for (final MapEntry(:key, :value) in (json['regions'] as Map).entries)
         key as String: InstalledRouting(
           value['sha256'] as String,
